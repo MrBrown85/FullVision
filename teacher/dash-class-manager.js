@@ -1,5 +1,29 @@
 // @ts-check
 /* dash-class-manager.js — Class manager + curriculum wizard (extracted from page-dashboard.js) */
+import { CmClassActions } from './cm-class-actions.js';
+import { CmCompetencyCards } from './cm-competency-cards.js';
+import { CmCompetencyEdit } from './cm-competency-edit.js';
+import { CmCompetencyImport } from './cm-competency-import.js';
+import { CmCurriculum } from './cm-curriculum.js';
+import { CmDispatch } from './cm-dispatch.js';
+import { CmEditActions } from './cm-edit-actions.js';
+import { CmGrading } from './cm-grading.js';
+import { CmGradingBars } from './cm-grading-bars.js';
+import { CmGuardians } from './cm-guardians.js';
+import { CmOtherClasses } from './cm-other-classes.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { CmPtsPointer } from './cm-pts-pointer.js';
+import { CmRelink } from './cm-relink.js';
+import { CmRosterImport } from './cm-roster-import.js';
+import { CmStdHelp } from './cm-std-help.js';
+import { CmStudents } from './cm-students.js';
+import { CmTerms } from './cm-terms.js';
+import { CmTermsStart } from './cm-terms-start.js';
+import { CmWithdrawn } from './cm-withdrawn.js';
+import { CmWizard } from './cm-wizard.js';
+import { closeColorPop } from './ui.js';
+import { loadCurriculumIndex } from '../shared/data-curriculum-index.js';
+
 /**
  * @typedef {object} CmState What the Class Manager holds while it is open.
  * @property {Array<{type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions}>} _listeners
@@ -60,7 +84,7 @@
  * @property {object | null} _cmCrosswalk
  * @property {string | null} _cmKeepFocusSel
  */
-window.DashClassManager = (function () {
+export const DashClassManager = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -975,12 +999,12 @@ window.DashClassManager = (function () {
     if (containerId === 'cm-cg-calc') {
       state.cwStep2Calc = btn.dataset.val;
       var desc = document.getElementById('cm-cg-calc-desc');
-      if (desc) desc.innerHTML = _cmCalcMethodDescription(btn.dataset.val);
+      if (desc) desc.innerHTML = _cmCalcMethodDescription(/** @type {string} */ (btn.dataset.val));
     }
     if (containerId === 'cm-cg-grading') {
       state.cwStep2Grading = btn.dataset.val;
       var gdesc = document.getElementById('cm-cg-grading-desc');
-      if (gdesc) gdesc.innerHTML = _cmGradingSystemDescription(btn.dataset.val);
+      if (gdesc) gdesc.innerHTML = _cmGradingSystemDescription(/** @type {string} */ (btn.dataset.val));
     }
   }
 
@@ -1102,7 +1126,7 @@ window.DashClassManager = (function () {
     },
     // The categories as Class Settings holds them, and a drag's move.
     categoriesDraft: function (/** @type {string | undefined} */ cid) {
-      var st = _cmCatState(cid || state.cmSelectedCourse);
+      var st = _cmCatState(/** @type {string} */ /** @type {any} */ (cid || state.cmSelectedCourse));
       return {
         rows: st.rows.slice(),
         dirty: !!st.dirty,
@@ -1167,3 +1191,5 @@ window.DashClassManager = (function () {
     },
   };
 })();
+
+window.DashClassManager = DashClassManager; // bridge until the classic files that read it import it

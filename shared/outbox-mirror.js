@@ -12,10 +12,20 @@
  * compare with it, so nothing a caller changes reaches the copy.
  *
  * A write the store did not apply (another tab changed or removed its entry
- * first) puts what the store holds into the copy, and onLost runs so the
- * queue can look again.
+ * first) puts what the store holds into the copy, and onLost(lost, changed)
+ * runs so the queue can look again; `changed` is false when what the store
+ * holds is what this tab expected, so a store that refuses for no reason does
+ * not set the queue looking again every tick.
+ *
+ * On IndexedDB (shared/outbox-mirror-idb.js) the store answers late. The copy
+ * is then what the store last confirmed, with this tab's writes it has not
+ * answered yet laid over it, so a read just after a save sees the save.
+ * Another tab's changes come in through the store's onChange, and onChange
+ * runs here so the queue can send them.
  */
 import { OutboxStore } from './outbox-store.js';
+import { OutboxMirrorIdb } from './outbox-mirror-idb.js';
+import { OutboxOld } from './outbox-old.js';
 
 export const OutboxMirror = (function () {
   'use strict';
@@ -72,11 +82,28 @@ export const OutboxMirror = (function () {
   }
 
   /**
+   * Whether a lost write found something other than what it expected (another tab's change), or the same (a refusal
+   * that changes nothing, after which looking again would only be refused again).
+   * @param {OutboxLost[]} lost
+   * @param {OutboxWrite[]} writes
+   */
+  function changed(lost, writes) {
+    return lost.some(function (l) {
+      const w = writes.filter(x => x.name === l.name && x.op !== 'add')[0];
+      return !w || JSON.stringify(l.stored) !== JSON.stringify(w.expect);
+    });
+  }
+
+  /**
    * @param {OutboxBackend} store
-   * @param {() => void} onLost
+   * @param {(lost: OutboxLost[], changed: boolean) => void} onLost
+   * @param {() => void} [onChange]
    * @returns {OutboxMirror}
    */
-  function mirror(store, onLost) {
+  function mirror(store, onLost, onChange) {
+    // The late copy, for a store that does not answer at once (IndexedDB, and one still opening).
+    const late = store.sync ? null : OutboxMirrorIdb.open(store, onLost, onChange || function () {}, changed);
+    const later = /** @type {ReturnType<typeof OutboxMirrorIdb.open>} */ (late);
     let held = empty();
 
     /**
@@ -87,31 +114,39 @@ export const OutboxMirror = (function () {
     function load(name) {
       /** @type {OutboxContents} */
       let part = {};
-      store.load(function (p) {
-        part = p;
-      }, name);
+      store.load(p => (part = p), name);
       held[name] = { text: (part.text && part.text[name]) || null, list: null };
       if (name === 'q') held.lastFlushAt = part.last_flush_at;
       return part;
     }
 
+    // Until the store is ready, and on IndexedDB after, the copy is the late one; localStorage reads again each time.
     return {
       queue: function () {
+        if (!store.sync) return later.queue();
         const part = load('q');
         return { entries: part.entries || [], last_flush_at: /** @type {string | null} */ (held.lastFlushAt) };
       },
-      failed: function () {
-        return load('dead').dead || [];
-      },
-      save: function (name, after, flushedAt) {
+      failed: () => (store.sync ? load('dead').dead || [] : later.failed()),
+      save: function (name, after, flushedAt, done) {
+        if (!store.sync) return later.save(name, after, flushedAt, done);
+        const before = listOf(held[name], name);
         const answer = save(held, store, name, after, flushedAt);
-        if (answer.lost.length) onLost();
+        if (done && !answer.error) done(answer); // an error is the caller's at once, not again
+        if (answer.lost.length) onLost(answer.lost, changed(answer.lost, OutboxStore.diff(name, before, after)));
         return answer;
       },
       clear: function () {
-        store.clear();
+        (store.sync ? store : later).clear();
         held = empty();
       },
+      kind: () => store.kind,
+      ready: cb => store.whenReady(cb),
+      adopt: cb => store.adopt(cb),
+      catchUp: cb => (store.catchUp && !store.sync ? store.catchUp(cb) : cb()),
+      storageFull: () => !!late && !store.sync && late.storageFull(),
+      unread: () => !!store.unread,
+      others: () => (store.kind === 'idb' ? OutboxOld.readOld().entries : []), // the old outbox, read only
     };
   }
 

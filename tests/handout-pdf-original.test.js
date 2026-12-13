@@ -25,7 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
-const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function memoryStore() {

@@ -32,7 +32,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
-const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
 runInThisContext(appSource(resolve(root, 's/quiz-model.js')) + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

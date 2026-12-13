@@ -938,7 +938,7 @@ export const StudentEvidence = (function () {
           changed();
         }
       },
-      /** @param {string} id */
+      /** @param {any} id */
       onDelete: function (id) {
         if (_cid === cid && _sid === sid) deleteOb(id);
       },

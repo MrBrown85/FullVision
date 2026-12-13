@@ -5,7 +5,7 @@
    fact a sentence rests on, how a typed comment reads back, the checks
    under the comment and the reading grade are all here, so each can be
    tested on its own. */
-window.ReportWcParts = (function () {
+export const ReportWcParts = (function () {
   'use strict';
 
   /* The boxes, in the order they sit on the page and in the comment. Each:
@@ -198,3 +198,5 @@ window.ReportWcParts = (function () {
     swapSentence: swapSentence,
   };
 })();
+
+window.ReportWcParts = ReportWcParts; // bridge until the classic files that read it import it

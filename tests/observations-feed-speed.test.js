@@ -65,9 +65,14 @@ describe('the Observations feed', () => {
     });
     _cache.observations[CID] = obs;
     setActiveCourse(CID);
-    runInThisContext(appSource(resolve(root, 'teacher/page-observations.js')), {
-      filename: 'teacher/page-observations.js',
-    });
+    runInThisContext(
+      '{' +
+        appSource(resolve(root, 'teacher/page-observations.js')) +
+        '\n}' /* a block: the module's const can be declared again */,
+      {
+        filename: 'teacher/page-observations.js',
+      },
+    );
     page = PageObservations;
     reads = 0;
     contexts = 0;

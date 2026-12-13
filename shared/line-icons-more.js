@@ -36,3 +36,6 @@
     if (!icons[k]) icons[k] = _LINE_SVG + more[/** @type {'calendar'} */ (k)] + '</svg>';
   });
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

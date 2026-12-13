@@ -2,7 +2,17 @@
 /* assign-grader-parts.js — The grader's parts. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderParts = (function () {
+import { CritComment } from './crit-comment.js';
+import { GradeState } from '../shared/grade-state.js';
+import { Grader } from '../shared/grader.js';
+import { GraderAudioGroup } from './grader-audio-group.js';
+import { GraderFoot } from './grader-foot.js';
+import { GraderGroupRows } from './grader-group-rows.js';
+import { GraderRowBack } from './grader-group-rows-back.js';
+import { GraderTop } from './grader-top.js';
+import { GraderView } from './grader-view.js';
+
+export const AssignGraderParts = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -1192,3 +1202,5 @@
     askReturn: askReturn,
   };
 })();
+
+window.AssignGraderParts = AssignGraderParts; // bridge until the classic files that read it import it

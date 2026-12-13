@@ -1,6 +1,31 @@
 // @ts-check
 /* ── page-student.js — Student Dashboard page module ───────── */
 /** @typedef {{ type: string, handler: EventListener, options?: boolean | AddEventListenerOptions }} PageStudentListener */
+import { CompetencyEvidence } from './competency-evidence.js';
+import { LearnerProfile } from './learner-profile.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { StudentEvidence } from './student-evidence.js';
+import { StudentOutlook } from './student-outlook.js';
+import { StudentOverrides } from './student-overrides.js';
+import { ViewAsStudent } from './view-as-student.js';
+import {
+  averageLevels,
+  classAssessmentGroupGrade,
+  countsTowardGrades,
+  folderAverageNote,
+  formatPointsPercent,
+  getAssessmentWeight,
+  gradeOverYear,
+  levelBarPercent,
+  levelCode,
+  nearestScoreLevel,
+  pieceTotal,
+  startAndNow,
+} from '../shared/calc.js';
+import { coreSelfTerm } from '../shared/core-self.js';
+import { initSidebarToggle, renderBreadcrumb, renderStudentHeader } from './ui.js';
+import { resolveObservationId } from '../shared/data-observations.js';
+
 /** @typedef {{
  *   _listeners: PageStudentListener[],
  *   studentId: string,
@@ -20,7 +45,7 @@
  *   _bankAsked: boolean,
  *   _drawnFor: string,
  * }} PageStudentState */
-window.PageStudent = (function () {
+export const PageStudent = (function () {
   'use strict';
 
   /** @typedef {{ badge?: string, tone?: string, stat?: string }} PageStudentTabSum */
@@ -527,7 +552,7 @@ window.PageStudent = (function () {
       missing: o.missing,
       assigned: o.assigned,
       marked: o.marked,
-      handedIn: o.handedIn,
+      handedIn: /** @type {any} */ (o.handedIn),
       cellOf: cellOf,
       statusOf: o.statusOf,
       dueOf: o.dueOf,
@@ -975,7 +1000,7 @@ window.PageStudent = (function () {
 
   function _overviewTabHtml(/** @type {PageStudentCtx} */ ctx) {
     var ov = _overviewModel(ctx);
-    var pic = _ovPicture(ov, ctx);
+    var pic = _ovPicture(/** @type {any} */ (ov), ctx);
     var first = displayNameFirst(ctx.student);
     return (
       '<div class="stu-ov">' +
@@ -984,12 +1009,12 @@ window.PageStudent = (function () {
       '</h2></div><button type="button" class="stu-ov-btn" data-action="stuOvFull">Full Screen</button></div>' +
       // The grade, its line over the year and the competencies under it, pointing at each other.
       '<div class="stu-gp"><div class="stu-ov-top">' +
-      _ovGradeHtml(ov, window.StudentOverview ? StudentOverview.lineHtml(pic) : '') +
-      _ovMissingTileHtml(ov) +
+      _ovGradeHtml(/** @type {any} */ (ov), window.StudentOverview ? StudentOverview.lineHtml(pic) : '') +
+      _ovMissingTileHtml(/** @type {any} */ (ov)) +
       '</div>' +
       (window.StudentComps ? StudentComps.html(pic) : '') +
       '</div>' +
-      _ovAllHtml(ov, ctx, pic) +
+      _ovAllHtml(/** @type {any} */ (ov), ctx, pic) +
       '<p class="stu-ov-foot">Shows grades, feedback and missing work only: no notes, observations, designations or other students.</p>' +
       '</div>'
     );
@@ -1720,9 +1745,9 @@ window.PageStudent = (function () {
       ctx.cid +
       '">Open in Gradebook</a></div>' +
       _grCourseHtml(ctx) +
-      _grControlsHtml(ov, ctx) +
+      _grControlsHtml(/** @type {any} */ (ov), ctx) +
       '<div class="stu-gr-list">' +
-      _grGroupsHtml(ov, ctx) +
+      _grGroupsHtml(/** @type {any} */ (ov), ctx) +
       '</div><p class="stu-gr-foot">Class averages are off unless you turn them on: a grade compares a student to the criteria, not to classmates.</p></div>'
     );
   }
@@ -3320,3 +3345,5 @@ window.PageStudent = (function () {
     openEditStudent: openEditStudent,
   };
 })();
+
+window.PageStudent = PageStudent; // bridge until the classic files that read it import it

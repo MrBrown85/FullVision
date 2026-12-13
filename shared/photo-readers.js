@@ -35,7 +35,7 @@
  * Everything here is a window.PhotoReaders.* public surface; no other
  * globals.
  */
-window.PhotoReaders = (function () {
+export const PhotoReaders = (function () {
   'use strict';
 
   var BASE = '/vendor/pdfjs/';
@@ -238,3 +238,5 @@ window.PhotoReaders = (function () {
     MAX_SCALE: MAX_SCALE,
   };
 })();
+
+window.PhotoReaders = PhotoReaders; // bridge until the classic files that read it import it

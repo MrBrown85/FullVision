@@ -390,7 +390,7 @@ import { esc } from '../shared/html.js';
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view));
+    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, /** @type {any} */ (view)));
   }
 
   function back() {
@@ -419,7 +419,12 @@ import { esc } from '../shared/html.js';
   function load(/** @type {string} */ src) {
     return new Promise(
       /** @param {(value?: void) => void} done */ function (done) {
+        const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+        pre.rel = 'modulepreload';
+        pre.href = src;
+        document.head.appendChild(pre);
         var el = document.createElement('script');
+        el.type = 'module'; // the photo files it fetches are modules (docs/plans/es-modules-plan.md)
         el.src = src;
         el.onload = el.onerror = function () {
           done();
@@ -463,7 +468,7 @@ import { esc } from '../shared/html.js';
         StudentPage.paint();
         return;
       }
-      return shrink(send, files, at, prepare);
+      return shrink(send, files, at, /** @type {any} */ (prepare));
     });
   }
 
@@ -1610,7 +1615,11 @@ import { esc } from '../shared/html.js';
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view);
+    var seg =
+      p &&
+      p.kind !== 'sent' &&
+      typeof StudentPageView !== 'undefined' &&
+      StudentPageView.segmentOf(p, /** @type {any} */ (view));
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
@@ -2152,7 +2161,7 @@ import { esc } from '../shared/html.js';
     return pageState.S;
   };
   wordHost.prepare = function () {
-    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
+    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && /** @type {any} */ (PhotoShrink.prepare));
   };
 
   /* ── Presses ─────────────────────────────────────────────────── */

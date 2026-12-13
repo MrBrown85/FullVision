@@ -7,7 +7,7 @@
    comment state: the caller hands in what a drag needs (configure) and
    decides what a drop saves. With Reduce Motion nothing glides: what would have
    moved fades up where it is. */
-window.ReportQnMotion = (function () {
+export const ReportQnMotion = (function () {
   'use strict';
 
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
@@ -294,3 +294,5 @@ window.ReportQnMotion = (function () {
     },
   };
 })();
+
+window.ReportQnMotion = ReportQnMotion; // bridge until the classic files that read it import it

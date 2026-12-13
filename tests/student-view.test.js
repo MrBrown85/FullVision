@@ -20,6 +20,7 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -417,7 +418,8 @@ function studentSide() {
       ')',
   );
   ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js'].forEach(f =>
-    vm.runInContext(read(f), page.ctx, { filename: f }),
+    // In a block: the page may have run these already, and a module's const cannot be declared twice.
+    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
   );
   return {
     page,

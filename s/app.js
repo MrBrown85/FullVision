@@ -1849,18 +1849,18 @@ import { esc } from '../shared/html.js';
     var view = /** @type {StudentPageFull} */ (StudentPage).viewOf
       ? /** @type {StudentPageFull} */ (StudentPage).viewOf(pageState.S)
       : null;
-    var out = StudentPageView.press(uiOf(), view, act, el);
+    var out = /** @type {any} */ (StudentPageView.press(uiOf(), /** @type {any} */ (view), act, el));
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (pageState.S))[k] = out.ui[k];
+      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (pageState.S))[k] = /** @type {any} */ (out).ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
-    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
+    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(/** @type {any} */ (document));
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
@@ -2119,18 +2119,21 @@ import { esc } from '../shared/html.js';
       function () {
         return typeof StudentData !== 'undefined';
       },
+      true,
     ],
     [
       '../shared/constants.js',
       function () {
         return typeof PROF_LABELS !== 'undefined';
       },
+      true,
     ],
     [
       '../shared/calc.js',
       function () {
         return typeof assessmentCellValue === 'function';
       },
+      true,
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [
@@ -2138,12 +2141,14 @@ import { esc } from '../shared/html.js';
       function () {
         return typeof StudentView !== 'undefined';
       },
+      true,
     ],
     [
       'page-view.js',
       function () {
         return typeof StudentPageView !== 'undefined';
       },
+      true,
     ],
   ];
   pageState.fetching = null;

@@ -1,4 +1,3 @@
-// What teacher/dash-class-manager.js sets for other files to use, as the type check sees it.
-// Class Settings and the modules the Students list calls
-// (teacher/student-page-students.js), which are not typed.
-declare var DashClassManager: any;
+// What teacher/dash-class-manager.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var DashClassManager: typeof import('../../../teacher/dash-class-manager.js').DashClassManager;

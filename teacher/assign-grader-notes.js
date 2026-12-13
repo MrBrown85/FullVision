@@ -2,7 +2,13 @@
 /* assign-grader-notes.js — A student's reflection and the Note for the Report in the grader. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderNotes = (function () {
+import { CritComment } from './crit-comment.js';
+import { Grader } from '../shared/grader.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { pieceTotal } from '../shared/calc.js';
+
+export const AssignGraderNotes = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -364,15 +370,17 @@
     if (!String(input.value || '').trim() && CommentBank.bestPieceSkillOf) {
       // The grader is the teacher's own screen: all work, whatever the questionnaire's set (S2-F2).
       var f = ReportScores.withReportScores('grader', function () {
-        return CommentBank.facts(cid, st);
+        return /** @type {any} */ (CommentBank).facts(cid, st);
       });
       var w = /** @type {{ id: string }[]} */ (f.work || []).find(function (x) {
         return x.id === /** @type {FvAssessment} */ (a).id;
       });
-      skill = (w && (CommentBank.bestPieceSkillOf(f, w) || {}).skill) || '';
+      skill = (w && (CommentBank.bestPieceSkillOf(f, /** @type {any} */ (w)) || {}).skill) || '';
     }
     var sentence = CommentBank.bestPieceSentence(
-      Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st)),
+      /** @type {any} */ (
+        Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st))
+      ),
     )
       .replace(/\u201C/g, '\u2018')
       .replace(/\u201D/g, '\u2019');
@@ -700,3 +708,5 @@
     closeGrader: closeGrader,
   };
 })();
+
+window.AssignGraderNotes = AssignGraderNotes; // bridge until the classic files that read it import it

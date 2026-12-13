@@ -17,7 +17,7 @@
  */
 // A script loaded twice (the tests do) takes its earlier listeners off first.
 if (window.RubricCommentLines && window.RubricCommentLines.off) window.RubricCommentLines.off();
-window.RubricCommentLines = (function () {
+export const RubricCommentLines = (function () {
   'use strict';
 
   /** @type {{ render: (sel?: string | null) => void, get: () => any, courseId: () => string } | null} */
@@ -415,3 +415,5 @@ window.RubricCommentLines = (function () {
     off: off,
   };
 })();
+
+window.RubricCommentLines = RubricCommentLines; // bridge until the classic files that read it import it

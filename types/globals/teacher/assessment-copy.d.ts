@@ -1,5 +1,3 @@
-// What teacher/assessment-copy.js sets for other files to use, as the type check sees it.
-declare var AssessmentCopy: any;
-interface Window {
-  AssessmentCopy?: any;
-}
+// What teacher/assessment-copy.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AssessmentCopy: typeof import('../../../teacher/assessment-copy.js').AssessmentCopy;

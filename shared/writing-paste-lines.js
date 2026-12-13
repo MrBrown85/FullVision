@@ -9,7 +9,7 @@
  * (its paragraphs joined by a space). Empty lines at the very start and end
  * of a paste are dropped; the editor's own are kept. The result still goes through WritingRule.normalize.
  */
-window.WritingPasteLines = (function () {
+export const WritingPasteLines = (function () {
   'use strict';
 
   /** @param {any} node */
@@ -213,3 +213,5 @@ window.WritingPasteLines = (function () {
     tagOf: tagOf,
   };
 })();
+
+window.WritingPasteLines = WritingPasteLines; // bridge until the classic files that read it import it

@@ -79,7 +79,8 @@ export const ViewAsStudent = (function () {
       },
     };
     var out =
-      StudentPageView.press(ui, built.view, 'pick', el) || StudentPageView.press(ui, built.view, 'feedback', el);
+      StudentPageView.press(ui, built.view, 'pick', /** @type {any} */ (el)) ||
+      StudentPageView.press(ui, built.view, 'feedback', /** @type {any} */ (el));
     return out ? out.ui : ui;
   }
 

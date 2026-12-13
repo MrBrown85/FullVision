@@ -18,7 +18,8 @@
    'late' | 'closed', how the piece's own dates stand), a Recording `closesOn`
    and `revise` ({ sendBy, fix, returnedAt } while it is returned for revision),
    and RecData.demo returns the piece's id. */
-(function () {
+export const RecData = (function () {
+  'use strict';
   var M = /** @type {any} */ (window).RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
   var F = /** @type {any} */ (window).RecDataFiles;
@@ -392,5 +393,7 @@
     };
   });
 
-  /** @type {any} */ (window).RecData = api;
+  return api;
 })();
+
+window.RecData = RecData; // bridge until the classic files that read it import it

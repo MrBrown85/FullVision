@@ -152,8 +152,8 @@ export const AddWorkSplit = (function () {
         : null;
     return Promise.resolve()
       .then(function () {
-        return shrink(file, {
-          openPdf: guarded,
+        return shrink(/** @type {any} */ (file), {
+          openPdf: /** @type {any} */ (guarded),
           maxPages: MAX_SCAN_PAGES,
           onProgress: function (/** @type {{ page: number, pages: number }} */ p) {
             progress({ page: p.page, pages: p.pages, step: 'read' });
@@ -287,7 +287,7 @@ export const AddWorkSplit = (function () {
         p.name = page.name;
         // A scan's page is never called blurry; turning changes nothing else.
         p.blurry = false;
-        p.sharpness = page.sharpness;
+        p.sharpness = /** @type {any} */ (page.sharpness);
         return p;
       });
   }

@@ -64,6 +64,25 @@ describe('readers.mjs testSets: the names a test sets on the global object', () 
     expect(sets('Object.assign(globalThis, { g: 1, h() {} });\n')).toEqual(['g', 'h']);
   });
 
+  it("reads a test's own helper given the global object and a name, as spy(globalThis, 'x')", () => {
+    const src =
+      'const spy = (owner, name) => { owner[name] = () => 1; };\n' +
+      "spy(globalThis, 'withMissingLeftOut');\nspy(StudentVoice, 'profile');\nhelper(window, 'not a name');\n";
+    expect(sets(src)).toEqual(['withMissingLeftOut']);
+  });
+
+  it('counts the names a test hands a helper that sets names by name, and those the helper reads from a test', () => {
+    const repo = memRepo({
+      'tests/helpers/rec.js':
+        "const LIST = readFileSync('tests/guard.test.js', 'utf-8');\n" +
+        'export function rec(more) { for (const n of more) globalThis[n] = () => 1; }\n',
+      'tests/guard.test.js': "const WRITERS = ['upsertScore'];\n",
+      'tests/a.test.js': "import { rec } from './helpers/rec.js';\nrec(['saveAssessments']);\n",
+      'tests/b.test.js': "const unrelated = ['notSet'];\n",
+    });
+    expect([...testSets(repo).keys()].sort()).toEqual(['saveAssessments', 'upsertScore']);
+  });
+
   it('counts every key and every name-like string of a test that works out the names it sets', () => {
     const src =
       "const mocks = { getScores: () => ({}), saveScores() {} };\nconst more = ['sortStudents', 'not a name'];\n" +

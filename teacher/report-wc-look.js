@@ -68,7 +68,7 @@ export const ReportWcLook = (function () {
     var text = rq.plainComment(r.narrative || '').trim();
     var approved = !!r.approvedAt;
     if (!text) return '';
-    var f = CommentBank.facts(cid, st, termId);
+    var f = /** @type {any} */ (CommentBank).facts(cid, st, termId);
     if (CommentBank.reportPath(f) === 'ie' && !CommentBank.deadlineOk(cid, r.ieDeadline, rq.today()))
       return 'IE Needs a Date';
     if (approved && rq.flagged(st.id)) return 'Sentence Out of Date';

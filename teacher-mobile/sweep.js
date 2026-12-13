@@ -261,7 +261,7 @@ export const MSweep = (function () {
    * @returns {SweepStarter[]}
    */
   function _starters(cid) {
-    return MObserve.quickStarters(cid).items;
+    return /** @type {any} */ (MObserve).quickStarters(cid).items;
   }
 
   /* Starters with the chosen type's first, otherwise in bank order. */
@@ -717,11 +717,13 @@ export const MSweep = (function () {
     });
     MC.showToast('Saved for ' + (st ? firstName(st) : 'student'), {
       duration: UNDO_MS,
-      onUndo: saved
-        ? function () {
-            undo(cid, sid, saved.id);
-          }
-        : null,
+      onUndo: /** @type {any} */ (
+        saved
+          ? function () {
+              undo(cid, sid, saved.id);
+            }
+          : null
+      ),
     });
     _advance(sid);
   }

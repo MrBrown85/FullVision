@@ -28,7 +28,7 @@
    verb for one person (he, she, the name) | for they. Slot values go in as
    written: a note or an answer holding "{name}" or "[a|b]" is never read
    as a slot. */
-window.CommentRealiser = (function () {
+export const CommentRealiser = (function () {
   'use strict';
 
   var MAX_WORDS = 20;
@@ -422,3 +422,5 @@ window.CommentRealiser = (function () {
     realise: realise,
   };
 })();
+
+window.CommentRealiser = CommentRealiser; // bridge until the classic files that read it import it

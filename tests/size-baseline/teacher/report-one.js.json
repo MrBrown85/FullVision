@@ -1,9 +1,9 @@
 {
-  "lines": 1528,
+  "lines": 1539,
   "functions": {
     "_fold": 74,
-    "layoutStudentBare": 218,
-    "optionsFor": 52,
+    "layoutStudentBare": 225,
+    "optionsFor": 54,
     "partHtmlBare": 57
   }
 }

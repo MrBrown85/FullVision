@@ -1,4 +1,7 @@
-// What shared/photo-queue.js sets for other files to use, as the type check sees it.
+// What shared/photo-queue.js sets for other files to use through its bridge, as the type check sees it. Deleted with
+// the bridge (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Not yet the module's own type: the data layer reads
+// window.PhotoQueue by these hand-typed members, as before, until its own files are modules (slice 6).
+declare var PhotoQueue: Window['PhotoQueue'];
 interface Window {
   // shared/photo-queue.js. Only the members the data files and s/send.js call are typed.
   PhotoQueue: {
@@ -12,5 +15,3 @@ interface Window {
     [k: string]: any;
   };
 }
-// Set on window by shared/photo-queue.js; read by name in files not type-checked yet.
-declare var PhotoQueue: Window['PhotoQueue'];

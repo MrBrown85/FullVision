@@ -2,7 +2,19 @@
 /* cm-edit-actions.js — Class Settings: edit actions. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmEditActions = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { CmPctEdit } from './cm-pct-edit.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import {
+  getCoursesCountEqually,
+  getRecentScoreLimit,
+  previewCalcMethodChange,
+  previewCoursesEqualChange,
+  previewFolderCountChange,
+} from '../shared/calc.js';
+import { normalizeCourseBlock } from '../shared/data-courses-terms.js';
+
+export const CmEditActions = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -12,7 +24,7 @@
     /** @type {() => void} */ _cmRefreshSidebar,
     /** @type {Record<string, CtTermState>} */ _cmTermState,
     /** @type {() => void} */ renderClassManager,
-    /** @type {CmState} */ state,
+    /** @type {import('./dash-class-manager.js').CmState} */ state,
     /** @type {CeAddListener} */ _addDocListener,
     /** @type {() => void} */ _cmRenderWithScroll,
     /** @type {(kind: string, id: string) => string} */ _currentId;
@@ -1454,3 +1466,5 @@
     cmUpdateField: cmUpdateField,
   };
 })();
+
+window.CmEditActions = CmEditActions; // bridge until the classic files that read it import it

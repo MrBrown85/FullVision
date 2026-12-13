@@ -17,13 +17,17 @@
 //     on that bridge too, every name on it is set by another file or a test (or set again here while others read
 //     it), a tested name of another shape is not read by its own file, and no module imports a tested name
 //     (TEST_SEAMS);
+//   - each app file that names it is an on-demand loader that fetches it as a module, its entry marked `true`, and
+//     the loader is otherwise its old text (ON_DEMAND_MARKED);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
 //     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
-import { sameNode } from '../split/plain.mjs';
+import { listsFile, sameNode } from '../split/plain.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import path from 'node:path';
 import {
+  ROUTER,
+  ROUTER_IMPORTS,
   SETUPS,
   bridgeOf,
   dtsOf,
@@ -37,7 +41,18 @@ import {
   windowName,
 } from './repo.mjs';
 import { testSets, testWords } from './readers.mjs';
-import { closureExported, closureOf, isEmptyExport, lateOn, readsOwn, topFunction, topVariable } from './rules.mjs';
+import {
+  closureExported,
+  closureOf,
+  isEmptyExport,
+  lateOn,
+  loaderEntries,
+  loaderPages,
+  readsOwn,
+  topFunction,
+  topVariable,
+  withoutMarks,
+} from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -116,6 +131,58 @@ function isBridge(st) {
   return !!name && e.right.type === 'Identifier' && e.right.name === name;
 }
 
+/* Rule LOAD_TIME_OWN_READ: a name the file set on window in place (`window.X = …`) and now sets only in the bridge at
+   its end is not on window until the whole file has run. A read of window.X that runs while the file loads, after
+   where the old set was (in a top-level statement, or a closure called at once), found it set before and finds
+   nothing now. teacher/preview-send.js's PreviewSend read window.StudentPage that way (Dec 12 2026). A read inside
+   the name's own statement is fine. Every other function body is taken as called later, so the rule does NOT see a
+   read at load through a helper called in the closure (`function g(){ return window.X } … g()`), a synchronous
+   callback (`[1].map(function(){ return window.X })`), an alias (`var w = window; w.X`) or a computed key
+   (`window['X']`). No converted file had one (review, Dec 12); check those shapes by eye when converting. */
+const WINDOWS = new Set(['window', 'self', 'globalThis']);
+function loadTimeWindowReads(ast, names) {
+  const found = [];
+  const visit = (node, parent) => {
+    if (!node || typeof node.type !== 'string') return;
+    const fn = /^(FunctionExpression|ArrowFunctionExpression|FunctionDeclaration)$/.test(node.type);
+    // A function's body runs at load only when the function is called where it is written.
+    if (fn && !(parent && parent.type === 'CallExpression' && parent.callee === node)) return;
+    if (node.type === 'AssignmentExpression') {
+      visit(node.right, node);
+      if (node.left.type === 'MemberExpression') visit(node.left.object, node.left);
+      return;
+    }
+    if (node.type === 'MemberExpression' && !node.computed) {
+      let obj = node.object;
+      while (obj.type === 'ParenthesizedExpression') obj = obj.expression;
+      if (obj.type === 'Identifier' && WINDOWS.has(obj.name) && names.has(node.property.name)) found.push(node);
+    }
+    for (const key of Object.keys(node)) {
+      if (key === 'type' || key === 'start' || key === 'end' || key === 'loc' || key === 'range') continue;
+      const v = node[key];
+      if (Array.isArray(v)) v.forEach(c => c && typeof c.type === 'string' && visit(c, node));
+      else if (v && typeof v.type === 'string') visit(v, node);
+    }
+  };
+  /* A name counts only after its own statement: inside that statement the old file read window.X before its own
+     `window.X =` had run too (a copy loaded before, as photo-queue.js's release of an old copy). */
+  const declares = (st, n) => {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : null;
+    return !!d && (d.id ? d.id.name === n : (d.declarations || []).some(x => x.id && x.id.name === n));
+  };
+  const live = new Set();
+  for (const st of ast.body) {
+    if (isBridge(st)) break;
+    if (live.size) {
+      const before = found.length;
+      visit(st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st, null);
+      found.splice(before, found.length - before, ...found.slice(before).filter(m => live.has(m.property.name)));
+    }
+    for (const n of names) if (declares(st, n)) live.add(n);
+  }
+  return found;
+}
+
 const loads = text =>
   [...(text || '').matchAll(/^(?:await )?(load|loadModule)\('([^']+)'\);$/gm)].map(m => [m[1], m[2]]);
 
@@ -139,6 +206,14 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   if (added.length) throw new Error(`offers ${added.join(', ')}, which it did not`);
   for (const n of onWindow)
     if (!bridge.has(n) && exported.has(n)) throw new Error(`exports ${n} and sets it on window outside the bridge`);
+  /* Rule LOAD_TIME_OWN_READ (above): only names the old file set in place and the new one sets in its bridge. */
+  const movedToBridge = new Set([...bridge].filter(n => was.has(n) && exported.has(n)));
+  const early = loadTimeWindowReads(now.ast, movedToBridge);
+  if (early.length)
+    throw new Error(
+      `reads window.${early[0].property.name} at line ${lineOf(newSrc, early[0])} while it loads, before its bridge sets it ` +
+        '(LOAD_TIME_OWN_READ): keep that window set in place, or read the name itself',
+    );
   for (const n of exported) {
     if (bridge.has(n) || !rest.reads(n)) continue;
     throw new Error(`${n} is read by ${rest.reads(n)} but is not on the bridge`);
@@ -194,7 +269,7 @@ function proveOne(rel, oldRepo, newRepo, rest) {
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
-    const after = lateOn(rest.pages, rel, mod);
+    const after = lateOn([...rest.pages, ...loaderPages(rest.pages, f => newRepo.read(f), rel)], rel, mod);
     if (after.length)
       throw new Error(
         `imports from ${mod}, which ${after.join(', ')} loads after it: an import runs it first; ` +
@@ -216,6 +291,25 @@ function proveOne(rel, oldRepo, newRepo, rest) {
     const names = declaredNames(newRepo.read(file) || '');
     for (const n of bridge)
       if (names.has(n)) throw new Error(`${file} still declares ${n}, which the module types now`);
+  }
+
+  /* ON_DEMAND_MARKED: whatever fetches it on demand fetches it as a module, and changed for nothing else. */
+  /* The router's lists are pages of their own (repo.mjs onDemandPages), proved as pages. */
+  const routed = rest.pages.some(p => p.onDemand && p.tags.some(t => t.path === rel));
+  const isRouter = f => routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS);
+  for (const f of rest.parsed.filter(f => f.rel !== rel && !isRouter(f) && listsFile(f.rel, f.src, rel))) {
+    const { entries, stray, named } = loaderEntries(f.rel, f.ast, rel);
+    if (!named) continue;
+    if (!entries.length || stray)
+      throw new Error(`${f.rel} names it other than as an entry of a list that fetches modules (ON_DEMAND_MARKED)`);
+    if (entries.some(e => !e.marked)) throw new Error(`${f.rel} fetches it on demand as a classic script`);
+    const oldText = oldRepo.read(f.rel);
+    /* Every file of the batch the loader lists has its own mark: take each off before comparing with the old text. */
+    let unmarked = withoutMarks(f.ast, f.rel, rel);
+    for (const other of (rest.rels || []).filter(r => r !== rel && listsFile(f.rel, f.src, r)))
+      unmarked = withoutMarks(unmarked, f.rel, other);
+    if (oldText !== null && !sameNode(readAppFile(f.rel, oldText).ast, unmarked))
+      throw new Error(`${f.rel} changed other than marking its entry for it as a module (ON_DEMAND_MARKED)`);
   }
 
   for (const s of SETUPS) {
@@ -295,7 +389,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages, parsed, rels }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);

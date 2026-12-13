@@ -32,6 +32,7 @@ import { runInThisContext } from 'vm';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { appSource } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js';
 import { assignAll } from './helpers/assign-sources.js';
@@ -39,7 +40,8 @@ import { assignAll } from './helpers/assign-sources.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(ROOT, file), 'utf-8');
 const SEAM = 'teacher/report-scores.js';
-const SEAM_SOURCE = read(SEAM);
+// A module: its text without import and export words (appSource), run in a block so its const can be declared again.
+const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
 
 /* ── 1. The source guard ─────────────────────────────────────── */
 
@@ -532,7 +534,7 @@ function loadSeam(rows, asWritten) {
     expect(row.test(source), surface + ' has a row in the table').toBe(true);
     source = source.replace(row, "$1'" + Object.assign({}, asWritten ? {} : ALL_WORK, rows)[surface] + "',");
   });
-  runInThisContext(source, { filename: SEAM });
+  runInThisContext('{' + source + '\n}', { filename: SEAM });
 }
 const REPORTS_ON_RETURNED = {
   progress: 'returned',

@@ -16,7 +16,10 @@
    Fill Row and Clear on the block write every line the block shows (fillRow). A piece with neither key, and every
    student who is not drawn as a group, is drawn exactly as before. Taking a member apart on a row, and Back to Group
    Grade on a row, stay in the graders. */
-/** @type {any} */ (window).AssignGroupLines = (function () {
+import { Grader } from '../shared/grader.js';
+import { _groupRowSplit, _groupRowsBlocked } from '../shared/data-group-rows.js';
+
+export const AssignGroupLines = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -297,3 +300,5 @@
     viewMenuHtml: viewMenuHtml,
   };
 })();
+
+window.AssignGroupLines = AssignGroupLines; // bridge until the classic files that read it import it

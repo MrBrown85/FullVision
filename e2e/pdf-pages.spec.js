@@ -168,6 +168,7 @@ test('student page: nothing of the reader loads with the page; fetched the way a
         src =>
           new Promise((done, fail) => {
             const el = document.createElement('script');
+            el.type = 'module'; // as s/send.js fetches them: both are modules
             el.src = src;
             el.onload = done;
             el.onerror = fail;

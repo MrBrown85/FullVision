@@ -277,8 +277,12 @@
     );
   }
 
-  window.ReportFeedback = window.ReportFeedback || {};
-  window.ReportFeedback.cardHtml = cardHtml;
-  window.ReportFeedback.observationsCardHtml = observationsCardHtml;
-  window.ReportFeedback.termCommentCardHtml = termCommentCardHtml;
+  // On ReportFeedback, which teacher/report-feedback.js makes and the router always runs first (a file that fails
+  // to load stops the rest of the list), so this file never makes or replaces it.
+  /** @type {any} */ (window.ReportFeedback).cardHtml = cardHtml;
+  /** @type {any} */ (window.ReportFeedback).observationsCardHtml = observationsCardHtml;
+  /** @type {any} */ (window.ReportFeedback).termCommentCardHtml = termCommentCardHtml;
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

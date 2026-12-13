@@ -41,11 +41,13 @@ const words = card => card.locator('.sp-quiz-ord-t').allTextContents();
 test.describe('the student’s Ordering', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  /* @flaky at Larger: in Linux WebKit on CI the Back button after the 390 → 246 → 390 resize was never "stable"
+     (main runs 48790242763 and 48897475722, Dec 11 2026); 12 of 12 passed on the Mac. Issue 2671. */
   for (const font of ['own', 'wide'])
     for (const size of ['normal', 'large', 'larger']) {
-      test(`Move Up and Move Down, 44 px and inside the card, in the ${font} font at ${size} Text Size`, async ({
-        page,
-      }) => {
+      test(`Move Up and Move Down, 44 px and inside the card, in the ${font} font at ${size} Text Size${
+        size === 'larger' ? ' @flaky' : ''
+      }`, async ({ page }) => {
         const errors = [];
         page.on('pageerror', e => errors.push(String(e)));
         await sampleOn(page, font === 'wide');

@@ -29,6 +29,8 @@
 
    The render functions are pure (state in, HTML out) and exposed as
    StudentPage._test for tests. */
+import { StudentGrowBox } from './grow-box.js';
+
 /**
  * @typedef {Object} StudentPageState
  * @property {string} screen
@@ -94,7 +96,7 @@
  * @property {any} [demoParts]
  * @property {any} [demoContext]
  */
-var StudentPage = (function () {
+export var StudentPage = (function () {
   'use strict';
 
   // A slip's code is six characters, a card's eight (Colin, Nov 10), from
@@ -687,6 +689,11 @@ var StudentPage = (function () {
   function loadDemoTemplates(done) {
     if (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined') return done();
     var s = document.createElement('script');
+    const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+    pre.rel = 'modulepreload';
+    pre.href = '../shared/questionnaire-templates.js';
+    document.head.appendChild(pre);
+    s.type = 'module'; // shared/questionnaire-templates.js is a module (docs/plans/es-modules-plan.md)
     s.src = '../shared/questionnaire-templates.js';
     s.onload = done;
     s.onerror = done;
@@ -1302,3 +1309,9 @@ var StudentPage = (function () {
   };
   return api;
 })();
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  StudentPage: { get: () => StudentPage, set: value => (StudentPage = value) },
+});

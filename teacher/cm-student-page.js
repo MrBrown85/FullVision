@@ -72,7 +72,10 @@
      change is not made, and a line says so: a class never returns its
      drafts without the teacher having been asked about the true number.
      Then it is made here at once and sent. */
-var CmStudentPage = (function () {
+import { draftsWaitingToReturn, saveReturnSettings } from '../shared/data-draft-returned.js';
+import { setCourseSendWork } from '../shared/data-student-work.js';
+
+export var CmStudentPage = (function () {
   'use strict';
 
   var RETURN_CHOICES = [
@@ -837,7 +840,7 @@ var CmStudentPage = (function () {
     var sid = (select && select.value) || _previewFor[cid];
     if (!sid) return;
     _previewFor[cid] = sid;
-    PreviewStudent.open(cid, sid, el, 'sp-preview-open');
+    /** @type {any} */ (PreviewStudent).open(cid, sid, el, 'sp-preview-open');
   }
 
   /* ── Reflections ────────────────────────────────────────────── */
@@ -1056,6 +1059,12 @@ var CmStudentPage = (function () {
     _reset: _reset,
   };
 })();
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  CmStudentPage: { get: () => CmStudentPage, set: value => (CmStudentPage = value), configurable: true },
+});
 if (typeof window !== 'undefined') window.CmStudentPage = CmStudentPage;
 
 /**

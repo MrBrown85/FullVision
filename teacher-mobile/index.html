@@ -170,6 +170,8 @@
     <script type="module" src="../shared/html.js"></script>
     <script type="module" src="../shared/seg-glide.js"></script>
     <script type="module" src="../shared/build-flags.js"></script>
+    <!-- The outbox opens IndexedDB as early as it can (shared/outbox-store.js): offline-queue.js loads late. -->
+    <script type="module" src="../shared/outbox-store.js"></script>
   </head>
   <body class="mobile-mode">
     <!-- The edge iOS reads its top colour from (styles.css, #m-top-edge). -->
@@ -414,7 +416,7 @@
       <div class="app-loading-title" aria-hidden="true">FullVision</div>
       <div class="app-loading-text" aria-hidden="true"></div>
     </div>
-    <script defer src="../shared/loading-screen.js"></script>
+    <script type="module" src="../shared/loading-screen.js"></script>
 
     <!-- Offline banner -->
     <div id="m-offline-banner" class="m-offline-banner u-hidden" role="alert" aria-live="assertive">
@@ -432,7 +434,7 @@
     <script src="../vendor/supabase.min.js"></script>
     <script defer src="../shared/supabase.js"></script>
     <script type="module" src="../shared/sign-in.js"></script>
-    <script defer src="../shared/constants.js"></script>
+    <script type="module" src="../shared/constants.js"></script>
     <script defer src="../shared/data-utilities.js"></script>
     <script type="module" src="../shared/data-report-notes.js"></script>
     <script defer src="../shared/data-scoring.js"></script>
@@ -492,16 +494,15 @@
     <script type="module" src="../shared/photo-expiry.js"></script>
     <script type="module" src="../shared/data-demo.js"></script>
     <script type="module" src="../shared/data-curriculum-index.js"></script>
-    <script type="module" src="../shared/outbox-store.js"></script>
     <script type="module" src="../shared/outbox-mirror.js"></script>
     <script defer src="../shared/offline-queue.js"></script>
     <script type="module" src="../shared/overwrite-count.js"></script>
-    <script defer src="../shared/photo-shrink.js"></script>
-    <script defer src="../shared/photo-queue.js"></script>
-    <script defer src="../shared/photo-readers.js"></script>
+    <script type="module" src="../shared/photo-shrink.js"></script>
+    <script type="module" src="../shared/photo-queue.js"></script>
+    <script type="module" src="../shared/photo-readers.js"></script>
     <script type="module" src="../shared/auto-update.js"></script>
     <script type="module" src="../shared/quiz-try-rules.js"></script>
-    <script defer src="../shared/calc.js"></script>
+    <script type="module" src="../shared/calc.js"></script>
     <script type="module" src="../shared/grade-state.js"></script>
     <script type="module" src="../shared/grader.js"></script>
     <script type="module" src="../shared/quiz-piece.js"></script>
@@ -536,9 +537,9 @@
     <script type="module" src="../shared/audio-wave.js"></script>
     <!-- Mobile-specific modules -->
     <script type="module" src="../shared/obs-capture.js"></script>
-    <script defer src="../shared/obs-card.js"></script>
+    <script type="module" src="../shared/obs-card.js"></script>
     <script type="module" src="../shared/obs-follow-ups.js"></script>
-    <script defer src="../shared/questionnaire-templates.js"></script>
+    <script type="module" src="../shared/questionnaire-templates.js"></script>
     <script type="module" src="../shared/questionnaires.js"></script>
     <script type="module" src="../shared/student-voice.js"></script>
     <script type="module" src="../shared/rubric-draft.js"></script>
@@ -552,25 +553,25 @@
     <script type="module" src="../shared/kept-file.js"></script>
     <script type="module" src="../shared/work-glance.js"></script>
     <script type="module" src="../shared/work-wall.js"></script>
-    <script defer src="../teacher-mobile/components.js"></script>
+    <script type="module" src="../teacher-mobile/components.js"></script>
     <script type="module" src="../teacher-mobile/tab-slide.js"></script>
     <script type="module" src="../teacher-mobile/card-stack.js"></script>
     <script type="module" src="../teacher-mobile/student-card.js"></script>
     <script type="module" src="../teacher-mobile/students-list.js"></script>
     <script type="module" src="../teacher-mobile/student-detail.js"></script>
     <script type="module" src="../teacher-mobile/tab-students.js"></script>
-    <script defer src="../teacher-mobile/tab-observe.js"></script>
+    <script type="module" src="../teacher-mobile/tab-observe.js"></script>
     <script type="module" src="../teacher-mobile/sweep.js"></script>
     <script type="module" src="../shared/rubric-comments.js"></script>
     <!-- Work Together: groups students make (docs/plans/audio-submissions-plan.md, "The teams seam") -->
-    <script defer src="../shared/team-groups.js"></script>
+    <script type="module" src="../shared/team-groups.js"></script>
     <script type="module" src="../shared/data-teams.js"></script>
     <script type="module" src="../shared/data-teams-demo.js"></script>
     <script type="module" src="../teacher/team-teacher-model.js"></script>
     <script type="module" src="../teacher-mobile/team-phone.js"></script>
     <script type="module" src="../teacher-mobile/team-phone-change.js"></script>
     <script type="module" src="../shared/data-teams-live.js"></script>
-    <script defer src="../teacher/writing-marks.js"></script>
+    <script type="module" src="../teacher/writing-marks.js"></script>
     <script type="module" src="../teacher-mobile/grade-kept.js"></script>
     <script type="module" src="../teacher-mobile/grade-writing.js"></script>
     <script type="module" src="../teacher-mobile/grade-writing-comments.js"></script>
@@ -580,12 +581,12 @@
     <script type="module" src="../teacher-mobile/grade-audio-moments.js"></script>
     <script type="module" src="../teacher-mobile/grade-audio-comment.js"></script>
     <script type="module" src="../teacher-mobile/grade-audio.js"></script>
-    <script defer src="../teacher-mobile/grade-photos.js"></script>
+    <script type="module" src="../teacher-mobile/grade-photos.js"></script>
     <script type="module" src="../teacher-mobile/grade-quiz.js"></script>
-    <script defer src="../teacher-mobile/add-work.js"></script>
+    <script type="module" src="../teacher-mobile/add-work.js"></script>
     <!-- Split a Scan (B7): the desktop's Add Work for the Class modules, then the phone's screen -->
     <script type="module" src="../shared/add-work-files.js"></script>
-    <script defer src="../teacher/add-work-stage.js"></script>
+    <script type="module" src="../teacher/add-work-stage.js"></script>
     <script type="module" src="../teacher/add-work-split-model.js"></script>
     <script type="module" src="../teacher/add-work-class.js"></script>
     <script type="module" src="../teacher/add-work-split.js"></script>
@@ -598,7 +599,7 @@
     <script type="module" src="../teacher-mobile/grade-group-rows.js"></script>
     <script type="module" src="../teacher-mobile/grade-group-row-back.js"></script>
     <script type="module" src="../teacher-mobile/grade-group-moves.js"></script>
-    <script defer src="../teacher-mobile/grade-look.js"></script>
+    <script type="module" src="../teacher-mobile/grade-look.js"></script>
     <script type="module" src="../teacher-mobile/grade-reader.js"></script>
     <script type="module" src="../teacher-mobile/grade-reader-bar.js"></script>
     <script type="module" src="../teacher-mobile/revision-sheet.js"></script>
@@ -606,13 +607,13 @@
     <script type="module" src="../shared/app-badge.js"></script>
     <script type="module" src="../shared/app-badge-teacher.js"></script>
     <script type="module" src="../teacher-mobile/settings-sheet.js"></script>
-    <script defer src="../teacher-mobile/tab-grade.js"></script>
+    <script type="module" src="../teacher-mobile/tab-grade.js"></script>
     <script type="module" src="../teacher-mobile/level-sheet.js"></script>
     <script type="module" src="../teacher-mobile/pull-refresh.js"></script>
-    <script defer src="../teacher-mobile/screen-keep.js"></script>
+    <script type="module" src="../teacher-mobile/screen-keep.js"></script>
     <script type="module" src="../teacher-mobile/bulletins-model.js"></script>
     <script type="module" src="../s/bulletins-tabs.js"></script>
-    <script defer src="../s/bulletins-view.js"></script>
+    <script type="module" src="../s/bulletins-view.js"></script>
     <script type="module" src="../teacher-mobile/bulletins-pin-done.js"></script>
     <script type="module" src="../teacher-mobile/bulletins-edit.js"></script>
     <script type="module" src="../teacher-mobile/bulletins-bubbles.js"></script>

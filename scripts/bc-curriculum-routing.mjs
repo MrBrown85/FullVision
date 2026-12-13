@@ -18,6 +18,8 @@
    Usage: node scripts/bc-curriculum-routing.mjs [--list] [--routes] */
 import { readFileSync } from 'fs';
 import vm from 'vm';
+import { resolve } from 'path';
+import { appSource } from '../tests/helpers/app-source.js';
 
 const source = JSON.parse(readFileSync('data/bc-curriculum-source.json', 'utf-8'));
 const derived = JSON.parse(readFileSync('data/bc-curriculum-derived.json', 'utf-8'));
@@ -32,7 +34,7 @@ for (const f of [
   'teacher/comment-bank-habits.js',
   'teacher/comment-bank.js',
 ])
-  vm.runInContext(readFileSync(f, 'utf-8'), ctx, { filename: f });
+  vm.runInContext(appSource(resolve(f)), ctx, { filename: f }); // a module's text without its import and export words
 const CB = ctx.CommentBank;
 
 // The bank's subject strings, as CommentBank's own FAMILIES maps them.

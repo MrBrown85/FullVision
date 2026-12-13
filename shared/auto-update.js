@@ -37,8 +37,9 @@ export function _autoUpdateOutboxBusy() {
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
   try {
-    var s = /** @type {{ queued?: number, deadLettered?: number, flushing?: boolean }} */ (q.stats());
-    return (s.queued || 0) > 0 || (s.deadLettered || 0) > 0 || !!s.flushing;
+    var s = /** @type {{ queued?: number, deadLettered?: number, flushing?: boolean, loaded?: boolean }} */ (q.stats());
+    // Not yet loaded (IndexedDB answers late): what waits is not known, so it counts as busy.
+    return (s.queued || 0) > 0 || (s.deadLettered || 0) > 0 || !!s.flushing || s.loaded === false;
   } catch (e) {
     return true;
   }

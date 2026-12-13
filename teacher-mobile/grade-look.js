@@ -8,7 +8,7 @@
 
    tab-grade.js draws the screen and asks this file for those pieces as it
    does; the taps on them are heard here. */
-/** @type {any} */ (window).MGradeLook = (function () {
+export const MGradeLook = (function () {
   'use strict';
 
   /** @type {any} */
@@ -472,3 +472,5 @@
     statusUndo: statusUndo,
   };
 })();
+
+window.MGradeLook = MGradeLook; // bridge until the classic files that read it import it

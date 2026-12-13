@@ -144,6 +144,9 @@ describe('the class list’s peek', () => {
     globalThis.Element = document.defaultView.Element; // grade-look.js asks the target instanceof Element
     // Its hold-to-peek listens on the document it loads with: this test page's.
     runInThisContext(appSource('teacher-mobile/grade-look.js'), { filename: 'teacher-mobile/grade-look.js' });
+    // tab-grade.js is a module that imports grade-look.js, so it tells the copy loaded with the app which class
+    // the bar is for. Run its text too, so it reads the copy just loaded (appSource: its imports are globals).
+    runInThisContext(appSource('teacher-mobile/tab-grade.js'), { filename: 'teacher-mobile/tab-grade.js' });
   });
   afterEach(() => {
     globalThis.Element = wasElement;

@@ -2,7 +2,12 @@
 /* assign-ledger.js — Assignments: Complete/Incomplete and points rows. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignLedger = (function () {
+import { FactorField } from './factor-field.js';
+import { Grader } from '../shared/grader.js';
+import { canFillBlank } from '../shared/data-quiz-later.js';
+import { formatPointsPercent, medianOf, pieceTotal, pointsPossibleFor } from '../shared/calc.js';
+
+export const AssignLedger = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -747,3 +752,5 @@
     toggleStudentStatus: toggleStudentStatus,
   };
 })();
+
+window.AssignLedger = AssignLedger; // bridge until the classic files that read it import it
