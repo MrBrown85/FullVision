@@ -183,6 +183,16 @@ describe('quiet reload after a deploy', () => {
     expect(location.reload).not.toHaveBeenCalled();
   });
 
+  // The third review of outbox slice 2 (#2680): a page that cannot read the outbox's store (`unread`: IndexedDB hung,
+  // or a page cached before the store) loses nothing by reloading; the cached page is the one a reload must replace.
+  it('reloads a page that cannot read the outbox store, with nothing waiting it can read', () => {
+    openTab(true);
+    document.visibilityState = 'hidden';
+    queueStats.unread = true;
+    newVersionTakesOver();
+    expect(location.reload).toHaveBeenCalledTimes(1);
+  });
+
   it('does not reload while a field has focus, even in a hidden tab', () => {
     openTab(true);
     document.visibilityState = 'hidden';

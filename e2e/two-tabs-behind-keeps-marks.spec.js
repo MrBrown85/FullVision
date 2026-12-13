@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { outboxHeld } from './outbox-read.js';
 
 /* Two tabs on one class, the second opened while a write waits in the
    outbox (one-mark-save design, Part A, step 4; fault 4).
@@ -142,13 +143,8 @@ test('two tabs: a points mark in a tab opened while a write waited keeps the oth
   for (const i of [1, 2, 3, 4]) await typeInCell(page, QUIZ, SIDS[i], '7');
   // Each has been tried once and is waiting to be tried again.
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries.filter(
-            e => e.endpoint === 'upsert_score' && e.attempts >= 1,
-          ).length,
-      ),
+    .poll(
+      async () => (await outboxHeld(page)).entries.filter(e => e.endpoint === 'upsert_score' && e.attempts >= 1).length,
     )
     .toBe(5);
 
