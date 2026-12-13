@@ -96,7 +96,7 @@
  *
  * Everything here is a window.v2Queue.* public surface; no new globals.
  */
-(function () {
+export const v2Queue = (function () {
   'use strict';
 
   let _loaded = false; // the store has loaded (_onLoaded); nothing is sent before
@@ -2129,7 +2129,7 @@
   if (window.v2Queue && typeof window.v2Queue.release === 'function') window.v2Queue.release();
   _mirror.ready(_onLoaded);
 
-  window.v2Queue = {
+  return {
     configure: configure,
     push: push,
     enqueue: enqueue,
@@ -2167,3 +2167,5 @@
     SLOW_AFTER: SLOW_AFTER,
   };
 })();
+
+window.v2Queue = v2Queue; // bridge until the classic files that read it import it
