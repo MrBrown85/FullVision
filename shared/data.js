@@ -61,8 +61,8 @@
 /* ══════════════════════════════════════════════════════════════════
    In-memory cache — populated by initData(), read by get*(), updated by save*()
    ══════════════════════════════════════════════════════════════════ */
-/** @type {DataCache} */
-const _cache = {
+/** @type {DataCache} let, not const: a test names it, so its module bridge is a getter and setter (TEST_SEAMS) */
+let _cache = {
   courses: /** @type {Record<string, any> | null} */ (null), // COURSES object (global)
   config: /** @type {Record<string, any> | null} */ (null), // gb-config (global)
   students: {}, // keyed by cid
@@ -4394,15 +4394,15 @@ var _returnedHere = {}; // 'cid:aid:sid' → { was, now }
    class's data has it built again. Checklist ticks are not in it
    (getScores holds none); the returned ticks are kept in each row's
    returned_copy for a reader to come (S2).
-   It is set on window, not declared: calc.js looks for it by name and
-   fails closed when it is not there, and its tests take it away (and put
-   their own in its place) to prove that. A declared function could be
-   neither removed nor told from one that never loaded. */
+   It is set on window, not declared: calc.js looks for it by name and fails
+   closed when it is gone, which its tests prove by taking it away or putting
+   their own in its place; a declared function could be neither. This file
+   too calls it through window, so their stub reaches it (rules.mjs, TEST_SEAMS). */
 /* The code on the error getReturnedScores throws when a class that holds
    grades has not loaded its Draft and Returned rows: the one refusal a page
    waits out (ReportScores.ready). Any other error is a fault. */
 var RETURNED_NOT_LOADED = 'RETURNED_NOT_LOADED';
-window.getReturnedScores = function getReturnedScores(cid) {
+window.getReturnedScores = function readReturnedScores(cid) {
   // Preview as Student only (withStudentsToday): work dated after the class's today is left out.
   var seen = _studentsTodayScope;
   if (seen && seen.cid === cid) {
@@ -4410,7 +4410,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
     /** @type {any} */
     var all;
     try {
-      all = getReturnedScores(cid);
+      all = readReturnedScores(cid);
     } finally {
       _studentsTodayScope = seen;
     }
@@ -4431,7 +4431,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
     _firstVersionScope = null;
     var base;
     try {
-      base = getReturnedScores(cid);
+      base = readReturnedScores(cid);
     } finally {
       _firstVersionScope = first;
     }
@@ -4521,8 +4521,8 @@ window.getReturnedScores = function getReturnedScores(cid) {
  * @param {string} sid
  * @param {string} aid
  */
-window.getReturnedRubricCheckIds = function getReturnedRubricCheckIds(cid, sid, aid) {
-  getReturnedScores(cid);
+window.getReturnedRubricCheckIds = function readReturnedRubricCheckIds(cid, sid, aid) {
+  window.getReturnedScores(cid);
   var working = getRubricCheckIds(cid, sid, aid);
   if (isDibelsScored(_assessmentById(cid, aid))) return working;
   var klass = getReturnSettings(cid);
