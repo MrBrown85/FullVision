@@ -13,7 +13,7 @@
  *
  *   convert(xml) → { xml, done, left }   done: equations written as text; left: equations that weren't
  */
-window.WordEquations = (function () {
+export const WordEquations = (function () {
   'use strict';
 
   var NO = { no: true }; // thrown when an equation can't be one line
@@ -292,3 +292,5 @@ window.WordEquations = (function () {
 
   return { convert: convert, one: one };
 })();
+
+window.WordEquations = WordEquations; // bridge until the classic files that read it import it

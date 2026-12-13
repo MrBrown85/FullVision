@@ -219,9 +219,10 @@ test.describe('Desktop app offline after one visit (guard)', () => {
     await expectDesktopClass(page, /\/dashboard/, 'Science 8');
 
     const loaded = await page.evaluate(async () => {
-      function load(src, ready) {
+      function load(src, ready, module) {
         return new Promise(resolve => {
           const s = document.createElement('script');
+          if (module) s.type = 'module'; // shared/bank-sets.js is a module, as teacher/comment-bank.js loads it
           s.src = src;
           s.onload = () => resolve(ready());
           s.onerror = () => resolve(false);
@@ -229,7 +230,7 @@ test.describe('Desktop app offline after one visit (guard)', () => {
         });
       }
       return {
-        sets: await load('/shared/bank-sets.js', () => !!window.BANK_SETS),
+        sets: await load('/shared/bank-sets.js', () => !!window.BANK_SETS, true),
         proficiency: await RubricPrint.loadBankLevels(),
         excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
       };
