@@ -962,4 +962,9 @@ describe('listsFile: a file named where it may be loaded', () => {
     expect(listsFile('shared/q.js', tag('../shared/pick-list.js'), PICK)).toBe(true);
     expect(listsFile('teacher/q.js', "const m = import('../s/' + 'pick-list.js');\n", PICK)).toBe(true);
   });
+  it('matches a browser spec by name, since its import() may run in the page', () => {
+    const spec = "await page.evaluate(() => import('./pick-list.js'));\n";
+    expect(listsFile('e2e/a.spec.js', spec, PICK)).toBe(true);
+    expect(listsFile('e2e-real/a.spec.js', spec, PICK)).toBe(true);
+  });
 });

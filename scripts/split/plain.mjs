@@ -1595,8 +1595,11 @@ export function dryProof(cwd, mainFile, pieceFile, before, made) {
     and `import('…')` with one string) always resolves against the file that
     holds it, so it names `file` only when it resolves to it: `../shared/quiz-order.js`
     in `teacher/` is not `s/quiz-order.js`. Every other string may be a script
-    element's src, read against a page we cannot see, so it is matched by name. */
+    element's src, read against a page we cannot see, so it is matched by name.
+    So is every string in a browser spec: its `import()` may run inside
+    `page.evaluate`, where the page, not the spec, resolves it. */
 export function listsFile(name, text, file) {
+  const pageSide = /^e2e[^/]*\//.test(name);
   const base = file.split('/').pop();
   const hit = s => s.includes(file) || s.endsWith('/' + base) || s === base;
   if (/\.html?$/.test(name)) return scriptTags(text).some(t => srcPath(name, t.attrs.src) === file);
@@ -1606,7 +1609,7 @@ export function listsFile(name, text, file) {
       return toks.some((t, i) => {
         if (t.type.label !== 'string' && t.type.label !== 'template') return false;
         const s = String(t.value);
-        if (t.type.label === 'string' && specifierAt(toks, i)) return srcPath(name, s) === file;
+        if (t.type.label === 'string' && !pageSide && specifierAt(toks, i)) return srcPath(name, s) === file;
         return hit(s);
       });
     } catch {
