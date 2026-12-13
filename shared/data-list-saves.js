@@ -31,15 +31,17 @@
    With no outbox a save still waits for the one before it: a write that
    names a local id cannot be held then. */
 
+import { _isUuid } from './data-utilities.js';
+
 /**
  * One list's saves: how many are not yet settled, the latest turn, the turns the baseline takes as landed,
  * by turn the ones the baseline before that save took, and whether one has failed since nothing was out.
  * @type {Record<string, { out: number, turn: number, assumes: number[], saves: Record<number, number[]>, failed: boolean }>}
  */
-const _listSaves = {}; // by 'field:cid'
+export const _listSaves = {}; // by 'field:cid'
 
 /** @param {string} field @param {string} cid */
-function _listSaveState(field, cid) {
+export function _listSaveState(field, cid) {
   const key = field + ':' + cid;
   return _listSaves[key] || (_listSaves[key] = { out: 0, turn: 0, assumes: [], saves: {}, failed: false });
 }
@@ -54,7 +56,7 @@ function _listSaveState(field, cid) {
  * @param {() => T | Promise<T>} save
  * @returns {Promise<T>}
  */
-function _runListSave(queues, cid, save) {
+export function _runListSave(queues, cid, save) {
   const earlier = Promise.resolve(queues[cid]);
   if (_isDemoSession() || !_outbox()) return earlier.then(save);
   /** @type {Promise<T>} */
@@ -78,7 +80,7 @@ function _runListSave(queues, cid, save) {
  * @param {unknown} value
  * @returns {number}
  */
-function _listSaveHandedOver(field, cid, value) {
+export function _listSaveHandedOver(field, cid, value) {
   const st = _listSaveState(field, cid);
   st.out += 1;
   st.turn += 1;
@@ -99,7 +101,7 @@ function _listSaveHandedOver(field, cid, value) {
  * @param {unknown} [before]
  * @param {unknown} [own]
  */
-function _listSaveSettled(field, cid, turn, ok, before, own) {
+export function _listSaveSettled(field, cid, turn, ok, before, own) {
   const st = _listSaveState(field, cid);
   const mine = st.saves[turn];
   if (!ok) st.failed = true;
@@ -126,7 +128,7 @@ function _listSaveSettled(field, cid, turn, ok, before, own) {
  * @param {Promise<unknown>} writes
  * @returns {Promise<number>}
  */
-function _listSaveSent(field, cid, value, before, writes) {
+export function _listSaveSent(field, cid, value, before, writes) {
   const turn = _listSaveHandedOver(field, cid, value);
   return writes.then(
     function () {
@@ -143,7 +145,7 @@ function _listSaveSent(field, cid, value, before, writes) {
 /** Is the save with this turn the last of its list: none handed over after it, and none still on its way?
  * Only then is a copy read from the server everything this page has saved.
  * @param {string} field @param {string} cid @param {number} turn */
-function _listSaveIsLast(field, cid, turn) {
+export function _listSaveIsLast(field, cid, turn) {
   const st = _listSaveState(field, cid);
   return st.turn === turn && !st.out;
 }
@@ -157,7 +159,7 @@ function _listSaveIsLast(field, cid, turn) {
  * @param {FvRubric[] | null | undefined} rubrics
  * @returns {FvRubric[]}
  */
-function _rubricsAsSent(rubrics) {
+export function _rubricsAsSent(rubrics) {
   /** @type {FvRubric[]} */
   const out = _cloneValue(rubrics) || [];
   out.forEach(function (r) {
@@ -168,3 +170,15 @@ function _rubricsAsSent(rubrics) {
   });
   return out;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _listSaves,
+  _listSaveState,
+  _runListSave,
+  _listSaveHandedOver,
+  _listSaveSettled,
+  _listSaveSent,
+  _listSaveIsLast,
+  _rubricsAsSent,
+});

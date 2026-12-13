@@ -1,7 +1,7 @@
 {
-  "lines": 947,
+  "lines": 1022,
   "functions": {
-    "_canonicalRubricRowsToCache": 107,
+    "_canonicalRubricRowsToCache": 113,
     "_loadCanonicalRubrics": 75,
     "_persistRubricsToCanonical": 125,
     "_persistRubricsToCanonical > _runListSave callback 1": 114,

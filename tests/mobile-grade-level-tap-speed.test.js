@@ -179,9 +179,17 @@ describe('a level on a competency row of rubric work (P2)', () => {
 
 describe('a score tap checks no one (P3)', () => {
   it('Missing and Excused are not checked at all, and the class is not sorted again', () => {
-    const can = vi.spyOn(globalThis, 'canSetAssignmentStatus');
+    // Set, not spied on: data-scoring.js is a module, and a spy on its getter misses the module's own calls
+    // (setAssignmentStatus and applyAssignmentStatus ask it); the setter changes the binding they call.
+    const real = globalThis.canSetAssignmentStatus;
+    const can = vi.fn(real);
+    globalThis.canSetAssignmentStatus = can;
     const sorted = vi.spyOn(globalThis, 'sortStudents');
-    MGrade.setCriterionScore(CID, S[4], AID, CRITS[0], 3);
+    try {
+      MGrade.setCriterionScore(CID, S[4], AID, CRITS[0], 3);
+    } finally {
+      globalThis.canSetAssignmentStatus = real;
+    }
     // Before: 3 for each of 30 students (91 in all), and the class sorted for the bar.
     // Now a status is set from ⋯, which asks about the one card when it opens.
     expect(can).toHaveBeenCalledTimes(0);
