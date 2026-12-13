@@ -249,10 +249,9 @@ declare var _resReadAt: typeof import('../../../shared/data.js')._resReadAt;
 declare var _resReading: typeof import('../../../shared/data.js')._resReading;
 declare var _resMissing: typeof import('../../../shared/data.js')._resMissing;
 declare var _RES_ENDPOINTS: typeof import('../../../shared/data.js')._RES_ENDPOINTS;
-// Typed by hand, as before the module: the module's function returns what it builds in an `any`.
-declare function getReturnedScores(cid: string): Record<string, Score[]> | null;
+declare var getReturnedScores: typeof import('../../../shared/data.js').getReturnedScores;
 declare var getReturnedRubricCheckIds: typeof import('../../../shared/data.js').getReturnedRubricCheckIds;
-declare var v2: V2Api;
+declare var v2: typeof import('../../../shared/data.js').v2;
 declare var GB: typeof import('../../../shared/data.js').GB;
 declare var submitSupportReport: typeof import('../../../shared/data.js').submitSupportReport;
 
@@ -263,9 +262,9 @@ interface Window {
 declare var __FV_CACHE_FIRST: any;
 declare var __FV_CLASS_BUNDLE: any;
 
-// The data layer's namespace (shared/data.js and the data-*.js files), typed by hand: the module's own `v2` is
-// `window.v2 || {}`, which reads itself, so its inferred type is `any`. Only what a checked file calls is typed; the
-// rest is unknown until those files are checked.
+// The data layer's namespace (shared/data.js and the data-*.js files), typed by hand. data.js's `v2` is
+// `window.v2 || {}`, which reads itself, so data.js names this type for it. Only what a checked file calls is typed;
+// the rest is unknown until those files are checked.
 interface V2Api {
   listAssessmentCopies(copyGroup: string): Promise<RpcResult<'list_assessment_copies'>>;
   saveSectionOverride(studentId: string, sectionId: string, level: number, reason: string): unknown;

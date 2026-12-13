@@ -4456,7 +4456,8 @@ export var _returnedHere = {}; // 'cid:aid:sid' → { was, now }
    grades has not loaded its Draft and Returned rows: the one refusal a page
    waits out (ReportScores.ready). Any other error is a fault. */
 export var RETURNED_NOT_LOADED = 'RETURNED_NOT_LOADED';
-export const getReturnedScores = function readReturnedScores(/** @type {string} */ cid) {
+/** @type {(cid: string) => Record<string, import('./calc.js').Score[]> | null} */
+export const getReturnedScores = function readReturnedScores(cid) {
   // Preview as Student only (withStudentsToday): work dated after the class's today is left out.
   var seen = _studentsTodayScope;
   if (seen && seen.cid === cid) {
@@ -4618,6 +4619,7 @@ export function isCourseArchived(cid) {
    New UI code calls v2.<name>() directly; the legacy blob saves stay (write-path
    plan, Phase 5): each save diffs against the server baseline and sends only
    the rows that changed. */
+/** @type {V2Api} */
 export const v2 = window.v2 || {};
 
 /** @param {any} [err] */
