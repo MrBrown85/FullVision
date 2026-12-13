@@ -103,6 +103,14 @@ const sent = async page => ((await server(page)) || { calls: [] }).calls;
 
 // The network goes: the server's switch first, then the browser, and the page has heard.
 async function goOffline(page, context) {
+  // The class's once-a-day opened note (note_course_opened) goes out after its load is checked. Sent first, so the
+  // outbox's count below is the unit's saves alone: queued just before the switch it waited offline too, and the
+  // count read 3 (Dec 12, about one run in three on a busy Mac).
+  await expect
+    .poll(() => page.evaluate(() => !!localStorage.getItem('gb-class-opened') && window.v2Queue.stats().queued === 0), {
+      timeout: 10_000,
+    })
+    .toBe(true);
   await page.evaluate(() => localStorage.setItem('e2e-offline-unit-down', '1'));
   await context.setOffline(true);
   await page.waitForFunction(() => !navigator.onLine);

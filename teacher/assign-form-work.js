@@ -701,9 +701,11 @@ export const AssignFormWork = (function () {
         return { ok: false };
       })
       .then(function (out) {
-        if (!out || !out.ok) return _formResRefusal(out);
-        if (out.kind !== 'pdf') return 'Choose a PDF. A photo can be added to a student’s work instead.';
-        if (out.pages.length > RES_MAX_PAGES) return _formResRefusal({ reason: PhotoShrink.REASONS.TOO_MANY_PAGES });
+        if (!out || !out.ok) return _formResRefusal(/** @type {any} */ (out));
+        if (/** @type {any} */ (out).kind !== 'pdf')
+          return 'Choose a PDF. A photo can be added to a student’s work instead.';
+        if (/** @type {any} */ (out).pages.length > RES_MAX_PAGES)
+          return _formResRefusal({ reason: PhotoShrink.REASONS.TOO_MANY_PAGES });
         res.next += 1;
         res.items.push({
           key: 'n' + res.next,
@@ -711,8 +713,8 @@ export const AssignFormWork = (function () {
           removed: false,
           kind: 'pdf',
           title: _formResPdfTitle(file.name),
-          pageCount: out.pages.length,
-          pages: out.pages,
+          pageCount: /** @type {any} */ (out).pages.length,
+          pages: /** @type {any} */ (out).pages,
           original: file, // the PDF itself, kept beside its pages for students to save and print
         });
         res.fresh = 'n' + res.next;

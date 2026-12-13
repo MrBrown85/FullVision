@@ -431,7 +431,7 @@ export const MSplitScan = (function () {
         var p = res.pages[0];
         p.name = page.name;
         p.blurry = false;
-        p.sharpness = page.sharpness;
+        p.sharpness = /** @type {any} */ (page.sharpness);
         return p;
       });
   }

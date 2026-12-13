@@ -15,7 +15,7 @@ import { newBankIndex } from './helpers/bc-bank-fixture.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
-const queueSource = appSource('shared/photo-queue.js');
+const queueSource = '{' + appSource('shared/photo-queue.js') + '\n}';
 let wasDemo;
 let store;
 let realUrl;
@@ -458,9 +458,9 @@ describe('the phone has the photo modules', () => {
     const sw = fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'));
     const setup = readFileSync('tests/setup-mobile.js', 'utf-8');
     ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
-      expect(phone).toContain('<script defer src="../shared/' + f + '"></script>');
+      expect(phone).toContain('<script type="module" src="../shared/' + f + '"></script>');
       expect(sw).toContain('/shared/' + f);
-      expect(setup).toContain("load('shared/" + f + "')");
+      expect(setup).toContain("await loadModule('shared/" + f + "')");
     });
     // Before the phone's own modules, which use them.
     expect(phone.indexOf('photo-queue.js')).toBeLessThan(phone.indexOf('teacher-mobile/components.js'));

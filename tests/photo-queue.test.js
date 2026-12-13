@@ -15,7 +15,8 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const source = appSource(new URL('../shared/photo-queue.js', import.meta.url));
+// In a block: a module's const can be declared again each time a test reloads the file.
+const source = '{' + appSource(new URL('../shared/photo-queue.js', import.meta.url)) + '\n}';
 
 const COURSE = '11111111-1111-4111-8111-111111111111';
 const ASSESSMENT = '22222222-2222-4222-8222-222222222222';

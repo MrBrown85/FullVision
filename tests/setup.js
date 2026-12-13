@@ -337,11 +337,11 @@ await loadModule('shared/rubric-scale.js');
 await loadModule('shared/core-self.js');
 await loadModule('shared/student-view.js');
 // Photos: shrinking and the queue that keeps them (Add Work in the grader).
-load('shared/photo-shrink.js');
+await loadModule('shared/photo-shrink.js');
 await loadModule('shared/quiz-picture-shrink.js');
-load('shared/photo-queue.js');
+await loadModule('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
-load('shared/photo-readers.js');
+await loadModule('shared/photo-readers.js');
 // A teacher's files made into pages of work (Add Work, the row's +).
 await loadModule('shared/add-work-files.js');
 await loadModule('shared/name-match.js');

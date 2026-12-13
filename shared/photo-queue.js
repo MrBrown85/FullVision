@@ -90,7 +90,7 @@
  *
  * Everything here is a window.PhotoQueue.* public surface; no other globals.
  */
-window.PhotoQueue = (function () {
+export const PhotoQueue = (function () {
   'use strict';
 
   var DB_NAME = 'fv-photo-queue';
@@ -1816,7 +1816,9 @@ window.PhotoQueue = (function () {
     send();
   }
 
-  if (window.PhotoQueue && typeof window.PhotoQueue.release === 'function') window.PhotoQueue.release();
+  // A copy loaded before (a test's reload) lets go first.
+  if (/** @type {any} */ (window).PhotoQueue && typeof (/** @type {any} */ (window).PhotoQueue.release) === 'function')
+    /** @type {any} */ (window).PhotoQueue.release();
   if (typeof BroadcastChannel === 'function') {
     try {
       _channel = new BroadcastChannel(LOCK_NAME);
@@ -1860,3 +1862,5 @@ window.PhotoQueue = (function () {
     SLOW_AFTER: SLOW_AFTER,
   };
 })();
+
+window.PhotoQueue = PhotoQueue; // bridge until the classic files that read it import it

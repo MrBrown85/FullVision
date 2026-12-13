@@ -135,8 +135,10 @@ async function openBlank(page) {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Photo modules</title>' }),
   );
   await page.goto('/photo-modules-blank');
-  await page.addScriptTag({ path: SHRINK });
-  await page.addScriptTag({ path: QUEUE });
+  // Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
+  await page.addScriptTag({ path: SHRINK, type: 'module' });
+  await page.addScriptTag({ path: QUEUE, type: 'module' });
+  await page.waitForFunction(() => window.PhotoShrink && window.PhotoQueue);
   await page.evaluate(pageHelpers);
 }
 
