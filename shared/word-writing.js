@@ -117,8 +117,8 @@ export const WordWriting = (function () {
       });
     });
   }
-  /** The equations (a module): its own import(), a literal path a build that follows imports finds. */
-  function equations() {
+  /** The equations' reader (a module): its own import(), a literal path a build that follows imports finds. */
+  function equationsReader() {
     return once(EQUATIONS, function () {
       return import('./word-equations.js');
     });
@@ -128,7 +128,7 @@ export const WordWriting = (function () {
   function readers(opts) {
     var w = /** @type {any} */ (window);
     if (opts.mammoth && opts.fflate) return Promise.resolve({ mammoth: opts.mammoth, fflate: opts.fflate });
-    var eq = marksOn() && !w.WordEquations ? equations() : null; // equations as text (writingMarks)
+    var eq = marksOn() && !w.WordEquations ? equationsReader() : null; // equations as text (writingMarks)
     return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE), eq]).then(function () {
       if (!w.mammoth || !w.fflate) throw new Error('no_reader');
       return { mammoth: w.mammoth, fflate: w.fflate };
