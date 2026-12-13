@@ -1,0 +1,36 @@
+// What shared/data-categories.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var _getAssessmentCategoryId: typeof import('../../../shared/data-categories.js')._getAssessmentCategoryId;
+declare var getAssessmentCategoryId: typeof import('../../../shared/data-categories.js').getAssessmentCategoryId;
+declare var showsCategoryBadge: typeof import('../../../shared/data-categories.js').showsCategoryBadge;
+declare var getAssessmentCategoryName: typeof import('../../../shared/data-categories.js').getAssessmentCategoryName;
+declare var categoryRequired: typeof import('../../../shared/data-categories.js').categoryRequired;
+declare var assessmentNeedsCategory: typeof import('../../../shared/data-categories.js').assessmentNeedsCategory;
+declare var _categorySaveQueue: typeof import('../../../shared/data-categories.js')._categorySaveQueue;
+declare var _categoryChanged: typeof import('../../../shared/data-categories.js')._categoryChanged;
+declare var _persistCategoriesToCanonical: typeof import('../../../shared/data-categories.js')._persistCategoriesToCanonical;
+declare var getCategories: typeof import('../../../shared/data-categories.js').getCategories;
+declare var saveCategories: typeof import('../../../shared/data-categories.js').saveCategories;
+declare var categoryCalcMode: typeof import('../../../shared/data-categories.js').categoryCalcMode;
+declare var adoptCategoriesFromServer: typeof import('../../../shared/data-categories.js').adoptCategoriesFromServer;
+declare var _categoryRowsInOrder: typeof import('../../../shared/data-categories.js')._categoryRowsInOrder;
+declare var _categoryListsMatch: typeof import('../../../shared/data-categories.js')._categoryListsMatch;
+declare var _categoryListKept: typeof import('../../../shared/data-categories.js')._categoryListKept;
+declare var _readServerCategories: typeof import('../../../shared/data-categories.js')._readServerCategories;
+declare var categoriesStillCurrent: typeof import('../../../shared/data-categories.js').categoriesStillCurrent;
+declare var CATEGORY_WRITE_WAIT_MS: typeof import('../../../shared/data-categories.js').CATEGORY_WRITE_WAIT_MS;
+declare var CATEGORY_WRITE_ASK_MS: typeof import('../../../shared/data-categories.js').CATEGORY_WRITE_ASK_MS;
+declare var CATEGORY_SAME_MOMENT_MS: typeof import('../../../shared/data-categories.js').CATEGORY_SAME_MOMENT_MS;
+declare var saveCategoriesNow: typeof import('../../../shared/data-categories.js').saveCategoriesNow;
+declare var reorderCategoriesNow: typeof import('../../../shared/data-categories.js').reorderCategoriesNow;
+declare var _waitingForOtherWrites: typeof import('../../../shared/data-categories.js')._waitingForOtherWrites;
+declare var _categoryWriteNow: typeof import('../../../shared/data-categories.js')._categoryWriteNow;
+declare var _noAnswerFromServer: typeof import('../../../shared/data-categories.js')._noAnswerFromServer;
+declare var OLD_CATEGORY_SAVE_NOT_SENT: typeof import('../../../shared/data-categories.js').OLD_CATEGORY_SAVE_NOT_SENT;
+declare var WAITED_CATEGORY_SAVE_NOT_SENT: typeof import('../../../shared/data-categories.js').WAITED_CATEGORY_SAVE_NOT_SENT;
+declare var _guardCategorySave: typeof import('../../../shared/data-categories.js')._guardCategorySave;
+declare var getCategoryDraft: typeof import('../../../shared/data-categories.js').getCategoryDraft;
+declare var saveCategoryDraft: typeof import('../../../shared/data-categories.js').saveCategoryDraft;
+declare var _clearCategoriesNotCopied: typeof import('../../../shared/data-categories.js')._clearCategoriesNotCopied;
+declare var noteCategoriesNotCopied: typeof import('../../../shared/data-categories.js').noteCategoriesNotCopied;
+declare var getCategoryById: typeof import('../../../shared/data-categories.js').getCategoryById;

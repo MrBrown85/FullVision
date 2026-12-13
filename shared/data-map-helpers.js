@@ -5,7 +5,10 @@
 
 /* Walk a payload's id parameters: visit(kind, value) returns the value to
    keep. Returns the (possibly new) payload and whether anything changed. */
-function _mapIdParams(endpoint, params, visit) {
+import { SUBJECT_COLOURS } from './constants.js';
+import { _isUuid } from './data-utilities.js';
+
+export function _mapIdParams(endpoint, params, visit) {
   var changed = false;
   var one = function (kind, v) {
     var out = typeof v === 'string' ? visit(kind, v) : v;
@@ -59,7 +62,7 @@ function _mapIdParams(endpoint, params, visit) {
  * @param {unknown} localId
  * @returns {boolean}
  */
-function _createQueued(kind, localId) {
+export function _createQueued(kind, localId) {
   if (typeof localId !== 'string' || !localId || _isUuid(localId)) return false;
   const rec = _pendingCreateFor(kind, localId);
   const q = window.v2Queue;
@@ -76,7 +79,7 @@ function _createQueued(kind, localId) {
  * @param {T} id
  * @returns {T | null}
  */
-function _savedId(kind, id) {
+export function _savedId(kind, id) {
   // A rubric list saved before its new rows' ids were known still names them by their local ids: _writeRpc puts the
   // server's in (_applyKnownRekeys). As new rows they would be made a second time.
   if (/^(rubric|criterion|check)$/.test(kind) && _isUuid(_resolveKnownId(kind, String(id)))) return id;
@@ -92,7 +95,7 @@ function _savedId(kind, id) {
  * @param {string} endpoint
  * @returns {Record<string, any> | null}
  */
-function _createRecFor(cid, kind, id, endpoint) {
+export function _createRecFor(cid, kind, id, endpoint) {
   return _isUuid(id) || _createQueued(kind, id) ? null : _registerPendingCreate(cid, kind, id, endpoint);
 }
 
@@ -106,7 +109,7 @@ function _createRecFor(cid, kind, id, endpoint) {
  * @param {(kind: string, id: any) => any} one
  * @returns {any}
  */
-function _rowParamIds(endpoint, name, rows, one) {
+export function _rowParamIds(endpoint, name, rows, one) {
   const kind =
     endpoint === 'save_categories' && name === 'p_categories'
       ? 'category'
@@ -134,7 +137,7 @@ function _rowParamIds(endpoint, name, rows, one) {
   return changed ? next : rows;
 }
 
-function _registerLearningMapRows(cid, map) {
+export function _registerLearningMapRows(cid, map) {
   if (!_isUuid(cid) || !map) return;
   _registerLocalRows(cid, 'group', map.competencyGroups, 'upsert_competency_group');
   _registerLocalRows(cid, 'subject', map.subjects, 'upsert_subject');
@@ -151,7 +154,7 @@ function _registerLearningMapRows(cid, map) {
 
 /* The calls that remove a record of each kind (each names it by p_id; a student by p_enrollment_id). */
 /** @type {Record<string, string[]>} */
-const _REMOVAL_RPCS = {
+export const _REMOVAL_RPCS = {
   module: ['delete_module'],
   rubric: ['delete_rubric'],
   tag: ['delete_tag'],
@@ -173,7 +176,7 @@ const _REMOVAL_RPCS = {
  * @param {unknown} [failed]
  * @param {string} [error]
  */
-function _dropWaitingOn(q, rec, failed, error) {
+export function _dropWaitingOn(q, rec, failed, error) {
   if (!q || typeof q.dropBlockedOn !== 'function') return;
   const removals = failed && typeof q.queuedEach === 'function' ? _REMOVAL_RPCS[rec.kind] || [] : [];
   /** @type {Record<string, { id: string, payload: Record<string, any> }[]>} */
@@ -201,7 +204,7 @@ function _dropWaitingOn(q, rec, failed, error) {
  * @param {string} cid
  * @param {FvRubric[] | null | undefined} rubrics
  */
-function _registerRubricRows(cid, rubrics) {
+export function _registerRubricRows(cid, rubrics) {
   if (!_isUuid(cid)) return;
   (rubrics || []).forEach(function (rubric) {
     if (!rubric || !rubric.id) return;
@@ -230,7 +233,7 @@ function _registerRubricRows(cid, rubrics) {
   });
 }
 
-function _canonicalLearningMapToCache(cid, payload) {
+export function _canonicalLearningMapToCache(cid, payload) {
   payload = _rpcObject(payload) || payload || {};
   var course = COURSES[cid] || {};
   var groups = (payload.competency_groups || payload.competencyGroups || []).map(function (g, idx) {
@@ -321,7 +324,7 @@ function _canonicalLearningMapToCache(cid, payload) {
   };
 }
 
-async function _hydrateLearningMap(cid) {
+export async function _hydrateLearningMap(cid) {
   try {
     var res = await window.v2.getLearningMap(cid);
     if (res && res.error) throw res.error;
@@ -337,7 +340,7 @@ async function _hydrateLearningMap(cid) {
 /* The class's BC Curriculum Link from the bundle's course row. Null there
    means never saved on the server: this device's link stays, and the next
    boot sends it up (_sendUpCurriculumTags). */
-function _applyBundleCurriculumTags(cid, courseRow) {
+export function _applyBundleCurriculumTags(cid, courseRow) {
   if (!courseRow || !Array.isArray(courseRow.curriculum_tags) || !COURSES[cid]) return;
   COURSES[cid].curriculumTags = courseRow.curriculum_tags.slice();
   _safeLSSet('gb-courses', JSON.stringify(COURSES));
@@ -345,13 +348,13 @@ function _applyBundleCurriculumTags(cid, courseRow) {
 
 // Demo Mode's built-in learning map for its class (LEARNING_MAP, in
 // shared/seed-data.js), else an empty map.
-function _builtInLearningMap(cid) {
+export function _builtInLearningMap(cid) {
   return (typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP[cid]) || { subjects: [], sections: [] };
 }
 
 /* A link only this device holds (saved before the server stored it) goes
    up once, so the class shows it on every device. */
-function _sendUpCurriculumTags(rows, prev) {
+export function _sendUpCurriculumTags(rows, prev) {
   if (!_writesEnabled()) return;
   (rows || []).forEach(function (r) {
     if (!r || !_isUuid(r.id) || Array.isArray(r.curriculum_tags)) return;
@@ -366,3 +369,21 @@ function _sendUpCurriculumTags(rows, prev) {
     );
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _mapIdParams,
+  _createQueued,
+  _savedId,
+  _createRecFor,
+  _rowParamIds,
+  _registerLearningMapRows,
+  _REMOVAL_RPCS,
+  _dropWaitingOn,
+  _registerRubricRows,
+  _canonicalLearningMapToCache,
+  _hydrateLearningMap,
+  _applyBundleCurriculumTags,
+  _builtInLearningMap,
+  _sendUpCurriculumTags,
+});

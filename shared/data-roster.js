@@ -2,7 +2,11 @@
 /* The class list: getStudents and saveStudents, the save to the server (_persistStudentsToCanonical: enrol, update, withdraw),
    and the roster helpers (window.reorderRoster, bulkApplyPronouns, importRosterCsv, setEnrollmentFlag). Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
-function getStudents(cid) {
+import { _changedPatch } from './data-assessments.js';
+import { _isUuid } from './data-utilities.js';
+import { migrateStudent } from './data-shape-upgrades.js';
+
+export function getStudents(cid) {
   if (_cache.students[cid] !== undefined) return _cache.students[cid];
   try {
     return (JSON.parse(/** @type {string} */ (localStorage.getItem('gb-students-' + cid))) || []).map(migrateStudent);
@@ -11,7 +15,7 @@ function getStudents(cid) {
     return [];
   }
 }
-function saveStudents(cid, arr) {
+export function saveStudents(cid, arr) {
   var prev = _loadPersistedCourseFieldSnapshot('students', cid, _cache.students[cid] || []).map(migrateStudent);
   _saveCourseField('students', cid, arr);
   // Demo mode and offline both stay local-only. A class that has no server
@@ -32,15 +36,15 @@ function saveStudents(cid, arr) {
    be sent offline, so a row removed before its create landed came back after
    a reload. _studentSaveQueue still settles when every save so far has
    landed, for callers that need the server to have them. */
-var _studentSaveQueue = {}; // cid → Promise of every save so far landing
-var _studentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
+export var _studentSaveQueue = {}; // cid → Promise of every save so far landing
+export var _studentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
 
 /* Diff arr vs prev and translate to canonical RPC calls.
    - student.id matching UUID → already enrolled → update_enrollment + update_student
    - student.id local (uid) → new → enroll_student → patches local cache id to canonical
    - prev student missing from arr → withdraw_student (Class Settings
      withdraws through withdrawStudent, which keeps the baseline in step) */
-function _persistStudentsToCanonical(cid, prev, arr) {
+export function _persistStudentsToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb) return;
   var tail = _studentDispatchQueue[cid] || Promise.resolve();
@@ -110,7 +114,7 @@ function _persistStudentsToCanonical(cid, prev, arr) {
   return _studentSaveQueue[cid];
 }
 
-function _studentRosterPositionChanged(idx, prevArr, prevStudent, newStudent) {
+export function _studentRosterPositionChanged(idx, prevArr, prevStudent, newStudent) {
   // Detect a real reorder: prev index of this student differs from new index
   var prevIdx = prevArr.findIndex(function (p) {
     return p && p.id === newStudent.id;
@@ -121,7 +125,7 @@ function _studentRosterPositionChanged(idx, prevArr, prevStudent, newStudent) {
 /* v2 create_student_and_enroll(p_course_id, p_first_name, p_last_name,
    p_preferred_name, p_pronouns, p_student_number, p_email, p_date_of_birth,
    p_designations, p_existing_student_id) → { student_id, enrollment_id } */
-function _canonicalEnrollStudent(sb, cid, s, idx) {
+export function _canonicalEnrollStudent(sb, cid, s, idx) {
   var localId = s.id;
   var existingStudentId = _isUuid(s.personId) ? s.personId : null;
   var rec = _registerPendingCreate(cid, 'student', localId, 'create_student_and_enroll', { rosterPosition: idx });
@@ -156,7 +160,7 @@ function _canonicalEnrollStudent(sb, cid, s, idx) {
 /* A save registered this local row, but the diff found it already in the
    baseline, so no create goes out: the row is a leftover from before the
    id map. Forget the record, or writes on the row would wait forever. */
-function _dropUnqueuedPending(kind, localId) {
+export function _dropUnqueuedPending(kind, localId) {
   if (_isUuid(localId)) return;
   var rec = _pendingCreateFor(kind, localId);
   if (rec && !rec.queued) _onCreateAbandoned(rec.entryId, false);
@@ -168,7 +172,7 @@ function _dropUnqueuedPending(kind, localId) {
    landed with its answer lost), return the id to delete by: the server id
    when known, else the local id; the removal then waits for the create and
    the outbox re-keys it when the create lands. */
-function _cancelPendingCreateOrResolve(cid, kind, localId) {
+export function _cancelPendingCreateOrResolve(cid, kind, localId) {
   if (_isUuid(localId)) return localId;
   var known = _resolveKnownId(kind, localId);
   if (known !== localId) return known;
@@ -189,7 +193,7 @@ function _cancelPendingCreateOrResolve(cid, kind, localId) {
    The server leaves alone every key left out. With `base` (the server
    baseline row) only the keys that differ from it are sent, plus
    roster_position when `moved`. Without `base`, all of them. */
-function _canonicalUpdateEnrollment(sb, enrollmentId, s, idx, base, moved) {
+export function _canonicalUpdateEnrollment(sb, enrollmentId, s, idx, base, moved) {
   /** @type {Record<string, unknown>} */
   var patch = _enrollmentPatchOf(s, idx);
   if (base) {
@@ -203,7 +207,7 @@ function _canonicalUpdateEnrollment(sb, enrollmentId, s, idx, base, moved) {
   });
 }
 
-function _enrollmentPatchOf(s, idx) {
+export function _enrollmentPatchOf(s, idx) {
   var patch = {
     designations: s.designations || [],
     roster_position: idx,
@@ -219,7 +223,7 @@ function _enrollmentPatchOf(s, idx) {
    _onCreateLanded). Before this the edit was not sent at all: a name fixed
    before the enrol landed stayed on this device only. Null when neither. */
 /** @param {{ id: string, personId?: string | null }} s @returns {string | null} */
-function _personIdOf(s) {
+export function _personIdOf(s) {
   if (s.personId && _isUuid(s.personId)) return s.personId;
   return _pendingCreateFor('person', s.id) ? s.id : null;
 }
@@ -229,7 +233,7 @@ function _personIdOf(s) {
    student_number, email, date_of_birth. The server leaves alone every key
    left out. With `base` (the server baseline row) only the keys that differ
    from it are sent; without it, all of them. */
-function _canonicalUpdateStudent(sb, studentId, s, base) {
+export function _canonicalUpdateStudent(sb, studentId, s, base) {
   /** @type {Record<string, unknown>} */
   var patch = _studentPatchOf(s);
   if (base) {
@@ -241,7 +245,7 @@ function _canonicalUpdateStudent(sb, studentId, s, base) {
   });
 }
 
-function _studentPatchOf(s) {
+export function _studentPatchOf(s) {
   return {
     first_name: s.firstName || '',
     last_name: s.lastName || null,
@@ -254,7 +258,7 @@ function _studentPatchOf(s) {
 }
 
 /* v2 withdraw_student(p_enrollment_id) — sets withdrawn_at; nothing is deleted. */
-function _canonicalWithdrawEnrollment(sb, enrollmentId) {
+export function _canonicalWithdrawEnrollment(sb, enrollmentId) {
   return _writeRpc('withdraw_student', { p_enrollment_id: enrollmentId }).then(function (res) {
     if (res.error) console.warn('withdraw_student failed:', res.error, enrollmentId);
   });
@@ -263,7 +267,8 @@ function _canonicalWithdrawEnrollment(sb, enrollmentId) {
 /* ── Public v2 student/enrollment helpers (Phase 4.1) ─────────────────── */
 
 /* Bulk reorder the active roster. Accepts an ordered array of enrollment_ids. */
-window.reorderRoster = function (enrollmentIds) {
+/** @type {(enrollmentIds: string[]) => Promise<RpcResult<'reorder_roster'> | undefined>} */
+export const reorderRoster = function (enrollmentIds) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   var ids = (enrollmentIds || []).filter(_isUuid);
@@ -275,7 +280,8 @@ window.reorderRoster = function (enrollmentIds) {
 };
 
 /* Apply one pronoun string to N students. */
-window.bulkApplyPronouns = function (studentIds, pronouns) {
+/** @type {(studentIds: string[], pronouns: string | null) => Promise<RpcResult<'bulk_apply_pronouns'> | undefined>} */
+export const bulkApplyPronouns = function (studentIds, pronouns) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   var ids = (studentIds || []).filter(_isUuid);
@@ -289,7 +295,8 @@ window.bulkApplyPronouns = function (studentIds, pronouns) {
 /* CSV import — rows are objects mirroring the RPC's expected keys:
    { first_name, last_name, preferred_name?, pronouns?, student_number?,
      email?, date_of_birth?, designations?: string[] } */
-window.importRosterCsv = function (cid, rows) {
+/** @type {(cid: string, rows: unknown[]) => Promise<RpcResult<'import_roster_csv'> | undefined>} */
+export const importRosterCsv = function (cid, rows) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isUuid(cid)) return Promise.resolve();
@@ -303,7 +310,8 @@ window.importRosterCsv = function (cid, rows) {
 };
 
 /* Single-enrollment flag toggle — v2 enrollment.is_flagged column. */
-window.setEnrollmentFlag = function (enrollmentId, flagged) {
+/** @type {(enrollmentId: string, flagged: unknown) => Promise<RpcResult<'update_enrollment'> | undefined>} */
+export const setEnrollmentFlag = function (enrollmentId, flagged) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isSendableId(enrollmentId)) return Promise.resolve();
@@ -315,3 +323,56 @@ window.setEnrollmentFlag = function (enrollmentId, flagged) {
     return res;
   });
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  saveStudents,
+  _persistStudentsToCanonical,
+  _studentRosterPositionChanged,
+  _dropUnqueuedPending,
+  _cancelPendingCreateOrResolve,
+  _enrollmentPatchOf,
+  _personIdOf,
+  _studentPatchOf,
+  reorderRoster,
+  bulkApplyPronouns,
+  importRosterCsv,
+  setEnrollmentFlag,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getStudents: { get: () => getStudents, set: value => (getStudents = value), configurable: true },
+  _studentSaveQueue: { get: () => _studentSaveQueue, set: value => (_studentSaveQueue = value), configurable: true },
+  _studentDispatchQueue: {
+    get: () => _studentDispatchQueue,
+    set: value => (_studentDispatchQueue = value),
+    configurable: true,
+  },
+  _canonicalEnrollStudent: {
+    get: () => _canonicalEnrollStudent,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalEnrollStudent = value),
+    configurable: true,
+  },
+  _canonicalUpdateEnrollment: {
+    get: () => _canonicalUpdateEnrollment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalUpdateEnrollment = value),
+    configurable: true,
+  },
+  _canonicalUpdateStudent: {
+    get: () => _canonicalUpdateStudent,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalUpdateStudent = value),
+    configurable: true,
+  },
+  _canonicalWithdrawEnrollment: {
+    get: () => _canonicalWithdrawEnrollment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalWithdrawEnrollment = value),
+    configurable: true,
+  },
+});
