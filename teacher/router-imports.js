@@ -28,6 +28,7 @@ export const RouterImports = {
   '/teacher/report-questionnaire.js': () => import('./report-questionnaire.js'),
   '/teacher/grade-report.js': () => import('./grade-report.js'),
   '/teacher/report-preview.js': () => import('./report-preview.js'),
+  '/teacher/report-feedback.js': () => import('./report-feedback.js'),
   '/teacher/report-feedback-cards.js': () => import('./report-feedback-cards.js'),
   '/teacher/report-feedback-recording.js': () => import('./report-feedback-recording.js'),
   '/teacher/report-one.js': () => import('./report-one.js'),
