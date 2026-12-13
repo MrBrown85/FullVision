@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // Dark mode's level colours are light, so the Competencies tiles' numbers are
 // dark on them (white was about 2.7:1). The colours themselves don't change.
@@ -9,6 +10,7 @@ test('dark mode level tiles have dark numbers on at least 4.5:1', async ({ page 
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.goto('/gradebook');
   await page.locator('[data-action="setView"][data-mode="detailed"]').click();
   await expect(page.locator('.gb-score-val.s3').first()).toBeVisible();

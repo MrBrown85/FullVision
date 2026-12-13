@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* How a quiz's card looks (Quiz Answers Board, batch C of the card fixes; the Letter artboard), in Demo Mode with the
    quizCard switch on: every word in the page's ink, no grey; an answer's links to the right of the answer, shown on
@@ -17,6 +18,7 @@ async function openCard(page, width, font) {
   await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     setStudentPageSwitch('sci8', true, 'on_return');

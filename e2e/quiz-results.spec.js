@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* A quiz's results and Confirm (docs/plans/quizzes-plan.md, slice Q4; board
    "Quizzes Artboard", Board 3), in Demo Mode with the quizzes switch on and
@@ -25,6 +26,7 @@ async function shot(page, name) {
 async function demo(page, quizzes) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(on => {
     if (on) localStorage.setItem('fv-build-quizzes', '1');

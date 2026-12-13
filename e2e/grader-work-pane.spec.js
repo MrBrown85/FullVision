@@ -12,6 +12,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import path from 'path';
+import { appBooted } from './app-booted.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -27,6 +28,7 @@ async function openDemo(page, { on = true, clear = [] } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');
@@ -151,6 +153,7 @@ test('Add Work for a student with nothing in, then Unsubmit', async ({ page }) =
   // A student who sent nothing, their sample grade cleared: Not In.
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');

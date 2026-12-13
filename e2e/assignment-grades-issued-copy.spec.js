@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { appBooted } from './app-booted.js';
 
 /* A report issued before the Assignment Grades layout change (2026-11-12)
    reprints as it went home. e2e/fixtures/report-issue-main.json holds the
@@ -28,6 +29,7 @@ for (const wide of [false, true]) {
       page.on('pageerror', e => errors.push(String(e)));
       await page.goto('/login.html?demo=1');
       await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+      await appBooted(page);
       await page.waitForFunction(() => getStudents('sci8').length > 0);
       if (wide) await page.addStyleTag({ content: WIDE_FONT });
       // The Reports page loads the report code and styles.

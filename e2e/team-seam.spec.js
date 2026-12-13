@@ -5,6 +5,7 @@
  * Refraction Lab keeps its one pair. No screen is drawn here; G2 and G3 build them on this seam.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const ON = () => localStorage.setItem('fv-build-workTogether', '1');
 
@@ -37,6 +38,7 @@ for (const [name, path] of [
     await page.addInitScript(() => localStorage.setItem('fv-build-workTogether', '0'));
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     if (path !== '/dashboard') await page.goto(path);
     await page.waitForFunction(() => !!window.TeamRequests && getAssessments('sci8').length > 0, null, {
       timeout: 15000,

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* An offline reload of Progress Reports in Demo Mode. The sample class
    lives in shared/seed-data.js, not in the device's saved classes, so an
@@ -13,6 +14,7 @@ test('Progress Reports reloads offline in Demo Mode with the sample class and no
 
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   // The service worker has installed (and cached the app) before the
   // network goes.

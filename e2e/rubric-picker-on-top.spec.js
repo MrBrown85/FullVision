@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The + Competency picker in the Blank Rubric editor draws over everything
    in the form. Opened above its button near the form's end, it runs up over
@@ -9,6 +10,7 @@ test.use({ viewport: { width: 1280, height: 900 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page

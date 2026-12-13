@@ -15,6 +15,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
@@ -22,6 +23,7 @@ async function openDemo(page, route = '/assignments') {
   await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('#gb-sidebar').waitFor();
   // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
@@ -530,6 +532,7 @@ test.describe('every slider', () => {
   test("the Sentences sheet's parts glide (Browse Sentences: Strength)", async ({ page }) => {
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.evaluate(r => window.Router.navigate(r), '/reports?tab=questionnaire&student=st1');
     await page.locator('#tq-narrative').waitFor({ state: 'attached' });

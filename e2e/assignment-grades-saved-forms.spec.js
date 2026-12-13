@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { appBooted } from './app-booted.js';
 
 /* A report saved on main with Assignment Grades' Proficiency Word on, and
    one with it off, open on this build in each grading style. e2e/fixtures/
@@ -30,6 +31,7 @@ for (const word of ['on', 'off']) {
     expect(raw).toContain(`"word":${word === 'on'}`);
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getStudents('sci8').length > 0);
     await page.evaluate(r => localStorage.setItem('gb-report-config-sci8', r), raw);
     await page.reload();

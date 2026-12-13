@@ -19,6 +19,7 @@ import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
+import { appBooted } from './app-booted.js';
 
 const FILE = resolve('e2e/fixtures/reduce-motion-off.json');
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'no-preference' });
@@ -137,6 +138,7 @@ async function teacherDemo(page, route) {
   await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('.page-main').waitFor();
   // The start-up screen goes once the first page is drawn; it is no part of a page's fingerprint. With the quizCard

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Pins what holds today when a teacher deletes the assessment that holds
    most of a class's marks and then grades other work (S19-B3). saveScores
@@ -99,6 +100,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The sample class seeds after the curriculum bank loads; the reload adds ours.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.reload();

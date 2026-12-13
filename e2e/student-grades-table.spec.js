@@ -3,10 +3,12 @@
  * points (not as a level), and a level with its + or −.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 async function openCece(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(() => getStudents(getActiveCourse()).find(s => s.firstName === 'Cece').id);

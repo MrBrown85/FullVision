@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, seedAssessments, gotoApp } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // The gradebook toolbar is the same in both views and stays one row down to
 // 1024px wide.
@@ -35,6 +36,7 @@ test('the gradebook toolbar has no term picker: it always shows the year so far'
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.goto('/gradebook?course=sci8');
   await expect(page.locator('[data-atb="more"]')).toBeVisible();
   await expect(page.locator('.gb-toolbar .term-select')).toHaveCount(0);

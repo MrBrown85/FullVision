@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 // S1-F4: Class Settings › Student Page has Return Grades, behind the build
 // switch, in Demo Mode. The tab is there only for a class whose student page
@@ -13,6 +14,7 @@ test.beforeEach(({ page }) => demoStudentPageOff(page));
 async function demoWithNewPiece(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The sample class is seeded a moment after the dashboard opens.
   await page.waitForFunction(
     () => {

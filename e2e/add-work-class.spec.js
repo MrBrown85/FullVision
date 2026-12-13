@@ -9,6 +9,7 @@
  */
 import { test, expect } from '@playwright/test';
 import path from 'path';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1366, height: 900 } });
 
@@ -23,6 +24,7 @@ test('a photo for each of two students, added with one button, shows on the Work
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');

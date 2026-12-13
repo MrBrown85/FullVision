@@ -11,6 +11,7 @@
  * pages in order, and no file name.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1366, height: 900 } });
 
@@ -24,6 +25,7 @@ test('a 12-page scan is split into six pieces of 2, two are named by keyboard an
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1') && !!window.AddWorkSplit;

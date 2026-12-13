@@ -4,6 +4,7 @@
  * Each test starts on the sample class's three sample bulletins.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -18,6 +19,7 @@ async function open(page, { oldKey = null, studentPage = true } = {}) {
   // Demo Mode starts the sample class with the Student Page on, however it is entered.
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/dashboard/);
+  await appBooted(page);
   if (!studentPage) {
     await page.locator('.dash-glance').waitFor();
     await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), false));

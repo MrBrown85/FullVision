@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { gotoApp } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* Pins what the Assignments cards do today with grades that must outlast a
    reload, in Demo Mode on Science 8: a rubric card's level, its +, a
@@ -18,6 +19,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }

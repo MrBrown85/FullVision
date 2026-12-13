@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Learner Profile's "How … Sees Their Learning" (redesign R6): each
    competency the student rated in a reflection, their rating beside the
@@ -8,6 +9,7 @@ import { test, expect } from '@playwright/test';
 test('a student’s own rating sits beside the teacher’s level', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const names = await page.evaluate(() => {
     const r = getReflections('sci8');

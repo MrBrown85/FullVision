@@ -3,6 +3,7 @@ import { demoStudentPageOff } from './demo-student-page-off.js';
 import { catchPrints, heldAnywhere, holds, sheets } from './student-card-fake.js';
 import { notAdded } from '../tests/helpers/kept-secret.js';
 import { outboxNeverWritten } from './outbox-read.js';
+import { appBooted } from './app-booted.js';
 
 // S0-W1 and S3-W1: the Student Cards list in Class Settings › Student Page,
 // in Demo Mode. (The build switch is pinned in
@@ -19,6 +20,7 @@ const CODE = /^[ABCDEFGHJKMNPQRTUVWXYZ2346789]{4}-[ABCDEFGHJKMNPQRTUVWXYZ2346789
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The sample class is seeded a moment after the dashboard opens.
   await page.waitForFunction(
     () => {

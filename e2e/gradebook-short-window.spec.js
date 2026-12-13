@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // A short window (a 1366 × 768 laptop's browser, or 125% display scaling)
 // shows more students: rows are 32px, the slanted header stops at 120px and
@@ -12,6 +13,7 @@ async function openGradebook(page, width, height, wide) {
   await page.setViewportSize({ width, height });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard|teacher-mobile/, { timeout: 15000 });
+  await appBooted(page);
   if (wide)
     await page.addInitScript(css => {
       document.addEventListener('DOMContentLoaded', () => {

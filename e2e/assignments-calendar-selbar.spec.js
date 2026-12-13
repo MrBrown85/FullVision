@@ -22,6 +22,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { openView } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
@@ -39,6 +40,7 @@ async function demo(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0;

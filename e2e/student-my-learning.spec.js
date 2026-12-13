@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 // My Learning in Preview as Student, Demo Mode (S13-F2; redrawn by Colin's
 // ruling of 2026-11-14). The tab always lists Your Work; once the class's
@@ -16,6 +17,7 @@ async function openPreview(page, system) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => {
       var cid = typeof getActiveCourse === 'function' && getActiveCourse();
@@ -147,6 +149,7 @@ test('a Both class: the letter and %, and What Makes Up Your Grade', async ({ pa
 test('nothing returned yet: no grade, and Your Work lists only what is still owed', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getActiveCourse === 'function' && getStudents(getActiveCourse()).length > 0);
   await page.evaluate(() => {
     var cid = getActiveCourse();

@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openToolbarMenu } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
@@ -17,6 +18,7 @@ const IPAD_UA =
 async function twoClasses(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   return page.evaluate(() => {
     const reId = (list, pre) => list.map(x => Object.assign(structuredClone(x), { id: pre + x.id }));

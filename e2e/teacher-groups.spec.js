@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Work Together on the teacher's desktop (docs/plans/audio-submissions-plan.md, G3; artboards 58, 71, 73): Change
    Groups from the assignment card's ⋯ menu, Groups Asking from the card's "3 Groups Asking" and the Dashboard
@@ -17,6 +18,7 @@ async function setUp(page, { flag = true } = {}) {
   await page.addInitScript(flag ? ON : OFF);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0, null, { timeout: 15000 });
   return errors;
 }

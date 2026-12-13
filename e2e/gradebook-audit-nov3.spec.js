@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Gradebook fixes from the Nov 3 UI audit: headers sit over their own
    columns, the student card fits the window and names the student, its
@@ -9,6 +10,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openGradebook(page, mode) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   if (mode) await page.evaluate(m => localStorage.setItem('gb_rubricColumns_sci8', m), mode);
   await page.evaluate(() => window.Router.navigate('/gradebook?course=sci8'));

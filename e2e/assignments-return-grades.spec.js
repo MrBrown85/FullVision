@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { findLowContrastText } from './contrast-check.js';
+import { appBooted } from './app-booted.js';
 
 // S1-F2: in a class whose student page is on (the hidden build switch) and
 // that returns grades When I Return Them, the Assignments page shows what
@@ -19,6 +20,7 @@ const AID = 'e2e-draft';
 async function demoWithNewPiece(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The sample class is seeded a moment after the dashboard opens.
   await page.waitForFunction(
     () => {
@@ -211,6 +213,7 @@ test('the grader’s Return N Graded: last in Show’s menu, and it asks first',
   await page.setViewportSize({ width: 1440, height: 860 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
   const at = await page.evaluate(() => {
     const cid = getActiveCourse();

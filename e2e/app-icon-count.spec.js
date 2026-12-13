@@ -14,6 +14,7 @@
 import { test, expect } from '@playwright/test';
 import { installedApp, lastOnIcon, WIDE_FONT } from './installed-app.js';
 import { mockAuth, seedCourse, seedStudents, seedAssessments, gotoApp } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // The build switch and Send Work on, as Class Settings › Student Page turns them on.
 const sendWorkOn = () => {
@@ -34,6 +35,7 @@ async function demoDesktop(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The sample's 19 sent pieces of work, 3 recordings waiting and the older Word file one student handed in as it is
   // (recordings and Keep Pages and .doc are on by default since Dec 1 2026).
   await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });

@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { clickToolbarItem } from './helpers.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 const LONG =
   'You planned a fair test, kept every other variable the same and wrote down what you saw at each step. Next, explain what the result tells you using the words from class, and say what you would change.';
@@ -15,6 +16,7 @@ async function demo(page, width = 1280) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
 }

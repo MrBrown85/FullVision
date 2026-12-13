@@ -10,6 +10,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { jumpTo } from './phone-jump.js';
+import { appBooted } from './app-booted.js';
 
 const LIGHT = 'sci8a21'; // Light Refraction Lab
 // Recordings and Keep Pages and .doc are on by default since Dec 1 2026, so Demo Mode also holds three recordings
@@ -61,6 +62,7 @@ test.describe('desktop, 1366 wide', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(n => getCourseSubmissions('sci8').submissions.length === n, SENT, {
       timeout: 15000,
     });

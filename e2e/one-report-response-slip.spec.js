@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Parent / Guardian Response's place and options (teacher/report-one.js,
    teacher/report-blocks.js; DECISIONS, "The Parent / Guardian Response's
@@ -27,6 +28,7 @@ async function openCard(page, wide) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
   // ReportOne loads with the Reporting page.

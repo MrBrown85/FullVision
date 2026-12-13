@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
 import { openToolbarMenu } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* The Quiz Creator, redrawn (docs/plans/quiz-board-build-plan.md, Stage 2,
    slice C1; board Creator2), in Demo Mode with quizCreator2 on: a quiz built
@@ -25,6 +26,7 @@ test.use({ serviceWorkers: 'block' });
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     localStorage.setItem('fv-build-quizzes', '1');
