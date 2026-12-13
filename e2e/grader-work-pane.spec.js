@@ -192,30 +192,34 @@ test('Add Work for a student with nothing in, then Unsubmit', async ({ page }) =
 
 /* The scoring column beside the work, at its widest and in Focus on Work,
    holds every kind of piece: label over control, nothing past its right
-   edge, and a chosen rubric tile keeps its level's whole name. */
-test('every kind of piece fits the scoring column, with and without Focus on Work', async ({ page }) => {
-  // Five pieces, each opened and measured twice: 23 to 29 s on CI, too
-  // near the 30 s default.
-  test.setTimeout(60_000);
-  await openDemo(page);
-  // Rubric, single-point, points, Complete/Incomplete, competency levels.
-  const pieces = ['sci8a3', 'sci8a18', 'sci8q1', 'sci8q4', 'sci8a2'];
-  await page.evaluate(pieces => {
-    const cid = getActiveCourse();
-    const work = getCourseSubmissions(cid);
-    work.assessments.forEach(e => {
-      if (pieces.includes(e.id)) e.students_send = 'photos';
-    });
-    saveDemoStudentWork(cid, work);
-  }, pieces);
-  const past = col =>
-    col.evaluate(el => {
-      const edge = el.getBoundingClientRect().right + 1;
-      return [...el.querySelectorAll('*')]
-        .filter(x => x.getBoundingClientRect().width && x.getBoundingClientRect().right > edge)
-        .map(x => String(x.className));
-    });
-  for (const aid of pieces) {
+   edge, and a chosen rubric tile keeps its level's whole name. One test per
+   piece: the five in one test took 23 to 33 s on CI and timed out at 60 s on
+   a slow runner (issue #2688). */
+const PIECES = [
+  ['sci8a3', 'a rubric'],
+  ['sci8a18', 'single-point'],
+  ['sci8q1', 'points'],
+  ['sci8q4', 'Complete/Incomplete'],
+  ['sci8a2', 'competency levels'],
+];
+for (const [aid, kind] of PIECES) {
+  test(`${kind} fits the scoring column, with and without Focus on Work`, async ({ page }) => {
+    await openDemo(page);
+    await page.evaluate(aid => {
+      const cid = getActiveCourse();
+      const work = getCourseSubmissions(cid);
+      work.assessments.forEach(e => {
+        if (e.id === aid) e.students_send = 'photos';
+      });
+      saveDemoStudentWork(cid, work);
+    }, aid);
+    const past = col =>
+      col.evaluate(el => {
+        const edge = el.getBoundingClientRect().right + 1;
+        return [...el.querySelectorAll('*')]
+          .filter(x => x.getBoundingClientRect().width && x.getBoundingClientRect().right > edge)
+          .map(x => String(x.className));
+      });
     await page.goto('/gradebook');
     await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
     const cell = page.locator('.gb-scores-cell[data-sid="st5"][data-aid="' + aid + '"]');
@@ -239,8 +243,5 @@ test('every kind of piece fits the scoring column, with and without Focus on Wor
     await dialog.locator('.grader-handle').click();
     await expect(dialog).toHaveClass(/is-focus/);
     expect(await past(col), aid + ' in Focus on Work').toEqual([]);
-    // Widened again for the next piece (the choice is kept on this device).
-    await dialog.locator('.grader-handle').click();
-    await page.keyboard.press('Escape');
-  }
-});
+  });
+}
