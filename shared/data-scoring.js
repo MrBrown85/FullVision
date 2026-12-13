@@ -732,6 +732,7 @@ function _groupWrite(cid, sid, aid, write, args) {
  * @param {number | undefined} [mod]  -1, 0 or 1 (normalizeScoreMod coerces it)
  */
 function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && isScoreEntered(_assessmentById(cid, aid), { score: scoreVal })) return false;
   return _groupWrite(cid, sid, aid, _upsertScoreOne, arguments);
 }
@@ -743,6 +744,7 @@ function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
  * @param {number | null | undefined} [outOf]
  */
 function setPointsScore(cid, sid, aid, rawScore, outOf) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && rawScore != null && rawScore !== '') return false;
   return _groupWrite(cid, sid, aid, _setPointsScoreOne, arguments);
 }
@@ -753,6 +755,7 @@ function setPointsScore(cid, sid, aid, rawScore, outOf) {
  * @param {string | null | undefined} mark
  */
 function setCompletionMark(cid, sid, aid, mark) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && mark) return false;
   return _groupWrite(cid, sid, aid, _setCompletionMarkOne, arguments);
 }
@@ -763,6 +766,7 @@ function setCompletionMark(cid, sid, aid, mark) {
  * @param {string} text
  */
 function saveScoreComment(cid, sid, aid, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveScoreCommentOne, arguments);
 }
 /**
@@ -773,6 +777,7 @@ function saveScoreComment(cid, sid, aid, text) {
  * @param {string} text
  */
 function saveRubricCriterionComment(cid, sid, aid, criterionId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveRubricCriterionCommentOne, arguments);
 }
 /**
@@ -783,6 +788,7 @@ function saveRubricCriterionComment(cid, sid, aid, criterionId, text) {
  * @param {string} text
  */
 function saveRubricCriterionBeyond(cid, sid, aid, criterionId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveRubricCriterionBeyondOne, arguments);
 }
 /**
@@ -793,6 +799,7 @@ function saveRubricCriterionBeyond(cid, sid, aid, criterionId, text) {
  * @param {string} text
  */
 function saveTagComment(cid, sid, aid, tagId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveTagCommentOne, arguments);
 }
 /**
@@ -803,6 +810,7 @@ function saveTagComment(cid, sid, aid, tagId, text) {
  * @param {boolean} on
  */
 function setRubricCheck(cid, sid, aid, checkId, on) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _setRubricCheckOne, arguments);
 }
 
