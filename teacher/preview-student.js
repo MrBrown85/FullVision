@@ -397,7 +397,7 @@ export const PreviewStudent = (function () {
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }
     if (act === 'quiz-move' && screen) {
-      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, el);
+      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, /** @type {Element} */ (el));
       if (mv && mv.value) quiz.answers[mv.q.id] = mv.value;
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }

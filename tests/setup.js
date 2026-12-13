@@ -427,7 +427,7 @@ await loadModule('s/quiz-blanks.js');
 await loadModule('shared/quiz-match.js');
 await loadModule('s/quiz-match.js');
 await loadModule('shared/quiz-order.js');
-load('s/quiz-order.js');
+await loadModule('s/quiz-order.js');
 await loadModule('shared/quiz-number.js');
 await loadModule('s/quiz-number.js');
 await loadModule('s/quiz-picture.js');

@@ -21,7 +21,7 @@ export function testWords(repo) {
 
 /* The global object, as a test names it. */
 const GLOBAL = new Set(['window', 'globalThis', 'global', 'self']);
-const isGlobal = n => !!n && n.type === 'Identifier' && GLOBAL.has(n.name);
+const isTheGlobal = n => !!n && n.type === 'Identifier' && GLOBAL.has(n.name);
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const keyOf = p => (p.type === 'Property' && !p.computed ? p.key.name || String(p.key.value) : null);
 
@@ -61,6 +61,16 @@ export function testSets(repo) {
     let worksOut = false;
     let setsByName = false; // `globalThis[name] = …`: a helper that sets the names it is handed
     const named = new Set();
+    /* A name the test gives the global object (`const w = window`, as e2e/mobile-pull-refresh.spec.js's page script
+       does, then `w.X = …`) is the global object too. Any binding of that name anywhere in the file counts, so a
+       same-named variable elsewhere adds names, never hides one. */
+    const aliases = new Set();
+    walk.full(ast, n => {
+      if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && isTheGlobal(n.init)) aliases.add(n.id.name);
+      if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier' && isTheGlobal(n.right))
+        aliases.add(n.left.name);
+    });
+    const isGlobal = n => isTheGlobal(n) || (!!n && n.type === 'Identifier' && aliases.has(n.name));
     walk.full(ast, n => {
       if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && isGlobal(n.left.object)) {
         const k = n.left.property;
