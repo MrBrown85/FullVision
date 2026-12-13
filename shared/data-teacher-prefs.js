@@ -18,7 +18,7 @@ const SAVE_RPC = 'patch_teacher_preferences';
    { id, created_at, payload }. None before the outbox has loaded. */
 /** @returns {{ id: string, created_at: string, payload: Record<string, any> }[]} */
 function _queuedPrefSaves() {
-  const q = typeof window !== 'undefined' ? window.v2Queue : null;
+  const q = window.v2Queue;
   if (!q || typeof q.queued !== 'function') return [];
   try {
     return q.queued(SAVE_RPC) || [];
@@ -43,7 +43,7 @@ export function _notePrefSaves() {
       seen[save.id] = true;
       saves.push(save);
     });
-  const q = typeof window !== 'undefined' ? window.v2Queue : null;
+  const q = window.v2Queue;
   return {
     loaded: q && typeof q.ready === 'function' ? q.ready().then(note) : Promise.resolve(note()),
     saves: () => (note(), saves.slice()),
