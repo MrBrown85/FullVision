@@ -236,16 +236,23 @@ describe('RecordingData (teacher), a live half through the seam', () => {
   it('sync reads at most every 30 seconds unless forced, and draws again only when something changed', async () => {
     const refresh = vi.fn(() => Promise.resolve({ changed: true }));
     window.RecordingDataLive = { refresh };
-    const redraw = vi.spyOn(globalThis, '_invalidateAndRerender').mockImplementation(() => {});
-    await RecordingData.sync('c-sync');
-    await RecordingData.sync('c-sync');
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await RecordingData.sync('c-sync', { force: true });
-    expect(refresh).toHaveBeenCalledTimes(2);
-    expect(redraw).toHaveBeenCalledTimes(2);
-    refresh.mockImplementation(() => Promise.reject(new Error('network')));
-    await expect(RecordingData.sync('c-sync', { force: true })).resolves.toBeUndefined();
-    redraw.mockRestore();
+    // Set, not spyOn: _invalidateAndRerender is a getter and setter on window (shared/data.js's module bridge), and
+    // only the setter reaches the module's own calls and any file that imports it (rules.mjs, TEST_SEAMS).
+    const real = _invalidateAndRerender;
+    const redraw = vi.fn();
+    globalThis._invalidateAndRerender = redraw;
+    try {
+      await RecordingData.sync('c-sync');
+      await RecordingData.sync('c-sync');
+      expect(refresh).toHaveBeenCalledTimes(1);
+      await RecordingData.sync('c-sync', { force: true });
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(redraw).toHaveBeenCalledTimes(2);
+      refresh.mockImplementation(() => Promise.reject(new Error('network')));
+      await expect(RecordingData.sync('c-sync', { force: true })).resolves.toBeUndefined();
+    } finally {
+      globalThis._invalidateAndRerender = real;
+    }
   });
   it('sync does nothing with the recordings flag off', async () => {
     localStorage.setItem('fv-build-recordings', '0');
