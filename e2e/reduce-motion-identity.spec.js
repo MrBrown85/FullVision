@@ -10,13 +10,16 @@
  * at five points along it. Any difference fails. Retaken once on purpose, Dec 6
  * 2026, for one line: the student page's redesigned tab bar (#2408) gives the
  * lit tab a 0.22 s transform transition in place of the 100 ms scale. Dec 8 2026: the seven sample quizzes the
- * quizTypes switch adds to Assignments, each card's line the same as every other card's, added by hand.
+ * quizTypes switch adds to Assignments, each card's line the same as every other card's, added by hand. Dec 13 2026:
+ * retaken after boot finishes (appBooted): the old one moved to the page while boot was still drawing, so /gradebook
+ * had no student rows and no class picker. Only lines the booted pages add or that boot's draw sets differ.
  *
  * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
  * FV_SLOW=4 runs it with the CPU slowed four times (Chromium), as GitHub's runners are.
  */
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 
@@ -137,6 +140,7 @@ async function teacherDemo(page, route) {
   await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('.page-main').waitFor();
   // The start-up screen goes once the first page is drawn; it is no part of a page's fingerprint. With the quizCard
