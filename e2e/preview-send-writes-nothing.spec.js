@@ -36,6 +36,7 @@ test('Hand In My Work in the preview: Check and Send, a photo, a note and Send w
     });
   });
   await page.goto('/assignments');
+  await appBooted(page);
   const title = await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'sci8a21').title);
   const card = page.locator('.assess-card', { hasText: title }).first();
   await card.locator('.assess-bar, .assess-head, h3, .assess-title').first().click();

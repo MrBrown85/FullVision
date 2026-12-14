@@ -17,7 +17,6 @@
      says whether to ask again.
    Stands alone, so the phone (teacher-mobile) can show the same lines. */
 import { esc } from './html.js';
-import { moduleScript } from './module-script.js';
 
 export const CompetencyWording = (function () {
   'use strict';
@@ -58,17 +57,13 @@ export const CompetencyWording = (function () {
   /* Loads the bank's descriptors and comment phrases the first time a page
      needs them. Resolves true when both are here. */
   /** @type {Promise<boolean> | null} */ var _loading = null;
-  function _script(src, ready) {
-    return new Promise(function (resolve) {
-      if (ready()) return resolve(true);
-      var s = moduleScript(src); // the bank files are modules
-      s.onload = function () {
-        resolve(ready());
-      };
-      s.onerror = function () {
-        resolve(false);
-      };
-      document.head.appendChild(s);
+  /* One bank file, a module, fetched by its own import() (a literal path, so a build that follows imports finds
+     it): true once `ready` is, false when it could not be fetched. */
+  /** @param {() => Promise<unknown>} load @param {() => boolean} ready @returns {Promise<boolean>} */
+  function _bankFile(load, ready) {
+    if (ready()) return Promise.resolve(true);
+    return load().then(ready, function () {
+      return false;
     });
   }
   function loadBank() {
@@ -77,12 +72,14 @@ export const CompetencyWording = (function () {
     // No page to load into (a test, a worker): the other wording stays.
     if (typeof document === 'undefined' || !document.head) return Promise.resolve(false);
     _loading = Promise.all([
-      _script('/shared/bank-proficiency.js', function () {
-        return !!window.BANK_PROFICIENCY;
-      }),
-      _script('/shared/bank-comment.js', function () {
-        return !!window.BANK_COMMENT;
-      }),
+      _bankFile(
+        () => import('./bank-proficiency.js'),
+        () => !!window.BANK_PROFICIENCY,
+      ),
+      _bankFile(
+        () => import('./bank-comment.js'),
+        () => !!window.BANK_COMMENT,
+      ),
     ]).then(function (r) {
       var ok = r[0] && r[1];
       if (!ok) _loading = null;

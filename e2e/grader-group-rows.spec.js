@@ -96,6 +96,7 @@ async function setUp(page, { noWork = [], advanced = false, each = true, six = f
     { LAB, noWork, advanced, each, six, single, SIX },
   );
   await page.goto('/gradebook?course=sci8');
+  await appBooted(page);
   return info;
 }
 

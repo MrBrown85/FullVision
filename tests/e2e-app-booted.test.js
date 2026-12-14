@@ -23,9 +23,16 @@ const ON_PURPOSE = new Map([
   ['demo-mode-pill.spec.js:102', 'leaves for the sign-in page at once'],
   ['signup-confirmation.spec.js:91', 'leaves for the sign-in page at once'],
   ['mobile-bulletins.spec.js:20', 'only writes localStorage, then reloads'],
+  ['outbox-idb.spec.js:354', 'tests a class that waits for an outbox loading late, so its tab acts during boot'],
 ]);
 
 const ACTS = /Router\.navigate|page\.goto\(|page\.reload\(|page\.evaluate\(/;
+/* Opening an app page by its address is landing on the app too. Since slice 9 Demo Mode's class arrives by import(),
+   after the page's load event, so goto() returns before it: the next line must wait, not act or hand back (a return,
+   or the end of a top-level helper). */
+const OPENS_APP =
+  /^\s*await (\w+)\.goto\(\s*['"`]\/(dashboard|gradebook|assignments|bulletins|student|observations|reports|class)/;
+const ACTS_AFTER_OPEN = /Router\.navigate|\.goto\(|\.reload\(|\.evaluate\(|^\s*return\b|^\}/;
 
 function movesDuringBoot() {
   const found = [];
@@ -37,6 +44,13 @@ function movesDuringBoot() {
       while (j < lines.length && (/^\s*$/.test(lines[j]) || /^\s*\/\//.test(lines[j]))) j++;
       const next = lines[j] || '';
       if (!/appBooted\(/.test(next) && ACTS.test(next)) found.push(`${f}:${i + 1}`);
+    });
+    lines.forEach((line, i) => {
+      if (!OPENS_APP.test(line)) return;
+      let j = i + 1;
+      while (j < lines.length && (/^\s*$/.test(lines[j]) || /^\s*\/\//.test(lines[j]))) j++;
+      const next = lines[j] || '';
+      if (!/appBooted\(/.test(next) && ACTS_AFTER_OPEN.test(next)) found.push(`${f}:${i + 1}`);
     });
   }
   return found;

@@ -28,8 +28,6 @@
  *   {ok: false, reason: 'pages' | 'old_doc' | 'macros' | 'locked' | 'too_long' | 'no_words' | 'too_big'
  *                       | 'not_word' | 'unreadable' | 'no_reader', chars?, pictures?}
  */
-import { moduleScript } from './module-script.js';
-
 export const WordWriting = (function () {
   'use strict';
 
@@ -94,29 +92,43 @@ export const WordWriting = (function () {
   /* ── Loading the libraries ───────────────────────────────────── */
 
   /** @type {Record<string, Promise<void> | undefined>} */ var fetching = {};
-  /** @param {string} src */
-  function script(src) {
+  /* A file fetched once, by `load`; a failed fetch is forgotten, so the next Word file tries again. */
+  /** @param {string} src @param {() => Promise<unknown>} load @returns {Promise<void>} */
+  function once(src, load) {
     if (fetching[src]) return fetching[src];
-    fetching[src] = new Promise(function (done, fail) {
-      var el = src === EQUATIONS ? moduleScript(src) : document.createElement('script'); // the readers are not modules
-      el.src = src;
-      el.onload = function () {
-        done();
-      };
-      el.onerror = function () {
+    fetching[src] = load().then(
+      function () {},
+      function () {
         delete fetching[src];
-        fail(new Error('no_reader'));
-      };
-      document.head.appendChild(el);
-    });
+        throw new Error('no_reader');
+      },
+    );
     return fetching[src];
+  }
+  /** A reader, a vendor file: a classic script tag. @param {string} src */
+  function script(src) {
+    return once(src, function () {
+      return new Promise(function (done, fail) {
+        var el = document.createElement('script');
+        el.src = src;
+        el.onload = done;
+        el.onerror = fail;
+        document.head.appendChild(el);
+      });
+    });
+  }
+  /** The equations' reader (a module): its own import(), a literal path a build that follows imports finds. */
+  function equationsReader() {
+    return once(EQUATIONS, function () {
+      return import('./word-equations.js');
+    });
   }
 
   /** Both readers, fetched if they are not in. @param {any} opts */
   function readers(opts) {
     var w = /** @type {any} */ (window);
     if (opts.mammoth && opts.fflate) return Promise.resolve({ mammoth: opts.mammoth, fflate: opts.fflate });
-    var eq = marksOn() && !w.WordEquations ? script(EQUATIONS) : null; // equations as text (writingMarks)
+    var eq = marksOn() && !w.WordEquations ? equationsReader() : null; // equations as text (writingMarks)
     return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE), eq]).then(function () {
       if (!w.mammoth || !w.fflate) throw new Error('no_reader');
       return { mammoth: w.mammoth, fflate: w.fflate };
