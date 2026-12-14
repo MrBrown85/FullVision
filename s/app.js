@@ -2154,7 +2154,7 @@ import { esc } from '../shared/html.js';
   ];
   pageState.fetching = null;
   /* Each try after the first asks for a new address (?retry=1), a module of its own: a browser that keeps a failed
-     module fetch (the HTML standard's old rule; Playwright's Chromium and WebKit fetch again, Dec 13 2026) would
+     module load (the HTML standard's old rule; Playwright's Chromium and WebKit fetch again, Dec 13 2026) would
      refuse the same address until the page reloads. */
   pageState.gradeTries = 0;
 

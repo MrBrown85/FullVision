@@ -41,10 +41,13 @@ describe('the grade files the student page fetches on demand', () => {
       if (n.type === 'VariableDeclarator' && n.id.name === 'GRADE_FILES') list = n.init;
     });
     const entries = list.elements.map(e => {
-      const body = e.elements[2].body.body;
+      const fn = e.elements[2];
+      // () => import('…'), or function () { return import('…'); }
+      const body = fn.body.type === 'BlockStatement' ? fn.body.body : [{ type: 'ReturnStatement', argument: fn.body }];
       const arg = body.length === 1 && body[0].type === 'ReturnStatement' ? body[0].argument : null;
       return [e.elements[0].value, arg && arg.type === 'ImportExpression' ? arg.source.value : null];
     });
+    expect(entries).toHaveLength(5);
     entries.forEach(([path, imported]) => expect(imported, path).toBe(path));
   });
 
