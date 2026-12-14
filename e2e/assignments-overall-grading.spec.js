@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Grading an assessment in Assignments (Demo Mode, Science 8). An
    assessment linked to no competency is scored on one Overall row, and it
@@ -11,6 +12,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }

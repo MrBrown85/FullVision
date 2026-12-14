@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { openCompPicker, closeCompPicker } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* New Assessment > Scoring > Competencies (Step 4 group 3 #24, Colin
    2026-11-03): score each tagged competency Emerging to Extending, with +
@@ -15,6 +16,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

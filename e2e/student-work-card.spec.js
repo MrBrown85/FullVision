@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* The Student Work card on New / Edit Assessment, redrawn (docs/plans/student-work-card-plan.md, F1 and F2; board
    "Student Work on the Assessment Form"). Demo Mode. Ported from the card's earlier specs (assess-form-recording,
@@ -15,6 +16,7 @@ async function openForm(page, { width = 1366, height = 900, title = 'Science Fai
   await page.setViewportSize({ width, height });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const aid = await page.evaluate(t => {
     setStudentPageSwitch('sci8', true);

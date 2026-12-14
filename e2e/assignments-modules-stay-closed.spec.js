@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // A module closed on Assignments stays closed after a visit to another page
 // and back (Colin, 2026-10-24).
 test('a closed module stays closed after leaving Assignments', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   // Two modules, each holding one assessment.

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The student page's evidence drawer (Nov 2 mockup): opening a competency
    shows where the student is now, the level's descriptor, and the next step.
@@ -9,6 +10,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function open(page, letter) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(l => {

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* A student's writing, read by the teacher (Write Your Work, W5; shared/writing-work.js), in Demo Mode with the
    build flag studentWriting on: Science 8's KMT & States of Matter Lab has three typed lab reports and no photos
@@ -21,6 +22,7 @@ async function demo(page, flag = true) {
   if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-studentWriting', '1'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a4'));
   const cid = await page.evaluate(() => {
     const cid = getActiveCourse();

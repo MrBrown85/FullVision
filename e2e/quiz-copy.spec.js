@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* A quiz goes with its copy (docs/plans/quizzes-plan.md, slice Q7), in Demo
    Mode with the quizzes switch on: Copy to Another Class on the sample
@@ -12,6 +13,7 @@ test('Copy to Another Class takes the sample quiz, its key and its settings alon
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   const aid = await page.evaluate(() => {
     localStorage.setItem('fv-build-quizzes', '1');

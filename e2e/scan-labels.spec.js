@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // B4, Sticker Sheets for Scanning, in Demo Mode: opened from Class Settings ›
 // Student Page beside the student cards. A sheet holds 80 stickers; a
@@ -12,6 +13,7 @@ const SHOTS = process.env.SCAN_LABELS_SHOTS || '';
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => {
       var cid = typeof getActiveCourse === 'function' && getActiveCourse();

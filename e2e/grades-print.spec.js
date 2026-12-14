@@ -13,6 +13,7 @@
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 const STUDENTS = 27;
 
@@ -31,6 +32,7 @@ async function openDemoGradebook(page) {
   await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(r => window.Router.navigate(r), '/gradebook');
   await expect(page.locator('.gb-toolbar [data-atb="more"]')).toBeVisible();
 }

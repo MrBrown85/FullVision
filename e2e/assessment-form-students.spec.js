@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The assessment form's Students row, in the top box since Nov 11 (board
    "Assessment Form" 2a to 3c): a button says who the work is for and opens
@@ -9,6 +10,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page
@@ -95,6 +97,7 @@ test('groups are made only from the students chosen, and a drag says where they 
 async function addHistory12(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   return page.evaluate(() => {
     const c = createCourse({ name: 'History 12', block: 'B' });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Editing scored work (redesign PR 9, 2026-11-02): the heading says how
    many students are scored; changing the scoring or the rubric asks first.
@@ -8,6 +9,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function editScored(page, withRubric, setup) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   if (setup) await page.evaluate(setup);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));

@@ -14,6 +14,7 @@
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
 import { openToolbarMenu, chipsWhole } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // The wide stand-in is a style the page's own CSP would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -23,6 +24,7 @@ async function openDemo(page, width = 1440, height = 900) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0;
@@ -669,6 +671,7 @@ test.describe('point to preview', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => !!getActiveCourse() && getAssessments(getActiveCourse()).length > 0);
     await page.goto('/gradebook');
     await expect(page.locator('.atb-show')).toBeVisible();

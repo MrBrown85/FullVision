@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { gotoApp, clickAction, getText, clickToolbarItem, openToolbarMenu } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Pins what the Assignments list does today with its own actions, in Demo
    Mode on Science 8 (S19-D8): the order of the cards, dragging a card by
@@ -15,6 +16,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }

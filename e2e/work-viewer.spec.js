@@ -11,6 +11,7 @@
  * FV_SHOTS=<dir> keeps a picture of each size.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const WIDE_FONT =
@@ -20,6 +21,7 @@ async function openNoor(page, { pages = 2 } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && !!getStudentSubmission(cid, 'st2', 'sci8a1');

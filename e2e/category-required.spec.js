@@ -9,6 +9,7 @@ import {
   TEST_ASSESSMENT,
 } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 // A category on every assessment (docs/DECISIONS.md, 2026-11-01): in a
 // class with categories, scored work can't be saved without one, as in
@@ -171,6 +172,7 @@ test('adding categories leaves older work with no category until the teacher pic
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     saveCategories('sci8', []);

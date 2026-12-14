@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The observation card redesign (docs/DECISIONS.md, "Observation cards,
    2026-10-19"), in Demo Mode on desktop and phone. */
@@ -8,6 +9,7 @@ async function enterDemo(page, { phone = false } = {}) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(phone ? /teacher-mobile\// : /\/dashboard/);
+  await appBooted(page);
 }
 
 test.describe('Observation cards, desktop', () => {

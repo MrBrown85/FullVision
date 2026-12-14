@@ -4,6 +4,7 @@
  * Each test starts on the sample class's three sample bulletins.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -18,11 +19,13 @@ async function open(page, { oldKey = null, studentPage = true } = {}) {
   // Demo Mode starts the sample class with the Student Page on, however it is entered.
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/dashboard/);
+  await appBooted(page);
   if (!studentPage) {
     await page.locator('.dash-glance').waitFor();
     await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), false));
   }
   await page.goto('/bulletins');
+  await appBooted(page);
 }
 
 const feed = page => page.locator('#bulletin-feed');
@@ -513,6 +516,7 @@ test('a draft stays with its class: switching class does not carry it over', asy
     return c.id;
   });
   await page.goto('/bulletins');
+  await appBooted(page);
   await write(page, 'Science 8 only: bring goggles.');
   await page.locator('#gb-course-select').selectOption(cid);
   await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);

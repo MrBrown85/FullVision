@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { openCompPicker, closeCompPicker } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // These tests use the Codes chips; List is the default since Nov 2.
 test.beforeEach(async ({ page }) => {
@@ -18,6 +19,7 @@ test.beforeEach(({ page }) => demoStudentPageOff(page));
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page

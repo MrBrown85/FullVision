@@ -9,6 +9,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
+import { appBooted } from './app-booted.js';
 
 // A timer's length as the source sets it (`var NAME = 80;`), so the bounds below follow the code.
 const timer = (file, name) => Number(new RegExp('var ' + name + ' = (\\d+);').exec(readFileSync(file, 'utf8'))[1]);
@@ -27,6 +28,7 @@ const LAB = 'sci8a1';
 async function toGradebook(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');

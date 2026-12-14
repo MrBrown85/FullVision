@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Every teacher page in a class that holds grades whose Draft and Returned
    rows have not loaded yet (a signed-in teacher's first draw of a session,
@@ -20,6 +21,7 @@ const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => typeof getAssessments === 'function' && getAssessments('sci8').length > 0 && getStudents('sci8').length > 0,
   );

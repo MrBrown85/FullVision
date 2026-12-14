@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Leaving Reports before the sentence bank (shared/comment-bank.js) has
    loaded. The bank arrives after the teacher is on another page; Reports
@@ -21,6 +22,7 @@ test('leaving Reports before the sentence bank loads throws no error', async ({ 
 
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 
   await page.evaluate(() => window.Router.navigate('/reports?tab=questionnaire'));
@@ -55,6 +57,7 @@ test('staying on Reports still draws the questionnaire once the bank loads', asy
 
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 
   await page.evaluate(() => window.Router.navigate('/reports?tab=questionnaire'));

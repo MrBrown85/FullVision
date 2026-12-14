@@ -15,6 +15,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 // The wide stand-in is a style the page's own CSP would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -24,6 +25,7 @@ async function openReports(page, tab = 'questionnaire', width = 1440, height = 9
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.goto('/reports?tab=' + tab + '&student=st1');
   await page.locator('.report-toolbar').waitFor();

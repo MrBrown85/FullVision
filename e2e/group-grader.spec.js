@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Group grading in the grader dialog (Group grading, shared/data.js).
    Demo Mode, Science 8: the Science Fair Proposal (a rubric) is made Group
@@ -12,6 +13,7 @@ async function setUp(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const info = await page.evaluate(() => {
@@ -32,6 +34,7 @@ async function setUp(page) {
     };
   });
   await page.goto('/gradebook?course=sci8');
+  await appBooted(page);
   return info;
 }
 

@@ -6,6 +6,7 @@
  * keyboard reaches every line; and the card stays one width inside the window.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -13,6 +14,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.goto('/gradebook');
   await page.waitForSelector('.gb-scores-cell', { timeout: 10000 });
 });

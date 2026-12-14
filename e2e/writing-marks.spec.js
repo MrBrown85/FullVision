@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { cancelledSwLoad } from './webkit-sw-cancel.js';
 import { fits, named, contrast } from './student-card-fake.js';
+import { appBooted } from './app-booted.js';
 
 /* Writing marks (W1 of docs/plans/audio-submissions-plan.md; artboard 74): Highlight, Superscript, Subscript and
    the Symbols panel in Write It Here, behind the build flag writingMarks, in Demo Mode against the built site with
@@ -384,6 +385,7 @@ test.describe('the teacher’s grader', () => {
     });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a4'));
     // Fatima's report: its question highlighted green, and the ° of °C raised, as a student could.
     await page.evaluate(() => {

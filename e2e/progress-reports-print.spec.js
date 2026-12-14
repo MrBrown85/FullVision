@@ -12,6 +12,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -40,6 +41,7 @@ const STUDENTS = 27;
 async function openGrade(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(r => window.Router.navigate(r), '/reports');
   await page.getByRole('tab', { name: 'Print Reports' }).click();
   await expect(page.locator('#studio.studio-one')).toBeVisible();
@@ -100,6 +102,7 @@ const STARTING_LAYOUT = {
 async function openStudio(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(layout => saveReportConfig(getActiveCourse(), layout), STARTING_LAYOUT);
   await page.reload();
   await page.evaluate(r => window.Router.navigate(r), '/reports');

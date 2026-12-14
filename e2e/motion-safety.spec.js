@@ -10,6 +10,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
+import { appBooted } from './app-booted.js';
 
 // The net's timers as shared/motion-safety.js sets them (`var NAME = 80;`), so the bound below follows the code.
 const netTimer = name =>
@@ -115,6 +116,7 @@ const surfaces = {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto('/login.html?demo=1');
       await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+      await appBooted(page);
       await page.waitForFunction(() => getAssessments('sci8').length > 0);
       await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
       await page.waitForSelector('button:has-text("New Assessment")');
@@ -273,6 +275,7 @@ for (const stalled of [false, true]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     if (stalled) await stall(page);
     await page.evaluate(() =>
       showUndoToast(
@@ -298,6 +301,7 @@ test('with Reduce Motion the net watches nothing it need not', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   /* The toast is raised for the net to watch, not for its own timer: a GitHub runner's page stayed busy over 6 s
      with Demo Mode's first load after this (main run 46776628712: the next evaluate took 6.45 s), and the toast's
      5 s ran out before it was ever looked at, so it was gone (#undo-toast not found). It stays up a minute here. */

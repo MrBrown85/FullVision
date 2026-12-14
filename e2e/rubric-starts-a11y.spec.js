@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The rubric starts as a tab list, narrow and dark (rubric starts PR 7,
    2026-11-03): role tablist/tab/tabpanel with one Tab stop, ← → Home End
@@ -12,6 +13,7 @@ async function openForm(page, width) {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   if (width) await page.setViewportSize({ width: width, height: 900 });

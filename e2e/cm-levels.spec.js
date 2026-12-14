@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Class Settings' competency card (Nov 2 mockup, batch 2): a read-only
    Levels section with each descriptor and next step, and Write Your Own,
@@ -13,6 +14,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 async function open(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => RubricPrint.loadBankLevels());
@@ -76,6 +78,7 @@ test('typed wording survives a redraw of the card from another field', async ({ 
 test('a competency with no bank wording shows the general wording as the printed rubric has it', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   // The first competency, taken off the bank, with no wording of the teacher's own.
   const label = await page.evaluate(() => {

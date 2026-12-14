@@ -6,10 +6,11 @@
  *   test.beforeEach(async ({ page }) => {
  *     await mockAuth(page);
  *     await seedCourse(page);
- *     await page.goto('/dashboard');
- *     await page.waitForSelector('#dock-mount');
+ *     await gotoApp(page, '/dashboard'); // waits for boot's first draw (e2e/app-booted.js)
  *   });
  */
+
+import { appBooted } from './app-booted.js';
 
 // ── Test fixtures ─────────────────────────────────────────────
 
@@ -1504,10 +1505,16 @@ export async function seedScores(page, scores) {
 
 // ── Navigation helpers ────────────────────────────────────────
 
-/** Navigate to app and wait for the dock to render (app booted). */
+/**
+ * Navigate to app and wait until it has booted: the dock is drawn and the
+ * loading screen has left, which boot does only after its own first draw of the
+ * page (e2e/app-booted.js). The dock alone can be up while an on-demand page is
+ * still loading behind the screen.
+ */
 export async function gotoApp(page, hash = '/dashboard') {
   await page.goto(hash);
   await page.waitForSelector('#dock-mount nav', { timeout: 10_000 });
+  await appBooted(page);
 }
 
 /** Navigate to a specific page within the SPA. */
