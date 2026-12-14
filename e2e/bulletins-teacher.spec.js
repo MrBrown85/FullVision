@@ -25,6 +25,7 @@ async function open(page, { oldKey = null, studentPage = true } = {}) {
     await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), false));
   }
   await page.goto('/bulletins');
+  await appBooted(page);
 }
 
 const feed = page => page.locator('#bulletin-feed');
@@ -515,6 +516,7 @@ test('a draft stays with its class: switching class does not carry it over', asy
     return c.id;
   });
   await page.goto('/bulletins');
+  await appBooted(page);
   await write(page, 'Science 8 only: bring goggles.');
   await page.locator('#gb-course-select').selectOption(cid);
   await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);

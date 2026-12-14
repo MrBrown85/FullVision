@@ -212,6 +212,7 @@ for (const [w, h] of [
 test('a quiz has no Change Groups and no Groups Asking', async ({ page }) => {
   const errors = await setUp(page);
   await page.goto('/assignments?course=sci8');
+  await appBooted(page);
   await page.evaluate(aid => {
     const real = window.getQuiz;
     window.getQuiz = (cid, id) =>

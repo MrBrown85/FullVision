@@ -426,9 +426,12 @@ export const AssignFormTips = (function () {
     if (window.BANK_CORE_COMPETENCIES || pageState._afCoreLoading || typeof document === 'undefined')
       return pageState._afCoreLoading;
     // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    // A failed fetch keeps nothing, so the next hover asks again.
     pageState._afCoreLoading = import('../shared/bank-core-competencies.js').then(
       function () {},
-      function () {},
+      function () {
+        pageState._afCoreLoading = null;
+      },
     );
     return pageState._afCoreLoading;
   }
@@ -441,7 +444,9 @@ export const AssignFormTips = (function () {
       var load = /** @type {Promise<void> | undefined} */ (_afLoadCore());
       if (load)
         load.then(function () {
-          if (pageState._afTipSource === el) _showAfTip(el, byKeyboard);
+          // Only once the wording is here: after a failed fetch the tip stays as drawn (without it) until the next
+          // hover, which asks again. Re-showing then would ask, fail and re-show for ever, and the tab would hang.
+          if (window.BANK_CORE_COMPETENCIES && pageState._afTipSource === el) _showAfTip(el, byKeyboard);
         });
     }
     var content = _afTipContent(el);
