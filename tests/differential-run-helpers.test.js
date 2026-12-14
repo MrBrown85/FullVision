@@ -17,6 +17,7 @@ import {
   outboxApart,
 } from '../scripts/differential/compare.mjs';
 import { fingerprint, firstUnlike, watch } from '../scripts/differential/given.mjs';
+import { scriptsOnTheWay, settle, watchScripts } from '../scripts/differential/probe.mjs';
 
 describe('makeRng', () => {
   it('gives the same sequence for the same seed', () => {
@@ -264,5 +265,52 @@ describe('the run asks both builds the same things', () => {
     expect(src).not.toMatch(/\b(read\w+|take\w+|go|tick|phoneRun)\(\s*sides\[[01]\]/);
     expect(src).not.toMatch(/sides\[[01]\](\.\w+|\[\w+\])\.(evaluate|locator|screenshot|reload|goto|keyboard)\b/);
     expect(src).toMatch(/both\(s => readView\(s\[name\]\)\)/);
+  });
+});
+
+/* A module the app fetches with import() is neither a tag nor a fetch, so page-init.js cannot count it: the run
+   counts the page's script requests itself and settles again once they land (probe.mjs settle, watchScripts). */
+describe('settle waits for scripts the page cannot count', () => {
+  function fakePage() {
+    const on = {};
+    const page = {
+      looks: 0,
+      on: (name, fn) => (on[name] = fn),
+      emit: (name, req) => on[name](req),
+      evaluate: async () => (page.looks++, true),
+    };
+    return watchScripts(page);
+  }
+  const script = () => ({ resourceType: () => 'script' });
+
+  it('settles at once when no script is on its way, and leaves other requests alone', async () => {
+    const page = fakePage();
+    page.emit('request', { resourceType: () => 'fetch' });
+    await expect(settle(page)).resolves.toBe(true);
+    expect(page.looks).toBe(1);
+    expect(scriptsOnTheWay(page)).toBe(0);
+  });
+
+  it('waits for an import() still on its way, then settles again', async () => {
+    const page = fakePage();
+    const req = script();
+    page.emit('request', req);
+    expect(scriptsOnTheWay(page)).toBe(1);
+    const done = settle(page);
+    await new Promise(r => setTimeout(r, 30));
+    expect(page.looks).toBe(1);
+    page.emit('requestfinished', req);
+    await expect(done).resolves.toBe(true);
+    expect(page.looks).toBe(2);
+  });
+
+  it('counts a failed fetch as landed', async () => {
+    const page = fakePage();
+    const req = script();
+    page.emit('request', req);
+    page.emit('requestfailed', req);
+    expect(scriptsOnTheWay(page)).toBe(0);
+    await expect(settle(page)).resolves.toBe(true);
+    expect(page.looks).toBe(1);
   });
 });

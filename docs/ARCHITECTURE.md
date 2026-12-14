@@ -105,6 +105,8 @@ Assignments' rubric scripts (`rubric-library.js`, `rubric-bank.js`) load the sam
 Scripts one button uses load the first time it is pressed, through `Router.withScripts`: `grades-print.js` (Print Grades), `grading-setup-copy.js` with `grading-setup-copy-dialog.js` (Copy Grading Setup) and `vendor/qrcode.js` (any sheet of QR slips or student cards, in `QrSlips.printSheet`);
 a file that cannot be fetched brings up a Try Again question.
 `tests/reports-on-demand.test.js` checks every on-demand file is precached, exists and is not also a tag.
+Each list's files keep their own `import()`, run one after the other, rather than one entry module that imports them all: WebKit keeps an entry whose import failed as failed, so Try Again after a dropped connection would never load it (measured Dec 13 2026: an entry whose one import failed failed on every later `import()` in WebKit, and loaded on the second in Chromium; a file imported by itself loaded on the second try in both).
+The other app files fetched on demand (the curriculum banks, the sentence bank, Demo Mode's sample class, Add Work's Word converter and the Word equations) are fetched where they are needed, each by its own `import()` with a literal path; `sw.js` names each, and `tests/sw-precache.test.js` reads the `import()` paths and fails on one it does not name. The vendor libraries (`vendor/qrcode.js`, mammoth, fflate, jsQR, ExcelJS, Sentry's SDK) are still fetched by a script tag.
 
 ### Mobile PWA
 

@@ -34,6 +34,7 @@ async function setUp(page) {
     };
   });
   await page.goto('/gradebook?course=sci8');
+  await appBooted(page);
   return info;
 }
 

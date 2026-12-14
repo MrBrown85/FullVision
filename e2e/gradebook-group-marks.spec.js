@@ -24,6 +24,7 @@ async function setUp(page, separate) {
     return { aid: a.id, ids };
   }, separate);
   await page.goto('/gradebook?course=sci8');
+  await appBooted(page);
   return info;
 }
 

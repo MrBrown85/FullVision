@@ -141,6 +141,7 @@ test('List: change many rows at once, sort and keep the order, drag a row, open 
 
   // The view is kept: back on the page, the List.
   await page.goto('/dashboard');
+  await appBooted(page);
   await page.goto('/assignments');
   await expect(page.locator('tr[data-alv-row]')).toHaveCount(total);
   expect(errors).toEqual([]);

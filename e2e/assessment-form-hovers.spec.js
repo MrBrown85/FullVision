@@ -86,6 +86,26 @@ test('a Core Competency shows the Ministry’s description and how often it is t
   await expect(tip(page)).toContainText(/Communication · tagged on \d+ of \d+ assessments/);
 });
 
+test.describe('with no service worker', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('a Core Competency whose wording failed to load still shows its tip, and the next hover loads it', async ({
+    page,
+  }) => {
+    // Without a worker's copy, the first fetch of the wording fails. The tip shows without it, the tab stays usable
+    // (it used to ask, fail and redraw for ever), and the next hover fetches it again.
+    let blocked = true;
+    await page.context().route('**/shared/bank-core-competencies.js', r => (blocked ? r.abort() : r.continue()));
+    await openForm(page);
+    await page.locator('.af-cc-chip[data-cc="COL"]').hover();
+    await expect(tip(page)).toContainText(/Communication · tagged on \d+ of \d+ assessments/);
+    expect(await page.evaluate(() => 1 + 1)).toBe(2);
+    blocked = false;
+    await page.locator('#af-title').hover();
+    await page.locator('.af-cc-chip[data-cc="COL"]').hover();
+    await expect(tip(page)).toContainText('Collaborating involves the skills');
+  });
+});
+
 test('the rubric lists its criteria and how often it is used', async ({ page }) => {
   await openForm(page);
   const r = await page.evaluate(() => {

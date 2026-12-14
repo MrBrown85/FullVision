@@ -5,6 +5,7 @@
  * reloading the app.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 async function signInDemo(page) {
   await page.goto('/login.html?demo=1');
@@ -27,6 +28,7 @@ test('an old #/ link opens the same page at its clean address', async ({ page })
 test('a reload keeps the page', async ({ page }) => {
   await signInDemo(page);
   await page.goto('/reports');
+  await appBooted(page);
   await page.reload();
   // Reports records the class, tab and student it opened on (Nov 3 sweep).
   await expect(page).toHaveURL(/\/reports(\?course=[^&]+&tab=questionnaire(&student=[^&]+)?)?$/);

@@ -445,15 +445,21 @@ test.describe('a Chromebook', () => {
 test.describe('Preview as Student, Demo Mode', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
+  /* Demo Mode's sample class is read on every start from shared/seed-data.js. Fetched by a script tag until Dec 13
+     2026, it held back the page's load event, so the class was there when goto returned; fetched with import() now,
+     it is not (measured: at the load event the page still said Loading your classes), so each load waits for it. */
+  const sampleLoaded = page =>
+    page.waitForFunction(() => {
+      const cid = typeof getActiveCourse === 'function' && getActiveCourse();
+      return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
+    });
+
   async function preview(page, kinds) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
     await appBooted(page);
-    await page.waitForFunction(() => {
-      const cid = typeof getActiveCourse === 'function' && getActiveCourse();
-      return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
-    });
+    await sampleLoaded(page);
     await page.evaluate(k => {
       setCourseSendWork('sci8', { send_work: true });
       saveAssessmentStudentWork('sci8', 'sci8a21', {
@@ -469,6 +475,7 @@ test.describe('Preview as Student, Demo Mode', () => {
       });
     }, kinds);
     await page.goto('/assignments');
+    await sampleLoaded(page);
     const title = await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'sci8a21').title);
     const card = page.locator('.assess-card', { hasText: title }).first();
     await card.locator('.assess-bar, .assess-head, h3, .assess-title').first().click();

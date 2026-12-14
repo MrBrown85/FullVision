@@ -5,6 +5,7 @@
  * assesses. Runs in Demo Mode on Mid-Year Comprehensive Exam (out of 80).
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 
@@ -75,6 +76,7 @@ test('typed points replace the score, clamp like the desktop, and reach the grad
   const desktop = await page.context().newPage();
   await desktop.setViewportSize({ width: 1400, height: 900 });
   await desktop.goto('/gradebook');
+  await appBooted(desktop);
   const cell = await desktop.evaluate(async sid => {
     const cid = getActiveCourse();
     const a = getAssessments(cid).find(x => x.title === 'Mid-Year Comprehensive Exam');
