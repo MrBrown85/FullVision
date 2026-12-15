@@ -6,5 +6,13 @@
     "approved": "Colin, 2026-12-11 (\"anything waiting for my review can either be fixed if it needs fixing or merging and approving\")",
     "pr": 2654,
     "why": "Six optional reads go back to guarded globals, so a file that fails to download costs its feature, not the whole page."
+  },
+  {
+    "key": "varDeclarations",
+    "from": 34733,
+    "to": 34779,
+    "approved": "Colin, 2026-12-14 (\"Yes, approve it\", the one-off rise for the login-auth.js move)",
+    "pr": 0,
+    "why": "login-auth.js moved from the repo root into shared/, so its existing 46 var lines are counted for the first time; no new var was written."
   }
 ]
