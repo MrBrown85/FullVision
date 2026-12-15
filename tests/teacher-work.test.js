@@ -12,7 +12,7 @@ import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
-import { phoneFiles, phoneTestFiles } from './helpers/entry-files.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -461,7 +461,8 @@ describe('the phone has the photo modules', () => {
     ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
       expect(phone).toContain('shared/' + f);
       expect(sw).toContain('/shared/' + f);
-      expect(phoneTestFiles()).toContain('shared/' + f);
+      // tests/setup.js loads the shared files the phone runs; tests/setup-mobile.js adds its own (phoneTestFiles).
+      expect(readFileSync('tests/setup.js', 'utf-8')).toContain("await loadModule('shared/" + f + "')");
     });
     // Before the phone's own modules, which use them.
     expect(phone.indexOf('shared/photo-queue.js')).toBeLessThan(phone.indexOf('teacher-mobile/components.js'));
