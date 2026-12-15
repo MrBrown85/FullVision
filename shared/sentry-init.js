@@ -14,6 +14,14 @@
  * testing the Sentry pipeline. */
 
 (function () {
+  /* The first script on the teacher pages, so it runs before their files arrive: the browser's record of what
+     arrived keeps 250 entries by default, and the desktop fetches about 550 at once. shared/entry-guard.js reads
+     that record to name the files a load that hung never got. */
+  try {
+    performance.setResourceTimingBufferSize(2000);
+  } catch (e) {
+    // An old browser without it: the guard then names fewer files.
+  }
   var SENTRY_DSN = 'https://9f39b499781faa1a39607f208edb2cb8@o4511109636685824.ingest.de.sentry.io/4511300618747984';
   var ENABLE_ON_LOCALHOST = false;
 
