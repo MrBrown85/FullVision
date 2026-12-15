@@ -19,7 +19,7 @@ import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const CLIENT_SOURCES = ['shared', 'teacher', 'teacher-mobile', 'login-auth.js'];
+export const CLIENT_SOURCES = ['shared', 'teacher', 'teacher-mobile'];
 
 // Applied before migrations were tracked (through the SQL editor), so
 // schema_migrations has no row for them. Their effects were checked live on
