@@ -13,7 +13,7 @@
  * (below).
  */
 import { describe, expect, it } from 'vitest';
-import { FILE_LIMIT, fileProblems, measure, readBaselines, updated } from '../scripts/size-limits.mjs';
+import { fileProblems, measure, readBaselines, updated } from '../scripts/size-limits.mjs';
 import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
 
 describe('file size limit', () => {
