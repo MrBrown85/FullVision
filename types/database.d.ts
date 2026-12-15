@@ -5987,7 +5987,12 @@ export type Database = {
         Returns: Json
       }
       save_report_config: {
-        Args: { p_blocks_config: Json; p_course_id: string; p_preset?: string }
+        Args: {
+          p_blocks_config: Json
+          p_course_id: string
+          p_idempotency_key?: string
+          p_preset?: string
+        }
         Returns: undefined
       }
       save_report_template: {
@@ -6021,13 +6026,19 @@ export type Database = {
         Args: {
           p_absences: number
           p_enrollment_id: string
+          p_idempotency_key?: string
           p_lates: number
           p_term: number
         }
         Returns: string
       }
       save_term_rating: {
-        Args: { p_enrollment_id: string; p_payload: Json; p_term: number }
+        Args: {
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_payload: Json
+          p_term: number
+        }
         Returns: string
       }
       save_writing_comments: {
@@ -6241,7 +6252,7 @@ export type Database = {
         Returns: undefined
       }
       update_course: {
-        Args: { p_course_id: string; p_patch: Json }
+        Args: { p_course_id: string; p_idempotency_key?: string; p_patch: Json }
         Returns: undefined
       }
       update_enrollment: {
@@ -6300,6 +6311,7 @@ export type Database = {
           p_core_id: string
           p_enrollment_id: string
           p_goal: string
+          p_idempotency_key?: string
           p_level: number
           p_term_key: string
         }
@@ -6318,7 +6330,12 @@ export type Database = {
         Returns: string
       }
       upsert_goal: {
-        Args: { p_body: string; p_enrollment_id: string; p_section_id: string }
+        Args: {
+          p_body: string
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_section_id: string
+        }
         Returns: string
       }
       upsert_guardian: {
@@ -6392,6 +6409,7 @@ export type Database = {
           p_body: string
           p_confidence?: number
           p_enrollment_id: string
+          p_idempotency_key?: string
           p_section_id: string
         }
         Returns: string

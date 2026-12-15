@@ -13886,14 +13886,20 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text DEFAULT NULL::text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _preset text;
+declare _preset text; _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'save_report_config');
+    if _cached is not null then
+        return;
+    end if;
+
     _preset := coalesce(p_preset, 'custom');
     if _preset not in ('brief','standard','detailed','custom') then
         raise exception 'invalid preset %', _preset using errcode = '22023';
@@ -13905,6 +13911,8 @@ begin
        set preset = excluded.preset,
            blocks_config = excluded.blocks_config,
            updated_at = now();
+
+    perform fv_idem_store(p_idempotency_key, 'save_report_config', jsonb_build_object('course_id', p_course_id));
 end; $function$;
 
 CREATE OR REPLACE FUNCTION public.save_report_template(p_name text, p_form jsonb, p_id uuid DEFAULT NULL::uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
@@ -14041,14 +14049,18 @@ begin
                                   else teacher_preference.dashboard_prefs end;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer)
+CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _tr_id uuid;
+declare _tr_id uuid; _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'save_term_attendance');
+    if _cached is not null then
+        return (_cached->>'id')::uuid;
+    end if;
     if p_term < 1 or p_term > 6 then raise exception 'term must be 1..6' using errcode = '22023'; end if;
     if (p_absences is not null and p_absences < 0) or (p_lates is not null and p_lates < 0) then
         raise exception 'attendance totals cannot be negative' using errcode = '22023';
@@ -14060,10 +14072,11 @@ begin
        set absences = excluded.absences, lates = excluded.lates, updated_at = now()
     returning id into _tr_id;
 
+    perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _tr_id));
     return _tr_id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb)
+CREATE OR REPLACE FUNCTION public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
@@ -14074,8 +14087,15 @@ declare
     _new_habits jsonb; _new_approved timestamptz;
     _new_basis text; _new_deadline date; _new_meta jsonb;
     _kv record;
+    _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'save_term_rating');
+    if _cached is not null then
+        return (_cached->>'id')::uuid;
+    end if;
+
     if p_term < 1 or p_term > 6 then raise exception 'term must be 1..6' using errcode = '22023'; end if;
 
     if p_payload ? 'work_habits_rating' then
@@ -14182,6 +14202,7 @@ begin
 
     perform fv_private.term_rating_lists(_tr_id, p_payload);
 
+    perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _tr_id));
     return _tr_id;
 end; $function$;
 
@@ -15536,14 +15557,21 @@ begin
     end if;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.update_course(p_course_id uuid, p_patch jsonb)
+CREATE OR REPLACE FUNCTION public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
+declare
+    _cached jsonb;
 begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
+    end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'update_course');
+    if _cached is not null then
+        return;
     end if;
 
     update course set
@@ -15606,6 +15634,8 @@ begin
     if not found then
         raise exception 'course not found' using errcode = 'P0002';
     end if;
+
+    perform fv_idem_store(p_idempotency_key, 'update_course', jsonb_build_object('id', p_course_id));
 end;
 $function$;
 
@@ -15784,14 +15814,18 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text)
+CREATE OR REPLACE FUNCTION public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid;
+declare _id uuid; _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'upsert_core_self_assessment');
+    if _cached is not null then
+        return (_cached->>'id')::uuid;
+    end if;
     if p_level is not null and (p_level < 1 or p_level > 4) then
         raise exception 'level must be 1..4' using errcode = '22023';
     end if;
@@ -15801,6 +15835,7 @@ begin
          where enrollment_id = p_enrollment_id
            and core_id = p_core_id
            and term_key = coalesce(p_term_key, '');
+        perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', null::uuid));
         return null;
     end if;
     insert into core_self_assessment (enrollment_id, core_id, term_key, level, body, goal)
@@ -15809,6 +15844,7 @@ begin
     on conflict (enrollment_id, core_id, term_key) do update
        set level = excluded.level, body = excluded.body, goal = excluded.goal, updated_at = now()
     returning id into _id;
+    perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
 
@@ -15846,19 +15882,24 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text)
+CREATE OR REPLACE FUNCTION public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid;
+declare _id uuid; _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'upsert_goal');
+    if _cached is not null then
+        return (_cached->>'id')::uuid;
+    end if;
     insert into goal (enrollment_id, section_id, body)
     values (p_enrollment_id, p_section_id, p_body)
     on conflict (enrollment_id, section_id) do update
        set body = excluded.body, updated_at = now()
     returning id into _id;
+    perform fv_idem_store(p_idempotency_key, 'upsert_goal', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
 
@@ -16106,14 +16147,18 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer DEFAULT NULL::integer)
+CREATE OR REPLACE FUNCTION public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer DEFAULT NULL::integer, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid;
+declare _id uuid; _cached jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'upsert_reflection');
+    if _cached is not null then
+        return (_cached->>'id')::uuid;
+    end if;
     if p_confidence is not null and (p_confidence < 1 or p_confidence > 5) then
         raise exception 'confidence must be 1..5' using errcode = '22023';
     end if;
@@ -16122,6 +16167,7 @@ begin
     on conflict (enrollment_id, section_id) do update
        set body = excluded.body, confidence = excluded.confidence, updated_at = now()
     returning id into _id;
+    perform fv_idem_store(p_idempotency_key, 'upsert_reflection', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
 

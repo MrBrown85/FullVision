@@ -51,6 +51,12 @@ describe('one computer, one sitting in Class Settings', () => {
     const workReads = run.log.filter(e => e.name === 'list_course_submissions_since');
     expect(workReads.length).toBe(WORK_READS);
     run.log = run.log.filter(e => e.name !== 'list_course_submissions_since');
+    // update_course takes an idempotency key since 2026121501 (the recording
+    // has none): every one carries it, and the rest is compared as before.
+    const courseWrites = run.log.filter(e => e.name === 'update_course');
+    expect(courseWrites.length).toBeGreaterThan(10);
+    expect(courseWrites.filter(e => e.params.p_idempotency_key !== '<key>')).toEqual([]);
+    courseWrites.forEach(e => delete e.params.p_idempotency_key);
     const diff = compareLogs(main.log, run.log, main.start);
 
     expect(diff.notAllowed).toEqual([]);
