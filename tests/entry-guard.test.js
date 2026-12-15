@@ -248,9 +248,12 @@ describe('shared/entry-guard.js', () => {
       expect(s.getAttribute('role')).toBe('alert');
       expect(s.querySelector('.app-loading-logo')).not.toBeNull();
       expect(s.querySelector('.app-loading-title').textContent).toBe('This Page Could Not Open');
-      expect(s.querySelector('.app-loading-message').textContent).toBe(
-        "Something went wrong. Try again. If it still won't open, tell your teacher.",
-      );
+      expect(s.querySelector('.app-loading-message').textContent).toBe('Something went wrong. Ask your teacher.');
+      // The page behind it goes quiet: #app inert, its live region off, so nothing drawn there is reached or read.
+      const app = p.document.getElementById('app');
+      expect(app.hasAttribute('inert')).toBe(true);
+      expect(app.getAttribute('aria-live')).toBe('off');
+      expect(s.hasAttribute('inert')).toBe(false);
       // The first frame is left as it was, under the guard's screen; a page drawn over #app later cannot take it.
       expect(p.document.querySelector('#app .fv-first-frame .app-loading-title').textContent).toBe('FullVision');
       p.document.getElementById('app').textContent = '';
@@ -263,7 +266,7 @@ describe('shared/entry-guard.js', () => {
       const p = page(STUDENT, { words: 'student' });
       p.wait(50_000);
       const msg = own(p).querySelector('.app-loading-message').textContent;
-      expect(msg).toBe("Wait a minute, then try again. If it still won't open, tell your teacher.");
+      expect(msg).toBe('Try again in a moment. If it still won’t open, ask your teacher.');
       expect(msg).not.toMatch(/internet|network|connection|wi-?fi/i);
       // The test page has a Sentry stand-in; the real student page loads none (student-page-build-plan.md).
       expect(p.sent).toHaveLength(1);
@@ -277,6 +280,10 @@ describe('shared/entry-guard.js', () => {
       p.loaded();
       expect(own(p)).toBeNull();
       expect(p.document.querySelector('.fv-first-frame').classList.contains('is-failed')).toBe(false);
+      // The page is itself again: not inert, its live region as it was.
+      const app = p.document.getElementById('app');
+      expect(app.hasAttribute('inert')).toBe(false);
+      expect(app.getAttribute('aria-live')).toBe('polite');
     });
 
     it("a page with no words on the guard's tag keeps the teacher's", () => {

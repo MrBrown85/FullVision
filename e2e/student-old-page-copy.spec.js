@@ -1,13 +1,16 @@
 /**
  * s/student.js's whenScreensAreIn: a screen file (questionnaire.js, app.js, assignments.js) that has not added its
  * screens once the page is read is fetched again, by import(), one after the other in the page's order
- * (docs/plans/es-modules-plan.md, slice 9). That is the second try for a current page whose tag for a screen file
- * failed to load (the network dropped it). A truly old copy of index.html never gets here: it loads student.js as a
- * classic script, which fails on its own import line. Until slice 9 the second try added a classic tag, and each
- * screen file, a module, failed on its first import line ("Cannot use import statement outside a module"), so the
- * page never started. The page here is the real one with those three files taken out of what it loads: since slice 10
- * their import lines in s/entry.js, the page's one module (and their preload links on the page), which the page
- * cannot tell from files that did not run, served through the e2e server (the production edge function and its CSP).
+ * (docs/plans/es-modules-plan.md, slice 9). Until slice 10 that was the second try for a page whose tag for a screen
+ * file failed to load (the network dropped it). Since slice 10 the page loads one module, s/entry.js: a file that
+ * fails to download stops every file, student.js too, so the second try never runs for that. It runs only when a file
+ * the entry imports between student.js and a screen file throws as it runs: the entry stops there, the screen files
+ * after it never run, and student.js, which has run, fetches them at DOMContentLoaded (under shared/entry-guard.js's
+ * Could Not Open, which then covers the page). This test proves that fetch still works: the three screen files'
+ * import lines are taken out of s/entry.js (and their preload links off the page), which student.js cannot tell from
+ * files that never ran, served through the e2e server (the production edge function and its CSP). Until slice 9 the
+ * second try added a classic tag, and each screen file, a module, failed on its first import line ("Cannot use
+ * import statement outside a module"), so the page never started.
  */
 import { test, expect } from '@playwright/test';
 

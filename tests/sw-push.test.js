@@ -16,6 +16,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { entryWithLine, studentPageFiles } from './helpers/student-page-context.js';
 
 const read = file => readFileSync(file, 'utf8');
 const BLOCK = /\/\/ ── The App Icon Count: push[\s\S]*?\/\/ ── End of the App Icon Count ──/;
@@ -121,9 +122,16 @@ describe('the push handler', () => {
     expect(block).toMatch(/\n {2}await shown;\n\}/);
   });
 
-  it('the student page has no worker of its own', () => {
+  /* The files the student page runs (its tags and what s/entry.js imports) that register a worker or load the
+     updater. shared/app-badge.js reads navigator.serviceWorker for a teacher's push; it registers nothing. */
+  const registering = rd =>
+    studentPageFiles(rd).filter(f => /(^|\/)auto-update\.js$/.test(f) || /serviceWorker\.register/.test(rd(f)));
+
+  it('the student page has no worker of its own, by a tag or by an import from its entry', () => {
     expect(existsSync('s/sw.js')).toBe(false);
     expect(read('s/index.html')).not.toMatch(/serviceWorker/);
+    expect(registering(read)).toEqual([]);
+    expect(registering(entryWithLine("import '../shared/auto-update.js';", read))).toEqual(['shared/auto-update.js']);
   });
 });
 
