@@ -23,6 +23,10 @@ gradebook-prod: a throwaway PostgreSQL 17 only.
             removal, finds nothing), A's rows unchanged, no fv_idempotency row of B's left. B sending A's key on A's
             rows is refused, never answered from A's call; B sending A's key on B's own rows writes B's. A visitor
             (anon) and PUBLIC may run none; a signed-out teacher is refused (PT401); the service role may run each.
+  race      docs/migrations.md item 8, for each of the seven: the same key sent by two sessions at once, the first
+            holding its transaction: the second waits, then answers from the first and writes nothing; if the first
+            rolls back, the second writes its own. Two keys on one row at once: both write, the later last, no
+            deadlock (the key's lock is taken before any row's, and a call with no key takes none).
   apply     The fingerprint check and the pre-check return no rows; each guard stops with the catalog unchanged (each
             of the seven changed, a second function of a name, the keyed function made by something else, a helper
             changed); only the seven change; grants as before, by signature; no row changes; the header's md5s; a
@@ -32,7 +36,7 @@ gradebook-prod: a throwaway PostgreSQL 17 only.
   collations On ICU en-US and on C: pre-check, apply, second run, post-check, a keyed call twice, undo, apply again; the
             same md5s and post-check rows under both.
 """
-import json, os, re, sys, uuid
+import json, os, re, sys, threading, time, uuid
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -82,7 +86,7 @@ def quiet(diff):
 def grants(d, sig):
     return d.all("select case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end, a.privilege_type "
                  "from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a "
-                 "where p.oid = to_regprocedure(:s) and a.grantee <> p.proowner order by 1 collate \"C\", 2", s=sig)
+                 "where p.oid = to_regprocedure(:s) and a.grantee <> p.proowner order by 1, 2", s=sig)
 
 # == The md5 lists the files carry ==
 def scen_fingerprints():
@@ -296,7 +300,7 @@ def scen_owners():
         a2 = call(d, name, d.b, 'Bravo own ' + name, key=k, uid=B)
         rb = row(d, name, d.b)
         ok("owners %s: B sending A's key on B's own rows writes B's" % name, rb and rb[0] == words(d, name, d.b, 'Bravo own ' + name)
-           and (a2 is None or a2 != a1), (a1, a2, rb))
+           and (a2 in (None, '') or a2 != a1), (a1, a2, rb))
     # Who may run them.
     for sig in NEW:
         ok('owners: %s: anon may not run it, PUBLIC may not, authenticated and service_role may' % sig,
@@ -339,7 +343,7 @@ def scen_apply():
           'create function public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid default null) returns void '
           'language sql as $$ select $$',
           'drop function public.update_course(uuid, jsonb, uuid); ' + live_uc + '; '
-          'revoke all on function public.update_course(uuid, jsonb) from public, anon; '
+          'revoke all on function public.update_course(uuid, jsonb) from public, anon, authenticated, service_role; '
           'grant execute on function public.update_course(uuid, jsonb) to authenticated, service_role')
     ok('apply: after the stops the catalog is as it was', quiet(differences(cat0, catalog(d.c))) == ([], []), quiet(differences(cat0, catalog(d.c))))
     cat0 = catalog(d.c)
@@ -418,8 +422,57 @@ def scen_collations():
     ok('collations: the fingerprints are the same under ICU en-US and under C', seen['icu'][0] == seen['c'][0])
     ok("collations: the post-check's rows are the same under both", seen['icu'][1] == seen['c'][1])
 
-SCENARIOS = {'released': scen_released, 'keyed': scen_keyed, 'owners': scen_owners, 'apply': scen_apply, 'undo': scen_undo,
-             'collations': scen_collations}
+# == race ==
+class Raw:
+    """A second session, signed in as a teacher, holding its own transaction."""
+    def __init__(self, d, uid=A):
+        self.c = d.other()
+        self.c.run("select set_config('request.jwt.claim.sub', :u, false)", u=uid)
+        self.c.run('set role authenticated')
+    def T(self, sql, uid=A, **kw):
+        r = self.c.run('select ' + sql, **kw); return None if not r else (str(r[0][0]) if r[0][0] is not None else None)
+def scen_race():
+    """docs/migrations.md item 8. fv_idem_check takes a lock for the teacher and the key before anything else, as every
+    keyed function does, so a second call with the same key waits for the first and then answers from it."""
+    d = Copy('race', with_file=True)
+    for name, _ in SEVEN:
+        for end in ('commit', 'rollback'):
+            k = u4()
+            s1, s2 = Raw(d), Raw(d)
+            s1.c.run('begin')
+            a1 = call(s1, name, d.a, 'Session one ' + name, key=k)
+            got = {}
+            def second():
+                try: got['a'] = call(s2, name, d.a, 'Session two, same key ' + name + '!', key=k)
+                except Exception as e: got['e'] = message(e)
+            t = threading.Thread(target=second); t.start()
+            time.sleep(0.3)
+            waited = t.is_alive()
+            s1.c.run(end)
+            t.join(10)
+            r = row(d, name, d.a)
+            if end == 'commit':
+                ok('race %s: the same key at once: the second waits, then answers from the first and writes nothing' % name,
+                   waited and 'e' not in got and got.get('a') == a1 and r[0] == words(d, name, d.a, 'Session one ' + name), (waited, got, a1, r))
+            else:
+                ok('race %s: the first rolled back: the second, same key, then writes its own' % name,
+                   waited and 'e' not in got and r[0] == words(d, name, d.a, 'Session two, same key ' + name + '!'), (waited, got, r))
+            s1.c.close(); s2.c.close()
+        # Two keys on one row at once: the later waits for the row, as today, and no deadlock.
+        s1, s2 = Raw(d), Raw(d)
+        s1.c.run('begin'); call(s1, name, d.a, 'Key one ' + name, key=u4())
+        got = {}
+        def other():
+            try: got['a'] = call(s2, name, d.a, 'Key two ' + name + '!', key=u4())
+            except Exception as e: got['e'] = message(e)
+        t = threading.Thread(target=other); t.start(); time.sleep(0.3); s1.c.run('commit'); t.join(10)
+        ok('race %s: two keys on one row at once: both write, the later last, no deadlock' % name,
+           'e' not in got and row(d, name, d.a)[0] == words(d, name, d.a, 'Key two ' + name + '!'), got)
+        s1.c.close(); s2.c.close()
+    d.close()
+
+SCENARIOS = {'released': scen_released, 'keyed': scen_keyed, 'owners': scen_owners, 'race': scen_race, 'apply': scen_apply,
+             'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     args = sys.argv[1:]
     try:

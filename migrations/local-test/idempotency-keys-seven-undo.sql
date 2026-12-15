@@ -2,7 +2,7 @@
 --
 -- Puts the seven functions back word for word as live had them before the file (their texts below are live's, from
 -- migrations/baseline/30-functions.sql before 2026121501), with live's grants: a teacher (authenticated) and the
--- service role, never a visitor or PUBLIC. It drops the seven keyed functions the file made. It deletes nothing: no
+-- service role, never a visitor or PUBLIC (set from nothing, as the file sets them). It drops the seven keyed functions the file made. It deletes nothing: no
 -- table, column or row is touched; the rows fv_idempotency holds for these seven stay, and nothing reads them once the
 -- keyed functions are gone.
 --
@@ -183,7 +183,7 @@ begin
 
     return _tr_id;
 end; $function$;
-revoke all on function public.save_term_rating(uuid, integer, jsonb) from public, anon;
+revoke all on function public.save_term_rating(uuid, integer, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.save_term_rating(uuid, integer, jsonb) to authenticated, service_role;
 
 -- == 2. save_report_config, as live had it ==
@@ -208,7 +208,7 @@ begin
            blocks_config = excluded.blocks_config,
            updated_at = now();
 end; $function$;
-revoke all on function public.save_report_config(uuid, jsonb, text) from public, anon;
+revoke all on function public.save_report_config(uuid, jsonb, text) from public, anon, authenticated, service_role;
 grant execute on function public.save_report_config(uuid, jsonb, text) to authenticated, service_role;
 
 -- == 3. update_course, as live had it ==
@@ -285,7 +285,7 @@ begin
     end if;
 end;
 $function$;
-revoke all on function public.update_course(uuid, jsonb) from public, anon;
+revoke all on function public.update_course(uuid, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.update_course(uuid, jsonb) to authenticated, service_role;
 
 -- == 4. upsert_goal, as live had it ==
@@ -305,7 +305,7 @@ begin
     returning id into _id;
     return _id;
 end; $function$;
-revoke all on function public.upsert_goal(uuid, uuid, text) from public, anon;
+revoke all on function public.upsert_goal(uuid, uuid, text) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_goal(uuid, uuid, text) to authenticated, service_role;
 
 -- == 5. upsert_core_self_assessment, as live had it ==
@@ -337,7 +337,7 @@ begin
     returning id into _id;
     return _id;
 end; $function$;
-revoke all on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text) from public, anon;
+revoke all on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text) to authenticated, service_role;
 
 -- == 6. upsert_reflection, as live had it ==
@@ -360,7 +360,7 @@ begin
     returning id into _id;
     return _id;
 end; $function$;
-revoke all on function public.upsert_reflection(uuid, uuid, text, integer) from public, anon;
+revoke all on function public.upsert_reflection(uuid, uuid, text, integer) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_reflection(uuid, uuid, text, integer) to authenticated, service_role;
 
 -- == 7. save_term_attendance, as live had it ==
@@ -386,7 +386,7 @@ begin
 
     return _tr_id;
 end; $function$;
-revoke all on function public.save_term_attendance(uuid, integer, integer, integer) from public, anon;
+revoke all on function public.save_term_attendance(uuid, integer, integer, integer) from public, anon, authenticated, service_role;
 grant execute on function public.save_term_attendance(uuid, integer, integer, integer) to authenticated, service_role;
 
 -- == The last check: live's seven, and only those ==

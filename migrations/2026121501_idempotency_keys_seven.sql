@@ -61,8 +61,11 @@
 --
 -- == What it does not depend on ==
 -- Collation, locale, time zone: nothing is sorted, printed or parsed. Version: the guard stops on anything but 17.
--- Search path: the file sets its own and each function keeps its own. The applying role: its ownership is checked;
--- grants are set by name, PUBLIC and anon revoked. No backslash and no non-ASCII character is in the file.
+-- Search path: the file sets its own and each function keeps its own. The applying role: its ownership is checked,
+-- and each function's grants are set from nothing (every grantee revoked, then authenticated and service_role
+-- granted), so its default privileges make no difference. No non-ASCII character and no backslash-u is in the file;
+-- the only backslashes are in save_term_rating's date pattern ('^\d{4}-\d{2}-\d{2}$'), as live has it, and the last check
+-- compares each function's md5, so a route that changed it would stop the file with nothing changed.
 --
 -- == Locks ==
 -- None on any table. Dropping and making a function waits for no save: a call already running finishes with the old
@@ -276,7 +279,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _tr_id));
     return _tr_id;
 end; $function$;
-revoke all on function public.save_term_rating(uuid, integer, jsonb, uuid) from public, anon;
+revoke all on function public.save_term_rating(uuid, integer, jsonb, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.save_term_rating(uuid, integer, jsonb, uuid) to authenticated, service_role;
 
 -- == 3. save_report_config: A class's Report Card layout. ==
@@ -309,7 +312,7 @@ begin
 
     perform fv_idem_store(p_idempotency_key, 'save_report_config', jsonb_build_object('course_id', p_course_id));
 end; $function$;
-revoke all on function public.save_report_config(uuid, jsonb, text, uuid) from public, anon;
+revoke all on function public.save_report_config(uuid, jsonb, text, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.save_report_config(uuid, jsonb, text, uuid) to authenticated, service_role;
 
 -- == 4. update_course: A class's settings, merged setting by setting. ==
@@ -395,7 +398,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'update_course', jsonb_build_object('id', p_course_id));
 end;
 $function$;
-revoke all on function public.update_course(uuid, jsonb, uuid) from public, anon;
+revoke all on function public.update_course(uuid, jsonb, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.update_course(uuid, jsonb, uuid) to authenticated, service_role;
 
 -- == 5. upsert_goal: A student's goal for one section of the learning map. ==
@@ -420,7 +423,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'upsert_goal', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
-revoke all on function public.upsert_goal(uuid, uuid, text, uuid) from public, anon;
+revoke all on function public.upsert_goal(uuid, uuid, text, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_goal(uuid, uuid, text, uuid) to authenticated, service_role;
 
 -- == 6. upsert_core_self_assessment: A student's Core Competency self-assessment. ==
@@ -458,7 +461,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
-revoke all on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text, uuid) from public, anon;
+revoke all on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_core_self_assessment(uuid, text, text, integer, text, text, uuid) to authenticated, service_role;
 
 -- == 7. upsert_reflection: A student's reflection on one section of the learning map. ==
@@ -486,7 +489,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'upsert_reflection', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
-revoke all on function public.upsert_reflection(uuid, uuid, text, integer, uuid) from public, anon;
+revoke all on function public.upsert_reflection(uuid, uuid, text, integer, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.upsert_reflection(uuid, uuid, text, integer, uuid) to authenticated, service_role;
 
 -- == 8. save_term_attendance: A student's absences and lates for one term. ==
@@ -517,7 +520,7 @@ begin
     perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _tr_id));
     return _tr_id;
 end; $function$;
-revoke all on function public.save_term_attendance(uuid, integer, integer, integer, uuid) from public, anon;
+revoke all on function public.save_term_attendance(uuid, integer, integer, integer, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.save_term_attendance(uuid, integer, integer, integer, uuid) to authenticated, service_role;
 
 -- == 9. The last check: everything as written ==
