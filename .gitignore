@@ -33,6 +33,10 @@ deno.lock
 test-results/
 playwright-report/
 
+# Mutation testing's report (npm run mutate; docs/testing.md, "Mutation testing")
+mutation-report/
+mutation-part/
+
 # Playwright CLI scratch (per-run session dumps)
 .playwright-cli/
 schema-snapshot.live.sql

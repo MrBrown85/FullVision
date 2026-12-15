@@ -105,6 +105,18 @@ The `e2e/student-*.spec.js` specs answer the page from a fake `student-submit` f
 - linkedom has no capture phase, so a menu opened inside a click handler is closed by its own click-away. Open it with `contextmenu` in a unit test and test the click in Playwright.
 - A CSS `var()` does not work in an SVG `stroke` attribute; use `style`.
 
+### Mutation testing
+
+Passing tests say the code does what the tests check, not that the tests would notice a mistake. Mutation testing measures that for the grade math: `scripts/mutate.mjs` plants one small bug at a time in `shared/calc.js` (`>= 86` becomes `> 86`, `+` becomes `-`, `??` becomes `||`, a condition is negated, a constant moves by one, a return is emptied, `Math.round` becomes `Math.floor`) and runs the grade-math test files on the changed text. A mutant some test fails on is killed. One every test passes on is a survivor: a rule nothing protects. Strings, console calls and error messages are never changed.
+
+The whole file is about 4,400 mutants and some four to five hours on a Mac, so run it on GitHub: Actions, Mutation Testing, Run workflow (it also runs every Sunday night, BC time). It runs in eight shards side by side and merges them; the score and the twenty functions with the most survivors go to the run's summary, and the whole report is the `mutation-report` artifact. It reports and never gates: it never runs on a pull request and is not a required check. The repository is public, so anyone can download the artifact; it holds only places in `calc.js`, the lines around each change and the test files' names.
+
+On a Mac, prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut` (about five minutes). Each mutant's result is written to `results.jsonl` in `--out` the moment it is done, so a run stopped part way loses nothing: run the same command again and it carries on (`--fresh` starts over), or `node scripts/mutate.mjs --out /tmp/mut --merge /tmp/mut` writes the report of what finished, marked partial. `--shard 3/8` runs every eighth mutant from the third, `--merge a b c` makes one report of several folders, `--lines 1860-1880` runs part of the file, `--list` prints the mutants, and `--ids` and `--recheck` run chosen mutants or an earlier report's survivors against other test files (`--tests @list.txt`). The test files are the list `TESTS` at the top of the script; `docs/status/mutation-testing.md` says why those.
+
+The report (`report.md`): the score (caught out of all), a line saying it is partial if a shard or a stopped run left mutants out, the score by kind of change, then every survivor grouped by function, with its line, the original text and the mutated text, in the same order every run, so two reports compare with `diff`.
+
+Read a survivor as a question: could a teacher see this change? If yes, the rule needs a test, and since that is a grade-math test it goes to Colin (CLAUDE.md rule 2): list it for him, do not write it. If no (the change is equivalent, such as `>=` against a value that never lands on the boundary), leave it. A killed mutant whose only killer is a test that reads `calc.js`'s text is weaker than it looks.
+
 ## More than one pull request
 
 GitHub's merge queue is not available here (the repository belongs to a personal account), so the order is kept by hand. Whoever starts the builders keeps one ordered list of open pull requests, in lanes. Ask them for your place before you open a pull request.
