@@ -29,7 +29,8 @@ gradebook-prod: a throwaway PostgreSQL 17 only.
             deadlock (the key's lock is taken before any row's, and a call with no key takes none).
   apply     The fingerprint check and the pre-check return no rows; each guard stops with the catalog unchanged (each
             of the seven changed, a second function of a name, the keyed function made by something else, a helper
-            changed); only the seven change; grants as before, by signature; no row changes; the header's md5s; a
+            changed, neither signature there, a visitor or PUBLIC allowed, the service role not, a comment that the
+            drop would lose), and the pre-check names each of the last four; only the seven change; grants as before, by signature; no row changes; the header's md5s; a
             second run changes nothing; the post-check every row ok; plain ASCII, no backslash-u; small enough to send.
   undo      On a database without the file it changes nothing; after the file (and keyed calls) it puts all seven back
             at live's md5s and grants, keeps every row; a second run changes nothing; the file applies again.
@@ -323,11 +324,13 @@ def scen_apply():
     r = d.file(PRE); ok('apply: the pre-check returns no rows', r == 'ok' and d.rows == [], (r, d.rows))
     cat0 = catalog(d.c); rows0 = row_checksums(d.c, table_columns(d.c))
     grants0 = {o: grants(d, o) for o in OLD}
-    def stops(label, setup, undo_sql):
+    def stops(label, setup, undo_sql, precheck=False):
         d.run(setup)
         c1 = catalog(d.c)
         r = d.file(FILE)
         ok('apply: the guard stops on %s, nothing changed' % label, r.startswith('STOPPED') and 'Nothing was changed' in r and catalog(d.c) == c1, r)
+        if precheck:
+            r = d.file(PRE); ok('apply: the pre-check names %s' % label, r == 'ok' and len(d.rows) >= 1, (r, d.rows))
         d.run(undo_sql)
     for sig in OLD + HELPERS:
         defn = d.one('select pg_get_functiondef(to_regprocedure(:s))', s=sig)
@@ -345,6 +348,22 @@ def scen_apply():
           'drop function public.update_course(uuid, jsonb, uuid); ' + live_uc + '; '
           'revoke all on function public.update_course(uuid, jsonb) from public, anon, authenticated, service_role; '
           'grant execute on function public.update_course(uuid, jsonb) to authenticated, service_role')
+    live_goal = d.one('select pg_get_functiondef(to_regprocedure(:s))', s=OLD[3])
+    stops('neither upsert_goal there, another of its name instead',
+          'drop function public.upsert_goal(uuid, uuid, text); '
+          'create function public.upsert_goal(uuid, uuid) returns uuid language sql as $$ select null::uuid $$',
+          'drop function public.upsert_goal(uuid, uuid); ' + live_goal + '; '
+          'revoke all on function public.upsert_goal(uuid, uuid, text) from public, anon, authenticated, service_role; '
+          'grant execute on function public.upsert_goal(uuid, uuid, text) to authenticated, service_role', precheck=True)
+    stops('a visitor (anon) allowed to run update_course', 'grant execute on function public.update_course(uuid, jsonb) to anon',
+          'revoke execute on function public.update_course(uuid, jsonb) from anon', precheck=True)
+    stops('PUBLIC allowed to run save_term_rating', 'grant execute on function public.save_term_rating(uuid, integer, jsonb) to public',
+          'revoke execute on function public.save_term_rating(uuid, integer, jsonb) from public', precheck=True)
+    stops('the service role not allowed to run upsert_reflection',
+          'revoke execute on function public.upsert_reflection(uuid, uuid, text, integer) from service_role',
+          'grant execute on function public.upsert_reflection(uuid, uuid, text, integer) to service_role', precheck=True)
+    stops('a comment on save_report_config', "comment on function public.save_report_config(uuid, jsonb, text) is 'kept'",
+          'comment on function public.save_report_config(uuid, jsonb, text) is null', precheck=True)
     ok('apply: after the stops the catalog is as it was', quiet(differences(cat0, catalog(d.c))) == ([], []), quiet(differences(cat0, catalog(d.c))))
     cat0 = catalog(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)

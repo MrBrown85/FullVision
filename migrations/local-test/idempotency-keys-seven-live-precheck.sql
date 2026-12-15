@@ -29,6 +29,10 @@ checks(check_name, value) as (
       from seven s
      where (select proowner from pg_proc where oid = to_regprocedure(s.old_sig)) is distinct from (select oid from pg_roles where rolname = current_user)
     union all
+    select 'a comment on ' || s.old_sig || ' (dropping it would lose it)', 'yes'
+      from seven s
+     where obj_description(to_regprocedure(s.old_sig), 'pg_proc') is not null
+    union all
     select 'who may run ' || s.old_sig || ' (expected authenticated, service_role)', coalesce(g, 'its owner only')
       from seven s,
            lateral (select string_agg(w, ', ' order by w collate "C") as g
