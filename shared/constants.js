@@ -1245,13 +1245,9 @@ export const TB_PAGES = [
        and exists (select 1 from unnest(p.proargnames) a where a = 'p_idempotency_key');
 
    Read by shared/data.js (direct online writes) and shared/offline-queue.js
-   (queued writes replayed on reconnect).
-
-   save_term_rating, save_report_config, update_course, upsert_goal,
-   upsert_core_self_assessment, upsert_reflection and save_term_attendance took
-   theirs in migrations/2026121501_idempotency_keys_seven.sql (slice 2 of
-   docs/plans/device-only-to-server-plan.md). This list may name them only once
-   that file is applied to the live database. */
+   (queued writes replayed on reconnect). save_term_rating, save_report_config,
+   update_course, upsert_goal, upsert_core_self_assessment, upsert_reflection and
+   save_term_attendance took theirs in migrations/2026121501_idempotency_keys_seven.sql. */
 export const FV_IDEMPOTENT_RPCS = {
   move_rubric_scores: true,
   add_criterion_comment: true,
