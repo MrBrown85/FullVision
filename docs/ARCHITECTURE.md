@@ -34,7 +34,14 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
 
 ### Desktop SPA
 
-- Entry point: `teacher/app.html`
+- Entry point: `teacher/app.html`. How it boots, in order:
+  - in `<head>`, `shared/sentry-init.js`, `shared/motion-safety.js` and `shared/device.js`, classic scripts that run while the page is read;
+  - in `<body>`, the loading screen's first frame (`#app-loading`, drawn by the page itself), then an inline script that sends a narrow window to the phone app and sets `window.__ENV`, then `vendor/supabase.min.js`;
+  - `shared/scan-label-look.js`, a classic `defer` script that runs before the entry (it reads and sets nothing another file uses as it loads; `scripts/modules/entry-checks.mjs` checks that);
+  - `shared/entry-guard.js`, a classic script: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it turns the hopping logo into FullVision Could Not Open with Try Again (a reload); a failed download or a hang is reported once to Sentry, and a throw is left to `sentry-init.js`, which has reported it;
+  - one module tag, `teacher/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"), and ends with `teacher/router.js`, whose last line is `Router.boot()`. `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and `tests/setup.js` loads the same list (less the files named in `tests/helpers/entry-files.js` `DESKTOP_LEFT_OUT`, then the on-demand files in `DESKTOP_LATER`). The build gives the page a `modulepreload` link for the entry and every file it reaches (`scripts/modulepreload.mjs`). The files `teacher/router.js` loads on demand (`teacher/router-imports.js`, `Router.withScripts`) are not in the entry;
+  - an inline script that registers `sw.js` once the page has loaded.
+- `login.html` and `health.html` boot the same way: their classic tags, `shared/entry-guard.js`, then one module tag, `shared/login-entry.js` (`html.js`, `link-nav.js`, `supabase.js`, `sign-in.js`, `login-auth.js`) and `shared/health-entry.js` (`supabase.js`, `health.js`). Neither page has a loading screen, so the guard draws its own Could Not Open screen there.
 - Router: `teacher/router.js`
 - Main page modules:
   - `page-dashboard.js`;
@@ -178,11 +185,14 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime. How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
-Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (`teacher/app.html`; `tests/docs-sync.test.js` checks it):
+Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (the classic tags in `teacher/app.html`, then the imports of `teacher/entry.js`; `tests/docs-sync.test.js` checks it):
 
 - `shared/sentry-init.js`
 - `shared/motion-safety.js` (a stalled animation clock cannot leave a dialog, sheet, menu or toast invisible: an animation still unfinished soon after its own end is finished; the phone and the student page load it too)
 - `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
+- Supabase SDK (`vendor/supabase.min.js`)
+- `shared/entry-guard.js` (Could Not Open with Try Again when the entry cannot open; see Desktop SPA)
+- `shared/scan-label-look.js` (the sticker reader's looking half, a classic `defer` script shared with its worker; it runs before the entry, and reads and sets nothing another file uses as it loads)
 - `shared/html.js` (`esc`, the one escape helper, and `` html`…` ``, `raw` and `setHtml`, which new screens build their HTML with: [`screens.md`](screens.md))
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
 - `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
@@ -190,7 +200,6 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-idb-first.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md; it loads this early because it opens the store as it loads, so IndexedDB opens and reads beside the page's other files, and `offline-queue.js` takes it)
 - `shared/link-nav.js`
 - `shared/loading-screen.js` (the loading screen, right after its empty `#app-loading`; the phone and the student page load it too)
-- Supabase SDK (`vendor/supabase.min.js`)
 - `shared/supabase.js`
 - `shared/constants.js`
 - `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, termEnd, unlock, later, earlier)

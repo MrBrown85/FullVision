@@ -18,6 +18,7 @@ import { pageGlobals } from '../scripts/lint-globals.mjs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
 import { diskRepo, routerImports } from '../scripts/modules/repo.mjs';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
+import { DESKTOP_ENTRY, desktopFiles } from './helpers/entry-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
@@ -89,10 +90,13 @@ describe('scripts loaded on demand', () => {
     expect(scripts.filter(src => !existsSync(resolve(root, src.slice(1))))).toEqual([]);
   });
 
-  it('are not also tags in teacher/app.html', () => {
+  it('are not also tags in teacher/app.html, nor imports of its entry', () => {
     const html = readFileSync(resolve(root, 'teacher/app.html'), 'utf-8');
     const tagged = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m => m[1].split('?')[0]);
-    expect(scripts.filter(src => tagged.includes(src))).toEqual([]);
+    expect(tagged).toContain('/' + DESKTOP_ENTRY);
+    // The page runs its files from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    const run = [...tagged, ...desktopFiles().map(f => '/' + f)];
+    expect(scripts.filter(src => run.includes(src))).toEqual([]);
   });
 
   it("are in the desktop page's lazy list for the linter", () => {
