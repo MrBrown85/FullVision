@@ -102,7 +102,7 @@ export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field
   if (!changed) return true;
   _cache.scores[cid] = scores;
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
   _gradeAfter(cid, gradesWere, scores);
   _markLocalWrite('scores', cid);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid) && _isSendableId(criterionId)) {
@@ -181,7 +181,7 @@ export function _saveTagCommentOne(cid, sid, aid, tagId, text) {
   var level = Number(entry.score) > 0 ? Number(entry.score) : 0;
   _cache.scores[cid] = scores;
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
   _gradeAfter(cid, gradesWere, scores);
   _markLocalWrite('scores', cid);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid) && _isSendableId(tagId)) {
@@ -252,7 +252,7 @@ export function _saveScoreCommentOne(cid, sid, aid, text) {
   });
   _cache.scores[cid] = scores;
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
   _gradeAfter(cid, gradesWere, scores);
   _markLocalWrite('scores', cid);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
@@ -313,7 +313,7 @@ export function saveScoreReportNote(cid, sid, aid, text) {
   });
   _cache.scores[cid] = scores;
   delete _returnedSets[cid];
-  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
   _markLocalWrite('scores', cid);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
     _trackPendingSync(

@@ -1,6 +1,7 @@
 // @ts-check
 /* Observations: quick observations, sentence starters, custom tags and the tag resolver.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
 /* ── Loading: the server's rows in the per-student shape (moved from shared/data.js, Nov 17) ── */
 
@@ -198,7 +199,7 @@ export function _loadOlderObservations(cid, loadedCount) {
 export function getQuickObs(cid) {
   if (_cache.observations[cid] !== undefined) return _cache.observations[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-quick-obs-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('quick-obs', cid))) || {};
   } catch (e) {
     console.warn('Observations parse fallback:', e);
     return {};
@@ -282,7 +283,7 @@ export function addQuickOb(cid, sid, text, dims, sentiment, context, assignmentC
   if (templateId) entry.templateId = templateId;
   all[sid].push(entry);
   _cache.observations[cid] = all;
-  var lsOk = _safeLSSet('gb-quick-obs-' + cid, JSON.stringify(all));
+  var lsOk = _saveCopy('quick-obs', cid, JSON.stringify(all));
   _markLocalWrite('observations', cid);
   if (_writesEnabled()) {
     _persistObservationCreate(cid, sid, entry);
@@ -312,7 +313,7 @@ export function deleteQuickOb(cid, sid, obId) {
   if (!all[sid]) return;
   all[sid] = all[sid].filter(o => o.id !== obId);
   _cache.observations[cid] = all;
-  _safeLSSet('gb-quick-obs-' + cid, JSON.stringify(all));
+  _saveCopy('quick-obs', cid, JSON.stringify(all));
   _markLocalWrite('observations', cid);
   if (_writesEnabled()) {
     _persistObservationDelete(cid, obId);
@@ -397,7 +398,7 @@ export function updateQuickOb(cid, sid, obId, updates) {
   if (!ob.competencyId) delete ob.level;
   ob.modified = new Date().toISOString();
   _cache.observations[cid] = all;
-  var lsOk = _safeLSSet('gb-quick-obs-' + cid, JSON.stringify(all));
+  var lsOk = _saveCopy('quick-obs', cid, JSON.stringify(all));
   _markLocalWrite('observations', cid);
   if (_writesEnabled()) {
     _persistObservationUpdate(cid, ob, { competencyChanged: competencyChanged });
@@ -600,7 +601,7 @@ export function _observationCopies(cid, obId) {
 export function _saveFollowUps(cid) {
   var all = getQuickObs(cid);
   _cache.observations[cid] = all;
-  var lsOk = _safeLSSet('gb-quick-obs-' + cid, JSON.stringify(all));
+  var lsOk = _saveCopy('quick-obs', cid, JSON.stringify(all));
   _markLocalWrite('observations', cid);
   _broadcastChange(cid, 'observations');
   return lsOk;
@@ -916,10 +917,9 @@ export function _foldClassStarters() {
   /** @type {Record<string, boolean>} */
   var seen = {};
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      if (!key || key.indexOf('gb-obs-templates-') !== 0 || key === 'gb-obs-templates-' + _STARTER_SCOPE) continue;
-      (_safeParseLS(key, []) || []).forEach(function (/** @type {Record<string, any>} */ t) {
+    ClassCopies.classes('obs-templates').forEach(function (cid) {
+      if (cid === _STARTER_SCOPE) return;
+      (_readCopy('obs-templates', cid, []) || []).forEach(function (/** @type {Record<string, any>} */ t) {
         var norm = String((t && t.text) || '')
           .trim()
           .toLowerCase();
@@ -927,7 +927,7 @@ export function _foldClassStarters() {
         seen[norm] = true;
         out.push(_cleanObservationTemplate(Object.assign({}, t, { dims: _starterDims(t.dims) })));
       });
-    }
+    });
   } catch (e) {
     /* storage unavailable: start empty */
   }
@@ -937,10 +937,10 @@ export function _foldClassStarters() {
 export function getObservationTemplates() {
   var scope = _STARTER_SCOPE;
   if (_cache.observationTemplates[scope] !== undefined) return _cache.observationTemplates[scope] || [];
-  var list = _safeParseLS('gb-obs-templates-' + scope, null);
+  var list = _readCopy('obs-templates', scope, null);
   if (!Array.isArray(list)) {
     list = _foldClassStarters();
-    if (list.length) _safeLSSet('gb-obs-templates-' + scope, JSON.stringify(list));
+    if (list.length) _saveCopy('obs-templates', scope, JSON.stringify(list));
   }
   _cache.observationTemplates[scope] = list;
   return list;
@@ -1324,7 +1324,7 @@ export function hasAssignmentFeedback(cid, sid, assessId) {
 export function getCustomTags(cid) {
   if (_cache.customTags[cid] !== undefined) return _cache.customTags[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-custom-tags-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('custom-tags', cid))) || [];
   } catch (e) {
     console.warn('CustomTags parse fallback:', e);
     return [];

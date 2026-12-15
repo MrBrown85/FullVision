@@ -4,6 +4,7 @@
    loads right before data.js on every page that loads that. */
 
 /* ── Student Migration ─────────────────────────────────────── */
+import { ClassCopies } from './class-copies.js';
 import { _scoreEntriesByKey } from './data-report-notes.js';
 
 export function migrateStudent(st) {
@@ -213,10 +214,7 @@ export function _migrateRubricScoreKeys(cid, scores) {
 export function getScores(cid) {
   if (_cache.scores[cid] !== undefined) return _migrateRubricScoreKeys(cid, _cache.scores[cid]);
   try {
-    return _migrateRubricScoreKeys(
-      cid,
-      JSON.parse(/** @type {string} */ (localStorage.getItem('gb-scores-' + cid))) || {},
-    );
+    return _migrateRubricScoreKeys(cid, JSON.parse(/** @type {string} */ (ClassCopies.get('scores', cid))) || {});
   } catch (e) {
     console.warn('Scores parse fallback:', e);
     return {};
@@ -243,7 +241,7 @@ export function _scoreGuardDrop(prev, next, fillUndone) {
 export function _scoresOfLiveRows(cid, prev) {
   function ids(field) {
     var mine = _cache[field][cid];
-    var saved = _safeParseLS('gb-' + _DATA_KEYS[field] + '-' + cid, null);
+    var saved = _readCopy(_DATA_KEYS[field], cid, null);
     if (!Array.isArray(mine) || !mine.length || !Array.isArray(saved) || !saved.length) return null;
     var out = {};
     mine.concat(saved).forEach(function (row) {

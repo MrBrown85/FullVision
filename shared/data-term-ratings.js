@@ -1,14 +1,14 @@
 // @ts-check
 /* Term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup,
    and the teacher's card, dashboard and view settings. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ── Term Ratings — end-of-term learner profile ─────────── */
+import { ClassCopies } from './class-copies.js';
 import { _DASHBOARD_PREF_MAPS, _dashboardPrefsChange } from './data-config-settings.js';
 
 export function getTermRatings(cid) {
   if (_cache.termRatings[cid] !== undefined) return _cache.termRatings[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-term-ratings-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('term-ratings', cid))) || {};
   } catch (e) {
     console.warn('TermRatings parse fallback:', e);
     return {};
@@ -227,7 +227,7 @@ export function _habitsWire(habits) {
 export function getReportConfig(cid) {
   if (_cache.reportConfig[cid] !== undefined) return _cache.reportConfig[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-report-config-' + cid))) || null;
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('report-config', cid))) || null;
   } catch (e) {
     console.warn('ReportConfig parse fallback:', e);
     return null;

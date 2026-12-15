@@ -17,14 +17,14 @@
  * changes the scores in memory in place. Each must be listed in ALLOWED
  * below, with its reason and how memory and storage agree again:
  * - 'saves': a whole-list save comes after every change in the function
- *   (saveScores, _saveCourseField, _safeLSSet on 'gb-scores-…', or a
+ *   (saveScores, _saveCourseField, _saveCopy('scores', …), or a
  *   function that calls one, such as Grader.undoCell).
  * - 'apart': the function raises _scoresApart['gb-scores-' + cid].
  * - 'callers': the function does not save; every call to it that passes a
  *   live value is followed by a save in the caller, or the caller raises
  *   _scoresApart.
  * - 'load': memory is set from the saved copy, read with keep on
- *   (_safeParseLS(…, true)), so the two agree and the text is kept.
+ *   (_readCopy('scores', …, true)), so the two agree and the text is kept.
  * A new place fails, saying what to do. A listed place that no longer
  * changes the scores fails too, so the list stays exact.
  *
@@ -51,23 +51,23 @@ const FILES = DIRS.flatMap(dir =>
 const ALLOWED = {
   'shared/data-write-scores.js: _upsertScoreOne': {
     how: 'saves',
-    why: 'a level, + or −: the one-cell writer; saves the list with _safeLSSet, which raises _scoresApart if it fails',
+    why: 'a level, + or −: the one-cell writer; saves the list with _saveCopy, which raises _scoresApart if it fails',
   },
   'shared/data-report-notes.js: _saveRubricCriterionNote': {
     how: 'saves',
-    why: "a criterion's comment or Went Beyond: one-cell writer, saved with _safeLSSet",
+    why: "a criterion's comment or Went Beyond: one-cell writer, saved with _saveCopy",
   },
   'shared/data-report-notes.js: _saveTagCommentOne': {
     how: 'saves',
-    why: "a competency's comment: one-cell writer, saved with _safeLSSet",
+    why: "a competency's comment: one-cell writer, saved with _saveCopy",
   },
   'shared/data-report-notes.js: _saveScoreCommentOne': {
     how: 'saves',
-    why: 'the Overall Comment: one-cell writer, saved with _safeLSSet',
+    why: 'the Overall Comment: one-cell writer, saved with _saveCopy',
   },
   'shared/data-report-notes.js: saveScoreReportNote': {
     how: 'saves',
-    why: 'the Note for the Report, saved with _safeLSSet',
+    why: 'the Note for the Report, saved with _saveCopy',
   },
   'shared/data-scoring.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
   'shared/data-scoring.js: _setCompletionMarkOne': {
@@ -141,15 +141,11 @@ function guard(files) {
   const fns = [];
   programs.forEach(({ ast }) => each(ast, n => /Function/.test(n.type) && fns.push(n)));
 
-  // A direct whole-list save: _safeLSSet on 'gb-scores-…'.
-  const scoresKey = a =>
-    !!a &&
-    ((a.type === 'Literal' && /^gb-scores-/.test(a.value)) ||
-      (a.type === 'BinaryExpression' && scoresKey(a.left)) ||
-      (a.type === 'TemplateLiteral' && /^gb-scores-/.test(a.quasis[0].value.raw)));
+  // A direct whole-list save: _saveCopy('scores', …), through the copies' doorway (shared/class-copies.js).
+  const scoresPart = a => !!a && a.type === 'Literal' && a.value === 'scores';
   const directSave = n =>
     n.type === 'CallExpression' &&
-    ((calleeName(n.callee) === '_safeLSSet' && scoresKey(n.arguments[0])) ||
+    ((calleeName(n.callee) === '_saveCopy' && scoresPart(n.arguments[0])) ||
       ['saveScores', '_saveCourseField'].includes(n.callee.type === 'Identifier' ? n.callee.name : null));
   // The functions that save the list, and those that call one (Grader.undoCell), to a fixed point.
   const saving = new Set();
@@ -214,10 +210,10 @@ function guard(files) {
         return !(
           r &&
           r.type === 'CallExpression' &&
-          calleeName(r.callee) === '_safeParseLS' &&
-          scoresKey(r.arguments[0]) &&
-          r.arguments[2] &&
-          r.arguments[2].value === true
+          calleeName(r.callee) === '_readCopy' &&
+          scoresPart(r.arguments[0]) &&
+          r.arguments[3] &&
+          r.arguments[3].value === true
         );
       });
       return bad.length ? 'line ' + bad.map(c => c.line).join(', ') + ' is not a kept read of the saved copy' : null;

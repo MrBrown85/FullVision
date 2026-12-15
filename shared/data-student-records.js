@@ -3,6 +3,7 @@
    reflections and notes; and the class's modules. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
 /* ── Modules (formerly Units) ───────────────────────────────── */
+import { ClassCopies } from './class-copies.js';
 import { _createQueued, _createRecFor } from './data-map-helpers.js';
 import { _isUuid } from './data-utilities.js';
 import { _runListSave } from './data-list-saves.js';
@@ -11,12 +12,12 @@ export function getModules(cid) {
   if (_cache.modules[cid] !== undefined) return _cache.modules[cid];
   // Pre-init fallback
   try {
-    let data = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-modules-' + cid)));
+    let data = JSON.parse(/** @type {string} */ (ClassCopies.get('modules', cid)));
     if (!data) {
-      data = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-units-' + cid)));
+      data = JSON.parse(/** @type {string} */ (ClassCopies.get('units', cid)));
       if (data) {
-        _safeLSSet('gb-modules-' + cid, JSON.stringify(data));
-        localStorage.removeItem('gb-units-' + cid);
+        _saveCopy('modules', cid, JSON.stringify(data));
+        ClassCopies.remove('units', cid);
       }
     }
     return data || [];
@@ -140,7 +141,7 @@ export function getModuleById(cid, moduleId) {
 export function getNotes(cid) {
   if (_cache.notes[cid] !== undefined) return _cache.notes[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-notes-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('notes', cid))) || {};
   } catch (e) {
     console.warn('Notes parse fallback:', e);
     return {};
@@ -225,7 +226,7 @@ export function _persistNotesToCanonical(cid, prev, obj) {
 export function getFlags(cid) {
   if (_cache.flags[cid] !== undefined) return _cache.flags[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-flags-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('flags', cid))) || {};
   } catch (e) {
     console.warn('Flags parse fallback:', e);
     return {};
@@ -263,7 +264,7 @@ export function toggleFlag(cid, sid) {
 export function getGoals(cid) {
   if (_cache.goals[cid] !== undefined) return _cache.goals[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-goals-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('goals', cid))) || {};
   } catch (e) {
     console.warn('Goals parse fallback:', e);
     return {};
@@ -278,7 +279,7 @@ export function saveGoals(cid, obj) {
    dates itself at once, and in Demo Mode that is the only source. */
 export function getGoalDates(cid) {
   if (_cache.goalDates[cid] !== undefined) return _cache.goalDates[cid];
-  return _safeParseLS('gb-goal-dates-' + cid, {}) || {};
+  return _readCopy('goal-dates', cid, {}) || {};
 }
 export function setGoalDate(cid, sid, sectionId, date) {
   var all = Object.assign({}, getGoalDates(cid));
@@ -287,7 +288,7 @@ export function setGoalDate(cid, sid, sectionId, date) {
   else delete mine[sectionId];
   all[sid] = mine;
   _cache.goalDates[cid] = all;
-  _safeLSSet('gb-goal-dates-' + cid, JSON.stringify(all));
+  _saveCopy('goal-dates', cid, JSON.stringify(all));
 }
 export async function _loadGoalDates(cid) {
   if (!_useSupabase || !window.v2 || !window.v2.listCourseGoalDates) return;
@@ -297,7 +298,7 @@ export async function _loadGoalDates(cid) {
     if (!res || res.error) return;
     var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
     _cache.goalDates[cid] = data;
-    _safeLSSet('gb-goal-dates-' + cid, JSON.stringify(data));
+    _saveCopy('goal-dates', cid, JSON.stringify(data));
   } catch (e) {
     console.warn('list_course_goal_dates failed for ' + cid + ':', e);
   }
@@ -309,7 +310,7 @@ export async function _loadGoalDates(cid) {
    student's own words, entered by the teacher; never a teacher's grade. */
 export function getCoreSelf(cid) {
   if (_cache.coreSelf[cid] !== undefined) return _cache.coreSelf[cid];
-  return _safeParseLS('gb-core-self-' + cid, {}) || {};
+  return _readCopy('core-self', cid, {}) || {};
 }
 /* Saves one self-assessment (entry null, or with nothing in it, removes it). */
 export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
@@ -324,7 +325,7 @@ export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
   mine[termKey || ''] = term;
   all[sid] = mine;
   _cache.coreSelf[cid] = all;
-  _safeLSSet('gb-core-self-' + cid, JSON.stringify(all));
+  _saveCopy('core-self', cid, JSON.stringify(all));
   if (_writesEnabled() && _isUuid(sid) && window.v2 && window.v2.saveCoreSelfAssessment) {
     window.v2.saveCoreSelfAssessment(sid, coreId, termKey || '', level, text, goal);
   }
@@ -337,7 +338,7 @@ export async function _loadCoreSelf(cid) {
     if (!res || res.error) return;
     var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
     _cache.coreSelf[cid] = data;
-    _safeLSSet('gb-core-self-' + cid, JSON.stringify(data));
+    _saveCopy('core-self', cid, JSON.stringify(data));
   } catch (e) {
     console.warn('list_course_core_self_assessments failed for ' + cid + ':', e);
   }
@@ -346,7 +347,7 @@ export async function _loadCoreSelf(cid) {
 export function getReflections(cid) {
   if (_cache.reflections[cid] !== undefined) return _cache.reflections[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-reflections-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('reflections', cid))) || {};
   } catch (e) {
     console.warn('Reflections parse fallback:', e);
     return {};

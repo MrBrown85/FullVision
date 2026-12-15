@@ -50,7 +50,7 @@ export function _withdrawnRecordFields() {
 
 export function getWithdrawnStudents(cid) {
   if (_cache.withdrawn[cid] !== undefined) return _cache.withdrawn[cid];
-  var list = _safeParseLS('gb-withdrawn-' + cid, []);
+  var list = _readCopy('withdrawn', cid, []);
   return Array.isArray(list) ? list : [];
 }
 
@@ -267,7 +267,7 @@ export function _applyBundleWithdrawn(cid, rows) {
   rows.forEach(function (r) {
     if (r && r.enrollment_id) at[r.enrollment_id] = r.withdrawn_at || null;
   });
-  var saved = _safeParseLS('gb-withdrawn-' + cid, null);
+  var saved = _readCopy('withdrawn', cid, null);
   var local = Array.isArray(saved) ? saved : getWithdrawnStudents(cid);
   var localById = {};
   local.forEach(function (w) {

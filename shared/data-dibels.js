@@ -10,7 +10,7 @@ export function _dibelsCount(v) {
 }
 export function getDibelsScores(cid) {
   if (_cache.dibels[cid] !== undefined) return _cache.dibels[cid];
-  var stored = _safeParseLS('gb-dibels-' + cid, {});
+  var stored = _readCopy('dibels', cid, {});
   _cache.dibels[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.dibels[cid];
 }

@@ -1,7 +1,6 @@
 // @ts-check
 /* Class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch and the old-settings write guard.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). getConfig stayed in shared/data.js. */
-
 /* Resolve a course id that may still be a client-side placeholder.
 
    createCourse() returns synchronously with a local id ("c{ts}{rand}") and
@@ -9,6 +8,7 @@
    re-keyed record keeps __pendingLocalId, so the placeholder stays traceable
    after the swap. Returns the canonical uuid, or null while the create is
    still in flight and no uuid exists yet. */
+import { ClassCopies } from './class-copies.js';
 import { _keepReturnSettings, _returnSettingsBefore, _returnSettingsSaved } from './data-draft-returned.js';
 import { _saveClassMeta } from './data-class-bundle.js';
 
@@ -155,7 +155,7 @@ export function saveConfig(obj) {
 export function getCourseConfig(cid) {
   if (_cache.courseConfigs[cid] !== undefined) return _cache.courseConfigs[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-courseconfig-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('courseconfig', cid))) || {};
   } catch (e) {
     console.warn('CourseConfig parse fallback:', e);
     return {};
@@ -288,7 +288,7 @@ export function saveCourseConfig(cid, obj) {
       ? read.copy
       : _hasServerState('courseConfigs', cid)
         ? _serverState.courseConfigs[cid]
-        : _safeParseLS('gb-courseconfig-' + cid, null);
+        : _readCopy('courseconfig', cid, null);
   _saveCourseField('courseConfigs', cid, obj);
   if (_writesEnabled() && _isUuid(cid)) {
     // v2: policy fields live on the course row. save_course_policy is gone;

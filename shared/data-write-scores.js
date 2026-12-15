@@ -54,7 +54,7 @@ export function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, 
   _cache.scores[cid] = scores;
   if (typeof clearProfCache === 'function') clearProfCache();
   var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
-  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  var lsOk = _saveCopy('scores', cid, JSON.stringify(scores));
   _gradeAfter(cid, gradesWere, scores);
   // A realtime refresh that started before this edit must not overwrite it.
   _markLocalWrite('scores', cid);

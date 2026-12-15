@@ -343,7 +343,7 @@ export async function _hydrateLearningMap(cid) {
 export function _applyBundleCurriculumTags(cid, courseRow) {
   if (!courseRow || !Array.isArray(courseRow.curriculum_tags) || !COURSES[cid]) return;
   COURSES[cid].curriculumTags = courseRow.curriculum_tags.slice();
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
+  _saveCopy('courses', null, JSON.stringify(COURSES));
 }
 
 // Demo Mode's built-in learning map for its class (LEARNING_MAP, in

@@ -395,7 +395,7 @@ The current app is local-first in the UI, but not local-only in source of truth.
 At runtime, the client uses:
 
 - in-memory `_cache` for synchronous reads
-- localStorage as durable browser cache and offline fallback
+- localStorage as durable browser cache and offline fallback. Every key is listed in `shared/storage-kinds.js` as a saved copy, a value that is only here, or a view setting; `tests/storage-kinds.test.js` fails on one that is not
 - explicit Supabase RPC dispatch for server persistence
 - `window.v2Queue` for queued retry behavior when applicable
 
@@ -419,6 +419,7 @@ Legacy per-course fan-out reads are no longer the active architecture.
 Every write takes the same path (`docs/write-path-plan.md`):
 
 1. **The device first.** A save changes the in-memory cache and the class's saved copy in localStorage (`gb-<field>-<cid>`), so the screen never waits for the network.
+   Saved copies are read and written only through `shared/class-copies.js` (`ClassCopies`; in the data layer `_readCopy` and `_saveCopy`), so they can move to IndexedDB (`docs/plans/class-copies-indexeddb-plan.md`).
 2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, `saveStudents` and the rest) compares the list with the server-state baseline (`_SERVER_STATE_FIELDS`): what the server is believed to hold, set when the class loads and advanced as each change is handed to the outbox.
    It sends one call for each record that differs.
    Before the class has loaded from the server there is no baseline, and a save compares with this tab's own copy (`_keptText`, for scores and statuses) or the saved copy.

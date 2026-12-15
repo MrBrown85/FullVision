@@ -4,6 +4,7 @@
    is seeded, every date moves by the same number of days so SEED_LAST_DAY
    lands on yesterday and the class always looks current. No date in this
    file may be later than SEED_LAST_DAY. */
+import { ClassCopies } from './class-copies.js';
 import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.js';
 import { Grader } from './grader.js';
 import { QuizPiece } from './quiz-piece.js';
@@ -3770,8 +3771,8 @@ export function seedIfNeeded() {
     COURSES.sci8 &&
     typeof saveObservationTemplates === 'function' &&
     typeof OBS_STARTER_SUGGESTIONS !== 'undefined' &&
-    localStorage.getItem('gb-obs-templates-teacher') === null &&
-    localStorage.getItem('gb-obs-templates-sci8') === null
+    ClassCopies.get('obs-templates', 'teacher') === null &&
+    ClassCopies.get('obs-templates', 'sci8') === null
   ) {
     saveObservationTemplates(
       null,
@@ -4267,7 +4268,7 @@ export function seedIfNeeded() {
   // term in the demo (it runs from December to the end of the school year).
   (function seedCoreSelf() {
     if (!COURSES.sci8 || typeof saveCoreSelfAssessment !== 'function') return;
-    if (localStorage.getItem('gb-core-self-sci8') != null) return;
+    if (ClassCopies.get('core-self', 'sci8') != null) return;
     // How many of the 27 have given a step on each, in CORE_COMPETENCIES order.
     var HOW_MANY = { COM: 21, COL: 19, CT: 13, CRT: 22, PPI: 16, PAR: 18, SAR: 11 };
     // Mostly Growing and Confident, a few Beginning and Leading.
@@ -4322,7 +4323,7 @@ export function seedIfNeeded() {
         });
       });
       saveQuickObs(cid, obs);
-      localStorage.removeItem('gb-notes-' + cid);
+      ClassCopies.remove('notes', cid);
     }
   });
   return _didSeed;
