@@ -145,7 +145,10 @@ test('the last group of a tall card: Return is in the window; Undo leaves it a d
   await expect(mark(first)).toHaveText('Draft');
 });
 
-test('the first key in the Overall Comment shows Return, and what is typed goes with the grade', async ({ page }) => {
+test('the first key in the Overall Comment shows Return, and what is typed goes with the grade', async ({
+  page,
+  browserName,
+}) => {
   const groups = await openCard(page);
   const g2 = group(page, 2);
   const comment = g2.locator('.rsg-overall-comment');
@@ -155,20 +158,27 @@ test('the first key in the Overall Comment shows Return, and what is typed goes 
   await expect(button(g2)).toHaveText('Return');
   expect((await box(comment)).width).toBe(wide);
   await page.keyboard.type('lear slides.');
-  // Ordinary Tab goes through the comment bank under the box, then to Return.
-  const stops = [];
-  for (let i = 0; i < 8 && !stops.includes('return'); i++) {
-    await page.keyboard.press('Tab');
-    stops.push(
-      await page.evaluate(() => {
-        const el = document.activeElement;
-        return el.classList.contains('rsg-return-btn') ? 'return' : el.closest('.rsg-crit-bank-box') ? 'bank' : 'other';
-      }),
-    );
-  }
-  expect(stops[stops.length - 1]).toBe('return');
-  expect(stops.slice(0, -1).every(s => s === 'bank')).toBe(true);
-  await page.keyboard.press('Enter');
+  if (browserName === 'chromium') {
+    // Ordinary Tab goes through the comment bank under the box, then to Return, and Enter presses it. (Safari's
+    // Tab skips every button unless the Mac's Keyboard Navigation is on, so there the button is clicked.)
+    const stops = [];
+    for (let i = 0; i < 8 && !stops.includes('return'); i++) {
+      await page.keyboard.press('Tab');
+      stops.push(
+        await page.evaluate(() => {
+          const el = document.activeElement;
+          return el.classList.contains('rsg-return-btn')
+            ? 'return'
+            : el.closest('.rsg-crit-bank-box')
+              ? 'bank'
+              : 'other';
+        }),
+      );
+    }
+    expect(stops[stops.length - 1]).toBe('return');
+    expect(stops.slice(0, -1).every(s => s === 'bank')).toBe(true);
+    await page.keyboard.press('Enter');
+  } else await button(g2).click();
   await expect(toast(page)).toContainText('Returning to Group 2');
   await expect(toast(page)).toHaveCount(0, { timeout: 9000 });
   expect(await states(page, groups[1])).toEqual(groups[1].map(() => 'returned'));
