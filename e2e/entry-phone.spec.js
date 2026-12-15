@@ -40,6 +40,13 @@ const MODULES = new Set(ORDER);
 
 test.use({ serviceWorkers: 'block' });
 
+/* FV_CPU=6 runs each test on a CPU slowed six times (Chromium only; docs/testing.md, Timing). */
+test.beforeEach(async ({ page, browserName }) => {
+  if (!process.env.FV_CPU || browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+});
+
 /* Each module, as it starts to run, adds its path to window.__fvRan. `after` adds a line to the end of a file. */
 async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
