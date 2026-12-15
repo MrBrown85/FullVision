@@ -129,7 +129,10 @@ export function readPage(page, html, readEntryText) {
       problems.push({ code: 'UNKNOWN_TAG', text: `${tagText(html, t)}: something else shares its line` });
       continue;
     }
-    const own = commentsAbove(html, lines.from);
+    /* A module tag's comments go into the entry with it; above the generator's own tags only its note is taken
+       out (a comment someone wrote there stays on the page). */
+    const above = commentsAbove(html, lines.from);
+    const own = t.kind === 'module' ? above : above.filter(c => '<!-- ' + c.text + ' -->' === BLOCK_NOTE);
     cut.push(...own.map(c => ({ from: c.from, to: c.to })), lines);
     if (t.kind !== 'guard') {
       at = lines.from;

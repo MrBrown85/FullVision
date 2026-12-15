@@ -141,6 +141,14 @@ describe('the rewrite', () => {
     expect(plan2.html.match(/type="module"/g)).toHaveLength(1);
   });
 
+  it('keeps a comment someone wrote above its tags, and takes out only its own note', () => {
+    const now = written(repo);
+    const html = now.read(PAGE).replace("    <!-- The page's files", "    <!-- Ours. -->\n    <!-- The page's files");
+    const again = planEntry(overlay(now, new Map([[PAGE, html]])), PAGE);
+    expect(again.html).toBe(html);
+    expect(again.html.match(/The page's files run from one module/g)).toHaveLength(1);
+  });
+
   it('names each page an entry in its own app folder, or in shared/ for a page at the root', () => {
     expect(ENTRY_PAGES.map(entryRelOf)).toEqual([
       'teacher-mobile/entry.js',
