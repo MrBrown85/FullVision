@@ -38,6 +38,8 @@ const BY_HAND = {
   'shared/data-quizzes.js: _quizUnsentFind': [2, 'gb-quiz-unsent-'],
   'shared/data-scan-labels.js: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
   'shared/data-student-cards.js: _dropOldCardCodes': [2, 'gb-student-cards-'],
+  // Counts what is only on this device, and the size of every key by its kind; a copy is read through the doorway.
+  'shared/device-only-count.js: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
   'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],
   'shared/offline-queue.js: read': [1, 'the outbox'],
