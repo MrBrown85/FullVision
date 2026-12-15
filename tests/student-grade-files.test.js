@@ -91,12 +91,19 @@ describe('the grade files the student page fetches on demand', () => {
     expect(page.fetchedAs).toEqual(['../shared/calc.js', 'page-view.js']);
     expect(page.run('typeof assessmentCellValue')).toBe('undefined');
 
-    // Try Again: the network is back. calc.js comes from ?retry=1, a module of its own, and runs.
+    // Try Again: the network is back. Both still missing are preloaded together at their ?retry=1 addresses, then
+    // run in order; calc.js's is a module of its own, and runs.
     page.net.fail = () => false;
-    page.T.gradeFiles[1][1] = () => true;
-    await page.T.whenGradesAreIn();
-    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.js?retry=1']);
+    const again = page.T.whenGradesAreIn();
+    expect(links(page).slice(2)).toEqual([
+      ['../shared/calc.js?retry=1', 'modulepreload'],
+      ['./page-view.js?retry=1', 'modulepreload'],
+    ]);
+    expect(page.fetchedAs.slice(2)).toEqual([]);
+    await again;
+    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.js?retry=1', 'page-view.js?retry=1']);
     expect(page.run('typeof assessmentCellValue')).toBe('function');
+    expect(scripts(page)).toEqual([]);
   });
 
   it('warmed, each is preloaded as a module, once, and nothing runs', () => {

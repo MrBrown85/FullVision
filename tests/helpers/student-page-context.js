@@ -63,7 +63,7 @@
  * spyGlobals(names) returns a Set that fills with each of those globals as
  * the page's code reads it.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -274,7 +274,10 @@ export function openStudentPage(opts = {}) {
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   pageNow = () => vm.runInContext('Date.now()', ctx);
-  // Fetch the file at `src` (a path from s/), then run it in the page; → whether it ran.
+  /* The file at `src`: a path from s/ ('../shared/calc.js'), or from the site's root ('/vendor/pdfjs/pdf.min.js'). */
+  const fileOf = src => (src.startsWith('/') ? resolve(ROOT, '.' + src) : resolve(ROOT, 's', src));
+  /* Fetch the file at `src`, then run it in the page. → 'ran'; 'failed' when the fetch fails (net.fail, or no such
+     file: the server's 404); or the error the file threw as it ran. Never throws from its timer. */
   const fetchAndRun = (src, address) =>
     new Promise(done => {
       fetched.push(src);
@@ -282,31 +285,44 @@ export function openStudentPage(opts = {}) {
       pending += 1;
       setTimeout(() => {
         pending -= 1;
-        if (net.fail(src)) return done(false);
-        // A module's text in a block (asScript): a file index.html ran already may be fetched again (an older copy).
-        vm.runInContext(asScript(resolve(ROOT, 's', src)), ctx, { filename: src });
-        return done(true);
+        const file = fileOf(src);
+        if (net.fail(src) || !existsSync(file)) return done('failed');
+        try {
+          // A module's text in a block (asScript): a file index.html ran already may be fetched again (an older copy).
+          vm.runInContext(asScript(file), ctx, { filename: src });
+        } catch (e) {
+          return done(e);
+        }
+        return done('ran');
       }, 0);
     });
+  /* A script tag: onerror when the fetch fails; onload once it ran, even when it threw, as a browser does (the error
+     goes to the console, as a browser reports it). */
   const append = document.head.appendChild.bind(document.head);
   document.head.appendChild = el => {
     const address = el && el.tagName === 'SCRIPT' ? el.getAttribute('src') || '' : '';
     if (!address) return append(el);
-    fetchAndRun(address.replace(/\?.*$/, ''), address).then(ran =>
-      ran ? el.onload && el.onload() : el.onerror && el.onerror(),
-    );
+    fetchAndRun(address.replace(/\?.*$/, ''), address).then(got => {
+      if (got === 'failed') return el.onerror && el.onerror();
+      if (got !== 'ran') console.error(got);
+      return el.onload && el.onload();
+    });
     return append(el);
   };
-  /* import(address) in the file at `from`: one run per address, kept once it ran (a module runs once); a failed
-     fetch is not kept, so the next import fetches it again. A retry's address (?retry=1, s/app.js) is the same file
-     on `fetched`, and a module of its own. */
+  /* import(address) in the file at `from`: one run per address, kept once it ran (a module runs once) or threw (a
+     browser keeps a module that threw, and every import of it rejects with that error); a failed fetch is not kept,
+     so the next import fetches it again. Either way the import rejects, as in a browser. A retry's address
+     (?retry=1, s/app.js) is the same file on `fetched`, and a module of its own. */
   const modules = new Map();
   sandbox.__pageImport = (from, address) => {
-    const src = relative(resolve(ROOT, 's'), resolve(ROOT, dirname(from), address.replace(/\?.*$/, '')));
+    const path = address.replace(/\?.*$/, '');
+    const file = path.startsWith('/') ? resolve(ROOT, '.' + path) : resolve(ROOT, dirname(from), path);
+    const src = relative(resolve(ROOT, 's'), file);
     const key = src + (address.match(/\?.*$/) || [''])[0];
     if (modules.has(key)) return modules.get(key);
-    const got = fetchAndRun(src, key).then(ran => {
-      if (ran) return {};
+    const got = fetchAndRun(src, key).then(result => {
+      if (result === 'ran') return {};
+      if (result !== 'failed') throw result;
       modules.delete(key);
       throw new TypeError('Failed to fetch dynamically imported module: ' + key);
     });
@@ -315,7 +331,10 @@ export function openStudentPage(opts = {}) {
   };
   // A module in a block (asScript): what it offers reaches the page through its bridge (window.X = X), which a test
   // can take away again.
-  studentPageScripts().forEach(f => vm.runInContext(asScript(resolve(ROOT, f)), ctx, { filename: f }));
+  // openStudentPage({ leaveOut: ['s/app.js'] }): a copy of index.html without those tags.
+  studentPageScripts()
+    .filter(f => !(opts.leaveOut || []).includes(f))
+    .forEach(f => vm.runInContext(asScript(resolve(ROOT, f)), ctx, { filename: f }));
 
   const app = document.createElement('div');
   app.id = 'app';

@@ -2154,8 +2154,7 @@ import { esc } from '../shared/html.js';
   ];
   pageState.fetching = null;
   /* Each try after the first asks for a new address (?retry=1), a module of its own: a browser that keeps a failed
-     module load (the HTML standard's old rule; Playwright's Chromium and WebKit fetch again, Dec 13 2026) would
-     refuse the same address until the page reloads. */
+     module load (the HTML standard's old rule; today's Chromium and WebKit load again) refuses that address again. */
   pageState.gradeTries = 0;
 
   /**
@@ -2167,14 +2166,15 @@ import { esc } from '../shared/html.js';
       return !f[1]();
     });
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
-    if (warm) return Promise.resolve(need.forEach(preload));
+    if (warm) return Promise.resolve(need.forEach(f => preload(f[0])));
     var tries = pageState.gradeTries++;
-    // All fetched at once (the preload), then run one after the other, in this order, as their tags did.
-    if (!tries) need.forEach(preload);
+    var retry = tries ? '?retry=' + tries : '';
+    // All fetched at once (the preload, a retry's address too), then run one after the other, in this order.
+    need.forEach(f => preload(f[0] + retry));
     pageState.fetching = need
       .reduce(function (/** @type {Promise<unknown>} */ before, f) {
         return before.then(function () {
-          var got = tries ? import(f[0] + '?retry=' + tries) : f[2]();
+          var got = retry ? import(f[0] + retry) : f[2]();
           return got.catch(function () {});
         });
       }, Promise.resolve())
@@ -2184,12 +2184,12 @@ import { esc } from '../shared/html.js';
     return pageState.fetching;
   }
 
-  function preload(/** @type {[string, () => boolean, () => Promise<unknown>]} */ f) {
-    if (document.querySelector('link[rel="modulepreload"][href="' + f[0] + '"]')) return;
+  function preload(/** @type {string} */ href) {
+    if (document.querySelector('link[rel="modulepreload"][href="' + href + '"]')) return;
     var link = document.createElement('link');
     link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');
-    link.setAttribute('href', f[0]);
+    link.setAttribute('href', href);
     document.head.appendChild(link);
   }
 

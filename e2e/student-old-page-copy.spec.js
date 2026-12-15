@@ -1,16 +1,19 @@
 /**
- * An older copy of s/index.html, one that names student.js but not the screen files (questionnaire.js, app.js,
- * assignments.js): s/student.js's whenScreensAreIn fetches each one missing, once the page is read. Each is a module,
- * so it is fetched by import(), one after the other in the page's order (docs/plans/es-modules-plan.md, slice 9).
- * Fetched by a classic script tag, as it was until then, each failed on its first import line ("Cannot use import
- * statement outside a module") and the page never started. The page here is the real one with those three tags
- * taken out, served through the e2e server (the production edge function and its CSP).
+ * s/student.js's whenScreensAreIn: a screen file (questionnaire.js, app.js, assignments.js) that has not added its
+ * screens once the page is read is fetched again, by import(), one after the other in the page's order
+ * (docs/plans/es-modules-plan.md, slice 9). That is the second try for a current page whose tag for a screen file
+ * failed to load (the network dropped it). A truly old copy of index.html never gets here: it loads student.js as a
+ * classic script, which fails on its own import line. Until slice 9 the second try added a classic tag, and each
+ * screen file, a module, failed on its first import line ("Cannot use import statement outside a module"), so the
+ * page never started. The page here is the real one with those three tags (and their preload links) taken out,
+ * which the page cannot tell from tags that failed, served through the e2e server (the production edge function
+ * and its CSP).
  */
 import { test, expect } from '@playwright/test';
 
 const SCREENS = ['questionnaire.js', 'app.js', 'assignments.js'];
 
-/* Serve /s/ without the screen files' tags, and collect every script error. */
+/* Serve /s/ as if the screen files' tags had failed (taken out), and collect every script error. */
 async function oldCopy(page) {
   const errors = [];
   page.on('pageerror', err => errors.push(String(err)));
@@ -31,7 +34,7 @@ async function oldCopy(page) {
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-test('an older copy of the page fetches the questionnaire as a module and opens it', async ({ page }) => {
+test('screen tags that failed: the questionnaire is fetched again as a module and opens', async ({ page }) => {
   const errors = await oldCopy(page);
   await page.goto('/s/#demo');
   await expect(page.getByRole('heading', { name: 'Hi Cece!' })).toBeVisible();
@@ -41,7 +44,7 @@ test('an older copy of the page fetches the questionnaire as a module and opens 
   expect(errors).toEqual([]);
 });
 
-test('an older copy of the page fetches the card screens as modules and opens a card', async ({ page }) => {
+test('screen tags that failed: the card screens are fetched again as modules and a card opens', async ({ page }) => {
   const errors = await oldCopy(page);
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).tap();

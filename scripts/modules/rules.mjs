@@ -110,12 +110,13 @@
 //
 // Rule ON_DEMAND_MARKED (code ON_DEMAND, grade math): a file another app file fetches on demand. A
 // classic `<script>` added for a module fails on its first `export`, so a loader that fetches it must fetch it as a
-// module. Only a loader that can is taken, by name in MODULE_LOADERS: the student page's grade files (s/app.js
-// GRADE_FILES, whose third field `true` makes whenGradesAreIn fetch the file as a module and preload it as one,
-// #2626). The converter adds `true` to the file's entry there, and nothing else in the loader changes. Safe only when
-// every string in an app file that names the file is the path of an entry in such a list: any other mention (a
-// router's list, a `fetch`) may load it some other way, and stays a refusal. The proof checks the same, and that the
-// loader's text is the old text but for the added `true`.
+// module. Only a loader that can is taken, by name in MODULE_LOADERS: a list whose entries are [path, test], the
+// converter adding a third field `true` to the file's entry ("fetch it as a module"), and nothing else in the loader
+// changes. Safe only when every string in an app file that names the file is the path of an entry in such a list: any
+// other mention (a router's list, a `fetch`) may load it some other way, and stays a refusal. The proof checks the
+// same, and that the loader's text is the old text but for the added `true`. Dead since slice 9: its one loader,
+// s/app.js GRADE_FILES (#2626), lost its `true` field when each entry got its own import(), and all five of its files
+// are modules. tests/modules-on-demand-marked.test.js runs it on a made-up loader. It goes in slice 11.
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
 // 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line, SHARED_VARIABLES's
@@ -389,7 +390,8 @@ export function sharedText(names, functions = [], seams = []) {
 
 /* ── Rule ON_DEMAND_MARKED ───────────────────────────────── */
 
-/** The on-demand loaders that can fetch a module: file → the top-level list whose entries are [path, test, isModule]. */
+/** The on-demand loaders that can fetch a module: file → the top-level list whose entries are [path, test, isModule].
+    Dead since slice 9 (the rule's comment above): s/app.js's GRADE_FILES entries are now [path, test, import()]. */
 export const MODULE_LOADERS = { 's/app.js': 'GRADE_FILES' };
 
 /**

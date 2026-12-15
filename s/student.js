@@ -1204,10 +1204,8 @@ export var StudentPage = (function () {
   /* The screen files load after this file, so the page starts once its
      scripts are read. A copy of index.html from before the split names only
      this file, and one from before student cards leaves out app.js and
-     assignments.js: a screen file that hasn't joined is fetched here, by
-     import() with its literal path (each is a module: a classic tag for it
-     fails on its first import line), one after the other in the page's
-     order. One that fails is let go, as its tag's onerror was. */
+     assignments.js: one that hasn't joined is fetched here by import() with its literal path (each is a module), one
+     after the other in the page's order. One that fails is let go, as its tag's onerror was. */
   /** @type {Array<[string, () => Promise<unknown>]>} */
   var SCREEN_FILES = [
     ['questionnaire', () => import('./questionnaire.js')],
@@ -1301,6 +1299,7 @@ export var StudentPage = (function () {
       demoData: demoData,
       cleanCode: cleanCode,
       start: start,
+      whenScreensAreIn: whenScreensAreIn,
       state: function () {
         return S;
       },
