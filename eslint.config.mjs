@@ -74,7 +74,7 @@ export default [
   },
   // Browser code: classic scripts sharing one global scope per page.
   {
-    files: ['shared/**/*.js', 'teacher/**/*.js', 'teacher-mobile/**/*.js', 's/**/*.js', 'login-auth.js'],
+    files: ['shared/**/*.js', 'teacher/**/*.js', 'teacher-mobile/**/*.js', 's/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',

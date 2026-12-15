@@ -408,7 +408,7 @@ export async function initAllCourses(opts) {
   var check = (opts && opts.signInCheck) || null;
   // Demo mode: hard-skip Supabase, force local-only, ensure seed data exists.
   // Set by the "Try Demo Mode" button on the login page. Gated on the
-  // companion token set by login-auth.js so a lone gb-demo-mode='1' written
+  // companion token set by shared/login-auth.js so a lone gb-demo-mode='1' written
   // in DevTools after sign-out cannot reactivate demo mode (see
   // isDemoMode() in shared/supabase.js).
   var _demoMode = typeof isDemoMode === 'function' && isDemoMode();

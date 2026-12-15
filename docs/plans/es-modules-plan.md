@@ -129,7 +129,7 @@ Rewritten Dec 13 2026, after the council's engineers reviewed it. It replaces ev
 
 When Vite comes, the student page's grade-file retry (`s/app.js` `whenGradesAreIn`, `import(path + '?retry=N')`) names a source path a build does not emit, so it needs handling then.
 
-**Before it starts:** slice 9's on-demand loaders have merged, and `login-auth.js` is a module, so the sign-in page is no special case.
+**Before it starts:** slice 9's on-demand loaders have merged, and `shared/login-auth.js` is a module (moved from the root and converted Dec 13 2026), so the sign-in page is no special case.
 
 **How it is made: by a script, never by hand**. A generator turns each page's module tags into one entry module that imports the same files in the same order, and rewrites the page to load that one entry. It can be re-run on a fresh `main`, so a conflict on a page is solved by running it again. It refuses, with a code and the next step, what it cannot prove safe: a classic file between modules that reads an app name as it loads, an import cycle that does work as it loads, a tag it does not recognise. A refusal becomes a rule with its tests, as `scripts/modules/rules.mjs` does for the converter. The classic files that stay (the vendor libraries, the three scripts before the first paint, the workers' files) keep their tags ahead of the entry.
 

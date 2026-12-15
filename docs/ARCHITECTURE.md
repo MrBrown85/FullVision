@@ -28,7 +28,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
 
 ### Login and account entry
 
-- `login.html` and `login-auth.js` handle sign-in, sign-up, password reset, and Demo Mode entry.
+- `login.html` and `shared/login-auth.js` handle sign-in, sign-up, password reset, and Demo Mode entry.
 - Authenticated users are routed into the teacher experience.
 - Teachers are the only accounts. Students have no logins: they open the student page (`s/index.html`) with a code from a printed student card, through the `student-submit` Supabase edge function. See Student page below. There is no parent portal.
 

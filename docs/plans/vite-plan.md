@@ -23,7 +23,7 @@
 - The workers and what they load (`shared/audio-squeeze-worker.js` and its six parts, `shared/scan-label-worker.js`, `shared/scan-label-look.js`, `shared/transcribe-worker.js`), and the scripts that run before the first paint (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`).
 - `index.html`, `launch.html` and `privacy.html`, which load only files above; `assets/`; the help site (below).
 
-`login-auth.js` and `login.css` are part of the sign-in page's entry. `login-auth.js` sits outside the four folders the modules plan counts, so it becomes a module with that page or goes on the classic list; the start condition checks it.
+`login.css` is part of the sign-in page's entry. The page's own script is `shared/login-auth.js`, a module like any other app file.
 
 A unit test in slice 1 finds every address the app loads by text (`new Worker('…')`, `importScripts`, the 17 files that add a `<script>` tag, `fetch('/…json')`) and fails if the built site lacks one.
 

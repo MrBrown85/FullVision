@@ -545,7 +545,7 @@
   };
 
   /* Demo mode requires BOTH the gb-demo-mode flag AND a companion token set
-   * by login-auth.js when the user enters through a legitimate path (Try
+   * by shared/login-auth.js when the user enters through a legitimate path (Try
    * Demo button or ?demo=1 URL). A DevTools-capable user on a shared
    * computer who sets only gb-demo-mode='1' after sign-out does NOT get
    * demo access — they are redirected to the login page. signOut() wipes

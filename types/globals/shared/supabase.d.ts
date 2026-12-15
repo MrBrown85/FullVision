@@ -39,6 +39,9 @@ interface FvSupabaseAuth {
   signInWithOAuth(args: unknown): Promise<{ data: any; error: any }>;
   refreshSession(args?: unknown): Promise<{ data: any; error: any }>;
   signOut(args?: unknown): Promise<{ error: any }>;
+  // The password reset (shared/login-auth.js) and the display name (shared/sign-in.js).
+  updateUser(args: unknown): Promise<{ data: any; error: any }>;
+  resetPasswordForEmail(email: string, options?: unknown): Promise<{ data: any; error: any }>;
   onAuthStateChange(callback: (event: string, session: any) => void): any;
 }
 interface FvSupabaseQuery {
