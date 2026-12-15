@@ -1,9 +1,10 @@
 /**
- * shared/entry-guard.js: what the phone shows when its one entry module cannot run all its files
+ * shared/entry-guard.js: what the phone and the student page show when their one entry module cannot run all its files
  * (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). Run in a page of its own, with its own window, timers
  * and Sentry stand-in. The `error` a failed download fires at the entry's tag is caught in the capture phase, which
- * linkedom does not have: e2e/entry-phone.spec.js covers that in Chromium and WebKit, and the rest here: a throw, a
- * slow load that keeps arriving, a hang, the page off screen or asleep, and what the one report names.
+ * linkedom does not have: e2e/entry-phone.spec.js and e2e/entry-student.spec.js cover that in Chromium and WebKit, and
+ * the rest here: a throw, a slow load that keeps arriving, a hang, the page off screen or asleep, what the one report
+ * names, and the student page's own words and screen.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
