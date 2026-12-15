@@ -675,6 +675,42 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
     ]);
   });
 
+  it('EARLY_IMPORTS_AT_LOAD: an early file (or one it imports) that calls import() as it loads', () => {
+    const top = phoneWith({
+      'shared/loading-screen.js': "import('./data.js');\n" + disk.read('shared/loading-screen.js'),
+    });
+    expect(codes(planEntry(top, PHONE))).toEqual(['EARLY_IMPORTS_AT_LOAD']);
+    const deep = phoneWith({ 'shared/outbox-idb.js': "import('./data.js');\n" + disk.read('shared/outbox-idb.js') });
+    expect(planEntry(deep, PHONE).refusals.map(r => r.text)).toEqual([
+      'shared/outbox-idb.js calls import() as it loads',
+    ]);
+    // One called later, from a function nothing calls as the file loads, is fine.
+    const later = phoneWith({
+      'shared/loading-screen.js':
+        "export function later() { return import('./data.js'); }\n" + disk.read('shared/loading-screen.js'),
+    });
+    expect(codes(planEntry(later, PHONE))).toEqual([]);
+  });
+
+  it("an inline script after the module tags that shares a name with an early file; the phone's own does not", () => {
+    const offered = [...offeredBy(disk.read('shared/html.js'))][0];
+    const inline = code =>
+      phoneWith({
+        [PHONE]: disk.read(PHONE).replace('  </body>', `    <script>\n      ${code}\n    </script>\n  </body>`),
+      });
+    expect(planEntry(inline(`var x = window.${offered};`), PHONE).refusals).toEqual([
+      {
+        code: 'EARLY_SETS_FOR_CLASSIC',
+        text: `the inline script after the module tags reads ${offered} (from shared/html.js) as it loads`,
+      },
+    ]);
+    // The phone's: it registers the service worker at DOMContentLoaded, and reads window and navigator only.
+    const html = disk.read(PHONE);
+    const own = html.slice(html.indexOf('data-fv-entry></script>'));
+    expect(own).toContain("navigator.serviceWorker.register('/sw.js')");
+    expect(planEntry(disk, PHONE).refusals).toEqual([]);
+  });
+
   it('EARLY_READS_CLASSIC and EARLY_SETS_FOR_CLASSIC: a classic defer tag that used to run before the early files', () => {
     const offered = [...offeredBy(disk.read('shared/html.js'))][0];
     expect(offered).toBeTruthy();

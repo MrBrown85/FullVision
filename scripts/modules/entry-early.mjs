@@ -13,13 +13,17 @@
 //   EARLY_READS_CLASSIC     an early file (or one it imports) reads, as it loads, a name a classic file sets that used to run before it
 //                           (a `defer` tag, or one after the module tags) and may now run after it;
 //   EARLY_SETS_FOR_CLASSIC  the other way round: such a classic file reads, as it loads, a name an early file sets,
-//                           which it used to find unset.
+//                           which it used to find unset. An inline script after the module tags counts as such a
+//                           file too: it runs as the parser reaches it, which an early file may now come before (an
+//                           inline script waits for a stylesheet still on its way);
+//   EARLY_IMPORTS_AT_LOAD   an early file (or one it imports) calls import() as it loads: what it imports would start
+//                           running early, with nothing to say where it falls in the page's order.
 import { loadTimeUse, offeredBy, runOrder, setsWide } from './entry-checks.mjs';
 
 /**
  * Why `page` cannot have the early list `early` (its first files, through `last`): [{ code, text }].
  * @param {string} html the page as it is
- * @param {{ kind: string, rel: string | null, end: number }[]} tags the page's tags as they stand (entry-page.mjs
+ * @param {{ kind: string, rel: string | null, end: number, content?: string }[]} tags the page's tags as they stand (entry-page.mjs
  *   readPage's), its entry's tag included
  * @param {string[]} run the files the page runs, in order
  * @param {string} last the page's last early file
@@ -56,10 +60,17 @@ export function earlyRefusals(html, tags, run, last, read) {
       text: `the page goes on after its module tags (${leftover.slice(0, 60).replace(/\s+/g, ' ')}…)`,
     });
 
-  const classics = tags.filter((t, i) => t.rel && (t.kind === 'deferred' || (t.kind === 'parse' && i > lastModule)));
+  for (const rel of first) {
+    const src = read(rel);
+    if (src !== null && loadTimeUse(src).dynamic)
+      out.push({ code: 'EARLY_IMPORTS_AT_LOAD', text: `${rel} calls import() as it loads` });
+  }
+
+  const classics = tags.filter((t, i) => t.kind === 'deferred' || (t.kind === 'parse' && i > lastModule));
   for (const t of classics) {
-    const text = read(/** @type {string} */ (t.rel));
-    if (text === null) continue;
+    const text = t.rel ? read(t.rel) : /** @type {any} */ (t).content;
+    const name = t.rel || 'the inline script after the module tags';
+    if (!text) continue;
     const sets = setsWide(text);
     const reads = loadTimeUse(text).reads;
     for (const rel of first) {
@@ -69,13 +80,13 @@ export function earlyRefusals(html, tags, run, last, read) {
       if (wanted.length)
         out.push({
           code: 'EARLY_READS_CLASSIC',
-          text: `${rel} reads ${wanted.join(', ')} (from ${t.rel}) as it loads`,
+          text: `${rel} reads ${wanted.join(', ')} (from ${name}) as it loads`,
         });
       const given = [...offeredBy(src)].filter(n => reads.has(n));
       if (given.length)
         out.push({
           code: 'EARLY_SETS_FOR_CLASSIC',
-          text: `${t.rel} reads ${given.join(', ')} (from ${rel}) as it loads`,
+          text: `${name} reads ${given.join(', ')} (from ${rel}) as it loads`,
         });
     }
   }

@@ -71,13 +71,19 @@
      files"). Their failure is not reported here: a file that does not download fails the entry's tag too, and one
      that throws throws again from the entry, which reports it as any throw is reported. */
   /** @param {string | null} early */
+  /* import() is syntax, not a function: a browser without it in a classic script could not parse this file at all, and
+     no try here would catch that (the page would then have no Could Not Open). Every browser the app supports has had
+     it since 2018 (Safari 11.1, Chrome 63, Firefox 67). An address the page wrote badly is left alone (the entry runs
+     the files all the same), and a failed import is swallowed: the entry's own failure path reports it. */
   function startEarly(early) {
     if (!early) return;
+    let url;
     try {
-      import(new URL(early, document.baseURI).href).catch(function () {});
+      url = new URL(early, document.baseURI).href;
     } catch (e) {
-      // A browser without import() in a classic script: the entry runs them, after every file has arrived.
+      return;
     }
+    import(url).catch(function () {});
   }
 
   /** @param {EventTarget | null} t */
@@ -290,9 +296,12 @@
     window.addEventListener('keyup', keysOff, true);
   }
   /* A key pressed on the screen reaches no app shortcut (the desktop's `?` opens Keyboard Shortcuts from a listener
-     on document): it stops here, first of all, and does what it does by default (Tab moves, Enter and Space press
-     Try Again). The guard's listener on window, in the capture phase, is the first any key meets: the guard runs
-     before every app file. */
+     on document), and still does what it does by default (Tab moves, Enter and Space press Try Again). This listener
+     is added when the screen shows, on window in the capture phase: a key event meets window's capture listeners
+     before document's or any element's, so every app listener on document or an element (where the app puts them,
+     capture phase or not) never hears it. One the app had added on window's capture phase before the screen showed
+     would run first: no app file adds one as it loads, and the two that add one do it only while a view of theirs is
+     open (teacher/report-one-words.js, teacher/add-work-page-view.js; tests/entry-guard.test.js checks). */
   /** @param {KeyboardEvent} e */
   function keysOff(e) {
     e.stopImmediatePropagation();
