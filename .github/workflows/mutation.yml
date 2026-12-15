@@ -18,11 +18,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  mutate:
+  shard:
+    name: mutate (${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
-    # A full run took 0 minutes on 6 workers on a Mac (Dec 10 2026); GitHub's 4-core runner is about three times
-    # slower per mutant with 4 workers.
-    timeout-minutes: 240
+    # A whole run took SHARD_NOTE
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,16 +40,52 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run mutation testing
-        run: node scripts/mutate.mjs --workers 4
+      - name: Run one eighth of the mutants
+        run: node scripts/mutate.mjs --workers 4 --shard ${{ matrix.shard }}/8 --out mutation-part
+
+      - name: Keep this shard's report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-part-${{ matrix.shard }}
+          path: mutation-part/report.json
+          retention-days: 7
+
+  report:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch the shards' reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-part-*
+          path: parts
+
+      - name: Merge them
+        # acorn and acorn-walk are needed only to load the script; the merge runs no tests.
+        run: |
+          npm ci --ignore-scripts
+          node scripts/mutate.mjs --out mutation-report --merge parts/*
 
       - name: Write the summary
         if: always()
         run: |
           if [ -f mutation-report/summary.md ]; then
+            if [ "$(ls -d parts/* 2>/dev/null | wc -l)" -lt 8 ]; then
+              echo "**Only $(ls -d parts/* | wc -l) of 8 shards finished; the score covers those only.**" >> "$GITHUB_STEP_SUMMARY"
+            fi
             cat mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "The mutation run wrote no report; read the job's log." >> "$GITHUB_STEP_SUMMARY"
+            echo "The mutation run wrote no report; read the shards' logs." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Keep the report

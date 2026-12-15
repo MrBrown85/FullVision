@@ -3,6 +3,8 @@
 //   npm run mutate                       # shared/calc.js against the tests in TESTS, report in mutation-report/
 //   node scripts/mutate.mjs --lines 1860-1880 --workers 4
 //   node scripts/mutate.mjs --list       # print the mutants and stop
+//   node scripts/mutate.mjs --shard 2/4 --out part2   # every fourth mutant from the second (GitHub's matrix)
+//   node scripts/mutate.mjs --merge part1 part2 part3 part4   # the shards' reports as one, in --out
 //   node scripts/mutate.mjs --recheck mutation-report/report.json --tests tests/a.test.js,tests/b.test.js
 //                                        # run an earlier report's survivors against other test files
 //   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
@@ -110,6 +112,8 @@ function parseArgs(argv) {
     recheck: null,
     skipFailing: false,
     ids: null,
+    shard: null,
+    merge: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -122,7 +126,14 @@ function parseArgs(argv) {
       args.tests = (v.startsWith('@') ? fs.readFileSync(v.slice(1), 'utf8').split('\n') : v.split(',')).filter(Boolean);
     } else if (a === '--list') args.list = true;
     else if (a === '--skip-failing') args.skipFailing = true;
-    else if (a === '--ids') args.ids = new Set(argv[++i].split(',').map(Number));
+    else if (a === '--shard') {
+      const [k, n] = argv[++i].split('/').map(Number);
+      if (!(n >= 1 && k >= 1 && k <= n)) throw new Error('--shard takes k/n, 1 <= k <= n');
+      args.shard = { k, n };
+    } else if (a === '--merge') {
+      args.merge = argv.slice(i + 1).map(d => path.resolve(d));
+      break;
+    } else if (a === '--ids') args.ids = new Set(argv[++i].split(',').map(Number));
     else if (a === '--recheck') args.recheck = path.resolve(argv[++i]);
     else throw new Error('Unknown option ' + a);
   }
@@ -281,11 +292,43 @@ const gitCommit = () => {
   }
 };
 
+/** The shards' reports (--shard k/n) as one, written to --out like a whole run's. */
+function merge(args) {
+  const parts = args.merge.map(d => JSON.parse(fs.readFileSync(path.join(d, 'report.json'), 'utf8')));
+  if (!parts.length) throw new Error('--merge needs the report folder of each shard');
+  const commits = new Set(parts.map(p => p.meta.commit));
+  if (commits.size > 1) throw new Error('The shards ran on different commits: ' + [...commits].join(', '));
+  const results = parts.flatMap(p => p.results).sort((a, b) => a.id - b.id);
+  const meta = {
+    ...parts[0].meta,
+    left: [...new Set(parts.flatMap(p => p.meta.left || []))].sort(),
+    minutes: Math.max(...parts.map(p => p.meta.minutes)),
+    workers: parts.reduce((t, p) => t + p.meta.workers, 0),
+  };
+  delete meta.shard;
+  write(args.out, results, meta);
+}
+
+function write(out, results, meta) {
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(
+    path.join(out, 'report.json'),
+    JSON.stringify({ meta, score: score(results), results }, null, 1) + '\n',
+  );
+  fs.writeFileSync(path.join(out, 'report.md'), renderReport(results, meta));
+  fs.writeFileSync(path.join(out, 'summary.md'), renderSummary(results, meta));
+  const s = score(results);
+  process.stderr.write(`[mutate] score ${s.caught}/${s.total} (${s.percent}%); report in ${out}/report.md\n`);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.merge) return merge(args);
   const text = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
   let mutants = listMutants(text, args.lines ? { lines: args.lines } : {});
   if (args.ids) mutants = mutants.filter(m => args.ids.has(m.id));
+  // Every n-th mutant from the k-th, so each shard gets a fair share of the slow parts of the file.
+  if (args.shard) mutants = mutants.filter(m => (m.id - 1) % args.shard.n === args.shard.k - 1);
   if (args.recheck) {
     // Only the survivors of an earlier report, matched by place and change (ids hold only for the same text).
     const key = m => `${m.line}:${m.column}:${m.operator}:${m.contextAfter}`;
@@ -394,16 +437,9 @@ async function main() {
     workers: args.workers,
     minutes,
     commit: gitCommit(),
+    shard: args.shard,
   };
-  fs.mkdirSync(args.out, { recursive: true });
-  fs.writeFileSync(
-    path.join(args.out, 'report.json'),
-    JSON.stringify({ meta, score: score(results), results }, null, 1) + '\n',
-  );
-  fs.writeFileSync(path.join(args.out, 'report.md'), renderReport(results, meta));
-  fs.writeFileSync(path.join(args.out, 'summary.md'), renderSummary(results, meta));
-  const s = score(results);
-  log(`score ${s.caught}/${s.total} (${s.percent}%); report in ${path.relative(ROOT, args.out)}/report.md`);
+  write(args.out, results, meta);
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

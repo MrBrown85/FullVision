@@ -100,6 +100,16 @@ The `e2e/student-*.spec.js` specs answer the page from a fake `student-submit` f
 - linkedom has no capture phase, so a menu opened inside a click handler is closed by its own click-away. Open it with `contextmenu` in a unit test and test the click in Playwright.
 - A CSS `var()` does not work in an SVG `stroke` attribute; use `style`.
 
+### Mutation testing
+
+Passing tests say the code does what the tests check, not that the tests would notice a mistake. Mutation testing measures that for the grade math: `scripts/mutate.mjs` plants one small bug at a time in `shared/calc.js` (`>= 86` becomes `> 86`, `+` becomes `-`, `??` becomes `||`, a condition is negated, a constant moves by one, a return is emptied, `Math.round` becomes `Math.floor`) and runs the grade-math test files on the changed text. A mutant some test fails on is killed. One every test passes on is a survivor: a rule nothing protects. Strings, console calls and error messages are never changed.
+
+`npm run mutate` runs it (about MINUTES minutes on six workers on a Mac) and writes `mutation-report/report.md`: the score (caught out of all), then every survivor grouped by function, with its line, the original text and the mutated text, in the same order every run, so two reports compare with `diff`. `--lines 1860-1880` runs part of the file; `--list` prints the mutants; `--ids` and `--recheck` run chosen mutants or an earlier report's survivors against other test files (`--tests @list.txt`). The test files are the list `TESTS` at the top of the script; `docs/status/mutation-testing.md` says why those.
+
+Read a survivor as a question: could a teacher see this change? If yes, the rule needs a test, and since that is a grade-math test it goes to Colin (CLAUDE.md rule 2). If no (the change is equivalent, such as `>=` against a value that never lands on the boundary), leave it. A killed mutant whose only killer is a test that reads `calc.js`'s text is weaker than it looks.
+
+It reports and never gates. `.github/workflows/mutation.yml` runs it weekly (Sunday night, BC time) and by hand (Actions, Mutation Testing, Run workflow), never on a pull request, and is not a required check. The score and the twenty functions with the most survivors go to the run's summary; the full report is the run's artifact.
+
 ## More than one pull request
 
 GitHub's merge queue is not available here (the repository belongs to a personal account), so the order is kept by hand. Whoever starts the builders keeps one ordered list of open pull requests, in lanes. Ask them for your place before you open a pull request.
