@@ -293,8 +293,8 @@ export function _classMeta(cid) {
    Nov 18 2026 a phone whose scores would not fit reopened History 12 after
    Safari reloaded the page with every Missing mark and no scores, so every
    student read IE 0%, and the server answered "not modified" to the copy's
-   version, so it stayed that way. Its record (gb-bundle-meta) is removed
-   instead, and the class is downloaded in full the next time it opens. */
+   version, so it stayed that way. Its record (gb-bundle-meta) is made
+   unopenable instead, and the class is downloaded in full the next time it opens. */
 /** @type {Record<string, Set<string>>} */
 export var _copyKeysUnsaved = {};
 /** @param {unknown} key */
@@ -308,7 +308,7 @@ export function _copyKeyUnsaved(key) {
   var cid = _classOfCopyKey(key);
   if (!cid) return;
   (_copyKeysUnsaved[cid] || (_copyKeysUnsaved[cid] = new Set())).add(key);
-  _dropClassMeta(cid);
+  _makeClassUnopenable(cid);
 }
 /** @param {string} key */
 export function _copyKeySaved(key) {
@@ -326,15 +326,29 @@ export function _dropClassMeta(cid) {
   }
 }
 
+/* A class whose copy must not be opened from: its record loses its owner and version, so _savedCopyUsable says no and
+   the server is never asked "not modified" for it, but keeps what only this device knows (noSendUp, the lock a
+   discarded save leaves; dirty; when it was last opened). The record is shorter than before, so a full storage takes
+   it; if it will not, the record goes. Written past _safeLSSet: making room must not make room again. */
+/** @param {string} cid @param {Record<string, unknown>} [patch] */
+export function _makeClassUnopenable(cid, patch) {
+  var meta = _classMeta(cid);
+  if (!meta && !patch) return;
+  meta = Object.assign({}, meta, patch);
+  delete meta.owner;
+  delete meta.version;
+  if (!ClassCopies.trySet('bundle-meta', cid, JSON.stringify(meta))) _dropClassMeta(cid);
+}
+
 /**
  * @param {string} cid
  * @param {Record<string, unknown>} patch
  */
 export function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
-  // An incomplete copy keeps no record, so it is never opened from.
+  // An incomplete copy keeps a record it is never opened from.
   if (_copyKeysUnsaved[cid]) {
-    _dropClassMeta(cid);
+    _makeClassUnopenable(cid, patch);
     return meta;
   }
   _saveCopy('bundle-meta', cid, JSON.stringify(meta));
@@ -808,6 +822,7 @@ Object.assign(window, {
   _copyKeyUnsaved,
   _copyKeySaved,
   _dropClassMeta,
+  _makeClassUnopenable,
   _saveClassMeta,
   _savedCopyUsable,
   _loadSavedCopy,

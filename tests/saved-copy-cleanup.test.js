@@ -10,6 +10,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { emptyOutbox } from './helpers/empty-outbox.js';
 
 const STALE = '11111111-1111-4111-8111-111111111111';
 const FRESH = '22222222-2222-4222-8222-222222222222';
@@ -58,16 +59,15 @@ function expectKept(cid) {
 const plainLeft = cid => Object.keys(PLAIN).filter(start => localStorage.getItem(start + cid) !== null);
 
 describe('a full or stale device removes only copies a load brings back', () => {
-  let realQueue;
+  let restore;
   beforeEach(() => {
     localStorage.clear();
-    realQueue = window.v2Queue;
+    restore = emptyOutbox();
   });
-  afterEach(() => {
-    window.v2Queue = realQueue;
-  });
+  afterEach(() => restore());
   const outbox = stats => {
-    window.v2Queue = { stats: () => Object.assign({ queued: 0, deadLettered: 0, loaded: true, unread: false }, stats) };
+    restore();
+    restore = emptyOutbox(stats);
   };
 
   it('the 14-day purge keeps what is only here, the view settings and the copies with device-only data', () => {
@@ -157,6 +157,39 @@ describe('a full or stale device removes only copies a load brings back', () => 
     _purgeStaleSavedCopies();
     expect(_evictOldestSavedCopy(FRESH)).toBe(false);
     expect(plainLeft(STALE)).toEqual(Object.keys(PLAIN));
+  });
+
+  it('with no outbox on the page yet, nothing goes: it may hold saves', () => {
+    fill(STALE, OLD());
+    restore();
+    const had = Object.prototype.hasOwnProperty.call(window, 'v2Queue');
+    const real = window.v2Queue;
+    delete window.v2Queue;
+    restore = () => had && (window.v2Queue = real);
+    expect(window.v2Queue).toBeUndefined();
+    _purgeStaleSavedCopies();
+    expect(_evictOldestSavedCopy(FRESH)).toBe(false);
+    expect(plainLeft(STALE)).toEqual(Object.keys(PLAIN));
+  });
+
+  it('the 14-day purge waits for the outbox to load, then runs', () => {
+    fill(STALE, OLD());
+    let loaded = false;
+    let waiting = null;
+    restore();
+    const real = window.v2Queue;
+    window.v2Queue = {
+      stats: () => ({ queued: 0, deadLettered: 0, unread: false, loaded }),
+      whenLoaded: fn => (loaded ? fn() : (waiting = fn)),
+    };
+    restore = () => (window.v2Queue = real);
+    _purgeStaleSavedCopies();
+    expect(plainLeft(STALE)).toEqual(Object.keys(PLAIN));
+    expect(typeof waiting).toBe('function');
+    loaded = true;
+    waiting();
+    expect(plainLeft(STALE)).toEqual([]);
+    expectKept(STALE);
   });
 
   it('deleting the class still removes what is only here', () => {

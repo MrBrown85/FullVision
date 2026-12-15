@@ -5,14 +5,20 @@
  * The rest of what they keep: tests/saved-copy-cleanup.test.js.
  */
 import './setup.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { emptyOutbox } from './helpers/empty-outbox.js';
 
 const STALE = '11111111-1111-4111-8111-111111111111';
 const FRESH = '22222222-2222-4222-8222-222222222222';
 const OLD = () => Date.now() - 15 * 24 * 60 * 60 * 1000;
 
 describe('purging saved copies and category drafts', () => {
-  beforeEach(() => localStorage.clear());
+  let restore;
+  beforeEach(() => {
+    localStorage.clear();
+    restore = emptyOutbox();
+  });
+  afterEach(() => restore());
 
   it('a stale class loses its saved copy but keeps its draft', () => {
     _saveClassMeta(STALE, { lastOpenedAt: OLD(), owner: 'teacher-a', version: 3 });

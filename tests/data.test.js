@@ -6,6 +6,7 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdtDate, runnerLocalDay } from './helpers/pdt-date.js';
+import { emptyOutbox } from './helpers/empty-outbox.js';
 
 describe('data-active-course-placeholder', () => {
   /**
@@ -692,30 +693,79 @@ describe('data-cache-first', () => {
     });
 
     it('removes saved copies unopened for 14 days', () => {
-      _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000, owner: 'teacher-a', version: 3 });
-      localStorage.setItem('gb-students-' + OTHER, '[]');
-      _saveClassMeta(CID, { lastOpenedAt: Date.now() });
-      localStorage.setItem('gb-students-' + CID, '[]');
+      const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+      try {
+        _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000, owner: 'teacher-a', version: 3 });
+        localStorage.setItem('gb-students-' + OTHER, '[]');
+        _saveClassMeta(CID, { lastOpenedAt: Date.now() });
+        localStorage.setItem('gb-students-' + CID, '[]');
 
-      _purgeStaleSavedCopies();
+        _purgeStaleSavedCopies();
 
-      expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
-      // The record stays for what only this device has, with nothing to open the class from (saved-copy-cleanup.js).
-      expect(_classMeta(OTHER).owner).toBeUndefined();
-      expect(_classMeta(OTHER).version).toBeUndefined();
-      expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+        // The record stays for what only this device has, with nothing to open the class from (saved-copy-cleanup.js).
+        expect(_classMeta(OTHER).owner).toBeUndefined();
+        expect(_classMeta(OTHER).version).toBeUndefined();
+        expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+      } finally {
+        restore();
+      }
+    });
+
+    /* A class still in memory with its version, evicted when storage was full: its record stays without owner or
+       version (shared/saved-copy-cleanup.js), so opening it again downloads it whole instead of asking "not
+       modified" of a copy that is no longer there. */
+    it('a class evicted while in memory is downloaded whole when it opens again', async () => {
+      await saveCopy(5, 'Ada');
+      serve(function () {
+        return { data: { not_modified: true, version: 5 }, error: null };
+      });
+      await initData(CID);
+      await _refreshState[CID].running;
+      expect(_classVersion[CID]).toBe(5);
+      saveCourses({ [CID]: { id: CID, name: 'Science 8' }, [OTHER]: { id: OTHER, name: 'Science 9' } });
+      saveConfig({ activeCourse: OTHER });
+      expect(getActiveCourse()).toBe(OTHER);
+      await waitForPendingSyncs(2000); // what the switch saved: eviction waits for it
+      const restore = emptyOutbox();
+      try {
+        expect(_evictOldestSavedCopy(null)).toBe(true);
+      } finally {
+        restore();
+      }
+      expect(localStorage.getItem('gb-students-' + CID)).toBeNull();
+      expect(_cache.students[CID]).toBeDefined();
+
+      saveConfig({ activeCourse: CID });
+      var calls = serve(function (p) {
+        return p.p_if_version != null
+          ? { data: { not_modified: true, version: 5 }, error: null }
+          : { data: bundle(5, 'Ada'), error: null };
+      });
+      await initData(CID);
+      if (_refreshState[CID] && _refreshState[CID].running) await _refreshState[CID].running;
+
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.every(c => c.payload.p_if_version == null)).toBe(true);
+      expect(getStudents(CID).map(s => s.firstName)).toEqual(['Ada']);
+      expect(localStorage.getItem('gb-students-' + CID)).not.toBeNull();
     });
 
     it('frees space from the copy opened longest ago, never the open class', () => {
-      _saveClassMeta(CID, { lastOpenedAt: 1 });
-      localStorage.setItem('gb-students-' + CID, '[]');
-      _saveClassMeta(OTHER, { lastOpenedAt: 2 });
-      localStorage.setItem('gb-students-' + OTHER, '[]');
+      const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+      try {
+        _saveClassMeta(CID, { lastOpenedAt: 1 });
+        localStorage.setItem('gb-students-' + CID, '[]');
+        _saveClassMeta(OTHER, { lastOpenedAt: 2 });
+        localStorage.setItem('gb-students-' + OTHER, '[]');
 
-      expect(_evictOldestSavedCopy(null)).toBe(true);
+        expect(_evictOldestSavedCopy(null)).toBe(true);
 
-      expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
-      expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+        expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+      } finally {
+        restore();
+      }
     });
 
     /* A teacher's classes outgrew the phone's storage (Safari's 5 MB): the classes loaded behind the page filled
@@ -783,15 +833,20 @@ describe('data-cache-first', () => {
       });
 
       it('frees space from a copy never opened before one the teacher opened', () => {
-        _saveClassMeta(THIRD, { lastOpenedAt: 5 });
-        localStorage.setItem('gb-students-' + THIRD, '[]');
-        _saveClassMeta(OTHER, { savedAt: Date.now() });
-        localStorage.setItem('gb-students-' + OTHER, '[]');
+        const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+        try {
+          _saveClassMeta(THIRD, { lastOpenedAt: 5 });
+          localStorage.setItem('gb-students-' + THIRD, '[]');
+          _saveClassMeta(OTHER, { savedAt: Date.now() });
+          localStorage.setItem('gb-students-' + OTHER, '[]');
 
-        expect(_evictOldestSavedCopy(null)).toBe(true);
+          expect(_evictOldestSavedCopy(null)).toBe(true);
 
-        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
-        expect(localStorage.getItem('gb-students-' + THIRD)).toBe('[]');
+          expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+          expect(localStorage.getItem('gb-students-' + THIRD)).toBe('[]');
+        } finally {
+          restore();
+        }
       });
 
       it('loading behind the page stops once a class does not fit', async () => {

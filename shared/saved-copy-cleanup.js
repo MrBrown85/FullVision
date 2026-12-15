@@ -9,7 +9,7 @@
    that leaves no room: the write that needed it then fails, as it did when nothing could be removed (_safeLSSet).
    Deleting a class (_clearCourseLocalState) and signing out still remove everything. */
 import { ClassCopies } from './class-copies.js';
-import { _SAVED_COPY_MAX_AGE_MS, _classMeta, _classVersion, _dropClassMeta } from './data-class-bundle.js';
+import { _SAVED_COPY_MAX_AGE_MS, _classMeta, _classVersion, _makeClassUnopenable } from './data-class-bundle.js';
 import { PLAIN_CLASS_COPIES } from './storage-kinds.js';
 
 /* A save on its way, refused and waiting on the sync dot, or in an outbox this page has not read (yet): a copy may be
@@ -18,7 +18,7 @@ import { PLAIN_CLASS_COPIES } from './storage-kinds.js';
 function _outboxHoldsSaves() {
   if (_hasUnsentWrites()) return true;
   const q = window.v2Queue;
-  if (!q || typeof q.stats !== 'function') return false;
+  if (!q || typeof q.stats !== 'function') return true; // not loaded yet: it may hold saves
   try {
     const s = q.stats();
     return Number(s.queued) > 0 || Number(s.deadLettered) > 0 || !!s.unread || s.loaded === false;
@@ -31,22 +31,20 @@ function _outboxHoldsSaves() {
  * @param {string} cid */
 const _hasPlainCopy = cid => _isUuid(cid) && PLAIN_CLASS_COPIES.some(part => ClassCopies.has(part, cid));
 
-/* The record keeps its own (noSendUp, dirty, when last opened) but loses its owner and version, so the class is never
-   opened from what is left, even with its roster still in memory: it is downloaded whole when it next opens. The
-   record is shorter than before, so storage takes it; if it will not, the record goes, as it did before Dec 15. */
+/* The record stays, unopenable: the class is never opened from what is left, even with its roster still in memory,
+   and is downloaded whole when it next opens. */
 /** @param {string} cid */
 function _removePlainCopies(cid) {
   PLAIN_CLASS_COPIES.forEach(part => ClassCopies.remove(part, cid));
   delete _classVersion[cid];
-  const meta = Object.assign({}, _classMeta(cid));
-  delete meta.owner;
-  delete meta.version;
-  if (!ClassCopies.trySet('bundle-meta', cid, JSON.stringify(meta))) _dropClassMeta(cid);
+  _makeClassUnopenable(cid);
 }
 
-/* Classes not opened for 14 days lose their plain copies at sign-in. */
+/* Classes not opened for 14 days lose their plain copies at sign-in, once the outbox has loaded. */
 export function _purgeStaleSavedCopies() {
   try {
+    const q = window.v2Queue;
+    if (q && q.whenLoaded && q.stats().loaded === false) return void q.whenLoaded(_purgeStaleSavedCopies);
     if (_outboxHoldsSaves()) return;
     ClassCopies.classes('bundle-meta').forEach(function (cid) {
       const meta = _classMeta(cid) || {};

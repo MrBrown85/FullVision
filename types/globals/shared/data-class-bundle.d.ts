@@ -19,6 +19,7 @@ declare var _classOfCopyKey: typeof import('../../../shared/data-class-bundle.js
 declare var _copyKeyUnsaved: typeof import('../../../shared/data-class-bundle.js')._copyKeyUnsaved;
 declare var _copyKeySaved: typeof import('../../../shared/data-class-bundle.js')._copyKeySaved;
 declare var _dropClassMeta: typeof import('../../../shared/data-class-bundle.js')._dropClassMeta;
+declare var _makeClassUnopenable: typeof import('../../../shared/data-class-bundle.js')._makeClassUnopenable;
 declare var _saveClassMeta: typeof import('../../../shared/data-class-bundle.js')._saveClassMeta;
 declare var _savedCopyUsable: typeof import('../../../shared/data-class-bundle.js')._savedCopyUsable;
 declare var _loadSavedCopy: typeof import('../../../shared/data-class-bundle.js')._loadSavedCopy;
