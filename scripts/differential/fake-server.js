@@ -56,8 +56,15 @@ function differentialFakeServer() {
   function write(key, value) {
     ls.setItem(key, JSON.stringify(value));
   }
+  // The seven saves keyed by migrations/2026121501 send a key a build before them does not: logged without it.
+  var KEYED_IN_2026121501 =
+    /^(save_term_rating|save_report_config|update_course|upsert_goal|upsert_core_self_assessment|upsert_reflection|save_term_attendance)$/;
   function log(name, params) {
     sent++;
+    if (params && KEYED_IN_2026121501.test(name) && 'p_idempotency_key' in params) {
+      params = Object.assign({}, params);
+      delete params.p_idempotency_key;
+    }
     ls.setItem(
       '__diff-call-' + window.__diffTab + '-' + ('000000' + sent).slice(-6),
       JSON.stringify({ name: name, params: params === undefined ? null : params }),

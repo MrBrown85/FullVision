@@ -1245,7 +1245,9 @@ export const TB_PAGES = [
        and exists (select 1 from unnest(p.proargnames) a where a = 'p_idempotency_key');
 
    Read by shared/data.js (direct online writes) and shared/offline-queue.js
-   (queued writes replayed on reconnect). */
+   (queued writes replayed on reconnect). save_term_rating, save_report_config,
+   update_course, upsert_goal, upsert_core_self_assessment, upsert_reflection and
+   save_term_attendance took theirs in migrations/2026121501_idempotency_keys_seven.sql. */
 export const FV_IDEMPOTENT_RPCS = {
   move_rubric_scores: true,
   add_criterion_comment: true,
@@ -1280,19 +1282,26 @@ export const FV_IDEMPOTENT_RPCS = {
   save_report_template: true,
   save_recording_comments: true,
   save_recording_transcript: true,
+  save_report_config: true,
   save_score_report_note: true,
+  save_term_attendance: true,
+  save_term_rating: true,
   set_assessment_recording: true,
   set_questionnaire_on: true,
   set_rubric_printed: true,
   submit_support_report: true,
+  update_course: true,
   update_observation_follow_up: true,
   upsert_category: true,
   upsert_competency_group: true,
+  upsert_core_self_assessment: true,
+  upsert_goal: true,
   upsert_guardian: true,
   upsert_module: true,
   upsert_note: true,
   upsert_observation_template: true,
   upsert_questionnaire: true,
+  upsert_reflection: true,
   upsert_rubric: true,
   upsert_section: true,
   upsert_subject: true,

@@ -290,7 +290,9 @@ describe('Class Settings: the student page’s build switch', () => {
         expect(disabled()).toBe(true);
         expect(html()).not.toContain('sp-card');
         // Only the switch: never this device's copy of Return Grades or of any other setting.
-        expect(writes()).toEqual([['update_course', { p_course_id: LIVE, p_patch: { student_page_enabled: true } }]]);
+        expect(writes()).toEqual([
+          ['update_course', { p_course_id: LIVE, p_patch: { student_page_enabled: true }, p_idempotency_key: '<key>' }],
+        ]);
         answer();
         await settle();
         expect(getReturnSettings(LIVE)).toEqual({ student_page: true, return_grades: 'on_return' });
@@ -385,7 +387,12 @@ describe('Class Settings: the student page’s build switch', () => {
         expect(getGradeReturn(LIVE, U(11), U(31)).is_draft).toBe(false);
         await settle();
         const sent = session.since().filter(c => !/^(list|get)_|^note_course_opened$/.test(c[0]));
-        expect(sent).toEqual([['update_course', { p_course_id: LIVE, p_patch: { student_page_enabled: false } }]]);
+        expect(sent).toEqual([
+          [
+            'update_course',
+            { p_course_id: LIVE, p_patch: { student_page_enabled: false }, p_idempotency_key: '<key>' },
+          ],
+        ]);
       });
 
       it('turned off when the count cannot be read: it stays on, and the card says so', async () => {
