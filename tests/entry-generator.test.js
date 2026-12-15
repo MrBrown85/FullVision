@@ -12,13 +12,15 @@ import { planEntry, reportLines } from '../scripts/modules/entry.mjs';
 import { proveEntry } from '../scripts/modules/entry-prove.mjs';
 import {
   BLOCK_NOTE,
+  EARLY,
   ENTRY_PAGES,
   GENERATED_MARK,
   entriesWithPiece,
   entryRelOf,
   readEntry,
 } from '../scripts/modules/entry-page.mjs';
-import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
+import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
+import { cycles, loadTimeUse, offeredBy, runOrder } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
 import {
   DESKTOP_LATER,
@@ -32,7 +34,9 @@ import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
 const codes = plan => plan.refusals.map(r => r.code);
-const PAGE = 'teacher-mobile/index.html';
+/* A page in the phone's folder with no early list (entry-page.mjs EARLY names the real phone page; its early list
+   has a describe block of its own below). */
+const PAGE = 'teacher-mobile/fixture.html';
 const ENTRY = 'teacher-mobile/entry.js';
 
 /* A small phone page: two classic scripts before the first paint, a module in <head> with a comment, the body's
@@ -202,7 +206,7 @@ describe('the rewrite', () => {
     expect(plan2.refusals).toEqual([]);
     expect(plan2.dropped).toEqual(['teacher-mobile/late.js']);
     expect(reportLines(plan2)[1]).toMatch(
-      /^ {2}check: teacher-mobile\/entry.js imported teacher-mobile\/late.js, and teacher-mobile\/index.html has no tag for it\./,
+      /^ {2}check: teacher-mobile\/entry.js imported teacher-mobile\/late.js, and teacher-mobile\/fixture.html has no tag for it\./,
     );
   });
 
@@ -247,7 +251,7 @@ describe('UNKNOWN_TAG: a tag it does not know', () => {
     const plan = planEntry(swap(tab, '<script async src="../teacher-mobile/tab.js"></script>'), PAGE);
     expect(plan.html).toBe(null);
     expect(reportLines(plan).join('\n')).toMatch(
-      /^REFUSED teacher-mobile\/index.html:\n {2}UNKNOWN_TAG: .*\n {4}next: /,
+      /^REFUSED teacher-mobile\/fixture.html:\n {2}UNKNOWN_TAG: .*\n {4}next: /,
     );
   });
 
@@ -500,7 +504,7 @@ const REWRITTEN = [
     page: 'teacher-mobile/index.html',
     entry: 'teacher-mobile/entry.js',
     frozen: 'tests/fixtures/entry/teacher-mobile-tags.json',
-    guard: '<script src="../shared/entry-guard.js"></script>',
+    guard: '<script src="../shared/entry-guard.js" data-fv-early="../teacher-mobile/entry-early.js"></script>',
   },
   {
     name: 'the student page',
@@ -562,6 +566,7 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, p
       expect(plan.refusals).toEqual([]);
       expect(plan.html).toBe(disk.read(PAGE));
       expect(plan.entry).toBe(disk.read(ENTRY));
+      expect(plan.early).toBe(plan.earlyRel ? disk.read(plan.earlyRel) : null);
     });
 
     it("after a merge that conflicts on the page, main's page and one new tag make the entry again, the new file in place", () => {
@@ -592,6 +597,7 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, p
       expect(plan.dropped).toEqual([]);
       expect(plan.run).toEqual([...items.slice(0, at).map(i => i.rel), fresh, ...items.slice(at).map(i => i.rel)]);
       expect(plan.html).toBe(page);
+      expect(plan.early).toBe(plan.earlyRel ? disk.read(plan.earlyRel) : null);
       expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
       expect(
         plan.entry
@@ -714,5 +720,103 @@ describe("a split's new file in the entries", () => {
     expect(plan.refusals).toEqual([]);
     expect(plan.entry).toBe(desk.text);
     expect(plan.html).toBe(disk.read('teacher/app.html'));
+  });
+});
+
+/* The phone's early list (docs/plans/es-modules-plan.md, "Early files"): its first files, through the session's
+   restore, started by the guard the moment it runs; the entry imports the same files first. */
+describe("the phone's early list, teacher-mobile/entry-early.js", () => {
+  const disk = diskRepo(process.cwd());
+  const PHONE = 'teacher-mobile/index.html';
+  const EARLY_REL = 'teacher-mobile/entry-early.js';
+  const read = rel => disk.read(rel);
+  const run = entryFiles('teacher-mobile/entry.js');
+  const early = entryFiles(EARLY_REL);
+  const phoneWith = files => overlay(disk, new Map(Object.entries(files)));
+
+  it("is the entry's first files, through shared/supabase.js, and a generated list", () => {
+    expect(EARLY[PHONE]).toBe('shared/supabase.js');
+    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.js') + 1));
+    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.js', 'shared/loading-screen.js']));
+    expect(isGeneratedList(disk.read(EARLY_REL))).toBe(true);
+  });
+
+  it('runs as the first part of the run order: the list first, then the entry, is the entry alone', () => {
+    const alone = runOrder(run, read);
+    expect(runOrder([...early, ...run], read)).toEqual(alone);
+    expect(runOrder(early, read)).toEqual(alone.slice(0, runOrder(early, read).length));
+  });
+
+  it("the guard's tag names it, and the student page's names none", () => {
+    expect(disk.read(PHONE)).toContain(
+      '<script src="../shared/entry-guard.js" data-fv-early="../teacher-mobile/entry-early.js">',
+    );
+    expect(EARLY['s/index.html']).toBeUndefined();
+    expect(disk.read('s/index.html')).not.toContain('data-fv-early');
+    expect(planEntry(disk, 's/index.html').early).toBe(null);
+  });
+
+  it('is proved with the page, and the proof refuses it edited by hand or not named by the guard', () => {
+    expect(proveEntry(disk, disk, PHONE).ok).toBe(true);
+    const lines = disk.read(EARLY_REL).split('\n');
+    const i = lines.indexOf("import '../shared/outbox-store.js';");
+    [lines[i], lines[i + 1]] = [lines[i + 1], lines[i]];
+    expect(proveEntry(disk, phoneWith({ [EARLY_REL]: lines.join('\n') }), PHONE).lines.join('\n')).toMatch(
+      /entry-early\.js is not the entry's first 6 files/,
+    );
+    const unnamed = disk.read(PHONE).replace(' data-fv-early="../teacher-mobile/entry-early.js"', '');
+    expect(proveEntry(disk, phoneWith({ [PHONE]: unnamed }), PHONE).lines.join('\n')).toMatch(
+      /the guard does not name teacher-mobile\/entry-early\.js/,
+    );
+    const named = disk
+      .read('s/index.html')
+      .replace('data-fv-words="student"', 'data-fv-words="student" data-fv-early="../s/entry-early.js"');
+    expect(proveEntry(disk, phoneWith({ 's/index.html': named }), 's/index.html').lines.join('\n')).toMatch(
+      /the guard names an early list, and s\/index.html has none/,
+    );
+  });
+
+  it('EARLY_REACHES_LATE: an early file that imports a file the page runs later', () => {
+    const plan = planEntry(
+      phoneWith({ 'shared/loading-screen.js': "import './data.js';\n" + disk.read('shared/loading-screen.js') }),
+      PHONE,
+    );
+    expect(codes(plan)).toEqual(['EARLY_REACHES_LATE']);
+    expect(plan.refusals[0].text).toMatch(/shared\/data\.js/);
+    expect(plan.html).toBe(null);
+  });
+
+  it('EARLY_PAGE_NOT_READ: the page goes on after its module tags', () => {
+    const page = disk.read(PHONE).replace('  </body>', '    <div id="late-part"></div>\n  </body>');
+    expect(codes(planEntry(phoneWith({ [PHONE]: page }), PHONE))).toEqual(['EARLY_PAGE_NOT_READ']);
+  });
+
+  it('EARLY_TAKEN: an early list the generator did not write', () => {
+    expect(codes(planEntry(phoneWith({ [EARLY_REL]: "import '../shared/html.js';\n" }), PHONE))).toEqual([
+      'EARLY_TAKEN',
+    ]);
+  });
+
+  it('EARLY_READS_CLASSIC and EARLY_SETS_FOR_CLASSIC: a classic defer tag that used to run before the early files', () => {
+    const offered = [...offeredBy(disk.read('shared/html.js'))][0];
+    expect(offered).toBeTruthy();
+    const withClassic = text =>
+      phoneWith({
+        [PHONE]: disk
+          .read(PHONE)
+          .replace(
+            '    <script src="../vendor/supabase.min.js"></script>',
+            '    <script defer src="../shared/fake-classic.js"></script>\n    <script src="../vendor/supabase.min.js"></script>',
+          ),
+        'shared/fake-classic.js': text,
+      });
+    const reads = withClassic('window.FakeClassic = 1;\n');
+    const readsIt = overlay(
+      reads,
+      new Map([['shared/html.js', 'var fake = window.FakeClassic;\n' + disk.read('shared/html.js')]]),
+    );
+    expect(codes(planEntry(readsIt, PHONE))).toEqual(['EARLY_READS_CLASSIC']);
+    expect(codes(planEntry(withClassic(`var x = window.${offered};\n`), PHONE))).toEqual(['EARLY_SETS_FOR_CLASSIC']);
+    expect(codes(planEntry(withClassic('var y = 1;\n'), PHONE))).toEqual([]);
   });
 });

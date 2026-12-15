@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { moduleGraph, withModulePreloads } from '../scripts/modulepreload.mjs';
+import { entryFiles } from './helpers/entry-files.js';
 
 const readRoot = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 
@@ -43,6 +44,7 @@ const PAGES = [
     page: 'teacher-mobile/index.html',
     path: '/teacher-mobile/',
     entry: 'teacher-mobile/entry.js',
+    early: 'teacher-mobile/entry-early.js',
     moreThan: 190,
   },
   { name: 'the student page', page: 's/index.html', path: '/s/', entry: 's/entry.js', moreThan: 169 },
@@ -51,8 +53,9 @@ const PAGES = [
     page: 'teacher/app.html',
     path: '/gradebook',
     entry: 'teacher/entry.js',
+    early: 'teacher/entry-early.js',
     prefix: '/',
-    moreThan: 488,
+    moreThan: 489,
   },
   {
     name: 'the sign-in page',
@@ -72,14 +75,22 @@ const PAGES = [
   },
 ];
 
-for (const { name, page: PAGE, path, entry, moreThan, prefix = '../' } of PAGES)
+for (const { name, page: PAGE, path, entry, early, moreThan, prefix = '../' } of PAGES)
   describe(`${name}, built and served`, () => {
     it('has one module tag, the entry, with the nonce, under the same policy', async () => {
       const built = withModulePreloads(readRoot(PAGE), PAGE, url => readRoot(url.slice(1)));
       const html = await check(built, path, entry, prefix);
       const listed = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map(m => m[1]);
-      expect(listed[0]).toBe('/' + entry);
-      expect(listed).toEqual(moduleGraph(['/' + entry], url => readRoot(url.slice(1))));
+      /* The early list first (the guard starts it: docs/plans/es-modules-plan.md, "Early files"), then the entry, then
+         the early files, so they are asked for ahead of the rest. */
+      const roots = early ? ['/' + early, '/' + entry] : ['/' + entry];
+      expect(listed.slice(0, roots.length)).toEqual(roots);
+      expect(listed).toEqual(moduleGraph(roots, url => readRoot(url.slice(1))));
+      if (early) {
+        const files = entryFiles(early).map(f => '/' + f);
+        expect(listed.slice(2, 2 + files.length)).toEqual(files);
+        expect(html).toContain(`data-fv-early="${prefix}${early}"`);
+      } else expect(html).not.toContain('data-fv-early');
       // The entry and every file it reaches, each page its own floor: the phone's entry, its 189 files and 10 more
       // they import (200); the student page's entry and its 169 (170); the desktop's entry and its 488 and more.
       expect(listed.length).toBeGreaterThan(moreThan);
@@ -90,6 +101,7 @@ for (const { name, page: PAGE, path, entry, moreThan, prefix = '../' } of PAGES)
       async () => {
         const html = await check(readRoot('dist/' + PAGE), path, entry, prefix);
         expect(html).toContain(`<link rel="modulepreload" href="/${entry}" />`);
+        if (early) expect(html).toContain(`<link rel="modulepreload" href="/${early}" />`);
       },
     );
   });

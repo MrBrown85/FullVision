@@ -40,13 +40,21 @@ const MODULES = new Set(ORDER);
 
 test.use({ serviceWorkers: 'block' });
 
-/* Each module, as it starts to run, adds its path to window.__fvRan. */
-async function markModules(page) {
+/* FV_CPU=6 runs each test on a CPU slowed six times (Chromium only; docs/testing.md, Timing). */
+test.beforeEach(async ({ page, browserName }) => {
+  if (!process.env.FV_CPU || browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+});
+
+/* Each module, as it starts to run, adds its path to window.__fvRan. `after` adds a line to the end of a file. */
+async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
     const rel = new URL(route.request().url()).pathname.slice(1);
     if (!MODULES.has(rel)) return route.continue();
     const res = await route.fetch();
-    const body = `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text());
+    const body =
+      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text()) + (after[rel] || '');
     await route.fulfill({ response: res, body });
   });
 }
@@ -57,7 +65,7 @@ async function oldPage(page) {
     if (route.request().resourceType() !== 'document') return route.continue();
     const res = await route.fetch();
     const html = await res.text();
-    const block = /<script[^>]*entry-guard\.js"><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
+    const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
     const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
@@ -94,7 +102,112 @@ test('the entry runs the same files in the same order as the tags did', async ({
   expect(before.length).toBeGreaterThan(190);
   expect(now).toEqual(before);
   expect(now).toEqual(ORDER);
+  // The early files ran once each: the guard's list and the entry name them both, and a module runs once.
+  expect(new Set(now).size).toBe(now.length);
   expect(errors).toEqual([]);
+});
+
+/* The early files (teacher-mobile/entry-early.js, which the guard starts: docs/plans/es-modules-plan.md, "Early
+   files"): with a late file held back, the loading line shows, the outbox has opened its IndexedDB and the session's
+   client is made (supabase.js restores the session from it), and nothing else has run. Let go, every file runs in
+   the entry's order, each once, and DOMContentLoaded and load come after the last; a listener for load added by
+   shared/data.js as it runs (as its upload resume is) hears it. */
+const EARLY_FILES = entryImports(
+  readFileSync('teacher-mobile/entry-early.js', 'utf-8'),
+  'teacher-mobile/entry-early.js',
+);
+const EARLY_ORDER = runOrder(EARLY_FILES);
+
+test('with a late file held, the early files run; let go, DOMContentLoaded and load still come after every file', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await markModules(page, {
+    'shared/data.js': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
+  });
+  await page.addInitScript(() => {
+    window.__fvOpened = [];
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name, version) => {
+      window.__fvOpened.push(name);
+      return open(name, version);
+    };
+    document.addEventListener('DOMContentLoaded', () => (globalThis.__fvRan ||= []).push('DOMContentLoaded'));
+    addEventListener('load', () => (globalThis.__fvRan ||= []).push('load'));
+  });
+  let release;
+  const held = new Promise(r => (release = r));
+  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+    await held;
+    await route.fallback();
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/login.html');
+  await page.locator('#demo-mode-btn').click();
+  await page.waitForURL(/teacher-mobile\//, { waitUntil: 'commit' });
+
+  // Held: the line under the logo, the outbox's database, the session's client, and only the early files run.
+  await expect(page.locator('#m-loading .app-loading-text')).toHaveText(/\S/);
+  await expect.poll(() => page.evaluate(() => window.__fvOpened)).toContain('fv-outbox');
+  expect(await page.evaluate(() => typeof window.getSupabase)).toBe('function');
+  const whileHeld = await page.evaluate(() => globalThis.__fvRan);
+  expect(whileHeld).toEqual(EARLY_ORDER);
+  expect(EARLY_ORDER).toEqual(ORDER.slice(0, EARLY_ORDER.length));
+
+  release();
+  await expect(page.locator('#m-tab-bar')).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => globalThis.__fvRan.includes('load'))).toBe(true);
+  const ran = await page.evaluate(() => globalThis.__fvRan);
+  const modules = ran.filter(x => x !== 'DOMContentLoaded' && x !== 'load');
+  expect(modules).toEqual(ORDER);
+  expect(ran.indexOf('DOMContentLoaded')).toBe(modules.length);
+  expect(ran.indexOf('load')).toBe(modules.length + 1);
+  expect(await page.evaluate(() => window.__fvDataHeardLoad)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('an early file that does not download: Could Not Open, one report', async ({ page }) => {
+  await watchSentry(page);
+  await page.route('**/shared/loading-screen.js', route => route.abort());
+  await openPhone(page);
+  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
+});
+
+test('an early file that arrives after Could Not Open is up leaves the screen as it is', async ({ page }) => {
+  await watchSentry(page);
+  let release;
+  const held = new Promise(r => (release = r));
+  await page.route('**/shared/loading-screen.js', async route => {
+    await held;
+    await route.continue();
+  });
+  await page.route('**/teacher-mobile/tab-bar.js', route => route.abort());
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/login.html');
+  await page.locator('#demo-mode-btn').click();
+  await page.waitForURL(/teacher-mobile\//, { waitUntil: 'commit' });
+  await expect(page.locator('#m-loading .app-loading-title')).toHaveText('FullVision Could Not Open');
+  release();
+  // The early list finishes (loading-screen.js has run and set FVLoading), and the screen is still the guard's.
+  await expect.poll(() => page.evaluate(() => typeof window.FVLoading)).toBe('object');
+  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
+});
+
+test('an early file that throws as it runs: Could Not Open, reported once, through the entry', async ({ page }) => {
+  await watchSentry(page);
+  const thrown = [];
+  page.on('pageerror', e => thrown.push(e.message));
+  await page.route('**/shared/loading-screen.js', async route => {
+    const res = await route.fetch();
+    await route.fulfill({
+      response: res,
+      body: (await res.text()) + "\nthrow new Error('an early file that breaks');\n",
+    });
+  });
+  await openPhone(page);
+  await expectCouldNotOpen(page, null, BROKE);
+  expect(thrown).toEqual(['an early file that breaks']);
 });
 
 /* Sentry, as the page reaches it: shared/sentry-init.js stays out of the way on localhost, so this stand-in is it. */
@@ -159,6 +272,61 @@ test('a file that throws as it runs: Could Not Open, not blaming the network, an
   await openPhone(page);
   await expectCouldNotOpen(page, null, BROKE);
   expect(thrown).toEqual(['a file that breaks']);
+});
+
+/* Behind the screen the page is quiet: everything beside #m-loading (and beside each of its ancestors) is inert, Tab
+   reaches Try Again and nothing of the page, and a key pressed reaches no app listener (on the desktop, `?` opens
+   Keyboard Shortcuts from one on document). */
+async function expectQuietBehind(page) {
+  const loud = await page.evaluate(() => {
+    const keep = document.getElementById('m-loading');
+    const out = [];
+    for (let n = keep; n && n !== document.body; n = n.parentElement)
+      for (const c of n.parentElement.children)
+        if (c !== n && !['SCRIPT', 'NOSCRIPT'].includes(c.tagName) && !c.hasAttribute('inert'))
+          out.push(c.id || c.className || c.tagName);
+    return out;
+  });
+  expect(loud).toEqual([]);
+  await page.evaluate(() => {
+    window.__keysHeard = 0;
+    document.addEventListener('keydown', () => window.__keysHeard++);
+  });
+  const reached = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    reached.push(
+      await page.evaluate(() => {
+        const a = document.activeElement;
+        return !a || a === document.body ? 'BODY' : a.textContent.trim() || a.tagName;
+      }),
+    );
+  }
+  expect(reached.filter(r => r !== 'Try Again' && r !== 'BODY')).toEqual([]);
+  await page.getByRole('button', { name: 'Try Again' }).focus();
+  await page.keyboard.press('Shift+Slash');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__keysHeard)).toBe(0);
+}
+
+test('behind Could Not Open after a throw, the page is inert and hears no key', async ({ page }) => {
+  await watchSentry(page);
+  page.on('pageerror', () => {});
+  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
+  });
+  await openPhone(page);
+  await expectCouldNotOpen(page, null, BROKE);
+  await expectQuietBehind(page);
+});
+
+test('behind Could Not Open after a failed download, the page is inert and hears no key', async ({ page }) => {
+  await watchSentry(page);
+  await page.route('**/teacher-mobile/tab-bar.js', route => route.abort());
+  await openPhone(page);
+  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
+  await expectQuietBehind(page);
 });
 
 /* The page's clock in the test's hands, running as usual until the test moves it on, and the phone opening with

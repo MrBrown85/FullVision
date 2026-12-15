@@ -26,6 +26,8 @@
    s/student.js draws over. The student page loads no Sentry (docs/plans/student-page-build-plan.md: its data stays
    in Canada), so there it reports nothing.
 
+   On a page with early files (data-fv-early on its tag), it also starts them, the moment it runs (startEarly).
+
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
@@ -53,14 +55,31 @@
   };
   const me = /** @type {HTMLScriptElement | null} */ (document.currentScript);
   const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
+  startEarly(me && me.getAttribute('data-fv-early'));
   const SAY = WORDS[KIND];
   const NETWORK = SAY.network;
   const BROKE = SAY.broke;
   let settled = false;
   let reported = false;
-  let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
+  let shown =
+    /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean, drawn: boolean } | null} */ (null);
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
+
+  /* The page's early files (the phone's loading line, outbox and session: scripts/modules/entry-page.mjs EARLY) start
+     now, from their own short list, and run as soon as they arrive; the entry imports the same files first, and the
+     browser runs each module once, so nothing runs twice or out of order (docs/plans/es-modules-plan.md, "Early
+     files"). Their failure is not reported here: a file that does not download fails the entry's tag too, and one
+     that throws throws again from the entry, which reports it as any throw is reported. */
+  /** @param {string | null} early */
+  function startEarly(early) {
+    if (!early) return;
+    try {
+      import(new URL(early, document.baseURI).href).catch(function () {});
+    } catch (e) {
+      // A browser without import() in a classic script: the entry runs them, after every file has arrived.
+    }
+  }
 
   /** @param {EventTarget | null} t */
   function isEntry(t) {
@@ -146,11 +165,10 @@
     if (!shown) return;
     const s = shown;
     shown = null;
-    if (s.own) {
-      wake();
-      return s.el.remove();
-    }
+    wake();
+    if (s.own) return s.el.remove();
     s.el.classList.remove('is-failed');
+    if (s.drawn) s.el.setAttribute('data-fv-drawn', '');
     if (s.role === null) s.el.removeAttribute('role');
     else s.el.setAttribute('role', s.role);
     s.el.textContent = '';
@@ -220,19 +238,24 @@
     );
   }
 
-  /* Its own screen covers the page, so the page goes quiet behind it: every other element of <body> inert (no Tab,
-     no tap, out of what a screen reader reads) and its live regions off, so nothing drawn under it after a throw
-     (s/student.js draws into #app at DOMContentLoaded) is reached or read out. One added to <body> later is made
-     inert too. Put back if the files arrive after a hang. */
+  /* The screen covers the page, so the page goes quiet behind it: every element beside the screen and beside each
+     of its ancestors up to <body> inert (no Tab, no tap, out of what a screen reader reads) and its live regions off,
+     so nothing drawn under it after a throw (s/student.js draws into #app at DOMContentLoaded; the desktop's
+     skip link) is reached or read out. One added beside them later is made inert too. This holds for the guard's own
+     screen and for a page's loading screen it reuses (the desktop's and the phone's #app-loading). Put back if the
+     files arrive after a hang. */
   /** @type {{ el: Element, inert: boolean, live: string | null }[]} */
   const hushed = [];
   /** @type {MutationObserver | null} */
   let added = null;
   /** @param {Element} keep */
   function hush(keep) {
+    /** @type {Element[]} keep and its ancestors below <body> */
+    const path = [];
+    for (let n = /** @type {Element | null} */ (keep); n && n !== document.body; n = n.parentElement) path.push(n);
     /** @param {Element} c */
     const quiet = function (c) {
-      if (c === keep || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') return;
+      if (path.indexOf(c) >= 0 || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') return;
       hushed.push({ el: c, inert: !c.hasAttribute('inert'), live: null });
       c.setAttribute('inert', '');
       const lives = [c].concat(Array.prototype.slice.call(c.querySelectorAll('[aria-live]')));
@@ -243,7 +266,12 @@
         l.setAttribute('aria-live', 'off');
       });
     };
-    Array.prototype.slice.call(document.body.children).forEach(quiet);
+    const parents = path.map(function (n) {
+      return /** @type {Element} */ (n.parentElement);
+    });
+    parents.forEach(function (p) {
+      Array.prototype.slice.call(p.children).forEach(quiet);
+    });
     try {
       added = new MutationObserver(function (list) {
         list.forEach(function (m) {
@@ -252,28 +280,52 @@
           });
         });
       });
-      added.observe(document.body, { childList: true });
+      const obs = added;
+      parents.forEach(function (p) {
+        obs.observe(p, { childList: true });
+      });
     } catch (e) {
       added = null;
     }
+    window.addEventListener('keydown', keysOff, true);
+    window.addEventListener('keyup', keysOff, true);
+  }
+  /* A key pressed on the screen reaches no app shortcut (the desktop's `?` opens Keyboard Shortcuts from a listener
+     on document): it stops here, first of all, and does what it does by default (Tab moves, Enter and Space press
+     Try Again). The guard's listener on window, in the capture phase, is the first any key meets: the guard runs
+     before every app file. */
+  /** @param {KeyboardEvent} e */
+  function keysOff(e) {
+    e.stopImmediatePropagation();
   }
   function wake() {
     if (added) added.disconnect();
     added = null;
+    window.removeEventListener('keydown', keysOff, true);
+    window.removeEventListener('keyup', keysOff, true);
     hushed.splice(0).forEach(function (h) {
       if (h.inert) h.el.removeAttribute('inert');
       if (h.live !== null) h.el.setAttribute('aria-live', h.live);
     });
   }
 
-  /* A page with no loading screen (the sign-in and health pages) has no styles for one either: they are beside the
-     guard, in shared/loading-screen.css. */
-  function ownStyles() {
-    if (document.querySelector('link[href*="loading-screen.css"]') || !me || !me.src) return;
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = new URL('loading-screen.css', me.src).href;
-    document.head.appendChild(css);
+  /* The screen as it was, to put back if the files arrive after a hang. The page's own first frame carries
+     data-fv-drawn until shared/loading-screen.js fills it; that file, an early one, may run after this screen is up
+     (the entry failed while the early list was still arriving), and must not fill it over the screen. */
+  /**
+   * @param {HTMLElement} el
+   * @param {boolean} own
+   */
+  function remember(el, own) {
+    const was = {
+      el: el,
+      kids: Array.prototype.slice.call(el.childNodes),
+      role: el.getAttribute('role'),
+      own: own,
+      drawn: el.hasAttribute('data-fv-drawn'),
+    };
+    el.removeAttribute('data-fv-drawn');
+    return was;
   }
 
   /** @param {string} hint */
@@ -295,10 +347,9 @@
       const logo = document.querySelector('.app-loading-mark');
       if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
-      ownStyles();
-      hush(el);
     }
-    shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
+    hush(el);
+    shown = remember(el, own);
     el.classList.remove('is-done');
     el.classList.add('is-failed');
     el.setAttribute('role', 'alert');

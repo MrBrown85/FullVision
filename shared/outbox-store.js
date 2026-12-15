@@ -376,7 +376,9 @@ export const OutboxStore = (function () {
   }
 
   // A page with the outbox opens its IndexedDB store as this file loads, and shared/offline-queue.js, which loads near
-  // the end, takes it: the database opens and reads beside the page's other files, not after them.
+  // the end, takes it. On the phone this file is an early one (scripts/modules/entry-page.mjs EARLY), which the guard
+  // starts as soon as the page is read: the database opens and reads beside the page's other downloads, not after
+  // them. Where a page has no early list it opens once every file has arrived.
   /** @type {OutboxBackend | null} */
   let early = globalThis.indexedDB && BuildFlags.on('outboxIdb') ? idbStore(() => localStore()) : null;
 

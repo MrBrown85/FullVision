@@ -301,26 +301,14 @@ describe('shared/entry-guard.js', () => {
     expect(own.querySelector('.app-loading-title').textContent).toBe('FullVision Could Not Open');
   });
 
-  /* login.html and health.html: no loading screen, and no shared/loading-screen.css, which styles the guard's. */
-  it('and the styles for it, from beside the guard, when the page has none', () => {
+  /* login.html and health.html have no loading screen: their heads link shared/loading-screen.css, which styles the
+     guard's, up front (scripts/modules/entry.mjs writes it), so a dropped connection still shows a styled screen. The
+     guard fetches nothing when it fails. */
+  it('adds no stylesheet when it fails: the page has it already', () => {
     const SIGN_IN = '<!doctype html><html><head></head><body><main class="auth-card"></main></body></html>';
     const p = page(SIGN_IN, { src: 'https://fullvision.ca/shared/entry-guard.js' });
     p.loaded();
-    const links = [...p.document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href'));
-    expect(links).toEqual(['https://fullvision.ca/shared/loading-screen.css']);
+    expect(p.document.querySelectorAll('link')).toHaveLength(0);
     expect(p.document.querySelector('[data-fv-loading]').parentNode).toBe(p.document.body);
-
-    const styled = page(
-      SIGN_IN.replace('<head>', '<head><link rel="stylesheet" href="/shared/loading-screen.css" />'),
-      {
-        src: 'https://fullvision.ca/shared/entry-guard.js',
-      },
-    );
-    styled.loaded();
-    expect(styled.document.querySelectorAll('link[rel="stylesheet"]')).toHaveLength(1);
-    // A page with a loading screen of its own has its styles: nothing added.
-    const desk = page(PAGE, { src: 'https://fullvision.ca/shared/entry-guard.js' });
-    desk.loaded();
-    expect(desk.document.querySelectorAll('link')).toHaveLength(0);
   });
 });
