@@ -13,9 +13,12 @@ import { appBooted } from './app-booted.js';
    long. What needs a real browser is here: Return comes up in the window, under the last criterion, without the
    page or the comment's box moving; it is there at the first key; one click returns the group in place, with what
    was typed; the place stays under the pointer when a comment box closes above it; the keyboard reaches it, by Tab
-   and by the comments' own walk; a ledger's rows have it; To Return keeps the teacher's place; it works with the
-   network off and shows no banner; a touch gets 44 px to press; it fits at each width and in a wide font; and the
-   phone's Return never leaves the window. The states, who a Return returns and what a class that holds no grades
+   and by the comments' own walk; a ledger's rows are as wide as they were, a group's row has its Return on its
+   members' line and the list ends with Return N Graded; a comment in one of a student's two blocks is not wiped
+   by a Return in the other; a score saved at the limit is not returned on the same press; work out for revision
+   shows no Return; To Return keeps the teacher's place; it works with the network off and shows no banner; a
+   touch gets 44 px to press; it fits at each width and in a wide font; and the phone's Return never leaves the
+   window. The states, who a Return returns and what a class that holds no grades
    draws are tests/assign-block-return.test.js. */
 
 const AID = 'e2e-group-return';
@@ -23,39 +26,49 @@ const AID = 'e2e-group-return';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
-/* The piece: two groups of two on the Advanced lab rubric; or, by points, seven groups of about four. */
-const PIECE = ([aid, points]) => {
+/* The piece, by kind: 'group' (two groups of two on the Advanced lab rubric), 'points' (group work by points,
+   seven groups of about four), 'ptsind' and 'ci' (each student their own row: points, Complete/Incomplete), 'two'
+   (each student their own, on the rubric and a competency outside it: two blocks a student) and 'ind' (each
+   student their own, on the rubric). */
+const PIECE = ([aid, kind]) => {
   const cid = 'sci8';
   const list = getAssessments(cid);
   const lab = list.find(a => a.rubricId === 'rub_sci8_lab');
   const ids = sortStudents(getStudents(cid), 'lastName').map(s => s.id);
   const fours = [];
   for (let i = 0; i < ids.length; i += 4) fours.push(ids.slice(i, i + 4));
-  const kind = points
-    ? { title: 'Regions Poster', tagIds: lab.tagIds.slice(0, 1), scoreMode: 'points', maxPoints: 10, groups: fours }
-    : {
-        title: 'Regions Presentation',
-        tagIds: lab.tagIds.slice(),
-        rubricId: lab.rubricId,
-        groups: [ids.slice(0, 2), ids.slice(2, 4)],
-      };
+  const rubric = { tagIds: lab.tagIds.slice(), rubricId: lab.rubricId };
+  const inRubric = new Set(getRubricById(cid, lab.rubricId).criteria.flatMap(c => c.tagIds || []));
+  const outside = getAllTags(cid).find(t => !inRubric.has(t.id) && !lab.tagIds.includes(t.id));
+  const kinds = {
+    group: {
+      title: 'Regions Presentation',
+      ...rubric,
+      collaboration: 'group',
+      groups: [ids.slice(0, 2), ids.slice(2, 4)],
+    },
+    points: {
+      title: 'Regions Poster',
+      tagIds: lab.tagIds.slice(0, 1),
+      scoreMode: 'points',
+      maxPoints: 10,
+      collaboration: 'group',
+      groups: fours,
+    },
+    ptsind: { title: 'Regions Quiz', tagIds: lab.tagIds.slice(0, 1), scoreMode: 'points', maxPoints: 10 },
+    ci: { title: 'Exit Ticket', tagIds: lab.tagIds.slice(0, 1), scoreMode: 'complete', maxPoints: 1 },
+    two: { title: 'Regions Notes', tagIds: lab.tagIds.concat([outside.id]), rubricId: lab.rubricId },
+    ind: { title: 'Regions Essay', ...rubric },
+  };
+  const piece = kinds[kind || 'group'];
   saveAssessments(
     cid,
-    list.concat([
-      {
-        id: aid,
-        date: courseToday(cid),
-        type: 'summative',
-        collaboration: 'group',
-        created: new Date().toISOString(),
-        ...kind,
-      },
-    ]),
+    list.concat([{ id: aid, date: courseToday(cid), type: 'summative', created: new Date().toISOString(), ...piece }]),
   );
-  return { cid, ids, groups: kind.groups, holds: GradeState.holds(getReturnSettings(cid)) };
+  return { cid, ids, groups: piece.groups || null, holds: GradeState.holds(getReturnSettings(cid)) };
 };
 
-async function openList(page, { wide, points } = {}) {
+async function openList(page, { wide, kind } = {}) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);
@@ -67,7 +80,7 @@ async function openList(page, { wide, points } = {}) {
     null,
     { timeout: 15000 },
   );
-  const info = await page.evaluate(PIECE, [AID, !!points]);
+  const info = await page.evaluate(PIECE, [AID, kind || 'group']);
   expect(info.holds).toBe(true);
   await page.goto('/assignments?course=sci8');
   await appBooted(page);
@@ -395,6 +408,18 @@ test('the keyboard: from a box that was clicked into, Tab goes through the bank�
   expect(await states(page, info.ids.slice(0, 2))).toEqual(['returned', 'returned']);
   expect(await comments(page, info.ids.slice(0, 2))).toEqual(['Clear slides.', 'Clear slides.']);
   await noNotice(page);
+  // Returned: the bank's row has gone with the button.
+  await expect(g1.locator('.rsg-overall .rsg-crit-bank-box')).toHaveCount(0);
+
+  // Group 2: from the bank's own button, the focus goes off the comment's line: the row goes too.
+  const g2 = group(page, 2);
+  await g2.locator('.rsg-overall-comment').click();
+  await page.keyboard.type('Louder.', { delay: 5 });
+  await page.keyboard.press('Tab');
+  await expect(g2.locator('.rsg-crit-bank-label')).toBeFocused();
+  await expect(g2.locator('.rsg-overall .rsg-crit-bank-box')).toHaveCount(1);
+  await lastRow(g2).locator('.rsg-level.l2').click();
+  await expect(g2.locator('.rsg-overall .rsg-crit-bank-box')).toHaveCount(0);
 });
 
 test('the comments’ own Tab walk stops at Return: the last criterion’s comment, the Overall Comment, Return, then the next group', async ({
@@ -418,52 +443,272 @@ test('the comments’ own Tab walk stops at Return: the last criterion’s comme
   await expect(group(page, 2).locator('.rsg-criterion-row').first().locator('.rsg-crit-input')).toBeFocused();
 });
 
-for (const wide of [false, true]) {
-  test(`group work graded by points${wide ? ', in a wide font' : ''}: the last group’s row has its own Return, at the first digit`, async ({
+/* A ledger's rows. The rule: at every width and in both fonts the comment's box is exactly as wide as it is in a
+   class that holds no grades (which draws what main draws), nothing is covered and nothing is cut. */
+const LEDGER_WIDTHS = [1280, 1024, 820, 744];
+// True when the middle of `el` is `el` itself (nothing lies over it) and it is inside the card.
+const clear = (page, el) =>
+  el.evaluate((e, aid) => {
+    const r = e.getBoundingClientRect();
+    const c = document.getElementById('ac-' + aid).getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      onTop: top === e || e.contains(top),
+      inside: r.left >= c.left && r.right <= c.right + 0.5,
+      whole: e.scrollWidth <= e.clientWidth,
+    };
+  }, AID);
+const ALL_CLEAR = { onTop: true, inside: true, whole: true };
+// The same rows drawn as main draws them (a class that holds no grades), measured, and the class put back.
+// The same rows drawn as main draws them (a class that holds no grades), read by `read`, and the class put back.
+const asOnMain = (page, read) =>
+  page.evaluate(
+    ([fn, aid]) => {
+      const draw = when => {
+        saveReturnSettings('sci8', { return_grades: when });
+        window.PageAssignments.render();
+      };
+      draw('on_save');
+      const out = new Function('aid', 'return (' + fn + ')(aid)')(aid);
+      draw('on_return');
+      return out;
+    },
+    [read.toString(), AID],
+  );
+// Each comment's box: how wide it is, whether it can be clicked at its middle, and whether it is inside the card.
+const boxes = aid => {
+  const c = document.getElementById('ac-' + aid).getBoundingClientRect();
+  return Array.from(document.querySelectorAll('#ac-' + aid + ' .ldg-row .rsg-overall-comment')).map(el => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      width: Math.round(r.width * 2) / 2,
+      left: Math.round(r.left * 2) / 2,
+      onTop: !top || top === el || !document.getElementById('ac-' + aid).contains(top),
+      inside: r.right <= c.right + 0.5,
+    };
+  });
+};
+
+for (const kind of ['points', 'ptsind', 'ci']) {
+  for (const width of LEDGER_WIDTHS) {
+    test(`a ledger (${kind}) ${width} wide, in both fonts: every comment’s box is as wide as it was, and nothing is covered or cut`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openList(page, { kind });
+      const first = card(page).locator('.ldg-row').first();
+      for (const wide of [false, true]) {
+        if (wide) await page.addStyleTag({ content: WIDE });
+        const held = await page.evaluate(boxes, AID);
+        expect(held.length).toBeGreaterThan(0);
+        if (kind === 'points') {
+          // A group's row: the place is on its members' line, always there, whole and inside the card.
+          const end = first.locator('xpath=following-sibling::*[1]').locator('.rsg-return');
+          await expect(end).toHaveCount(1);
+          const [at, c] = [await box(end), await box(card(page))];
+          expect(at.left).toBeGreaterThanOrEqual(c.left);
+          expect(at.right).toBeLessThanOrEqual(c.right + 0.5);
+          expect(at.width).toBeGreaterThanOrEqual(136);
+        } else {
+          await expect(card(page).locator('.rsg-return')).toHaveCount(0);
+        }
+        // In a class that holds no grades the rows are main's rows: every box is exactly as wide, in the same
+        // place, and no more covered or cut than it is there.
+        expect(await asOnMain(page, boxes)).toEqual(held);
+      }
+    });
+  }
+}
+
+for (const width of [1280, 820, 744]) {
+  for (const wide of [false, true]) {
+    test(`group work graded by points, ${width} wide${wide ? ', in a wide font' : ''}: the last group’s Return is on its members’ line, whole and inside the card, at the first digit`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width > 1000 ? 720 : 1100 });
+      const info = await openList(page, { kind: 'points', wide });
+      const rows = card(page).locator('.ldg-row');
+      await expect(rows).toHaveCount(info.groups.length);
+      const last = rows.last();
+      const strip = last.locator('xpath=following-sibling::*[1]');
+      const end = strip.locator('.rsg-return');
+      await expect(end).toBeEmpty();
+      const points = last.locator('.gb-pts-input');
+      await end.scrollIntoViewIfNeeded();
+      const shape = async () => {
+        const [r, c, m, e] = [
+          await box(last),
+          await box(last.locator('.rsg-overall-comment')),
+          await box(strip),
+          await box(end),
+        ];
+        return {
+          top: half(r.top),
+          height: half(r.height),
+          comment: half(c.width),
+          strip: half(m.height),
+          end: [half(e.left), half(e.top)],
+        };
+      };
+      const before = await shape();
+      await points.click();
+      await page.keyboard.type('8');
+      const button = end.locator('button');
+      await expect(button).toHaveText('Return');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      // Nothing moved or changed size to make room: the place was kept on the members' line.
+      expect(await shape()).toEqual(before);
+      expect(await clear(page, button)).toEqual(ALL_CLEAR);
+      expect((await box(button)).height).toBe(32);
+      await expect(button).toHaveAccessibleName('Return, Group ' + info.groups.length + ', Regions Poster');
+      // Pressed with the points box still in use: saved, then returned to every member of the group.
+      await button.click();
+      const mine = info.groups[info.groups.length - 1];
+      await expect(end).toHaveText(await returnedWords(page, mine[0]));
+      expect(await states(page, mine)).toEqual(mine.map(() => 'returned'));
+      expect(await page.evaluate(([aid, sid]) => getPointsScore('sci8', sid, aid), [AID, mine[1]])).toBe(8);
+      expect(await shape()).toEqual(before);
+      expect(await end.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await expect(said(page)).toHaveText('Returned to Group ' + info.groups.length);
+      await expect(end).toBeFocused();
+      await noNotice(page);
+    });
+  }
+}
+
+test('a score typed over the limit is saved at the limit and not returned by the same click: the toast is seen first', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const info = await openList(page, { kind: 'points' });
+  const last = card(page).locator('.ldg-row').last();
+  const end = last.locator('xpath=following-sibling::*[1]').locator('.rsg-return');
+  const mine = info.groups[info.groups.length - 1];
+  await last.locator('.gb-pts-input').click();
+  // 45 on a 10-point piece, meant as 4.5.
+  await page.keyboard.type('45');
+  await end.locator('button').click();
+  await expect(page.locator('#undo-toast')).toContainText('saved as 20');
+  expect(await page.evaluate(([aid, sid]) => getPointsScore('sci8', sid, aid), [AID, mine[0]])).toBe(20);
+  // Nothing went to the students, and Return is still there.
+  expect(await states(page, mine)).toEqual(mine.map(() => 'draft'));
+  await expect(end.locator('button')).toHaveText('Return');
+  await expect(said(page)).toHaveText('');
+  // Undo puts the score back to none: there is nothing to return.
+  await page.locator('#undo-toast button', { hasText: 'Undo' }).click();
+  await expect(
+    card(page).locator('.ldg-row').last().locator('xpath=following-sibling::*[1]').locator('.rsg-return'),
+  ).toBeEmpty();
+  expect(await states(page, mine)).toEqual(mine.map(() => null));
+});
+
+test('a ledger of one-line rows: the list ends with the card’s Return N Graded, in the window at the last row', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const info = await openList(page, { kind: 'ptsind' });
+  const rows = card(page).locator('.ldg-row');
+  await expect(rows).toHaveCount(info.ids.length);
+  const foot = card(page).locator('.ldg-return-foot');
+  await expect(foot).toBeHidden();
+  const last = rows.last();
+  await last.locator('.gb-pts-input').scrollIntoViewIfNeeded();
+  await expect(card(page).locator('.assess-title')).not.toBeInViewport();
+  await last.locator('.gb-pts-input').click();
+  await page.keyboard.type('7');
+  await page.keyboard.press('Tab');
+  // The same button as the header's, which is out of the window above.
+  const again = foot.locator('button');
+  await expect(again).toHaveText('Return 1 Graded');
+  await expect(again).toBeInViewport({ ratio: 1 });
+  await expect(card(page).locator('.assess-header .assess-return-btn')).toHaveText('Return 1 Graded');
+  await expect(card(page).locator('.assess-header .assess-return-btn')).not.toBeInViewport();
+  expect(await clear(page, again)).toEqual(ALL_CLEAR);
+  // The header's action: it asks first.
+  await again.click();
+  await expect(page.locator('.confirm-overlay .confirm-title')).toHaveText('Return 1 Grade Now?');
+  await page.locator('#confirm-ok-btn').click();
+  await expect(foot).toBeHidden();
+  expect(await states(page, info.ids.slice(-1))).toEqual(['returned']);
+});
+
+for (const [typedIn, pressedIn] of [
+  [0, 1],
+  [1, 0],
+]) {
+  test(`a student’s two blocks: a comment typed in block ${typedIn + 1} is not wiped by Return in block ${pressedIn + 1}`, async ({
     page,
   }) => {
-    await page.setViewportSize(wide ? { width: 1024, height: 768 } : { width: 1280, height: 720 });
-    const info = await openList(page, { points: true, wide });
-    const rows = card(page).locator('.ldg-row');
-    await expect(rows).toHaveCount(info.groups.length);
-    // Every row has its place, kept empty.
-    await expect(card(page).locator('.ldg-row .ldg-overall.has-return > .rsg-return')).toHaveCount(info.groups.length);
-    const last = rows.last();
-    const points = last.locator('.gb-pts-input');
-    await points.scrollIntoViewIfNeeded();
-    await expect(card(page).locator('.assess-title')).not.toBeInViewport();
-    const shape = async () => {
-      const r = await box(last);
-      const c = await box(last.locator('.rsg-overall-comment'));
-      return { top: half(r.top), height: half(r.height), comment: half(c.width), left: half(c.left) };
-    };
-    const before = await shape();
-    await points.click();
-    await page.keyboard.type('8');
-    const button = place(last).locator('button');
-    await expect(button).toHaveText('Return');
-    await expect(button).toBeInViewport({ ratio: 1 });
-    expect(await shape()).toEqual(before);
-    await expect(button).toHaveAccessibleName('Return, Group ' + info.groups.length + ', Regions Poster');
-    // Inside the row, on the comment's line, and the comment still has room to be read.
-    const [at, row, comment] = [await box(button), await box(last), await box(last.locator('.rsg-overall-comment'))];
-    expect(at.right).toBeLessThanOrEqual(row.right + 0.5);
-    expect(comment.right).toBeLessThan(at.left);
-    expect(comment.width).toBeGreaterThan(200);
-    expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    // Pressed with the points box still in use: saved, then returned to every member of the group.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const info = await openList(page, { kind: 'two' });
+    const sid = info.ids[0];
+    const blocks = card(page).locator(`.rsg-student[data-status-student="${sid}"]`);
+    await expect(blocks).toHaveCount(2);
+    await blocks.nth(0).locator('.rsg-criterion-row').first().locator('.rsg-level.l3').click();
+    const typed = blocks.nth(typedIn).locator('.rsg-overall-comment');
+    await typed.click();
+    await page.keyboard.type('Typed in one block', { delay: 5 });
+    // The other block's box is the same comment: it shows it as it is typed.
+    await expect(blocks.nth(pressedIn).locator('.rsg-overall-comment')).toHaveValue('Typed in one block');
+    // Left the ordinary way, and saved.
+    await blocks.nth(typedIn).locator('.rsg-student-name').first().click();
+    await expect.poll(async () => (await comments(page, [sid]))[0]).toBe('Typed in one block');
+    const button = blocks.nth(pressedIn).locator('.rsg-return button');
+    await button.scrollIntoViewIfNeeded();
     await button.click();
-    const mine = info.groups[info.groups.length - 1];
-    await expect(place(last)).toHaveText(await returnedWords(page, mine[0]));
-    expect(await states(page, mine)).toEqual(mine.map(() => 'returned'));
-    expect(await page.evaluate(([aid, sid]) => getPointsScore('sci8', sid, aid), [AID, mine[1]])).toBe(8);
-    expect(await shape()).toEqual(before);
-    expect(await place(last).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await expect(said(page)).toHaveText('Returned to Group ' + info.groups.length);
-    await expect(place(last)).toBeFocused();
-    await noNotice(page);
+    await expect(blocks.nth(pressedIn).locator('.rsg-return')).toHaveText(await returnedWords(page, sid));
+    await page.waitForTimeout(1300);
+    expect(await comments(page, [sid])).toEqual(['Typed in one block']);
+    expect(await states(page, [sid])).toEqual(['returned']);
+    await expect(blocks.nth(0).locator('.rsg-overall-comment')).toHaveValue('Typed in one block');
+    await expect(blocks.nth(1).locator('.rsg-overall-comment')).toHaveValue('Typed in one block');
+    // Into the other box and out again, without a key: the comment is still there.
+    await blocks.nth(pressedIn).locator('.rsg-overall-comment').click();
+    await blocks.nth(pressedIn).locator('.rsg-student-name').first().click();
+    await page.waitForTimeout(1000);
+    expect(await comments(page, [sid])).toEqual(['Typed in one block']);
   });
 }
+
+test('work out for revision: typing in its block brings no Return that would return nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const info = await openList(page, { kind: 'ind' });
+  const sid = info.ids[0];
+  const mine = () => card(page).locator(`.rsg-student[data-status-student="${sid}"]`).first();
+  await lastRow(mine()).locator('.rsg-level.l3').click();
+  await place(mine()).locator('button').click();
+  await expect(place(mine())).toHaveText(await returnedWords(page, sid));
+  // Returned for revision, nothing in yet.
+  const held = await page.evaluate(
+    async ([aid, s]) => {
+      const ask = { what_to_fix: 'Fix the labels', revise_by: null, criterion_ids: [], keep_grade: true };
+      await returnForRevision('sci8', s, aid, ask, crypto.randomUUID());
+      return GraderWork.heldForRevision('sci8', s, aid);
+    },
+    [AID, sid],
+  );
+  expect(held).toBe(true);
+  await page.goto('/assignments?course=sci8');
+  await appBooted(page);
+  if (!(await card(page).evaluate(el => el.classList.contains('open'))))
+    await page.locator(`[data-action="toggleAssess"][data-aid="${AID}"]`).click();
+  await expect(mine()).toBeVisible();
+  await mine().locator('.rsg-overall-comment').click();
+  await page.keyboard.type('F');
+  await expect(place(mine()).locator('button')).toHaveCount(0);
+  await page.keyboard.type('ix the labels first.', { delay: 5 });
+  // Saved: a draft now, but not one a Return returns. The place says what the mark by the name says.
+  await expect.poll(async () => (await comments(page, [sid]))[0]).toBe('Fix the labels first.');
+  await page.waitForTimeout(300);
+  await expect(place(mine()).locator('button')).toHaveCount(0);
+  expect(await place(mine()).innerText()).toBe(await mine().locator('.ret-mark').first().innerText());
+  // Another student's block still gets its Return at the first key.
+  const other = card(page).locator(`.rsg-student[data-status-student="${info.ids[1]}"]`).first();
+  await other.locator('.rsg-overall-comment').click();
+  await page.keyboard.type('G');
+  await expect(place(other).locator('button')).toHaveText('Return');
+});
 
 test('with To Return pressed the card stays while it has a draft: the Return is made in place and nothing moves', async ({
   page,
@@ -641,7 +886,7 @@ test('the phone, 375 wide: a group’s Return is in the bar under the card, in t
     null,
     { timeout: 15000 },
   );
-  await page.evaluate(PIECE, [AID, false]);
+  await page.evaluate(PIECE, [AID, 'group']);
   await page.locator('.m-tab-item[data-tab="grade"]').click();
   // The list opens on To Grade, the pieces with work in; this one has none.
   await page.getByRole('button', { name: 'All', exact: true }).click();
