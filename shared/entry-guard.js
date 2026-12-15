@@ -68,19 +68,20 @@
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
 
-  /* The page's early files (the phone's loading line, outbox and session: scripts/modules/entry-page.mjs EARLY) start
-     now, from their own short list, and run as soon as they arrive; the entry imports the same files first, and the
-     browser runs each module once, so nothing runs twice or out of order (docs/plans/es-modules-plan.md, "Early
-     files"). Their failure is not reported here: a file that does not download fails the entry's tag too, and one
-     that throws throws again from the entry, which reports it as any throw is reported. */
+  /* The page's early files (scripts/modules/entry-page.mjs EARLY) start now and run as they arrive; the entry imports
+     them first too, and a module runs once (docs/plans/es-modules-plan.md, "Early files"). A failure is left to the
+     entry, which fails or throws on the same file; a bad address is left alone. import() is syntax: every browser the
+     app supports has had it in a classic script since 2018 (Safari 11.1, Chrome 63, Firefox 67). */
   /** @param {string | null} early */
   function startEarly(early) {
     if (!early) return;
+    let url;
     try {
-      import(new URL(early, document.baseURI).href).catch(function () {});
+      url = new URL(early, document.baseURI).href;
     } catch (e) {
-      // A browser without import() in a classic script: the entry runs them, after every file has arrived.
+      return;
     }
+    import(url).catch(function () {});
   }
 
   /** @param {EventTarget | null} t */
@@ -292,10 +293,10 @@
     window.addEventListener('keydown', keysOff, true);
     window.addEventListener('keyup', keysOff, true);
   }
-  /* A key pressed on the screen reaches no app shortcut (the desktop's `?` opens Keyboard Shortcuts from a listener
-     on document): it stops here, first of all, and does what it does by default (Tab moves, Enter and Space press
-     Try Again). The guard's listener on window, in the capture phase, is the first any key meets: the guard runs
-     before every app file. */
+  /* A key on the screen reaches no app shortcut (the desktop's `?` on document) and still does its default (Tab,
+     Enter and Space on Try Again). Added when the screen shows, on window's capture phase, which a key meets before
+     document's or any element's. An app listener added there earlier would run first: none is added as a file loads
+     (two are, while a view is open: teacher/report-one-words.js, teacher/add-work-page-view.js; the test checks). */
   /** @param {KeyboardEvent} e */
   function keysOff(e) {
     e.stopImmediatePropagation();

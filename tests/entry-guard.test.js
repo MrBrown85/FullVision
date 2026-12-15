@@ -7,7 +7,7 @@
  * names, and the student page's own words and screen.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 
@@ -19,12 +19,29 @@ const PAGE =
   '<div class="app-loading-title">FullVision</div><div class="app-loading-text"></div></div>' +
   '</body></html>';
 
-function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
+/* The guard's import() of the early list, given to the test instead (a vm context has no module loader). */
+const IMPORT_CALL = 'import(url)';
+if (!SRC.includes(IMPORT_CALL)) throw new Error('shared/entry-guard.js no longer says import(url): update this test');
+
+function page(html = PAGE, { observer = true, words = null, early = null, importer = null, src = null } = {}) {
   const { window, document } = parseHTML(html);
+  Object.defineProperty(document, 'baseURI', {
+    get: () => 'https://fullvision.ca/teacher-mobile/',
+    configurable: true,
+  });
+  // What the guard adds to window, and takes off: [type, capture, 'add' | 'remove'].
+  const onWindow = [];
+  const add = window.addEventListener.bind(window);
+  const remove = window.removeEventListener.bind(window);
+  window.addEventListener = (type, fn, capture) => onWindow.push([type, !!capture, 'add']) && add(type, fn, capture);
+  window.removeEventListener = (type, fn, capture) =>
+    onWindow.push([type, !!capture, 'remove']) && remove(type, fn, capture);
+  const imports = [];
   // The guard's own tag, as the browser gives it while the guard runs (the student page's says data-fv-words).
   const me = document.createElement('script');
   if (words) me.setAttribute('data-fv-words', words);
   if (src) me.setAttribute('src', src);
+  if (early) me.setAttribute('data-fv-early', early);
   Object.defineProperty(document, 'currentScript', { get: () => me, configurable: true });
   let clock = 0;
   let vis = 'visible';
@@ -59,7 +76,11 @@ function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
     clearInterval: id => id && (intervals[id - 1].fn = null),
   };
   window.Sentry = { captureMessage: (m, level) => sent.push(level + ': ' + m) };
-  runInNewContext(SRC, ctx);
+  ctx.__fvImport = url => {
+    imports.push(url);
+    return importer ? importer(url) : Promise.resolve();
+  };
+  runInNewContext(SRC.replace(IMPORT_CALL, '__fvImport(url)'), ctx);
   const loaded = () => document.dispatchEvent(new window.Event('DOMContentLoaded'));
   /** Moves the clock on by `ms`, running each interval when it is due, as a browser on screen does. */
   const wait = ms => {
@@ -87,7 +108,8 @@ function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
     vis = 'visible';
     document.dispatchEvent(new window.Event('visibilitychange'));
   };
-  const failed = () => document.querySelector('[data-fv-loading]')?.classList.contains('is-failed') ?? false;
+  // The screen up: the page's own, or the guard's (after a throw).
+  const failed = () => !!document.querySelector('[data-fv-loading].is-failed');
   return {
     document,
     sent,
@@ -102,6 +124,8 @@ function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
     failed,
     jump: ms => (clock += ms),
     screen: () => document.getElementById('m-loading'),
+    imports,
+    onWindow,
   };
 }
 
@@ -320,5 +344,113 @@ describe('shared/entry-guard.js', () => {
     p.loaded();
     expect(p.document.querySelectorAll('link')).toHaveLength(0);
     expect(p.document.querySelector('[data-fv-loading]').parentNode).toBe(p.document.body);
+  });
+});
+
+/* The early list (docs/plans/es-modules-plan.md, "Early files"): the guard starts it the moment it runs. */
+describe('the early list', () => {
+  it('starts the list its tag names, read against the page, once', () => {
+    const p = page(PAGE, { early: '../teacher-mobile/entry-early.js' });
+    expect(p.imports).toEqual(['https://fullvision.ca/teacher-mobile/entry-early.js']);
+    p.loaded();
+    expect(p.imports).toHaveLength(1);
+  });
+
+  it('starts nothing on a page with no list', () => {
+    expect(page().imports).toEqual([]);
+  });
+
+  it('swallows a failed import (the entry reports it), and an address it cannot read stops nothing', async () => {
+    const failing = page(PAGE, { early: 'entry-early.js', importer: () => Promise.reject(new Error('offline')) });
+    await new Promise(r => setTimeout(r, 0));
+    expect(failing.imports).toHaveLength(1);
+    expect(failing.sent).toEqual([]);
+    const bad = page(PAGE, { early: 'http://[' });
+    expect(bad.imports).toEqual([]);
+    bad.loaded();
+    expect(bad.failed()).toBe(true);
+  });
+});
+
+/* A page's loading screen the guard reuses (the phone's #m-loading): the page's own first frame on it, the page
+   around it, and the keys. */
+describe('a reused loading screen', () => {
+  const AROUND =
+    '<!doctype html><html><body><a id="skip" href="#main">Skip to Main Content</a>' +
+    '<div id="shell"><nav id="bar"><button>Tab</button></nav>' +
+    '<div id="m-loading" class="app-loading" role="status" data-fv-loading="teacher" data-fv-drawn>' +
+    '<div class="app-loading-mark"><svg class="app-loading-logo"></svg></div></div></div>' +
+    '<main id="main" aria-live="polite"></main></body></html>';
+  // The files arrive after all, and the entry runs to its end.
+  const recover = p => {
+    p.arrive();
+    p.document.documentElement.setAttribute('data-fv-entry-ran', '');
+    p.loaded();
+  };
+  const hung = () => {
+    const p = page(AROUND);
+    p.wait(50_000);
+    expect(p.failed()).toBe(true);
+    return p;
+  };
+
+  it('takes data-fv-drawn off while its screen is up (an early loading-screen.js must not fill it), and puts it back', () => {
+    const p = hung();
+    expect(p.screen().hasAttribute('data-fv-drawn')).toBe(false);
+    recover(p);
+    expect(p.failed()).toBe(false);
+    expect(p.screen().hasAttribute('data-fv-drawn')).toBe(true);
+  });
+
+  it('makes everything beside the screen and beside its ancestors inert, and wakes it after a hang', () => {
+    const p = hung();
+    const inert = id => p.document.getElementById(id).hasAttribute('inert');
+    expect(['skip', 'bar', 'main'].map(inert)).toEqual([true, true, true]);
+    expect(['shell', 'm-loading'].map(inert)).toEqual([false, false]);
+    expect(p.document.getElementById('main').getAttribute('aria-live')).toBe('off');
+    recover(p);
+    expect(['skip', 'bar', 'main', 'shell'].map(inert)).toEqual([false, false, false, false]);
+    expect(p.document.getElementById('main').getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('stops keys on window in the capture phase while the screen is up, and lets them go after', () => {
+    const p = hung();
+    const keys = p.onWindow.filter(([type]) => type === 'keydown' || type === 'keyup');
+    expect(keys).toEqual([
+      ['keydown', true, 'add'],
+      ['keyup', true, 'add'],
+    ]);
+    recover(p);
+    expect(p.onWindow.filter(([type]) => type === 'keydown' || type === 'keyup').slice(2)).toEqual([
+      ['keydown', true, 'remove'],
+      ['keyup', true, 'remove'],
+    ]);
+  });
+
+  /* The guard's key listener is on window in the capture phase, added when the screen shows: one an app file had
+     added there first would run before it. Two add one, each only while a view of theirs is open (a drag of report
+     words, the page view), which cannot be before the app has opened; none adds one as it loads. */
+  it('no app file adds a key listener on window in the capture phase but the two that do it from an open view', () => {
+    const own = /window\.addEventListener\(\s*['"]key(?:down|up|press)['"][^)]*,\s*(?:true|\{[^}]*capture:\s*true)/g;
+    const files = ['shared', 'teacher', 'teacher-mobile', 's'].flatMap(dir =>
+      readdirSync(new URL('../' + dir + '/', import.meta.url))
+        .filter(f => f.endsWith('.js'))
+        .map(f => dir + '/' + f),
+    );
+    const found = files.flatMap(f => {
+      const text = readFileSync(new URL('../' + f, import.meta.url), 'utf-8');
+      return f === 'shared/entry-guard.js'
+        ? []
+        : [...text.matchAll(own)].map(m => {
+            const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+            // Inside a function: the line is indented (a file's top level is not, nor its IIFE's first level).
+            return `${f} ${line.length > 2 ? 'inside a function' : 'as it loads'}`;
+          });
+    });
+    expect(files.length).toBeGreaterThan(500);
+    expect(found.sort()).toEqual([
+      'teacher/add-work-page-view.js inside a function',
+      'teacher/report-one-words.js inside a function',
+    ]);
   });
 });

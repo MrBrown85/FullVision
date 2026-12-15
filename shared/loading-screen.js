@@ -5,10 +5,14 @@
 
    A page puts <div data-fv-loading="teacher"> where the screen goes, with
    its own first frame inside (data-fv-drawn); this file fills it in as it
-   runs. On the phone it is an early file (scripts/modules/entry-page.mjs
-   EARLY): the guard starts it the moment the page is read, so the line
-   shows while the other files download; where a page has no early list it
-   runs once every file has arrived, and the first frame stands. The student
+   runs. On the phone and the desktop it is an early file
+   (scripts/modules/entry-page.mjs EARLY): the guard starts it, so the line
+   shows as soon as this file and the guard have arrived. On a
+   bandwidth-limited cold load that is still near the end (Fast 3G: 34.4 s,
+   as every file); the request order is left for Vite
+   (docs/plans/es-modules-plan.md, "Early files"). Where a page has no
+   early list it runs once every file has arrived, and the first frame
+   stands. The student
    page draws it with FVLoading.html('student') inside its own screens and
    starts the lines with FVLoading.start(). The lines stop by themselves
    once the screen leaves the page. Styles: shared/loading-screen.css. */

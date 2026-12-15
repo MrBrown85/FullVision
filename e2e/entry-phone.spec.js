@@ -323,6 +323,26 @@ test('behind Could Not Open after a throw, the page is inert and hears no key', 
   await expectQuietBehind(page);
 });
 
+/* shell.js, the entry's last file, starts boot() as its last line, and boot() hides #m-loading once the app has
+   drawn. Had a throw come after that line, a screen in #m-loading would have gone with it, leaving the app on screen,
+   inert, with nothing said. The guard's own screen, after a throw, stays. */
+test('a throw after the app has started to open: Could Not Open stays when the app hides its loading screen', async ({
+  page,
+}) => {
+  await watchSentry(page);
+  page.on('pageerror', () => {});
+  await page.route('**/teacher-mobile/shell.js', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('after boot');\n" });
+  });
+  await openPhone(page);
+  await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await expectCouldNotOpen(page, null, BROKE);
+  await expect(page.locator('body > .app-loading.is-failed')).toBeVisible();
+  await expectQuietBehind(page);
+});
+
 test('behind Could Not Open after a failed download, the page is inert and hears no key', async ({ page }) => {
   await watchSentry(page);
   await page.route('**/teacher-mobile/tab-bar.js', route => route.abort());
