@@ -1,23 +1,10 @@
 /**
- * Mobile test setup — extends base setup with the phone's files: every file
- * teacher-mobile/entry.js imports but shell.js, so window.MComponents, MStudents,
- * MObserve, MGrade and the rest are available.
+ * Mobile test setup — extends base setup with the phone's own files: every
+ * teacher-mobile/ file teacher-mobile/entry.js imports but shell.js, so
+ * window.MComponents, MStudents, MObserve, MGrade and the rest are available.
  */
 import './setup.js';
 import { phoneTestFiles } from './helpers/entry-files.js';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
-import { runInThisContext } from 'vm';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const root = resolve(__dirname, '..');
-
-function load(file) {
-  const code = readFileSync(resolve(root, file), 'utf-8');
-  runInThisContext(code, { filename: file });
-}
 
 // Shim navigator.vibrate for haptic calls
 if (!globalThis.navigator.vibrate) {

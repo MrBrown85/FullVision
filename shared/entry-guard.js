@@ -24,15 +24,15 @@
   /* Two minutes: the phone's 4.6 MB, cold, took 32 s on a Fast 3G network (e2e-perf/speed.spec.js,
      PERF_NET=fast3g, Dec 15 2026), and would take about 95 s at Slow 3G's 400 kbit/s. Only a file that hangs gets
      this far: a failed one is caught at once above. */
-  var TIMEOUT_MS = 120000;
-  var RAN = 'data-fv-entry-ran';
-  var settled = false;
-  var reported = false;
-  var shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
+  const TIMEOUT_MS = 120000;
+  const RAN = 'data-fv-entry-ran';
+  let settled = false;
+  let reported = false;
+  let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
 
   /** @param {EventTarget | null} t */
   function isEntry(t) {
-    var el = /** @type {Element | null} */ (t);
+    const el = /** @type {Element | null} */ (t);
     return !!(el && el.tagName === 'SCRIPT' && el.hasAttribute('data-fv-entry'));
   }
   function ran() {
@@ -48,7 +48,7 @@
     if (ran()) done();
     else fail('a file stopped as it ran');
   });
-  var timer = setTimeout(function () {
+  const timer = setTimeout(function () {
     if (!ran()) fail('the files had not all arrived after ' + TIMEOUT_MS / 1000 + ' s', true);
   }, TIMEOUT_MS);
 
@@ -63,7 +63,7 @@
     stop();
     // Arrived after the timeout: the logo again, and the app takes over the screen as it always does.
     if (!shown) return;
-    var s = shown;
+    const s = shown;
     shown = null;
     if (s.own) return s.el.remove();
     s.el.classList.remove('is-failed');
@@ -90,12 +90,12 @@
 
   /** @param {string} why */
   function report(why) {
-    var S = /** @type {any} */ (window).Sentry;
+    const S = /** @type {any} */ (window).Sentry;
     if (!S || typeof S.captureMessage !== 'function') return;
-    var failed = [];
+    const failed = [];
     try {
-      var entries = /** @type {any[]} */ (performance.getEntriesByType('resource'));
-      for (var i = 0; i < entries.length && failed.length < 3; i++)
+      const entries = /** @type {any[]} */ (performance.getEntriesByType('resource'));
+      for (let i = 0; i < entries.length && failed.length < 3; i++)
         if (entries[i].responseStatus >= 400) failed.push(new URL(entries[i].name).pathname);
     } catch (e) {}
     S.captureMessage(
@@ -105,8 +105,8 @@
   }
 
   function show() {
-    var el = /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
-    var own = !el;
+    let el = /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
+    const own = !el;
     if (!el) {
       el = document.createElement('div');
       el.className = 'app-loading';
@@ -118,16 +118,16 @@
     el.classList.add('is-failed');
     el.setAttribute('role', 'alert');
     el.style.display = '';
-    var mark = el.querySelector('.app-loading-mark');
+    const mark = el.querySelector('.app-loading-mark');
     el.textContent = '';
     if (mark) el.appendChild(mark);
-    var title = document.createElement('div');
+    const title = document.createElement('div');
     title.className = 'app-loading-title';
     title.textContent = 'FullVision Could Not Open';
-    var text = document.createElement('div');
+    const text = document.createElement('div');
     text.className = 'app-loading-message';
     text.textContent = 'Check your internet connection, then try again.';
-    var again = document.createElement('button');
+    const again = document.createElement('button');
     again.type = 'button';
     again.className = 'app-loading-retry';
     again.textContent = 'Try Again';
