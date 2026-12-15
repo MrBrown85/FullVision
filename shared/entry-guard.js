@@ -46,8 +46,8 @@
     },
     student: {
       title: 'This Page Could Not Open',
-      network: "Wait a minute, then try again. If it still won't open, tell your teacher.",
-      broke: "Something went wrong. Try again. If it still won't open, tell your teacher.",
+      network: 'Try again in a moment. If it still won’t open, ask your teacher.',
+      broke: 'Something went wrong. Ask your teacher.',
     },
   };
   const me = document.currentScript;

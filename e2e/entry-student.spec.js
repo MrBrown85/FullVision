@@ -100,8 +100,8 @@ test('the entry runs the same files in the same order as the tags did', async ({
   expect(errors).toEqual([]);
 });
 
-const WAIT = "Wait a minute, then try again. If it still won't open, tell your teacher.";
-const BROKE = "Something went wrong. Try again. If it still won't open, tell your teacher.";
+const WAIT = 'Try again in a moment. If it still won’t open, ask your teacher.';
+const BROKE = 'Something went wrong. Ask your teacher.';
 /* The guard's own screen, over the first frame (body's child, not inside #app). */
 const screenOf = page => page.locator('body > .app-loading[data-fv-loading="student"]');
 
