@@ -10,18 +10,20 @@
    Return returns for it, and not at once: the app's Undo toast shows for six seconds and the grades are sent when
    it closes without Undo. Nothing is sent if the page is closed before then. */
 import { AssignGraderParts } from './assign-grader-parts.js';
-import { AssignReturns } from './assign-returns.js';
 import { LINE_ICONS } from '../shared/constants.js';
 import { html, raw, setHtml } from '../shared/html.js';
 
 const UNDO_MS = 6000;
 /** The block whose Return waits on its Undo. @type {{ aid: string, sid: string } | null} */
 let waiting = null;
+/** AssignReturns, handed in as the list draws: it imports this file, so this file does not import it.
+ * @type {typeof import('./assign-returns.js').AssignReturns} */
+let Returns;
 
 /** The students a block's Return returns: the dialog's rule, read when it is needed.
  * @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string[]} */
 function idsOf(cid, a, sid) {
-  return AssignReturns._graderReturnIds(sid, AssignGraderParts._graderGroupView(cid, a, sid));
+  return Returns._graderReturnIds(sid, AssignGraderParts._graderGroupView(cid, a, sid));
 }
 
 /** What a place says: 'wait' while its Return can still be undone, 'return' while the block has a draft (or a box
@@ -46,14 +48,16 @@ function buttonView(says, a, sid, name) {
 
 /** The line a block's Overall Comment `field` is on, ending with the place for the block's Return. In a class that
  * holds no grades the line is exactly what it was.
- * @param {string} cid @param {string} aid @param {FvStudent} st @param {string} field @returns {string} */
-export function blockEndHtml(cid, aid, st, field) {
+ * @param {typeof Returns} returns @param {string} cid @param {string} aid @param {FvStudent} st @param {string} field
+ * @returns {string} */
+export function blockEndHtml(returns, cid, aid, st, field) {
+  Returns = returns;
   // html-safe: `field` is the list's own Overall Comment, built and escaped by _overallCommentFieldHtml
   const box = raw(field);
-  const a = AssignReturns._holdsGrades(cid) ? /** @type {FvAssessment | null} */ (_assessmentById(cid, aid)) : null;
+  const a = Returns._holdsGrades(cid) ? /** @type {FvAssessment | null} */ (_assessmentById(cid, aid)) : null;
   if (!a) return String(html`<div class="rsg-overall">${box}</div>`);
   const group = AssignGraderParts._graderGroupView(cid, a, st.id);
-  const ids = AssignReturns._graderReturnIds(st.id, group);
+  const ids = Returns._graderReturnIds(st.id, group);
   const name = group ? group.label : displayNameFirst(st);
   const says = saysOf(cid, aid, st.id, ids, false);
   const place = html`<div class="rsg-return" tabindex="-1" data-return-slot-aid="${aid}" data-sid="${st.id}"
@@ -91,11 +95,11 @@ export function blockReturnPressed(cid, aid, sid, button) {
     waiting = null;
     const ids = idsOf(cid, a, sid);
     if (GraderWork.draftsReturned(cid, aid, ids).length) Grader.returnGrades(cid, aid, ids);
-    AssignReturns._returnsAfterEvent();
+    Returns._returnsAfterEvent();
   };
   const undo = () => {
     waiting = null;
-    AssignReturns._returnsAfterEvent();
+    Returns._returnsAfterEvent();
   };
   if (GraderWork.draftsReturned(cid, aid, idsOf(cid, a, sid)).length) {
     // Another block's Return still waiting is sent as its toast gives way to this one.
@@ -104,7 +108,7 @@ export function blockReturnPressed(cid, aid, sid, button) {
     // The button is about to go: its place keeps the keys, where the teacher is.
     place.focus({ preventScroll: true });
   }
-  AssignReturns._returnsAfterEvent();
+  Returns._returnsAfterEvent();
   return true;
 }
 
@@ -115,5 +119,5 @@ document.addEventListener('input', e => {
   const place = block && /** @type {HTMLElement | null} */ (block.querySelector('.rsg-return'));
   if (!place || place.dataset.typed) return;
   place.dataset.typed = '1';
-  AssignReturns._returnsAfterEvent({ aid: place.dataset.returnSlotAid || '' });
+  Returns._returnsAfterEvent({ aid: place.dataset.returnSlotAid || '' });
 });
