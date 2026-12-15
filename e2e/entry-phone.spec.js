@@ -7,8 +7,10 @@
  * module tag per file, as it was before. Both run the same files in the same order, the order the import graph gives.
  *
  * One failed file: with one entry, a file that does not download stops every file, so shared/entry-guard.js turns
- * the hopping logo into FullVision Could Not Open with Try Again, and reports once to Sentry. A file blocked, a file
- * that throws as it runs, and a file that never arrives; Try Again reloads, and with the file back the app opens.
+ * the hopping logo into FullVision Could Not Open with Try Again. A file blocked (one report to Sentry), a file
+ * that throws as it runs (no report of its own: sentry-init.js has it), a file that never arrives (45 s with
+ * nothing, one report), and a load slower than two minutes in all that keeps arriving (never the screen); Try Again
+ * reloads, and with the file back the app opens.
  * Served through the production edge function, so the nonce policy applies.
  */
 import { test, expect } from '@playwright/test';
@@ -106,19 +108,24 @@ async function watchSentry(page) {
   });
 }
 
-async function expectCouldNotOpen(page, why) {
+const NETWORK = 'Check your internet connection, then try again.';
+const BROKE = 'Something went wrong while FullVision was opening. Try again.';
+
+/* `why` is the one report the guard sends, or null when it sends none (a throw: sentry-init.js reports that). */
+async function expectCouldNotOpen(page, why, hint = NETWORK) {
   const screen = page.locator('#m-loading');
   await expect(screen).toHaveAttribute('role', 'alert');
   await expect(screen).toHaveClass(/is-failed/);
   await expect(screen.locator('.app-loading-title')).toHaveText('FullVision Could Not Open');
-  await expect(screen.locator('.app-loading-message')).toHaveText('Check your internet connection, then try again.');
+  await expect(screen.locator('.app-loading-message')).toHaveText(hint);
   await expect(page.getByRole('button', { name: 'Try Again' })).toBeFocused();
   // The logo stands still: no bar hops.
   const hopping = await screen
     .locator('.app-loading-bar')
     .evaluateAll(bars => bars.filter(b => getComputedStyle(b).animationName !== 'none').length);
   expect(hopping).toBe(0);
-  await expect.poll(() => page.evaluate(() => window.__sentry)).toEqual([expect.stringMatching(why)]);
+  if (why) await expect.poll(() => page.evaluate(() => window.__sentry)).toEqual([expect.stringMatching(why)]);
+  else expect(await page.evaluate(() => window.__sentry)).toEqual([]);
 }
 
 test('a file that does not download: Could Not Open, one report, Try Again opens the app', async ({ page }) => {
@@ -137,40 +144,94 @@ test('a file that does not download: Could Not Open, one report, Try Again opens
   expect(await page.evaluate(() => window.__sentry)).toEqual([]);
 });
 
-test('a file that throws as it runs: Could Not Open', async ({ page }) => {
-  await watchSentry(page);
-  await page.route('**/teacher-mobile/tab-bar.js', route =>
-    route.fulfill({ contentType: 'text/javascript', body: "throw new Error('a file that breaks');\n" }),
-  );
-  await openPhone(page);
-  await expectCouldNotOpen(page, /^error: FullVision could not open: a file stopped as it ran/);
-});
-
-test('a file that never arrives: Could Not Open after two minutes, and the logo again when it comes', async ({
+test('a file that throws as it runs: Could Not Open, not blaming the network, and no second report', async ({
   page,
 }) => {
   await watchSentry(page);
-  let release;
-  const held = new Promise(r => (release = r));
+  // What sentry-init.js's own listener hears (it reports this one event in production).
+  const thrown = [];
+  page.on('pageerror', e => thrown.push(e.message));
+  // The real file, with a throw after it: it loads and links, then stops as it runs.
   await page.route('**/teacher-mobile/tab-bar.js', async route => {
-    await held;
-    await route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
-  // The page's clock in the test's hands, running as usual until the test moves it on.
+  await openPhone(page);
+  await expectCouldNotOpen(page, null, BROKE);
+  expect(thrown).toEqual(['a file that breaks']);
+});
+
+/* The page's clock in the test's hands, running as usual until the test moves it on, and the phone opening with
+   `hold` files held back until the test lets each go. */
+async function openHolding(page, hold) {
+  const release = {};
+  // Every file that finishes, as an observer sees it (the page's timing buffer stops at 250 entries).
+  await page.addInitScript(() => {
+    window.__arrived = [];
+    new PerformanceObserver(list => list.getEntries().forEach(e => window.__arrived.push(e.name))).observe({
+      type: 'resource',
+      buffered: true,
+    });
+  });
+  for (const rel of hold) {
+    const held = new Promise(r => (release[rel] = r));
+    await page.route('**/' + rel, async route => {
+      await held;
+      await route.continue();
+    });
+  }
   await page.clock.install();
   await page.clock.resume();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
-  // Not to the page's load event: the held file holds it back.
+  // Not to the page's load event: the held files hold it back.
   await page.waitForURL(/teacher-mobile\//, { waitUntil: 'commit' });
   await expect(page.locator('#m-loading .app-loading-logo')).toBeVisible();
-  // The guard has started its timer once the page has been read as far as the entry's tag.
+  // The guard is watching once the page has been read as far as the entry's tag.
   await page.locator('script[data-fv-entry]').waitFor({ state: 'attached' });
-  await page.clock.runFor(120_000);
-  await expectCouldNotOpen(page, /^error: FullVision could not open: the files had not all arrived after 120 s/);
+  return release;
+}
 
-  release();
+/* Lets one held file go, and waits until the page has it. */
+async function arrives(page, release, rel) {
+  release[rel]();
+  await expect
+    .poll(() => page.evaluate(r => window.__arrived.some(name => new URL(name).pathname === '/' + r), rel))
+    .toBe(true);
+}
+
+test('a load slower than two minutes that keeps arriving: the logo the whole way, and the app opens', async ({
+  page,
+}) => {
+  await watchSentry(page);
+  const files = ['teacher-mobile/tab-bar.js', 'teacher-mobile/tab-grade.js', 'shared/calc.js', 'shared/data.js'];
+  const release = await openHolding(page, files);
+  // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
+  for (const rel of files) {
+    await page.clock.runFor(40_000);
+    await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
+    await arrives(page, release, rel);
+  }
+  await expect(page.locator('#m-tab-bar')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
+  expect(await page.evaluate(() => window.__sentry)).toEqual([]);
+});
+
+test('a file that never arrives: Could Not Open after 45 s with nothing, and the logo again when it comes', async ({
+  page,
+}) => {
+  await watchSentry(page);
+  const release = await openHolding(page, ['teacher-mobile/tab-bar.js']);
+  await page.clock.runFor(30_000);
+  await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
+  await page.clock.runFor(20_000);
+  await expectCouldNotOpen(
+    page,
+    /^error: FullVision could not open: nothing arrived for 45 s while it was on screen \(\/teacher-mobile\/tab-bar\.js\)$/,
+  );
+
+  release['teacher-mobile/tab-bar.js']();
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
   await expect(page.locator('#m-loading .app-loading-title')).toHaveText('FullVision');
   await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);

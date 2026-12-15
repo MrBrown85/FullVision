@@ -11,24 +11,33 @@
        attribute);
      - a file throws as it runs: the entry stops there and never reaches its last line, which marks <html>
        data-fv-entry-ran; DOMContentLoaded comes after the entry either way, so the guard looks then;
-     - the files have not all arrived after TIMEOUT_MS.
+     - nothing has finished downloading for STALL_MS while the page is on screen (a file that hangs). A slow
+       network that keeps delivering files is not stuck, however long the whole takes.
 
    Then the loading screen ([data-fv-loading], or one of its own) stops hopping and says FullVision could not open,
-   with Try Again (a reload), and one report goes to Sentry. If the files arrive after the timeout after all, the
-   screen goes back to the logo and the app opens as usual.
+   with Try Again (a reload). A failed download and a hang send one report to Sentry, naming the files that failed
+   or had not arrived where it can tell; a file that throws is reported once already, by shared/sentry-init.js's
+   own error listener, so the guard sends nothing more. If the files arrive after a hang after all, the screen goes
+   back to the logo and the app opens as usual.
 
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
   'use strict';
-  /* Two minutes: the phone's 4.6 MB, cold, took 32 s on a Fast 3G network (e2e-perf/speed.spec.js,
-     PERF_NET=fast3g, Dec 15 2026), and would take about 95 s at Slow 3G's 400 kbit/s. Only a file that hangs gets
-     this far: a failed one is caught at once above. */
-  const TIMEOUT_MS = 120000;
+  /* 45 s with nothing arriving. The phone's files arrive one after another all through a load: its biggest,
+     shared/calc.js (273 KB), alone takes 45 s only below about 50 kbit/s, and the whole 4.6 MB took 32 s on a
+     Fast 3G network (e2e-perf/speed.spec.js, PERF_NET=fast3g, Dec 15 2026). A load slower than that in total, on
+     crowded school Wi-Fi, keeps arriving and is left to finish. */
+  const STALL_MS = 45000;
+  const TICK_MS = 5000;
   const RAN = 'data-fv-entry-ran';
+  const NETWORK = 'Check your internet connection, then try again.';
+  const BROKE = 'Something went wrong while FullVision was opening. Try again.';
   let settled = false;
   let reported = false;
   let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
+  /** @type {string[]} the files whose own tag or preload link fired `error` */
+  const failedFiles = [];
 
   /** @param {EventTarget | null} t */
   function isEntry(t) {
@@ -41,27 +50,76 @@
 
   /** @param {Event} e */
   function onError(e) {
-    if (isEntry(e.target)) fail('a file did not download');
+    const el = /** @type {any} */ (e.target);
+    if (el && el !== window && (el.tagName === 'SCRIPT' || el.tagName === 'LINK')) {
+      const url = el.tagName === 'SCRIPT' ? el.src : /preload/.test(el.rel || '') ? el.href : '';
+      if (url && !isEntry(el)) failedFiles.push(url);
+    }
+    if (isEntry(e.target)) fail(NETWORK, 'a file did not download');
   }
   window.addEventListener('error', onError, true);
   document.addEventListener('DOMContentLoaded', function () {
     if (ran()) done();
-    else fail('a file stopped as it ran');
+    // The throw itself went to window's error listeners: sentry-init.js has reported it.
+    else fail(BROKE, null);
   });
-  const timer = setTimeout(function () {
-    if (!ran()) fail('the files had not all arrived after ' + TIMEOUT_MS / 1000 + ' s', true);
-  }, TIMEOUT_MS);
+
+  /* Progress: each file that finishes adds a resource timing entry. An observer sees every one (the page's timing
+     buffer stops at 250, and the phone loads more than that); without one, the buffer's length will do. */
+  let last = Date.now();
+  let lastTick = last;
+  let seen = 0;
+  /** @type {any[]} what the observer has seen finish */
+  const arrived = [];
+  /** @type {PerformanceObserver | null} */
+  let observer = null;
+  try {
+    observer = new PerformanceObserver(function (list) {
+      last = Date.now();
+      Array.prototype.push.apply(arrived, list.getEntries());
+    });
+    observer.observe({ type: 'resource', buffered: true });
+  } catch (e) {
+    observer = null;
+  }
+  // Off screen (another app, a locked phone), a browser slows or stops a page's work: the clock starts again on screen.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'hidden') last = Date.now();
+  });
+  const timer = setInterval(function () {
+    const now = Date.now();
+    // A tick far later than asked: the page was asleep (an iPhone resuming the app), so that time does not count.
+    if (now - lastTick > TICK_MS * 3) last = now;
+    lastTick = now;
+    if (!observer) {
+      const n = resources().length;
+      if (n !== seen) last = now;
+      seen = n;
+    }
+    if (document.visibilityState === 'hidden') last = now;
+    if (!ran() && now - last >= STALL_MS)
+      fail(NETWORK, 'nothing arrived for ' + STALL_MS / 1000 + ' s while it was on screen', true);
+  }, TICK_MS);
+
+  function resources() {
+    try {
+      return /** @type {any[]} */ (performance.getEntriesByType('resource'));
+    } catch (e) {
+      return [];
+    }
+  }
 
   function stop() {
     settled = true;
-    clearTimeout(timer);
+    clearInterval(timer);
+    if (observer) observer.disconnect();
     window.removeEventListener('error', onError, true);
   }
 
   function done() {
     if (settled) return;
     stop();
-    // Arrived after the timeout: the logo again, and the app takes over the screen as it always does.
+    // Arrived after a hang: the logo again, and the app takes over the screen as it always does.
     if (!shown) return;
     const s = shown;
     shown = null;
@@ -76,35 +134,73 @@
   }
 
   /**
-   * @param {string} why
-   * @param {boolean} [mayRecover] a timeout: the files may still come, so it keeps listening
+   * @param {string} hint the sentence under the title
+   * @param {string | null} why what went to Sentry; null when it was reported already
+   * @param {boolean} [mayRecover] a hang: the files may still come, so it keeps listening
    */
-  function fail(why, mayRecover) {
+  function fail(hint, why, mayRecover) {
     if (settled) return;
     if (!mayRecover) stop();
-    if (!shown) show();
-    if (reported) return;
+    show(hint);
+    if (reported || why === null) return;
     reported = true;
     report(why);
+  }
+
+  /* The files that failed or had not arrived, as paths: those whose tag or preload link fired `error`, those that
+     came back with an error status, and then those the page preloads that never finished (Safari gives no status,
+     and a hung file has no entry at all). At most three. */
+  function culprits() {
+    const out = /** @type {string[]} */ ([]);
+    /** @param {string} url */
+    const pathOf = function (url) {
+      try {
+        return new URL(url, location.href).pathname;
+      } catch (e) {
+        return '';
+      }
+    };
+    /** @param {string} url */
+    const add = function (url) {
+      const p = pathOf(url);
+      if (p && out.indexOf(p) < 0 && out.length < 3) out.push(p);
+    };
+    failedFiles.forEach(add);
+    const finished = /** @type {Record<string, boolean>} */ ({});
+    resources()
+      .concat(arrived)
+      .forEach(function (r) {
+        if (r.responseStatus >= 400) add(r.name);
+        else if (r.responseEnd > 0) finished[pathOf(r.name)] = true;
+      });
+    if (!out.length) {
+      const links = document.querySelectorAll('link[rel="modulepreload"]');
+      for (let i = 0; i < links.length; i++) {
+        const href = links[i].getAttribute('href');
+        if (href && !finished[pathOf(href)]) add(href);
+      }
+    }
+    return out;
   }
 
   /** @param {string} why */
   function report(why) {
     const S = /** @type {any} */ (window).Sentry;
     if (!S || typeof S.captureMessage !== 'function') return;
-    const failed = [];
-    try {
-      const entries = /** @type {any[]} */ (performance.getEntriesByType('resource'));
-      for (let i = 0; i < entries.length && failed.length < 3; i++)
-        if (entries[i].responseStatus >= 400) failed.push(new URL(entries[i].name).pathname);
-    } catch (e) {}
+    const files = culprits();
     S.captureMessage(
-      'FullVision could not open: ' + why + (failed.length ? ' (' + failed.join(', ') + ')' : ''),
+      'FullVision could not open: ' + why + (files.length ? ' (' + files.join(', ') + ')' : ''),
       'error',
     );
   }
 
-  function show() {
+  /** @param {string} hint */
+  function show(hint) {
+    if (shown) {
+      const text = shown.el.querySelector('.app-loading-message');
+      if (text) text.textContent = hint;
+      return;
+    }
     let el = /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
     const own = !el;
     if (!el) {
@@ -126,7 +222,7 @@
     title.textContent = 'FullVision Could Not Open';
     const text = document.createElement('div');
     text.className = 'app-loading-message';
-    text.textContent = 'Check your internet connection, then try again.';
+    text.textContent = hint;
     const again = document.createElement('button');
     again.type = 'button';
     again.className = 'app-loading-retry';
