@@ -258,6 +258,7 @@ Every one is shown to Colin and applied only on his OK (rule 1). None deletes or
    - _Best practice:_ the database refuses a half-made state, so the check stays as it is, and an IE with no date stays on the one device that has it until a date is picked there.
    - _What a teacher expects:_ the choice is on every device.
    - **Recommendation:** relax the check to approved ratings only. Approval already waits for a date, so nothing a teacher approved can lack one. This is also rule 2: it decides what a report prints in place of a grade on a second device.
+   - **Decided (Colin, Dec 15 2026: "Yes, allow it"):** an IE saves without a date and reaches every device; the date is still required before the rating can be approved, so a report never prints an undated IE. Migration M6 relaxes `term_rating_ie_needs_deadline` to approved ratings; its SQL is still shown to Colin before it touches gradebook-prod (rule 1).
 2. **Rule 2 reviews, each in its own pull request:** slices 8 (Undo from a second device changes Missing and Excused), 9 (term ratings), 10 (which scores Confirm replaces) and 11 (categories and weights saved offline, replacing "Categories need a connection to save").
 3. **Rule 1: each migration's SQL**, M1 to M8, before it reaches `gradebook-prod`.
 
