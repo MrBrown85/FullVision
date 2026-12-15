@@ -266,6 +266,16 @@
     });
   }
 
+  /* A page with no loading screen (the sign-in and health pages) has no styles for one either: they are beside the
+     guard, in shared/loading-screen.css. */
+  function ownStyles() {
+    if (document.querySelector('link[href*="loading-screen.css"]') || !me || !me.src) return;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = new URL('loading-screen.css', me.src).href;
+    document.head.appendChild(css);
+  }
+
   /** @param {string} hint */
   function show(hint) {
     if (shown) {
@@ -285,13 +295,7 @@
       const logo = document.querySelector('.app-loading-mark');
       if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
-      // A page with no loading screen (the sign-in and health pages) has no styles for one either: the guard's own.
-      if (!document.querySelector('link[href*="loading-screen.css"]') && me && me.src) {
-        const css = document.createElement('link');
-        css.rel = 'stylesheet';
-        css.href = new URL('loading-screen.css', me.src).href;
-        document.head.appendChild(css);
-      }
+      ownStyles();
       hush(el);
     }
     shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
