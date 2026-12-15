@@ -18,6 +18,7 @@ async function sentryStandIn(page) {
     window.Sentry = {
       captureMessage: (text, context) => window.__sentry.push({ text, context }),
       captureException: () => {},
+      getClient: () => ({}), // the SDK, started
     };
   });
 }

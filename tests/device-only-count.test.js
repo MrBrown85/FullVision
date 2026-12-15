@@ -62,7 +62,8 @@ beforeEach(() => {
   originalV2 = window.v2;
   _useSupabase = true;
   window.isDemoMode = () => false;
-  sentry = { captureMessage: vi.fn() };
+  // Sentry's SDK, loaded and started (sentry-init.js's stand-in has no client: see 'handed to Sentry' below).
+  sentry = { captureMessage: vi.fn(), getClient: () => ({}) };
   window.Sentry = sentry;
 });
 
@@ -382,6 +383,57 @@ describe('who reports', () => {
       throw new Error('blocked');
     };
     expect(reportDeviceOnlyCounts()).toBe(false);
+  });
+});
+
+describe('handed to Sentry: the day is used only once the SDK has the line', () => {
+  // sentry-init.js's stand-in: it holds a call until the SDK file arrives, then the SDK adds itself to the object;
+  // a file that never arrives (a content blocker) leaves its calls dropped. Each test is a page of its own.
+  const standIn = () => ({ captureMessage: vi.fn(), captureException: () => {} });
+  const page = async () => {
+    const fresh = await import('../shared/device-only-count.js?page=' + Math.random());
+    fresh.stopDeviceOnlyCount();
+    return fresh;
+  };
+  const note = () => JSON.parse(localStorage.getItem('device-only-count') || '{}');
+
+  it('waits for the SDK, then marks the day and takes off only the tallies the line carried', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
+    const fresh = await page();
+    sentry = window.Sentry = standIn();
+    noteDeviceOnlyLoad('K link');
+    noteDeviceOnlyLoad('K link');
+    expect(fresh.reportDeviceOnlyCounts()).toBe(true);
+    expect(sent().since['K links sent']).toBe(2);
+    expect(note()).toEqual({ since: { 'K link': 2 } });
+    noteDeviceOnlyLoad('K link'); // while the SDK loads
+    expect(fresh.reportDeviceOnlyCounts()).toBe(false); // one line at a time
+    vi.advanceTimersByTime(60 * 1000);
+    expect(note().day).toBeUndefined();
+    Object.assign(sentry, { getClient: () => ({}) }); // the SDK arrives and starts
+    vi.advanceTimersByTime(5000);
+    expect(note()).toEqual({ day: '2026-12-15', since: { 'K link': 1 } });
+    expect(sentry.captureMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('an SDK that never loads leaves the day unused and the tallies kept, for the next page', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 15, 9, 0));
+    const blocked = await page();
+    sentry = window.Sentry = standIn();
+    noteDeviceOnlyLoad('A2');
+    noteDeviceOnlyLoad('A2');
+    expect(blocked.reportDeviceOnlyCounts()).toBe(true);
+    vi.advanceTimersByTime(3 * 60 * 60 * 1000);
+    expect(note()).toEqual({ since: { A2: 2 } });
+
+    vi.setSystemTime(new Date(2026, 11, 15, 10, 0));
+    const next = await page();
+    sentry = window.Sentry = { captureMessage: vi.fn(), getClient: () => ({}) };
+    expect(next.reportDeviceOnlyCounts()).toBe(true);
+    expect(sent().since['A2 sent']).toBe(2);
+    expect(note()).toEqual({ day: '2026-12-15', since: {} });
   });
 });
 

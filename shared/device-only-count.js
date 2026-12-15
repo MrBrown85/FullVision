@@ -27,14 +27,18 @@
 
    When: at most once a day on this device, by its own clock: a minute after a teacher page opens, then each hour
    while it stays open, the first look on a new day reports. Only signed in, never in Demo Mode, never offline
-   (a Sentry file that cannot load turns reporting off for the rest of the page). The day and the tallies are kept
+   (a Sentry file that cannot load turns reporting off for the rest of the page). The day counts as used, and the
+   tallies come off, only once Sentry's SDK has loaded and taken the line; where it never loads (a content blocker)
+   nothing is marked and the device never reports. The line loads the SDK (vendor/sentry, 92 KB) if nothing on the
+   page has, and it stays started for that page. The day and the tallies are kept
    in 'device-only-count', which sign-out leaves: it holds no teacher data, and once a day means on this device.
+   It is the browser's, not the teacher's: on a shared computer one teacher's tallies may go out in the next
+   teacher's session (counts only).
    The student page loads none of this. */
 import { ClassCopies } from './class-copies.js';
-import { storageRowOf } from './storage-kinds.js';
+import { UUID, deviceOnlyCounts, isObj, keysOf } from './device-only-held.js';
 
 const NOTE = 'device-only-count';
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CAP = 99999;
 const FIRST_LOOK_MS = 60 * 1000;
 const LOOK_EVERY_MS = 60 * 60 * 1000;
@@ -48,12 +52,6 @@ const LOAD_EVENTS = {
 };
 /** @typedef {keyof typeof LOAD_EVENTS} LoadEvent */
 
-/** @param {unknown} v @returns {v is Record<string, any>} */
-const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-/** @param {unknown} v */
-const keysOf = v => (isObj(v) ? Object.keys(v) : []);
-/** @param {unknown} v */
-const filled = v => (isObj(v) ? Object.keys(v).length > 0 : Array.isArray(v) ? v.length > 0 : !!v);
 /** @param {number} n */
 const capped = n => Math.min(CAP, Math.max(0, Math.round(n) || 0));
 /** @param {number} chars */
@@ -133,191 +131,6 @@ export function noteDeviceOnlyLayout(cid) {
 
 /** @typedef {Record<string, number>} Counts */
 
-/** Term ratings (A1, A2, A3) and a student's records saved before the student reached the server (C).
- * @param {Counts} held */
-function countCopies(held) {
-  ClassCopies.classes('term-ratings').forEach(cid => {
-    const all = ClassCopies.parsed('term-ratings', cid, {});
-    keysOf(all).forEach(sid => {
-      keysOf(all[sid]).forEach(termId => {
-        const r = all[sid][termId];
-        if (!isObj(r)) return;
-        if (filled(r.dims)) held.A1++;
-        if (!UUID.test(sid)) held.A2++;
-        if (r.reportingBasis === 'ie' && !r.ieDeadline) held.A3++;
-      });
-    });
-  });
-  /** @type {[string, string, number][]} part, label, depth of one record below the student */
-  const records = [
-    ['goals', 'C goals', 1],
-    ['reflections', 'C reflections', 1],
-    ['core-self', 'C self', 2],
-    ['goal-dates', 'C dates', 1],
-  ];
-  records.forEach(([part, label, depth]) => {
-    ClassCopies.classes(part).forEach(cid => {
-      const all = ClassCopies.parsed(part, cid, {});
-      keysOf(all).forEach(sid => {
-        if (UUID.test(sid)) return;
-        const mine = all[sid];
-        const each = depth === 2 ? keysOf(mine).map(t => mine[t]) : [mine];
-        each.forEach(group => keysOf(group).forEach(k => filled(group[k]) && held[label]++));
-      });
-    });
-  });
-}
-
-/** Classes' own sentence starters (J): lists, and starters whose wording the teacher's list lacks.
- * @param {Counts} held */
-function countStarters(held) {
-  /** @param {unknown} t */
-  const wording = t =>
-    String((isObj(t) && t.text) || '')
-      .trim()
-      .toLowerCase();
-  const teacher = ClassCopies.parsed('obs-templates', 'teacher', []);
-  /** @type {Record<string, boolean>} */
-  const seen = {};
-  (Array.isArray(teacher) ? teacher : []).forEach(t => (seen[wording(t)] = true));
-  ClassCopies.classes('obs-templates').forEach(cid => {
-    if (cid === 'teacher') return;
-    const list = ClassCopies.parsed('obs-templates', cid, []);
-    if (!Array.isArray(list) || !list.length) return;
-    held['J lists']++;
-    list.forEach(t => {
-      const w = wording(t);
-      if (!w || seen[w]) return;
-      seen[w] = true;
-      held['J starters']++;
-    });
-  });
-}
-
-/** Values only here, by how their key starts: the item they are, and what each one adds to the counts. */
-const ONLY_HERE_ITEMS = [
-  {
-    start: 'gb-assign-cal-noschool-',
-    item: 'D',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) =>
-      keysOf(v).forEach(day => {
-        held['D days']++;
-        held['D moves'] += Array.isArray(v[day]) ? v[day].length : 0;
-      }),
-  },
-  {
-    start: 'gb-bank-suggest:',
-    item: 'E',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => {
-      if (!isObj(v)) return;
-      held['E reports']++;
-      keysOf(v.by).forEach(sid => {
-        const items = isObj(v.by[sid]) ? v.by[sid].items : null;
-        held['E offered'] += Array.isArray(items) ? items.length : 0;
-      });
-      held['E answers'] += keysOf(v.decided).length;
-    },
-  },
-  {
-    start: 'gb_rowStatus_',
-    item: 'F',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => Array.isArray(v) && v.length && held['F rows']++,
-  },
-  {
-    start: 'gb_bulkStatus_',
-    item: 'F',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => Array.isArray(v) && v.length && held['F columns']++,
-  },
-  {
-    start: 'gb-quiz-written-',
-    item: 'G',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) =>
-      keysOf(v).forEach(aid => {
-        held['G quizzes']++;
-        held['G cells'] += keysOf(v[aid]).length;
-      }),
-  },
-  {
-    start: 'gb-category-draft-',
-    item: 'H',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => isObj(v) && held['H drafts']++,
-  },
-  {
-    start: 'gb-mig-bak-',
-    item: 'I',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => v != null && held['I backups']++,
-  },
-];
-
-/** Every key in this browser's storage once: its kind, its size, and the values only here.
- * @param {Counts} held @param {Counts} size */
-function countStorage(held, size) {
-  for (let i = 0; i < localStorage.length; i++) {
-    const name = localStorage.key(i);
-    if (!name) continue;
-    const copy = ClassCopies.partOf(name);
-    // A copy is read through its doorway; anything else is read here.
-    const text = (copy ? ClassCopies.get(copy.part, copy.cid || null) : localStorage.getItem(name)) || '';
-    const row = storageRowOf(name);
-    const kind = row ? (row.kind === 'only-here' ? 'only here' : row.kind === 'copy' ? 'copies' : 'view') : 'unknown';
-    size[kind] += text.length;
-    const only = copy ? null : ONLY_HERE_ITEMS.find(o => name.startsWith(o.start));
-    if (!only) continue;
-    size[only.item] += text.length;
-    const largest = only.item + ' largest';
-    if (largest in size) size[largest] = Math.max(size[largest], text.length);
-    try {
-      only.add(JSON.parse(text), held);
-    } catch (e) {
-      /* unreadable: its size still counts */
-    }
-  }
-}
-
-/** What this device holds now, and the sizes, in the report's order. Reads only. */
-export function deviceOnlyCounts() {
-  /** @type {Counts} */
-  const held = {};
-  [
-    'A1',
-    'A2',
-    'A3',
-    'C goals',
-    'C reflections',
-    'C self',
-    'C dates',
-    'D days',
-    'D moves',
-    'E reports',
-    'E offered',
-    'E answers',
-    'F rows',
-    'F columns',
-    'G quizzes',
-    'G cells',
-    'H drafts',
-    'I backups',
-    'J lists',
-    'J starters',
-  ].forEach(k => (held[k] = 0));
-  /** @type {Counts} */
-  const size = {};
-  ['D', 'E', 'E largest', 'F', 'G', 'H', 'I', 'I largest', 'copies', 'only here', 'view', 'unknown'].forEach(
-    k => (size[k] = 0),
-  );
-  countCopies(held);
-  countStarters(held);
-  countStorage(held, size);
-  return { held, size };
-}
-
 /** The one line Sentry gets. @param {{ held: Counts, size: Counts }} counts @param {Record<string, unknown>} since */
 export function deviceOnlyReport(counts, since) {
   /** @param {Counts} list @param {(n: number) => number} as */
@@ -339,19 +152,72 @@ export function deviceOnlyReport(counts, since) {
   );
 }
 
-/** Reports once on this device's day, when signed in and online. Answers whether it sent. @param {number} [now] */
+/** A report this page handed to Sentry that the SDK has not yet taken: its day, the tallies it carried, and how many
+ * times the page has looked for the SDK since. @type {{ day: string, since: Record<string, number>, looks: number, waiting: boolean } | null} */
+let handed = null;
+const SDK_LOOK_MS = 5000;
+const SDK_LOOKS = 24; // two minutes
+
+/** Sentry's SDK has loaded and started (a client), not only sentry-init.js's stand-in, which holds a report until
+ * the SDK arrives and drops it if the SDK never does (a content blocker, the network). @param {any} sentry */
+function sdkStarted(sentry) {
+  try {
+    return !!(sentry && typeof sentry.getClient === 'function' && sentry.getClient());
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Once the SDK has the report, the day is used and the tallies it carried come off; any noted since stay. Until
+ * then nothing is marked: a page whose SDK never loads leaves the day unused and the tallies kept, for the next
+ * page. This page never hands over a second report while one waits. */
+function settleHanded() {
+  const h = handed;
+  if (!h) return;
+  if (!sdkStarted(win().Sentry)) {
+    // One look waiting at a time; after two minutes only the hourly look asks again.
+    if (h.waiting || h.looks >= SDK_LOOKS) return;
+    h.waiting = true;
+    h.looks++;
+    setTimeout(() => {
+      h.waiting = false;
+      settleHanded();
+    }, SDK_LOOK_MS);
+    return;
+  }
+  handed = null;
+  const note = readNote();
+  /** @type {Record<string, number>} */
+  const since = isObj(note.since) ? note.since : {};
+  Object.keys(h.since).forEach(k => {
+    const left = (Number(since[k]) || 0) - (Number(h.since[k]) || 0);
+    if (left > 0) since[k] = left;
+    else delete since[k];
+  });
+  writeNote({ day: h.day, since: since });
+}
+
+/** Hands Sentry the day's report, once on this device's day, when signed in and online. Answers whether it handed
+ * one over. @param {number} [now] */
 export function reportDeviceOnlyCounts(now = Date.now()) {
   try {
+    if (handed) {
+      settleHanded();
+      return false;
+    }
     if (!signedIn() || navigator.onLine === false) return false;
     const sentry = win().Sentry;
     if (!sentry || typeof sentry.captureMessage !== 'function') return false;
     const note = readNote();
     const day = dayOf(now);
     if (note.day === day) return false;
-    const text = deviceOnlyReport(deviceOnlyCounts(), isObj(note.since) ? note.since : {});
-    // Noted first: a report that throws on its way out is still today's one.
-    writeNote({ day: day, since: {} });
+    /** @type {Record<string, number>} */
+    const since = {};
+    keysOf(note.since).forEach(k => (since[k] = Number(/** @type {any} */ (note.since)[k]) || 0));
+    const text = deviceOnlyReport(deviceOnlyCounts(), since);
     sentry.captureMessage(text, { level: 'info', fingerprint: ['device-only-count'] });
+    handed = { day: day, since: since, looks: 0, waiting: false };
+    settleHanded();
     return true;
   } catch (e) {
     return false;
@@ -369,6 +235,7 @@ export function startDeviceOnlyCount() {
 }
 
 export const stopDeviceOnlyCount = startDeviceOnlyCount();
+export { deviceOnlyCounts };
 
 // The bridge: the classic files and tests that run a file's text read these as globals.
 Object.assign(window, { noteDeviceOnlyLoad, noteDeviceOnlyLayout });
