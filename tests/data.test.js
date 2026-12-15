@@ -4631,7 +4631,12 @@ describe('data-reportconfig-prefs-teacher-v2-dispatch', () => {
         await window.v2.saveReportConfig(CID, { headerBlock: true });
         expect(client.calls[0]).toEqual({
           name: 'save_report_config',
-          payload: { p_course_id: CID, p_blocks_config: { headerBlock: true }, p_preset: null },
+          payload: {
+            p_course_id: CID,
+            p_blocks_config: { headerBlock: true },
+            p_preset: null,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 
@@ -6246,7 +6251,12 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveGoal(ENR1, SEC, 'Ask better questions');
         expect(client.calls[0]).toEqual({
           name: 'upsert_goal',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'Ask better questions' },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'Ask better questions',
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
     });
@@ -6256,7 +6266,13 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveReflection(ENR1, SEC, 'I got this', 4);
         expect(client.calls[0]).toEqual({
           name: 'upsert_reflection',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'I got this', p_confidence: 4 },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'I got this',
+            p_confidence: 4,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 
