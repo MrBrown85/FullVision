@@ -14,9 +14,11 @@
      - nothing has finished downloading for STALL_MS while the page is on screen (a file that hangs). A slow
        network that keeps delivering files is not stuck, however long the whole takes.
 
-   Then the loading screen ([data-fv-loading], or one of its own, with shared/loading-screen.css linked when the page
-   has not) stops hopping and says FullVision could not open,
-   with Try Again (a reload). A failed download and a hang send one report to Sentry, naming the files that failed
+   Then the loading screen ([data-fv-loading]) stops hopping and says FullVision could not open, with Try Again (a
+   reload); after a throw, or on a page with no loading screen, the guard draws one of its own over everything
+   (screenToUse). The page behind it goes inert and hears no key. A page with no loading screen of its own links
+   shared/loading-screen.css in its head (scripts/modules/entry.mjs writes it), so the screen is styled even when the
+   connection has dropped. A failed download and a hang send one report to Sentry, naming the files that failed
    or had not arrived where it can tell; a file that throws is reported once already, by shared/sentry-init.js's
    own error listener, so the guard sends nothing more. If the files arrive after a hang after all, the screen goes
    back to the logo and the app opens as usual.
@@ -328,6 +330,31 @@
     return was;
   }
 
+  /* The page's loading screen, or one of its own when the page's cannot be trusted to stay: on the student page its
+     first frame is inside #app, which s/student.js may draw over; and after a throw the files before the one that
+     threw have run, and may still be at work (the desktop's router, booted before a later file threw, fades
+     #app-loading out and removes it once the app has drawn). After a failed download or a hang no app file has run
+     but the early ones, which leave the screen to the guard (remember). */
+  /**
+   * @param {boolean} threw
+   * @returns {{ el: HTMLElement, own: boolean }}
+   */
+  function screenToUse(threw) {
+    const found =
+      KIND === 'student' || threw
+        ? null
+        : /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]:not(.is-done)'));
+    if (found) return { el: found, own: false };
+    const el = document.createElement('div');
+    el.className = 'app-loading';
+    el.setAttribute('data-fv-loading', KIND);
+    // The page's logo, standing still, when it drew one (the student page's first frame).
+    const logo = document.querySelector('.app-loading-mark');
+    if (logo) el.appendChild(logo.cloneNode(true));
+    document.body.appendChild(el);
+    return { el: el, own: true };
+  }
+
   /** @param {string} hint */
   function show(hint) {
     if (shown) {
@@ -335,19 +362,9 @@
       if (text) text.textContent = hint;
       return;
     }
-    // The student page's first frame is inside #app, which s/student.js may draw over after a throw: its own screen.
-    let el =
-      KIND === 'student' ? null : /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
-    const own = !el;
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'app-loading';
-      el.setAttribute('data-fv-loading', KIND);
-      // The page's logo, standing still, when it drew one (the student page's first frame).
-      const logo = document.querySelector('.app-loading-mark');
-      if (logo) el.appendChild(logo.cloneNode(true));
-      document.body.appendChild(el);
-    }
+    const found = screenToUse(hint === BROKE);
+    const el = found.el;
+    const own = found.own;
     hush(el);
     shown = remember(el, own);
     el.classList.remove('is-done');

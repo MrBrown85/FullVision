@@ -52,12 +52,13 @@ test.beforeEach(async ({ page, browserName }) => {
 
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the router loads later (Reports, the
    rubric library) is not one of them. */
-async function markModules(page) {
+async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
     const rel = new URL(route.request().url()).pathname.slice(1);
     if (!MODULES.has(rel)) return route.continue();
     const res = await route.fetch();
-    const body = `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text());
+    const body =
+      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text()) + (after[rel] || '');
     await route.fulfill({ response: res, body });
   });
 }
@@ -68,7 +69,7 @@ async function oldPage(page) {
     if (route.request().resourceType() !== 'document') return route.continue();
     const res = await route.fetch();
     const html = await res.text();
-    const block = /<script[^>]*entry-guard\.js"><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
+    const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
     const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
@@ -102,10 +103,124 @@ test('the entry runs the same files in the same order as the tags did', async ({
   const before = await page.evaluate(() => window.__fvRan);
   expect(await page.locator('script[type="module"]').count()).toBe(FILES.length);
 
-  expect(before.length).toBeGreaterThanOrEqual(488);
+  expect(before.length).toBeGreaterThanOrEqual(489);
   expect(now).toEqual(before);
   expect(now).toEqual(ORDER);
+  // The early files ran once each: the guard's list and the entry name them both, and a module runs once.
+  expect(new Set(now).size).toBe(now.length);
   expect(errors).toEqual([]);
+});
+
+/* The early files (teacher/entry-early.js, which the guard starts: docs/plans/es-modules-plan.md, "Early files"):
+   with a late file held back, the loading line shows, the outbox has opened its IndexedDB, the session's client is
+   made, and nothing else has run. Let go, every file runs in the entry's order, each once, and DOMContentLoaded and
+   load come after the last; a load listener shared/data.js adds as it runs (as its upload resume is) hears it. */
+const EARLY_ORDER = runOrder(entryImports(readFileSync('teacher/entry-early.js', 'utf-8'), 'teacher/entry-early.js'));
+
+test('with a late file held, the early files run; let go, DOMContentLoaded and load still come after every file', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await markModules(page, {
+    'shared/data.js': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
+  });
+  await page.addInitScript(() => {
+    window.__fvOpened = [];
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name, version) => {
+      window.__fvOpened.push(name);
+      return open(name, version);
+    };
+    document.addEventListener('DOMContentLoaded', () => (globalThis.__fvRan ||= []).push('DOMContentLoaded'));
+    addEventListener('load', () => (globalThis.__fvRan ||= []).push('load'));
+  });
+  let release;
+  const held = new Promise(r => (release = r));
+  await page.route('**/teacher/page-dashboard.js', async route => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/login.html?demo=1', { waitUntil: 'commit' });
+  await page.waitForURL(/\/dashboard/, { waitUntil: 'commit' });
+
+  // Held: the line under the logo, the outbox's database, the session's client, and only the early files run.
+  await expect(page.locator('#app-loading .app-loading-text')).toHaveText(/\S/);
+  await expect.poll(() => page.evaluate(() => window.__fvOpened)).toContain('fv-outbox');
+  expect(await page.evaluate(() => typeof window.getSupabase)).toBe('function');
+  expect(EARLY_ORDER).toEqual(ORDER.slice(0, EARLY_ORDER.length));
+  expect(await page.evaluate(() => globalThis.__fvRan)).toEqual(EARLY_ORDER);
+
+  release();
+  await opened(page);
+  await expect.poll(() => page.evaluate(() => globalThis.__fvRan.includes('load'))).toBe(true);
+  const ran = await page.evaluate(() => globalThis.__fvRan);
+  const modules = ran.filter(x => x !== 'DOMContentLoaded' && x !== 'load');
+  expect(modules).toEqual(ORDER);
+  expect(ran.indexOf('DOMContentLoaded')).toBe(modules.length);
+  expect(ran.indexOf('load')).toBe(modules.length + 1);
+  expect(await page.evaluate(() => window.__fvDataHeardLoad)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+/* Behind Could Not Open the desktop is quiet: everything beside #app-loading (and its ancestors) is inert, Tab
+   reaches Try Again and not Skip to Main Content, and ? opens no Keyboard Shortcuts (teacher/ui.js listens on
+   document). */
+async function expectQuietBehind(page) {
+  const loud = await page.evaluate(() => {
+    const keep = document.querySelector('.app-loading.is-failed');
+    const out = [];
+    for (let n = keep; n && n !== document.body; n = n.parentElement)
+      for (const c of n.parentElement.children)
+        if (c !== n && !['SCRIPT', 'NOSCRIPT'].includes(c.tagName) && !c.hasAttribute('inert'))
+          out.push(c.id || c.className || c.tagName);
+    return out;
+  });
+  expect(loud).toEqual([]);
+  const reached = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    reached.push(
+      await page.evaluate(() => {
+        const a = document.activeElement;
+        return !a || a === document.body ? 'BODY' : a.textContent.trim() || a.tagName;
+      }),
+    );
+  }
+  expect(reached.filter(r => r !== 'Try Again' && r !== 'BODY')).toEqual([]);
+  await page.getByRole('button', { name: 'Try Again' }).focus();
+  await page.keyboard.press('Shift+Slash');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Keyboard Shortcuts')).toHaveCount(0);
+}
+
+/* The last file throws after the app has booted and drawn: the router has already started fading #app-loading out
+   and removes it 200 ms later, so the guard draws its own screen, which stays. */
+test("a throw after the app has drawn: the guard's own screen, which stays; the page is inert and ? opens nothing", async ({
+  page,
+}) => {
+  await watchSentry(page);
+  page.on('pageerror', () => {});
+  await page.route('**/teacher/router.js', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
+  });
+  await openDesktop(page);
+  const screen = page.locator('body > .app-loading.is-failed');
+  await expectCouldNotOpen(page, null, BROKE, screen);
+  await page.waitForTimeout(600);
+  await expect(screen).toBeVisible();
+  await expect(screen).toHaveCSS('opacity', '1');
+  await expectQuietBehind(page);
+});
+
+test('behind Could Not Open after a failed download, the page is inert and ? opens nothing', async ({ page }) => {
+  await watchSentry(page);
+  await page.route('**/teacher/dash-overview.js', route => route.abort());
+  await openDesktop(page);
+  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
+  await expectQuietBehind(page);
 });
 
 /* Sentry, as the page reaches it: shared/sentry-init.js stays out of the way on localhost, so this stand-in is it. */
@@ -123,7 +238,14 @@ const NETWORK = 'Check your internet connection, then try again.';
 const BROKE = 'Something went wrong while FullVision was opening. Try again.';
 
 /* `why` is the one report the guard sends, or null when it sends none (a throw: sentry-init.js reports that). */
-async function expectCouldNotOpen(page, why, hint = NETWORK, screen = page.locator('#app-loading')) {
+/* After a throw the guard draws its own screen over everything (the files before the one that threw may still be at
+   work on #app-loading); after a failed download or a hang it uses #app-loading. */
+async function expectCouldNotOpen(
+  page,
+  why,
+  hint = NETWORK,
+  screen = page.locator(hint === BROKE ? 'body > .app-loading.is-failed' : '#app-loading'),
+) {
   await expect(screen).toHaveAttribute('role', 'alert');
   await expect(screen).toHaveClass(/is-failed/);
   await expect(screen.locator('.app-loading-title')).toHaveText('FullVision Could Not Open');
@@ -300,26 +422,74 @@ test('a file that never arrives, in real time: the report names that file and no
   await opened(page);
 });
 
-test('the sign-in page: a file that does not download draws the guard its own screen, styled, and one report', async ({
-  page,
-}) => {
-  await watchSentry(page);
-  let blocked = true;
-  await page.route('**/shared/sign-in.js', route => (blocked ? route.abort() : route.continue()));
-  await page.goto('/login.html');
-  // The sign-in page has no loading screen: the guard's own, over the form, with shared/loading-screen.css.
-  const screen = page.locator('body > .app-loading[data-fv-loading="teacher"]');
-  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/, NETWORK, screen);
-  await expect(screen).toHaveCSS('position', 'fixed');
-  await expect(page.locator('link[rel="stylesheet"][href$="/shared/loading-screen.css"]')).toHaveCount(1);
-  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
+/* The network drops right after the sign-in page arrives: the page itself, and the stylesheets and classic scripts it
+   names, come; nothing after them does (no module, no font, no picture). The guard's screen is still styled, because
+   the page links shared/loading-screen.css up front (scripts/modules/entry.mjs writes it), and it fits a phone and a
+   wide window. */
+async function dropAfterThePage(page) {
+  const state = { down: true, named: new Set() };
+  await page.route('**/*', async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (req.resourceType() === 'document') {
+      const res = await route.fetch();
+      const html = await res.text();
+      for (const [tag] of html.matchAll(/<(?:link|script)\b[^>]*>/g)) {
+        if (/type="module"|rel="modulepreload"/.test(tag)) continue;
+        const ref = /(?:href|src)="([^"]+)"/.exec(tag);
+        if (ref && /^(<link[^>]*rel="stylesheet"|<script)/.test(tag))
+          state.named.add(new URL(ref[1], req.url()).pathname);
+      }
+      return route.fulfill({ response: res, body: html });
+    }
+    if (!state.down || state.named.has(path)) return route.continue();
+    return route.abort();
+  });
+  return state;
+}
 
-  blocked = false;
-  await page.getByRole('button', { name: 'Try Again' }).click();
-  await expect(page.locator('#demo-mode-btn')).toBeVisible();
-  await expect(page.locator('.app-loading')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(true);
-  await page.locator('#demo-mode-btn').click();
-  await page.waitForURL(/\/dashboard/);
-  await opened(page);
-});
+for (const width of [375, 1440])
+  test(`the sign-in page with the network gone after it arrives: the guard's own screen, styled, fitting ${width} px, and one report`, async ({
+    page,
+  }) => {
+    await watchSentry(page);
+    await page.setViewportSize({ width, height: 800 });
+    const net = await dropAfterThePage(page);
+    await page.goto('/login.html');
+    // The sign-in page has no loading screen: the guard's own, over the form, with shared/loading-screen.css.
+    const screen = page.locator('body > .app-loading[data-fv-loading="teacher"]');
+    await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/, NETWORK, screen);
+    expect(net.named.has('/shared/loading-screen.css')).toBe(true);
+    await expect(screen).toHaveCSS('position', 'fixed');
+    await expect(page.locator('link[rel="stylesheet"][href$="shared/loading-screen.css"]')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
+    // It fits: the screen covers the window, its words and Try Again are inside it, and nothing runs off the side.
+    const fit = await screen.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const parts = [...el.querySelectorAll('.app-loading-title, .app-loading-message, .app-loading-retry')].map(p =>
+        p.getBoundingClientRect(),
+      );
+      return {
+        covers: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight,
+        inside: parts.every(p => p.left >= 0 && p.right <= innerWidth && p.top >= 0 && p.bottom <= innerHeight),
+        cut: [...el.querySelectorAll('.app-loading-title, .app-loading-message')].some(
+          p => p.scrollWidth > p.clientWidth,
+        ),
+        wide: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    expect(fit).toEqual({ covers: true, inside: true, cut: false, wide: false });
+
+    net.down = false;
+    await page.getByRole('button', { name: 'Try Again' }).click();
+    await expect(page.locator('#demo-mode-btn')).toBeVisible();
+    await expect(page.locator('.app-loading')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(true);
+    await page.locator('#demo-mode-btn').click();
+    // A phone-wide window opens the phone's app; a wide one the desktop.
+    if (width < 768) await page.waitForURL(/teacher-mobile\//);
+    else {
+      await page.waitForURL(/\/dashboard/);
+      await opened(page);
+    }
+  });

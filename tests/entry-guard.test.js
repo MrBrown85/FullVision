@@ -117,10 +117,20 @@ describe('shared/entry-guard.js', () => {
     expect(p.intervals()).toEqual([]);
   });
 
-  it('a file that stopped as it ran: Could Not Open with Try Again, and no second report (sentry-init sent one)', () => {
+  /* After a throw the files before it have run and may still be at work on the page's loading screen (the desktop's
+     router fades #app-loading out once it has drawn), so the guard draws its own, over everything. */
+  it('a file that stopped as it ran: its own screen, Could Not Open with Try Again, no second report (sentry-init sent one)', () => {
     const p = page();
     p.loaded();
-    const s = p.screen();
+    const s = p.document.querySelector('body > .app-loading.is-failed');
+    expect(s).not.toBe(p.screen());
+    expect(s.getAttribute('data-fv-loading')).toBe('teacher');
+    // The page's own screen is left as it was, and quiet under the guard's.
+    expect(p.screen().classList.contains('is-failed')).toBe(false);
+    expect(p.screen().hasAttribute('inert')).toBe(true);
+    p.screen().classList.add('is-done');
+    p.screen().remove();
+    expect(s.isConnected).toBe(true);
     expect(s.classList.contains('is-failed')).toBe(true);
     expect(s.getAttribute('role')).toBe('alert');
     expect(s.querySelector('.app-loading-logo')).not.toBeNull();

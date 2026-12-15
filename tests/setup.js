@@ -248,6 +248,9 @@ function seedClass() {
 // The desktop's files, in the order teacher/app.html runs them, less those left out, then what it loads later
 // (tests/helpers/entry-files.js desktopTestFiles, which says why). A new desktop file is an import line in
 // teacher/entry.js, and the tests load it with no line here.
+/* One await between files, which the browser's entry does not give (it runs every file in one go, microtasks after
+   the last): a file that, as it loads, depends on a promise another file settles would pass here and fail in the
+   browser. The browser specs catch that; docs/testing.md says so. */
 for (const file of desktopTestFiles()) {
   await (file.startsWith('vendor/') ? load(file) : loadModule(file));
   // Demo Mode's class, where it always came: right after line-icons-more.js.

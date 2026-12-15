@@ -40,6 +40,14 @@ export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 export const guardTag = (page, prefix) =>
   `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}` +
   `${EARLY[page] ? ` data-fv-early="${prefix}${earlyRelOf(entryRelOf(page))}"` : ''}></script>`;
+/** The stylesheet the guard's screen needs, and the mark on the link the generator writes for it into the head of a
+    page that has no loading screen of its own (the sign-in and health pages): fetched with the page, so a connection
+    that drops later still shows a styled screen. */
+export const GUARD_STYLES = 'shared/loading-screen.css';
+export const STYLES_ATTR = 'data-fv-guard-styles';
+const STYLES_NOTE =
+  "<!-- The guard's screen (Could Not Open), styled even when the connection drops after the page arrives. -->";
+const STYLES_LINK = new RegExp(`<link\\b[^>]*\\s${STYLES_ATTR}[^>]*>`);
 /** The entry tag's own mark, which the guard listens for (entry-list.mjs). */
 export { ENTRY_ATTR };
 /** What the entry sets on <html> as its last statement: every file it imports has run. */
@@ -167,6 +175,14 @@ export function readPage(page, html, readEntryText) {
       t.items = read.items || [];
       run.push(...t.items);
     }
+  }
+  const styles = STYLES_LINK.exec(html);
+  if (styles) {
+    const lines = ownLines(html, styles.index, styles.index + styles[0].length);
+    if (lines) {
+      const note = commentsAbove(html, lines.from).filter(c => '<!-- ' + c.text + ' -->' === STYLES_NOTE);
+      cut.push(...note.map(c => ({ from: c.from, to: c.to })), lines);
+    } else problems.push({ code: 'UNKNOWN_TAG', text: `${styles[0]}: something else shares its line` });
   }
   return { tags, run, cut: merged(cut), at, indent, problems };
 }
@@ -306,7 +322,18 @@ export function pageText(page, html, read) {
     if (r.from <= read.at && read.at < r.to) out += block;
     pos = r.to;
   }
-  return out + html.slice(pos);
+  return withGuardStyles(out + html.slice(pos), prefix);
+}
+
+/* The page with a link to the guard's stylesheet before </head>, when nothing else on it links that file. */
+function withGuardStyles(html, prefix) {
+  if (html.includes(GUARD_STYLES)) return html;
+  const close = /^([ \t]*)<\/head>/m.exec(html);
+  if (!close) return html;
+  const indent = close[1] + '  ';
+  const link =
+    `${indent}${STYLES_NOTE}\n` + `${indent}<link rel="stylesheet" href="${prefix}${GUARD_STYLES}" ${STYLES_ATTR} />\n`;
+  return html.slice(0, close.index) + link + html.slice(close.index);
 }
 
 /* How the page writes a path from the site's root in a src: '/' (teacher/app.html) or '../' (the phone and the

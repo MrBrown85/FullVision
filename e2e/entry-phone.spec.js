@@ -225,8 +225,10 @@ const NETWORK = 'Check your internet connection, then try again.';
 const BROKE = 'Something went wrong while FullVision was opening. Try again.';
 
 /* `why` is the one report the guard sends, or null when it sends none (a throw: sentry-init.js reports that). */
+/* After a throw the guard draws its own screen over everything (the files before the one that threw may still be at
+   work on #m-loading); after a failed download or a hang it uses #m-loading. */
 async function expectCouldNotOpen(page, why, hint = NETWORK) {
-  const screen = page.locator('#m-loading');
+  const screen = page.locator(hint === BROKE ? 'body > .app-loading.is-failed' : '#m-loading');
   await expect(screen).toHaveAttribute('role', 'alert');
   await expect(screen).toHaveClass(/is-failed/);
   await expect(screen.locator('.app-loading-title')).toHaveText('FullVision Could Not Open');
@@ -279,7 +281,7 @@ test('a file that throws as it runs: Could Not Open, not blaming the network, an
    Keyboard Shortcuts from one on document). */
 async function expectQuietBehind(page) {
   const loud = await page.evaluate(() => {
-    const keep = document.getElementById('m-loading');
+    const keep = document.querySelector('.app-loading.is-failed');
     const out = [];
     for (let n = keep; n && n !== document.body; n = n.parentElement)
       for (const c of n.parentElement.children)

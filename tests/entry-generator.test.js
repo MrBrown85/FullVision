@@ -45,6 +45,7 @@ const HTML = [
   '<!doctype html>',
   '<html>',
   '  <head>',
+  '    <link rel="stylesheet" href="../shared/loading-screen.css" />',
   '    <script src="../shared/sentry-init.js"></script>',
   '    <!-- The helpers first. -->',
   '    <script type="module" src="../shared/html.js"></script>',
@@ -518,7 +519,7 @@ const REWRITTEN = [
     page: 'teacher/app.html',
     entry: 'teacher/entry.js',
     frozen: 'tests/fixtures/entry/teacher-app-tags.json',
-    guard: '<script src="/shared/entry-guard.js"></script>',
+    guard: '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
     prefix: '/',
   },
   {
@@ -818,5 +819,70 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
     expect(codes(planEntry(readsIt, PHONE))).toEqual(['EARLY_READS_CLASSIC']);
     expect(codes(planEntry(withClassic(`var x = window.${offered};\n`), PHONE))).toEqual(['EARLY_SETS_FOR_CLASSIC']);
     expect(codes(planEntry(withClassic('var y = 1;\n'), PHONE))).toEqual([]);
+  });
+});
+
+/* A page with no loading screen of its own (the sign-in and health pages): the generator links the stylesheet the
+   guard's screen needs in its head, so the screen is styled even when the connection drops after the page arrives. */
+describe("the guard's stylesheet in a page's head", () => {
+  const disk = diskRepo(process.cwd());
+
+  it("the sign-in and health pages link it, marked as the generator's, and a second run keeps one", () => {
+    expect(disk.read('login.html')).toContain(
+      '<link rel="stylesheet" href="shared/loading-screen.css" data-fv-guard-styles />',
+    );
+    expect(disk.read('health.html')).toContain(
+      '<link rel="stylesheet" href="/shared/loading-screen.css" data-fv-guard-styles />',
+    );
+    for (const page of ['login.html', 'health.html']) {
+      const html = planEntry(disk, page).html;
+      expect(html).toBe(disk.read(page));
+      expect(html.match(/loading-screen\.css/g)).toHaveLength(1);
+      expect(html.indexOf('data-fv-guard-styles')).toBeLessThan(html.indexOf('</head>'));
+    }
+  });
+
+  it('a page that links it already gets no second link', () => {
+    for (const page of ['teacher/app.html', 'teacher-mobile/index.html', 's/index.html'])
+      expect(disk.read(page)).not.toContain('data-fv-guard-styles');
+  });
+
+  it('the proof refuses a page without it', () => {
+    const bare = disk
+      .read('login.html')
+      .replace(/ *<!-- The guard's screen[^\n]*\n *<link[^\n]*data-fv-guard-styles[^\n]*\n/, '');
+    expect(bare).not.toContain('loading-screen.css');
+    const lines = proveEntry(disk, overlay(disk, new Map([['login.html', bare]])), 'login.html').lines.join('\n');
+    expect(lines).toMatch(/does not link shared\/loading-screen\.css/);
+  });
+});
+
+/* The desktop's early list: as the phone's, its first files through the session's restore. */
+describe("the desktop's early list, teacher/entry-early.js", () => {
+  const disk = diskRepo(process.cwd());
+  const read = rel => disk.read(rel);
+  const run = entryFiles('teacher/entry.js');
+  const early = entryFiles('teacher/entry-early.js');
+
+  it("is the entry's first files, through shared/supabase.js: the outbox's store and the loading line among them", () => {
+    expect(EARLY['teacher/app.html']).toBe('shared/supabase.js');
+    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.js') + 1));
+    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.js', 'shared/loading-screen.js']));
+    expect(isGeneratedList(disk.read('teacher/entry-early.js'))).toBe(true);
+  });
+
+  it('runs as the first part of the run order, and the guard names it', () => {
+    expect(runOrder([...early, ...run], read)).toEqual(runOrder(run, read));
+    expect(disk.read('teacher/app.html')).toContain(
+      '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
+    );
+    expect(proveEntry(disk, disk, 'teacher/app.html').ok).toBe(true);
+  });
+
+  it('the sign-in and health pages have none', () => {
+    for (const page of ['login.html', 'health.html']) {
+      expect(EARLY[page]).toBeUndefined();
+      expect(disk.read(page)).not.toContain('data-fv-early');
+    }
   });
 });
