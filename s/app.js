@@ -46,6 +46,9 @@
    student.js holds the code box, the identity fields and check, and the
    lock messages, and loads first. This file adds its screens with
    StudentPage.addScreens. */
+import { StudentDemoLearning } from './demo-learning.js';
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 
@@ -1846,18 +1849,18 @@
     var view = /** @type {StudentPageFull} */ (StudentPage).viewOf
       ? /** @type {StudentPageFull} */ (StudentPage).viewOf(pageState.S)
       : null;
-    var out = StudentPageView.press(uiOf(), view, act, el);
+    var out = /** @type {any} */ (StudentPageView.press(uiOf(), /** @type {any} */ (view), act, el));
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (pageState.S))[k] = out.ui[k];
+      /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (pageState.S))[k] = /** @type {any} */ (out).ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
-    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
+    if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(/** @type {any} */ (document));
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
@@ -2106,28 +2109,32 @@
      fetched again; one that failed is tried again on the next call.
      whenGradesAreIn(true), on a card's Is This You?, only preloads them:
      they come down while the student types, and nothing runs them until
-     the student is in (the <script> added then finds them here).
+     the student is in (the import() made then finds them here).
      student-data.js comes with the page; it is fetched here only for a copy
-     of index.html from before student cards. */
-  /** @type {Array<[string, () => boolean]>} */
+     of index.html from before student cards. Each is a module, fetched by its own import() with a literal path
+     (es-modules-plan, slice 9); the first field is that path, for the preload and a retry's address. */
+  /** @type {Array<[string, () => boolean, () => Promise<unknown>]>} */
   var GRADE_FILES = [
     [
-      'student-data.js',
+      './student-data.js',
       function () {
         return typeof StudentData !== 'undefined';
       },
+      () => import('./student-data.js'),
     ],
     [
       '../shared/constants.js',
       function () {
         return typeof PROF_LABELS !== 'undefined';
       },
+      () => import('../shared/constants.js'),
     ],
     [
       '../shared/calc.js',
       function () {
         return typeof assessmentCellValue === 'function';
       },
+      () => import('../shared/calc.js'),
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [
@@ -2135,16 +2142,19 @@
       function () {
         return typeof StudentView !== 'undefined';
       },
+      () => import('../shared/student-view.js'),
     ],
     [
-      'page-view.js',
+      './page-view.js',
       function () {
         return typeof StudentPageView !== 'undefined';
       },
+      () => import('./page-view.js'),
     ],
   ];
   pageState.fetching = null;
-  // Each try after the first asks for a new address (?retry=1): WebKit reuses a failed load of the same one.
+  /* Each try after the first asks for a new address (?retry=1), a module of its own: a browser that keeps a failed
+     module load (the HTML standard's old rule; today's Chromium and WebKit load again) refuses that address again. */
   pageState.gradeTries = 0;
 
   /**
@@ -2156,32 +2166,30 @@
       return !f[1]();
     });
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
-    if (warm) return Promise.resolve(need.forEach(preload));
+    if (warm) return Promise.resolve(need.forEach(f => preload(f[0])));
     var tries = pageState.gradeTries++;
-    pageState.fetching = new Promise(function (done) {
-      var left = need.length;
-      need.forEach(function (f) {
-        var s = document.createElement('script');
-        s.src = f[0] + (tries ? '?retry=' + tries : '');
-        s.async = false; // run in this order
-        s.onload = s.onerror = function () {
-          left -= 1;
-          if (left) return;
-          pageState.fetching = null;
-          done();
-        };
-        document.head.appendChild(s);
+    var retry = tries ? '?retry=' + tries : '';
+    // All fetched at once (the preload, a retry's address too), then run one after the other, in this order.
+    need.forEach(f => preload(f[0] + retry));
+    pageState.fetching = need
+      .reduce(function (/** @type {Promise<unknown>} */ before, f) {
+        return before.then(function () {
+          var got = retry ? import(f[0] + retry) : f[2]();
+          return got.catch(function () {});
+        });
+      }, Promise.resolve())
+      .then(function () {
+        pageState.fetching = null;
       });
-    });
     return pageState.fetching;
   }
 
-  function preload(/** @type {[string, () => boolean]} */ f) {
-    if (document.querySelector('link[rel="preload"][href="' + f[0] + '"]')) return;
+  function preload(/** @type {string} */ href) {
+    if (document.querySelector('link[rel="modulepreload"][href="' + href + '"]')) return;
     var link = document.createElement('link');
-    link.setAttribute('rel', 'preload');
+    link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');
-    link.setAttribute('href', f[0]);
+    link.setAttribute('href', href);
     document.head.appendChild(link);
   }
 
@@ -2714,6 +2722,7 @@
       demoBirthday: demoBirthday,
       returnedGrade: returnedGrade,
       whenGradesAreIn: whenGradesAreIn,
+      gradeFiles: GRADE_FILES,
       openCard: openCard,
       checkCard: checkCard,
       checkSession: checkSession,

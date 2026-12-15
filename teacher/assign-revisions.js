@@ -2,7 +2,9 @@
 /* assign-revisions.js — Revisions in the grader. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignRevisions = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssignRevisions = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -479,3 +481,5 @@
     _revisionWhen: _revisionWhen,
   };
 })();
+
+window.AssignRevisions = AssignRevisions; // bridge until the classic files that read it import it

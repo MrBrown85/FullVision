@@ -28,7 +28,9 @@
    Scores view's own) and averages through formatLevel and formatPoints,
    following the class's grading style.
    docs/DECISIONS.md, "Printed class grade sheet". */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const GradesPrint = (function () {
   'use strict';
 
   /* Print Grades is the teacher's own class sheet: all work, drafts
@@ -42,7 +44,7 @@
    * @returns {F}
    */
   var _inReportScores = function (fn) {
-    return ReportScores.scoped('printGrades', fn);
+    return /** @type {any} */ (ReportScores).scoped('printGrades', fn);
   };
   var buildModel = _inReportScores(buildModelBare);
   var cellText = _inReportScores(cellTextBare);
@@ -1960,7 +1962,7 @@
       summary: '',
       print: 'Print',
     });
-    _state.unbind = PrintBox.bind(overlay, _handlers);
+    _state.unbind = /** @type {any} */ (PrintBox).bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
     var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-sheet [aria-checked="true"]'));
@@ -1990,7 +1992,7 @@
     }
   }
 
-  window.GradesPrint = {
+  return {
     PAPER: PAPER,
     SIZES: SIZES,
     MARGIN: MARGIN,
@@ -2029,3 +2031,5 @@
     close: close,
   };
 })();
+
+window.GradesPrint = GradesPrint; // bridge until the classic files that read it import it

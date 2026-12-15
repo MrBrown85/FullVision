@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Whole-rubric competencies (rubric starts PR 6, 2026-11-03): the Blank
    Rubric editor's Whole Rubric Scores line takes competencies the whole
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page

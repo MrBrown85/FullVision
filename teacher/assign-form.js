@@ -2,7 +2,12 @@
 /* assign-form.js — Assignments: the assessment form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignForm = (function () {
+import { AssessmentTypeField } from './assessment-type-field.js';
+import { AssignDraft } from './assign-draft.js';
+import { FactorField } from './factor-field.js';
+import { esc } from '../shared/html.js';
+
+export const AssignForm = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -506,7 +511,7 @@
         .map(function (v) {
           return (
             '<button type="button" class="seg-btn"' +
-            segAttr(maxPoints === v) +
+            /** @type {any} */ (segAttr)(maxPoints === v) +
             ' data-action="setMaxPoints" data-value="' +
             v +
             '">' +
@@ -570,7 +575,7 @@
         '<button type="button" class="seg-btn af-type-btn af-collab-btn' +
         (collaboration === mode ? ' active' : '') +
         '"' +
-        segAttr(collaboration === mode) +
+        /** @type {any} */ (segAttr)(collaboration === mode) +
         ' data-collab="' +
         mode +
         '" data-action="setCollaboration">' +
@@ -603,3 +608,5 @@
     renderAssessForm: renderAssessForm,
   };
 })();
+
+window.AssignForm = AssignForm; // bridge until the classic files that read it import it

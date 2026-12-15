@@ -4,20 +4,22 @@
    Fill in the Blanks, Matching, Ordering and Number With a Unit, Quiz Answers Board, Stage 4, T1 to T5), with the body a
    kind shows the student, and as it is saved. */
 
-const QUIZ_SHORT_MAX = 200;
-const QUIZ_SHORT_ANSWERS_MAX = 20;
-const QUIZ_BLANKS_MAX = 20;
-const QUIZ_BLANK_PART_MAX = 1000;
-const QUIZ_BANK_MAX = 40;
+import { QUIZ_NUMBER_UNIT_MAX } from './quiz-number.js';
+
+export const QUIZ_SHORT_MAX = 200;
+export const QUIZ_SHORT_ANSWERS_MAX = 20;
+export const QUIZ_BLANKS_MAX = 20;
+export const QUIZ_BLANK_PART_MAX = 1000;
+export const QUIZ_BANK_MAX = 40;
 /** The kinds save_quiz takes so far: the four first, then Short Answer, Fill in the Blanks, Matching and Ordering (T1
    to T4). */
-const QUIZ_KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'];
+export const QUIZ_KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'];
 /** The kinds whose choices are saved: a choice question's, a matching's matches, an ordering's items. */
-const QUIZ_CHOICE_KINDS = ['choice', 'match', 'order'];
+export const QUIZ_CHOICE_KINDS = ['choice', 'match', 'order'];
 
 /** Accepted answers as save_quiz takes them: 1 to 20, each 1 to 200 characters with no space at either end.
    @param {unknown} said @param {boolean} once each once (a Short Answer's) */
-function _quizWordsBad(said, once) {
+export function _quizWordsBad(said, once) {
   return (
     !Array.isArray(said) ||
     !said.length ||
@@ -34,7 +36,7 @@ function _quizWordsBad(said, once) {
 }
 
 /** The Spelling switches, and Other Answers on a Short Answer. @param {any} rules @param {boolean} others */
-function _quizSpellingBad(rules, others) {
+export function _quizSpellingBad(rules, others) {
   const names = 'ignore_accents,ignore_caps,ignore_spaces' + (others ? ',others' : '');
   return (
     !_plainObject(rules) ||
@@ -49,7 +51,7 @@ function _quizSpellingBad(rules, others) {
 /** A Fill in the Blanks body, { parts, bank }: the sentence as text pieces and { id } blanks (1 to 20, each a
    version-4 UUID used once), and the Word Bank, if any. Its blanks' ids, or null when it is not one.
    @param {any} b @returns {string[] | null} */
-function quizBlanksOf(b) {
+export function quizBlanksOf(b) {
   if (!_plainObject(b) || Object.keys(b).some(x => x !== 'parts' && x !== 'bank') || !Array.isArray(b.parts))
     return null;
   if (b.parts.length > 200 || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
@@ -73,7 +75,7 @@ function quizBlanksOf(b) {
 /** A Matching body, { items, reuse }: 2 to 20 items to match, each { id, text } with a version-4 UUID used once and 1
    to 300 characters, and Matches Can Repeat. Its items' ids, or null when it is not one. @param {any} b
    @returns {string[] | null} */
-function quizMatchOf(b) {
+export function quizMatchOf(b) {
   if (!_plainObject(b) || Object.keys(b).sort().join() !== 'items,reuse' || !_quizBool(b.reuse)) return null;
   if (!Array.isArray(b.items) || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
   /** @type {string[]} */
@@ -89,7 +91,7 @@ function quizMatchOf(b) {
 
 /** A Matching key: each item's id to one of its matches' ids, each match once unless Matches Can Repeat; Scoring Each
    Pair or All or Nothing. 'body', 'answer', 'rules', or nothing. @param {any} q */
-function _quizMatchProblem(q) {
+export function _quizMatchProblem(q) {
   const ids = quizMatchOf(q.body);
   if (!ids) return 'body';
   const said = q.key.answer;
@@ -107,13 +109,13 @@ function _quizMatchProblem(q) {
 
 /** Scoring, { score }: the kind's partial credit ('each' a matching's, 'steps' an ordering's) or All or Nothing.
    @param {any} rules @param {string} partial */
-function _quizScoreBad(rules, partial) {
+export function _quizScoreBad(rules, partial) {
   return !_plainObject(rules) || Object.keys(rules).join() !== 'score' || [partial, 'all'].indexOf(rules.score) < 0;
 }
 
 /** An Ordering key: its items' ids (the choices) in the order they are listed, which is the right order; Scoring
    Partial Credit or All or Nothing. No body. 'body', 'answer', 'rules', or nothing. @param {any} q */
-function _quizOrderProblem(q) {
+export function _quizOrderProblem(q) {
   if (q.body != null) return 'body';
   const ids = (q.choices || []).map((/** @type {any} */ c) => c.id);
   const said = q.key.answer;
@@ -124,7 +126,7 @@ function _quizOrderProblem(q) {
 /** A Number With a Unit's body and rules (T5): the body { unit, fractions }, or none; a unit of 1 to 20 characters
    with no space at either end, Fractions only as true; rules { unit_required, missing_unit: wrong | assess } only with
    a unit. 'body', 'rules', or nothing; the answer and tolerance are checked as every number's are. @param {any} q */
-function _quizNumberProblem(q) {
+export function _quizNumberProblem(q) {
   const b = q.body;
   const r = q.key.rules;
   const unit = (/** @type {unknown} */ u) =>
@@ -141,7 +143,7 @@ function _quizNumberProblem(q) {
 
 /** A Text question's body (T8): none, or { long, levels }: Long Answer as true or false, and Assessed By Level's four
    descriptors, each 1 to 300 characters with no space at either end. true when it is not that. @param {any} b */
-function _quizTextBodyBad(b) {
+export function _quizTextBodyBad(b) {
   if (b == null) return false;
   const names = _plainObject(b) ? Object.keys(b) : [];
   const said = (/** @type {unknown} */ d) => typeof d === 'string' && !!d && d === _quizText(d) && [...d].length <= 300;
@@ -155,7 +157,7 @@ function _quizTextBodyBad(b) {
 
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
    @param {any} q */
-function quizKeyProblem(q) {
+export function quizKeyProblem(q) {
   // A picture (T6) may sit in any kind's body, as save_quiz takes it: a version-4 UUID; the rest is the kind's own.
   if (_plainObject(q.body) && 'picture' in q.body) {
     const { picture, ...rest } = q.body;
@@ -190,7 +192,7 @@ function quizKeyProblem(q) {
 
 /** A question's key as it is saved: rules only on a kind that has them, as save_quiz before 2026120506 refuses
    the field. @param {any} q @returns {QuizKey} */
-function _quizKeyOf(q) {
+export function _quizKeyOf(q) {
   const key = q.key || {};
   /** @type {QuizKey} */
   const out = {
@@ -201,3 +203,25 @@ function _quizKeyOf(q) {
   if (key.rules) out.rules = key.rules;
   return out;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  QUIZ_SHORT_MAX,
+  QUIZ_SHORT_ANSWERS_MAX,
+  QUIZ_BLANKS_MAX,
+  QUIZ_BLANK_PART_MAX,
+  QUIZ_BANK_MAX,
+  QUIZ_KINDS,
+  QUIZ_CHOICE_KINDS,
+  _quizWordsBad,
+  _quizSpellingBad,
+  quizBlanksOf,
+  quizMatchOf,
+  _quizMatchProblem,
+  _quizScoreBad,
+  _quizOrderProblem,
+  _quizNumberProblem,
+  _quizTextBodyBad,
+  quizKeyProblem,
+  _quizKeyOf,
+});

@@ -17,7 +17,9 @@
    other dialogs built on it keep theirs. Every behaviour the dialog had
    stays: same-course classes first, Import, the greyed Categories row when
    the source has none. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const GradingSetupCopyDialog = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window).GradingSetupCopy;
@@ -27,7 +29,7 @@
   // A picture of a class's markers: the four bands, a tick for every step.
   function miniHtml(scale) {
     var at = M.starts(scale);
-    var cuts = [0, at[2], at[3], at[4], 100];
+    var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];
     var bands = [1, 2, 3, 4]
       .map(function (l) {
         return '<span class="gsc-mini-band lv-' + l + '" style="width:' + (cuts[l] - cuts[l - 1]) + '%"></span>';
@@ -326,11 +328,13 @@
     });
     // Land on the first class to pick; Review Changes waits for a choice.
     var first = overlay.querySelector('[data-gsc-dst], [data-gsc-from]');
-    if (first && first.focus) first.focus();
+    if (first && /** @type {any} */ (first).focus) /** @type {any} */ (first).focus();
     return overlay;
   }
 
   G.openDialog = openDialog;
   // Named, so the router can tell this file ran as well as grading-setup-copy.js (Router `needs`).
-  /** @type {any} */ (window).GradingSetupCopyDialog = { openDialog: openDialog, mini: mini };
+  return { openDialog: openDialog, mini: mini };
 })();
+
+window.GradingSetupCopyDialog = GradingSetupCopyDialog; // bridge until the classic files that read it import it

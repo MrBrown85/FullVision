@@ -6,7 +6,7 @@
    H for its Hand, ⌘/Ctrl+Enter for Return and Next, and Escape; none is taken here. Where the board's key is one
    of those, the nearest free key stands in and the "?" popover lists the keys as built:
    board's 1–3 (a part) → Shift+1 … Shift+9; board's ← → (10 seconds) → , and . */
-window.GraderAudioKeymap = (function () {
+export const GraderAudioKeymap = (function () {
   'use strict';
 
   /** What the "?" popover lists: the keys, then what they do. */
@@ -52,3 +52,5 @@ window.GraderAudioKeymap = (function () {
 
   return { LIST: LIST, actionFor: actionFor, nextLoop: nextLoop };
 })();
+
+window.GraderAudioKeymap = GraderAudioKeymap; // bridge until the classic files that read it import it

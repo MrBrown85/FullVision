@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 
 /* Split Here on a part recorded on an earlier visit (Colin, Dec 1 2026: "to be able to split something they recorded
    yesterday ... other kids can add their parts in the middles"). Demo Mode with the `recordings` flag on, Chromium's
@@ -9,11 +10,11 @@ import { test, expect } from '@playwright/test';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },

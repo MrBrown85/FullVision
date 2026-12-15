@@ -1,7 +1,7 @@
 // @ts-check
 /* RecDataFiles: how Demo Mode's recordings reach the player (loaded before s/rec-data.js).
    A sample or a recorded Blob plays from an object URL, so seeking never needs the host to answer Range requests. */
-(function () {
+export const RecDataFiles = (function () {
   var SAMPLE = '/assets/sample-audio/part-';
   var samples = /** @type {Record<string, Promise<string>>} */ ({});
 
@@ -24,5 +24,7 @@
         .then(remembered, () => (delete samples[n], path)));
   }
 
-  /** @type {any} */ (window).RecDataFiles = { remembered: remembered, sampleUrl: sampleUrl };
+  return { remembered: remembered, sampleUrl: sampleUrl };
 })();
+
+window.RecDataFiles = RecDataFiles; // bridge until the classic files that read it import it

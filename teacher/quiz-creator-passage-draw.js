@@ -5,7 +5,13 @@
    in Add Question, and the passage in Preview as a Student with Hide Passage. HTML out from the builder's model and
    teacher/quiz-creator-passage.js's readers; what a press does is that file's. Text reaches the HTML only through
    esc. */
-var QuizCreatorPassageDraw = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuizCardDraw } from './quiz-card-draw.js';
+import { QuizCreator } from './quiz-creator.js';
+import { QuizCreatorPassage } from './quiz-creator-passage.js';
+import { esc } from '../shared/html.js';
+
+export var QuizCreatorPassageDraw = (function () {
   'use strict';
 
   const TITLE_MAX = 200;
@@ -228,3 +234,6 @@ var QuizCreatorPassageDraw = (function () {
 
   return { bind: drawBind, list: drawList, addButton: addButton, pvHead: pvHead };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorPassageDraw });

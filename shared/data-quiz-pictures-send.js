@@ -2,7 +2,9 @@
 /* A picture on a quiz question, sent: the save that keeps it, its start and finish through the photo queue, and its
    Description changed later (Quiz Answers Board, Stage 4, slice T6). The records and reading are
    shared/data-quiz-pictures.js's (QuizPictureStore), which says how it all fits; this file makes window.QuizPictures. */
-(() => {
+import { QuizPictureStore } from './data-quiz-pictures.js';
+
+export const QuizPictures = (() => {
   'use strict';
 
   const {
@@ -310,7 +312,7 @@
   window.addEventListener('load', () => setTimeout(() => Promise.resolve(_signInWait).then(resume), 0));
   window.addEventListener('online', resume);
 
-  /** @type {any} */ (window).QuizPictures = Object.assign({}, QuizPictureStore, {
+  return Object.assign({}, QuizPictureStore, {
     saved,
     upload,
     isBatch,
@@ -322,3 +324,5 @@
     WAIT,
   });
 })();
+
+window.QuizPictures = QuizPictures; // bridge until the classic files that read it import it

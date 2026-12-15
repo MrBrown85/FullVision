@@ -13,7 +13,9 @@
    - choosing a member's line shows that member's own pages beside the rubric (workSid, workView, asSent).
    The rubric drawn by assign-card-list.js is changed in place after each draw (draw), so a piece with neither key
    is drawn byte for byte as before: every hook here answers as if this file were not loaded. */
-/** @type {any} */ (window).GraderGroupRows = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderGroupRows = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -348,3 +350,5 @@
     workView: workView,
   };
 })();
+
+window.GraderGroupRows = GraderGroupRows; // bridge until the classic files that read it import it

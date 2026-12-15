@@ -5,7 +5,9 @@
    level read only. A level picked saves at once (QuizTries.level, level_quiz_answer; call 3 of the board's calls);
    pressed again it is taken away and the answer waits again. What a level does to the competency's suggestion is
    shared/calc.js's (QUIZ_LEVEL_RULES); nothing here works out a grade. Every word through esc. */
-window.QuizCardLevel = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardLevel = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -98,3 +100,5 @@ window.QuizCardLevel = (function () {
 
   return { given: given, chip: chip, mark: mark, pick: pick, evidence: evidence };
 })();
+
+window.QuizCardLevel = QuizCardLevel; // bridge until the classic files that read it import it

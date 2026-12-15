@@ -3,7 +3,7 @@
    Transcript on the student page (docs/plans/audio-submissions-plan.md, slice
    A10; artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
    kept. The words of the screens are in s/rec-transcript-view.js. */
-window.RecTranscriptModel = (function () {
+export const RecTranscriptModel = (function () {
   'use strict';
 
   /** The languages the menu offers, the class's own first when it has one. */
@@ -117,3 +117,5 @@ window.RecTranscriptModel = (function () {
     litIndex: litIndex,
   };
 })();
+
+window.RecTranscriptModel = RecTranscriptModel; // bridge until the classic files that read it import it

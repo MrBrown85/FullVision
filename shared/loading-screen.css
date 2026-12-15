@@ -82,6 +82,45 @@
 .app-loading-text.is-swapping {
   opacity: 0;
 }
+/* The page's files could not all run (shared/entry-guard.js): the logo stands still, and the screen says so with
+   Try Again. */
+.app-loading.is-failed .app-loading-bar {
+  animation: none;
+}
+/* The longer words of Could Not Open keep off the screen's edges on a narrow phone. */
+.app-loading.is-failed {
+  padding-inline: var(--space-6, 24px);
+  text-align: center;
+}
+.app-loading-message {
+  max-width: 280px;
+  font-family: var(--font-base);
+  font-size: var(--text-base, 0.875rem);
+  line-height: 20px;
+  text-align: center;
+  color: var(--text-2);
+}
+.app-loading-retry {
+  min-width: 140px;
+  height: 44px;
+  margin-top: var(--space-2, 8px);
+  padding: 0 var(--space-5, 20px);
+  border: none;
+  border-radius: var(--radius, 12px);
+  background: var(--active-fill, #0066cc);
+  color: #fff;
+  font-family: var(--font-base);
+  font-size: var(--text-base, 0.875rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-loading-retry:hover {
+  background: var(--btn-hover-blue, #0052a3);
+}
+.app-loading-retry:focus-visible {
+  outline: 2px solid var(--active, #007aff);
+  outline-offset: 2px;
+}
 @keyframes app-loading-grow {
   0%,
   100% {

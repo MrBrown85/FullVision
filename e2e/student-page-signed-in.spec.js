@@ -449,6 +449,11 @@ test('starting to hold grades needs a connection; stopping asks the server how m
   await expect
     .poll(() => page.evaluate(cid => _gradeReturnsLoadedFor[cid] === true, CID), { timeout: 10000 })
     .toBe(true);
+  // The class's once-a-day opened note goes out after its load is checked. On a
+  // slow runner that came after the switch below went offline, so the note sat
+  // in the outbox and the count of queued writes was 1 (CI, Dec 12; CPU x4 does
+  // it every time). It is sent first, so the count below is this setting's alone.
+  await expect.poll(async () => (await calls(page, 'note_course_opened')).length, { timeout: 10000 }).toBe(1);
 
   // Offline: When I Return Them is not made, and the row says so.
   await context.setOffline(true);
@@ -460,7 +465,8 @@ test('starting to hold grades needs a connection; stopping asks the server how m
   await expect(onReturn).not.toBeChecked();
   expect(await page.evaluate(cid => getReturnSettings(cid).return_grades, CID)).toBe('on_save');
   expect(await calls(page, 'update_course')).toEqual([]);
-  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
+  // Nothing for this setting waits in the outbox (another save of the page's own may be on its way).
+  expect(await page.evaluate(() => window.v2Queue.queued('update_course').length)).toBe(0);
 
   // Online: it is asked of the server, for that one setting, and then shows.
   await context.setOffline(false);

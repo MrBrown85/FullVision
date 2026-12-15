@@ -22,7 +22,7 @@
    page-reports.js shows and hides the pieces for each tab (.tq-only is the
    questionnaire's); report-questionnaire.js tells this file how many students
    are Ready (setReady) and whether a comment still waits on the teacher (setApprove). */
-/** @type {any} */ (window).ReportToolbar = (function () {
+export const ReportToolbar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -213,3 +213,5 @@
     keydown: keydown,
   };
 })();
+
+window.ReportToolbar = ReportToolbar; // bridge until the classic files that read it import it

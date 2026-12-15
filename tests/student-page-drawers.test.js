@@ -70,7 +70,10 @@ describe('the Competencies tab builds a drawer when it opens', () => {
     ).document;
     globalThis.document = doc;
     globalThis.requestAnimationFrame = fn => fn();
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(
+      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.js' },
+    );
     seed();
     real = [];
     count = {};

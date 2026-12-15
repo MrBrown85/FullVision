@@ -42,28 +42,28 @@
    sent. In Demo Mode the same answers are made on this device and kept in
    gb-scan-labels-<cid>, which Demo Mode's reset and sign-out wipe with
    every other gb- key. */
-var SCAN_LABEL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-var SCAN_LABEL_LENGTH = 12;
-var _SCAN_LABEL_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/;
-var SCAN_LABEL_REFUSED = {
+export var SCAN_LABEL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export var SCAN_LABEL_LENGTH = 12;
+export var _SCAN_LABEL_RE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/;
+export var SCAN_LABEL_REFUSED = {
   offline: 'Sticker sheets are not available right now. Check the connection and try again.',
   saving: 'Sticker sheets are not available right now. This class is still saving; try again in a moment.',
   failed: 'Sticker sheets are not available right now. Try again in a moment.',
 };
 
 /** @param {any} data @param {any} [error] @param {string} [refused] */
-function _scanLabelsAnswer(data, error, refused) {
+export function _scanLabelsAnswer(data, error, refused) {
   return Promise.resolve({ data: data == null ? null : data, error: error || null, refused: refused || null });
 }
 
 /** @param {unknown} code */
-function isScanLabelCode(code) {
+export function isScanLabelCode(code) {
   return typeof code === 'string' && _SCAN_LABEL_RE.test(code);
 }
 
 /* Why a signed-in call cannot be asked now, or '' when it can. */
 /** @param {string} cid @param {string} [sid] */
-function _scanLabelsBlocked(cid, sid) {
+export function _scanLabelsBlocked(cid, sid) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return SCAN_LABEL_REFUSED.offline;
   if (!_useSupabase) return SCAN_LABEL_REFUSED.offline;
   if (!_isUuid(cid)) return SCAN_LABEL_REFUSED.saving;
@@ -74,7 +74,7 @@ function _scanLabelsBlocked(cid, sid) {
 /* A server row with only the fields of the contract, or null when it is
    not one. */
 /** @param {any} row @param {boolean} withRetired */
-function _scanLabelRow(row, withRetired) {
+export function _scanLabelRow(row, withRetired) {
   if (!row || typeof row !== 'object' || typeof row.enrollment_id !== 'string' || !isScanLabelCode(row.code)) {
     return null;
   }
@@ -84,7 +84,7 @@ function _scanLabelRow(row, withRetired) {
   return out;
 }
 /** @param {any} data @param {boolean} withRetired */
-function _scanLabelRows(data, withRetired) {
+export function _scanLabelRows(data, withRetired) {
   var list = data && Array.isArray(data.labels) ? data.labels : [];
   return list
     .map(function (/** @type {any} */ r) {
@@ -93,7 +93,7 @@ function _scanLabelRows(data, withRetired) {
     .filter(Boolean);
 }
 /** @param {string} name @param {any} res */
-function _scanLabelsFailed(name, res) {
+export function _scanLabelsFailed(name, res) {
   if (res && res.error && !res.error.handledSessionExpired) console.warn(name + ' failed:', res.error);
   return { data: null, error: (res && res.error) || { message: 'no answer' }, refused: SCAN_LABEL_REFUSED.failed };
 }
@@ -101,7 +101,7 @@ function _scanLabelsFailed(name, res) {
 /* ── Demo Mode: the same answers, on this device ── */
 
 /** @param {string} cid @returns {{ enrollment_id: string, code: string, retired: boolean }[]} */
-function _demoScanLabels(cid) {
+export function _demoScanLabels(cid) {
   var kept = _safeParseLS('gb-scan-labels-' + cid, []);
   if (!Array.isArray(kept)) return [];
   return /** @type {any} */ (
@@ -113,11 +113,11 @@ function _demoScanLabels(cid) {
   );
 }
 /** @param {string} cid @param {any[]} rows */
-function _saveDemoScanLabels(cid, rows) {
+export function _saveDemoScanLabels(cid, rows) {
   _safeLSSet('gb-scan-labels-' + cid, JSON.stringify(rows));
 }
 /* Every code this device holds, in every class: a new one is never one of them. */
-function _demoScanCodesTaken() {
+export function _demoScanCodesTaken() {
   /** @type {Record<string, boolean>} */
   var taken = {};
   try {
@@ -135,7 +135,7 @@ function _demoScanCodesTaken() {
 }
 /* A whole number from 0 to n - 1 (n up to 256), every value equally likely. */
 /** @param {number} n */
-function _scanLabelRandom(n) {
+export function _scanLabelRandom(n) {
   if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
     var limit = 256 - (256 % n);
     var b = new Uint8Array(1);
@@ -146,7 +146,7 @@ function _scanLabelRandom(n) {
   return Math.floor(Math.random() * n);
 }
 /** @param {Record<string, boolean>} taken */
-function _demoScanLabelCode(taken) {
+export function _demoScanLabelCode(taken) {
   var code;
   do {
     code = '';
@@ -158,7 +158,7 @@ function _demoScanLabelCode(taken) {
   return code;
 }
 /** @param {string} cid */
-function _demoStudentsIn(cid) {
+export function _demoStudentsIn(cid) {
   /** @type {Record<string, boolean>} */
   var here = {};
   (getStudents(cid) || []).forEach(function (/** @type {any} */ st) {
@@ -170,7 +170,7 @@ function _demoStudentsIn(cid) {
 /* ── The three calls ── */
 
 /** @param {string} cid */
-function listScanLabels(cid) {
+export function listScanLabels(cid) {
   if (!cid) return _scanLabelsAnswer({ labels: [] });
   if (!_writesEnabled()) return _scanLabelsAnswer({ labels: _demoScanLabels(cid) });
   var blocked = _scanLabelsBlocked(cid);
@@ -184,7 +184,7 @@ function listScanLabels(cid) {
 }
 
 /** @param {string} cid */
-function issueScanLabels(cid) {
+export function issueScanLabels(cid) {
   if (!cid) return _scanLabelsAnswer({ labels: [] });
   if (!_writesEnabled()) {
     var rows = _demoScanLabels(cid);
@@ -220,7 +220,7 @@ function issueScanLabels(cid) {
 }
 
 /** @param {string} cid @param {string} sid */
-function reissueScanLabel(cid, sid) {
+export function reissueScanLabel(cid, sid) {
   if (!cid || !sid) return _scanLabelsAnswer({ label: null });
   if (!_writesEnabled()) {
     if (!_demoStudentsIn(cid)[sid]) return _scanLabelsAnswer({ label: null });
@@ -242,3 +242,26 @@ function reissueScanLabel(cid, sid) {
     },
   );
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  SCAN_LABEL_ALPHABET,
+  SCAN_LABEL_LENGTH,
+  _SCAN_LABEL_RE,
+  SCAN_LABEL_REFUSED,
+  _scanLabelsAnswer,
+  isScanLabelCode,
+  _scanLabelsBlocked,
+  _scanLabelRow,
+  _scanLabelRows,
+  _scanLabelsFailed,
+  _demoScanLabels,
+  _saveDemoScanLabels,
+  _demoScanCodesTaken,
+  _scanLabelRandom,
+  _demoScanLabelCode,
+  _demoStudentsIn,
+  listScanLabels,
+  issueScanLabels,
+  reissueScanLabel,
+});

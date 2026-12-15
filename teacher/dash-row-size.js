@@ -14,7 +14,9 @@
    hides what has no room, in the same frame, so nothing is seen to jump.
    Where the tiles stack (under 900 px, an iPad upright) the heights are the
    CSS's own and only the inside of each tile is fitted. */
-window.DashRowSize = (function () {
+import { DashNotesNeed } from './dash-notes-need.js';
+
+export const DashRowSize = (function () {
   'use strict';
 
   // The height last written, so a redraw starts from it and nothing jumps.
@@ -397,3 +399,5 @@ window.DashRowSize = (function () {
     },
   };
 })();
+
+window.DashRowSize = DashRowSize; // bridge until the classic files that read it import it

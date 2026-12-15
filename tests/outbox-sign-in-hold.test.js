@@ -7,7 +7,7 @@
  * shared/offline-queue.js stand for the two tabs (tests/setup.js gives them
  * a shared BroadcastChannel and Web Locks).
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 const TEACHER = 'a0000000-0000-4000-8000-00000000000a';
 
 let original;

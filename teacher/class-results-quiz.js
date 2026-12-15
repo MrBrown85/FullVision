@@ -7,7 +7,13 @@
    quizCard build switch is on, else the results screen (teacher/quiz-results.js).
    Reads the quiz through QuizResults.model, so a student's counted try (Best or Latest) is the one the
    results screen counts. Grades nothing and writes nothing. Text reaches the HTML only through esc. */
-window.ClassResultsQuiz = (function () {
+import { esc } from '../shared/html.js';
+import { quizAnswerText } from '../shared/quiz-try-rules.js';
+import { quizBlankIds } from '../shared/quiz-blanks.js';
+import { quizMatchItems, quizMatchWords } from '../shared/quiz-match.js';
+import { quizOrderForm, quizOrderText } from '../shared/quiz-order.js';
+
+export const ClassResultsQuiz = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -398,3 +404,5 @@ window.ClassResultsQuiz = (function () {
 
   return { stats: stats, html: html, open: open };
 })();
+
+window.ClassResultsQuiz = ClassResultsQuiz; // bridge until the classic files that read it import it

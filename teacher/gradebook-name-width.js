@@ -5,7 +5,7 @@
    the teacher's preferences. A double-click on the edge goes back to the
    fitted width. Arrow keys move the edge too. Called after each draw of the
    grid (page-gradebook.js). */
-/** @type {any} */ (window).GradebookNameWidth = (function () {
+export const GradebookNameWidth = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -124,3 +124,5 @@
 
   return { afterDraw: afterDraw };
 })();
+
+window.GradebookNameWidth = GradebookNameWidth; // bridge until the classic files that read it import it

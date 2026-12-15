@@ -4,7 +4,9 @@
    The criteria are the ones the card already draws (the rubric's criteria, or the competencies), read from the
    card, so the Competencies | Rubric choice under ⋯ and the card's own order are followed with no second list.
    Every name and time goes through MComponents.esc. A moment is a real button: it opens that comment to edit. */
-window.MGradeAudioMoments = (function () {
+import { esc } from '../shared/html.js';
+
+export const MGradeAudioMoments = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
@@ -77,3 +79,5 @@ window.MGradeAudioMoments = (function () {
 
   return { criteriaOn: criteriaOn, pinList: pinList, paintChips: paintChips };
 })();
+
+window.MGradeAudioMoments = MGradeAudioMoments; // bridge until the classic files that read it import it

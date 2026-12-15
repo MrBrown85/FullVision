@@ -1,2 +1,3 @@
-// What shared/comment-bank.js sets for other files to use, as the type check sees it.
-declare var COMMENT_BANK: { sentences: any[]; [key: string]: any };
+// What shared/comment-bank.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var COMMENT_BANK: typeof import('../../../shared/comment-bank.js').COMMENT_BANK;

@@ -27,7 +27,7 @@
    value. Typing put back this way is saved when the teacher leaves the box,
    as typing is. The only thing this file remembers is what each box held
    when the teacher went into it. */
-window.CmKeepMenu = (function () {
+export const CmKeepMenu = (function () {
   'use strict';
 
   /** @typedef {{ at: number, says: string, item: number }} CmMenuMark */
@@ -223,3 +223,5 @@ window.CmKeepMenu = (function () {
 
   return { mark: mark, restore: restore, began: _began };
 })();
+
+window.CmKeepMenu = CmKeepMenu; // bridge until the classic files that read it import it

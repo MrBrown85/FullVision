@@ -11,7 +11,11 @@
 
    The categories' state and handlers stay in CmEditActions; what Edit adds is
    CmPctEdit's. Text goes in through esc. */
-window.CmPctView = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { esc } from '../shared/html.js';
+
+export const CmPctView = (function () {
   'use strict';
 
   /** @returns {any} */
@@ -266,3 +270,5 @@ window.CmPctView = (function () {
 
   return { headHtml: headHtml, bodyHtml: bodyHtml };
 })();
+
+window.CmPctView = CmPctView; // bridge until the classic files that read it import it

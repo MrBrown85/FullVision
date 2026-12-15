@@ -32,8 +32,17 @@
 /* The page's own state: `ui` is the student page's whole state (s/page-view.js owns its shape) and
    `quiz` the quiz open on the device (s/quiz-view.js and s/quiz-model.js own theirs). */
 /** @typedef {{ cid: string, sid: string, device: string, trigger: Element | null, returnTo: string | null, ui: SvUi, learning: boolean, bltPictures?: Record<string, string[]>, car?: Record<string, string | Promise<string>>, carReleases?: (() => void)[], releases?: (() => void)[], quiz?: PreviewQuiz | null }} PreviewStudentOpen */
+import { StudentQuizModel } from '../s/quiz-model.js';
+import { StudentQuizPassage } from '../s/quiz-passage.js';
+import { _quizCopies } from '../shared/data-quiz-copy.js';
+import { lateWorkWindow } from '../shared/data-work-until.js';
+import { quizLaterHold, quizLaterItem } from '../shared/data-quiz-later.js';
+import { quizPassageOf } from '../shared/data-quiz-passages.js';
+import { quizStudentBody } from '../shared/quiz-number.js';
+import { quizTryChoices } from '../shared/quiz-try-rules.js';
+
 /** @typedef {{ aid: string, m: ReturnType<typeof StudentQuizModel.fromReply> | null, back?: ReturnType<typeof StudentQuizModel.resultFrom>, answers: Record<string, unknown>, mode: string, message: string }} PreviewQuiz */
-window.PreviewStudent = (function () {
+export const PreviewStudent = (function () {
   'use strict';
 
   var OVERLAY_ID = 'preview-student';
@@ -388,7 +397,7 @@ window.PreviewStudent = (function () {
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }
     if (act === 'quiz-move' && screen) {
-      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, el);
+      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, /** @type {Element} */ (el));
       if (mv && mv.value) quiz.answers[mv.q.id] = mv.value;
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }
@@ -415,7 +424,7 @@ window.PreviewStudent = (function () {
     else quiz.answers[hit.q.id] = hit.value;
     var note = screen.querySelector('#q-' + String(hit.q.id).replace(/[^A-Za-z0-9-]/g, '') + '-hint');
     if (note) note.textContent = hit.hint;
-    StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
+    StudentQuizView.refresh(screen, _quizCtx(/** @type {any} */ (built).view, quiz));
   }
 
   // True when this student's page is paused (per-student options).
@@ -634,16 +643,18 @@ window.PreviewStudent = (function () {
           .then(function () {
             // A returned piece that is a quiz also needs the tries the teacher confirmed (the
             // teacher's own read): asked only for the quiz pieces.
-            var backs = (built.view.work || []).filter(function (/** @type {SvPiece} */ p) {
-              var held = getQuiz(cid, p.id);
-              return (
-                p.kind === 'back' &&
-                typeof loadQuizTries === 'function' &&
-                !!held &&
-                !!held.quiz &&
-                !getQuizTries(cid, p.id)
-              );
-            });
+            var backs = /** @type {any} */ (/** @type {any} */ (built).view.work || []).filter(
+              function (/** @type {SvPiece} */ p) {
+                var held = getQuiz(cid, p.id);
+                return (
+                  p.kind === 'back' &&
+                  typeof loadQuizTries === 'function' &&
+                  !!held &&
+                  !!held.quiz &&
+                  !getQuizTries(cid, p.id)
+                );
+              },
+            );
             return Promise.all(
               backs.map(function (/** @type {SvPiece} */ p) {
                 return loadQuizTries(cid, p.id);
@@ -705,7 +716,7 @@ window.PreviewStudent = (function () {
       }
       _open.ui = Object.assign({}, _open.ui, { handoutMenu: opening });
       _drawScreen(opening ? '#sp-out-title' : '.sp-handout-outbtn');
-      if (opening && _overlay()) StudentPageView.slideIn(_overlay());
+      if (opening && _overlay()) StudentPageView.slideIn(/** @type {any} */ (_overlay()));
       return;
     }
     if (act === 'handout-print' || act === 'handout-save') return _handoutOut(act === 'handout-print');
@@ -714,7 +725,7 @@ window.PreviewStudent = (function () {
     if (_open.quiz && /^quiz-/.test(act)) return _pressQuiz(act, el, built);
     // A bulletin's link asks first, as on the student's phone (shared/website-ask.js); a reaction sends nothing here.
     if (act === 'bulletin-link') return _askLink(built.view, el);
-    var out = StudentPageView.press(_open.ui, built.view, act, el);
+    var out = /** @type {any} */ (StudentPageView.press(_open.ui, built.view, act, /** @type {any} */ (el)));
     if (!out) return;
     _open.ui = out.ui;
     var have = out.ui.workPages;
@@ -725,7 +736,7 @@ window.PreviewStudent = (function () {
     }
     _drawScreen(out.focus);
     // Settings slides in on the drawing that opens it, as on the student's device.
-    if (out.slide && _overlay()) StudentPageView.slideIn(_overlay());
+    if (out.slide && _overlay()) StudentPageView.slideIn(/** @type {any} */ (_overlay()));
   }
 
   function _openQuiz(/** @type {string | null} */ aid) {
@@ -988,13 +999,17 @@ window.PreviewStudent = (function () {
   // On the phone, a card picked from elsewhere is brought into view; the cards' carousels fetch their pages.
   function _settle(/** @type {Element | null} */ screen) {
     if (!screen || !_open) return;
-    StudentPageView.settle(screen);
+    StudentPageView.settle(/** @type {any} */ (screen));
     if (typeof StudentPageCarousel !== 'undefined') {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }
     if (typeof StudentBulletinsView !== 'undefined') {
-      StudentBulletinsView.attach(screen, _bltSource, { scrollRoot: screen });
-      StudentBulletinsView.fitViewer(screen, { scrollRoot: screen });
+      StudentBulletinsView.attach(/** @type {HTMLElement} */ (screen), _bltSource, {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
+      StudentBulletinsView.fitViewer(/** @type {HTMLElement} */ (screen), {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
       StudentBulletinsView.fitTabs(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
       var ui = _open.ui || {};
@@ -1077,3 +1092,5 @@ window.PreviewStudent = (function () {
     drawPage: drawPage,
   };
 })();
+
+window.PreviewStudent = PreviewStudent; // bridge until the classic files that read it import it

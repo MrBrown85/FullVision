@@ -3,7 +3,7 @@
    the played layer and the playhead are the engine's (AudioWave, shared/audio-wave.js); this file only
    gives each bar the colour of the person who speaks it (the plan's eight colours, none of them a level
    colour), marks where each part begins, and says where the playhead stands. */
-window.AssignAudioWave = (function () {
+export const AssignAudioWave = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -38,3 +38,5 @@ window.AssignAudioWave = (function () {
 
   return { html: html, progress: progress };
 })();
+
+window.AssignAudioWave = AssignAudioWave; // bridge until the classic files that read it import it

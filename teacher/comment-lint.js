@@ -13,7 +13,7 @@
 
    To add wording: if the lint flags a word that is right for the bank, add
    it to CONTROLLED with a reason; never to the lists of what is banned. */
-window.CommentLint = (function () {
+export const CommentLint = (function () {
   'use strict';
 
   /* ── What is banned ────────────────────────────────────────────────────── */
@@ -556,3 +556,5 @@ window.CommentLint = (function () {
     startsPastTense: startsPastTense,
   };
 })();
+
+window.CommentLint = CommentLint; // bridge until the classic files that read it import it

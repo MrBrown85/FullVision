@@ -5,7 +5,7 @@
    release reloads the class while the content waits, then it springs back.
    Not on the card stack, which has its own gestures. shell.js starts it
    with the reload to run (init). */
-/** @type {any} */ (window).MPullRefresh = (function () {
+export const MPullRefresh = (function () {
   'use strict';
 
   var PULL_THRESHOLD = 70;
@@ -137,3 +137,5 @@
 
   return { init: init };
 })();
+
+window.MPullRefresh = MPullRefresh; // bridge until the classic files that read it import it

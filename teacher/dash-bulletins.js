@@ -21,7 +21,10 @@
    _order from what the stylesheet says): the paper fits its words, a blank
    note is Write a Bulletin, and a bulletin that is a photo and no words
    shows the photo. */
-/** @type {any} */ (window).DashBulletins = (function () {
+import { DashBulletinsStrip } from './dash-bulletins-strip.js';
+import { esc } from '../shared/html.js';
+
+export const DashBulletins = (function () {
   'use strict';
 
   var MAX_ROWS = 5;
@@ -522,3 +525,5 @@
     },
   };
 })();
+
+window.DashBulletins = DashBulletins; // bridge until the classic files that read it import it

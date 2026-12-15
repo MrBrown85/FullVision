@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* S5-F1: the assessment form's Student Work card and Class Settings ›
    Student Page's Send Work and how long photos stay, in Demo Mode, behind the
@@ -14,6 +15,7 @@ const SHOTS = process.env.NIGHT_SHOTS || '';
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

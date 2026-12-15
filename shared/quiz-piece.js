@@ -10,7 +10,7 @@
      keepAssessing keeps it in step with this page's own reading of the quiz (GraderQuiz.work).
    - quizLater: Writes Later (2026120801), { student id: 'YYYY-MM-DD' }, the day each writes it; {} when none, absent
      from a bundle before 2026120801. shared/data-quiz-later.js reads and sets it. */
-window.QuizPiece = (function () {
+export const QuizPiece = (function () {
   'use strict';
 
   /** Whether quizzes count in To Grade on this device: the quizCard and quizzes build switches. */
@@ -119,3 +119,5 @@ window.QuizPiece = (function () {
 
   return { on, fromBundle, keepDropped, keepAssessing, assessing, leftOut };
 })();
+
+window.QuizPiece = QuizPiece; // bridge until the classic files that read it import it

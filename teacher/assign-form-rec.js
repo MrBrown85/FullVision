@@ -7,7 +7,9 @@
    The recording keys are behind `recordings`, the group keys behind `workTogether`. With both flags off nothing here
    changes what is kept or sent. takes_photos and takes_writing (the plan's Data section) are sent only where they
    can be kept: Demo Mode, and a signed-in server whose rows already carry them. */
-(function () {
+import { BuildFlags } from '../shared/build-flags.js';
+
+export const AssignFormRec = (function () {
   'use strict';
   var win = /** @type {any} */ (window);
 
@@ -144,7 +146,7 @@
     else saveAssessmentStudentWork(cid, aid, out);
   }
 
-  win.AssignFormRec = {
+  return {
     save: save,
     seed: seed,
     togOn: togOn,
@@ -156,3 +158,5 @@
     KIND_KEYS: KIND_KEYS,
   };
 })();
+
+window.AssignFormRec = AssignFormRec; // bridge until the classic files that read it import it

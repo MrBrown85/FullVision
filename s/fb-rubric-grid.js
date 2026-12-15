@@ -4,7 +4,9 @@
    its plus or minus, and the teacher's comment on a row of its own under that criterion, as on the printout
    (teacher/rubric-print.js; Colin, Dec 5 2026: "put the comment in a row under the criterion row, like it
    actually is on the printout"). Every word is the view's (shared/student-view.js). */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const FbRubricGrid = (function () {
   'use strict';
 
   /* Shared with the cards (s/fb-rubric.js), handed over on each call: the level's colour class and the boxes. */
@@ -124,5 +126,7 @@
     );
   }
 
-  /** @type {any} */ (window).FbRubricGrid = { html: html };
+  return { html: html };
 })();
+
+window.FbRubricGrid = FbRubricGrid; // bridge until the classic files that read it import it

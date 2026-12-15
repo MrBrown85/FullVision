@@ -2,7 +2,7 @@
 /* dash-notes-need.js — how tall the Dashboard's Bulletins notes grow (DECISIONS, "A long bulletin shows whole
    when the tile has room"). DashRowSize sizes the notes at most 168 px; when the tile has more room than that,
    a note whose message is longer grows to show all of it, up to the room. The notes in a row share one height. */
-window.DashNotesNeed = (function () {
+export const DashNotesNeed = (function () {
   'use strict';
 
   /** The height the tallest shown note needs for all its words, measured with no line limit
@@ -29,3 +29,5 @@ window.DashNotesNeed = (function () {
 
   return { grow: grow };
 })();
+
+window.DashNotesNeed = DashNotesNeed; // bridge until the classic files that read it import it

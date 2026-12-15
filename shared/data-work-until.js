@@ -33,7 +33,7 @@
  * @template {{ after_due?: string, accept_until?: string | null }} T
  * @param {string} cid @param {string} aid @param {T} w @returns {T}
  */
-function untilNotBeforeDue(cid, aid, w) {
+export function untilNotBeforeDue(cid, aid, w) {
   if (!w || w.after_due !== 'until' || !w.accept_until) return w;
   var a = (getAssessments(cid) || []).find(function (/** @type {any} */ x) {
     return x && x.id === aid;
@@ -51,7 +51,7 @@ function untilNotBeforeDue(cid, aid, w) {
  * '' with no day, no terms, or no term holding it.
  * @param {string} cid @param {string | null | undefined} day @returns {string}
  */
-function termLastDay(cid, day) {
+export function termLastDay(cid, day) {
   var d = day ? String(day).slice(0, 10) : '';
   var term = d && typeof reportingTermOn === 'function' ? reportingTermOn(cid, d) : null;
   return term && term.ends_on ? String(term.ends_on).slice(0, 10) : '';
@@ -64,7 +64,7 @@ function termLastDay(cid, day) {
  * @param {{ after_due?: string, accept_until?: string | null }} settings @param {string} today the class's day
  * @returns {{ closes_on: string | null, open: boolean }}
  */
-function lateWorkWindow(cid, due, settings, today) {
+export function lateWorkWindow(cid, due, settings, today) {
   var after = settings.after_due;
   var d = due ? String(due).slice(0, 10) : '';
   if (after === 'until') {
@@ -85,7 +85,7 @@ function lateWorkWindow(cid, due, settings, today) {
  * @param {boolean} [noTerm] the Quiz card: Until End of Term is left out
  * @returns {{ value: string, label: string }[]}
  */
-function afterDueChoices(cid, due, chosen, until, keepLabel, noTerm) {
+export function afterDueChoices(cid, due, chosen, until, keepLabel, noTerm) {
   var list = [{ value: 'keep', label: keepLabel || 'Yes, Marked Late' }];
   var term = !noTerm && (chosen === 'term' || !!termLastDay(cid, due));
   if (term) list.push({ value: 'term', label: 'Until End of Term' });
@@ -100,8 +100,18 @@ function afterDueChoices(cid, due, chosen, until, keepLabel, noTerm) {
  * @param {string} cid @param {string} due @param {string} chosen
  * @returns {{ day?: string, none?: boolean } | null}
  */
-function afterDueTermDay(cid, due, chosen) {
+export function afterDueTermDay(cid, due, chosen) {
   if (chosen !== 'term') return null;
   var ends = termLastDay(cid, due);
   return ends ? { day: ends } : { none: true };
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { untilNotBeforeDue, lateWorkWindow, afterDueChoices, afterDueTermDay });
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  termLastDay: { get: () => termLastDay, set: value => (termLastDay = value), configurable: true },
+});

@@ -4,7 +4,12 @@
    or To Assess) and Test an Answer, which asks calc.js how the key marks what is typed. Part of the open question
    (teacher/quiz-creator-edit.js). Its clicks come through teacher/quiz-creator-keys.js and its typing through the
    builder (teacher/quiz-builder.js). Typed words reach the HTML only through esc. */
-var QuizCreatorShort = (function () {
+import { QuizCreator } from './quiz-creator.js';
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { esc } from '../shared/html.js';
+import { quizAnswerText } from '../shared/quiz-try-rules.js';
+
+export var QuizCreatorShort = (function () {
   'use strict';
 
   /** @type {any} */
@@ -151,3 +156,6 @@ var QuizCreatorShort = (function () {
 
   return { bind: bind, fresh: fresh, body: body, spelling: spelling, edit: edit, typed: typed };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorShort });

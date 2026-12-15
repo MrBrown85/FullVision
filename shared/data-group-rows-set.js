@@ -5,7 +5,18 @@
    for the copy itself, and the two keys' reading and saving, are in shared/data-group-rows.js, loaded just before. */
 
 /* What `sid` holds on row `rowId` of `a` (level, + or −, comments, the row's ticks), or '' for nothing. */
-function _groupRowValue(cid, a, sid, rowId) {
+import {
+  _groupBareEntry,
+  _groupCheckRow,
+  _groupRowApartOf,
+  _groupRowList,
+  _groupRowsFromConfig,
+  groupRowIds,
+  isApartOnRow,
+  isRowForEachStudent,
+} from './data-group-rows.js';
+
+export function _groupRowValue(cid, a, sid, rowId) {
   var e = (getScores(cid)[sid] || []).find(function (x) {
     return x && x.assessmentId === a.id && x.tagId === rowId;
   });
@@ -25,7 +36,7 @@ function _groupRowValue(cid, a, sid, rowId) {
   ]);
 }
 /* The stored assessment `aid` and its rows, when `rowId` is one of them on pair or group work. */
-function _groupRowTarget(cid, aid, rowId) {
+export function _groupRowTarget(cid, aid, rowId) {
   var assessments = getAssessments(cid);
   var a = assessments.find(function (x) {
     return x && x.id === aid;
@@ -39,13 +50,13 @@ function _groupRowTarget(cid, aid, rowId) {
    group, if the linked members holding a mark on the row all hold the same one, the members with nothing take it
    ({ sid, from } in `takes`; a Missing or Excused member takes nothing); if their marks differ, each member holding
    one goes apart on the row (`apart`). Nothing is written over. Null when the row is not Each Student. */
-function backToGroupRowMoves(cid, aid, rowId) {
+export function backToGroupRowMoves(cid, aid, rowId) {
   var at = _groupRowTarget(cid, aid, rowId);
   return at ? groupRowMovesOn(cid, at.a, rowId) : null;
 }
 /* The same answer for piece `a` as given, saved or not: the assessment form asks it of the piece as Save will write
    it (its new groups), so the question and the write use the same groups. */
-function groupRowMovesOn(cid, a, rowId) {
+export function groupRowMovesOn(cid, a, rowId) {
   if (!a || !isRowForEachStudent(cid, a, rowId)) return null;
   var aid = a.id;
   /** @type {{ takes: { sid: string, from: string }[], apart: string[] }} */
@@ -77,7 +88,7 @@ function groupRowMovesOn(cid, a, rowId) {
 }
 /* Grade row `rowId` for Each Student (on) or for The Group (off). On changes no score and drops the row from every
    member's apart list (rule 5). Off does what backToGroupRowMoves says (rule 6). False when nothing changed. */
-function setRowForEachStudent(cid, aid, rowId, on) {
+export function setRowForEachStudent(cid, aid, rowId, on) {
   var at = _groupRowTarget(cid, aid, rowId);
   if (!at || isRowForEachStudent(cid, at.a, rowId) === !!on) return false;
   var a = at.a;
@@ -107,7 +118,7 @@ function setRowForEachStudent(cid, aid, rowId, on) {
 /* The member whose mark on row `rowId` putting `sid` back with the group would give them (rule 7), read only, for
    the screen to ask first: a linked member not apart on the row, not Missing or Excused, holding a mark on it. Null
    when nothing would be copied (none holds one, `sid` is Missing or Excused, or is not apart on the row). */
-function backToGroupOnRowSource(cid, aid, sid, rowId) {
+export function backToGroupOnRowSource(cid, aid, sid, rowId) {
   var a = _assessmentById(cid, aid);
   if (!a || !isApartOnRow(cid, a, sid, rowId) || isGroupWithheld(cid, sid, aid)) return null;
   return (
@@ -119,7 +130,7 @@ function backToGroupOnRowSource(cid, aid, sid, rowId) {
 /* Take `sid` apart on row `rowId` (on: no score changes) or put them back (off: they take the group's mark on the
    row from backToGroupOnRowSource, or keep theirs when there is none). Only a linked member, on a row of the
    group's. False when nothing changed. */
-function setApartOnRow(cid, aid, sid, rowId, on) {
+export function setApartOnRow(cid, aid, sid, rowId, on) {
   var at = _groupRowTarget(cid, aid, rowId);
   if (!at || !isLinkedGroupMember(cid, aid, sid) || isRowForEachStudent(cid, at.a, rowId)) return false;
   if (isApartOnRow(cid, at.a, sid, rowId) === !!on) return false;
@@ -138,7 +149,7 @@ function setApartOnRow(cid, aid, sid, rowId, on) {
 
 /* `to` takes `from`'s mark on row `rowId` alone: level, + or −, comments and the row's ticks. `to`'s overall
    comment, Note for the Report and line of their own stay. */
-function _copyGroupRowTo(cid, aid, from, to, rowId) {
+export function _copyGroupRowTo(cid, aid, from, to, rowId) {
   var a = _assessmentById(cid, aid);
   var rowEntryOf = function (sid) {
     return (getScores(cid)[sid] || []).find(function (e) {
@@ -192,7 +203,7 @@ function _copyGroupRowTo(cid, aid, from, to, rowId) {
 /* Copy to Another Class: `copy` (in dstCid) takes the rows of `a` (in srcCid) that are graded for each student, each
    matched to a row of the copy by its name, else by its place when both have as many rows; a row with no match is
    left out. Who is apart never goes: it names this class's students. Returns `copy`. */
-function withEachStudentRows(srcCid, a, dstCid, copy) {
+export function withEachStudentRows(srcCid, a, dstCid, copy) {
   var each = _groupRowList(a && a.eachStudent);
   var from = groupRowIds(srcCid, a);
   var to = groupRowIds(dstCid, copy);
@@ -228,7 +239,7 @@ function withEachStudentRows(srcCid, a, dstCid, copy) {
    local one out and _rekeyGroupRows sends it once it lands. shared/data.js walks a save_collab with this
    (_mapIdParams), so a save naming a student whose create is still waiting waits on it in the outbox and is re-keyed
    there when it lands, and _rekeyGroupRows re-keys the piece the same way. */
-function _collabStudentIds(/** @type {any} */ obj, /** @type {(kind: string, id: any) => any} */ each) {
+export function _collabStudentIds(/** @type {any} */ obj, /** @type {(kind: string, id: any) => any} */ each) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
   var changed = false;
   var one = function (/** @type {any} */ v) {
@@ -265,7 +276,12 @@ function _collabStudentIds(/** @type {any} */ obj, /** @type {(kind: string, id:
 
 /* The students inside an RPC's jsonb, for shared/data.js's id walk (_mapIdParams): save_collab's p_config, and
    change_groups' p_groups (a list of member lists, Change Groups). Any other param is given back as it is. */
-function _collabParamIds(/** @type {string} */ endpoint, /** @type {string} */ name, /** @type {any} */ value, each) {
+export function _collabParamIds(
+  /** @type {string} */ endpoint,
+  /** @type {string} */ name,
+  /** @type {any} */ value,
+  each,
+) {
   if (endpoint === 'save_collab' && name === 'p_config') return _collabStudentIds(value, each);
   if (endpoint !== 'change_groups' || name !== 'p_groups' || !Array.isArray(value)) return value;
   return _collabStudentIds({ groups: value }, each).groups;
@@ -273,7 +289,7 @@ function _collabParamIds(/** @type {string} */ endpoint, /** @type {string} */ n
 
 /* A student id a save may carry: the server's, one whose create is waiting (the save waits on it), or one this page
    already knows the swap for. A student whose create failed for good is none of these. */
-function _sendableStudent(/** @type {any} */ sid) {
+export function _sendableStudent(/** @type {any} */ sid) {
   return typeof sid !== 'string' || _isSendableId(sid) || _resolveKnownId('student', sid) !== sid;
 }
 
@@ -281,7 +297,7 @@ function _sendableStudent(/** @type {any} */ sid) {
    good) is left out of every list and key, the others keeping their order; this device keeps its own copy, and the
    failure shows on the sync dot. A row id in the two keys that is not the server's yet (a criterion or competency made
    offline) is left out, and sent by the save after it lands (_rekeyGroupRows). */
-function _groupRowsSendable(config) {
+export function _groupRowsSendable(config) {
   if (!config) return config;
   var out = Object.assign({}, config);
   var members = function (/** @type {any} */ l) {
@@ -322,7 +338,7 @@ function _groupRowsSendable(config) {
    keys takes the server's id and is saved, so save_collab sends it; a piece with neither key is not saved. A re-key
    from another tab saves nothing (that tab sent it and wrote the shared copy): this tab's memory and baseline take the
    swap only, as for a student. */
-function _rekeyGroupRows(cid, kind, localId, serverId) {
+export function _rekeyGroupRows(cid, kind, localId, serverId) {
   var swap = function (/** @type {string} */ v) {
     return v === localId ? serverId : v;
   };
@@ -359,3 +375,21 @@ function _rekeyGroupRows(cid, kind, localId, serverId) {
   var list = _cloneValue(getAssessments(cid) || []);
   if (rowsSwapped(list)) saveAssessments(cid, list);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _groupRowValue,
+  _groupRowTarget,
+  backToGroupRowMoves,
+  groupRowMovesOn,
+  setRowForEachStudent,
+  backToGroupOnRowSource,
+  setApartOnRow,
+  _copyGroupRowTo,
+  withEachStudentRows,
+  _collabStudentIds,
+  _collabParamIds,
+  _sendableStudent,
+  _groupRowsSendable,
+  _rekeyGroupRows,
+});

@@ -9,7 +9,8 @@
    changeGroups read it again once the server has answered. The piece's groups the server wrote are laid into the
    class's copy of the piece and its server baseline at once, so the grader's units follow without a second save
    (the next class load reads them from the server anyway). A refusal rejects with an Error whose `code` names it. */
-(function () {
+/** @type {TeamRequestsApi} */
+export const TeamRequestsLive = (function () {
   'use strict';
 
   /** @type {Record<string, any[]>} */
@@ -211,7 +212,7 @@
     });
   }
 
-  /** @type {any} */ (window).TeamRequestsLive = {
+  return {
     asking: asking,
     count: count,
     refresh: refresh,
@@ -221,3 +222,5 @@
     madeByStudents: madeByStudents,
   };
 })();
+
+window.TeamRequestsLive = TeamRequestsLive; // bridge until the classic files that read it import it

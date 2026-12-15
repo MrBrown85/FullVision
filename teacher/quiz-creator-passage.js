@@ -9,7 +9,9 @@
    and what the passage's buttons do (Add Passage, open, Done, Add a Question Under This Passage, Move Up, Move Down,
    Remove Passage, Hide Passage in the preview). One editor is open at a time: a passage (S.psOpen) or a question
    (S.open). The drawing is teacher/quiz-creator-passage-draw.js. */
-var QuizCreatorPassage = (function () {
+import { quizKeepPassages } from '../shared/quiz-try-rules.js';
+
+export var QuizCreatorPassage = (function () {
   'use strict';
 
   const MAX = 50;
@@ -244,3 +246,6 @@ var QuizCreatorPassage = (function () {
     act: psAct,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorPassage });

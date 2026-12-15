@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 
 /* The override dialog (Nov 2 mockup, batch 2): each level's descriptor
    beside its button, and the calculated level marked. Demo Mode, Cece in
@@ -11,6 +12,7 @@ test('each level shows its descriptor, and the calculated level is marked', asyn
   await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/student?id=st1&course=sci8&tab=comps'));

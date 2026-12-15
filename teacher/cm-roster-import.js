@@ -2,7 +2,10 @@
 /* cm-roster-import.js — Class Settings: Import Roster and its Done panel. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmRosterImport = (function () {
+import { CmRosterFile } from './cm-roster-file.js';
+import { esc } from '../shared/html.js';
+
+export const CmRosterImport = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -394,3 +397,5 @@
     rosterRowsFromTable: rosterRowsFromTable,
   };
 })();
+
+window.CmRosterImport = CmRosterImport; // bridge until the classic files that read it import it

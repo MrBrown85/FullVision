@@ -43,13 +43,6 @@ interface GraderWorkFor {
   [field: string]: any;
 }
 
-/** A picture of one page, fetched once and let go when the page is no longer shown. */
-interface GraderWorkPic {
-  url: string | null;
-  release: (() => void) | null;
-  loaded?: boolean;
-}
-
 /** The work pane's view: what GraderView.fresh() makes, and what the work actions add to it. */
 interface GraderWorkView {
   page: number;
@@ -59,7 +52,8 @@ interface GraderWorkView {
   focus: boolean;
   widths: unknown;
   place: unknown;
-  pics: Record<string, GraderWorkPic>;
+  /** The dialog's pictures (teacher/grader-pages.js). */
+  pages?: import('../teacher/grader-pages.js').GraderPagesState | null;
   version?: string | null;
   setTo?: string | null;
   busy?: boolean;

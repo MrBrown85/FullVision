@@ -5,7 +5,7 @@
    70), a full group HZPN on a piece that allows four.
    Every piece starts from the preset the first time it is asked; TeamData.demo(preset) starts them all again.
    Join tries are counted per hour, right or wrong, as the server counts them. */
-(function () {
+export const TeamDataDemo = (function () {
   'use strict';
 
   /** @typedef {{ id: string, name: string, initials: string, joinedAt: string, isMe: boolean, startedIt: boolean }} TeamMember */
@@ -252,7 +252,7 @@
     return /** @type {any} */ (window).TeamData.cleanCode(text);
   }
 
-  /** @type {any} */ (window).TeamDataDemo = {
+  return {
     get: function (/** @type {string} */ aid) {
       return Promise.resolve(demoGet(aid));
     },
@@ -272,3 +272,5 @@
     },
   };
 })();
+
+window.TeamDataDemo = TeamDataDemo; // bridge until the classic files that read it import it

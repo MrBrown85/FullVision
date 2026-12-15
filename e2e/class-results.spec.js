@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Class Results (docs/plans/class-results-plan.md): the Class Average card
    and the panel, in Demo Mode's Science 8. sci8a4 is a lab rubric with a
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openGradebook(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/gradebook?course=sci8'));
   await page.waitForSelector('#gb-data .gb-stats-row td[data-aid="sci8a4"]');

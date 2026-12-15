@@ -4,6 +4,7 @@
  * Creator's editors are drawn in tests/quiz-creator.test.js; here, every kind of question as a student takes it and
  * gets it back, the Creator's files, and the student page with every script it loads.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
@@ -16,7 +17,7 @@ describe('a quiz has no placeholder words in a box', () => {
     ['s/question-kinds.js', 'StudentQuestionKinds'],
     ['s/quiz-view.js', 'StudentQuizView'],
   ])
-    runInThisContext(readFileSync(file, 'utf8') + `\nglobalThis.${name} = ${name};`);
+    runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
   const plain = (id, kind, more) => ({ id, kind, prompt: 'Question ' + id + '?', points: 1, multiple: false, ...more });
   // Every kind a student meets: the four first kinds, Short Answer, and the samples of the rest.

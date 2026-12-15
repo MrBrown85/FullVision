@@ -3,7 +3,7 @@
    day and Seen line, newest first (teacher-mobile/tab-bulletins.js draws
    it; slice B1f). Pure: no page, no storage; moved here from the tab for its
    size, unchanged. */
-window.MBulletinsModel = (function () {
+export const MBulletinsModel = (function () {
   'use strict';
 
   /** @type {any} */
@@ -127,3 +127,5 @@ window.MBulletinsModel = (function () {
     feedModel: feedModel,
   };
 })();
+
+window.MBulletinsModel = MBulletinsModel; // bridge until the classic files that read it import it

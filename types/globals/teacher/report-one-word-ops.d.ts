@@ -1,5 +1,3 @@
-// What teacher/report-one-word-ops.js sets for other files to use, as the type check sees it.
-interface Window {
-  // One Report's page (report-one-words.js, report-one-copy.js, report-one-undo.js).
-  ReportOneWordOps: any;
-}
+// What teacher/report-one-word-ops.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportOneWordOps: typeof import('../../../teacher/report-one-word-ops.js').ReportOneWordOps;

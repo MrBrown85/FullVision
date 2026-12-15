@@ -6,7 +6,9 @@
    The level's name is constants.js's scoreLevelText, as every level the page shows. s/quiz-model.js reads the body
    and the level through bodyFrom and levelFrom; s/question-kinds.js draws the box and Levels; s/quiz-view.js the
    returned line. Text reaches the HTML only through esc. */
-window.StudentQuizLevel = (function () {
+import { esc, icon16 } from '../shared/html.js';
+
+export const StudentQuizLevel = (function () {
   'use strict';
 
   const MAX = 300;
@@ -133,3 +135,5 @@ window.StudentQuizLevel = (function () {
     name: name,
   };
 })();
+
+window.StudentQuizLevel = StudentQuizLevel; // bridge until the classic files that read it import it

@@ -5,7 +5,9 @@
    Pieces that belong to the main file's own state (a habit's slider, the
    attendance boxes, the observation cards, a class line's menu) are drawn
    by the host and put in place here. */
-window.ReportWcDraw = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportWcDraw = (function () {
   'use strict';
 
   var host = /** @type {any} */ (null);
@@ -202,3 +204,5 @@ window.ReportWcDraw = (function () {
 
   return { configure: configure, boxes: boxes, line: line, chip: chip, GRIP: GRIP, CHEV: CHEV };
 })();
+
+window.ReportWcDraw = ReportWcDraw; // bridge until the classic files that read it import it

@@ -2,7 +2,9 @@
 /* page-reflections.js — Reflections: the questionnaires on the student page. Moved from s/page-view.js
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
    over what this file uses through configure(). It loads before page-view.js. */
-/** @type {any} */ (window).StudentPageReflections = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentPageReflections = (function () {
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
@@ -186,3 +188,5 @@
     questionnairesBody: questionnairesBody,
   };
 })();
+
+window.StudentPageReflections = StudentPageReflections; // bridge until the classic files that read it import it

@@ -1,3 +1,3 @@
-// What s/page-reflections.js sets for other files to use, as the type check sees it.
-// Set on window by s/page-reflections.js; read by name in s/page-view.js.
-declare var StudentPageReflections: any;
+// What s/page-reflections.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var StudentPageReflections: typeof import('../../../s/page-reflections.js').StudentPageReflections;

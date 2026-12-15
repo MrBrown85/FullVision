@@ -8,7 +8,7 @@
  * on its own quiz, question or student and puts back what it changed.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appScript } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,7 @@ beforeAll(() => {
   globalThis.CSS = { escape: s => String(s) };
   Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
   ['quiz-card-grade', 'quiz-card-question'].forEach(f =>
-    runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
+    runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
   );
   realConfirm = globalThis.showConfirm;
   globalThis.showConfirm = (t, m, ok, s, go) => go();

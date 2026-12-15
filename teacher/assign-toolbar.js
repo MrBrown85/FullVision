@@ -27,7 +27,7 @@
    result; the actions are its own (toggleCategoryFilter, toggleUngraded,
    clearFilterMenu, expandAllAssess, collapseAllAssess, openRubricBank,
    showNewForm, newQuiz, addFromClass). */
-/** @type {any} */ (window).AssignToolbar = (function () {
+export const AssignToolbar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -351,3 +351,5 @@
     refocus: refocus,
   };
 })();
+
+window.AssignToolbar = AssignToolbar; // bridge until the classic files that read it import it

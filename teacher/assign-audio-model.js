@@ -3,7 +3,7 @@
    Inbox (slice A6, docs/plans/audio-submissions-plan.md). No page, no storage, no sound: it takes
    plain objects (a Recording from RecordingData, a submission) and returns words and lists.
    AssignAudio (assign-audio.js) draws them; AssignAudioPlay (assign-audio-play.js) plays them. */
-window.AssignAudioModel = (function () {
+export const AssignAudioModel = (function () {
   'use strict';
 
   /** "24 Min" for a listening time; '' for none. @param {any} min */
@@ -179,3 +179,5 @@ window.AssignAudioModel = (function () {
     queue: queue,
   };
 })();
+
+window.AssignAudioModel = AssignAudioModel; // bridge until the classic files that read it import it

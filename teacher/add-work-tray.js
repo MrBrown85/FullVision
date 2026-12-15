@@ -27,7 +27,11 @@
      draw(opts)        the page drawn again ({ focus, glideFrom })
      layout()          'column' or 'grid'
      cid, aid */
-/** @type {any} */ (window).AddWorkTray = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { NameMatch } from '../shared/name-match.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkTray = (function () {
   'use strict';
 
   // The page's own chooser takes these (teacher/add-work-class.js).
@@ -1100,3 +1104,5 @@
 
   return { create: create, MAX_FILES: MAX_FILES };
 })();
+
+window.AddWorkTray = AddWorkTray; // bridge until the classic files that read it import it

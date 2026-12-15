@@ -3,7 +3,9 @@
    many comments it has and the comments on it, Record It Again and Edit on the student's own parts, a
    partner's part marked as theirs, and Send Again. Pure drawing (docs/plans/audio-submissions-plan.md,
    slice A4): `H` is s/rec-revise.js's state { aid, rec, comments, criteria, sendBy, now, zone, msg }. */
-window.RecReviseView = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecReviseView = (function () {
   'use strict';
   var U = window.RecUi;
   const M = U.M;
@@ -110,3 +112,5 @@ window.RecReviseView = (function () {
 
   return { html: html };
 })();
+
+window.RecReviseView = RecReviseView; // bridge until the classic files that read it import it

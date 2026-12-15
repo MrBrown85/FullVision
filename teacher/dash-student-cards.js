@@ -1,6 +1,8 @@
 // @ts-check
 /* dash-student-cards.js — Dashboard student card rendering helpers */
-window.DashStudentCards = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashStudentCards = (function () {
   'use strict';
 
   // The trend arrow beside the grade badge, with what it means.
@@ -542,3 +544,5 @@ window.DashStudentCards = (function () {
     obsWhenText: obsWhenText,
   };
 })();
+
+window.DashStudentCards = DashStudentCards; // bridge until the classic files that read it import it

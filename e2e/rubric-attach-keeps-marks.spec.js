@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Work graded by competency, then given a rubric through the assessment
    form: the marks move to the rubric's criteria at once, as a reload moves
@@ -115,6 +116,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The sample class seeds after the curriculum bank loads; the reload adds ours.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.reload();

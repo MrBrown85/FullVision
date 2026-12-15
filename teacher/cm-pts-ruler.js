@@ -15,7 +15,10 @@
    what is already on the page, so a preview or a drag keeps its place without
    a redraw. Text goes in through esc. CmPtsEdit keeps the draft and the
    handlers. */
-window.CmPtsRuler = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { esc } from '../shared/html.js';
+
+export const CmPtsRuler = (function () {
   'use strict';
 
   var M = CmPtsModel;
@@ -27,7 +30,7 @@ window.CmPtsRuler = (function () {
     var name = M.stepLabel(key) + ' counts as ' + M.pctText(v) + '%';
     if (key.length === 1) {
       var readsAs = pointsToProf(v, 100, scale);
-      if (readsAs !== Number(key)) name += ', which shows as ' + M.names()[readsAs];
+      if (readsAs !== Number(key)) name += ', which shows as ' + /** @type {any} */ (M.names())[readsAs];
     }
     return name;
   }
@@ -84,7 +87,7 @@ window.CmPtsRuler = (function () {
           '" style="width:' +
           Math.max(0, cuts[l] - cuts[l - 1]) +
           '%">' +
-          esc(n[l]) +
+          esc(/** @type {any} */ (n)[l]) +
           '</span>'
         );
       })
@@ -93,7 +96,7 @@ window.CmPtsRuler = (function () {
 
   function edgeHtml(v, l, at) {
     var on = v.editing && isPicked(v.pick, 'edge', l);
-    var name = M.names()[l] + ' starts at ' + at[l] + '%';
+    var name = /** @type {any} */ (M.names())[l] + ' starts at ' + at[l] + '%';
     var attrs = ' id="cm-pts-edge-' + l + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"';
     var tab = v.editing
       ? '<button type="button" class="cm-pts-handle' +
@@ -203,10 +206,14 @@ window.CmPtsRuler = (function () {
     var isStep = pick.kind === 'step';
     var at = M.starts(v.shown);
     var value =
-      v.typed != null ? v.typed : isStep ? M.pctText(M.stepValues(v.shown)[pick.key]) : String(at[pick.level]);
+      v.typed != null
+        ? v.typed
+        : isStep
+          ? M.pctText(/** @type {any} */ (M.stepValues(v.shown))[pick.key])
+          : String(/** @type {any} */ (at)[pick.level]);
     return (
       '<label class="cm-pts-edit-label" for="cm-pts-input"><span class="cm-pts-edit-name">' +
-      esc(isStep ? M.stepLabel(pick.key) : M.names()[pick.level]) +
+      esc(isStep ? M.stepLabel(pick.key) : /** @type {any} */ (M.names())[pick.level]) +
       '</span> ' +
       (isStep ? 'counts as' : 'starts at') +
       '</label>' +
@@ -322,18 +329,21 @@ window.CmPtsRuler = (function () {
         pill.setAttribute('title', name);
       }
     });
-    var cuts = [0, at[2], at[3], at[4], 100];
+    var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];
     [1, 2, 3, 4].forEach(function (l) {
       var band = ruler.querySelector('.cm-pts-band[data-lv="' + l + '"]');
       if (band) band.style.width = Math.max(0, cuts[l] - cuts[l - 1]) + '%';
       var edge = l > 1 && ruler.querySelector('.cm-pts-edge[data-level="' + l + '"]:not(.cm-pts-ghost)');
       if (!edge) return;
-      edge.style.left = M.left(at[l]);
+      edge.style.left = M.left(/** @type {any} */ (at)[l]);
       var tab = edge.querySelector('.cm-pts-handle');
       if (tab) {
-        tab.textContent = at[l] + '%';
-        tab.setAttribute('aria-label', M.names()[l] + ' starts at ' + at[l] + '%');
-        tab.setAttribute('title', M.names()[l] + ' starts at ' + at[l] + '%');
+        tab.textContent = /** @type {any} */ (at)[l] + '%';
+        tab.setAttribute(
+          'aria-label',
+          /** @type {any} */ (M.names())[l] + ' starts at ' + /** @type {any} */ (at)[l] + '%',
+        );
+        tab.setAttribute('title', /** @type {any} */ (M.names())[l] + ' starts at ' + /** @type {any} */ (at)[l] + '%');
       }
     });
     var layer = ruler.querySelector('#cm-pts-marks');
@@ -367,3 +377,5 @@ window.CmPtsRuler = (function () {
 
   return { render: render, noticeHtml: noticeHtml, revealNotice: revealNotice, sync: sync, markerName: markerName };
 })();
+
+window.CmPtsRuler = CmPtsRuler; // bridge until the classic files that read it import it

@@ -18,7 +18,10 @@
 
    Menus: a button with data-grader-menu opens the menu beside it; a click
    on an item, outside, Escape or Tab closes it. */
-/** @type {any} */ (window).GraderTop = (function () {
+import { RubricScale } from '../shared/rubric-scale.js';
+import { esc } from '../shared/html.js';
+
+export const GraderTop = (function () {
   'use strict';
 
   var CHEVRON_LEFT =
@@ -392,3 +395,5 @@
     CHEVRON_RIGHT: CHEVRON_RIGHT,
   };
 })();
+
+window.GraderTop = GraderTop; // bridge until the classic files that read it import it

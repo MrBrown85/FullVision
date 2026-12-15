@@ -9,7 +9,7 @@
 
    assign-calendar.js calls click() after the page has answered a click
    (its listener is added after the page's) and drawn() each time it draws. */
-/** @type {any} */ (window).AssignCalendarForm = (function () {
+export const AssignCalendarForm = (function () {
   'use strict';
 
   /** The bar whose form is open, by its data-acal-f. @type {string | null} */
@@ -102,3 +102,5 @@
 
   return { click: click, drawn: drawn, opened: opened, watchDelete: watchDelete };
 })();
+
+window.AssignCalendarForm = AssignCalendarForm; // bridge until the classic files that read it import it

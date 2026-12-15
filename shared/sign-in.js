@@ -7,10 +7,11 @@
  * deleted, where a password reset link lands, Check Your Inbox after
  * Create Account, and the teacher's name after a Google sign-in.
  *
- * Plain browser globals, like login-auth.js. Needs shared/html.js (esc) and
+ * Used by shared/login-auth.js. Needs shared/html.js (esc) and
  * shared/supabase.js (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */
+import { ClassCopies } from './class-copies.js';
 import { esc } from './html.js';
 
 export function resetPasswordRedirect() {
@@ -55,6 +56,7 @@ export function startDemoMode(opts) {
     }
   }
   // The seed only fires when COURSES is empty, so old account data would block it.
+  ClassCopies.clear();
   keys.forEach(function (k) {
     localStorage.removeItem(k);
   });

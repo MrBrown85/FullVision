@@ -27,7 +27,7 @@
    among them. The way in and out is that switch on the toolbar,
    Assess | Calendar | Bulk Edit (assign-views.js). Changes here draw the
    page again through PageAssignments.render(). */
-/** @type {any} */ (window).AssignList = (function () {
+export const AssignList = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -1133,3 +1133,5 @@
     },
   };
 })();
+
+window.AssignList = AssignList; // bridge until the classic files that read it import it

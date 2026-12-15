@@ -5,7 +5,7 @@
    the classes the teacher picks, with one Undo that puts every class back.
    Each class's report settings are read and saved whole; only its wording
    for that part changes. */
-window.ReportOneCopy = (function () {
+export const ReportOneCopy = (function () {
   'use strict';
 
   /**
@@ -141,3 +141,5 @@ window.ReportOneCopy = (function () {
 
   return { classes: classes, copy: copy, dialog: dialog };
 })();
+
+window.ReportOneCopy = ReportOneCopy; // bridge until the classic files that read it import it

@@ -17,14 +17,14 @@
  * changes the scores in memory in place. Each must be listed in ALLOWED
  * below, with its reason and how memory and storage agree again:
  * - 'saves': a whole-list save comes after every change in the function
- *   (saveScores, _saveCourseField, _safeLSSet on 'gb-scores-…', or a
+ *   (saveScores, _saveCourseField, _saveCopy('scores', …), or a
  *   function that calls one, such as Grader.undoCell).
  * - 'apart': the function raises _scoresApart['gb-scores-' + cid].
  * - 'callers': the function does not save; every call to it that passes a
  *   live value is followed by a save in the caller, or the caller raises
  *   _scoresApart.
  * - 'load': memory is set from the saved copy, read with keep on
- *   (_safeParseLS(…, true)), so the two agree and the text is kept.
+ *   (_readCopy('scores', …, true)), so the two agree and the text is kept.
  * A new place fails, saying what to do. A listed place that no longer
  * changes the scores fails too, so the list stays exact.
  *
@@ -51,23 +51,23 @@ const FILES = DIRS.flatMap(dir =>
 const ALLOWED = {
   'shared/data-write-scores.js: _upsertScoreOne': {
     how: 'saves',
-    why: 'a level, + or −: the one-cell writer; saves the list with _safeLSSet, which raises _scoresApart if it fails',
+    why: 'a level, + or −: the one-cell writer; saves the list with _saveCopy, which raises _scoresApart if it fails',
   },
   'shared/data-report-notes.js: _saveRubricCriterionNote': {
     how: 'saves',
-    why: "a criterion's comment or Went Beyond: one-cell writer, saved with _safeLSSet",
+    why: "a criterion's comment or Went Beyond: one-cell writer, saved with _saveCopy",
   },
   'shared/data-report-notes.js: _saveTagCommentOne': {
     how: 'saves',
-    why: "a competency's comment: one-cell writer, saved with _safeLSSet",
+    why: "a competency's comment: one-cell writer, saved with _saveCopy",
   },
   'shared/data-report-notes.js: _saveScoreCommentOne': {
     how: 'saves',
-    why: 'the Overall Comment: one-cell writer, saved with _safeLSSet',
+    why: 'the Overall Comment: one-cell writer, saved with _saveCopy',
   },
   'shared/data-report-notes.js: saveScoreReportNote': {
     how: 'saves',
-    why: 'the Note for the Report, saved with _safeLSSet',
+    why: 'the Note for the Report, saved with _saveCopy',
   },
   'shared/data-scoring.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
   'shared/data-scoring.js: _setCompletionMarkOne': {
@@ -137,19 +137,15 @@ const WHAT_TO_DO =
   '(structuredClone) instead.';
 
 function guard(files) {
-  const { found, isLive, called, programs } = findScoreMutations(ROOT, files);
+  const { found, isLive, called, programs, classIdMisuse } = findScoreMutations(ROOT, files);
   const fns = [];
   programs.forEach(({ ast }) => each(ast, n => /Function/.test(n.type) && fns.push(n)));
 
-  // A direct whole-list save: _safeLSSet on 'gb-scores-…'.
-  const scoresKey = a =>
-    !!a &&
-    ((a.type === 'Literal' && /^gb-scores-/.test(a.value)) ||
-      (a.type === 'BinaryExpression' && scoresKey(a.left)) ||
-      (a.type === 'TemplateLiteral' && /^gb-scores-/.test(a.quasis[0].value.raw)));
+  // A direct whole-list save: _saveCopy('scores', …), through the copies' doorway (shared/class-copies.js).
+  const scoresPart = a => !!a && a.type === 'Literal' && a.value === 'scores';
   const directSave = n =>
     n.type === 'CallExpression' &&
-    ((calleeName(n.callee) === '_safeLSSet' && scoresKey(n.arguments[0])) ||
+    ((calleeName(n.callee) === '_saveCopy' && scoresPart(n.arguments[0])) ||
       ['saveScores', '_saveCourseField'].includes(n.callee.type === 'Identifier' ? n.callee.name : null));
   // The functions that save the list, and those that call one (Grader.undoCell), to a fixed point.
   const saving = new Set();
@@ -214,10 +210,10 @@ function guard(files) {
         return !(
           r &&
           r.type === 'CallExpression' &&
-          calleeName(r.callee) === '_safeParseLS' &&
-          scoresKey(r.arguments[0]) &&
-          r.arguments[2] &&
-          r.arguments[2].value === true
+          calleeName(r.callee) === '_readCopy' &&
+          scoresPart(r.arguments[0]) &&
+          r.arguments[3] &&
+          r.arguments[3].value === true
         );
       });
       return bad.length ? 'line ' + bad.map(c => c.line).join(', ') + ' is not a kept read of the saved copy' : null;
@@ -238,13 +234,13 @@ function guard(files) {
     }
     return 'unknown how: ' + how;
   }
-  return { sites, fails };
+  return { sites, fails, classIdMisuse };
 }
 
 /* What is wrong with `files` against `allowed`: places not listed, listed
    places gone, and listed places that fail their check. */
 function problems(files, allowed) {
-  const { sites, fails } = guard(files);
+  const { sites, fails, classIdMisuse } = guard(files);
   const extra = Object.keys(sites)
     .filter(key => !allowed[key])
     .map(key => 'not listed: ' + key + ' (line ' + sites[key].changes.map(c => c.line + ' ' + c.what).join(', ') + ')');
@@ -260,11 +256,11 @@ function problems(files, allowed) {
       return wrong ? key + ' (' + how + '): ' + wrong : null;
     })
     .filter(Boolean);
-  return { sites, extra, stale, bad };
+  return { sites, extra, stale, bad, classIdMisuse };
 }
 
 describe('every change to the scores in memory saves the list or raises _scoresApart', () => {
-  const { sites, extra, stale, bad } = problems(FILES, ALLOWED);
+  const { sites, extra, stale, bad, classIdMisuse } = problems(FILES, ALLOWED);
 
   it('finds the places it is meant to find', () => {
     // If these go, the finder has stopped seeing.
@@ -285,6 +281,14 @@ describe('every change to the scores in memory saves the list or raises _scoresA
 
   it('every listed place has a reason and is saved, or raises _scoresApart, as it says', () => {
     expect(bad, WHAT_TO_DO).toEqual([]);
+  });
+
+  it('a cid is only ever a class id string, so the finder may leave it unfollowed', () => {
+    expect(
+      classIdMisuse,
+      'The finder never follows a value named cid (tests/helpers/scores-mutations.js): it is the class id, a ' +
+        'string. Name the object something else.',
+    ).toEqual([]);
   });
 });
 
@@ -340,6 +344,56 @@ describe('the finder and the checks, on small sources', () => {
       function h(cid) { g(getScores(cid)); var s = g({}); s.x = 1; }
       `),
     ).toEqual([]);
+  });
+
+  /* The shape that made the guard report some 600 places when shared/data-recordings.js became a module
+     (window.RecordingData = RecordingData): a live value reached a function's cid only because two
+     functions share a name, and a call through a module object the finder can now resolve carried that
+     cid on to a function that changes what it is given. */
+  const files = (...sources) =>
+    findScoreMutations(
+      ROOT,
+      sources.map((source, i) => ({ file: 'f' + i + '.js', source })),
+    ).found.map(f => f.file + ' ' + f.fn + ' ' + f.what);
+  const REC =
+    'export const Rec = (function () {\n' +
+    '  function sync(cid, opts) { remember(cid, opts); }\n' +
+    '  function remember(key, opts) { key.at = 1; }\n' +
+    '  return { sync: sync };\n' +
+    '})();\n' +
+    'window.Rec = Rec;\n';
+
+  it('a class id passed through a module object is not taken for the scores', () => {
+    expect(
+      files(
+        'function cell(cid, sid) { var b = getScores(cid)[sid]; return usesFor(b, cid); }\n' +
+          'function usesFor(b, cid) { return b.length; }\n',
+        'function usesFor(cid, sid) { return Rec.sync(cid, {}); }\n',
+        REC,
+      ),
+    ).toEqual([]);
+  });
+
+  it('the scores passed through a module object are still followed, beside a cid', () => {
+    expect(
+      files(
+        'function poke(cid) { Rec.put(cid, getScores(cid)); Rec.sync(cid, {}); }\n',
+        REC.replace(
+          'return { sync: sync };',
+          'function put(cid, s) { s.x = 1; s[cid] = []; }\n  return { sync: sync, put: put };',
+        ),
+      ),
+    ).toEqual(['f1.js put assignment', 'f1.js put assignment']);
+  });
+
+  it('names a cid used as anything but a string', () => {
+    const misuse = source => findScoreMutations(ROOT, [{ file: 'x.js', source }]).classIdMisuse;
+    expect(misuse('function a(cid) { return cid.length + cid.slice(1) + String(cid).trim(); }')).toEqual([]);
+    expect(
+      misuse(
+        'function b(cid) { cid.x = 1; }\nfunction c(cid, k) { delete cid[k]; }\nfunction d(cid) { Object.assign(cid, {}); }',
+      ),
+    ).toEqual(['x.js:1 cid.x', 'x.js:2 cid[…]', 'x.js:3 Object.assign(cid, …)']);
   });
 
   const SAVE = 'function saveScores(cid, s) { _saveCourseField("scores", cid, s); }\n';

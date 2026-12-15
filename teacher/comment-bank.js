@@ -14,7 +14,18 @@
    parts() decide what the Comment Bank column shows. draft() returns each
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
-window.CommentBank = (function () {
+import { CommentBankHabits } from './comment-bank-habits.js';
+import {
+  getAssessmentGroupPercentage,
+  getAssessmentOverallScore,
+  nextLetterBand,
+  percentageToLetter,
+  reportName,
+  startAndNow,
+  tagMarksByAssessment,
+} from '../shared/calc.js';
+
+export const CommentBank = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -1196,7 +1207,7 @@ window.CommentBank = (function () {
   function bankEntry(/** @type {string} */ bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_COMMENT : null;
     var i = b && b.ids ? b.ids[bankId] : null;
-    var row = i != null && b.clusters ? b.clusters[i] : null;
+    var row = i != null && b && b.clusters ? b.clusters[i] : null;
     if (!row) return null;
     return {
       key: row[1] || 'bank.' + i,
@@ -1217,7 +1228,7 @@ window.CommentBank = (function () {
   function setEntry(bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
     var i = b && b.ids && bankId ? b.ids[bankId] : null;
-    var r = i != null && b.rows ? b.rows[i] : null;
+    var r = i != null && b && b.rows ? b.rows[i] : null;
     if (!r) return null;
     return {
       key: r[0],
@@ -1240,13 +1251,10 @@ window.CommentBank = (function () {
     if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
     if (typeof document === 'undefined' || !document.head || !document.createElement) return;
     state._setsLoading = true;
-    var el = document.createElement('script');
-    el.src = '/shared/bank-sets.js';
-    el.async = true;
-    el.onerror = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    import('../shared/bank-sets.js').catch(function () {
       state._setsLoading = false;
-    };
-    document.head.appendChild(el);
+    });
   }
 
   /* The skill a comment names a competency by: its course set's phrase
@@ -2220,7 +2228,7 @@ window.CommentBank = (function () {
     /** @type {CbTok[]} */ var out = [];
     (keys || []).forEach(function (k, i) {
       if (i) out.push(i < keys.length - 1 ? ', ' : keys.length > 2 || form === 'help' ? ', and ' : ' and ');
-      out.push.apply(out, R.tokens(habitSay(k, form, family)));
+      out.push.apply(out, /** @type {any} */ (R.tokens(habitSay(k, form, family))));
     });
     return out;
   }
@@ -2557,7 +2565,7 @@ window.CommentBank = (function () {
     var dateOf = _dateOf;
 
     var sections = /** @type {FvSection[]} */ (ReportBlocks.reportSections(cid));
-    var comps = compsOf(cid, student);
+    var comps = /** @type {any} */ (compsOf)(cid, student);
 
     // The assessed work in the year to date, one level per assessment.
     var work = assessments
@@ -2686,7 +2694,7 @@ window.CommentBank = (function () {
     // IE's deadline; the student's marks against the class's marked work,
     // for the teacher's IE choice; the designations that offer language or
     // IEP goals.
-    var marked = markedCounts(cid, sid, assessments.filter(inYtd));
+    var marked = /** @type {any} */ (markedCounts)(cid, sid, assessments.filter(inYtd));
     var des = student.designations || [];
     // When the student joined the class (enrollment.enrolled_at), and the
     // class's first enrolment, for the new-to-the-class story (angle()).
@@ -3353,7 +3361,7 @@ window.CommentBank = (function () {
     /** @type {string[]} */ var order = [];
     var total = 0;
     ((opts && opts.students) || []).forEach(function (st) {
-      var f = facts(cid, st, opts.termId);
+      var f = /** @type {any} */ (facts)(cid, st, opts.termId);
       total++;
       var ls = levelStepOf(f);
       var ns = ls ? null : nextSkillOf(f);
@@ -6272,7 +6280,7 @@ window.CommentBank = (function () {
         out.push(lfilled);
         var lsent = /** @type {CbRaw} */ ({ id: lid, part: step.part, step: key, text: lfilled, classLine: true });
         if (step.template) {
-          lsent.toks = sentenceTokens(ls, ctx);
+          lsent.toks = /** @type {any} */ (sentenceTokens(ls, ctx));
           lsent.who = whoOf(ctx);
         }
         sentences.push(lsent);
@@ -6475,7 +6483,7 @@ window.CommentBank = (function () {
         part: pick.s.part,
         step: key,
         text: pick.t,
-        toks: sentenceTokens(pick.s, ctx),
+        toks: /** @type {any} */ (sentenceTokens(pick.s, ctx)),
         who: whoOf(ctx),
       });
       prov.push(provenance(pick.s, ctx));
@@ -6966,7 +6974,7 @@ window.CommentBank = (function () {
       opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []
     );
     var kids = roster.map(function (/** @type {FvStudent} */ st) {
-      var f = facts(cid, st, termId);
+      var f = /** @type {any} */ (facts)(cid, st, termId);
       var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
       return {
@@ -8052,7 +8060,7 @@ window.CommentBank = (function () {
    */
   function _withoutSets(fn) {
     var saved = window.BANK_SETS;
-    window.BANK_SETS = null;
+    window.BANK_SETS = /** @type {any} */ (null); // as if shared/bank-sets.js had not loaded
     try {
       return fn();
     } finally {
@@ -8669,19 +8677,17 @@ window.CommentBank = (function () {
   function loadBank() {
     if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
     if (state._bankLoading) return state._bankLoading;
-    state._bankLoading = new Promise(function (resolve) {
-      var s = document.createElement('script');
-      s.src = '/shared/comment-bank.js';
-      s.onload = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    state._bankLoading = import('../shared/comment-bank.js').then(
+      function () {
         if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
-        resolve(typeof COMMENT_BANK !== 'undefined');
-      };
-      s.onerror = function () {
+        return typeof COMMENT_BANK !== 'undefined';
+      },
+      function () {
         state._bankLoading = null;
-        resolve(false);
-      };
-      document.head.appendChild(s);
-    });
+        return false;
+      },
+    );
     return state._bankLoading;
   }
 
@@ -8836,3 +8842,5 @@ window.CommentBank = (function () {
     list: list,
   };
 })();
+
+window.CommentBank = CommentBank; // bridge until the classic files that read it import it

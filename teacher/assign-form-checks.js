@@ -2,7 +2,10 @@
 /* assign-form-checks.js — Assignments: the form's snapshot, keys and checks. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormChecks = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { FactorField } from './factor-field.js';
+
+export const AssignFormChecks = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -273,3 +276,5 @@
     onRubricSelect: onRubricSelect,
   };
 })();
+
+window.AssignFormChecks = AssignFormChecks; // bridge until the classic files that read it import it

@@ -6,7 +6,9 @@
    { speakers }), one after another, and the screen is not drawn again under the
    student's finger. The recorder is always ticked. Done closes the sheet and
    reads the recording again. Pure drawing apart from the saves. */
-window.RecGroupWho = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecGroupWho = (function () {
   'use strict';
   var U = window.RecUi;
   var G = window.RecGroupModel;
@@ -114,3 +116,5 @@ window.RecGroupWho = (function () {
 
   return { html: html, press: press };
 })();
+
+window.RecGroupWho = RecGroupWho; // bridge until the classic files that read it import it

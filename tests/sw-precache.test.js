@@ -54,15 +54,17 @@ describe('service worker precache list', () => {
   }
 
   /* Demo Mode's sample class is read from shared/seed-data.js on every
-     start (shared/data.js _loadSeedScript), not from the saved classes.
+     start (shared/data-demo.js _loadSeedScript), not from the saved classes.
      Without it cached, an offline reload in Demo Mode opened with no class
-     and Reports threw. The cached address must be the one data.js asks. */
-  it('covers the Demo Mode class file at the address shared/data.js loads it from', () => {
+     and Reports threw. The cached address must be the one data-demo.js
+     imports, which the browser reads from data-demo.js's own folder. */
+  it('covers the Demo Mode class file at the address shared/data-demo.js loads it from', () => {
     const data = appSource(resolve(root, 'shared/data-demo.js'));
-    const m = data.match(/function _loadSeedScript\(\)[\s\S]*?\.src = '([^']+)'/);
+    const m = data.match(/function _loadSeedScript\(\)[\s\S]*?import\('([^']+)'\)/);
     expect(m).not.toBeNull();
-    expect(m[1]).toMatch(/^\/shared\/seed-data\.js/);
-    expect(urls).toContain(m[1]);
+    const url = new URL(m[1], 'https://fullvision.ca/shared/data-demo.js').pathname;
+    expect(url).toBe('/shared/seed-data.js');
+    expect(urls).toContain(url);
   });
 
   it('sw.js names no file a page loads by a tag: the build adds those', () => {
@@ -86,7 +88,10 @@ describe('service worker precache list', () => {
      answers 503: shared/bank-sets.js, shared/bank-proficiency.js and
      vendor/exceljs.min.js did, and Generate, printed Tag Rubrics and the
      Excel export quietly fell back or failed. Every address the desktop and
-     phone code names is listed, or excused here with its reason. */
+     phone code names is listed, or excused here with its reason. A module
+     fetched with import() is named by a path from its importer's folder
+     (import('../shared/bank-sets.js') in teacher/comment-bank.js), read here
+     as the browser reads it. */
   it('covers every script and stylesheet the app code loads on demand', () => {
     const excused = {
       // Read only when the precached /curriculum_by_course.json fails to load.
@@ -99,12 +104,28 @@ describe('service worker precache list', () => {
       '/vendor/transformers/ort-wasm-simd-threaded.js': 'on first transcript',
     };
     const named = new Set();
+    const imported = new Set();
     for (const dir of ['teacher', 'teacher-mobile', 'shared']) {
       for (const file of readdirSync(resolve(root, dir)).filter(f => f.endsWith('.js'))) {
         const source = readFileSync(resolve(root, dir, file), 'utf-8');
         for (const m of source.matchAll(/'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g)) named.add(m[1]);
+        for (const m of source.matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.js)'\s*\)/g))
+          imported.add(new URL(m[1], `https://fullvision.ca/${dir}/${file}`).pathname);
       }
     }
+    // The on-demand imports are found: Reports' files (teacher/router-imports.js), the banks, the sample class,
+    // the Word converter and its equations.
+    expect([...imported]).toEqual(
+      expect.arrayContaining([
+        '/teacher/page-reports.js',
+        '/shared/bank-sets.js',
+        '/shared/seed-data.js',
+        '/shared/comment-bank.js',
+        '/shared/word-writing.js',
+        '/shared/word-equations.js',
+      ]),
+    );
+    for (const url of imported) named.add(url);
     const missing = [...named].filter(url => !urls.includes(url) && !excused[url]);
     expect(missing).toEqual([]);
   });

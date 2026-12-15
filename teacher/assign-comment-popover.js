@@ -2,7 +2,11 @@
 /* assign-comment-popover.js — Assignments: the comment popover. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCommentPopover = (function () {
+import { ObsCapture } from '../shared/obs-capture.js';
+import { ObsFollowUps } from '../shared/obs-follow-ups.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCommentPopover = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -261,3 +265,5 @@
     saveCommentEdit: saveCommentEdit,
   };
 })();
+
+window.AssignCommentPopover = AssignCommentPopover; // bridge until the classic files that read it import it

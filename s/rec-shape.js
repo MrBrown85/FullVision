@@ -16,7 +16,7 @@
    A list row: { assessmentId, title, window, settings, summary: { status, parts, ms, lastAt, newFromPartner } }.
 
    Refusals reject with an Error whose message is one of REFUSALS; s/rec-words.js has a sentence for each. */
-(function () {
+export const RecShape = (function () {
   var REFUSALS = [
     'locked', // sent already: Unsend to change it
     'grading_started', // the teacher has started grading: it cannot be unsent or changed
@@ -165,7 +165,7 @@
     return v;
   }
 
-  /** @type {any} */ (window).RecShape = {
+  return {
     REFUSALS: REFUSALS,
     code: code,
     refusal: refusal,
@@ -175,3 +175,5 @@
     answer: answer,
   };
 })();
+
+window.RecShape = RecShape; // bridge until the classic files that read it import it

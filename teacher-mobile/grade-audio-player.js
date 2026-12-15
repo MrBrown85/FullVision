@@ -6,7 +6,7 @@
    lets go of the files when it stops, and stops when the card goes: a swipe to the next student, a tab left, the
    screen closed. It never stops for the screen locking, so a recording plays on with the phone in a pocket.
    One recording plays at a time; opening another stops the first. Nothing here is drawn. */
-window.MGradeAudioPlayer = (function () {
+export const MGradeAudioPlayer = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
@@ -230,3 +230,5 @@ window.MGradeAudioPlayer = (function () {
     stop: release,
   };
 })();
+
+window.MGradeAudioPlayer = MGradeAudioPlayer; // bridge until the classic files that read it import it

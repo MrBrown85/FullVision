@@ -15,7 +15,9 @@
    comes from calc.js and its helpers in the class's grading style. Nothing
    here works a grade out: it only places what it is given. Text goes into
    HTML through esc. */
-window.StudentOverview = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentOverview = (function () {
   'use strict';
 
   var PLOT = { top: 6, bottom: 6, right: 4 }; // % of the plot kept clear at its edges
@@ -420,3 +422,5 @@ window.StudentOverview = (function () {
     _helpers: { scale: _scale },
   };
 })();
+
+window.StudentOverview = StudentOverview; // bridge until the classic files that read it import it

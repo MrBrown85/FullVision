@@ -167,7 +167,7 @@ export async function serveTeacherCards(page, fake, opts = {}) {
 export { fakeTeacherCards };
 
 /* Everything the page keeps where a code could linger, as one string:
-   localStorage (the outbox is there, fv-sync-queue-v1) but for the `skip`
+   localStorage (the outbox's notes, fv-oq-j:, and its old values) but for the `skip`
    keys, the test's own stand-ins; sessionStorage; and every IndexedDB
    store. */
 export function heldAnywhere(page, skip = []) {

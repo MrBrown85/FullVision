@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The New Class wizard in two steps (Colin, 2026-11-25), Demo Mode:
    Choose Courses lists every course of the grade beside Your Class, and
@@ -8,6 +9,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

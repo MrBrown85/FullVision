@@ -29,7 +29,10 @@
        Named Pieces; opts.onClose() once the page has closed.
    AddWorkSplit.close()                   closes at once (no asking).
    AddWorkSplit.isOpen() */
-/** @type {any} */ (window).AddWorkSplit = (function () {
+import { AddWorkSplitModel } from './add-work-split-model.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplit = (function () {
   'use strict';
 
   // The model and the name box's matching (teacher/add-work-split-model.js).
@@ -149,8 +152,8 @@
         : null;
     return Promise.resolve()
       .then(function () {
-        return shrink(file, {
-          openPdf: guarded,
+        return shrink(/** @type {any} */ (file), {
+          openPdf: /** @type {any} */ (guarded),
           maxPages: MAX_SCAN_PAGES,
           onProgress: function (/** @type {{ page: number, pages: number }} */ p) {
             progress({ page: p.page, pages: p.pages, step: 'read' });
@@ -284,7 +287,7 @@
         p.name = page.name;
         // A scan's page is never called blurry; turning changes nothing else.
         p.blurry = false;
-        p.sharpness = page.sharpness;
+        p.sharpness = /** @type {any} */ (page.sharpness);
         return p;
       });
   }
@@ -1611,3 +1614,5 @@
     refusal: refusal,
   };
 })();
+
+window.AddWorkSplit = AddWorkSplit; // bridge until the classic files that read it import it

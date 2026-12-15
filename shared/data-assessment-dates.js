@@ -33,14 +33,14 @@
 /** @typedef {{ dateAssigned?: string, dueDate?: string | null, afterDue?: string, acceptUntil?: string | null }} AssessmentDates */
 
 /** @param {any} v */
-function _assessmentDay(v) {
+export function _assessmentDay(v) {
   return v ? String(v).slice(0, 10) : '';
 }
 
 /* What the piece's Late Work will be after the move: an Until day before
    the new due date becomes Yes, Marked Late, as the server makes it. */
 /** @param {any} w @param {AssessmentDates} to @param {string} due */
-function _lateWorkAfterMove(w, to, due) {
+export function _lateWorkAfterMove(w, to, due) {
   var after = 'afterDue' in to ? String(to.afterDue) : w.after_due;
   var until = after === 'until' ? _assessmentDay('acceptUntil' in to ? to.acceptUntil : w.accept_until) || null : null;
   if (after === 'until' && due && until && until < due) return { after_due: 'keep', accept_until: null };
@@ -51,7 +51,7 @@ function _lateWorkAfterMove(w, to, due) {
  * @param {string} cid @param {string} aid @param {AssessmentDates} to
  * @returns {Promise<boolean>} false when the class has no such piece
  */
-function moveAssessmentDates(cid, aid, to) {
+export function moveAssessmentDates(cid, aid, to) {
   var list = getAssessments(cid) || [];
   var a = list.find(function (/** @type {any} */ x) {
     return x && x.id === aid;
@@ -101,3 +101,6 @@ function moveAssessmentDates(cid, aid, to) {
     return true;
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _assessmentDay, _lateWorkAfterMove, moveAssessmentDates });

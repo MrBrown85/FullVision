@@ -1,2 +1,3 @@
-// What s/bulletins-demo.js sets for other files to use, as the type check sees it.
-declare var StudentBulletinsDemo: any;
+// What s/bulletins-demo.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var StudentBulletinsDemo: typeof import('../../../s/bulletins-demo.js').StudentBulletinsDemo;

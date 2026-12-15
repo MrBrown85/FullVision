@@ -18,7 +18,7 @@
  *    next to work on by name, ranked by the rule the Competencies tab's
  *    line uses.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -142,8 +142,8 @@ describe('the Overview tab', () => {
     ).document;
     globalThis.document = doc;
     globalThis.requestAnimationFrame = fn => fn();
-    runInThisContext(appSource('teacher/student-overview.js'), { filename: 'teacher/student-overview.js' });
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appScript('teacher/student-overview.js'), { filename: 'teacher/student-overview.js' });
+    runInThisContext(appScript('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     seed('letter');
   });
 
@@ -368,7 +368,7 @@ describe('Your Competencies at a glance', () => {
   });
 
   it('gives the Competencies tab the first of each, whatever the ties', () => {
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appScript('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     const lists = [
       [],
       [comp('Once', 4, 1)],

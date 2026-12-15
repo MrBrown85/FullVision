@@ -20,7 +20,9 @@
    one for each piece, in this tab's memory only: Hand In My Work on that piece
    opens them again. A sign-out (Log Out, another card, another class) lets
    them go with the rest of the student's sends (s/send.js, share). */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const SendNote = (function () {
   'use strict';
   var WARN = 200;
 
@@ -193,7 +195,7 @@
     return true;
   }
 
-  /** @type {any} */ (window).SendNote = {
+  return {
     press: press,
     html: html,
     input: input,
@@ -207,3 +209,5 @@
     },
   };
 })();
+
+window.SendNote = SendNote; // bridge until the classic files that read it import it

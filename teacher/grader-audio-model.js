@@ -7,7 +7,7 @@
    recording, `crit` a criterion id or null. A level click made while the recording plays marks that criterion
    with the moment: a comment with the id "mk-<criterion>" and no words (one per criterion), so the rubric
    card's ▶ chip, the waveform's pin and the student's list all read the same row. */
-window.GraderAudioModel = (function () {
+export const GraderAudioModel = (function () {
   'use strict';
 
   var RATES = [1, 1.5, 2];
@@ -224,3 +224,5 @@ window.GraderAudioModel = (function () {
     partAt: partAt,
   };
 })();
+
+window.GraderAudioModel = GraderAudioModel; // bridge until the classic files that read it import it

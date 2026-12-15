@@ -13,7 +13,9 @@
    - Files chosen that the piece does not take are left out as they are chosen, and the line says which and what
      to do instead; the rest are added.
    s/send.js calls hold, heldHtml, blocked, keep and refusal; s/rec-shape.js calls reread. */
-window.SendWaysHeld = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendWaysHeld = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
   var W = window.SendWays;
@@ -202,3 +204,5 @@ window.SendWaysHeld = (function () {
     reread: reread,
   };
 })();
+
+window.SendWaysHeld = SendWaysHeld; // bridge until the classic files that read it import it

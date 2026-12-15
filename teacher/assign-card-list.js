@@ -2,7 +2,12 @@
 /* assign-card-list.js — Assignments: drawing the list of cards. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCardList = (function () {
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { RubricWords } from './rubric-words.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCardList = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -324,3 +329,5 @@
     _scoreTagObjs: _scoreTagObjs,
   };
 })();
+
+window.AssignCardList = AssignCardList; // bridge until the classic files that read it import it

@@ -214,7 +214,7 @@ interface RevisionRequest {
   hide_ended_at?: string | null;
   first_submission_id?: string | null;
   first_version?: number;
-  first_grade?: unknown;
+  first_grade?: GsCopy | null; // GradeState.copyOf
   first_returned_at?: string | null;
   created_at: string;
   updated_at?: string;
@@ -226,7 +226,7 @@ interface RevisionRequest {
   revision_note?: string | null;
   revision_late?: boolean | null;
   revision_sent_by?: string | null;
-  revision_grade_at_send?: unknown;
+  revision_grade_at_send?: GsCopy | null; // GradeState.copyOf
   state?: string;
   _live?: boolean;
 }

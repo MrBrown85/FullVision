@@ -10,7 +10,7 @@
    seen(S)        each draw: a student signed in is told to TakeSync, and carry() runs once per sign-in.
    signOut(S)     the page's state is replaced (a sign-out): see s/rec-safety.js. Resolves once its pieces are handed
                   over; s/rec.js then wipes AudioRecorder's own copies, which the server has or TakeSync keeps. */
-window.RecRecover = (function () {
+export const RecRecover = (function () {
   'use strict';
   var Safe = window.RecSafety;
 
@@ -173,3 +173,5 @@ window.RecRecover = (function () {
 
   return { restore: restore, seen: seen, signOut: signOut, sweep: sweep, choose: choose, runFrom: runFrom };
 })();
+
+window.RecRecover = RecRecover; // bridge until the classic files that read it import it

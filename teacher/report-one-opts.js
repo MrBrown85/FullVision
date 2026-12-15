@@ -4,7 +4,9 @@
    Guardian Response's Return By) and the − n + of a part's lines.
    report-one-panel.js draws the switches and the choices and calls rowHtml
    for the rest; the same data-action values reach its handle and change. */
-window.ReportOneOpts = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportOneOpts = (function () {
   'use strict';
 
   /* One option's row. o: ReportOne.optionsFor's { key, label, kind, value,
@@ -81,3 +83,5 @@ window.ReportOneOpts = (function () {
 
   return { rowHtml: rowHtml };
 })();
+
+window.ReportOneOpts = ReportOneOpts; // bridge until the classic files that read it import it

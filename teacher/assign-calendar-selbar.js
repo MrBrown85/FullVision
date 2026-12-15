@@ -10,7 +10,7 @@
    use): nothing lies over the grid and no room is kept for them. Where
    they do not fit on the bar's row they take a line of their own under
    it, lined up with the month's name (assign-calendar-edit.css). */
-/** @type {any} */ (window).AssignCalendarSelbar = (function () {
+export const AssignCalendarSelbar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -183,3 +183,5 @@
 
   return { html: html, typed: typed, lateChoices: lateChoices, uncover: uncover };
 })();
+
+window.AssignCalendarSelbar = AssignCalendarSelbar; // bridge until the classic files that read it import it

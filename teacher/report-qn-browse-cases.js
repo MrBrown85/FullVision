@@ -5,7 +5,7 @@
    on 2026-11-13 (move only; the split plan is docs/plans/questionnaire-file-map.md).
    It keeps no state of its own and reads the bank (CommentBank) and the grade
    scale (BC_LETTER_BANDS, PROF_LABELS) as globals. */
-window.ReportQnBrowseCases = (function () {
+export const ReportQnBrowseCases = (function () {
   'use strict';
 
   /* ── Browse Sentences: the cases ─────────────────────────── */
@@ -408,3 +408,5 @@ window.ReportQnBrowseCases = (function () {
 
   return { browseCases: browseCases, browseCase: browseCase, _caseFill: _caseFill, browseOwn: browseOwn };
 })();
+
+window.ReportQnBrowseCases = ReportQnBrowseCases; // bridge until the classic files that read it import it

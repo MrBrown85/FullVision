@@ -9,7 +9,12 @@
    TeamHooks.changed(cid, result?)      groups were answered or changed: the buttons and cards are brought up to
                                         date, and the Assignments page is drawn again when groups moved
    A click on any of them opens the dialog (TeamAsking, TeamChangeDialog). */
-window.TeamHooks = (function () {
+import { TeamAsking } from './team-asking.js';
+import { TeamChangeDialog } from './team-change.js';
+import { TeamTeacherModel } from './team-teacher-model.js';
+import { esc } from '../shared/html.js';
+
+export const TeamHooks = (function () {
   'use strict';
 
   var PEOPLE =
@@ -227,3 +232,5 @@ window.TeamHooks = (function () {
 
   return { menuItem: menuItem, cardButton: cardButton, inboxCards: inboxCards, changed: changed };
 })();
+
+window.TeamHooks = TeamHooks; // bridge until the classic files that read it import it

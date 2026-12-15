@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { CECE, fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, KEY, CHROMEBOOK, serve, stored, fits, named, contrast, signIn } from './student-card-fake.js';
+import { appBooted } from './app-booted.js';
 
 /* Settings on the student page (Colin, 2026-11-17: "let's replace the log
    out button and the class picker button at the top with a gear icon.
@@ -434,9 +435,17 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
 
   test('a small menu under the gear, inside the device, at each Text Size', async ({ page }) => {
     const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
+    page.on('pageerror', e => {
+      /* Demo Mode leaves the sign-in page for the Dashboard at once, which cancels the service worker's load that
+         page began (login.html catches the failed registration). WebKit logs a cancelled load as "Cannot load
+         …/sw.js due to access control checks.", and Playwright's WebKit reports every logged error as a page error,
+         thrown or not; a thrown one has a stack. The Dashboard registers the worker again (below). Issue 2587. */
+      if (!e.stack && /\/sw\.js due to access control checks\.$/.test(e.message)) return;
+      errors.push(String(e));
+    });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => {
       const cid = typeof getActiveCourse === 'function' && getActiveCourse();
       return !!cid && getStudents(cid).length > 0;
@@ -473,5 +482,9 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
       await expect(screen.locator('.sp-set')).toHaveCount(0);
     }
     expect(errors).toEqual([]);
+    // The teacher's page has its service worker, in WebKit too.
+    await expect
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/'))))
+      .toBe(true);
   });
 });

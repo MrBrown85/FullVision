@@ -1,6 +1,6 @@
 // @ts-check
 /* report-preview.js — lays the class's report into #rb-preview (ReportSheets.renderPreview). */
-window.ReportPreview = (function () {
+export const ReportPreview = (function () {
   'use strict';
 
   /* Lays the students into #rb-preview. opts.students is the list to
@@ -53,3 +53,5 @@ window.ReportPreview = (function () {
     renderReportPreview: renderReportPreview,
   };
 })();
+
+window.ReportPreview = ReportPreview; // bridge until the classic files that read it import it

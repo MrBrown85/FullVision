@@ -1,7 +1,7 @@
 // @ts-check
 /* gradebook-csv.js — the Gradebook's Export CSV (Scores tab toolbar).
    Moved from teacher/page-gradebook.js on 2026-11-12. */
-window.GradebookCsv = (function () {
+export const GradebookCsv = (function () {
   'use strict';
 
   /* Handed over by PageGradebook (configure) just before each export. */
@@ -118,3 +118,5 @@ window.GradebookCsv = (function () {
     exportScoresCSV: exportScoresCSV,
   };
 })();
+
+window.GradebookCsv = GradebookCsv; // bridge until the classic files that read it import it

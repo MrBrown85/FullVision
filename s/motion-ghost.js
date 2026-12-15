@@ -10,7 +10,7 @@
    nothing. The host is inert and aria-hidden, takes no pointer, and a closed
    shadow root is out of reach of the page's scripts and of tests, so nothing
    can be found or tapped twice. */
-window.StudentGhost = (function () {
+export const StudentGhost = (function () {
   'use strict';
 
   let host = /** @type {HTMLElement | null} */ (null);
@@ -136,3 +136,5 @@ window.StudentGhost = (function () {
     tidy: tidy,
   };
 })();
+
+window.StudentGhost = StudentGhost; // bridge until the classic files that read it import it

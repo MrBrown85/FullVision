@@ -1,8 +1,3 @@
-// What teacher/assign-form-card.js sets for other files to use: the Student Work card's rows.
-declare var AssignFormCard: {
-  listHtml(w: any, o: { due: string; collab: string; markup: boolean; cid?: string }): string;
-  press(field: string, value: string, w: any): boolean;
-  closeDate(w: any, v: string, due: string): boolean;
-  holdSave(w: any): boolean;
-  kinds(w: any): { photos: boolean; files: boolean; writing: boolean; recording: boolean; link: boolean };
-};
+// What teacher/assign-form-card.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AssignFormCard: typeof import('../../../teacher/assign-form-card.js').AssignFormCard;

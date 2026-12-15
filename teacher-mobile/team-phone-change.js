@@ -6,7 +6,9 @@
    Behind the build flag workTogether.
 
    TeamPhoneChange.open(cid, aid, teamId)   the list of the group's students, in the group's order */
-window.TeamPhoneChange = (function () {
+import { esc } from '../shared/html.js';
+
+export const TeamPhoneChange = (function () {
   'use strict';
 
   /** @param {string} cid @param {string} aid @returns {string[][]} */
@@ -126,3 +128,5 @@ window.TeamPhoneChange = (function () {
 
   return { open: open };
 })();
+
+window.TeamPhoneChange = TeamPhoneChange; // bridge until the classic files that read it import it

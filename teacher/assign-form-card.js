@@ -9,7 +9,9 @@
 
    The answers are pageState._formWork (teacher/assign-form-work.js), seeded by teacher/assign-form-rec.js. A press
    comes here first (press); this file never saves. Text reaches the HTML only through esc. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const AssignFormCard = (function () {
   'use strict';
   var win = /** @type {any} */ (window);
 
@@ -390,7 +392,7 @@
     win.AssignFormWork._setFormWork('rec_typed', String(el.value));
   });
 
-  win.AssignFormCard = {
+  return {
     listHtml: listHtml,
     press: press,
     closeDate: closeDate,
@@ -398,3 +400,5 @@
     kinds: kinds,
   };
 })();
+
+window.AssignFormCard = AssignFormCard; // bridge until the classic files that read it import it

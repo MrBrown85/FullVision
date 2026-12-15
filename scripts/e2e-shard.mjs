@@ -16,7 +16,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const TIMES = fileURLToPath(new URL('./e2e-shard-times.json', import.meta.url));
+/* WebKit's shards use their own timings (E2E_SHARD_TIMES=scripts/e2e-shard-times-webkit.json): Linux WebKit draws in
+   software, so its tests take several times as long as Chromium's, and by a different amount each. */
+const TIMES = process.env.E2E_SHARD_TIMES || fileURLToPath(new URL('./e2e-shard-times.json', import.meta.url));
 
 /** @param {string[]} locations @param {Record<string, number>} times @returns {Map<string, number>} */
 export function weigh(locations, times) {

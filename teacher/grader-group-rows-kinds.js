@@ -7,7 +7,10 @@
    - an Advanced Rubric's checklist for one member, their own ticks (stored per student as today), a tick moving
      their level as the grader's checklist does (RubricChecks.levelAfterTick).
    The comment boxes are grader-group-rows-notes.js's. Every write goes through Grader. */
-/** @type {any} */ (window).GraderRowKinds = (function () {
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { esc } from '../shared/html.js';
+
+export const GraderRowKinds = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -135,3 +138,5 @@
     write: write,
   };
 })();
+
+window.GraderRowKinds = GraderRowKinds; // bridge until the classic files that read it import it

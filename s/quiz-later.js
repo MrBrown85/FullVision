@@ -7,7 +7,9 @@
    - A quiz given back while a classmate still has to write it: `quiz-result` says wait, with the student's own answers
      and nothing of right or wrong (the board's PhoneHeld). The returned view says so above them (held, called by
      s/quiz-view.js). Nothing here knows a right answer or works out a grade. Text reaches the HTML only through esc. */
-window.StudentQuizLater = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentQuizLater = (function () {
   'use strict';
 
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,3 +90,5 @@ window.StudentQuizLater = (function () {
 
   return { mark: mark, opensWords: opensWords, held: held, demo: demo, demoLater: demoLater };
 })();
+
+window.StudentQuizLater = StudentQuizLater; // bridge until the classic files that read it import it

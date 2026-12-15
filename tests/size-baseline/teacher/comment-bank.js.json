@@ -1,5 +1,5 @@
 {
-  "lines": 8838,
+  "lines": 8846,
   "functions": {
     "_composeNow": 310,
     "_composeNow > forEach callback 3": 225,

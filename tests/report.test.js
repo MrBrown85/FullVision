@@ -2593,7 +2593,7 @@ describe('report-problem', () => {
 
     it('caps each field at the database limits before sending', () => {
       const src = appSource(resolve(root, 'shared/data.js'));
-      const body = src.slice(src.indexOf('window.submitSupportReport = function'));
+      const body = src.slice(src.indexOf('const submitSupportReport = function'));
       expect(body).toContain('.slice(0, 200)');
       expect(body).toContain('.slice(0, 5000)');
       expect(body).toContain('.slice(0, 300)');

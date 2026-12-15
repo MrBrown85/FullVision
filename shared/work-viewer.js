@@ -21,7 +21,10 @@
      Grader and is called with the item shown, after the view closes.
    WorkViewer.close(quiet)  quiet: focus stays where it is.
    WorkViewer.isOpen() */
-/** @type {any} */ (window).WorkViewer = (function () {
+import { WorkThumbs } from './work-thumbs.js';
+import { esc } from './html.js';
+
+export const WorkViewer = (function () {
   'use strict';
 
   /** @type {any} */
@@ -363,3 +366,5 @@
     },
   };
 })();
+
+window.WorkViewer = WorkViewer; // bridge until the classic files that read it import it

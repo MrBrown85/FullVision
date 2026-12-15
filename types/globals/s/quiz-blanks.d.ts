@@ -1,5 +1,3 @@
-// What s/quiz-blanks.js sets for other files to use, as the type check sees it.
-interface Window {
-  StudentQuizBlanks: any;
-}
-declare var StudentQuizBlanks: any; // s/quiz-blanks.js
+// What s/quiz-blanks.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var StudentQuizBlanks: typeof import('../../../s/quiz-blanks.js').StudentQuizBlanks;

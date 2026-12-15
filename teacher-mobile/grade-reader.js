@@ -12,7 +12,7 @@
    Everything it writes is the card's own write (MGrade.readerScore and
    readerMod: setCriterionScore, setScore and the ± of each), so the card
    under it, the progress line and the counts stay as they are. */
-/** @type {any} */ (window).MGradeReader = (function () {
+export const MGradeReader = (function () {
   'use strict';
 
   /** @type {any} */
@@ -228,7 +228,7 @@
           return (
             '<div class="m-reader-sheet"><img class="m-reader-page" alt="' +
             _esc('Page ' + (i + 1) + ' of ' + first + '’s work') +
-            '" data-work-pic data-work-which="page" data-fv-page="' +
+            '" data-work-pic data-work-which="page" data-work-first="thumb" data-fv-page="' +
             i +
             '"></div>'
           );
@@ -338,3 +338,5 @@
 
   return { open: open, close: close, onClick: onClick };
 })();
+
+window.MGradeReader = MGradeReader; // bridge until the classic files that read it import it

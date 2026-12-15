@@ -5,14 +5,14 @@
  * (tests/helpers/fake-rec-database.js). The same suite the Demo half passes, so Edit a Part's split works live.
  */
 import { afterEach, beforeAll, describe, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 import { fakeRecWorld } from './helpers/fake-rec-database.js';
 import { describeSplitContract } from './helpers/rec-split-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
 const URL_ = 'https://x.supabase.co/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
 const PHONE = 's'.repeat(64);

@@ -3,7 +3,9 @@
    Strings only. Every word that came from a person or a file goes through esc; icons and labels are fixed.
    teacher/grader-transcript.js draws it and moves what changes while the recording plays (the lit line)
    by class, so this markup stays put under a playing player. */
-window.GraderTranscriptHtml = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderTranscriptHtml = (function () {
   'use strict';
   var I = {
     doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
@@ -240,3 +242,5 @@ window.GraderTranscriptHtml = (function () {
 
   return { panel: panel, running: running, ico: ico };
 })();
+
+window.GraderTranscriptHtml = GraderTranscriptHtml; // bridge until the classic files that read it import it

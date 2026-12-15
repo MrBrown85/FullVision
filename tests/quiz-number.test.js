@@ -8,7 +8,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -161,7 +160,7 @@ describe('a Number With a Unit on the student’s page', () => {
     ['s/question-kinds.js', 'StudentQuestionKinds'],
     ['s/quiz-view.js', 'StudentQuizView'],
   ])
-    runInThisContext(readFileSync(file, 'utf8') + `\nglobalThis.${name} = ${name};`);
+    runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'number', prompt: 'How much flour?', points: 1, multiple: false };
   const reply = (body, answers) => M.fromReply({ ok: true, questions: [{ ...raw, body }], answers: answers || {} });

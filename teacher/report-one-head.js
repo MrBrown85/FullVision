@@ -17,7 +17,7 @@
    for this visit only, writing no preference; Show Panels brings both back
    with their scroll positions. Leaving Progress Reports or reloading shows
    them again. */
-window.ReportOneHead = (function () {
+export const ReportOneHead = (function () {
   'use strict';
 
   var ARROW_L =
@@ -315,3 +315,5 @@ window.ReportOneHead = (function () {
     },
   };
 })();
+
+window.ReportOneHead = ReportOneHead; // bridge until the classic files that read it import it

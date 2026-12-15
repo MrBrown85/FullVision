@@ -8,7 +8,7 @@
    plain sentence saying what that paper needs. Pages laid out for Legal
    and printed on Letter come out shrunken. Moved out of page-reports.js
    with the box's Sheets line on 2026-11-13. */
-window.ReportPrintPaper = (function () {
+export const ReportPrintPaper = (function () {
   'use strict';
 
   var COUNTING = 'Counting Sheets…';
@@ -56,3 +56,5 @@ window.ReportPrintPaper = (function () {
 
   return { COUNTING: COUNTING, sentence: sentence, sheetsLine: sheetsLine };
 })();
+
+window.ReportPrintPaper = ReportPrintPaper; // bridge until the classic files that read it import it

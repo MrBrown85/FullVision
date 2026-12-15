@@ -5,7 +5,7 @@
    them is report-one-words.js; the tests call them through
    ReportOneWords.ops. The wording's shape is in report-blocks.js
    ("Reworded questions"). */
-window.ReportOneWordOps = (function () {
+export const ReportOneWordOps = (function () {
   'use strict';
 
   function clone(w) {
@@ -238,3 +238,5 @@ window.ReportOneWordOps = (function () {
     clean: clean,
   };
 })();
+
+window.ReportOneWordOps = ReportOneWordOps; // bridge until the classic files that read it import it

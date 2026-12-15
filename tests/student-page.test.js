@@ -5,8 +5,8 @@
  * once with a fresh token when the 80-minute one has run out, and keeps
  * Demo Mode off the network.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -14,7 +14,7 @@ import { parseHTML } from 'linkedom';
 const ROOT = resolve(__dirname, '..');
 // tests/setup.js (the global setup file) has loaded shared/questionnaire-templates.js.
 ['s/grow-box.js', 's/student.js', 's/question-kinds.js', 's/questionnaire.js'].forEach(f =>
-  runInThisContext(readFileSync(resolve(ROOT, f), 'utf8')),
+  runInThisContext(appSource(resolve(ROOT, f))),
 );
 const T = globalThis.StudentPage._test;
 

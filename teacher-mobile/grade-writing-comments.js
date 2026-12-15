@@ -12,7 +12,10 @@
      Delete.
    Comments save as the desktop's do (saveWritingComments, shared/data-writing-comments.js: the whole list, the
    rev last read, a key per save), and the card's writing is drawn again. Every word is escaped. */
-window.MGradeWritingComments = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { RubricComments } from '../shared/rubric-comments.js';
+
+export const MGradeWritingComments = (function () {
   'use strict';
   var NEW = 'new';
   /** @type {any} */ var open = null; // { box, cid, sub, at: {start, end}, id, comments, rev }
@@ -298,3 +301,5 @@ window.MGradeWritingComments = (function () {
 
   return { openSheet: openSheet };
 })();
+
+window.MGradeWritingComments = MGradeWritingComments; // bridge until the classic files that read it import it

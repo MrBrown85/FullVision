@@ -1,6 +1,3 @@
-// What teacher/dash-recent.js sets for other files to use, as the type check sees it.
-interface Window {
-  DashRecent: unknown;
-}
-// Set on window by teacher/dash-recent.js; read by name in files not type-checked yet.
-declare var DashRecent: any;
+// What teacher/dash-recent.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var DashRecent: typeof import('../../../teacher/dash-recent.js').DashRecent;

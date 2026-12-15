@@ -16,7 +16,7 @@
    Once drawn, the rings, the words and the count change in place: the screen
    is not drawn again for them. Motion is in s/rec-live.css and is off with
    Reduce Motion. */
-window.RecReady = (function () {
+export const RecReady = (function () {
   'use strict';
   let U = window.RecUi;
   let HEARD = 0.05;
@@ -181,3 +181,5 @@ window.RecReady = (function () {
 
   return { html: html, level: level, quiet: quiet, start: start, stop: stop };
 })();
+
+window.RecReady = RecReady; // bridge until the classic files that read it import it

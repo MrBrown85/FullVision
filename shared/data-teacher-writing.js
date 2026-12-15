@@ -19,14 +19,14 @@
 
 /** The writing as a submission carries it: its length in characters and its first 280 of plain text.
     @param {any} doc */
-function _teacherWritingSummary(doc) {
+export function _teacherWritingSummary(doc) {
   var M = /** @type {any} */ (window).WritingModel;
   var plain = M.plainText(doc);
   return { chars: M.cpLength(plain), start: Array.from(plain).slice(0, 280).join('') };
 }
 
 /** @param {any} doc */
-function _teacherWritingOk(doc) {
+export function _teacherWritingOk(doc) {
   var w = /** @type {any} */ (window);
   return !!(
     w.WritingRule &&
@@ -38,7 +38,7 @@ function _teacherWritingOk(doc) {
 }
 
 /** Demo Mode: the answers the server gives, from what the class holds. */
-function _demoTeacherWriting(
+export function _demoTeacherWriting(
   /** @type {string} */ cid,
   /** @type {string} */ sid,
   /** @type {string} */ aid,
@@ -83,7 +83,7 @@ function _demoTeacherWriting(
 }
 
 /** A signed-in class: add_student_writing, at once. */
-function _serverTeacherWriting(
+export function _serverTeacherWriting(
   /** @type {string} */ cid,
   /** @type {string} */ sid,
   /** @type {string} */ aid,
@@ -123,7 +123,7 @@ function _serverTeacherWriting(
 }
 
 /** @param {string} cid @param {string} sid @param {string} aid @param {any} doc @param {{mode?: string}} [opts] */
-function addStudentWorkWriting(cid, sid, aid, doc, opts) {
+export function addStudentWorkWriting(cid, sid, aid, doc, opts) {
   var mode = opts && opts.mode === 'add' ? 'add' : 'new';
   var server = _workOnServer(cid);
   if (!server && (!cid || !_isDemoSession())) return Promise.resolve({ result: 'not_available' });
@@ -144,11 +144,11 @@ function addStudentWorkWriting(cid, sid, aid, doc, opts) {
      grader's reader said (got.original from get_submission_writing's original_bytes); else null.
    studentWorkOriginalLink(cid, sub)   → Promise of { url, name } that downloads it, or null. Signed in, a
      60-second link the edge function makes (teacher-original-link), served as a download, never shown. */
-var _demoOriginals = {}; // submission id → { blob, name }, Demo Mode only, gone with the tab
-var _DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export var _demoOriginals = {}; // submission id → { blob, name }, Demo Mode only, gone with the tab
+export var _DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /** One call to the student-submit edge function as the signed-in teacher. → Promise of its answer, or null. */
-function _teacherEdge(/** @type {string} */ route, /** @type {any} */ body) {
+export function _teacherEdge(/** @type {string} */ route, /** @type {any} */ body) {
   var sb = typeof getSupabase === 'function' ? getSupabase() : null;
   var w = /** @type {any} */ (window);
   var base = ((w.__ENV && w.__ENV.SUPABASE_URL) || '').replace(/\/$/, '');
@@ -174,7 +174,7 @@ function _teacherEdge(/** @type {string} */ route, /** @type {any} */ body) {
 }
 
 /** @param {string} cid @param {string} sub @param {any} file */
-function keepStudentWorkOriginal(cid, sub, file) {
+export function keepStudentWorkOriginal(cid, sub, file) {
   if (!file || !sub) return Promise.resolve({ result: 'failed' });
   if (!_workOnServer(cid)) {
     if (!_isDemoSession()) return Promise.resolve({ result: 'failed' });
@@ -206,14 +206,14 @@ function keepStudentWorkOriginal(cid, sub, file) {
 }
 
 /** @param {any} sub @param {any} got */
-function studentWorkOriginal(sub, got) {
+export function studentWorkOriginal(sub, got) {
   var id = sub && String(sub.id);
   if (id && _demoOriginals[id]) return { bytes: _demoOriginals[id].blob.size };
   return got && got.original > 0 ? { bytes: got.original } : null;
 }
 
 /** @param {string} cid @param {any} sub */
-function studentWorkOriginalLink(cid, sub) {
+export function studentWorkOriginalLink(cid, sub) {
   var id = sub && String(sub.id);
   var demo = id ? _demoOriginals[id] : null;
   if (demo) return Promise.resolve({ url: URL.createObjectURL(demo.blob), name: demo.name, local: true });
@@ -224,3 +224,18 @@ function studentWorkOriginalLink(cid, sub) {
       : null;
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _teacherWritingSummary,
+  _teacherWritingOk,
+  _demoTeacherWriting,
+  _serverTeacherWriting,
+  addStudentWorkWriting,
+  _demoOriginals,
+  _DOCX_TYPE,
+  _teacherEdge,
+  keepStudentWorkOriginal,
+  studentWorkOriginal,
+  studentWorkOriginalLink,
+});

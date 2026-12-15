@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { execSync } from 'child_process';
 
 /* AudioSqueeze, the engine (docs/plans/audio-submissions-plan.md, slice A12), in Chromium and WebKit, against
@@ -11,7 +12,7 @@ import { execSync } from 'child_process';
    slowed four times. The student's screens are e2e/audio-squeeze-student.spec.js; the numbers for the pull
    request are e2e/audio-squeeze-numbers.spec.js (local only). */
 
-test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
+test.use({ launchOptions: { args: chromiumArgs(['--autoplay-policy=no-user-gesture-required']) } });
 
 const chromiumOnly = why => test.skip(test.info().project.name.startsWith('webkit'), why);
 

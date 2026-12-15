@@ -30,7 +30,11 @@
    Grade math stays in shared/calc.js (getAssessmentOverallScore,
    formatLevel, levelWord). Pure helpers are exposed for tests; the DOM is
    touched only from open() and print(). */
-(function () {
+import { PrintBox } from './print-box.js';
+import { RubricPrintControls } from './rubric-print-controls.js';
+import { formatPointsPercent, pieceTotal } from '../shared/calc.js';
+
+export const RubricPrint = (function () {
   'use strict';
   /* Every score, comment, tick and status a sheet shows is read through
      ReportScores (teacher/report-scores.js), never from the data layer
@@ -57,7 +61,7 @@
    * @returns {F}
    */
   var _inReportScores = function (fn) {
-    return ReportScores.scoped('handout', fn);
+    return /** @type {any} */ (ReportScores).scoped('handout', fn);
   };
   var renderPages = _inReportScores(renderPagesBare);
   var selectStudents = _inReportScores(selectStudentsBare);
@@ -288,18 +292,16 @@
     if (_bankLoading) return _bankLoading;
     // No page to load into (a test, a worker): the other wording stays.
     if (typeof document === 'undefined' || !document.head) return Promise.resolve(false);
-    _bankLoading = new Promise(function (resolve) {
-      var s = document.createElement('script');
-      s.src = '/shared/bank-proficiency.js';
-      s.onload = function () {
-        resolve(!!window.BANK_PROFICIENCY);
-      };
-      s.onerror = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    _bankLoading = import('../shared/bank-proficiency.js').then(
+      function () {
+        return !!window.BANK_PROFICIENCY;
+      },
+      function () {
         _bankLoading = null;
-        resolve(false);
-      };
-      document.head.appendChild(s);
-    });
+        return false;
+      },
+    );
     return _bankLoading;
   }
 
@@ -2223,7 +2225,7 @@
     overlay.setAttribute('aria-labelledby', 'rp-title');
     // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    /** @type {RubricPrintState} */ (_state).unbind = PrintBox.bind(overlay, _handlers);
+    /** @type {RubricPrintState} */ (_state).unbind = /** @type {any} */ (PrintBox).bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (!_state) return;
       if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rp-copies') {
@@ -2395,7 +2397,7 @@
     return !hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics';
   }
 
-  window.RubricPrint = {
+  return {
     printLabel: printLabel,
     LAYOUTS: LAYOUTS,
     DEFAULT_OPTIONS: DEFAULT_OPTIONS,
@@ -2431,3 +2433,5 @@
     destroy: destroy,
   };
 })();
+
+window.RubricPrint = RubricPrint; // bridge until the classic files that read it import it

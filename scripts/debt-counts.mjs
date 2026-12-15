@@ -6,6 +6,11 @@
 // to keep up to date: a count that falls stays down because the next change
 // is compared with it.
 //
+// The one exception is a rise Colin approved, written in
+// scripts/debt-raises.json with the exact before and after counts. It lets
+// only that rise through: the same count rising from any other number still
+// fails, so an approval is spent the moment the count moves on.
+//
 // Moving code between files changes no count (a split stays green), so every
 // count is a total over the app, never per file.
 //
@@ -278,12 +283,25 @@ function checkout(ref) {
   return dir;
 }
 
-export function compare(before, now) {
-  return COUNTS.filter(c => now[c.key] > before[c.key]).map(
+// A rise is approved only by an entry with this count's key and these exact
+// before and after numbers.
+export function approved(raises, key, from, to) {
+  return raises.some(r => r.key === key && r.from === from && r.to === to);
+}
+
+export function compare(before, now, raises = []) {
+  return COUNTS.filter(c => now[c.key] > before[c.key] && !approved(raises, c.key, before[c.key], now[c.key])).map(
     c =>
       `${c.label} rose from ${before[c.key]} to ${now[c.key]} (Board card ${c.card}). ` +
-      `These counts may only go down; take the new one out, or ask Colin before raising it.`,
+      `These counts may only go down; take the new one out, or ask Colin before raising it. ` +
+      `If he approves, add {"key": "${c.key}", "from": ${before[c.key]}, "to": ${now[c.key]}, ` +
+      `"approved": "Colin, <date>", "pr": <number>, "why": "<one sentence>"} to scripts/debt-raises.json.`,
   );
+}
+
+export function readRaises(root) {
+  const file = path.join(root, 'scripts', 'debt-raises.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 }
 
 function table(now, before) {
@@ -311,7 +329,7 @@ function main(argv) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
   console.log(table(now, before));
-  const problems = compare(before, now);
+  const problems = compare(before, now, readRaises(ROOT));
   for (const p of problems) console.error(p);
   return problems.length ? 1 : 0;
 }

@@ -14,7 +14,7 @@
    Keys: Ctrl or ⌘ with . for Superscript and , for Subscript (as in Google Docs), and Ctrl or ⌘ Shift H for
    the last highlight colour (yellow at first), or none when the caret is in a highlight. Each change is said
    aloud through the bar's own polite line (s/writing-symbols.js). */
-window.WritingMarkEdit = (function () {
+export const WritingMarkEdit = (function () {
   'use strict';
   var M = window.WritingModel;
   var Rule = window.WritingRule;
@@ -248,3 +248,5 @@ window.WritingMarkEdit = (function () {
     offsetIn: offsetIn,
   };
 })();
+
+window.WritingMarkEdit = WritingMarkEdit; // bridge until the classic files that read it import it

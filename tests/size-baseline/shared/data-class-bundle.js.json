@@ -1,8 +1,7 @@
 {
-  "lines": 840,
+  "lines": 883,
   "functions": {
-    "_applyBundleCourseConfig": 134,
-    "_applyBundleTermRatings": 57,
+    "_applyBundleCourseConfig": 135,
     "_bundleCells": 62,
     "_bundleToCache": 104
   }

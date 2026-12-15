@@ -22,6 +22,7 @@ Without these, no feature set will be worth paying for.
    - Category edits kept on a computer when a save could not be made (`gb-category-draft-<class>`) go, without a word, with that class's saved copy: at the 14-day purge of saved copies, or when the browser clears its storage. Keep them, or say so, separately from the saved copy. Done Nov 24: neither the 14-day purge nor the removal of the oldest saved copy when storage is full takes them. Storage the browser itself clears cannot be kept.
    - "Other changes from this computer are still being sent… Save again in a moment." is not true when the sign-in has expired or another tab holds the outbox: then those changes wait until the teacher signs in again or the other tab sends them. Say so for those two cases. Built Nov 24: each case has its own line; the four new lines wait for Colin's OK.
    - Two tabs open on one class: the tab that is behind still saves from its old copy, so it can undo another tab's marks, work or lists in this computer's saved copy (F1 to F3 in `plans/stale-tab-plan.md`). A catch-up in the tab was built and closed (PR 1263, Nov 13: unsound). Redo it once every save goes through one write path.
+   - Teacher data kept only on one device goes to the server, so a device holds only a copy of the server's values and works offline as today (Colin, Dec 15: "move all of it"). Plan: `plans/device-only-to-server-plan.md`, twelve slices and eight migrations, each shown to Colin before it is applied. Not built.
 
 8. **Student cards a copied database cannot open.** Decided 2026-11-10 (`docs/DECISIONS.md`, "Card codes the database cannot read"): the database keeps only keyed fingerprints of a card's code and password, made with a key held outside it. Built in slice S3 of `docs/plans/student-page-build-plan.md`; slips moved to the card key in `S3-S1` (PR 1150), built and deployed, release pending. Still to do after that:
    - The key for hashing a student's network address falls back to the database's own address when `STUDENT_SUBMIT_IP_KEY` is not set. Then anyone holding that address could turn the 30-day log's hashes back into network addresses. Colin set the key on Nov 10 (`DECISIONS.md`, "What was applied and deployed that night"); the fallback is removed in code (Nov 24): without the key every route answers a server error and logs `no_ip_key`. Deployed Nov 24.
@@ -72,6 +73,7 @@ Six calculation methods, the per-assessment weight, the decay slider, and severa
 2. **Before the next reporting round:** reporting periods (done), plus drafted comments from evidence (done) with the MyEd-shaped export.
 3. **Over the next few months:** student self-assessment link (done), the evidence trail (partly done), phone capture, IEP reporting.
 4. **When a school asks:** co-teachers, the principal view and templates.
+5. **Under the hood:** after the move to modules (`plans/es-modules-plan.md`), Vite builds the site: fewer, smaller files on a first visit (`plans/vite-plan.md`).
 
 ## How to know it's worth the money
 

@@ -18,7 +18,9 @@
 
    send.js calls these at its own steps (this file loads before it); it
    keeps nothing of its own but the send it drew last. */
-window.SendWriting = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendWriting = (function () {
   'use strict';
   /** @type {any} */ var W = null;
   /** @type {any} */ var shown = null; // the send and piece Check and Send drew last
@@ -209,3 +211,5 @@ window.SendWriting = (function () {
     open: open,
   };
 })();
+
+window.SendWriting = SendWriting; // bridge until the classic files that read it import it

@@ -6,7 +6,7 @@
  * was sent and the rejected mark stayed. The next page load sent it once
  * more, and the student was Missing again (a 0 in the grade).
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
@@ -16,7 +16,7 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 // Production loads the outbox next to shared/data.js; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
 
 const CID = '11111111-1111-4111-8111-111111111111';

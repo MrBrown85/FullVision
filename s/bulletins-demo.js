@@ -2,7 +2,7 @@
 /* bulletins-demo.js — Bulletins: Demo Mode's sample bulletins. Moved from s/bulletins.js
    on 2026-12-06 with scripts/split/cut.mjs, as text, unchanged. s/bulletins.js hands
    over what this file uses through configure(). It loads before bulletins.js. */
-/** @type {any} */ (window).StudentBulletinsDemo = (function () {
+export const StudentBulletinsDemo = (function () {
   'use strict';
 
   /* Handed over by s/bulletins.js (configure). */
@@ -172,3 +172,5 @@
     demoFile: demoFile,
   };
 })();
+
+window.StudentBulletinsDemo = StudentBulletinsDemo; // bridge until the classic files that read it import it

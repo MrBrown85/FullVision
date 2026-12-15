@@ -10,7 +10,11 @@
    (quizNumberResult) marks it. The rows are all drawn and shown or hidden as the teacher types, so the box typed in
    keeps its focus. Part of the open question (teacher/quiz-creator-edit.js); its clicks come through
    teacher/quiz-creator-keys.js and its typing through the builder. Typed words reach the HTML only through esc. */
-window.QuizCreatorNumber = (function () {
+import { QUIZ_NUMBER_UNIT_MAX, quizNumberFigure, quizNumberFractions } from '../shared/quiz-number.js';
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { esc } from '../shared/html.js';
+
+export const QuizCreatorNumber = (function () {
   'use strict';
 
   /* Made right for a Number: no unit, no Fractions, Unit Required off, Missing Unit To Assess (the board's). */
@@ -167,3 +171,5 @@ window.QuizCreatorNumber = (function () {
     keyOf: keyOf,
   };
 })();
+
+window.QuizCreatorNumber = QuizCreatorNumber; // bridge until the classic files that read it import it

@@ -1,8 +1,3 @@
-// What teacher/add-work-stage.js sets for other files to use, as the type check sees it.
-declare var AddWorkStage: {
-  stage(list: { id: string; had?: string }[]): any;
-  run(s: any, api: any, opts?: any): Promise<any>;
-};
-interface Window {
-  AddWorkStage?: typeof AddWorkStage;
-}
+// What teacher/add-work-stage.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AddWorkStage: typeof import('../../../teacher/add-work-stage.js').AddWorkStage;

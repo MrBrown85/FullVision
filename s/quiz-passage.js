@@ -7,7 +7,10 @@
    s/quiz-model.js reads a question's passage through from; s/quiz-view.js draws a run of questions through group,
    when answering and when the quiz comes back, on the student page and in Preview as a Student. Hidden passages are
    kept here, by id, while the page is open, so a redraw keeps them hidden. Text reaches the HTML only through esc. */
-window.StudentQuizPassage = (function () {
+import { StudentQuizPicture } from './quiz-picture.js';
+import { esc, icon16 } from '../shared/html.js';
+
+export const StudentQuizPassage = (function () {
   'use strict';
 
   const TITLE_MAX = 200;
@@ -172,3 +175,5 @@ window.StudentQuizPassage = (function () {
 
   return { SAMPLE: SAMPLE, ICONS: ICONS, from: passageFrom, group: passageRuns, toggle: passageToggle };
 })();
+
+window.StudentQuizPassage = StudentQuizPassage; // bridge until the classic files that read it import it

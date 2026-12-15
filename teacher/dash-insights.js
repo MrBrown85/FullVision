@@ -2,7 +2,11 @@
 /* dash-insights.js — the dashboard's class insights: the students at one
    proficiency on a competency (the pop-up), Missing and Late, and the
    student grid. */
-window.DashInsights = (function () {
+import { DashObservations } from './dash-observations.js';
+import { DashStudentCards } from './dash-student-cards.js';
+import { esc } from '../shared/html.js';
+
+export const DashInsights = (function () {
   'use strict';
 
   /** @type {Record<number, string>} */
@@ -764,3 +768,5 @@ window.DashInsights = (function () {
     searchStudents: searchStudents,
   };
 })();
+
+window.DashInsights = DashInsights; // bridge until the classic files that read it import it

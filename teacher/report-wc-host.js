@@ -7,7 +7,10 @@
    What a press does to the rows is here: put a sentence in, take one out,
    move one, word it another way. Nothing here words a grade or reads a
    mark. */
-window.ReportWcHost = (function () {
+import { ReportWcCard } from './report-wc-card.js';
+import { ReportWcClass } from './report-wc-class.js';
+
+export const ReportWcHost = (function () {
   'use strict';
 
   /* What the main file already has, passed through. */
@@ -199,7 +202,7 @@ window.ReportWcHost = (function () {
       else if (kind === 'closing') text = ctx.closingLine;
       else if (kind === 'late') text = ctx.lateLine;
       else if (kind === 'lang')
-        text = ctx.languageGoalLine ? CommentBank.fill({ text: ctx.languageGoalLine }, ctx) : '';
+        text = ctx.languageGoalLine ? CommentBank.fill(/** @type {any} */ ({ text: ctx.languageGoalLine }), ctx) : '';
       return text && step ? rq.classRow(step, text) : null;
     };
   }
@@ -253,3 +256,5 @@ window.ReportWcHost = (function () {
 
   return { make: make };
 })();
+
+window.ReportWcHost = ReportWcHost; // bridge until the classic files that read it import it

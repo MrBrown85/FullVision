@@ -14,7 +14,12 @@
    A competency's question count is the one a level is suggested from:
    questions worth more than 0 points, three or more, or one assessed by level, which is enough alone (shared/calc.js,
    QUIZ_LEVEL_RULES). */
-var QuizCreatorSide = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuizCardDraw } from './quiz-card-draw.js';
+import { QuizCreatorLevel } from './quiz-creator-level.js';
+import { esc } from '../shared/html.js';
+
+export var QuizCreatorSide = (function () {
   'use strict';
 
   /** @type {any} */
@@ -346,3 +351,6 @@ var QuizCreatorSide = (function () {
     correct: correct,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorSide });

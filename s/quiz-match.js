@@ -7,7 +7,11 @@
    Choose is left out, and with every item on Choose there is no answer. s/quiz-model.js reads the reply through
    bodyFrom and kept, s/question-kinds.js draws through body, s/quiz-view.js reads the drop-downs through value. Text
    reaches the HTML only through esc. */
-window.StudentQuizMatch = (function () {
+import { esc } from '../shared/html.js';
+import { quizMatchWords } from '../shared/quiz-match.js';
+import { quizTryChoices } from '../shared/quiz-try-rules.js';
+
+export const StudentQuizMatch = (function () {
   'use strict';
 
   const TEXT_MAX = 300;
@@ -136,3 +140,5 @@ window.StudentQuizMatch = (function () {
 
   return { SAMPLE: SAMPLE, bodyFrom: bodyFrom, kept: kept, describe: describe, body: body, value: value };
 })();
+
+window.StudentQuizMatch = StudentQuizMatch; // bridge until the classic files that read it import it

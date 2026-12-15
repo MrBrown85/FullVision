@@ -4,6 +4,7 @@
  * list reaches 6 px past each end of the bars: a ring (2 px) and a focus outline (2 px out, 2 px wide) fit.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 for (const [width, height] of [
   [1440, 900],
@@ -16,6 +17,7 @@ for (const [width, height] of [
       await page.setViewportSize({ width, height });
       await page.goto('/login.html?demo=1');
       await page.waitForURL(/dashboard/, { timeout: 15000 });
+      await appBooted(page);
       const tick = page.locator('.dash-comp-list .dash-comp-tick').first();
       await expect(tick).toBeVisible();
       const room = await page.evaluate(() => {

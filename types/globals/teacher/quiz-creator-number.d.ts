@@ -1,5 +1,3 @@
-// What teacher/quiz-creator-number.js sets for other files to use, as the type check sees it.
-interface Window {
-  QuizCreatorNumber: any;
-}
-declare var QuizCreatorNumber: any; // teacher/quiz-creator-number.js
+// What teacher/quiz-creator-number.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var QuizCreatorNumber: typeof import('../../../teacher/quiz-creator-number.js').QuizCreatorNumber;

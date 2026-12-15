@@ -15,7 +15,18 @@
    Every text reaches the page through esc (shared/html.js). Names start
    sp-quiz- (s/quiz.css). What is out of sight at rest is `hidden`, and the
    stylesheet makes that win. */
-var StudentQuizView = (function () {
+import { StudentQuestionKinds } from './question-kinds.js';
+import { StudentQuizBlanks } from './quiz-blanks.js';
+import { StudentQuizChanged } from './quiz-changed.js';
+import { StudentQuizLevel } from './quiz-level.js';
+import { StudentQuizMatch } from './quiz-match.js';
+import { StudentQuizModel } from './quiz-model.js';
+import { StudentQuizNumber } from './quiz-number.js';
+import { StudentQuizPassage } from './quiz-passage.js';
+import { StudentQuizPicture } from './quiz-picture.js';
+import { esc } from '../shared/html.js';
+
+export var StudentQuizView = (function () {
   'use strict';
 
   /**
@@ -596,3 +607,6 @@ var StudentQuizView = (function () {
     questionOf: questionOf,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { StudentQuizView });

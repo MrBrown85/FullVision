@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Hovering a score cell highlights its column as well as its row, in both
    views, and nothing on the grid moves. Demo Mode, Science 8. */
@@ -7,6 +8,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 }
 
 const boxes = page =>

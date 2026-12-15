@@ -8,14 +8,14 @@
  * pieces that leave the scan once their students' work is added.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const load = rel => runInThisContext(readFileSync(resolve(root, rel), 'utf-8'), { filename: rel });
+const load = rel => runInThisContext(appSource(resolve(root, rel)), { filename: rel });
 
 beforeAll(() => {
   load('teacher-mobile/split-scan-model.js');

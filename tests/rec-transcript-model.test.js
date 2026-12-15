@@ -1,8 +1,8 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 
 /* Check With a Transcript on the student page (slice A10c): the arithmetic and the drawing, apart from the page. */
 let X;

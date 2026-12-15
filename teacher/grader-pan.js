@@ -36,7 +36,7 @@
 
    It listens on the document before Mark Up does, so a press it takes never
    reaches the pen. window.GraderPan: held(), pencil(). */
-/** @type {any} */ (window).GraderPan = (function () {
+export const GraderPan = (function () {
   'use strict';
 
   var SLOP = 4; // px a press moves before it is a drag, not a click
@@ -348,3 +348,5 @@
     },
   };
 })();
+
+window.GraderPan = GraderPan; // bridge until the classic files that read it import it

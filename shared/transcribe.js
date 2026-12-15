@@ -21,6 +21,8 @@
        onProgress({ stage: 'model', loaded, total, label })
                  ({ stage: 'part', index, count, label })
    Transcriber.cancel()                    stops a run; it rejects with code 'cancelled' */
+import { RecordingModel } from './recording-model.js';
+
 (function () {
   var VERSION = 'whisper-base-q8-27a07b4';
   var BASE = '/models/transcribe/' + VERSION + '/';

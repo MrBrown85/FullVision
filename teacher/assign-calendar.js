@@ -21,7 +21,7 @@
    Bulk Edit keeps fv-assign-view) and the modules hidden in each class
    (gb-assign-cal-hidden-<class>). Nothing about either goes to the
    server. */
-/** @type {any} */ (window).AssignCalendar = (function () {
+export const AssignCalendar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -372,3 +372,5 @@
     monthName: monthName,
   };
 })();
+
+window.AssignCalendar = AssignCalendar; // bridge until the classic files that read it import it

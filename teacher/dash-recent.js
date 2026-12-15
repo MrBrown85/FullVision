@@ -7,7 +7,9 @@
    "Assessed" is the Assignments page's own test: a student with a score or
    feedback on the piece (hasScoreOrFeedback). Nothing here works out a
    grade. Drafts are left out (getAssignedAssessments). */
-window.DashRecent = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashRecent = (function () {
   'use strict';
 
   // The most rows drawn; the row's fit (DashRowSize) hides the ones the tile has no room for.
@@ -99,3 +101,5 @@ window.DashRecent = (function () {
 
   return { model: model, html: html, MAX_ROWS: MAX_ROWS };
 })();
+
+window.DashRecent = DashRecent; // bridge until the classic files that read it import it

@@ -7,7 +7,8 @@
    read it unchanged. OK keeps it there, Say No takes it off (each student keeps what they added, call 6),
    and Change Groups writes the groups the teacher set (shared/team-groups.js has its rules).
    window.TeamRequestsDemo has the same calls as TeamRequests. */
-(function () {
+/** @type {TeamRequestsApi} */
+export const TeamRequestsDemo = (function () {
   'use strict';
 
   var DEMO_PIECE = 'sci8a21';
@@ -351,7 +352,7 @@
     write(cid, store);
   }
 
-  /** @type {any} */ (window).TeamRequestsDemo = {
+  return {
     asking: function (/** @type {string} */ cid) {
       return Promise.resolve(demoAsking(cid));
     },
@@ -365,3 +366,5 @@
     madeByStudents: demoMade,
   };
 })();
+
+window.TeamRequestsDemo = TeamRequestsDemo; // bridge until the classic files that read it import it

@@ -5,7 +5,9 @@
    markup and reads the page; it writes nothing and works out no grade (a box's points are kept to the question's by
    calc.js's quizGivenPoints). Every text goes through esc. Loads after teacher/quiz-card-grade-draw.js, whose icons
    and figures it uses. */
-window.QuizCardKit = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardKit = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -182,3 +184,5 @@ window.QuizCardKit = (function () {
     listed: listed,
   };
 })();
+
+window.QuizCardKit = QuizCardKit; // bridge until the classic files that read it import it

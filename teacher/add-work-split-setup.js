@@ -29,7 +29,9 @@
                                          leaveOut }); s.setup says what.
    AddWorkSplitSetup.html(s)             the line and Start Fresh.
    AddWorkSplitSetup.click(s, what, btn, ctx) */
-/** @type {any} */ (window).AddWorkSplitSetup = (function () {
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplitSetup = (function () {
   'use strict';
 
   var KEY = 'fv-add-work-split-setup';
@@ -143,3 +145,5 @@
 
   return { KEY: KEY, load: load, save: save, apply: apply, html: html, click: click, words: words };
 })();
+
+window.AddWorkSplitSetup = AddWorkSplitSetup; // bridge until the classic files that read it import it

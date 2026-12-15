@@ -1,5 +1,3 @@
-// What teacher/assign-form-peek.js sets for other files to use: the ways in on "<First Name> Sees".
-declare var AssignFormPeek: {
-  sendHtml(w: any): string;
-  togetherHtml(w: any, on: boolean): string;
-};
+// What teacher/assign-form-peek.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AssignFormPeek: typeof import('../../../teacher/assign-form-peek.js').AssignFormPeek;

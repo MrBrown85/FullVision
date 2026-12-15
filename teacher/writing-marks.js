@@ -10,7 +10,7 @@
      and end, so overlapping comments both show) and its number after its last word;
    - sentenceAt(box, x, y): the sentence under a point, for Comment with nothing selected.
    The numbers are not text of the writing: the index skips them. */
-window.WritingMarks = (function () {
+export const WritingMarks = (function () {
   'use strict';
   var M = window.WritingModel;
   var LINES = 'p,h1,h2,li,tr';
@@ -239,3 +239,5 @@ window.WritingMarks = (function () {
     sentenceAt: sentenceAt,
   };
 })();
+
+window.WritingMarks = WritingMarks; // bridge until the classic files that read it import it

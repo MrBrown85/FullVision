@@ -11,7 +11,9 @@
    report-legend-step, report-legend-key), so it reprints as it went home.
 
    report-blocks.js draws the block through html(). */
-window.ReportLegend = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportLegend = (function () {
   'use strict';
 
   /* The few words for each level. */
@@ -71,3 +73,5 @@ window.ReportLegend = (function () {
 
   return { html: html };
 })();
+
+window.ReportLegend = ReportLegend; // bridge until the classic files that read it import it

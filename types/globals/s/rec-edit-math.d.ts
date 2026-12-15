@@ -1,4 +1,3 @@
-// What s/rec-edit-math.js sets for other files to use, as the type check sees it.
-interface Window {
-  RecEditMath: any;
-}
+// What s/rec-edit-math.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var RecEditMath: typeof import('../../../s/rec-edit-math.js').RecEditMath;

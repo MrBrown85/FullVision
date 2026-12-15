@@ -20,7 +20,9 @@
      likert   { statement: choice }, statements not answered left out
      section  nothing: no answer, not counted
    Every text goes into the HTML through esc (shared/html.js). */
-var StudentQuestionKinds = (function () {
+import { esc } from '../shared/html.js';
+
+export var StudentQuestionKinds = (function () {
   'use strict';
 
   // The kinds only a teacher-built reflection has.
@@ -685,3 +687,6 @@ var StudentQuestionKinds = (function () {
     intro: intro,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { StudentQuestionKinds });

@@ -1,5 +1,5 @@
 {
-  "lines": 5246,
+  "lines": 5535,
   "functions": {
     "_assessmentFromDetail": 65,
     "_callRpcWithAuthGuard": 81,
@@ -11,11 +11,11 @@
     "_hydrateAssessmentDetails > forEach callback 2": 63,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
     "_initClassData": 55,
-    "_moveCourseDataLocalToCanonical": 163,
+    "_moveCourseDataLocalToCanonical": 162,
     "_rekey": 180,
     "_subscribeCourseSyncCursor": 78,
     "_v2GradebookToCache": 119,
-    "getReturnedScores": 106,
+    "readReturnedScores": 106,
     "window.v2.saveTermRating": 53
   }
 }

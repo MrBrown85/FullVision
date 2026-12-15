@@ -99,6 +99,7 @@ afterEach(() => {
   globalThis.openStudentWorkPage = realOpen;
   document.querySelectorAll('.confirm-overlay').forEach(el => el.remove());
   closePages();
+  window.WorkThumbs.forget();
   clearClass(CID);
   localStorage.clear();
   window.isDemoMode = wasDemo;
@@ -243,21 +244,25 @@ describe('the pages beside the scoring', () => {
   });
 
   it('a picture that comes back after the dialog moved on is let go, not shown', async () => {
-    let answer;
+    const asks = [];
     const release = vi.fn();
-    globalThis.openStudentWorkPage = () => new Promise(r => (answer = r));
+    globalThis.openStudentWorkPage = (cid, file, which) => new Promise(answer => asks.push({ which, answer }));
     const overlay = openGrader(seed, CID, PIECE, ANA);
-    const first = answer;
+    const first = asks.filter(a => a.which === 'page').pop();
     $(overlay, '[data-grader="next"]').click();
-    first({ url: 'blob:ana', release });
+    first.answer({ url: 'blob:ana', release });
     await settle();
     expect(release).toHaveBeenCalledTimes(1);
     expect($(overlay, '.grader-work-img').getAttribute('src')).not.toBe('blob:ana');
+    // Every other ask is answered, so none is left on its way for the next test.
+    asks.forEach(a => a.answer(null));
+    await settle();
   });
 
   it('the picture on screen is let go when the dialog closes', async () => {
     const release = vi.fn();
-    globalThis.openStudentWorkPage = () => Promise.resolve({ url: 'blob:x', release });
+    globalThis.openStudentWorkPage = (cid, file, which) =>
+      Promise.resolve(which === 'page' ? { url: 'blob:' + file.id, release } : null);
     openGrader(seed, CID, PIECE, ANA);
     await settle();
     window.PageAssignments.closeGrader();

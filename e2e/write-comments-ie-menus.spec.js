@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* The IE path and the menus, in the new page (docs/plans/write-comments-plan.md,
    decision 11): the deadline calendar, + Problem Sentence and + Plan Sentence,
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 1100 } });
 async function openIe(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     COURSES.sci8.gradingSystem = 'letter';
@@ -120,6 +122,7 @@ test('slider keys and menu keys never change the student; menus open inside a sh
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=questionnaire&student=st1');
   await page.locator('#tq-narrative').waitFor({ state: 'attached' });

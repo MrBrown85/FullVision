@@ -1,6 +1,12 @@
 // @ts-check
 /* dash-overview.js — Dashboard overview rendering helpers */
-window.DashOverview = (function () {
+import { DashInboxQuestions } from './dash-inbox-questions.js';
+import { DashRowFit } from './dash-row-fit.js';
+import { DashRowSize } from './dash-row-size.js';
+import { classGradeDistribution, classGradeSummary } from '../shared/calc.js';
+import { segAttr } from './ui.js';
+
+export const DashOverview = (function () {
   'use strict';
 
   /** @param {{ activeCourse: string }} opts */
@@ -37,7 +43,7 @@ window.DashOverview = (function () {
     function option(show, label, pressed, extra, badge) {
       return (
         '<button type="button" class="seg-btn"' +
-        segAttr(pressed) +
+        /** @type {any} */ (segAttr)(pressed) +
         ' data-action="dashShow" data-show="' +
         show +
         '"' +
@@ -184,7 +190,7 @@ window.DashOverview = (function () {
     html += '</a>';
 
     html += toGrade;
-    html += DashInsights.missingGlanceHtml(opts.missing || [], cid);
+    html += DashInsights.missingGlanceHtml(/** @type {any[]} */ (opts.missing || []), cid);
 
     html += window.DashNextReport ? DashNextReport.html(cid, allStudents) : '';
     return html + '</section>';
@@ -489,3 +495,5 @@ window.DashOverview = (function () {
     obsIsOverdue: obsIsOverdue,
   };
 })();
+
+window.DashOverview = DashOverview; // bridge until the classic files that read it import it

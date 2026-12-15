@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The tag search in the observation editor's Add Tag popover. Typing in it
    threw "filterPopoverItems is not defined": the filter panel's rebuild
@@ -12,6 +13,7 @@ test('typing in the Add Tag search narrows the tags and throws nothing', async (
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.goto('/observations');
   const card = page.locator('.obs-card').first();
   await expect(card).toBeVisible();

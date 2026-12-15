@@ -17,7 +17,9 @@
  * removed, and its assessments move to one the teacher picks first.
  * Copies are not linked, and scores are never touched.
  */
-window.GradingSetupCopy = (function () {
+import { esc } from '../shared/html.js';
+
+export const GradingSetupCopy = (function () {
   'use strict';
 
   /** @type {{ key: string, label: string, on: boolean }[]} */
@@ -899,3 +901,5 @@ window.GradingSetupCopy = (function () {
     toast: _toast,
   };
 })();
+
+window.GradingSetupCopy = GradingSetupCopy; // bridge until the classic files that read it import it

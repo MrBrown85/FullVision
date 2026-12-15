@@ -1,7 +1,9 @@
 // @ts-check
 /* cm-block-picker.js — Class Settings: the block picker (None, A–E, X or Other), the first screen for a teacher with no classes, and the New Class wizard's rows.
    Moved from teacher/dash-class-manager.js on 2026-11-12; DashClassManager uses it through CmBlockPicker. */
-var CmBlockPicker = (function () {
+import { esc } from '../shared/html.js';
+
+export var CmBlockPicker = (function () {
   'use strict';
 
   /* ── Block picker ──────────────────────────────────────────────
@@ -111,7 +113,7 @@ var CmBlockPicker = (function () {
   }
 
   /* Demo Mode runs on this device only. Entering it from the login page
-     clears this device's FullVision data (login-auth.js), so say what happens
+     clears this device's FullVision data (shared/login-auth.js), so say what happens
      first, including any change not yet sent to the account. */
   function cmOpenDemoMode() {
     var unsent = 0;

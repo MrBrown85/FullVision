@@ -4,9 +4,27 @@
    is seeded, every date moves by the same number of days so SEED_LAST_DAY
    lands on yesterday and the class always looks current. No date in this
    file may be later than SEED_LAST_DAY. */
-const SEED_LAST_DAY = '2026-03-21';
+import { ClassCopies } from './class-copies.js';
+import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.js';
+import { Grader } from './grader.js';
+import { QuizPiece } from './quiz-piece.js';
+import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.js';
+import { quizBlankIds, quizBlanksForm } from './quiz-blanks.js';
+import { quizByLevel } from './calc.js';
+import { quizItemOrder } from './quiz-try-rules.js';
+import { quizMatchForm } from './quiz-match.js';
+import { saveCategories } from './data-categories.js';
+import { saveLearningMap } from './data-learning-map.js';
+import { saveModules } from './data-student-records.js';
+import { saveQuickObs } from './data-observations.js';
+import { saveStudents } from './data-roster.js';
+import { saveTermRatings } from './data-term-ratings.js';
+import { studentWorkGradingStarted } from './data-student-work.js';
+import { uid } from './data-utilities.js';
 
-const _DATE_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/;
+export const SEED_LAST_DAY = '2026-03-21';
+
+export const _DATE_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/;
 
 /* ── The demo class ─────────────────────────────────────────────
    Demo Mode's Science 8 class and its built-in learning map, the map used
@@ -14,7 +32,7 @@ const _DATE_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/;
    which every page loads; they belong with the rest of the sample data
    (S5-F5). Declared with var so this file can be run again in a page that
    has already run it (the tests do). */
-var DEFAULT_COURSES = {
+export var DEFAULT_COURSES = {
   sci8: {
     id: 'sci8',
     name: 'Science 8',
@@ -29,7 +47,8 @@ var DEFAULT_COURSES = {
 };
 
 /* ── Learning Map: Learning Standards (flat format) ─────────── */
-var LEARNING_MAP = {
+/** @type {Record<string, any>} */
+export var LEARNING_MAP = {
   sci8: {
     _flatVersion: 2,
     subjects: [{ id: 'SCI8', name: 'Science 8', color: '#0891b2' }],
@@ -179,21 +198,21 @@ var LEARNING_MAP = {
   },
 };
 
-function _seedShiftDays() {
+export function _seedShiftDays() {
   var today = Date.parse(getTodayStr() + 'T00:00:00Z');
   var last = Date.parse(SEED_LAST_DAY + 'T00:00:00Z');
   return Math.round((today - last) / 86400000) - 1;
 }
 
 // The June 30 on or after today: the end of the demo's school year.
-function _seedSchoolYearEnd() {
+export function _seedSchoolYearEnd() {
   var today = getTodayStr();
   var year = Number(today.slice(0, 4));
   return today.slice(5) > '06-30' ? year + 1 + '-06-30' : year + '-06-30';
 }
 
 // A deep copy of value with every date string moved by days.
-function shiftSeedDates(value, days) {
+export function shiftSeedDates(value, days) {
   if (typeof value === 'string') {
     if (!_DATE_RE.test(value)) return value;
     if (value.length === 10) {
@@ -216,7 +235,7 @@ function shiftSeedDates(value, days) {
   return value;
 }
 
-function seedIfNeeded() {
+export function seedIfNeeded() {
   // Don't re-seed if user deliberately deleted all data
   if (localStorage.getItem('gb-data-wiped') === '1') return;
   var _didSeed = false;
@@ -3752,8 +3771,8 @@ function seedIfNeeded() {
     COURSES.sci8 &&
     typeof saveObservationTemplates === 'function' &&
     typeof OBS_STARTER_SUGGESTIONS !== 'undefined' &&
-    localStorage.getItem('gb-obs-templates-teacher') === null &&
-    localStorage.getItem('gb-obs-templates-sci8') === null
+    ClassCopies.get('obs-templates', 'teacher') === null &&
+    ClassCopies.get('obs-templates', 'sci8') === null
   ) {
     saveObservationTemplates(
       null,
@@ -4249,7 +4268,7 @@ function seedIfNeeded() {
   // term in the demo (it runs from December to the end of the school year).
   (function seedCoreSelf() {
     if (!COURSES.sci8 || typeof saveCoreSelfAssessment !== 'function') return;
-    if (localStorage.getItem('gb-core-self-sci8') != null) return;
+    if (ClassCopies.get('core-self', 'sci8') != null) return;
     // How many of the 27 have given a step on each, in CORE_COMPETENCIES order.
     var HOW_MANY = { COM: 21, COL: 19, CT: 13, CRT: 22, PPI: 16, PAR: 18, SAR: 11 };
     // Mostly Growing and Confident, a few Beginning and Leading.
@@ -4304,7 +4323,7 @@ function seedIfNeeded() {
         });
       });
       saveQuickObs(cid, obs);
-      localStorage.removeItem('gb-notes-' + cid);
+      ClassCopies.remove('notes', cid);
     }
   });
   return _didSeed;
@@ -4337,7 +4356,7 @@ function seedIfNeeded() {
 
    Seeded once per class: a class seeded before this existed gets it the
    next time Demo Mode opens. */
-var DEMO_WORK_PAGES = {
+export var DEMO_WORK_PAGES = {
   // name: [bytes, sha256, thumbnail bytes]
   'cell-lab-cece-1': [82220, 'c120c33f3d4bfb27cce2ef02ae2849501970794e62d4e767abe95c2843070ff7', 8645],
   'cell-lab-noor-1': [77973, 'fd421eef95c3b0a12d0afbc11c6ecbd19ff970e919371d3a175fa6e40b0d70f1', 8478],
@@ -4360,7 +4379,7 @@ var DEMO_WORK_PAGES = {
 };
 
 // [student, pages, sent by, days after the lab's date, time (UTC), late, on paper, note]
-var DEMO_WORK_SENT = [
+export var DEMO_WORK_SENT = [
   ['st1', ['cell-lab-cece-1'], 'student', 0, '16:20', false, false, null],
   ['st2', ['cell-lab-noor-1', 'cell-lab-noor-2'], 'student', 0, '17:41', false, false, 'Page 2 has my answers.'],
   ['st3', ['cell-lab-sam-1'], 'student', 3, '02:15', true, false, 'I was away Thursday.'],
@@ -4374,7 +4393,7 @@ var DEMO_WORK_SENT = [
 ];
 
 // The same, for Light Refraction Lab (sci8a21), days after its date (due two days after).
-var DEMO_LIGHT_LAB_SENT = [
+export var DEMO_LIGHT_LAB_SENT = [
   ['st11', ['light-lab-ines-1'], 'student', 1, '18:40', false, false, null],
   [
     'st14',
@@ -4392,7 +4411,7 @@ var DEMO_LIGHT_LAB_SENT = [
   ['st20', ['light-lab-liv-1'], 'student', 2, '16:30', false, false, null],
 ];
 
-function _demoDayAfter(day, n) {
+export function _demoDayAfter(day, n) {
   return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 }
 
@@ -4401,7 +4420,7 @@ function _demoDayAfter(day, n) {
    (docs/plans/student-writing-plan.md). Seeded only with the build flag studentWriting on, so the sample class is
    as it was until W9. The whole document rides on the submission as writing.body (Demo Mode only; a signed-in
    class reads it from get_submission_writing). Each is a document by the writing's rule (shared/writing-rule.js). */
-var DEMO_WRITING = [
+export var DEMO_WRITING = [
   [
     'st8',
     0,
@@ -4491,7 +4510,7 @@ var DEMO_WRITING = [
 
 /* The sample writing as sent submissions: writing alone, with its length and first lines as the class's list
    gives them (public._submission_json), and the document itself. */
-function _demoWritingSubmissions(kmt, roster) {
+export function _demoWritingSubmissions(kmt, roster) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('studentWriting') || !kmt || !kmt.date) return [];
   if (typeof WritingModel === 'undefined') return [];
   var day = String(kmt.date).slice(0, 10);
@@ -4520,7 +4539,7 @@ function _demoWritingSubmissions(kmt, roster) {
   });
 }
 
-function seedDemoStudentWork() {
+export function seedDemoStudentWork() {
   if (typeof saveDemoStudentWork !== 'function' || !COURSES.sci8) return false;
   if (localStorage.getItem('gb-student-work-sci8') != null) return false;
   var pieces = getAssessments('sci8') || [];
@@ -4583,7 +4602,7 @@ function seedDemoStudentWork() {
 
 /* Two of the teacher's comments pinned to Fatima's report (Write Your Work, W6), in the Lab Investigation Rubric's
    Comment Bank words, given with her returned grade. Kept as shared/data-writing-comments.js keeps Demo Mode's. */
-var DEMO_WRITING_COMMENTS = [
+export var DEMO_WRITING_COMMENTS = [
   // [the passage's first words, its last words, the comment]
   [
     'What happens to the temperature of water while it melts and boils?',
@@ -4596,7 +4615,7 @@ var DEMO_WRITING_COMMENTS = [
     'You stated your result clearly and used the science words correctly.',
   ],
 ];
-function _demoWritingComments() {
+export function _demoWritingComments() {
   var row = DEMO_WRITING.filter(function (r) {
     return r[0] === 'st8';
   })[0];
@@ -4623,7 +4642,7 @@ function _demoWritingComments() {
 
 // One sample submission: row is [student, pages, sent by, days after `day`,
 // time (UTC), late, on paper, note].
-function _demoSubmission(aid, day, row) {
+export function _demoSubmission(aid, day, row) {
   var sid = row[0];
   var sentAt = _demoDayAfter(day, row[3]) + 'T' + row[4] + ':00.000Z';
   var id = 'demo-sub-' + sid + '-' + aid;
@@ -4665,7 +4684,7 @@ function _demoSubmission(aid, day, row) {
    page has three notes, a tick and a pen line; Noor's second page has a
    note and a cross. Seeded once per class, after the sample work: a class
    seeded before this existed gets it the next time Demo Mode opens. */
-var DEMO_MARKUP = {
+export var DEMO_MARKUP = {
   'demo-sub-st10-sci8a1-p1': {
     v: 1,
     marks: [
@@ -4695,7 +4714,7 @@ var DEMO_MARKUP = {
   },
 };
 
-function seedDemoMarkup() {
+export function seedDemoMarkup() {
   if (typeof saveDemoMarkup !== 'function' || !COURSES.sci8) return false;
   var stored = null;
   try {
@@ -4719,7 +4738,7 @@ function seedDemoMarkup() {
    waits for an answer; Noor asked, was answered and says it makes sense
    now; Liam says it makes sense and has a plan. Seeded once per class. */
 // [student, days after the lab's date, makes_sense, question, plan, went_well, answer]
-var DEMO_REFLECTIONS = [
+export var DEMO_REFLECTIONS = [
   ['st10', 3, 'not_sure', 'How do I know which cell is which? They look the same to me.', null, null, null],
   [
     'st2',
@@ -4741,7 +4760,7 @@ var DEMO_REFLECTIONS = [
   ],
 ];
 
-function seedDemoReflections() {
+export function seedDemoReflections() {
   if (typeof saveDemoReflections !== 'function' || !COURSES.sci8) return false;
   var stored = null;
   try {
@@ -4796,12 +4815,12 @@ function seedDemoReflections() {
    returned grade, a comment or a tick), or without work in, is left as
    they are, so a draft is made once and never over a teacher's grading. */
 // [student, Overall Comment]
-var DEMO_DRAFTS = [
+export var DEMO_DRAFTS = [
   ['st19', 'Clear diagram and a full table. Say why the ray bends, not just that it does.'],
   ['st20', 'Your diagram shows the bend. Add a third angle and label the normal.'],
 ];
 
-function seedDemoDrafts() {
+export function seedDemoDrafts() {
   if (typeof saveScoreComment !== 'function' || typeof getReturnSettings !== 'function' || !COURSES.sci8) return false;
   if (typeof GradeState === 'undefined' || !GradeState.holds(getReturnSettings('sci8'))) return false;
   if (typeof getCourseSendWork !== 'function' || !getCourseSendWork('sci8').send_work) return false;
@@ -4825,7 +4844,7 @@ function seedDemoDrafts() {
    Nothing is returned, hidden or sent, so no grade changes. Shown only once
    the teacher turns on the student page and Send Work. Seeded once per
    class. */
-function seedDemoRevisions() {
+export function seedDemoRevisions() {
   if (typeof saveDemoRevisions !== 'function' || !COURSES.sci8) return false;
   var stored = null;
   try {
@@ -4865,7 +4884,7 @@ function seedDemoRevisions() {
    read in Demo Mode (shared/data-bulletins.js _bltDemoRead), so with the build
    switch off nothing is written; it writes nothing where the class already has
    bulletins. */
-function seedDemoBulletins() {
+export function seedDemoBulletins() {
   if (typeof saveDemoBulletinsSeed !== 'function' || !COURSES.sci8) return false;
   var ids = getStudents('sci8').map(function (s) {
     return s.id;
@@ -5005,9 +5024,9 @@ function seedDemoBulletins() {
    no new key). A Draft, so students are sent nothing and no grade moves;
    no student has answered it. The answer key is kept apart from the
    questions (shared/data-quizzes.js). */
-var DEMO_QUIZ_AID = 'sci8-quiz-data-patterns';
+export var DEMO_QUIZ_AID = 'sci8-quiz-data-patterns';
 // [code, kind, points, prompt, choices, right (choice places, true or false, or a number), within, why]
-var DEMO_QUIZ = [
+export var DEMO_QUIZ = [
   [
     'PA3',
     'choice',
@@ -5085,7 +5104,7 @@ var DEMO_QUIZ = [
   [null, 'choice', 1, 'Which unit is plant height measured in?', ['Centimetres', 'Grams', 'Litres'], [0]],
 ];
 
-function seedDemoQuiz() {
+export function seedDemoQuiz() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (typeof saveDemoQuizSeed !== 'function' || typeof quizNewId !== 'function' || !COURSES.sci8) return false;
   if (localStorage.getItem('gb-quizzes-sci8') != null) return false;
@@ -5159,9 +5178,9 @@ function seedDemoQuiz() {
    Dubois and Tyler Rowe have sent nothing. No score is written: nothing
    here counts toward a grade until the teacher confirms it on the results. Made only while the
    quizzes build switch is on, and only once. */
-var DEMO_QUIZ_RESULTS_AID = 'sci8-quiz-plant-growth';
+export var DEMO_QUIZ_RESULTS_AID = 'sci8-quiz-plant-growth';
 // What each earned on Questions 1 to 10, in the teacher's order; null is a short answer not assessed yet.
-var DEMO_QUIZ_EARNED = [
+export var DEMO_QUIZ_EARNED = [
   ['Cece', [1, 2, 1, 0, 1, 1, 0, 2, 0, 1], 'Try the same light but change the soil, so we know it is the light.'],
   ['Noor', [1, 2, 1, 2, 1, 1, 0, null, 1, 1], 'Test more plants of different kinds with the same light hours.'],
   ['Sam', [1, 0, 1, 0, 1, 0, 0, 1, 0, 1], 'More light.'],
@@ -5186,11 +5205,11 @@ var DEMO_QUIZ_EARNED = [
   ['Liv', [1, 2, 1, 0, 1, 0, 1, 2, 0, 1], 'Keep the water and soil the same and test 4, 8 and 12 hours.'],
 ];
 // Sam Blackwood's second try: better, so it counts under Best.
-var DEMO_QUIZ_SAM_SECOND = [1, 2, 1, 2, 1, 1, 0, 1, 1, 1];
+export var DEMO_QUIZ_SAM_SECOND = [1, 2, 1, 2, 1, 1, 0, 1, 1, 1];
 
 /* Writes Later on Plant Growth Quick Check (quiz slice H2): Ethan Dubois, who has sent nothing, writes it the day
    after today. { student id: day }, as the class bundle's quiz_later gives it (QuizPiece.fromBundle). */
-function _demoEthanWritesLater(today) {
+export function _demoEthanWritesLater(today) {
   const ethan = (getStudents('sci8') || []).find(s => s && s.firstName === 'Ethan');
   /** @type {Record<string, string>} */
   const out = {};
@@ -5198,7 +5217,7 @@ function _demoEthanWritesLater(today) {
   return out;
 }
 
-function seedDemoQuizResults() {
+export function seedDemoQuizResults() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (
     typeof _quizDemoSave !== 'function' ||
@@ -5329,7 +5348,7 @@ function seedDemoQuizResults() {
    while the quizCard build switch is on, and each only once. */
 // [aid, title, scoring, rows, earned (null: the same as Plant Growth's), for everyone, accepted, reviews, excused]
 // A review: [first name, question number, reason, points, note, Only Me].
-const DEMO_QUIZ_OVERRIDES = [
+export const DEMO_QUIZ_OVERRIDES = [
   [
     'sci8-quiz-light-review',
     'Light and Growth Review',
@@ -5388,7 +5407,7 @@ const DEMO_QUIZ_OVERRIDES = [
 ];
 
 /* Question rows as DEMO_QUIZ writes them, made into a quiz's questions. */
-function _demoQuizRows(rows, tags) {
+export function _demoQuizRows(rows, tags) {
   return rows.map(function (row) {
     const kind = row[1];
     const q = { kind: kind, prompt: row[3], multiple: false, points: row[2], tag_id: row[0] ? tags[row[0]] : null };
@@ -5447,7 +5466,7 @@ function _demoQuizRows(rows, tags) {
 
 /* One student's answer on question q that earns e (as the sample's earned row says); a Number question's wrong
    answer is 12 for every other student (an answer the key's accepted answers count), 11.5 for the rest. */
-function _demoQuizAnswer(q, e, words, n) {
+export function _demoQuizAnswer(q, e, words, n) {
   if (q.kind === 'short') return { answer: e };
   if (q.kind === 'blanks') {
     const typed = {};
@@ -5478,7 +5497,7 @@ function _demoQuizAnswer(q, e, words, n) {
   return { answer: e > 0 ? [right[0]] : [wrong[0]] };
 }
 
-function _demoQuizOverride(sample, tags, today) {
+export function _demoQuizOverride(sample, tags, today) {
   const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused, passage] = sample;
   const pieces = getAssessments('sci8') || [];
   if (!pieces.some(a => a && a.id === aid)) {
@@ -5575,7 +5594,7 @@ function _demoQuizOverride(sample, tags, today) {
 
 /* A sample try's order, as _quiz_new_order makes one: its seed, the questions, and a matching question's matches and
    an ordering question's items mixed by the seed (shared/quiz-try-rules.js), so every teacher read shows them as the student page would. */
-function _demoQuizOrder(qs) {
+export function _demoQuizOrder(qs) {
   const seed = quizNewId();
   const choices = {};
   qs.filter(q => q.kind === 'match' || q.kind === 'order').forEach(q => {
@@ -5595,7 +5614,7 @@ function _demoQuizOrder(qs) {
    the quizTypes build switch is on, and only once. A Short Answer row's
    right answers are its accepted answers, and its last place says Other
    Answers; each student's entry is what they typed. */
-const DEMO_QUIZ_SHORT = [
+export const DEMO_QUIZ_SHORT = [
   'sci8-quiz-plant-words',
   'Plant Words Check',
   null,
@@ -5624,7 +5643,7 @@ const DEMO_QUIZ_SHORT = [
    a blank left empty, and capitals and spaces the Spelling ignores. A blanks
    row's sentence is text and, for each blank, the answers it accepts; each
    student's entry is a list of what they typed in each blank. */
-const DEMO_QUIZ_BLANKS = [
+export const DEMO_QUIZ_BLANKS = [
   'sci8-quiz-plant-cells',
   'Plant Cells Check',
   null,
@@ -5689,7 +5708,7 @@ const DEMO_QUIZ_BLANKS = [
    unmatched, and the Extra Match picked. A matching row's pairs are
    [prompt, match]; each student's entry is the match they picked for each
    prompt, '' for none. */
-const DEMO_QUIZ_MATCH = [
+export const DEMO_QUIZ_MATCH = [
   'sci8-quiz-cell-parts',
   'Cell Parts Match',
   null,
@@ -5818,7 +5837,7 @@ const DEMO_QUIZ_MATCH = [
    one left as the try showed it. An ordering row's items are in the right
    order; each student's entry is the places of the items in the order they
    put them, null for none. */
-const DEMO_QUIZ_ORDER = [
+export const DEMO_QUIZ_ORDER = [
   'sci8-quiz-how-we-see',
   'How We See Check',
   null,
@@ -5875,7 +5894,7 @@ const DEMO_QUIZ_ORDER = [
    a decimal comma, one with no unit (To Assess), one with another unit (To
    Assess), and wrong numbers. A number row's fifth place is its body and
    its rules; each student's entry for it is what they typed. */
-const DEMO_QUIZ_UNIT = [
+export const DEMO_QUIZ_UNIT = [
   'sci8-quiz-measuring',
   'Measuring Check',
   null,
@@ -5930,7 +5949,7 @@ const DEMO_QUIZ_UNIT = [
    by the same six students; the Text answers wait to be assessed. Its
    tenth place is the passage: its title, its text and the rows under it.
    A passage scores nothing. */
-const DEMO_QUIZ_PASSAGE = [
+export const DEMO_QUIZ_PASSAGE = [
   'sci8-quiz-bean-trial',
   'Reading a Plant Trial',
   null,
@@ -5974,7 +5993,7 @@ const DEMO_QUIZ_PASSAGE = [
    picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). The teacher's
    phone loads neither the pictures' data nor the sample (s/quiz-picture.js): there the question has no picture, and
    the class still loads. */
-function _demoQuizPassage(payload, passage, aid) {
+export function _demoQuizPassage(payload, passage, aid) {
   if (!passage) return payload;
   const W = /** @type {any} */ (window);
   if (passage.picture != null && W.QuizPictures && W.StudentQuizPicture) {
@@ -5996,19 +6015,19 @@ function _demoQuizPassage(payload, passage, aid) {
    worth no points, and carry their four descriptors. Six students: some
    answers given a level, the rest To Assess, one left blank. Each written
    answer is { lv: the level given, or none, says: the answer }. */
-const DEMO_LEVELS_PA3 = [
+export const DEMO_LEVELS_PA3 = [
   'Is beginning to use the data to describe a pattern.',
   'Uses the data to describe a pattern, with growing consistency.',
   'Consistently uses the data to describe and explain a pattern.',
   'Uses the data to explain a pattern in depth and connect it to other evidence.',
 ];
-const DEMO_LEVELS_PA4 = [
+export const DEMO_LEVELS_PA4 = [
   'Is beginning to compare the results of a trial.',
   'Compares the results of a trial, with growing consistency.',
   'Consistently compares the results of a trial and names what was different.',
   'Compares the results of a trial in depth and explains why they differ.',
 ];
-const DEMO_QUIZ_LEVEL = [
+export const DEMO_QUIZ_LEVEL = [
   'sci8-quiz-growth-explain',
   'Explaining Plant Growth',
   null,
@@ -6107,9 +6126,9 @@ const DEMO_QUIZ_LEVEL = [
 
 /* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
    quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
-const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+export const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
-function seedDemoQuizShort() {
+export function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples([
     DEMO_QUIZ_SHORT,
@@ -6122,14 +6141,14 @@ function seedDemoQuizShort() {
   ]);
 }
 
-function seedDemoQuizOverrides() {
+export function seedDemoQuizOverrides() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
 /* Each sample quiz in Science 8 not made before, on its PA3 to PA5, where the quiz modules are loaded
    (shared/data-quizzes.js; the desktop and the phone). */
-function _seedDemoQuizSamples(samples) {
+export function _seedDemoQuizSamples(samples) {
   if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
@@ -6148,7 +6167,7 @@ function _seedDemoQuizSamples(samples) {
 /* What Demo Mode makes after each load turns the student page on, or finds it on (shared/data-demo.js): the sample
    drafts the moment it is turned on, and the sample quizzes confirmed and returned on the first load that has them.
    @param {boolean} turnedOn this load turned the student page on */
-function seedDemoAfterStudentPage(turnedOn) {
+export function seedDemoAfterStudentPage(turnedOn) {
   if (turnedOn) seedDemoDrafts();
   seedDemoQuizReturned();
   seedDemoQuizTypesReturned();
@@ -6161,8 +6180,8 @@ function seedDemoAfterStudentPage(turnedOn) {
    waiting is given its points, or Proficient for an answer assessed by level. The same guard as seedDemoQuizReturned:
    once, on the first load that has the quizzes with the student page on, while each sample is still on its piece and
    nobody has marked it; Reset Demo Data runs it again. */
-const DEMO_QUIZ_TYPES_WAITING = 'sci8-quiz-plant-words';
-function seedDemoQuizTypesReturned() {
+export const DEMO_QUIZ_TYPES_WAITING = 'sci8-quiz-plant-words';
+export function seedDemoQuizTypesReturned() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !BuildFlags.on('quizTypes') || !_demoQuizPage())
     return;
   const key = 'gb-demo-quiz-types-returned';
@@ -6216,7 +6235,7 @@ function seedDemoQuizTypesReturned() {
    with the student page on, whichever page turned it on, while both quizzes are still on their pieces (a piece taken
    away leaves nothing to confirm). A visitor who has already confirmed either quiz keeps what they did. Reset Demo
    Data runs it again. */
-function seedDemoQuizReturned() {
+export function seedDemoQuizReturned() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
   const key = 'gb-demo-quiz-returned';
   const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
@@ -6253,7 +6272,7 @@ function seedDemoQuizReturned() {
    another wrong choice, which moves nothing. The teacher has already updated and returned the quiz with them, as
    Update and Return does, so the card says "3 Sent Fixes" with each fix on its answer, and To Grade is unchanged.
    Behind the quizBlocks switch, as Corrections is. */
-const DEMO_QUIZ_FIXES = {
+export const DEMO_QUIZ_FIXES = {
   Cece: [
     [7, true, ''],
     [9, false, 'I mixed up the two trays.'],
@@ -6264,7 +6283,7 @@ const DEMO_QUIZ_FIXES = {
   ],
   Sam: [[6, false, 'I guessed.']],
 };
-function _seedDemoQuizFixes() {
+export function _seedDemoQuizFixes() {
   if (!BuildFlags.on('quizBlocks')) return;
   const aid = 'sci8-quiz-light-review';
   const store = _quizDemoLoad('sci8');
@@ -6300,3 +6319,72 @@ function _seedDemoQuizFixes() {
     students.map(s => s.id),
   );
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  SEED_LAST_DAY,
+  _DATE_RE,
+  DEFAULT_COURSES,
+  LEARNING_MAP,
+  _seedShiftDays,
+  _seedSchoolYearEnd,
+  shiftSeedDates,
+  DEMO_WORK_PAGES,
+  DEMO_WORK_SENT,
+  DEMO_LIGHT_LAB_SENT,
+  _demoDayAfter,
+  DEMO_WRITING,
+  _demoWritingSubmissions,
+  seedDemoStudentWork,
+  DEMO_WRITING_COMMENTS,
+  _demoWritingComments,
+  _demoSubmission,
+  DEMO_MARKUP,
+  seedDemoMarkup,
+  DEMO_REFLECTIONS,
+  seedDemoReflections,
+  DEMO_DRAFTS,
+  seedDemoDrafts,
+  seedDemoRevisions,
+  seedDemoBulletins,
+  DEMO_QUIZ_AID,
+  DEMO_QUIZ,
+  seedDemoQuiz,
+  DEMO_QUIZ_RESULTS_AID,
+  DEMO_QUIZ_EARNED,
+  DEMO_QUIZ_SAM_SECOND,
+  _demoEthanWritesLater,
+  seedDemoQuizResults,
+  DEMO_QUIZ_OVERRIDES,
+  _demoQuizRows,
+  _demoQuizAnswer,
+  _demoQuizOverride,
+  _demoQuizOrder,
+  DEMO_QUIZ_SHORT,
+  DEMO_QUIZ_BLANKS,
+  DEMO_QUIZ_MATCH,
+  DEMO_QUIZ_ORDER,
+  DEMO_QUIZ_UNIT,
+  DEMO_QUIZ_PASSAGE,
+  _demoQuizPassage,
+  DEMO_LEVELS_PA3,
+  DEMO_LEVELS_PA4,
+  DEMO_QUIZ_LEVEL,
+  _demoQuizPage,
+  seedDemoQuizShort,
+  seedDemoQuizOverrides,
+  _seedDemoQuizSamples,
+  seedDemoAfterStudentPage,
+  DEMO_QUIZ_TYPES_WAITING,
+  seedDemoQuizTypesReturned,
+  seedDemoQuizReturned,
+  DEMO_QUIZ_FIXES,
+  _seedDemoQuizFixes,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  seedIfNeeded: { get: () => seedIfNeeded, set: value => (seedIfNeeded = value), configurable: true },
+});

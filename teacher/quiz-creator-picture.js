@@ -9,7 +9,11 @@
    this device has not read it). A chosen picture is made ready here (shared/quiz-picture-shrink.js: 1600 px, WebP,
    2 MB at most) and held on the page (shared/data-quiz-pictures.js) until the assessment is saved. Text reaches the
    HTML only through esc. */
-const QuizCreatorPicture = (() => {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuizPictureShrink } from '../shared/quiz-picture-shrink.js';
+import { esc } from '../shared/html.js';
+
+export const QuizCreatorPicture = (() => {
   'use strict';
 
   /** @type {any} */

@@ -2,7 +2,12 @@
 /* assign-grader-keys.js — The grader's keys and redraw. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderKeys = (function () {
+import { CritComment } from './crit-comment.js';
+import { GraderGroupRows } from './grader-group-rows.js';
+import { GraderTop } from './grader-top.js';
+import { MarkUp } from './markup.js';
+
+export const AssignGraderKeys = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -246,3 +251,5 @@
     _renderGrader: _renderGrader,
   };
 })();
+
+window.AssignGraderKeys = AssignGraderKeys; // bridge until the classic files that read it import it

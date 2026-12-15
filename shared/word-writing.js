@@ -28,7 +28,7 @@
  *   {ok: false, reason: 'pages' | 'old_doc' | 'macros' | 'locked' | 'too_long' | 'no_words' | 'too_big'
  *                       | 'not_word' | 'unreadable' | 'no_reader', chars?, pictures?}
  */
-window.WordWriting = (function () {
+export const WordWriting = (function () {
   'use strict';
 
   var MAX_BYTES = 20 * 1024 * 1024; // the PDF limit: a Word file this big is pictures, mostly
@@ -92,29 +92,43 @@ window.WordWriting = (function () {
   /* ── Loading the libraries ───────────────────────────────────── */
 
   /** @type {Record<string, Promise<void> | undefined>} */ var fetching = {};
-  /** @param {string} src */
-  function script(src) {
+  /* A file fetched once, by `load`; a failed fetch is forgotten, so the next Word file tries again. */
+  /** @param {string} src @param {() => Promise<unknown>} load @returns {Promise<void>} */
+  function once(src, load) {
     if (fetching[src]) return fetching[src];
-    fetching[src] = new Promise(function (done, fail) {
-      var el = document.createElement('script');
-      el.src = src;
-      el.onload = function () {
-        done();
-      };
-      el.onerror = function () {
+    fetching[src] = load().then(
+      function () {},
+      function () {
         delete fetching[src];
-        fail(new Error('no_reader'));
-      };
-      document.head.appendChild(el);
-    });
+        throw new Error('no_reader');
+      },
+    );
     return fetching[src];
+  }
+  /** A reader, a vendor file: a classic script tag. @param {string} src */
+  function script(src) {
+    return once(src, function () {
+      return new Promise(function (done, fail) {
+        var el = document.createElement('script');
+        el.src = src;
+        el.onload = done;
+        el.onerror = fail;
+        document.head.appendChild(el);
+      });
+    });
+  }
+  /** The equations' reader (a module): its own import(), a literal path a build that follows imports finds. */
+  function equationsReader() {
+    return once(EQUATIONS, function () {
+      return import('./word-equations.js');
+    });
   }
 
   /** Both readers, fetched if they are not in. @param {any} opts */
   function readers(opts) {
     var w = /** @type {any} */ (window);
     if (opts.mammoth && opts.fflate) return Promise.resolve({ mammoth: opts.mammoth, fflate: opts.fflate });
-    var eq = marksOn() && !w.WordEquations ? script(EQUATIONS) : null; // equations as text (writingMarks)
+    var eq = marksOn() && !w.WordEquations ? equationsReader() : null; // equations as text (writingMarks)
     return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE), eq]).then(function () {
       if (!w.mammoth || !w.fflate) throw new Error('no_reader');
       return { mammoth: w.mammoth, fflate: w.fflate };
@@ -187,7 +201,7 @@ window.WordWriting = (function () {
     );
     dropBackLinks(page.body || page);
     var doc = window.WritingPaste.fromDOM(page.body || page, { paste: true });
-    var chars = M.charCount(doc);
+    var chars = M.charCount(/** @type {any} */ (doc));
     var L = M.LIMITS;
     if (!chars) return { ok: false, reason: 'no_words', pictures: pictures };
     var bytes = new TextEncoder().encode(JSON.stringify(doc)).length;
@@ -195,7 +209,7 @@ window.WordWriting = (function () {
       return { ok: false, reason: 'too_long', chars: chars };
     }
     if (window.WritingRule.validate(doc)) return { ok: false, reason: 'unreadable' };
-    return { ok: true, doc: doc, chars: chars, words: wordCount(M.plainText(doc)) };
+    return { ok: true, doc: doc, chars: chars, words: wordCount(M.plainText(/** @type {any} */ (doc))) };
   }
 
   /** With writingMarks on, the file with its equations written as text where they can be: {bytes, left}, left
@@ -268,3 +282,5 @@ window.WordWriting = (function () {
 
   return { convert: convert, isWordish: isWordish, MAX_BYTES: MAX_BYTES };
 })();
+
+window.WordWriting = WordWriting; // bridge until the classic files that read it import it

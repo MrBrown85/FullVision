@@ -70,6 +70,10 @@ async function serveHelp(page, { fail = false } = {}) {
 async function openDemo(page, path = '/dashboard') {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  // The address reads /dashboard before the class has loaded. Until it has, the loading screen covers the
+  // window (a teacher cannot move yet) and boot's own first draw is still to come: it would clear and redraw
+  // whatever page the test had moved to while the test measured it. Gone means that draw is done.
+  await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 15000 });
   if (path !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), path);
 }
 

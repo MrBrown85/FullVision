@@ -5,7 +5,10 @@
    another way, a click edits a sentence in place, the handle moves one,
    and a click in the comment makes it a box to type in. The rows are the
    main file's; it saves them (through the host). */
-window.ReportWcAct = (function () {
+import { ReportWcBoxes } from './report-wc-boxes.js';
+import { ReportWcEnv } from './report-wc-env.js';
+
+export const ReportWcAct = (function () {
   'use strict';
 
   var P = ReportWcParts;
@@ -46,9 +49,9 @@ window.ReportWcAct = (function () {
     if (!(key in _kept)) {
       var ctx = sayCtx(env, d);
       if (Object.keys(_kept).length > 400) _kept = {};
-      _kept[key] = !!ctx && !!B.candidate(env, d.box, d.fact, ctx);
+      /** @type {any} */ (_kept)[key] = !!ctx && !!B.candidate(env, d.box, d.fact, ctx);
     }
-    return _kept[key];
+    return /** @type {any} */ (_kept)[key];
   }
 
   /* A new row in the comment after the last sentence of its box. */
@@ -159,7 +162,7 @@ window.ReportWcAct = (function () {
     if (!/[.!?…]["”]?$/.test(text)) text += '.';
     var row = H.typedRow(text);
     // Typed here, so it stays in this box; no step, so Generate keeps it like any typed sentence.
-    if (w.box !== 'cls' && P.BOX_STEPS[w.box]) row.inBox = w.box;
+    if (w.box !== 'cls' && /** @type {any} */ (P.BOX_STEPS)[w.box]) row.inBox = w.box;
     ui.write = null;
     insert(st, mk(st, H.facts(st)), row, w.box);
   }
@@ -397,3 +400,5 @@ window.ReportWcAct = (function () {
     cancelTyping: cancelTyping,
   };
 })();
+
+window.ReportWcAct = ReportWcAct; // bridge until the classic files that read it import it

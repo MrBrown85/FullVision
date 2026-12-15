@@ -3,7 +3,7 @@
    "The teams seam"; artboards 59, 60, 69, 70). The four code boxes, the plain sentences for every refusal, the
    rows of the group, and which screen a group's state draws. No page, no data: s/team-view.js draws them and
    s/team.js wires them. Behind the build flag workTogether (the callers check it). */
-(function () {
+export const TeamModel = (function () {
   'use strict';
 
   var LEN = 4;
@@ -105,7 +105,7 @@
   /** The line under a group the teacher said No to. */
   var REFUSED = 'Your teacher said no to your group. Each of you keeps what you added yourself.';
 
-  /** @type {any} */ (window).TeamModel = {
+  return {
     LEN: LEN,
     MESSAGES: MESSAGES,
     REFUSED: REFUSED,
@@ -122,3 +122,5 @@
     offered: offered,
   };
 })();
+
+window.TeamModel = TeamModel; // bridge until the classic files that read it import it

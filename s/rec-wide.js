@@ -17,7 +17,9 @@
    Everything drawn here is the phone's own pieces (RecHome.list, foot,
    lengthCard) laid out again by s/rec-wide.css, so a press means the same
    thing on every size. The microphone list and the meter are s/rec-wide-mic.js. */
-window.RecWide = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecWide = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   var TABLET = '(min-width: 640px)';
@@ -258,3 +260,5 @@ window.RecWide = (function () {
 
   return { wide: wide, desk: desk, html: html, wave: wave };
 })();
+
+window.RecWide = RecWide; // bridge until the classic files that read it import it

@@ -16,7 +16,7 @@
    the hover opened), and closes on ← or Esc or on hovering another item.
    It is placed against the window, so a menu that scrolls inside itself
    can't cut it off, and follows its item when the page scrolls. */
-/** @type {any} */ (window).CardMenu = (function () {
+export const CardMenu = (function () {
   'use strict';
 
   var TOGGLES = '[data-action="toggleCardMenu"], [data-action="attachWorkMenu"]';
@@ -188,3 +188,5 @@
 
   return { TOGGLES: TOGGLES, close: close, toggle: toggle, place: place, openSub: openSub, keydown: keydown };
 })();
+
+window.CardMenu = CardMenu; // bridge until the classic files that read it import it

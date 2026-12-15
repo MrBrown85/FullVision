@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* S2-F2: in a class whose student page is on (the hidden build switch) and
    that returns grades When I Return Them, the Term Questionnaire and Print
@@ -18,6 +19,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function demoWithDraft(page, config) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   // Reports' scripts load when Reports first opens: open it, then go back to the Dashboard.
   await page.evaluate(r => window.Router.navigate(r), '/reports');
@@ -74,6 +76,7 @@ test('the questionnaire and Print Reports keep the grade Cece was given until he
   // The questionnaire's grade for Cece before anything changes.
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=questionnaire&student=st1');
   await expect(page.locator('.qn-name')).toHaveText('Cece Adeyemi');

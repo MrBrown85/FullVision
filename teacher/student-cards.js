@@ -63,7 +63,11 @@
    is on, and hands over the spCards* actions.
 
    cardItems and cardHtml are pure and exposed for tests. */
-var StudentCards = (function () {
+import { CardShow } from './card-show.js';
+import { QrSlips } from './qr-slips.js';
+import { esc } from '../shared/html.js';
+
+export var StudentCards = (function () {
   'use strict';
 
   var STALE_MS = 60000; // the list is read again when it is drawn after this long

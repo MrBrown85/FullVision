@@ -11,7 +11,10 @@
    version sent, with its comments. Demo Mode (#demo-card-send): Cece's Cell Microscope Lab came back with typed
    writing beside its photo, and two comments in the Lab Investigation Rubric's bank words. Held on the page's
    state, so a sign-out takes it. */
-window.WritingReturned = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { FbRubric } from './fb-rubric.js';
+
+export const WritingReturned = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
   var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
@@ -203,3 +206,5 @@ window.WritingReturned = (function () {
 
   return { html: html, load: load, demoOf: demoOf };
 })();
+
+window.WritingReturned = WritingReturned; // bridge until the classic files that read it import it

@@ -13,7 +13,9 @@
      one-time link, file-finish (supabase/functions/student-submit/kept-routes.ts), which checks the bytes before
      it is handed in. Then Sent to Your Teacher, as any send.
    s/send-word.js and s/send-word-view.js call these; every text is escaped. */
-window.SendKept = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendKept = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
   var KINDS = {
@@ -194,3 +196,5 @@ window.SendKept = (function () {
   // so this file loads before it.
   return { on: on, card: card, press: press, ROUTES: { 'file-start': 1, 'file-finish': 1 } };
 })();
+
+window.SendKept = SendKept; // bridge until the classic files that read it import it

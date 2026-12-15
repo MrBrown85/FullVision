@@ -7,7 +7,9 @@
    criterion (at the level picked), Add to Bank, and the whole bank in one
    soft panel. Same As is not touched. The data is shared/rubric-comments.js;
    this file only draws it and wires its clicks, hovers and keys. */
-/** @type {any} */ (window).CritBank = (function () {
+import { esc } from '../shared/html.js';
+
+export const CritBank = (function () {
   'use strict';
 
   // What the page lends (CritComment.configure forwards it): the class on
@@ -692,3 +694,5 @@
     drop: drop,
   };
 })();
+
+window.CritBank = CritBank; // bridge until the classic files that read it import it

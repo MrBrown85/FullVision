@@ -8,7 +8,7 @@ window.v2.upsertSubject = function (params, options) {
   return _rpcOrNoop(
     'upsert_subject',
     {
-      p_id: _isUuid(params.id) ? params.id : null,
+      p_id: _savedId('subject', params.id),
       p_course_id: params.courseId,
       p_name: params.name || '',
       p_color: params.color || null,
@@ -31,7 +31,7 @@ window.v2.upsertCompetencyGroup = function (params, options) {
   return _rpcOrNoop(
     'upsert_competency_group',
     {
-      p_id: _isUuid(params.id) ? params.id : null,
+      p_id: _savedId('group', params.id),
       p_course_id: params.courseId,
       p_name: params.name || '',
       p_color: params.color || null,
@@ -56,7 +56,7 @@ window.v2.upsertSection = function (params, options) {
   return _rpcOrNoop(
     'upsert_section',
     {
-      p_id: _isUuid(params.id) ? params.id : null,
+      p_id: _savedId('section', params.id),
       p_subject_id: params.subjectId,
       p_name: params.name || '',
       p_color: params.color || null,
@@ -93,7 +93,7 @@ window.v2.upsertTag = function (params, options) {
   return _rpcOrNoop(
     'upsert_tag',
     {
-      p_id: _isUuid(params.id) ? params.id : null,
+      p_id: _savedId('tag', params.id),
       p_section_id: params.sectionId,
       p_label: params.label || '',
       p_code: params.code || null,
@@ -120,7 +120,7 @@ window.v2.upsertModule = function (params, options) {
   return _rpcOrNoop(
     'upsert_module',
     {
-      p_id: _isUuid(params.id) ? params.id : null,
+      p_id: _savedId('module', params.id),
       p_course_id: params.courseId,
       p_name: params.name || '',
       p_color: params.color || null,
@@ -182,7 +182,7 @@ window.v2.saveCategories = function (courseId, rows, options) {
  * @param {string} courseId
  * @param {B20CategoryRow[] | null} [rows]
  */
-function _saveCategoriesParams(courseId, rows) {
+export function _saveCategoriesParams(courseId, rows) {
   return {
     p_course_id: courseId,
     p_categories: (rows || []).map(function (r) {
@@ -192,7 +192,7 @@ function _saveCategoriesParams(courseId, rows) {
         weight: r.weight != null ? Number(r.weight) : 0,
         calc_mode: categoryCalcMode(r),
       };
-      if (_isUuid(r.id)) row.id = r.id;
+      if (_savedId('category', r.id)) row.id = r.id;
       return row;
     }),
   };
@@ -233,7 +233,7 @@ window.v2.upsertRubric = function (params, options) {
           label: check.label == null ? '' : String(check.label),
           display_order: check.displayOrder != null ? Number(check.displayOrder) : 0,
         };
-        if (_isUuid(check.id)) row.id = check.id;
+        if (_savedId('check', check.id)) row.id = check.id;
         return row;
       }),
     };
@@ -241,14 +241,14 @@ window.v2.upsertRubric = function (params, options) {
     if (c.level3Value != null) payload.level_3_value = Number(c.level3Value);
     if (c.level2Value != null) payload.level_2_value = Number(c.level2Value);
     if (c.level1Value != null) payload.level_1_value = Number(c.level1Value);
-    if (_isUuid(c.id)) payload.id = c.id;
+    if (_savedId('criterion', c.id)) payload.id = c.id;
     if (Array.isArray(c.comments)) payload.comments = c.comments; // the comment bank, only when the caller sent it
     if (typeof c.gradeIndividually === 'boolean') payload.grade_individually = c.gradeIndividually; // 2026120207
     return payload;
   });
   /** @type {B20RubricArgs} */
   var args = {
-    p_id: _isUuid(params.id) ? params.id : null,
+    p_id: _savedId('rubric', params.id),
     p_course_id: params.courseId,
     p_name: params.name || '',
     p_criteria: criteria,
@@ -468,11 +468,14 @@ window.v2.toggleReportBlock = function (courseId, blockKey, enabled) {
    read (Demo Mode, signed out, or an error), so a caller keeps its device
    copy rather than mistaking "no server" for "no rows". */
 /** @param {{ data: unknown, error: RpcError | null } | null | undefined} res */
-function _listResult(res) {
+export function _listResult(res) {
   var error = (res && res.error) || null;
   var data = res && res.data != null && !error ? _rpcRows(res.data) : null;
   return { data: data, error: error };
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _saveCategoriesParams, _listResult });
 
 /* A saved form: { id?, name, form }. Same name (case-insensitive) updates
    that row; an id renames. Resolves with the row as the server has it. */

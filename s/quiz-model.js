@@ -20,7 +20,15 @@
    page opened again finds it. Everything kept goes at every sign-out
    (wipeKept). Nothing is shown about a save that is waiting except the one
    quiet line the screen draws from `status`. */
-var StudentQuizModel = (function () {
+import { StudentQuizBlanks } from './quiz-blanks.js';
+import { StudentQuizLevel } from './quiz-level.js';
+import { StudentQuizMatch } from './quiz-match.js';
+import { StudentQuizNumber } from './quiz-number.js';
+import { StudentQuizPassage } from './quiz-passage.js';
+import { StudentQuizPicture } from './quiz-picture.js';
+import { quizAnswerText, quizKeepPassages } from '../shared/quiz-try-rules.js';
+
+export var StudentQuizModel = (function () {
   'use strict';
 
   var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
@@ -625,3 +633,6 @@ var StudentQuizModel = (function () {
     wipeKept: wipeKept,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { StudentQuizModel });

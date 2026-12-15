@@ -13,7 +13,21 @@
    data-quiz-f, #quiz-head, #quiz-range-) are kept, so its typing, Enter in a
    choice, validation and save work as before. Text reaches the HTML only
    through esc. */
-var QuizCreatorDraw = (function () {
+import { QuizCardDraw } from './quiz-card-draw.js';
+import { QuizCreator } from './quiz-creator.js';
+import { QuizCreatorBlanks } from './quiz-creator-blanks.js';
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { QuizCreatorLevel } from './quiz-creator-level.js';
+import { QuizCreatorMatch } from './quiz-creator-match.js';
+import { QuizCreatorOrder } from './quiz-creator-order.js';
+import { QuizCreatorPassage } from './quiz-creator-passage.js';
+import { QuizCreatorPassageDraw } from './quiz-creator-passage-draw.js';
+import { QuizCreatorPicture } from './quiz-creator-picture.js';
+import { QuizCreatorShort } from './quiz-creator-short.js';
+import { QuizCreatorSide } from './quiz-creator-side.js';
+import { esc, icon16 } from '../shared/html.js';
+
+export var QuizCreatorDraw = (function () {
   'use strict';
 
   /** @type {any} */
@@ -391,3 +405,6 @@ var QuizCreatorDraw = (function () {
 
   return { make: make, on: _on, icon: _icon };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorDraw });

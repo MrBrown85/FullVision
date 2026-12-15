@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // Modules, search and empty states on the Assignments list: a closed module
 // stays closed, a search shows its matches inside closed modules, an empty
@@ -8,6 +9,7 @@ async function openDemo(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   // Unit 1 holds the quizzes; the rest stay ungrouped.
   await page.evaluate(() => {

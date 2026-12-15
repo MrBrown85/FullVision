@@ -8,7 +8,7 @@
    playhead, the time, the lit comment, is changed in place, never by drawing the screen again. A teacher's
    level-click mark is not shown here as a comment (RecCardModel.split); it is that criterion's ▶ moment.
    Back goes to Your Feedback, which is still open under it. */
-window.RecHear = (function () {
+export const RecHear = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   var RATES = [1, 1.5, 2];
@@ -227,3 +227,5 @@ window.RecHear = (function () {
 
   return { open: open };
 })();
+
+window.RecHear = RecHear; // bridge until the classic files that read it import it

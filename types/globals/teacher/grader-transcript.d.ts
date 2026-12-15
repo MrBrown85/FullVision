@@ -1,8 +1,3 @@
-// What teacher/grader-transcript*.js set for other files to use, as the type check sees it (slice A10b).
-interface Window {
-  GraderTranscriptModel: any;
-  GraderTranscriptHtml: any;
-  GraderTranscriptRun: any;
-  GraderTranscriptEvents: any;
-  GraderTranscript: any;
-}
+// What teacher/grader-transcript.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var GraderTranscript: typeof import('../../../teacher/grader-transcript.js').GraderTranscript;

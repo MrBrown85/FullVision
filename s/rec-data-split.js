@@ -7,7 +7,7 @@
    split; the second is new, unnamed, right after it, and keeps the rest. Only the student who recorded a part splits it
    (not_yours), and only with a second or more of kept sound on each side (bad_split). The same request again (its key)
    answers the same two parts. A file goes only when the last part that plays it goes (`release`). */
-window.RecDataSplit = (function () {
+export const RecDataSplit = (function () {
   'use strict';
   var EDGE = 1000; // the least each side keeps
 
@@ -57,3 +57,5 @@ window.RecDataSplit = (function () {
 
   return { halves: halves, demo: demo, release: release, copy: copy, EDGE: EDGE };
 })();
+
+window.RecDataSplit = RecDataSplit; // bridge until the classic files that read it import it

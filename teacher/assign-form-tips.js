@@ -2,7 +2,13 @@
 /* assign-form-tips.js — Assignments: card tips and the form's hover-overs. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormTips = (function () {
+import { AssignCalendar } from './assign-calendar.js';
+import { AssignViews } from './assign-views.js';
+import { CritComment } from './crit-comment.js';
+import { FactorField } from './factor-field.js';
+import { esc } from '../shared/html.js';
+
+export const AssignFormTips = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -419,14 +425,12 @@
   function _afLoadCore() {
     if (window.BANK_CORE_COMPETENCIES || pageState._afCoreLoading || typeof document === 'undefined')
       return pageState._afCoreLoading;
-    pageState._afCoreLoading = new Promise(
-      /** @param {(value?: any) => void} resolve */ function (resolve) {
-        var s = document.createElement('script');
-        s.src = '/shared/bank-core-competencies.js';
-        s.onload = s.onerror = function () {
-          resolve();
-        };
-        document.head.appendChild(s);
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    // A failed fetch keeps nothing, so the next hover asks again.
+    pageState._afCoreLoading = import('../shared/bank-core-competencies.js').then(
+      function () {},
+      function () {
+        pageState._afCoreLoading = null;
       },
     );
     return pageState._afCoreLoading;
@@ -440,7 +444,9 @@
       var load = /** @type {Promise<void> | undefined} */ (_afLoadCore());
       if (load)
         load.then(function () {
-          if (pageState._afTipSource === el) _showAfTip(el, byKeyboard);
+          // Only once the wording is here: after a failed fetch the tip stays as drawn (without it) until the next
+          // hover, which asks again. Re-showing then would ask, fail and re-show for ever, and the tab would hang.
+          if (window.BANK_CORE_COMPETENCIES && pageState._afTipSource === el) _showAfTip(el, byKeyboard);
         });
     }
     var content = _afTipContent(el);
@@ -663,7 +669,7 @@
       if (keptFocus && keptFocus.isConnected) /** @type {any} */ (keptFocus).focus({ preventScroll: true });
     }
     _afterCardsDrawn(/** @type {HTMLElement} */ (document.getElementById('main')));
-    AssignList.afterDraw(document.getElementById('main'));
+    AssignList.afterDraw(/** @type {HTMLElement} */ (document.getElementById('main')));
   }
 
   /* After a draw of the list or of cards: the ledgers' counts, the Class
@@ -706,3 +712,5 @@
     render: render,
   };
 })();
+
+window.AssignFormTips = AssignFormTips; // bridge until the classic files that read it import it

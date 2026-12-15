@@ -23,7 +23,8 @@
 
    Signed in, window.TeamRequestsLive answers (shared/data-teams-live.js: list_team_requests,
    answer_team_request, change_groups); in Demo Mode, window.TeamRequestsDemo (shared/data-teams-demo.js). */
-(function () {
+/** @type {TeamRequestsApi} */
+export const TeamRequests = (function () {
   'use strict';
   'use strict';
 
@@ -65,7 +66,7 @@
     return _isDemoSession() ? D()[name].apply(null, args) : offValue;
   }
 
-  /** @type {any} */ (window).TeamRequests = {
+  return {
     refuse: refuse,
     asking: function (/** @type {string} */ cid) {
       return ask('asking', [cid], []);
@@ -97,3 +98,5 @@
     },
   };
 })();
+
+window.TeamRequests = TeamRequests; // bridge until the classic files that read it import it

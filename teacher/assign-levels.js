@@ -2,7 +2,12 @@
 /* assign-levels.js — Assignments: plus and minus, bulk scoring and six-point rubrics. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignLevels = (function () {
+import { CritComment } from './crit-comment.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { esc } from '../shared/html.js';
+
+export const AssignLevels = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -292,7 +297,7 @@
       var plan = _setEveryonePlan(cid, aid);
       plan.cells.forEach(function (cell) {
         cell.keys.forEach(function (tid) {
-          Grader.setLevel(cid, cell.sid, aid, tid, value);
+          Grader.setLevel(cid, cell.sid, aid, tid, /** @type {number} */ (value));
         });
       });
       selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"]';
@@ -301,8 +306,8 @@
     // Each filled row shows its new level at once, drawn from the saved
     // scores, so a student with a status (skipped) keeps what it had.
     document.querySelectorAll(selector).forEach(function (row) {
-      var st = rowScoreState(row);
-      updateRubricRowUI(row, st.mixed ? 0 : st.level);
+      var st = rowScoreState(/** @type {any} */ (row));
+      updateRubricRowUI(/** @type {HTMLElement} */ (row), st.mixed ? 0 : st.level);
     });
     syncModRows('.rsg-criterion-row[data-assess="' + aid + '"]');
     students.forEach(function (st) {
@@ -545,3 +550,5 @@
     toggleScoreMenu: toggleScoreMenu,
   };
 })();
+
+window.AssignLevels = AssignLevels; // bridge until the classic files that read it import it

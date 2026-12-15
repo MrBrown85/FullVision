@@ -2,7 +2,12 @@
 /* assign-crud.js — Assignments: creating, saving and deleting an assessment. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCrud = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { BuildFlags } from '../shared/build-flags.js';
+import { RubricDraft } from '../shared/rubric-draft.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCrud = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -342,3 +347,5 @@
     updateSectionBadge: updateSectionBadge,
   };
 })();
+
+window.AssignCrud = AssignCrud; // bridge until the classic files that read it import it

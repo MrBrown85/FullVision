@@ -11,7 +11,7 @@
    Animation, from the first frame, on --motion-base and --motion-ease. A part that was not there before (the Undo bar)
    fades in where it is. Under Reduce Motion nothing slides: what moved fades up in its new place
    (MotionSafety.fade). No grade is read or written here. */
-var QuizGlide = (function () {
+export var QuizGlide = (function () {
   'use strict';
 
   const SEL = '.quiz-item, .qz-ps-item, .qz-add, .qz-undo, .qz-side, [data-glide]';
@@ -101,3 +101,6 @@ var QuizGlide = (function () {
 
   return { draw: draw };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizGlide });

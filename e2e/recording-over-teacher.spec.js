@@ -6,6 +6,7 @@
  * Plain words, never a warning colour; the grader, the Assignments page's player and the phone grader.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const SOLO = 'sci8a22';
 const GROUP = 'sci8a23';
@@ -20,6 +21,7 @@ async function open(page, { wide = false } = {}) {
   await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/(dashboard|teacher-mobile)/, { timeout: 20000 });
+  await appBooted(page);
   await page.waitForFunction(() => !!window.RecordingData && RecordingData._has('sci8'));
   if (wide) await page.addStyleTag({ content: WIDE });
   return errors;

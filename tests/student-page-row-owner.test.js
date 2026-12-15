@@ -12,6 +12,7 @@
  *   tested here against the same cases as the SQL proof.
  */
 import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 import { CARD_ROUTES, cardReply } from '../supabase/functions/student-submit/card-routes.ts';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -160,7 +161,7 @@ describe('RowOwner.ownerOf, the server’s rule for Demo Mode', () => {
   };
   const of = (cfg, mode, who, scoreMode) => globalThis.RowOwner.ownerOf(cfg, mode, who, scoreMode || 'proficiency');
   const load = () => {
-    if (!globalThis.RowOwner) new Function(read('s/row-owner.js'))();
+    if (!globalThis.RowOwner) new Function(appSource(new URL('../s/row-owner.js', import.meta.url)))();
   };
 
   it('a linked member: eachStudent and their own apart rows, in order; never a group-mate’s', () => {

@@ -3,8 +3,11 @@
    contact, language support, designations). Moved from teacher/page-student.js
    on 2026-11-12. PageStudent hands over its class, student and redraw through
    configure() whenever they change. */
+import { SidebarKeep } from './sidebar-keep.js';
+import { esc } from '../shared/html.js';
+
 /** @typedef {HTMLDivElement & { _onSaved: (() => void) | null, _opener: Element | null, _dirty: boolean, _guardianEmails: string[], _escHandler: (e: KeyboardEvent) => void }} StudentEditDialogOverlay */
-window.StudentEditDialog = (function () {
+export const StudentEditDialog = (function () {
   'use strict';
 
   /* Handed over by PageStudent (configure). */
@@ -378,3 +381,5 @@ window.StudentEditDialog = (function () {
     closeEditStudent: closeEditStudent,
   };
 })();
+
+window.StudentEditDialog = StudentEditDialog; // bridge until the classic files that read it import it

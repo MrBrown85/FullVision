@@ -1,3 +1,3 @@
-// What teacher/cm-guardians.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/cm-guardians.js; read by name in files not type-checked yet.
-declare var CmGuardians: any;
+// What teacher/cm-guardians.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var CmGuardians: typeof import('../../../teacher/cm-guardians.js').CmGuardians;

@@ -11,7 +11,7 @@
    RecPlay.apply(root) puts the playing state back on what was drawn. The bars
    and times are changed in place on every frame, never by drawing again
    (artboard 15: the waveform never redraws while playing). */
-window.RecPlay = (function () {
+export const RecPlay = (function () {
   'use strict';
 
   /** @type {{ key: string, player: any, total: number, off: Function, root: Element | null } | null} */
@@ -150,3 +150,5 @@ window.RecPlay = (function () {
     },
   };
 })();
+
+window.RecPlay = RecPlay; // bridge until the classic files that read it import it

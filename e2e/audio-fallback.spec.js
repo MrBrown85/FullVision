@@ -10,10 +10,12 @@
  * decoding Opus: what that device does is unproven until one plays it.
  */
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
+import { appBooted } from './app-booted.js';
 
 test.use({
   viewport: { width: 1440, height: 900 },
-  launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+  launchOptions: { args: chromiumArgs(['--autoplay-policy=no-user-gesture-required']) },
 });
 
 async function openDemo(page) {
@@ -41,6 +43,7 @@ async function openDemo(page) {
   });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () =>
       typeof RecordingData !== 'undefined' &&

@@ -32,7 +32,7 @@
    throw into a draw and never every score.
 
    Pure: no DOM, no network, no storage, no clock. Nothing uses it yet. */
-window.StudentView = (function () {
+export const StudentView = (function () {
   'use strict';
 
   var NOT_READY = 'RETURNED_NOT_LOADED';
@@ -1621,7 +1621,7 @@ window.StudentView = (function () {
     if (n.top) return { top: true, text: '' };
     var bank = typeof CommentBank !== 'undefined' && CommentBank && CommentBank.bankEntry;
     var e = bank && bankId ? CommentBank.bankEntry(bankId) : null;
-    var text = e && e.steps ? sentence(e.steps[n.key]) : '';
+    var text = e && e.steps ? sentence(/** @type {any} */ (e.steps)[n.key]) : '';
     return text ? { top: false, text: text } : null;
   }
 
@@ -1645,8 +1645,8 @@ window.StudentView = (function () {
         if (s.value > 0) comps.push({ skill: s, id: s.id, level: s.value, scores: s.pieces, bankId: s.bankId });
       });
     });
-    var c = CommentBank.nextStepOf(comps);
-    var s = c && c.skill;
+    var c = CommentBank.nextStepOf(/** @type {any} */ (comps));
+    var s = c && /** @type {any} */ (c).skill;
     return s && s.next && !s.next.top && s.next.text ? { id: s.id, name: s.name, text: s.next.text } : null;
   }
 
@@ -1989,3 +1989,5 @@ window.StudentView = (function () {
     learningOn: learningOn,
   };
 })();
+
+window.StudentView = StudentView; // bridge until the classic files that read it import it

@@ -1,5 +1,3 @@
-// What teacher/cm-pts-pointer.js sets for other files to use, as the type check sees it.
-interface Window {
-  CmPtsPointer: unknown;
-}
-declare var CmPtsPointer: any;
+// What teacher/cm-pts-pointer.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var CmPtsPointer: typeof import('../../../teacher/cm-pts-pointer.js').CmPtsPointer;

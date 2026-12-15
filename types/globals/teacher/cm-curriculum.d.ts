@@ -1,3 +1,3 @@
-// What teacher/cm-curriculum.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/cm-curriculum.js; read by name in files not type-checked yet.
-declare var CmCurriculum: any;
+// What teacher/cm-curriculum.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var CmCurriculum: typeof import('../../../teacher/cm-curriculum.js').CmCurriculum;

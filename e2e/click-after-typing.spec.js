@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Nov 3 sweep (step 4 group 2 #15): typing in a box and then clicking a
    button straight away only finished the typing. A data refresh waiting for
@@ -11,6 +12,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 async function heldClick(page, locator) {

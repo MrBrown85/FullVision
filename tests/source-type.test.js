@@ -26,15 +26,18 @@ describe('sourceTypeOf', () => {
   });
 
   it('reads the classic app files as classic scripts and the pilot files (slice 2) as modules', () => {
-    const files = [
-      'shared/constants.js',
-      'shared/calc.js',
-      'teacher/router.js',
-      's/student.js',
-      'teacher-mobile/shell.js',
-    ];
+    const files = ['shared/sentry-init.js', 'shared/motion-safety.js', 'shared/device.js'];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
-    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js'])
+    for (const f of [
+      'shared/html.js',
+      'teacher/dash-bulletins-strip.js',
+      'shared/calc.js',
+      'shared/constants.js',
+      's/student.js',
+      'shared/data.js',
+      'teacher-mobile/shell.js',
+      'teacher/router.js',
+    ])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
 });
@@ -73,14 +76,14 @@ describe('the tools on a small module', () => {
 
   it('globals lint: a bridge of plain functions, Object.assign(window, { … }), offers each name', () => {
     pageGlobals(process.cwd());
-    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'icon16']);
+    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'html', 'icon16', 'raw', 'setHtml']);
     expect(definedBy('teacher/dash-bulletins-strip.js')).toEqual(['DashBulletinsStrip']);
   });
 });
 
 describe('appSource', () => {
   it('gives a classic script back untouched', () => {
-    expect(appSource('shared/constants.js')).toBe(readFileSync('shared/constants.js', 'utf-8'));
+    expect(appSource('shared/sentry-init.js')).toBe(readFileSync('shared/sentry-init.js', 'utf-8'));
   });
 
   it('takes the import lines and export words out of a module, keeping its line numbers', () => {

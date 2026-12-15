@@ -11,14 +11,14 @@
  *    where no server is asked (demo, demoSend), the returned view's Fix It, foot and sent state, and Preview as a
  *    Student the same. The right answers are never in the view before the fixes are sent (call 7).
  */
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 
-const run = f => runInThisContext(readFileSync(f, 'utf-8'), { filename: f });
+const run = f => runInThisContext(appScript(f), { filename: f });
 run('shared/offline-queue.js');
 run('s/quiz-model.js');
 run('s/quiz-view.js');

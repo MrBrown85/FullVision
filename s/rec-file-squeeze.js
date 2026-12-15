@@ -18,7 +18,9 @@
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
    its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
-window.RecFileSqueeze = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
   var STORED =
@@ -56,7 +58,7 @@ window.RecFileSqueeze = (function () {
     if (num) num.textContent = pct + '%';
   }
 
-  /** Squeezes `blob`; null when the original should go up instead. @param {any} up @param {Blob} blob @param {boolean} always */
+  /** Squeezes `blob`; null when the original should go up instead. @param {any} up @param {Blob} blob @param {boolean} always @returns {Promise<any>} */
   function sqRun(up, blob, always) {
     var ctl = new AbortController();
     sqMark(up, 'squeeze', ctl);
@@ -100,7 +102,7 @@ window.RecFileSqueeze = (function () {
   /**
    * The file as it is, with flat bars: never decoded whole. Its length from its WAV header, or else its media
    * element. Over 100 MB it cannot go up: a compressed file on a phone or iPad says to send it from a computer.
-   * @param {File} file @param {string} kind @param {any} h
+   * @param {File} file @param {string} kind @param {any} h @returns {Promise<any>}
    */
   function sqAsIs(file, kind, h) {
     var K = window.RecFileKind;
@@ -222,3 +224,5 @@ window.RecFileSqueeze = (function () {
 
   return { classify: sqClassify, read: sqRead, take: sqTake, rowHtml: sqRowHtml, on: sqOn };
 })();
+
+window.RecFileSqueeze = RecFileSqueeze; // bridge until the classic files that read it import it

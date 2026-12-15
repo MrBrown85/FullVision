@@ -24,7 +24,7 @@
    (assign-views.js). Bulk Edit's page (.alv-page, data-hides-student-list)
    hides the student list, which keeps its place
    (teacher/student-list-keep.js). */
-/** @type {any} */ (window).AssignListBulk = (function () {
+export const AssignListBulk = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -370,3 +370,5 @@
     shift: shift,
   };
 })();
+
+window.AssignListBulk = AssignListBulk; // bridge until the classic files that read it import it

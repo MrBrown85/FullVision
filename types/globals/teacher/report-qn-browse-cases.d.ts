@@ -1,6 +1,3 @@
-// What teacher/report-qn-browse-cases.js sets for other files to use, as the type check sees it.
-interface Window {
-  ReportQnBrowseCases: unknown;
-}
-// Set on window by teacher/report-qn-browse-cases.js; read by name in files not type-checked yet.
-declare var ReportQnBrowseCases: any;
+// What teacher/report-qn-browse-cases.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportQnBrowseCases: typeof import('../../../teacher/report-qn-browse-cases.js').ReportQnBrowseCases;

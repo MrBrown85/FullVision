@@ -9,14 +9,14 @@
  * each student a session and turning those names into the UUIDs the routes take (and back in the answers).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 import { fakeTakeWorld } from './helpers/fake-take-database.js';
 import { STUDENT, describeTakeContract } from './helpers/take-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 ['s/take-sync-device.js', 's/take-sync-queue.js', 's/take-sync.js', 's/take-sync-live.js'].forEach(load);
 const live = window.TakeSyncLive;
 const makeHandler = tokensAtTheDatabase(makeRealHandler);

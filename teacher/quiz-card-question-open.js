@@ -2,7 +2,9 @@
 /* A quiz graded in its own card, By Question: what opens under an answer row and the name card over its count (Quiz
    Answers Board, slice G4). Part of teacher/quiz-card-question-draw.js, which loads first and hands over its points box
    and buttons. Every name, answer and comment goes through esc. */
-window.QuizCardQuestionOpen = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardQuestionOpen = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -175,3 +177,5 @@ window.QuizCardQuestionOpen = (function () {
 
   return { dropText: _dropText, open: _open, card: _card, accept: _accept, noteOne: _noteOne };
 })();
+
+window.QuizCardQuestionOpen = QuizCardQuestionOpen; // bridge until the classic files that read it import it

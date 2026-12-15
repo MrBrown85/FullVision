@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { openView } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
+import { appBooted } from './app-booted.js';
 
 // How much the slowed tests slow the CPU: six times by default, as GitHub's runners are slower than a Mac.
 const SLOW = Number(process.env.FV_SLOW || 6);
@@ -28,6 +29,7 @@ async function openBulkEdit(page, beforeOpen) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0 && CmStudentPage.workSettings(cid).send_work === true;

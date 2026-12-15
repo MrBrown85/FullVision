@@ -2,7 +2,19 @@
 /* assign-dibels.js — Assignments: the DIBELS 8 benchmark. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignDibels = (function () {
+import { AssignDraft } from './assign-draft.js';
+import { AssignShow } from './assign-show.js';
+import { Grader } from '../shared/grader.js';
+import { TeamHooks } from './team-hooks.js';
+import {
+  competencyLevelFromCriteria,
+  formatPointsPercent,
+  pointsPossibleFor,
+  rubricCriteriaForTag,
+  rubricRowScoreKeys,
+} from '../shared/calc.js';
+
+export const AssignDibels = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -535,7 +547,7 @@
   /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @param {CalcNumberish} value @param {CalcNumberish} mod */
   function _setTagScore(cid, sid, aid, tagId, value, mod) {
     _tagScoreKeys(cid, aid, tagId).forEach(function (key) {
-      Grader.setLevel(cid, sid, aid, key, value, mod);
+      Grader.setLevel(cid, sid, aid, key, /** @type {number} */ (value), /** @type {number} */ (mod));
     });
   }
   /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @returns {GraderTagState} */
@@ -1248,3 +1260,5 @@
     setDibelsPeriod: setDibelsPeriod,
   };
 })();
+
+window.AssignDibels = AssignDibels; // bridge until the classic files that read it import it

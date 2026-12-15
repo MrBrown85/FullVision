@@ -3,7 +3,9 @@
    Careers8 of the board). It builds markup from the view teacher/quiz-card-grade.js reads out of
    QuizResults.model and writes nothing. Every name, answer, prompt and note goes through esc; the rest is numbers,
    fixed words and this file's own icons. Dark until the quizCard build switch is on. */
-window.QuizCardGradeDraw = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardGradeDraw = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -396,3 +398,5 @@ window.QuizCardGradeDraw = (function () {
 
   return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
 })();
+
+window.QuizCardGradeDraw = QuizCardGradeDraw; // bridge until the classic files that read it import it

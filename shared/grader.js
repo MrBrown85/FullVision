@@ -24,7 +24,10 @@
  * own are together under its name below. tests/grader-guard.test.js fails
  * when any other file calls one of the score writers in data.js.
  */
-window.Grader = (function () {
+import { GradeState } from './grade-state.js';
+import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.js';
+
+export const Grader = (function () {
   'use strict';
 
   /* Every action ends here: GradeState hears of the save, and the writer's
@@ -57,17 +60,7 @@ window.Grader = (function () {
     var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
-    return upsertScore(
-      cid,
-      sid,
-      aid,
-      key,
-      level,
-      assess ? assess.date : '',
-      scoreTypeFor(assess),
-      '',
-      /** @type {any} */ (mod),
-    );
+    return upsertScore(cid, sid, aid, key, level, assess ? assess.date : '', scoreTypeFor(assess), '', mod);
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
@@ -96,13 +89,14 @@ window.Grader = (function () {
   }
 
   /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
-  function setPoints(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {number | null | undefined} */ points,
-    /** @type {number | null} */ outOf,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {number | null | undefined} points
+   * @param {number | null} [outOf]
+   */
+  function setPoints(cid, sid, aid, points, outOf) {
     return _saved(cid, sid, aid, 'points', /** @type {any} */ (setPointsScore).apply(null, arguments));
   }
 
@@ -111,7 +105,7 @@ window.Grader = (function () {
     /** @type {string} */ cid,
     /** @type {string} */ sid,
     /** @type {string} */ aid,
-    /** @type {string | null} */ mark,
+    /** @type {string | null | undefined} */ mark,
   ) {
     return _saved(cid, sid, aid, 'mark', setCompletionMark(cid, sid, aid, mark));
   }
@@ -248,16 +242,17 @@ window.Grader = (function () {
      note, as it did before it wrote through here. Its two views differ on
      work with no date: Edit Score in the Scores view passes today's date,
      a key in the Competencies view passes none. */
-  function typeLevel(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {string} */ key,
-    /** @type {number} */ level,
-    /** @type {string} */ date,
-    /** @type {string} */ type,
-    /** @type {string} */ note,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {string} date
+   * @param {string} type
+   * @param {string} [note]
+   */
+  function typeLevel(cid, sid, aid, key, level, date, type, note) {
     return _saved(cid, sid, aid, 'level', upsertScore(cid, sid, aid, key, level, date, type, note));
   }
 
@@ -275,13 +270,7 @@ window.Grader = (function () {
     /** @type {string} */ note,
     /** @type {number} */ mod,
   ) {
-    return _saved(
-      cid,
-      sid,
-      aid,
-      'plusMinus',
-      upsertScore(cid, sid, aid, key, level, date, type, note, /** @type {any} */ (mod)),
-    );
+    return _saved(cid, sid, aid, 'plusMinus', upsertScore(cid, sid, aid, key, level, date, type, note, mod));
   }
 
   /* Clear Score, in the gradebook's cell menu: `keys` come off `sid`'s
@@ -464,7 +453,7 @@ window.Grader = (function () {
     /** @type {string} */ key,
     /** @type {number} */ level,
     /** @type {string} */ note,
-    /** @type {number} */ mod,
+    /** @type {number | undefined} */ mod,
   ) {
     var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
@@ -478,19 +467,20 @@ window.Grader = (function () {
       (assess && assess.date) || courseToday(cid),
       scoreTypeFor(assess),
       note,
-      /** @type {any} */ (mod),
+      mod,
     );
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
-  function setLevelOnPhone(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {string} */ key,
-    /** @type {number} */ level,
-    /** @type {number} */ mod,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {number} [mod]
+   */
+  function setLevelOnPhone(cid, sid, aid, key, level, mod) {
     return _saved(cid, sid, aid, 'level', _writeLevelOnPhone(cid, sid, aid, key, level, '', mod));
   }
 
@@ -1495,3 +1485,5 @@ window.Grader = (function () {
     cancelRevision: cancelRevisionAction,
   };
 })();
+
+window.Grader = Grader; // bridge until the classic files that read it import it

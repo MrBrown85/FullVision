@@ -5,7 +5,7 @@
    counts only the kept time, so the two are turned into each other with
    RecEditMath.toFile and toKept. An edit stops playing and the next press of
    Play builds the player again from the edited ranges. */
-window.RecEditPlay = (function () {
+export const RecEditPlay = (function () {
   'use strict';
   /** @type {any} */ var E0 = null; // the edit that has a player
   /** @type {any} */ var player = null;
@@ -90,3 +90,5 @@ window.RecEditPlay = (function () {
 
   return { toggle: toggle, stop: stop, stopAll: stopAll, seek: seek };
 })();
+
+window.RecEditPlay = RecEditPlay; // bridge until the classic files that read it import it

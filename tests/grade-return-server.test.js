@@ -346,7 +346,7 @@ describe('a device holding an old copy of a class’s settings cannot send it', 
 });
 
 describe('every caller of saveCourseConfig and update_course', () => {
-  const read = file => readFileSync(resolve(root, file), 'utf-8');
+  const read = file => appSource(resolve(root, file));
   const sources = () => {
     const out = [];
     ['shared', 'teacher', 'teacher-mobile'].forEach(dir =>
@@ -354,7 +354,6 @@ describe('every caller of saveCourseConfig and update_course', () => {
         .filter(f => f.endsWith('.js'))
         .forEach(f => out.push(dir + '/' + f)),
     );
-    out.push('login-auth.js');
     return out;
   };
 
@@ -404,8 +403,9 @@ describe('every caller of saveCourseConfig and update_course', () => {
     const callers = [];
     let fn = null;
     lines.forEach(line => {
-      const m = /^(?:async )?function (\w+)\(|^window\.(?:v2\.)?(\w+) = function/.exec(line);
-      if (m) fn = m[1] || m[2];
+      const m =
+        /^(?:async )?function (\w+)\(|^window\.(?:v2\.)?(\w+) = function|^const (\w+) = (?:async )?function/.exec(line);
+      if (m) fn = m[1] || m[2] || m[3];
       if (
         /'update_course'/.test(line) &&
         /_writeRpc\(|_callRpcWithAuthGuard\(|_rpcOrNoop\(|^\s*'update_course',$/.test(line)
@@ -449,7 +449,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
       const from = src.search(new RegExp('^(?:async )?function ' + fn + '\\(', 'm'));
       expect(from, fn).toBeGreaterThan(-1);
       const rest = src.slice(from + 1);
-      const to = rest.search(/^(?:async )?function \w+\(|^window\./m);
+      const to = rest.search(/^(?:async )?function \w+\(|^window\.|^const \w+ = (?:async )?function/m);
       return rest.slice(0, to);
     };
     const marks = fn => /FV_SETTINGS_CHANGED_ONLY|_changedOnly\(/.test(body(fn));

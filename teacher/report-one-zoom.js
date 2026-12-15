@@ -22,7 +22,7 @@
 
    The choice (never the pixels) is remembered on this device in
    localStorage, one key per view ('gb-report-zoom-one', 'gb-report-zoom-all'). */
-window.ReportOneZoom = (function () {
+export const ReportOneZoom = (function () {
   'use strict';
 
   /** @typedef {'auto' | 'width' | 'page' | 'all' | 'class' | number} Choice
@@ -609,3 +609,5 @@ window.ReportOneZoom = (function () {
     VIEWS: VIEWS,
   };
 })();
+
+window.ReportOneZoom = ReportOneZoom; // bridge until the classic files that read it import it

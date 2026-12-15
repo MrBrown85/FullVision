@@ -8,7 +8,7 @@
    moving the start or the end to a place that was trimmed off before, the span
    a part keeps, the playhead's place on the kept timeline and back, and how
    much silence to take off a new take. */
-window.RecEditMath = (function () {
+export const RecEditMath = (function () {
   'use strict';
   var MIN = 500; // the least a part can keep, and the least between the two ends
   var PAD = 250; // quiet left on each side of the sound when silence is trimmed
@@ -178,3 +178,5 @@ window.RecEditMath = (function () {
     silence: silence,
   };
 })();
+
+window.RecEditMath = RecEditMath; // bridge until the classic files that read it import it

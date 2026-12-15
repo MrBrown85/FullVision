@@ -2,7 +2,13 @@
 /* cm-grading.js — Class Settings: the Grading tab. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmGrading = (function () {
+import { CmPctEdit } from './cm-pct-edit.js';
+import { CmPctView } from './cm-pct-view.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { CmPtsSave } from './cm-pts-save.js';
+import { esc } from '../shared/html.js';
+
+export const CmGrading = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -207,7 +213,7 @@
       '<div class="cm-rule-text">A category with no marked work for a student is left out, and the other categories share its weight.</div>' +
       '<div class="cm-rule-text">A category set to Average of Percentages turns each assessment into a percent first, so each counts the same however many points it has.</div>' +
       '<div class="cm-rule-text">Proficiency work counts as the percent set under Counts As in Points and Proficiency. Proficient counts as ' +
-      CmPtsModel.pctText(CmPtsModel.stepValues(getGradingScale(cid))['3']) +
+      CmPtsModel.pctText(/** @type {any} */ (CmPtsModel.stepValues(getGradingScale(cid)))['3']) +
       '% now.</div>' +
       '<div class="cm-rule-text">The letter comes from the % as shown. Shown as a whole number, 85.5% becomes 86% and an A. Shown to one decimal, 85.94% stays 85.9% and a B.</div>' +
       '</div>' +
@@ -432,7 +438,7 @@
     var list = sortStudents(getStudents(cid), 'lastName');
     return (
       list.find(function (s) {
-        return s.id === _cmCheckSid[cid];
+        return s.id === /** @type {any} */ (_cmCheckSid)[cid];
       }) ||
       list[0] ||
       null
@@ -496,7 +502,7 @@
       '<h2 class="cm-grade-title">Check With a Student</h2>' +
       '<div class="cm-hint">One student’s grade with the settings on the left. Change a setting and it updates.</div>';
     if (!students.length) return head + '<div class="cm-hint">Add students to see a grade here.</div></aside>';
-    var sid = _cmCheckSid[cid];
+    var sid = /** @type {any} */ (_cmCheckSid)[cid];
     if (
       !students.some(function (s) {
         return s.id === sid;
@@ -582,7 +588,7 @@
 
   function cmCheckStudent(sid) {
     if (!state.cmSelectedCourse) return;
-    _cmCheckSid[state.cmSelectedCourse] = sid;
+    /** @type {any} */ (_cmCheckSid)[state.cmSelectedCourse] = sid;
     renderClassManager();
   }
 
@@ -616,3 +622,5 @@
     checkStudent: checkStudent,
   };
 })();
+
+window.CmGrading = CmGrading; // bridge until the classic files that read it import it

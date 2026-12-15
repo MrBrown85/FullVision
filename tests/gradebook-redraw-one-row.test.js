@@ -12,7 +12,7 @@
  * before (they were not drawn again), and that the page then reads exactly
  * as a whole redraw of it does.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, seedClass, clearClass, closePages, click, key, leave } from './helpers/pin-save-paths.js';
@@ -267,12 +267,13 @@ describe('a sort by grade redraws the whole grid, as the order may change', () =
 describe('closing the grader opened from the gradebook', () => {
   function openFromGradebook(seed, sid) {
     mount(seed, { course: CID });
-    runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
-    runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
+    runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    if (!window.CritComment)
+      runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+    runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
       filename: 'teacher/rubric-comment-lines.js',
     });
-    runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
     click(scoresCell(LAB, sid));
     expect(document.getElementById('grader-overlay')).not.toBeNull();
   }

@@ -1,4 +1,3 @@
-// What s/rec-wide-mic.js sets for other files to use, as the type check sees it.
-interface Window {
-  RecWideMic: any;
-}
+// What s/rec-wide-mic.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var RecWideMic: typeof import('../../../s/rec-wide-mic.js').RecWideMic;

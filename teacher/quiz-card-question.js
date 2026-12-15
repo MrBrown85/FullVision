@@ -8,7 +8,7 @@
    Points, Back to the Key and Doesn't Count on one answer. What a click writes is teacher/quiz-card-override.js's;
    the card's state and its redraw are teacher/quiz-card-grade.js's; the drawing is teacher/quiz-card-question-draw.js.
    Nothing here works out a grade. Dark until the quizCard build switch is on. */
-window.QuizCardQuestion = (function () {
+export const QuizCardQuestion = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -382,3 +382,5 @@ window.QuizCardQuestion = (function () {
 
   return { read: read, panel: panel, find: _find };
 })();
+
+window.QuizCardQuestion = QuizCardQuestion; // bridge until the classic files that read it import it

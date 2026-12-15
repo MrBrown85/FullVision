@@ -75,8 +75,4 @@ interface TakeSyncHalf {
 interface Window {
   TakeSync: TakeSyncApi;
   TakeSyncMake(opts?: { store?: any; student?: string; demo?: boolean | null; deviceId?: string }): TakeSyncApi;
-  TakeSyncLive?: TakeSyncHalf;
-  TakeSyncDemo: { half: TakeSyncHalf; sim: any; server: any };
-  TakeSyncQueue: { create(env: any): any; BATCH: number };
-  TakeSyncDevice: any;
 }

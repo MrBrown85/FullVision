@@ -10,7 +10,7 @@
 
    Also here, moved from tab-grade.js: Grade Separately and Back to Group Grade for a whole member, and why
    Missing and Excused can't be picked. tab-grade.js draws the rows (configure) and calls in. */
-/** @type {any} */ (window).MGroupRows = (function () {
+export const MGroupRows = (function () {
   'use strict';
 
   /** @type {any} */
@@ -257,3 +257,5 @@
     _esc: _esc,
   };
 })();
+
+window.MGroupRows = MGroupRows; // bridge until the classic files that read it import it

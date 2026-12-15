@@ -42,14 +42,14 @@
    anyOn name nothing of the data layer, so a page without it can load this
    file too. */
 
-var WORK_KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
+export var WORK_KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
 
 /**
  * The five kinds a piece takes, from its Student Work answers, as the server's public._work_takes reads its row.
  * @param {Record<string, any> | null | undefined} w
  * @returns {{ photos: boolean, files: boolean, writing: boolean, recording: boolean, link: boolean }}
  */
-function workKindsOf(w) {
+export function workKindsOf(w) {
   var s = w || {};
   var on = s.students_send === 'photos' || s.students_send === 'photos_files';
   return {
@@ -62,7 +62,7 @@ function workKindsOf(w) {
 }
 
 /** Whether one of the five kinds is on. @param {Record<string, any> | null | undefined} kinds @returns {boolean} */
-function workKindsAnyOn(kinds) {
+export function workKindsAnyOn(kinds) {
   var k = kinds || {};
   return WORK_KINDS.some(function (name) {
     return k[name] === true;
@@ -75,7 +75,7 @@ function workKindsAnyOn(kinds) {
  * @template {Record<string, any>} T
  * @param {T} out @returns {T}
  */
-function workKindsStored(out) {
+export function workKindsStored(out) {
   /** @type {Record<string, any>} */ (out).takes_photos = out.takes_photos !== false;
   /** @type {Record<string, any>} */ (out).takes_writing = out.takes_writing !== false;
   return out;
@@ -89,7 +89,7 @@ function workKindsStored(out) {
  * list has been read from the server in this page load.
  * @param {string} cid @returns {boolean}
  */
-function workKindsKnown(cid) {
+export function workKindsKnown(cid) {
   if (_isDemoSession()) return true;
   var srv = /** @type {Record<string, any>} */ (_workServer)[cid];
   if (!srv) return false;
@@ -107,7 +107,7 @@ function workKindsKnown(cid) {
  * @param {string} cid @param {Record<string, any>} w @param {Record<string, any>} now
  * @returns {Record<string, any>}
  */
-function workKindsAfter(cid, w, now) {
+export function workKindsAfter(cid, w, now) {
   var known = workKindsKnown(cid);
   var pick = function (/** @type {string} */ k, /** @type {boolean} */ may) {
     return may && k in w ? w[k] : now[k];
@@ -126,7 +126,7 @@ function workKindsAfter(cid, w, now) {
  * saveAssessmentStudentWork refuses it first, so nothing is queued that can only fail.
  * @param {string} cid @param {string} aid @param {Record<string, any>} w @returns {boolean}
  */
-function workKindsNone(cid, aid, w) {
+export function workKindsNone(cid, aid, w) {
   if (w.students_send !== 'photos' && w.students_send !== 'photos_files') return false;
   return !workKindsAnyOn(workKindsOf(workKindsAfter(cid, w, getAssessmentStudentWork(cid, aid, true))));
 }
@@ -145,7 +145,7 @@ function workKindsNone(cid, aid, w) {
  * @param {Record<string, any>} now what is stored @param {Record<string, any>} row
  * @returns {Record<string, any>}
  */
-function workKindsInto(cid, aid, w, now, row) {
+export function workKindsInto(cid, aid, w, now, row) {
   var demo = _isDemoSession();
   var after = workKindsAfter(cid, w, now);
   var together = !demo && workKindsKnown(cid);
@@ -173,15 +173,29 @@ function workKindsInto(cid, aid, w, now, row) {
  * @template {{ id: string }} T
  * @param {string} cid @param {T[]} entries @returns {(T & { takes: ReturnType<typeof workKindsOf> })[]}
  */
-function workKindsEntries(cid, entries) {
+export function workKindsEntries(cid, entries) {
   return entries.map(function (e) {
     return Object.assign(e, { takes: workKindsOf(getAssessmentStudentWork(cid, e.id)) });
   });
 }
 
-/** @type {any} */ (window).WorkKinds = {
+export const WorkKinds = {
   KINDS: WORK_KINDS.slice(),
   of: workKindsOf,
   anyOn: workKindsAnyOn,
   known: workKindsKnown,
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  WORK_KINDS,
+  workKindsOf,
+  workKindsAnyOn,
+  workKindsStored,
+  workKindsKnown,
+  workKindsAfter,
+  workKindsNone,
+  workKindsInto,
+  workKindsEntries,
+  WorkKinds,
+});

@@ -9,7 +9,9 @@
    puts the numbers, the grey, the handles and the buttons where the state is
    now, so the waveform never redraws while playing or while an end is dragged.
    The state `E` is s/rec-edit.js's. */
-window.RecEditView = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecEditView = (function () {
   'use strict';
   var I = window.RecIcons;
   var HEIGHT = 150;
@@ -178,3 +180,5 @@ window.RecEditView = (function () {
 
   return { html: html, syncAll: syncAll, syncTime: syncTime, part: part, frac: frac };
 })();
+
+window.RecEditView = RecEditView; // bridge until the classic files that read it import it

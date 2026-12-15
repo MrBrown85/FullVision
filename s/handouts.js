@@ -29,6 +29,7 @@
    book only in its sealed frame. A file fetched is kept for the session,
    like a handout's pages, and let go on Sign Out, another class or another
    card. */
+
 (function () {
   'use strict';
 
@@ -646,7 +647,8 @@
       S.handoutMenu = true;
       show(S.handout, S.page.student.id);
       // The sheet slides up on the drawing that opens it (page-view.js).
-      if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined') StudentPageView.slideIn(document);
+      if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined')
+        StudentPageView.slideIn(/** @type {any} */ (document));
       var title = typeof document !== 'undefined' ? document.getElementById('sp-out-title') : null;
       if (title && title.focus) title.focus();
       return;
@@ -690,3 +692,6 @@
     },
   });
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

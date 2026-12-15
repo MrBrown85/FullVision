@@ -6,10 +6,11 @@
  *   test.beforeEach(async ({ page }) => {
  *     await mockAuth(page);
  *     await seedCourse(page);
- *     await page.goto('/dashboard');
- *     await page.waitForSelector('#dock-mount');
+ *     await gotoApp(page, '/dashboard'); // waits for boot's first draw (e2e/app-booted.js)
  *   });
  */
+
+import { appBooted } from './app-booted.js';
 
 // ── Test fixtures ─────────────────────────────────────────────
 
@@ -695,8 +696,15 @@ export async function mockAuth(page) {
       // The server keeps dashboard_prefs across reloads, even though the seed
       // scripts rewrite gb-config on every page load. It merges a patch into
       // what it holds, two levels deep, as patch_teacher_preferences does
-      // (migrations/2026112404_teacher_preferences_patch.sql).
-      if (name === 'patch_teacher_preferences' && params && params.p_patch && 'dashboard_prefs' in params.p_patch) {
+      // (migrations/2026112404_teacher_preferences_patch.sql). A save refused
+      // (window.__e2eFailWrites) is not kept.
+      if (
+        name === 'patch_teacher_preferences' &&
+        !window.__e2eFailWrites &&
+        params &&
+        params.p_patch &&
+        'dashboard_prefs' in params.p_patch
+      ) {
         try {
           const change = params.p_patch.dashboard_prefs;
           let held = null;
@@ -1497,10 +1505,16 @@ export async function seedScores(page, scores) {
 
 // ── Navigation helpers ────────────────────────────────────────
 
-/** Navigate to app and wait for the dock to render (app booted). */
+/**
+ * Navigate to app and wait until it has booted: the dock is drawn and the
+ * loading screen has left, which boot does only after its own first draw of the
+ * page (e2e/app-booted.js). The dock alone can be up while an on-demand page is
+ * still loading behind the screen.
+ */
 export async function gotoApp(page, hash = '/dashboard') {
   await page.goto(hash);
   await page.waitForSelector('#dock-mount nav', { timeout: 10_000 });
+  await appBooted(page);
 }
 
 /** Navigate to a specific page within the SPA. */

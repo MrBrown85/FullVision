@@ -1,3 +1,3 @@
-// What teacher/report-wc.js sets for other files to use, as the type check sees it.
-// Write Comments (teacher/report-wc*.js), the Reports page's first tab.
-declare var ReportWc: any;
+// What teacher/report-wc.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportWc: typeof import('../../../teacher/report-wc.js').ReportWc;

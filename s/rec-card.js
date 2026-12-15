@@ -9,7 +9,7 @@
    from the recording screens or changes something here. No notifications: this shows only in the page.
    Presses: rc-open (Keep Going, Open Your Recording), rc-play, rc-unsend, rc-send (Send What I Have),
    rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
-window.RecCard = (function () {
+export const RecCard = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   /** @type {{ rows: any[] | null, recs: Record<string, any>, busy: boolean, msg: Record<string, string>, gen: number }} */
@@ -217,3 +217,5 @@ window.RecCard = (function () {
     },
   };
 })();
+
+window.RecCard = RecCard; // bridge until the classic files that read it import it

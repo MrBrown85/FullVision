@@ -30,7 +30,9 @@
    `seen`: this student has seen it (the server's seen_at, or told since);
    `fresh`: it was not seen when this class was opened (the New line sits
    before the first one). Nothing here is a grade (plan rule 14). */
-/** @type {{ StudentBulletinsView?: unknown }} */ (window).StudentBulletinsView = (function () {
+import { StudentBulletinsTabs } from './bulletins-tabs.js';
+
+export const StudentBulletinsView = (function () {
   'use strict';
   /* In bulletins-tabs.js (moved 2026-12-06). */
   var fitTabs = StudentBulletinsTabs.fitTabs;
@@ -792,3 +794,5 @@
     pinned: pinnedReminder,
   };
 })();
+
+window.StudentBulletinsView = StudentBulletinsView; // bridge until the classic files that read it import it

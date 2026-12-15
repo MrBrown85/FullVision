@@ -3,7 +3,7 @@
    docs/plans/audio-submissions-plan.md). No page, no data layer: GraderAudioGroup (teacher/grader-audio-group.js)
    calls these and draws the answer. People come in the group's own order and are never ranked; a bar is a
    share of the talk time, nothing more. Colours are RecordingModel's eight; a ninth person repeats one. */
-window.GraderAudioGroupModel = (function () {
+export const GraderAudioGroupModel = (function () {
   'use strict';
 
   /** A recording is graded as a group's when it has more than this many parts or more than two people. */
@@ -143,3 +143,5 @@ window.GraderAudioGroupModel = (function () {
     evenTicks: evenTicks,
   };
 })();
+
+window.GraderAudioGroupModel = GraderAudioGroupModel; // bridge until the classic files that read it import it

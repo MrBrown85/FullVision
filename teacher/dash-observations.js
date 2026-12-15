@@ -10,7 +10,7 @@
    (rosterMark, drawn by obs-roster.js). The helpers are pure and take
    today's date as 'YYYY-MM-DD' so tests can pin it. Nothing here computes a
    grade. */
-window.DashObservations = (function () {
+export const DashObservations = (function () {
   'use strict';
 
   /** The day an observation belongs to: its date, else the day it was created. */
@@ -92,3 +92,5 @@ window.DashObservations = (function () {
     termRange: termRange,
   };
 })();
+
+window.DashObservations = DashObservations; // bridge until the classic files that read it import it

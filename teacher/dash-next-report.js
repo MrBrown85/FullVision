@@ -6,7 +6,9 @@
    report name when the class is on a school's dates), the same list the
    Reports page's picker shows; a comment counts as ready when it is approved
    on Write Comments for that term (term-N). */
-window.DashNextReport = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashNextReport = (function () {
   'use strict';
 
   /** The term the next report is for: the first that has not ended, else the
@@ -102,3 +104,5 @@ window.DashNextReport = (function () {
 
   return { html: html, nextTerm: nextTerm };
 })();
+
+window.DashNextReport = DashNextReport; // bridge until the classic files that read it import it

@@ -13,7 +13,7 @@
    recorded (s/rec-safety.js, s/rec-recover.js): the take's key ends with its
    TakeSync id, and a take neither the device nor this page holds is brought
    back from there onto the same Recording Stopped screen. */
-window.RecFlow = (function () {
+export const RecFlow = (function () {
   'use strict';
   var seq = 0;
   function A() {
@@ -355,3 +355,5 @@ window.RecFlow = (function () {
     clear: clear,
   };
 })();
+
+window.RecFlow = RecFlow; // bridge until the classic files that read it import it

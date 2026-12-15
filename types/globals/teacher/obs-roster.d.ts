@@ -1,3 +1,3 @@
-// What teacher/obs-roster.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/obs-roster.js; read by name in files not type-checked yet.
-declare var ObsRoster: any;
+// What teacher/obs-roster.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ObsRoster: typeof import('../../../teacher/obs-roster.js').ObsRoster;

@@ -35,7 +35,7 @@
    Selected or dragged, a cut piece keeps its row and its drawn days; its
    late work runs on to its real end as a thin track along its row
    (track()), with its Until handle at that end. */
-/** @type {any} */ (window).AssignCalendarLayout = (function () {
+export const AssignCalendarLayout = (function () {
   'use strict';
 
   var DAY = 86400000;
@@ -353,3 +353,5 @@
     parts: parts,
   };
 })();
+
+window.AssignCalendarLayout = AssignCalendarLayout; // bridge until the classic files that read it import it

@@ -13,7 +13,9 @@
    moved from carries `replaces`) and Grader.confirmQuiz writes them; this file only splits that plan into the cells
    that are new (Confirm) and the ones that moved (Update), and draws the words. Nothing here works out a grade.
    Text reaches the HTML only through esc. Dark until the quizCard build switch is on. */
-window.QuizCardUpdate = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardUpdate = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -373,3 +375,5 @@ window.QuizCardUpdate = (function () {
 
   return { quizPlan: quizPlan, bar: bar, only: only, shown: shown, cell: cell, student: student };
 })();
+
+window.QuizCardUpdate = QuizCardUpdate; // bridge until the classic files that read it import it

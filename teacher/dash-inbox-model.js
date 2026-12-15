@@ -4,7 +4,7 @@
    no DOM: the key under which a device keeps the time of the teacher's last
    look at a class (SEEN_KEY), and the order a student's work is graded in
    (gradeOrder). Every count is DashInboxQueue's, and so GraderWork's. */
-window.DashInboxModel = (function () {
+export const DashInboxModel = (function () {
   'use strict';
 
   // The time of the teacher's last look, kept per class on this device.
@@ -63,3 +63,5 @@ window.DashInboxModel = (function () {
 
   return { gradeOrder: gradeOrder, SEEN_KEY: SEEN_KEY };
 })();
+
+window.DashInboxModel = DashInboxModel; // bridge until the classic files that read it import it

@@ -34,7 +34,11 @@
    only of the students with work in a piece that has work to grade. "New" is
    a student's own send (sent_by 'student') after `seen` that is still to
    grade; with no time kept nothing is new. */
-window.DashInboxQueue = (function () {
+import { DashInboxModel } from './dash-inbox-model.js';
+import { DashInboxQuiz } from './dash-inbox-quiz.js';
+import { GraderQuiz } from '../shared/grader-quiz.js';
+
+export const DashInboxQueue = (function () {
   'use strict';
 
   /** @param {any} s */
@@ -329,3 +333,5 @@ window.DashInboxQueue = (function () {
 
   return { build: _buildQueue, open: open, order: order };
 })();
+
+window.DashInboxQueue = DashInboxQueue; // bridge until the classic files that read it import it

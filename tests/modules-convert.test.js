@@ -84,19 +84,29 @@ describe('a one-closure file (shared/widget.js)', () => {
 });
 
 describe('what it refuses, writing nothing', () => {
-  it('a name another file sets again: it needs a setter', () => {
-    const r = convert(fixture, ['shared/leaf.js', 'shared/counter.js']);
+  /* A name set from two places is shared through a getter and setter now (SHARED_VARIABLES,
+     tests/modules-shared-variables.test.js); one that is not a top-level var or let is still refused, writing
+     nothing. */
+  it('a name another file sets again that SHARED_VARIABLES cannot share: it needs a setter', () => {
+    const repo = overlay(
+      fixture,
+      new Map([['shared/bump.js', fixture.read('shared/bump.js').replace('COUNT = COUNT + 1;', 'reset = null;')]]),
+    );
+    const leafed = overlay(
+      repo,
+      new Map([['shared/counter.js', fixture.read('shared/counter.js') + 'function reset() {}\n']]),
+    );
+    const r = convert(leafed, ['shared/leaf.js', 'shared/counter.js']);
     expect(r.ok).toBe(false);
     expect(r.edits.size).toBe(0);
     expect(r.plans[1].blockers).toEqual([
-      'COUNT is set again by shared/bump.js: it needs a setter (plan, The Bridge, rule 2)',
+      'reset is set again by shared/bump.js: it needs a setter, and SHARED_VARIABLES cannot give one (reset is not a top-level var or let, which a getter and setter read)',
     ]);
   });
 
-  it('a name the file sets again that another file reads: it needs a getter', () => {
-    expect(convert(fixture, ['shared/clock.js']).plans[0].blockers).toEqual([
-      'now is set again by this file and read by teacher/page.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
-    ]);
+  it('a name another file sets again, or the file sets again while another reads it: a getter and setter', () => {
+    expect(convert(fixture, ['shared/counter.js']).plans[0].shared).toEqual(['COUNT']);
+    expect(convert(fixture, ['shared/clock.js']).plans[0].shared).toEqual(['now']);
   });
 
   it('a tag without defer, and a module', () => {
@@ -142,16 +152,18 @@ describe('what it refuses, writing nothing', () => {
     ]);
   });
 
-  it('an import from a module a page loads after the file', () => {
+  it('an import from a module a page loads after the file: none, the name stays a global (rule 3)', () => {
+    /* Refused as LOAD_ORDER until rule 3 (rules.mjs); tests/modules-learn.test.js holds the rule's proof. */
     const repo = memRepo({
       'teacher/app.html':
         '<script defer src="/shared/a.js"></script>\n<script type="module" src="/shared/m.js"></script>\n',
       'shared/a.js': 'function A() {\n  return m();\n}\n',
       'shared/m.js': 'export function m() {}\nObject.assign(window, { m });\n',
     });
-    expect(convert(repo, ['shared/a.js']).plans[0].blockers).toEqual([
-      'reads m from shared/m.js, which teacher/app.html does not load before it',
-    ]);
+    const r = convert(repo, ['shared/a.js']);
+    expect(r.plans[0].blockers).toEqual([]);
+    expect(r.plans[0].late).toEqual([{ name: 'm', mod: 'shared/m.js' }]);
+    expect(r.edits.get('shared/a.js')).not.toMatch(/^import /m);
   });
 });
 

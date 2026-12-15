@@ -5,7 +5,9 @@
    Anyone in the group can rename or move a part; only the person who
    recorded it gets Record It Again and Delete (Colin's rulings). Delete asks
    once, in the sheet. Pure drawing. */
-window.RecSheet = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecSheet = (function () {
   'use strict';
   var U = window.RecUi;
 
@@ -98,3 +100,5 @@ window.RecSheet = (function () {
 
   return { html: html };
 })();
+
+window.RecSheet = RecSheet; // bridge until the classic files that read it import it

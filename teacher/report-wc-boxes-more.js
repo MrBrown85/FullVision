@@ -3,7 +3,7 @@
    (Attendance, the student's Voice, Observations, Missing Work, Next Step,
    For the Class and Your Sentences). The first boxes, and how a box is
    built, are in report-wc-boxes.js. */
-window.ReportWcBoxesMore = (function () {
+export const ReportWcBoxesMore = (function () {
   'use strict';
 
   var fact = function (o) {
@@ -210,3 +210,5 @@ window.ReportWcBoxesMore = (function () {
     yours: yours,
   };
 })();
+
+window.ReportWcBoxesMore = ReportWcBoxesMore; // bridge until the classic files that read it import it

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Observations page's roster (docs/DECISIONS.md, "Observations off the
    Dashboard"): the days since each student was last observed, amber from 3
@@ -11,6 +12,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 }
 
 // Two students with only an old observation, so they are 3+ weeks out.

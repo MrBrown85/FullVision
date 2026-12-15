@@ -18,7 +18,9 @@
    region a screen reader announces, and Save stops there too (ok). Edit a Copy's new criteria take their original's
    tick (copied). The piece's server id, landing while the form is open, keeps the ticks (state). Text reaches the HTML only
    through esc. */
-/** @type {any} */ (window).AssignFormEach = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssignFormEach = (function () {
   'use strict';
 
   var TICK =
@@ -367,3 +369,5 @@
     },
   };
 })();
+
+window.AssignFormEach = AssignFormEach; // bridge until the classic files that read it import it

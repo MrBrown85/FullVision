@@ -29,7 +29,9 @@
    dialog leaves the page by any other way. An answer that comes after the
    owner has gone does nothing. And an answer is acted on only while the
    owner says it still stands (owner.still()). */
-window.DraftsBeforePrint = (function () {
+import { esc } from '../shared/html.js';
+
+export const DraftsBeforePrint = (function () {
   'use strict';
 
   var OVERLAY_ID = 'drafts-print-overlay';
@@ -249,3 +251,5 @@ window.DraftsBeforePrint = (function () {
     WORDS: WORDS,
   };
 })();
+
+window.DraftsBeforePrint = DraftsBeforePrint; // bridge until the classic files that read it import it

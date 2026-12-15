@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 // The test with a question waiting wants the class as Demo Mode now starts it, with the Student Page on.
 test.beforeEach(async ({ page }, testInfo) => {
@@ -147,6 +148,7 @@ test('at 335 wide the tile does not scroll the page sideways', async ({ page }) 
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\/|dashboard/);
+  await appBooted(page);
   await page.goto('/dashboard');
   await page.locator('.dash-comp-tile').waitFor();
   const over = await page.evaluate(() => {

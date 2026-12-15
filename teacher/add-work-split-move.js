@@ -24,7 +24,9 @@
    AddWorkSplitMove.unlisten()         when the page closes.
    AddWorkSplitMove.view(s, at, no, ctx)  piece `at` full size from page no.
    AddWorkSplitMove.move(s, no, to, ctx)  the move, its note, and a draw. */
-/** @type {any} */ (window).AddWorkSplitMove = (function () {
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplitMove = (function () {
   'use strict';
 
   var MENU_ICON =
@@ -313,3 +315,5 @@
     pieceOf: _pieceOf,
   };
 })();
+
+window.AddWorkSplitMove = AddWorkSplitMove; // bridge until the classic files that read it import it

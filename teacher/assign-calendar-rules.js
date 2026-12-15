@@ -20,7 +20,7 @@
    stored Until day or null. kind: 'a' (Assigned), 'd' (Due), 'u' (Until),
    'setdue' (the open end of an undated bar), 'move' or 'nodue' (Remove
    Due Date, B3). */
-/** @type {any} */ (window).AssignCalendarRules = (function () {
+export const AssignCalendarRules = (function () {
   'use strict';
 
   /** @typedef {{ a: number, d: number | null, late: string, until: number | null, close?: number | null, takes?: boolean }} Dates */
@@ -106,3 +106,5 @@
 
   return { apply: apply, same: same, words: words, tag: tag };
 })();
+
+window.AssignCalendarRules = AssignCalendarRules; // bridge until the classic files that read it import it

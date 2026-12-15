@@ -66,32 +66,30 @@ export const AddWorkFiles = (function () {
     );
   }
 
-  /* The converter and the paste cleaner it uses, fetched the first time a Word file is chosen. */
+  /* The converter and the paste cleaner it uses, fetched the first time a Word file is chosen: three modules, each by
+     its own import() (a literal path, so a build that follows imports finds it), one after the other in this order.
+     One that cannot be fetched is passed over; without the converter, fromWord says the reader couldn't load. */
   /** @type {Promise<void> | null} */ var fetching = null;
-  /** @param {string} src @returns {Promise<void>} */
-  function script(src) {
-    return new Promise(function (done) {
-      var el = document.createElement('script');
-      el.src = src;
-      el.onload = el.onerror = function () {
-        done(undefined);
-      };
-      document.head.appendChild(el);
-    });
-  }
+  /** @type {(() => Promise<unknown>)[]} */
+  var CONVERTER = [
+    () => import('./writing-paste-lines.js'),
+    () => import('./writing-paste.js'),
+    () => import('./word-writing.js'),
+  ];
   /** @returns {Promise<void>} */
   function converter() {
     if (window.WordWriting) return Promise.resolve();
     if (!fetching) {
-      fetching = ['/shared/writing-paste-lines.js', '/shared/writing-paste.js', '/shared/word-writing.js']
-        .reduce(function (/** @type {Promise<void>} */ p, src) {
-          return p.then(function () {
-            return script(src);
-          });
-        }, Promise.resolve())
-        .then(function () {
-          fetching = null;
+      fetching = CONVERTER.reduce(function (/** @type {Promise<void>} */ p, load) {
+        return p.then(function () {
+          return load().then(
+            function () {},
+            function () {},
+          );
         });
+      }, Promise.resolve()).then(function () {
+        fetching = null;
+      });
     }
     return fetching;
   }

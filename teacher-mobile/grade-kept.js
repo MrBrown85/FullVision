@@ -6,7 +6,9 @@
    (its one listener saves the file, never shows it). Never behind a flag: a kept file that exists always shows.
    teacher-mobile/grade-writing.js puts it on the card where writing would be (html); the card's line says what
    came in ("Sent Dec 1 · Pages File", shared/writing-work.js). Every text is escaped. */
-window.MKeptFile = (function () {
+import { esc } from '../shared/html.js';
+
+export const MKeptFile = (function () {
   'use strict';
   var DOWN_ICON = '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>';
   var DOC_ICON =
@@ -48,3 +50,5 @@ window.MKeptFile = (function () {
 
   return { has: has, html: html };
 })();
+
+window.MKeptFile = MKeptFile; // bridge until the classic files that read it import it

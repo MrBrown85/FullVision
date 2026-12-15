@@ -19,7 +19,7 @@
    saved, redrawn and undone as a drag is (AssignCalendarEdit.saveMany).
    Only due dates and Until days move: a date assigned never does, so no
    grade moves and GradeChange is not asked. */
-/** @type {any} */ (window).AssignCalendarDays = (function () {
+export const AssignCalendarDays = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -190,3 +190,5 @@
 
   return { nextSchoolDay: nextSchoolDay, moveOf: moveOf, markOff: markOff, markOn: markOn };
 })();
+
+window.AssignCalendarDays = AssignCalendarDays; // bridge until the classic files that read it import it

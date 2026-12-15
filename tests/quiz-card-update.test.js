@@ -5,7 +5,7 @@
  * draft again (re-return); the card line says "· N Changed"; a group points change has an Undo.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appScript } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update'].forEach(f =>
-      runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (title, message, ok, style, go) => {

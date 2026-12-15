@@ -9,7 +9,7 @@
    press the teacher made does what it does on that page. The press is held
    once however often the row is pressed, so a second press cannot toggle the
    card shut. Cmd, Ctrl and Shift presses (a new tab) are left alone. */
-window.RouterHeldPress = (function () {
+export const RouterHeldPress = (function () {
   'use strict';
 
   /** @type {{ current: () => boolean, sid: string | null } | null} */
@@ -62,3 +62,5 @@ window.RouterHeldPress = (function () {
     },
   };
 })();
+
+window.RouterHeldPress = RouterHeldPress; // bridge until the classic files that read it import it

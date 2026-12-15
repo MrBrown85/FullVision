@@ -1,3 +1,3 @@
-// What teacher-mobile/split-scan.js sets for other files to use, as the type check sees it.
-// Set on window by teacher-mobile/split-scan.js; read by name in files not type-checked yet.
-declare var MSplitScan: any;
+// What teacher-mobile/split-scan.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var MSplitScan: typeof import('../../../teacher-mobile/split-scan.js').MSplitScan;

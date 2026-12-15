@@ -1,7 +1,17 @@
 // @ts-check
 /* tab-grade.js — the phone's Grade tab: the list of assessments and the speed grader */
 
-window.MGrade = (function () {
+import { Grader } from '../shared/grader.js';
+import { MCritOwn } from './crit-own.js';
+import { MGradeLook } from './grade-look.js';
+import { MGradeQuiz } from './grade-quiz.js';
+import { MGroupMoves } from './grade-group-moves.js';
+import { MGroupRows } from './grade-group-rows.js';
+import { QuizPiece } from '../shared/quiz-piece.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { TeamPhone } from './team-phone.js';
+
+export const MGrade = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -2739,7 +2749,11 @@ window.MGrade = (function () {
       // The last comment written on this criterion waits under an empty box.
       var suggest = /** @type {HTMLElement | null} */ (/** @type {Element} */ (group).querySelector('.m-crit-suggest'));
       if (suggest) {
-        var last = MGradeLook.suggestion(_swiperCid, _swiperAid, suggest.dataset.critid);
+        var last = MGradeLook.suggestion(
+          /** @type {string} */ (_swiperCid),
+          /** @type {string} */ (_swiperAid),
+          /** @type {string} */ (suggest.dataset.critid),
+        );
         /** @type {HTMLElement} */ (suggest.querySelector('span')).textContent = last;
         suggest.hidden = !!box.value || !last;
       }
@@ -2799,8 +2813,20 @@ window.MGrade = (function () {
       if (!found) return;
       var text = el.value.trim();
       if (text === getRubricCriterionComment(cid, el.dataset.sid, el.dataset.aid, found.crit)) return;
-      Grader.setCriterionComment(cid, el.dataset.sid, el.dataset.aid, el.dataset.critid, text);
-      if (text) MGradeLook.rememberComment(cid, el.dataset.aid, el.dataset.critid, text);
+      Grader.setCriterionComment(
+        cid,
+        /** @type {string} */ (el.dataset.sid),
+        /** @type {string} */ (el.dataset.aid),
+        /** @type {string} */ (el.dataset.critid),
+        text,
+      );
+      if (text)
+        MGradeLook.rememberComment(
+          cid,
+          /** @type {string} */ (el.dataset.aid),
+          /** @type {string} */ (el.dataset.critid),
+          text,
+        );
       _markCritCommentBtn(el, found.crit, !!text);
       _syncReturnBar();
     }
@@ -2898,7 +2924,7 @@ window.MGrade = (function () {
       var held = box.contains(document.activeElement)
         ? /** @type {Element} */ (document.activeElement).getAttribute('data-mod')
         : null;
-      box.setAttribute('aria-label', MC.fineTuneLabel(tune, box.getAttribute('data-name')));
+      box.setAttribute('aria-label', MC.fineTuneLabel(tune, /** @type {string} */ (box.getAttribute('data-name'))));
       // html-safe: MC.fineTuneButtonsHTML is fixed markup
       box.innerHTML = MC.fineTuneButtonsHTML(tune, state.mod);
       var again = /** @type {HTMLElement | null} */ (held && box.querySelector('[data-mod="' + held + '"]'));
@@ -3262,7 +3288,7 @@ window.MGrade = (function () {
       var box = card.querySelector('.m-score-mods' + row);
       if (!box) return;
       /** @type {HTMLElement} */ (box.closest('.m-score-group')).setAttribute('data-level', String(level));
-      box.setAttribute('aria-label', MC.fineTuneLabel(level, box.getAttribute('data-name')));
+      box.setAttribute('aria-label', MC.fineTuneLabel(level, /** @type {string} */ (box.getAttribute('data-name'))));
       // html-safe: MC.fineTuneButtonsHTML is fixed markup
       box.innerHTML = MC.fineTuneButtonsHTML(level, mod);
     }
@@ -3615,7 +3641,12 @@ window.MGrade = (function () {
       delete _commentTimers[key];
       var text = el.value.trim();
       if (text === getScoreComment(cid, el.dataset.sid, el.dataset.aid)) return;
-      Grader.setOverallComment(cid, el.dataset.sid, el.dataset.aid, text);
+      Grader.setOverallComment(
+        cid,
+        /** @type {string} */ (el.dataset.sid),
+        /** @type {string} */ (el.dataset.aid),
+        text,
+      );
       _syncReturnBar();
     }
 
@@ -4036,3 +4067,5 @@ window.MGrade = (function () {
     refreshSwiper: Speed.refreshSwiper,
   };
 })();
+
+window.MGrade = MGrade; // bridge until the classic files that read it import it

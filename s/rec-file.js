@@ -13,7 +13,9 @@
    `fromSend` for the Choose a File button of a piece that takes a recording.
    A file arrives by a chooser's change, by a drop (s/rec-wide.js) or from
    Send Your Work; all three end in `take`. */
-window.RecFile = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecFile = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   var seq = 0;
@@ -192,3 +194,5 @@ window.RecFile = (function () {
     pick: pick,
   };
 })();
+
+window.RecFile = RecFile; // bridge until the classic files that read it import it

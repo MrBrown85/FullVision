@@ -494,9 +494,11 @@ test.describe('a real card: what stops it, and what each one says', () => {
   test('when calc.js can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
     page,
   }) => {
-    // WebKit reuses a failed load of the same address, so Try Again asks for calc.js?retry=1 (s/app.js).
+    // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.js).
     const fn = school();
     const posts = await serve(page, fn);
+    const asked = [];
+    page.on('request', req => /\/shared\/calc\.js/.test(req.url()) && asked.push(new URL(req.url()).search));
     await page.route('**/shared/calc.js', route => route.abort());
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
@@ -513,8 +515,11 @@ test.describe('a real card: what stops it, and what each one says', () => {
       .toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     await shot(page, '14-results-did-not-load');
     await page.unroute('**/shared/calc.js');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every(q => q === '')).toBe(true);
     await page.getByRole('button', { name: 'Try Again' }).tap();
     await expect(row(page, 'Cell Structure Quiz').locator('.sp-level')).toHaveText('8 / 10');
+    expect(asked[asked.length - 1]).toBe('?retry=1');
     await expect
       .poll(() => routes(posts))
       .toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms', 'seen']);

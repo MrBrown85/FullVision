@@ -3,7 +3,9 @@
    note with 1× and 1.5×, Keep This Part, Record It Again), and what is shown
    when the recording did not finish: Recording Stopped (artboard 7) and Your
    Microphone Is Blocked (artboard 6). Pure drawing. */
-window.RecListen = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecListen = (function () {
   'use strict';
   var U = window.RecUi;
   const fmt = window.RecUi.fmt;
@@ -151,3 +153,5 @@ window.RecListen = (function () {
 
   return { listen: listen, stopped: stopped, mic: mic };
 })();
+
+window.RecListen = RecListen; // bridge until the classic files that read it import it

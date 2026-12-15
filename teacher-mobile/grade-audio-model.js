@@ -3,7 +3,7 @@
    slice A8; artboards 61 and 62). Nothing here touches the page or the data: the words a part row says, where a
    comment at a moment sits on the wave, the five seconds a comment hears again, the nudge, and which comments sit
    under which criterion. The time words come from RecordingModel (shared/recording-model.js). */
-window.MGradeAudioModel = (function () {
+export const MGradeAudioModel = (function () {
   'use strict';
 
   /** How much of the recording a comment hears again, and how far a nudge moves it, in ms. */
@@ -197,3 +197,5 @@ window.MGradeAudioModel = (function () {
     clamp: clamp,
   };
 })();
+
+window.MGradeAudioModel = MGradeAudioModel; // bridge until the classic files that read it import it

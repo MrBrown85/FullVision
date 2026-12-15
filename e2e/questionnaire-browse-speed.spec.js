@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Browse Sentences' search (speed assessment R3). Each key in the search
    box read the whole comment bank against every classmate's comment and
@@ -17,6 +18,7 @@ test('three quick keys in Browse Sentences count the class once, and the list sh
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=questionnaire&student=st1');
   await page.locator('#tq-narrative').waitFor({ state: 'attached' });

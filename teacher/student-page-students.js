@@ -32,7 +32,10 @@
    or after its returned_at), the work sent (getCourseSubmissions), the
    questions waiting (getQuestionsWaiting) and the class's reflections
    (Questionnaires). Nothing is read from the server for it. */
-var StudentPageStudents = (function () {
+import { StudentCards } from './student-cards.js';
+import { esc } from '../shared/html.js';
+
+export var StudentPageStudents = (function () {
   'use strict';
 
   var STALE_MS = 60000; // a signed-in class's options are read again when drawn after this long
@@ -191,7 +194,8 @@ var StudentPageStudents = (function () {
   }
 
   function _classShows(cid) {
-    if (typeof StudentView !== 'undefined' && StudentView.learningOn) return StudentView.learningOn(cid) === true;
+    if (typeof StudentView !== 'undefined' && /** @type {any} */ (StudentView).learningOn)
+      return /** @type {any} */ (StudentView).learningOn(cid) === true;
     return typeof getCourseFeedbackOptions === 'function' && getCourseFeedbackOptions(cid).show_my_learning === true;
   }
 
@@ -1005,7 +1009,7 @@ var StudentPageStudents = (function () {
         return true;
       case 'spStudentPreview':
         if (data.student && typeof PreviewStudent !== 'undefined') {
-          PreviewStudent.open(cid, data.student, el, 'sps-preview');
+          /** @type {any} */ (PreviewStudent).open(cid, data.student, el, 'sps-preview');
         }
         return true;
       case 'spStudentGrade':

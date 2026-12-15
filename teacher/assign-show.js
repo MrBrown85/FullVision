@@ -35,7 +35,7 @@
 
    PageAssignments calls listed() and students() as it draws, and choose()
    and afterDraw() around a click on the bar. */
-/** @type {any} */ (window).AssignShow = (function () {
+export const AssignShow = (function () {
   'use strict';
 
   // The other modules this reads, loaded before it in app.html.
@@ -321,3 +321,5 @@
     toGradeChipHtml: toGradeChipHtml,
   };
 })();
+
+window.AssignShow = AssignShow; // bridge until the classic files that read it import it

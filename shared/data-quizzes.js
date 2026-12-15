@@ -25,34 +25,48 @@
 
    Nothing here works out a grade or writes a score. */
 
-var QUIZ_MAX_QUESTIONS = 100;
-var QUIZ_PROMPT_MAX = 1000;
-var QUIZ_CHOICE_MAX = 300;
-var QUIZ_CHOICES_MIN = 2;
-var QUIZ_CHOICES_MAX = 20;
-var QUIZ_WHY_MAX = 500;
-var QUIZ_POINTS_MAX = 100;
-var QUIZ_NUMBER_MAX = 1e12;
+import {
+  QUIZ_BLANKS_MAX,
+  QUIZ_CHOICE_KINDS,
+  QUIZ_KINDS,
+  QUIZ_SHORT_ANSWERS_MAX,
+  QUIZ_SHORT_MAX,
+  _quizKeyOf,
+  quizKeyProblem,
+} from './data-quiz-kinds.js';
+import { _gradesKept, _serverKeepsRows } from './data-draft-returned.js';
+import { _quizStoreRead } from './data-quiz-read.js';
+import { _workOnServer, refreshStudentWork } from './data-student-work.js';
+import { quizPassagesCopied, quizPassagesKept, quizPassagesProblem } from './data-quiz-passages.js';
+
+export var QUIZ_MAX_QUESTIONS = 100;
+export var QUIZ_PROMPT_MAX = 1000;
+export var QUIZ_CHOICE_MAX = 300;
+export var QUIZ_CHOICES_MIN = 2;
+export var QUIZ_CHOICES_MAX = 20;
+export var QUIZ_WHY_MAX = 500;
+export var QUIZ_POINTS_MAX = 100;
+export var QUIZ_NUMBER_MAX = 1e12;
 // An id no assessment has: list_quiz answers "not found" when the function is there.
-var _QUIZ_PROBE_ID = '00000000-0000-4000-8000-000000000000';
-var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
-var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export var _QUIZ_PROBE_ID = '00000000-0000-4000-8000-000000000000';
+export var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
+export var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[], rules?: Record<string, any> | null }} QuizKey */
 /** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey, body?: Record<string, any> | null }} QuizQuestion */
 /** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[], passages?: { id: string, title: string, text: string }[] }} QuizReply */
 
 /** @type {Record<string, { state: string, loading: Promise<boolean> | null }>} */
-var _quizProbe = {}; // cid → 'ok', 'missing' (no such function yet), 'failed', or '' before the first answer
+export var _quizProbe = {}; // cid → 'ok', 'missing' (no such function yet), 'failed', or '' before the first answer
 /** @type {Record<string, QuizReply>} */
-var _quizHeld = {}; // aid → the quiz as the server last answered it (signed in)
+export var _quizHeld = {}; // aid → the quiz as the server last answered it (signed in)
 /** @type {Record<string, Promise<void>>} */
-var _quizChain = {}; // aid → this page's save of it still on its way
+export var _quizChain = {}; // aid → this page's save of it still on its way
 /** @type {Record<string, string | null>} */
-var _quizAnswered = {}; // aid → the updated_at this page's last save of it was answered
+export var _quizAnswered = {}; // aid → the updated_at this page's last save of it was answered
 
 /* The settings a new quiz starts with (the contract's defaults). */
-function quizDefaults() {
+export function quizDefaults() {
   return {
     shuffle_questions: true,
     shuffle_choices: true,
@@ -69,11 +83,11 @@ function quizDefaults() {
 /* ── Where a class's quizzes are kept ───────────────────────────────────── */
 
 /** Demo Mode with the class's student page on. @param {string} cid */
-function _quizOnDevice(cid) {
+export function _quizOnDevice(cid) {
   return !!cid && _isDemoSession() && _gradesKept(cid);
 }
 /** A signed-in class with its server id and its student page on. @param {string} cid */
-function _quizOnServer(cid) {
+export function _quizOnServer(cid) {
   return !!cid && !_isDemoSession() && _serverKeepsRows(cid);
 }
 
@@ -83,7 +97,7 @@ function _quizOnServer(cid) {
  * server answered list_quiz.
  * @param {string} cid
  */
-function quizzesOffered(cid) {
+export function quizzesOffered(cid) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   return _quizOnDevice(cid) || (_quizOnServer(cid) && !!_quizProbe[cid] && _quizProbe[cid].state === 'ok');
 }
@@ -95,7 +109,7 @@ function quizzesOffered(cid) {
  * @param {string} cid
  * @returns {Promise<boolean>}
  */
-function probeQuizzes(cid) {
+export function probeQuizzes(cid) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return Promise.resolve(false);
   if (_quizOnDevice(cid)) return Promise.resolve(true);
   if (!_quizOnServer(cid)) return Promise.resolve(false);
@@ -128,17 +142,17 @@ function probeQuizzes(cid) {
 
 // The pictures a quiz names (shared/data-quiz-pictures.js): saveQuiz hands them its payload, to keep and send. The
 // phone loads no picture files: there nothing is kept or sent for them.
-const _quizNoPics = {
+export const _quizNoPics = {
   saved: (/** @type {any[]} */ ...a) => a[3],
   forget() {},
   copied: (/** @type {any[]} */ ...a) => a[2],
 };
-const _quizPics = () => window.QuizPictures || _quizNoPics;
+export const _quizPics = () => window.QuizPictures || _quizNoPics;
 
 /* ── Pure helpers ───────────────────────────────────────────────────────── */
 
 /** A lower-case version-4 UUID, made on this device (a choice's id). */
-function quizNewId() {
+export function quizNewId() {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return crypto.randomUUID().toLowerCase();
@@ -155,25 +169,25 @@ function quizNewId() {
 /* White space the server trims from both ends of a prompt, a choice, a "why"
    line and a note: ASCII only (space, tab, newline, carriage return, form
    feed, vertical tab). A no-break space is kept, as there. */
-var _QUIZ_TRIM = /^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g;
+export var _QUIZ_TRIM = /^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g;
 /** @param {unknown} v */
-function quizTrim(v) {
+export function quizTrim(v) {
   return typeof v === 'string' ? v.replace(_QUIZ_TRIM, '') : '';
 }
 /** @param {unknown} v */
-function _quizText(v) {
+export function _quizText(v) {
   return quizTrim(v);
 }
 /** @param {unknown} v */
-function _quizNum(v) {
+export function _quizNum(v) {
   return typeof v === 'number' && isFinite(v);
 }
 /** @param {unknown} v */
-function _quizBool(v) {
+export function _quizBool(v) {
   return v === true || v === false;
 }
 /** Byte order, as collation "C" sorts. @param {string[]} ids */
-function _quizSorted(ids) {
+export function _quizSorted(ids) {
   return ids.slice().sort(function (a, b) {
     return a < b ? -1 : a > b ? 1 : 0;
   });
@@ -187,7 +201,7 @@ function _quizSorted(ids) {
  * @param {any} p @param {string[]} tagIds
  * @returns {{ message: string, detail: string } | null}
  */
-function quizPayloadProblem(p, tagIds) {
+export function quizPayloadProblem(p, tagIds) {
   /** @param {string} d */
   var bad = function (d) {
     return { message: 'bad_quiz', detail: d };
@@ -300,28 +314,28 @@ function quizPayloadProblem(p, tagIds) {
 /* ── Demo Mode's store ──────────────────────────────────────────────────── */
 
 /** @param {string} cid */
-function _quizDemoKey(cid) {
+export function _quizDemoKey(cid) {
   return 'gb-quizzes-' + cid;
 }
 /** @param {string} cid */
-function _quizKeysKey(cid) {
+export function _quizKeysKey(cid) {
   return 'gb-quiz-keys-' + cid;
 }
 /** @param {string} cid @returns {{ seeded?: boolean, quizzes: Record<string, any> }} */
-function _quizDemoLoad(cid) {
+export function _quizDemoLoad(cid) {
   var kept = _safeParseLS(_quizDemoKey(cid), null);
   if (!_plainObject(kept) || !_plainObject(kept.quizzes)) return { quizzes: {} };
   return kept;
 }
 /** @param {string} cid @returns {Record<string, QuizKey>} */
-function _quizKeysLoad(cid) {
+export function _quizKeysLoad(cid) {
   var kept = _safeParseLS(_quizKeysKey(cid), null);
   return _plainObject(kept) ? kept : {};
 }
 
 /** The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
  * @param {string} cid @param {string} aid @returns {QuizReply} */
-function _quizDemoReply(cid, aid) {
+export function _quizDemoReply(cid, aid) {
   var one = _quizStoreRead(_quizDemoKey(cid), () => _quizDemoLoad(cid)).quizzes[aid];
   if (!one || !_plainObject(one.quiz)) return { quiz: null, questions: [], archived: [] };
   var keys = _quizStoreRead(_quizKeysKey(cid), () => _quizKeysLoad(cid));
@@ -351,7 +365,7 @@ function _quizDemoReply(cid, aid) {
  * @param {string} cid @param {string} aid @param {any} payload @param {string[]} tagIds
  * @returns {{ ok: boolean, error?: { message: string, detail: string, code?: string }, quiz?: QuizReply }}
  */
-function _quizDemoSave(cid, aid, payload, tagIds) {
+export function _quizDemoSave(cid, aid, payload, tagIds) {
   var store = _quizDemoLoad(cid);
   var keys = _quizKeysLoad(cid);
   var before = store.quizzes[aid];
@@ -404,7 +418,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
 
 /* A new updated_at, never the one before it (two saves in one millisecond). */
 /** @param {string | null} before */
-function _quizNextStamp(before) {
+export function _quizNextStamp(before) {
   var now = new Date().toISOString();
   if (before && now <= before) now = new Date(Date.parse(before) + 1).toISOString();
   return now;
@@ -415,7 +429,7 @@ function _quizNextStamp(before) {
  * class whose quizzes were written before. False when it was not written.
  * @param {string} cid @param {string} aid @param {any} payload @param {string[]} tagIds
  */
-function saveDemoQuizSeed(cid, aid, payload, tagIds) {
+export function saveDemoQuizSeed(cid, aid, payload, tagIds) {
   if (!_isDemoSession() || !cid || !aid) return false;
   var store = _quizDemoLoad(cid);
   if (store.seeded || Object.keys(store.quizzes).length) return false;
@@ -434,17 +448,17 @@ function saveDemoQuizSeed(cid, aid, payload, tagIds) {
    answer clears it (_quizListen), whichever page load sends it. */
 
 /** @param {string} cid */
-function _quizUnsentKey(cid) {
+export function _quizUnsentKey(cid) {
   return 'gb-quiz-unsent-' + cid;
 }
 /** @typedef {{ aid: string, payload: any, message: string, at: string, stale?: boolean, held?: boolean }} QuizUnsent */
 /** @param {string} cid @returns {Record<string, QuizUnsent>} */
-function _quizUnsentLoad(cid) {
+export function _quizUnsentLoad(cid) {
   var kept = _safeParseLS(_quizUnsentKey(cid), null);
   return _plainObject(kept) ? kept : {};
 }
 /** @param {string} cid @param {Record<string, any>} all */
-function _quizUnsentSave(cid, all) {
+export function _quizUnsentSave(cid, all) {
   if (!Object.keys(all).length) {
     try {
       localStorage.removeItem(_quizUnsentKey(cid));
@@ -454,12 +468,12 @@ function _quizUnsentSave(cid, all) {
   } else _safeLSSet(_quizUnsentKey(cid), JSON.stringify(all));
 }
 /** @param {QuizUnsent} e @param {string} aid */
-function _quizSamePiece(e, aid) {
+export function _quizSamePiece(e, aid) {
   return !!e && (e.aid === aid || _resolveKnownId('assessment', e.aid) === _resolveKnownId('assessment', aid));
 }
 /* The outbox's dead letter for a save, or null. */
 /** @param {string} id */
-function _quizDeadFor(id) {
+export function _quizDeadFor(id) {
   var q = typeof window !== 'undefined' ? /** @type {any} */ (window).v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
@@ -470,7 +484,7 @@ function _quizDeadFor(id) {
 }
 /* Whether the outbox still holds a save: null when there is no outbox to ask. */
 /** @param {string} id */
-function _quizQueued(id) {
+export function _quizQueued(id) {
   var q = typeof window !== 'undefined' ? /** @type {any} */ (window).v2Queue : null;
   return q && typeof q.has === 'function' ? !!q.has(id) : null;
 }
@@ -486,7 +500,7 @@ function _quizQueued(id) {
  * with an updated_at it was not based on.
  * @param {string} cid @param {string} aid @param {string | null} [serverAt]
  */
-function quizUnsent(cid, aid, serverAt) {
+export function quizUnsent(cid, aid, serverAt) {
   _quizListen();
   var all = _quizUnsentLoad(cid);
   var n = Object.keys(all).length;
@@ -530,7 +544,7 @@ function quizUnsent(cid, aid, serverAt) {
  * Other One, the server refused it, or the piece was deleted.
  * @param {string} cid @param {string} aid
  */
-function quizDropUnsent(cid, aid) {
+export function quizDropUnsent(cid, aid) {
   var all = _quizUnsentLoad(cid);
   var n = Object.keys(all).length;
   var q = typeof window !== 'undefined' ? /** @type {any} */ (window).v2Queue : null;
@@ -544,7 +558,7 @@ function quizDropUnsent(cid, aid) {
 
 /* A refused save kept for the next time the form opens. */
 /** @param {string} cid @param {string} aid @param {any} payload @param {any} error */
-function _quizKeepUnsent(cid, aid, payload, error) {
+export function _quizKeepUnsent(cid, aid, payload, error) {
   var all = _quizUnsentLoad(cid);
   all[_newEntryId()] = {
     aid: aid,
@@ -557,13 +571,13 @@ function _quizKeepUnsent(cid, aid, payload, error) {
 }
 
 /** @param {any} error */
-function _quizIsStale(error) {
+export function _quizIsStale(error) {
   return !!error && String(error.code || '') === '22023' && String(error.message || '').trim() === 'stale';
 }
 
 /* Every class's kept saves, to find one by its key. */
 /** @param {string} id @returns {{ cid: string, all: Record<string, QuizUnsent> } | null} */
-function _quizUnsentFind(id) {
+export function _quizUnsentFind(id) {
   var prefix = 'gb-quiz-unsent-';
   for (var i = 0; i < localStorage.length; i++) {
     var k = localStorage.key(i);
@@ -577,8 +591,8 @@ function _quizUnsentFind(id) {
 
 /* The outbox's answer to a save, whichever page load sent it. */
 /** @type {any} */
-var _quizListening = null; // the queue whose answers this page hears
-function _quizListen() {
+export var _quizListening = null; // the queue whose answers this page hears
+export function _quizListen() {
   var q = typeof window !== 'undefined' ? /** @type {any} */ (window).v2Queue : null;
   if (!q || typeof q.subscribe !== 'function' || _quizListening === q) return;
   _quizListening = q;
@@ -595,7 +609,7 @@ function _quizListen() {
 }
 
 /** @param {string} id @param {any} params @param {any} answer */
-function _quizLanded(id, params, answer) {
+export function _quizLanded(id, params, answer) {
   var found = _quizUnsentFind(id);
   var aid = params && params.p_assessment_id;
   if (found) {
@@ -621,7 +635,7 @@ function _quizLanded(id, params, answer) {
 }
 
 /** @param {string} id @param {any} error */
-function _quizRefused(id, error) {
+export function _quizRefused(id, error) {
   var found = _quizUnsentFind(id);
   if (!found) return;
   found.all[id].message = quizRefusalText(error || {});
@@ -632,8 +646,8 @@ function _quizRefused(id, error) {
 /* ── Competencies still waiting for their server id ── */
 
 /** @type {(() => void)[]} */
-var _quizTagWaiters = [];
-function _quizTagsMoved() {
+export var _quizTagWaiters = [];
+export function _quizTagsMoved() {
   var waiting = _quizTagWaiters.splice(0);
   waiting.forEach(function (go) {
     go();
@@ -641,7 +655,7 @@ function _quizTagsMoved() {
 }
 /* The payload's competencies as the server knows them, or null while one still has an id made on this device. */
 /** @param {any} payload */
-function _quizWire(payload) {
+export function _quizWire(payload) {
   var out = JSON.parse(JSON.stringify(payload));
   var ready = true;
   out.questions.forEach(function (/** @type {any} */ q) {
@@ -654,7 +668,7 @@ function _quizWire(payload) {
 }
 /* Resolves with the wire payload once every competency it names has a server id. */
 /** @param {any} payload @returns {Promise<any>} */
-function _quizWhenTagsReady(payload) {
+export function _quizWhenTagsReady(payload) {
   return new Promise(function (resolve) {
     var check = function () {
       var wire = _quizWire(payload);
@@ -672,7 +686,7 @@ function _quizWhenTagsReady(payload) {
  * has not been read on this page. Demo Mode answers from its store at once (QuizPiece.keepDropped keeps up).
  * @param {string} cid @param {string} aid @returns {QuizReply | null}
  */
-function getQuiz(cid, aid) {
+export function getQuiz(cid, aid) {
   if (!cid || !aid) return null;
   if (_quizOnDevice(cid)) return QuizPiece.keepDropped(cid, aid, _quizDemoReply(cid, aid));
   var held = _quizHeld[aid];
@@ -685,7 +699,7 @@ function getQuiz(cid, aid) {
  * server yet: { quiz: null }.
  * @param {string} cid @param {string} aid @returns {Promise<QuizReply | null>}
  */
-function loadQuiz(cid, aid) {
+export function loadQuiz(cid, aid) {
   if (!cid || !aid) return Promise.resolve(null);
   if (_quizOnDevice(cid)) return Promise.resolve(getQuiz(cid, aid));
   if (!quizzesOffered(cid)) return Promise.resolve(null);
@@ -726,7 +740,7 @@ function loadQuiz(cid, aid) {
  * QUIZ_GENERAL; the server's own words are never shown.
  * @param {any} error
  */
-function quizRefusalText(error) {
+export function quizRefusalText(error) {
   var code = error && error.code ? String(error.code) : '';
   var text = error && error.message ? String(error.message).trim() : '';
   var detail = error && (error.detail || error.details) ? String(error.detail || error.details) : '';
@@ -765,10 +779,10 @@ function quizRefusalText(error) {
   }
   return QUIZ_GENERAL;
 }
-var QUIZ_GENERAL = 'This quiz was not saved. Your questions are kept here; save again to send them.';
-var QUIZ_STALE =
+export var QUIZ_GENERAL = 'This quiz was not saved. Your questions are kept here; save again to send them.';
+export var QUIZ_STALE =
   'This quiz was changed somewhere else, in another tab or on another device, so your changes below were not saved.';
-var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again before saving.';
+export var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again before saving.';
 
 /**
  * Save one assessment's quiz whole (save_quiz). payload: p_quiz as the
@@ -785,7 +799,7 @@ var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again bef
  * @param {string} cid @param {string} aid @param {any} payload @param {string[]} tagIds
  * @returns {{ ok: boolean, error?: { message: string, detail: string, code?: string }, quiz?: QuizReply }}
  */
-function saveQuiz(cid, aid, payload, tagIds) {
+export function saveQuiz(cid, aid, payload, tagIds) {
   if (!cid || !aid) return { ok: false };
   if (_quizOnDevice(cid)) return _quizPics().saved(cid, aid, payload, _quizDemoSave(cid, aid, payload, tagIds || []));
   if (!quizzesOffered(cid)) return { ok: false };
@@ -855,7 +869,7 @@ function saveQuiz(cid, aid, payload, tagIds) {
  * read at least once. Fails closed: after a failed load, not known.
  * @param {string} cid
  */
-function quizFactsKnown(cid) {
+export function quizFactsKnown(cid) {
   if (!cid) return false;
   if (_isDemoSession()) return true;
   // Loaded is not enough: a failed load keeps this device's saved copy and still counts as loaded
@@ -874,7 +888,7 @@ function quizFactsKnown(cid) {
  * A Promise that resolves (never rejects) once both have answered.
  * @param {string} cid @returns {Promise<boolean>}
  */
-function quizLoadFacts(cid) {
+export function quizLoadFacts(cid) {
   var loads = [];
   if (typeof loadClass === 'function') loads.push(Promise.resolve(loadClass(cid)));
   if (typeof refreshStudentWork === 'function') loads.push(Promise.resolve(refreshStudentWork(cid, { anyway: true })));
@@ -894,7 +908,7 @@ function quizLoadFacts(cid) {
  * the quiz with the assessment.)
  * @param {string} cid @param {string} aid
  */
-function forgetQuiz(cid, aid) {
+export function forgetQuiz(cid, aid) {
   if (!cid || !aid) return;
   quizDropUnsent(cid, aid);
   _quizPics().forget(cid, aid);
@@ -939,7 +953,7 @@ function forgetQuiz(cid, aid) {
  * @param {(tagId: string) => string | null} mapTag @param {string[]} dstTagIds
  * @returns {Promise<{ copied: boolean, unmatched: number, notOffered: boolean } | null> | null}
  */
-function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
+export function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return null;
   if (!srcCid || !srcAid || !dstCid || !dstAid) return null;
   var tags = Array.isArray(dstTagIds) ? dstTagIds : [];
@@ -996,6 +1010,86 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
       return null;
     });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  QUIZ_MAX_QUESTIONS,
+  QUIZ_PROMPT_MAX,
+  QUIZ_CHOICE_MAX,
+  QUIZ_CHOICES_MIN,
+  QUIZ_CHOICES_MAX,
+  QUIZ_WHY_MAX,
+  QUIZ_POINTS_MAX,
+  QUIZ_NUMBER_MAX,
+  _QUIZ_PROBE_ID,
+  _QUIZ_QUIET,
+  _QUIZ_V4,
+  _quizChain,
+  _quizAnswered,
+  quizDefaults,
+  _quizOnDevice,
+  _quizOnServer,
+  _quizNoPics,
+  _quizPics,
+  quizNewId,
+  _QUIZ_TRIM,
+  quizTrim,
+  _quizText,
+  _quizNum,
+  _quizBool,
+  _quizSorted,
+  quizPayloadProblem,
+  _quizDemoKey,
+  _quizKeysKey,
+  _quizDemoLoad,
+  _quizKeysLoad,
+  _quizDemoReply,
+  _quizDemoSave,
+  _quizNextStamp,
+  saveDemoQuizSeed,
+  _quizUnsentKey,
+  _quizUnsentLoad,
+  _quizUnsentSave,
+  _quizSamePiece,
+  _quizDeadFor,
+  _quizQueued,
+  quizUnsent,
+  quizDropUnsent,
+  _quizKeepUnsent,
+  _quizIsStale,
+  _quizUnsentFind,
+  _quizListen,
+  _quizLanded,
+  _quizRefused,
+  _quizTagWaiters,
+  _quizTagsMoved,
+  _quizWire,
+  _quizWhenTagsReady,
+  quizRefusalText,
+  QUIZ_GENERAL,
+  QUIZ_STALE,
+  QUIZ_STALE_DETAIL,
+  saveQuiz,
+  quizFactsKnown,
+  quizLoadFacts,
+  forgetQuiz,
+  copyQuiz,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _quizProbe: { get: () => _quizProbe, set: value => (_quizProbe = value), configurable: true },
+  _quizHeld: { get: () => _quizHeld, set: value => (_quizHeld = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  quizzesOffered: { get: () => quizzesOffered, set: value => (quizzesOffered = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  probeQuizzes: { get: () => probeQuizzes, set: value => (probeQuizzes = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getQuiz: { get: () => getQuiz, set: value => (getQuiz = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  loadQuiz: { get: () => loadQuiz, set: value => (loadQuiz = value), configurable: true },
+});
 
 if (typeof window !== 'undefined') {
   /** @type {any} */ (window).QuizData = {

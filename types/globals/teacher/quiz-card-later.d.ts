@@ -1,5 +1,3 @@
-// What teacher/quiz-card-later.js sets for other files to use, as the type check sees it.
-interface Window {
-  QuizCardLater: unknown;
-}
-declare var QuizCardLater: any; // teacher/quiz-card-later.js: Writes Later in a quiz's card (quiz slice H2)
+// What teacher/quiz-card-later.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var QuizCardLater: typeof import('../../../teacher/quiz-card-later.js').QuizCardLater;

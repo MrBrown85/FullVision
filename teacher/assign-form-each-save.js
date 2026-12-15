@@ -12,7 +12,9 @@
    the whole save: it puts back every row the save changed (ticked on or off, a mark moved or not) and the marks,
    comments and checkboxes it copied. The caller shows it, alone (toast) or in one message with the Factor's or
    Category's (GradeChange.offerUndo). An answered question holds only for the form it was asked on (reset). */
-/** @type {any} */ (window).AssignFormEachSave = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+
+export const AssignFormEachSave = (function () {
   'use strict';
 
   var _approved = ''; // the question the teacher said yes to, on this form
@@ -255,3 +257,5 @@
     },
   };
 })();
+
+window.AssignFormEachSave = AssignFormEachSave; // bridge until the classic files that read it import it

@@ -4,7 +4,7 @@
    marks it as it was confirmed. Under Latest tries a later try that marks the very same is not confirmed: Confirm
    marks only the try that counts, so that one is changed until it is. Used by QuizResults.model and the card
    (teacher/quiz-card-update.js); it reads, and writes nothing. */
-window.QuizResultsSame = (function () {
+export const QuizResultsSame = (function () {
   'use strict';
 
   /* The same marking two ways round: the stored one (jsonb, keys in its own order) and calc.js's. */
@@ -28,3 +28,5 @@ window.QuizResultsSame = (function () {
 
   return { changed: changed, sameMarked: sameMarked };
 })();
+
+window.QuizResultsSame = QuizResultsSame; // bridge until the classic files that read it import it

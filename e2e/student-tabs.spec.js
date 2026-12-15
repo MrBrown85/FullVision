@@ -5,12 +5,14 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
 async function openCece(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(() => getStudents(getActiveCourse()).find(s => s.firstName === 'Cece').id);
@@ -49,6 +51,7 @@ test('five tabs, Overview first, and the arrow keys move between them', async ({
 test('a student page with no tab named opens on the Overview', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(() => getStudents(getActiveCourse()).find(s => s.firstName === 'Cece').id);
   await page.evaluate(r => window.Router.navigate(r), '/student?id=' + sid);
@@ -96,6 +99,7 @@ test('the student page has no term picker and counts the year so far', async ({ 
 test('a Letter class shows percents, not proficiency words', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(() => {
     const cid = getActiveCourse();
@@ -160,6 +164,7 @@ test('the dashboard opens the tab that matches where the teacher clicked', async
 test('the Competencies tab has no Competency Profile list', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(() => {
     window.__profileCalls = 0;

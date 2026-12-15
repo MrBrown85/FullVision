@@ -5,7 +5,7 @@
    speed or the script's size. Each asks s/rec-data.js, then draws the screen
    again from what it answers. A refusal is said in plain words on the screen
    (`R.msg`), never lost. */
-window.RecActions = (function () {
+export const RecActions = (function () {
   'use strict';
   /** A refusal in plain words (s/rec-words.js). @param {any} R @param {any} err */
   function said(R, err) {
@@ -180,3 +180,5 @@ window.RecActions = (function () {
     partIndex: partIndex,
   };
 })();
+
+window.RecActions = RecActions; // bridge until the classic files that read it import it

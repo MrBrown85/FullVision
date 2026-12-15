@@ -5,9 +5,9 @@
    again (G8: building a quiz by the keyboard took three times as long). The answer is shared: read it, never change
    it; a save loads its own copy (_quizDemoLoad, _qtLoad). */
 /** @type {Record<string, { raw: string | null, value: any }>} */
-const _quizReadSeen = {};
+export const _quizReadSeen = {};
 /** @param {string} key @param {() => any} load */
-function _quizStoreRead(key, load) {
+export function _quizStoreRead(key, load) {
   /** @type {string | null} */
   let raw = null;
   try {
@@ -21,3 +21,6 @@ function _quizStoreRead(key, load) {
   _quizReadSeen[key] = { raw: raw, value: value };
   return value;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _quizReadSeen, _quizStoreRead });

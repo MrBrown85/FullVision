@@ -5,7 +5,7 @@
    never print: the printed comment underneath is never touched, the marks
    and the editor are no-print, and Print Reports stops while a change is
    waiting. docs/plans/one-report-build-plan.md. */
-window.ReportOneComment = (function () {
+export const ReportOneComment = (function () {
   'use strict';
 
   var CELL = '.sheet-cell[data-part="teacher-narrative"]';
@@ -790,3 +790,5 @@ window.ReportOneComment = (function () {
     },
   };
 })();
+
+window.ReportOneComment = ReportOneComment; // bridge until the classic files that read it import it

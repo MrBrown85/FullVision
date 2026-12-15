@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* A quiz graded in its own card, By Question (Quiz Answers Board, slice G4), in Demo Mode with the quizCard switch
    on: the same answer folded into one row, a row's points, Give Everyone Full Points and Drop This Question (each
@@ -15,6 +16,7 @@ async function openQuestions(page) {
   await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     setStudentPageSwitch('sci8', true);

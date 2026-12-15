@@ -5,16 +5,16 @@
    question names its own in `passage_id`; list_quiz answers them the same way. Checked here as save_quiz checks them,
    so Demo Mode never keeps a quiz the server would refuse. */
 
-const QUIZ_PASSAGES_MAX = 50;
-const QUIZ_PASSAGE_TITLE_MAX = 200;
-const QUIZ_PASSAGE_TEXT_MAX = 10000;
+export const QUIZ_PASSAGES_MAX = 50;
+export const QUIZ_PASSAGE_TITLE_MAX = 200;
+export const QUIZ_PASSAGE_TEXT_MAX = 10000;
 
 /**
  * What save_quiz would refuse in a quiz's passages, or in a question's passage_id: its detail, or null. Passages may
  * be left out (none).
  * @param {any} p the payload @returns {string | null}
  */
-function quizPassagesProblem(p) {
+export function quizPassagesProblem(p) {
   const all = p.passages === undefined ? [] : p.passages;
   /** @param {unknown} v @param {number} max */
   const fits = (v, max) => typeof v === 'string' && !!_quizText(v) && _quizText(v).length <= max;
@@ -46,14 +46,14 @@ function quizPassagesProblem(p) {
 
 /** The passage a question sits under, as the student's page is sent it ({ id, title, text }), or null.
  * @param {{ passages?: any[] } | null} reply the quiz as list_quiz answers it @param {any} q */
-function quizPassageOf(reply, q) {
+export function quizPassageOf(reply, q) {
   const p = q && q.passage_id && reply ? (reply.passages || []).find(x => x && x.id === q.passage_id) : null;
   return p ? { id: p.id, title: p.title, text: p.text } : null;
 }
 
 /** A saved quiz's passages as Demo Mode keeps them, trimmed as save_quiz trims them; none (undefined) when it has
    none, so a quiz with no passage is kept as it always was. @param {any} payload */
-function quizPassagesKept(payload) {
+export function quizPassagesKept(payload) {
   const all = payload.passages || [];
   if (!all.length) return undefined;
   return all.map((/** @type {any} */ e) => ({ id: e.id, title: _quizText(e.title), text: _quizText(e.text) }));
@@ -66,7 +66,7 @@ function quizPassagesKept(payload) {
  * @param {{ passages?: any[], questions: any[] }} reply the source @param {any} payload the copy, its questions in
  *   the source's order
  */
-function quizPassagesCopied(reply, payload) {
+export function quizPassagesCopied(reply, payload) {
   /** @type {Record<string, string>} */
   const ids = {};
   if (!(reply.passages || []).length) return payload;
@@ -80,3 +80,14 @@ function quizPassagesCopied(reply, payload) {
   });
   return payload;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  QUIZ_PASSAGES_MAX,
+  QUIZ_PASSAGE_TITLE_MAX,
+  QUIZ_PASSAGE_TEXT_MAX,
+  quizPassagesProblem,
+  quizPassageOf,
+  quizPassagesKept,
+  quizPassagesCopied,
+});

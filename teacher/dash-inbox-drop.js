@@ -27,7 +27,9 @@
 
    DashInbox calls emptyHtml (its hook), mount after each draw and unmount
    before the next draw and when the Dashboard is left. */
-window.DashInboxDrop = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashInboxDrop = (function () {
   'use strict';
 
   var MAX_CHOICES = 3;
@@ -788,3 +790,5 @@ window.DashInboxDrop = (function () {
     leave: leave,
   };
 })();
+
+window.DashInboxDrop = DashInboxDrop; // bridge until the classic files that read it import it

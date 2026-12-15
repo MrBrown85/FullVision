@@ -7,7 +7,9 @@
    TeamPhone.pill(cid, a)         the row's pill, or '' with nothing asking
    TeamPhone.open(cid, aid)       the sheet; false when no group is asking on the piece
    TeamPhone.changed(cid)         groups were answered or changed: the rows' pills are brought up to date */
-window.TeamPhone = (function () {
+import { esc } from '../shared/html.js';
+
+export const TeamPhone = (function () {
   'use strict';
 
   var PEOPLE =
@@ -212,3 +214,5 @@ window.TeamPhone = (function () {
 
   return { pill: pill, open: open, changed: changed, redraw: redraw };
 })();
+
+window.TeamPhone = TeamPhone; // bridge until the classic files that read it import it

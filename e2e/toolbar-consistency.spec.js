@@ -7,12 +7,14 @@
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
 async function open(page, hash) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(r => window.Router.navigate(r), hash);
 }
 

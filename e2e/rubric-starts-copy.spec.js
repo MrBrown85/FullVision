@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Copy From Another Class, in place (rubric starts PR 4, 2026-11-02): any
    of the teacher's classes; a class linked to the same curriculum brings
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     const base = getRubrics('sci8').slice(0, 2);

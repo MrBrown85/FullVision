@@ -10,7 +10,7 @@
    - take_gone: the server no longer has the take (another device began a newer one); this take's pieces are dropped.
    - anything else (network, session_ended, ...): wait (1 s, 2 s, 4 s ... at most 30 s) and try again.
    Every function takes the queue `q` ({ env, states }) and, where it works on one take, its state `st`. */
-(function () {
+export const TakeSyncQueue = (function () {
   var BATCH = 60;
   var BACKOFF_MS = 1000;
   var BACKOFF_MAX_MS = 30000;
@@ -314,5 +314,7 @@
     };
   }
 
-  /** @type {any} */ (window).TakeSyncQueue = { create: create, BATCH: BATCH };
+  return { create: create, BATCH: BATCH };
 })();
+
+window.TakeSyncQueue = TakeSyncQueue; // bridge until the classic files that read it import it

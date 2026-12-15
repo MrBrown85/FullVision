@@ -1,5 +1,78 @@
-// What shared/data-quizzes.js sets for other files to use, as the type check sees it.
+// What shared/data-quizzes.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var QUIZ_MAX_QUESTIONS: typeof import('../../../shared/data-quizzes.js').QUIZ_MAX_QUESTIONS;
+declare var QUIZ_PROMPT_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_PROMPT_MAX;
+declare var QUIZ_CHOICE_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_CHOICE_MAX;
+declare var QUIZ_CHOICES_MIN: typeof import('../../../shared/data-quizzes.js').QUIZ_CHOICES_MIN;
+declare var QUIZ_CHOICES_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_CHOICES_MAX;
+declare var QUIZ_WHY_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_WHY_MAX;
+declare var QUIZ_POINTS_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_POINTS_MAX;
+declare var QUIZ_NUMBER_MAX: typeof import('../../../shared/data-quizzes.js').QUIZ_NUMBER_MAX;
+declare var _QUIZ_PROBE_ID: typeof import('../../../shared/data-quizzes.js')._QUIZ_PROBE_ID;
+declare var _QUIZ_QUIET: typeof import('../../../shared/data-quizzes.js')._QUIZ_QUIET;
+declare var _QUIZ_V4: typeof import('../../../shared/data-quizzes.js')._QUIZ_V4;
+declare var _quizProbe: typeof import('../../../shared/data-quizzes.js')._quizProbe;
+declare var _quizHeld: typeof import('../../../shared/data-quizzes.js')._quizHeld;
+declare var _quizChain: typeof import('../../../shared/data-quizzes.js')._quizChain;
+declare var _quizAnswered: typeof import('../../../shared/data-quizzes.js')._quizAnswered;
+declare var quizDefaults: typeof import('../../../shared/data-quizzes.js').quizDefaults;
+declare var _quizOnDevice: typeof import('../../../shared/data-quizzes.js')._quizOnDevice;
+declare var _quizOnServer: typeof import('../../../shared/data-quizzes.js')._quizOnServer;
+declare var quizzesOffered: typeof import('../../../shared/data-quizzes.js').quizzesOffered;
+declare var probeQuizzes: typeof import('../../../shared/data-quizzes.js').probeQuizzes;
+declare var _quizNoPics: typeof import('../../../shared/data-quizzes.js')._quizNoPics;
+declare var _quizPics: typeof import('../../../shared/data-quizzes.js')._quizPics;
+declare var quizNewId: typeof import('../../../shared/data-quizzes.js').quizNewId;
+declare var _QUIZ_TRIM: typeof import('../../../shared/data-quizzes.js')._QUIZ_TRIM;
+declare var quizTrim: typeof import('../../../shared/data-quizzes.js').quizTrim;
+declare var _quizText: typeof import('../../../shared/data-quizzes.js')._quizText;
+declare var _quizNum: typeof import('../../../shared/data-quizzes.js')._quizNum;
+declare var _quizBool: typeof import('../../../shared/data-quizzes.js')._quizBool;
+declare var _quizSorted: typeof import('../../../shared/data-quizzes.js')._quizSorted;
+declare var quizPayloadProblem: typeof import('../../../shared/data-quizzes.js').quizPayloadProblem;
+declare var _quizDemoKey: typeof import('../../../shared/data-quizzes.js')._quizDemoKey;
+declare var _quizKeysKey: typeof import('../../../shared/data-quizzes.js')._quizKeysKey;
+declare var _quizDemoLoad: typeof import('../../../shared/data-quizzes.js')._quizDemoLoad;
+declare var _quizKeysLoad: typeof import('../../../shared/data-quizzes.js')._quizKeysLoad;
+declare var _quizDemoReply: typeof import('../../../shared/data-quizzes.js')._quizDemoReply;
+declare var _quizDemoSave: typeof import('../../../shared/data-quizzes.js')._quizDemoSave;
+declare var _quizNextStamp: typeof import('../../../shared/data-quizzes.js')._quizNextStamp;
+declare var saveDemoQuizSeed: typeof import('../../../shared/data-quizzes.js').saveDemoQuizSeed;
+declare var _quizUnsentKey: typeof import('../../../shared/data-quizzes.js')._quizUnsentKey;
+declare var _quizUnsentLoad: typeof import('../../../shared/data-quizzes.js')._quizUnsentLoad;
+declare var _quizUnsentSave: typeof import('../../../shared/data-quizzes.js')._quizUnsentSave;
+declare var _quizSamePiece: typeof import('../../../shared/data-quizzes.js')._quizSamePiece;
+declare var _quizDeadFor: typeof import('../../../shared/data-quizzes.js')._quizDeadFor;
+declare var _quizQueued: typeof import('../../../shared/data-quizzes.js')._quizQueued;
+declare var quizUnsent: typeof import('../../../shared/data-quizzes.js').quizUnsent;
+declare var quizDropUnsent: typeof import('../../../shared/data-quizzes.js').quizDropUnsent;
+declare var _quizKeepUnsent: typeof import('../../../shared/data-quizzes.js')._quizKeepUnsent;
+declare var _quizIsStale: typeof import('../../../shared/data-quizzes.js')._quizIsStale;
+declare var _quizUnsentFind: typeof import('../../../shared/data-quizzes.js')._quizUnsentFind;
+declare var _quizListen: typeof import('../../../shared/data-quizzes.js')._quizListen;
+declare var _quizLanded: typeof import('../../../shared/data-quizzes.js')._quizLanded;
+declare var _quizRefused: typeof import('../../../shared/data-quizzes.js')._quizRefused;
+declare var _quizTagWaiters: typeof import('../../../shared/data-quizzes.js')._quizTagWaiters;
+declare var _quizTagsMoved: typeof import('../../../shared/data-quizzes.js')._quizTagsMoved;
+declare var _quizWire: typeof import('../../../shared/data-quizzes.js')._quizWire;
+declare var _quizWhenTagsReady: typeof import('../../../shared/data-quizzes.js')._quizWhenTagsReady;
+declare var getQuiz: typeof import('../../../shared/data-quizzes.js').getQuiz;
+declare var loadQuiz: typeof import('../../../shared/data-quizzes.js').loadQuiz;
+declare var quizRefusalText: typeof import('../../../shared/data-quizzes.js').quizRefusalText;
+declare var QUIZ_GENERAL: typeof import('../../../shared/data-quizzes.js').QUIZ_GENERAL;
+declare var QUIZ_STALE: typeof import('../../../shared/data-quizzes.js').QUIZ_STALE;
+declare var QUIZ_STALE_DETAIL: typeof import('../../../shared/data-quizzes.js').QUIZ_STALE_DETAIL;
+declare var saveQuiz: typeof import('../../../shared/data-quizzes.js').saveQuiz;
+declare var quizFactsKnown: typeof import('../../../shared/data-quizzes.js').quizFactsKnown;
+declare var quizLoadFacts: typeof import('../../../shared/data-quizzes.js').quizLoadFacts;
+declare var forgetQuiz: typeof import('../../../shared/data-quizzes.js').forgetQuiz;
+declare var copyQuiz: typeof import('../../../shared/data-quizzes.js').copyQuiz;
+
 declare var QuizData: any;
 interface Window {
   QuizData?: any;
 }
+// The quiz types other files name, from the module's own typedefs (a typedef in a module is not global).
+type QuizKey = import('../../../shared/data-quizzes.js').QuizKey;
+type QuizQuestion = import('../../../shared/data-quizzes.js').QuizQuestion;
+type QuizReply = import('../../../shared/data-quizzes.js').QuizReply;

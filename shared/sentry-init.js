@@ -29,14 +29,26 @@
       @type {{ name: string, args: ArrayLike<unknown> }[]} */
   const waiting = [];
   let asked = false;
+  // The first errors are the ones that matter; a burst while the file loads
+  // must not grow the list without bound.
+  const MAX_WAITING = 20;
   /** @param {string} name @param {ArrayLike<unknown>} args */
   function wait(name, args) {
-    waiting.push({ name: name, args: args });
+    if (waiting.length < MAX_WAITING) waiting.push({ name: name, args: args });
     if (asked) return;
     asked = true;
     const sdk = document.createElement('script');
     sdk.src = '/vendor/sentry/bundle.min.js';
     sdk.onload = start;
+    // Blocked (a content blocker) or offline: give up once, quietly. Nothing is
+    // retried, and later errors are dropped instead of piling up.
+    sdk.onerror = function () {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+      waiting.length = 0;
+      window.Sentry.captureMessage = window.Sentry.captureException = function () {};
+      console.warn('Error reporting is unavailable: the Sentry file did not load.');
+    };
     (document.head || document.documentElement).appendChild(sdk);
   }
   /** @param {Event} e */
@@ -64,8 +76,11 @@
     init();
     // An error goes through the handler the SDK has just set, as the loader replayed it.
     waiting.splice(0).forEach(function (item) {
-      const to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
-      if (typeof to[item.name] === 'function') to[item.name].apply(to, item.args);
+      // One that throws is skipped; the rest still go.
+      try {
+        const to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
+        if (typeof to[item.name] === 'function') to[item.name].apply(to, item.args);
+      } catch (e) {}
     });
   }
 

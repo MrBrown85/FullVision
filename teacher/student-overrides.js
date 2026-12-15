@@ -1,6 +1,8 @@
 // @ts-check
 /* student-overrides.js — Student page override helpers */
-window.StudentOverrides = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentOverrides = (function () {
   'use strict';
 
   function toggleOverridePanel(opts) {
@@ -152,3 +154,5 @@ window.StudentOverrides = (function () {
     closeOverridePanel: closeOverridePanel,
   };
 })();
+
+window.StudentOverrides = StudentOverrides; // bridge until the classic files that read it import it

@@ -6,7 +6,9 @@
    Say This for it, and each box's closed line. It draws nothing, saves
    nothing and words no grade: levels and marks come from calc.js through
    env (formatLevel, the piece mark, the grade line). */
-window.ReportWcBoxes = (function () {
+import { ReportWcBoxesMore } from './report-wc-boxes-more.js';
+
+export const ReportWcBoxes = (function () {
   'use strict';
 
   var P = ReportWcParts;
@@ -360,3 +362,5 @@ window.ReportWcBoxes = (function () {
     },
   };
 })();
+
+window.ReportWcBoxes = ReportWcBoxes; // bridge until the classic files that read it import it

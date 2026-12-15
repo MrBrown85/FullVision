@@ -16,7 +16,7 @@
    the focus, as before. If not, the one drawn in its place does: the same
    id, else the same tag, name and data, at the same place among those that
    match. With no match the focus is left alone. */
-window.FocusBack = (function () {
+export const FocusBack = (function () {
   'use strict';
 
   /** @param {Element} el @returns {string | null} */
@@ -57,3 +57,5 @@ window.FocusBack = (function () {
 
   return { from: from };
 })();
+
+window.FocusBack = FocusBack; // bridge until the classic files that read it import it

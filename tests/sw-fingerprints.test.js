@@ -67,7 +67,8 @@ describe('service worker fingerprints', () => {
 
   it('an address with a query string is keyed exactly and hashed from the file without it', () => {
     const versioned = urls.filter(url => url.includes('?'));
-    expect(versioned).toEqual(expect.arrayContaining(['/shared/seed-data.js?v=48', '/teacher/styles.css?v=3']));
+    // Demo Mode's sample class was /shared/seed-data.js?v=48 until it was imported by its own address (slice 9).
+    expect(versioned).toEqual(expect.arrayContaining(['/teacher/styles.css?v=3']));
     for (const url of versioned) {
       expect(prints[url]).toBe(fingerprint(read(url.split('?')[0].slice(1))));
       expect(prints[url.split('?')[0]]).toBeUndefined();
@@ -75,7 +76,13 @@ describe('service worker fingerprints', () => {
   });
 
   it('the files Reports and the other loaders fetch on demand are fingerprinted', () => {
-    for (const url of ['/teacher/page-reports.js', '/teacher/report-one-panel.js', '/shared/competency-wording.js']) {
+    for (const url of [
+      '/teacher/page-reports.js',
+      '/teacher/report-one-panel.js',
+      '/shared/competency-wording.js',
+      '/shared/seed-data.js',
+      '/shared/bank-sets.js',
+    ]) {
       expect(prints[url]).toMatch(/^[A-Za-z0-9+/]{43}=$/);
     }
   });

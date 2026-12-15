@@ -1,33 +1,40 @@
 // @ts-check
 /* Rubrics: getRubrics and saveRubrics, the load and save to the server, Advanced Rubric checkboxes (moveRubricScores), printed rubrics,
    competency descriptors and deleteRubric. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ── Rubrics ───────────────────────────────────────────────── */
+import { ClassCopies } from './class-copies.js';
+import { _gradeAfter, _repointGradeReturns } from './data-server-rows.js';
+import { _isUuid } from './data-utilities.js';
+import { _listSaveIsLast, _listSaveSent, _rubricsAsSent, _runListSave } from './data-list-saves.js';
+import { _registerRubricRows, _savedId } from './data-map-helpers.js';
+import { _reportScoreWriteFailure } from './data-write-scores.js';
+import { _rubricSaveRecord } from './rubric-rows-as-sent.js';
+
 /**
  * @param {string} cid
  */
-function getRubrics(cid) {
+export function getRubrics(cid) {
   if (_cache.rubrics[cid] !== undefined) return _cache.rubrics[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-rubrics-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('rubrics', cid))) || [];
   } catch (e) {
     console.warn('Rubrics parse fallback:', e);
     return [];
   }
 }
 /** @type {Record<string, Promise<any>>} */
-var _rubricSaveQueue = {};
+export var _rubricSaveQueue = {};
 /**
  * @param {FvRubric | null | undefined} rubric
  */
-function _rubricName(rubric) {
+export function _rubricName(rubric) {
   return (rubric && (rubric.name || rubric.title)) || '';
 }
 /**
  * @param {FvRubric | null | undefined} rubric
  * @returns {any}
  */
-function _rubricCriteriaPayload(rubric) {
+export function _rubricCriteriaPayload(rubric) {
   // A rubric with level columns of its own (shared/rubric-scale.js) may
   // use slots 5 and 6 for descriptors and checkboxes.
   var six = _rubricScale(rubric).length > 0;
@@ -43,9 +50,8 @@ function _rubricCriteriaPayload(rubric) {
       level2Descriptor: levels[2] || levels['2'] || '',
       level1Descriptor: levels[1] || levels['1'] || '',
       weight: crit && crit.weight != null && !isNaN(Number(crit.weight)) ? Number(crit.weight) : 1,
-      displayOrder:
-        crit && crit.displayOrder != null && !isNaN(Number(crit.displayOrder)) ? Number(crit.displayOrder) : idx,
-      linkedTagIds: crit && crit.tagIds ? crit.tagIds : [],
+      displayOrder: idx, // its place in the list: a moved or copied criterion keeps an old number (rubric-rows-as-sent.js)
+      linkedTagIds: (crit && crit.tagIds ? crit.tagIds : []).filter(_isUuid), // as saved: server ids only
     };
     if (six) {
       payload.level6Descriptor = levels[6] || levels['6'] || '';
@@ -59,7 +65,7 @@ function _rubricCriteriaPayload(rubric) {
       payload.level2Value = Number(levelValues[2] != null ? levelValues[2] : levelValues['2']);
     if (levelValues[1] != null || levelValues['1'] != null)
       payload.level1Value = Number(levelValues[1] != null ? levelValues[1] : levelValues['1']);
-    if (crit && _isUuid(crit.id)) payload.id = crit.id;
+    if (crit && _savedId('criterion', crit.id)) payload.id = crit.id;
     if (_commentBankOn()) payload.comments = _criterionCommentsOf(crit); // the comment bank (comment-bank-plan.md)
     payload.gradeIndividually = !!(crit && crit.gradeIndividually); // the rubric's default (2026120207)
     // Advanced Rubrics: the checkboxes in each level cell, ordered within
@@ -77,14 +83,14 @@ function _rubricCriteriaPayload(rubric) {
         perLevel[level] = at + 1;
         /** @type {Record<string, any>} */
         var row = { level: level, label: String(check.label == null ? '' : check.label), displayOrder: at };
-        if (_isUuid(check.id)) row.id = check.id;
+        if (_savedId('check', check.id)) row.id = check.id;
         return row;
       });
     return payload;
   });
 }
 /* The Comment Bank is live for this build (shared/build-flags.js). */
-function _commentBankOn() {
+export function _commentBankOn() {
   return typeof BuildFlags !== 'undefined' && BuildFlags.on('commentBank');
 }
 /* A criterion's banked comments as {level, text}, bad rows dropped. */
@@ -92,7 +98,7 @@ function _commentBankOn() {
  * @param {FvCriterion | null | undefined} crit
  * @returns {any}
  */
-function _criterionCommentsOf(crit) {
+export function _criterionCommentsOf(crit) {
   return ((crit && crit.comments) || [])
     .filter(function (c) {
       return c && Number(c.level) >= 1 && typeof c.text === 'string' && c.text !== '';
@@ -105,7 +111,7 @@ function _criterionCommentsOf(crit) {
 /**
  * @param {FvRubric | null | undefined} rubric
  */
-function _overallCommentsOf(rubric) {
+export function _overallCommentsOf(rubric) {
   return ((rubric && rubric.overallComments) || []).filter(function (t) {
     return typeof t === 'string' && t !== '';
   });
@@ -114,7 +120,7 @@ function _overallCommentsOf(rubric) {
 /**
  * @param {unknown} value
  */
-function _commentsFromRow(value) {
+export function _commentsFromRow(value) {
   return Array.isArray(value)
     ? value
         .filter(function (c) {
@@ -127,14 +133,14 @@ function _commentsFromRow(value) {
 }
 /* 'advanced' or 'single_point' when the rubric says so; anything else, a
    missing field included, is a Standard rubric. */
-var RUBRIC_STYLES = ['standard', 'advanced', 'single_point'];
+export var RUBRIC_STYLES = ['standard', 'advanced', 'single_point'];
 /* A rubric's own level columns as saved: [] for the four FullVision
    levels (rubric.scale, migrations/2026111901_rubric_levels.sql). */
 /**
  * @param {FvRubric | null | undefined} rubric
  * @returns {any}
  */
-function _rubricScale(rubric) {
+export function _rubricScale(rubric) {
   var s = rubric && !rubric.kind && Array.isArray(rubric.scale) ? rubric.scale : [];
   if (s.length < 2) return [];
   return s
@@ -148,13 +154,13 @@ function _rubricScale(rubric) {
 /**
  * @param {{ style?: any } | null | undefined} rubric
  */
-function rubricStyle(rubric) {
+export function rubricStyle(rubric) {
   return rubric && RUBRIC_STYLES.indexOf(/** @type {string} */ (rubric.style)) > 0 ? rubric.style : 'standard';
 }
 /**
  * @param {string} cid
  */
-async function _loadCanonicalRubrics(cid) {
+export async function _loadCanonicalRubrics(cid) {
   var sb = getSupabase();
   if (!sb || !_isUuid(cid) || typeof sb.from !== 'function') return [];
   if (_signInWait) await _signInWait; // not read before start-up's re-check has passed
@@ -243,7 +249,13 @@ async function _loadCanonicalRubrics(cid) {
  * @param {Record<string, any>[]} rubricTagRows
  * @returns {any}
  */
-function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows, criterionCheckRows, rubricTagRows) {
+export function _canonicalRubricRowsToCache(
+  rubricRows,
+  criterionRows,
+  criterionTagRows,
+  criterionCheckRows,
+  rubricTagRows,
+) {
   rubricRows = (rubricRows || []).slice().sort(function (a, b) {
     var aKey = a.created_at || a.id || '';
     var bKey = b.created_at || b.id || '';
@@ -263,7 +275,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
     if (!tagsByCriterion[row.criterion_id]) tagsByCriterion[row.criterion_id] = [];
     tagsByCriterion[row.criterion_id].push(row.tag_id);
   });
-  // Checkboxes in display order within their level, then by id, the order _resolveRubricCriteria pairs new ones by.
+  // Checkboxes in display order within their level, then by id.
   /** @type {Record<string, FvRubricCheck[]>} */
   var checksByCriterion = {};
   (criterionCheckRows || [])
@@ -356,7 +368,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
  * @param {FvRubric[] | null | undefined} canonicalArr
  * @param {Record<string, string> | null | undefined} idMap
  */
-function _reconcileCanonicalRubrics(localArr, canonicalArr, idMap) {
+export function _reconcileCanonicalRubrics(localArr, canonicalArr, idMap) {
   localArr = localArr || [];
   canonicalArr = canonicalArr || [];
   idMap = idMap || {};
@@ -402,7 +414,7 @@ function _reconcileCanonicalRubrics(localArr, canonicalArr, idMap) {
 /**
  * @param {FvRubric | null | undefined} rubric
  */
-function _rubricSignature(rubric) {
+export function _rubricSignature(rubric) {
   return JSON.stringify([
     _rubricName(rubric),
     _rubricCriteriaPayload(rubric),
@@ -417,14 +429,14 @@ function _rubricSignature(rubric) {
 /**
  * @param {FvRubric | null | undefined} rubric
  */
-function _rubricWholeTagIds(rubric) {
+export function _rubricWholeTagIds(rubric) {
   return ((rubric && rubric.tagIds) || []).filter(_isUuid);
 }
 /* What the teacher typed, ids left out: a save in progress re-keys ids. */
 /**
  * @param {FvRubric[] | null | undefined} rubrics
  */
-function _rubricsContentSignature(rubrics) {
+export function _rubricsContentSignature(rubrics) {
   return JSON.stringify(
     (rubrics || []).map(function (rubric) {
       /** @type {any[]} */
@@ -447,143 +459,128 @@ function _rubricsContentSignature(rubrics) {
  * @param {FvRubric[] | null | undefined} prev
  * @param {FvRubric[] | null | undefined} arr
  */
-function _persistRubricsToCanonical(cid, prev, arr) {
-  var tail = _rubricSaveQueue[cid] || Promise.resolve({ rubrics: arr || [], idMap: {} });
-  var next = tail
-    .then(async function () {
-      var target = Array.isArray(arr) ? arr : [];
-      // Against a confirmed baseline only changed rubrics are sent; without
-      // one, every rubric is sent as before.
-      var hasBaseline = _hasServerState('rubrics', cid);
-      var previous = _serverStateOr('rubrics', cid, Array.isArray(prev) ? prev : []) || [];
-      /** @type {Record<string, string>} */
-      var sentById = {};
-      previous.forEach(function (/** @type {FvRubric} */ r) {
-        if (r && _isUuid(r.id)) sentById[r.id] = _rubricSignature(r);
-      });
-      var startedWith = _rubricsContentSignature(target);
-      /** @type {Record<string, string>} */
-      var idMap = {};
-      /** @type {Record<string, boolean>} */
-      var keptCanonicalIds = {};
-      var insertedRows = false;
-      // Every upsert is pushed before any is awaited, so an offline save
-      // leaves them all in the outbox.
-      /** @type {Promise<any>[]} */
-      var ops = [];
-      /** @type {any[]} */
-      var landed = [];
-
-      target.forEach(function (rubric) {
-        if (!rubric) return;
-        if (_isUuid(rubric.id)) keptCanonicalIds[rubric.id] = true;
-        if (hasBaseline && _isUuid(rubric.id) && sentById[rubric.id] === _rubricSignature(rubric)) return;
-        if (
-          !_isUuid(rubric.id) ||
-          (rubric.criteria || []).some(function (c) {
-            return (
-              !(c && _isUuid(c.id)) ||
-              (c.checks || []).some(function (check) {
-                return !(check && _isUuid(check.id));
-              })
-            );
-          })
-        ) {
-          insertedRows = true;
-        }
-        // The rubric's own record, or a new criterion's or checkbox's inside
-        // an existing rubric: any of them names the entry this upsert is.
-        var rec = _isUuid(rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
-        if (!rec) {
-          (rubric.criteria || []).some(function (c) {
-            if (!c) return false;
-            rec = !_isUuid(c.id) ? _pendingCreateFor('criterion', c.id) : null;
-            if (!rec) {
-              (c.checks || []).some(function (check) {
-                rec = check && !_isUuid(check.id) ? _pendingCreateFor('check', check.id) : null;
-                return !!rec;
-              });
-            }
-            return !!rec;
-          });
-        }
-        ops.push(
-          /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
-            window.v2.upsertRubric
-          )(
-            {
-              id: rubric.id,
-              courseId: cid,
-              name: _rubricName(rubric),
-              style: rubricStyle(rubric),
-              scale: _rubricScale(rubric),
-              criteria: _rubricCriteriaPayload(rubric),
-              copyGroup: rubric.copyGroup || null,
-              // null when this copy never loaded them: the server keeps its own.
-              linkedTagIds: rubric && Array.isArray(rubric.tagIds) ? _rubricWholeTagIds(rubric) : null,
-              // Only once the database takes it (the Comment Bank switch).
-              overallComments: _commentBankOn() ? _overallCommentsOf(rubric) : undefined,
-            },
-            { entryId: rec ? rec.entryId : undefined },
-          ).then(function (res) {
-            if (res && res.error) {
-              if (res.error.cancelled) return;
-              throw res.error;
-            }
-            var canonicalId = res && res.data ? res.data : _isUuid(rubric.id) ? rubric.id : null;
-            if (canonicalId) {
-              keptCanonicalIds[canonicalId] = true;
-              if (rubric.id && rubric.id !== canonicalId) idMap[rubric.id] = canonicalId;
-            }
-            // Re-keys the rubric, then reads the criteria ids back
-            // (already done when the outbox reported success).
-            if (rec) landed.push(_onCreateLanded(rec.entryId, res && res.data));
-          }),
-        );
-      });
-
-      // A rubric removed while its insert is still queued is simply not
-      // inserted; one whose insert was sent is deleted by its server id.
-      previous.forEach(function (/** @type {FvRubric} */ oldRubric) {
-        if (!oldRubric || !oldRubric.id || keptCanonicalIds[oldRubric.id]) return;
-        var gone = _cancelPendingCreateOrResolve(cid, 'rubric', oldRubric.id);
-        if (!gone) return;
-        ops.push(
-          window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
-            if (res && res.error) throw res.error;
-          }),
-        );
-      });
-      await Promise.all(ops);
-      await Promise.all(landed);
-
-      if (!insertedRows) {
-        // Nothing new was created, so every id the cache holds is already the
-        // server's: no reload needed.
-        _rememberServerState('rubrics', cid, target);
-        return { rubrics: target, idMap: idMap };
-      }
-
-      var canonicalArr = await _loadCanonicalRubrics(cid);
-      var reconciled = _reconcileCanonicalRubrics(target, canonicalArr, idMap);
-      _rememberServerState('rubrics', cid, reconciled);
-      // Only adopt the server's copy if nothing was edited while this ran; a
-      // newer edit has its own save queued, which reconciles after it.
-      // _rekey already swapped the new ids into the live copy, so compare
-      // with those applied.
-      var live = _cache.rubrics[cid];
-      if (live === target && _rubricsContentSignature(live) === startedWith) {
-        _saveCourseField('rubrics', cid, reconciled);
-      }
-      return { rubrics: reconciled, idMap: idMap };
-    })
-    .catch(function (/** @type {unknown} */ err) {
-      console.warn('Rubric sync to canonical RPCs failed:', err);
-      if (typeof showSyncToast === 'function') {
-        showSyncToast('Rubric saved locally. Cloud sync needs attention.', 'error');
-      }
-      return { rubrics: arr || [], idMap: {} };
+export function _persistRubricsToCanonical(cid, prev, arr) {
+  // Every write is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_rubricSaveQueue, cid, async function () {
+    var target = Array.isArray(arr) ? arr : [];
+    // Against a confirmed baseline only changed rubrics are sent; without
+    // one, every rubric is sent as before.
+    var hasBaseline = _hasServerState('rubrics', cid);
+    var previous = _serverStateOr('rubrics', cid, Array.isArray(prev) ? prev : []) || [];
+    const before = hasBaseline ? _cloneValue(previous) : undefined;
+    /** @type {Record<string, string>} */
+    var sentById = {};
+    previous.forEach(function (/** @type {FvRubric} */ r) {
+      if (r && _savedId('rubric', r.id)) sentById[r.id] = _rubricSignature(r);
     });
+    var startedWith = _rubricsContentSignature(target);
+    /** @type {Record<string, string>} */
+    var idMap = {};
+    /** @type {Record<string, boolean>} */
+    var keptCanonicalIds = {};
+    var insertedRows = false;
+    // Every upsert is pushed before any is awaited, so an offline save
+    // leaves them all in the outbox.
+    /** @type {Promise<any>[]} */
+    var ops = [];
+    /** @type {any[]} */
+    var landed = [];
+
+    target.forEach(function (rubric) {
+      if (!rubric) return;
+      if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
+      // Nor deleted: a list saved before the rubric's id was known still has the local one.
+      if (rubric.id) keptCanonicalIds[_resolveKnownId('rubric', rubric.id)] = true;
+      if (hasBaseline && rubric.id && sentById[rubric.id] === _rubricSignature(rubric)) return;
+      if (
+        !_isUuid(rubric.id) ||
+        (rubric.criteria || []).some(function (c) {
+          return (
+            !(c && _isUuid(c.id)) ||
+            (c.checks || []).some(function (check) {
+              return !(check && _isUuid(check.id));
+            })
+          );
+        })
+      ) {
+        insertedRows = true;
+      }
+      // Its new rows' records, which name the entry this upsert is.
+      const rec = _rubricSaveRecord(cid, rubric);
+      ops.push(
+        /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
+          window.v2.upsertRubric
+        )(
+          {
+            id: rubric.id,
+            courseId: cid,
+            name: _rubricName(rubric),
+            style: rubricStyle(rubric),
+            scale: _rubricScale(rubric),
+            criteria: _rubricCriteriaPayload(rubric),
+            copyGroup: rubric.copyGroup || null,
+            // null when this copy never loaded them: the server keeps its own.
+            linkedTagIds: rubric && Array.isArray(rubric.tagIds) ? _rubricWholeTagIds(rubric) : null,
+            // Only once the database takes it (the Comment Bank switch).
+            overallComments: _commentBankOn() ? _overallCommentsOf(rubric) : undefined,
+          },
+          { entryId: rec ? rec.entryId : undefined },
+        ).then(function (res) {
+          if (res && res.error) {
+            if (res.error.cancelled) return;
+            throw res.error;
+          }
+          var canonicalId = res && res.data ? res.data : _isUuid(rubric.id) ? rubric.id : null;
+          if (canonicalId) {
+            keptCanonicalIds[canonicalId] = true;
+            if (rubric.id && rubric.id !== canonicalId) idMap[rubric.id] = canonicalId;
+          }
+          // Re-keys the rubric, then reads the criteria ids back
+          // (already done when the outbox reported success).
+          if (rec) landed.push(_onCreateLanded(rec.entryId, res && res.data));
+        }),
+      );
+    });
+
+    // A rubric removed while its insert is still queued is simply not
+    // inserted; one whose insert was sent is deleted by its server id.
+    previous.forEach(function (/** @type {FvRubric} */ oldRubric) {
+      if (!oldRubric || !oldRubric.id || keptCanonicalIds[oldRubric.id]) return;
+      var gone = _cancelPendingCreateOrResolve(cid, 'rubric', oldRubric.id);
+      if (!gone || keptCanonicalIds[gone]) return; // the list holds it under its server id
+      ops.push(
+        window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
+          if (res && res.error && !res.error.cancelled) throw res.error; // cancelled: there was nothing to delete
+        }),
+      );
+    });
+    // Handed over: the baseline is this list as sent, so the next save sends only what changed since.
+    const writes = Promise.all(ops).then(() => Promise.all(landed));
+    const turn = await _listSaveSent('rubrics', cid, _rubricsAsSent(target), before, writes);
+
+    // Nothing new was created, so every id the cache holds is already the
+    // server's: no reload needed.
+    if (!insertedRows) return { rubrics: target, idMap: idMap };
+
+    var canonicalArr = await _loadCanonicalRubrics(cid);
+    var reconciled = _reconcileCanonicalRubrics(target, canonicalArr, idMap);
+    // The server's copy becomes the baseline, unless another save of the list came after or is still on its
+    // way: the copy would be behind it. This page takes it too if nothing was edited while this ran (_rekey
+    // already put the new ids in the live copy, so compare with those applied).
+    const last = _listSaveIsLast('rubrics', cid, turn);
+    if (last) _rememberServerState('rubrics', cid, _rubricsAsSent(reconciled));
+    var live = _cache.rubrics[cid];
+    if (last && live === target && _rubricsContentSignature(live) === startedWith) {
+      _saveCourseField('rubrics', cid, reconciled);
+    }
+    return { rubrics: reconciled, idMap: idMap };
+  }).catch(function (/** @type {unknown} */ err) {
+    console.warn('Rubric sync to canonical RPCs failed:', err);
+    if (typeof showSyncToast === 'function') {
+      showSyncToast('Rubric saved locally. Cloud sync needs attention.', 'error');
+    }
+    return { rubrics: arr || [], idMap: {} };
+  });
   _rubricSaveQueue[cid] = _trackPendingSync(next);
   return _rubricSaveQueue[cid];
 }
@@ -591,11 +588,11 @@ function _persistRubricsToCanonical(cid, prev, arr) {
    their server ids (see the 'tag' re-key). Several competencies landing
    together send one save. */
 /** @type {Record<string, any>} */
-var _rubricLinkResend = {};
+export var _rubricLinkResend = {};
 /**
  * @param {string} cid
  */
-function _resendRubricLinks(cid) {
+export function _resendRubricLinks(cid) {
   if (_rubricLinkResend[cid]) return;
   _rubricLinkResend[cid] = setTimeout(function () {
     delete _rubricLinkResend[cid];
@@ -606,9 +603,9 @@ function _resendRubricLinks(cid) {
  * @param {string} cid
  * @param {FvRubric[] | null | undefined} arr
  */
-function saveRubrics(cid, arr) {
+export function saveRubrics(cid, arr) {
   var nextArr = Array.isArray(arr) ? arr : [];
-  var prev = _safeParseLS('gb-rubrics-' + cid, []);
+  var prev = _readCopy('rubrics', cid, []);
   _saveCourseField('rubrics', cid, nextArr);
   if (!_writesEnabled() || !_isUuid(cid)) {
     return Promise.resolve({ rubrics: nextArr, idMap: {} });
@@ -621,7 +618,7 @@ function saveRubrics(cid, arr) {
  * @param {string | null | undefined} rubricId
  * @returns {any}
  */
-function getRubricById(cid, rubricId) {
+export function getRubricById(cid, rubricId) {
   return /** @type {FvRubric[]} */ (getRubrics(cid)).find(r => r.id === rubricId);
 }
 
@@ -634,9 +631,9 @@ function getRubricById(cid, rubricId) {
 /**
  * @param {string} cid
  */
-function getRubricChecks(cid) {
+export function getRubricChecks(cid) {
   if (_cache.rubricChecks[cid] !== undefined) return _cache.rubricChecks[cid];
-  var stored = _safeParseLS('gb-rubric-checks-' + cid, {});
+  var stored = _readCopy('rubric-checks', cid, {});
   _cache.rubricChecks[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.rubricChecks[cid];
 }
@@ -646,7 +643,7 @@ function getRubricChecks(cid) {
  * @param {string} cid
  * @param {Record<string, string[]>} checks
  */
-function saveRubricChecks(cid, checks) {
+export function saveRubricChecks(cid, checks) {
   checks = checks && typeof checks === 'object' && !Array.isArray(checks) ? checks : {};
   var gradesWere = _gradeBefore(cid, 'rubricChecks');
   _saveCourseField('rubricChecks', cid, checks);
@@ -665,7 +662,7 @@ function saveRubricChecks(cid, checks) {
  * @param {string} aid
  * @param {{ rubricId?: string | null, criteria?: Record<string, string>, checks?: Record<string, string> }} maps
  */
-function moveRubricScores(cid, aid, maps) {
+export function moveRubricScores(cid, aid, maps) {
   var crit = (maps && maps.criteria) || {};
   var chk = (maps && maps.checks) || {};
   if (!aid || !Object.keys(crit).length) return Promise.resolve({ data: 0, error: null });
@@ -706,7 +703,7 @@ function moveRubricScores(cid, aid, maps) {
  * @param {string} sid
  * @param {string} aid
  */
-function getRubricCheckIds(cid, sid, aid) {
+export function getRubricCheckIds(cid, sid, aid) {
   var list = getRubricChecks(cid)[sid + ':' + aid];
   return Array.isArray(list) ? list.slice() : [];
 }
@@ -716,7 +713,7 @@ function getRubricCheckIds(cid, sid, aid) {
  * @param {string} aid
  * @param {string} checkId
  */
-function isRubricCheckOn(cid, sid, aid, checkId) {
+export function isRubricCheckOn(cid, sid, aid, checkId) {
   return getRubricCheckIds(cid, sid, aid).indexOf(checkId) >= 0;
 }
 /* Tick (on) or clear (off) one checkbox. The cache changes at once; the
@@ -728,7 +725,7 @@ function isRubricCheckOn(cid, sid, aid, checkId) {
  * @param {string} checkId
  * @param {unknown} on
  */
-function _setRubricCheckOne(cid, sid, aid, checkId, on) {
+export function _setRubricCheckOne(cid, sid, aid, checkId, on) {
   if (!cid || !sid || !aid || !checkId) return getRubricCheckIds(cid, sid, aid);
   var checks = getRubricChecks(cid);
   var key = sid + ':' + aid;
@@ -773,9 +770,9 @@ function _setRubricCheckOne(cid, sid, aid, checkId, on) {
 /**
  * @param {string} cid
  */
-function getRubricPrints(cid) {
+export function getRubricPrints(cid) {
   if (_cache.rubricPrints[cid] !== undefined) return _cache.rubricPrints[cid];
-  var stored = _safeParseLS('gb-rubric-prints-' + cid, {});
+  var stored = _readCopy('rubric-prints', cid, {});
   _cache.rubricPrints[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.rubricPrints[cid];
 }
@@ -785,7 +782,7 @@ function getRubricPrints(cid) {
  * @param {string} sid
  * @param {string} aid
  */
-function getRubricPrint(cid, sid, aid) {
+export function getRubricPrint(cid, sid, aid) {
   var p = getRubricPrints(cid)[sid + ':' + aid];
   return p && p.at && p.hash ? { at: String(p.at), hash: String(p.hash) } : null;
 }
@@ -797,7 +794,7 @@ function getRubricPrint(cid, sid, aid) {
  * @param {string} aid
  * @param {{ sid: string, hash?: string | null, at?: string }[]} marks
  */
-function setRubricPrints(cid, aid, marks) {
+export function setRubricPrints(cid, aid, marks) {
   if (!cid || !aid || !Array.isArray(marks) || !marks.length) return;
   var prints = getRubricPrints(cid);
   /** @type {{ sid: string, hash: string | null, at: string | null }[]} */
@@ -842,13 +839,13 @@ function setRubricPrints(cid, aid, marks) {
    teacher, not per class: loaded once a session, kept in localStorage so
    it works offline and in Demo Mode, written through the outbox. */
 /** @type {Record<string, Record<number, string>> | null} */
-var _competencyDescriptors = null;
+export var _competencyDescriptors = null;
 /** @type {Promise<Record<string, Record<number, string>>> | null} */
-var _competencyDescriptorsLoad = null;
+export var _competencyDescriptorsLoad = null;
 /** @returns {Record<string, Record<number, string>>} */
-function getCompetencyDescriptors() {
+export function getCompetencyDescriptors() {
   if (!_competencyDescriptors) {
-    var stored = _safeParseLS('gb-competency-descriptors', {});
+    var stored = _readCopy('competency-descriptors', null, {});
     _competencyDescriptors = stored && typeof stored === 'object' ? stored : {};
   }
   return /** @type {Record<string, Record<number, string>>} */ (_competencyDescriptors);
@@ -856,7 +853,7 @@ function getCompetencyDescriptors() {
 /**
  * @param {string | null | undefined} key
  */
-function getCompetencyDescriptor(key) {
+export function getCompetencyDescriptor(key) {
   return (key && getCompetencyDescriptors()[key]) || null;
 }
 /* entries: [{ key, level, text }]; an empty text forgets that level. Only
@@ -864,7 +861,7 @@ function getCompetencyDescriptor(key) {
 /**
  * @param {{ key: string, level: number | string, text?: string | null }[] | null | undefined} entries
  */
-function saveCompetencyDescriptors(entries) {
+export function saveCompetencyDescriptors(entries) {
   var bank = getCompetencyDescriptors();
   /** @type {{ key: string, level: number, text: string }[]} */
   var sent = [];
@@ -883,19 +880,18 @@ function saveCompetencyDescriptors(entries) {
     sent.push({ key: e.key, level: level, text: text });
   });
   if (!sent.length) return Promise.resolve({ data: 0, error: null });
-  _safeLSSet('gb-competency-descriptors', JSON.stringify(bank));
+  _saveCopy('competency-descriptors', null, JSON.stringify(bank));
   if (!_writesEnabled()) return Promise.resolve({ data: sent.length, error: null });
   return _writeRpc('save_competency_descriptors', { p_entries: sent });
 }
 /* The texts in saves still waiting in the outbox, which a load must not
    overwrite with the server's older copy. */
-function _pendingCompetencyDescriptors() {
+export function _pendingCompetencyDescriptors() {
   /** @type {Record<string, any>} */
   var out = {};
   try {
-    var q = JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{}');
-    (q.entries || []).forEach(function (/** @type {Record<string, any>} */ entry) {
-      if (!entry || entry.endpoint !== 'save_competency_descriptors') return;
+    // The outbox's waiting saves (shared/data-student-cards.js reads them for any endpoint).
+    _queuedCardWrites('save_competency_descriptors').forEach(function (/** @type {Record<string, any>} */ entry) {
       ((entry.payload && entry.payload.p_entries) || []).forEach(function (/** @type {Record<string, any>} */ e) {
         if (e && e.key) out[e.key + '|' + e.level] = e;
       });
@@ -907,7 +903,7 @@ function _pendingCompetencyDescriptors() {
 }
 /* Fetch the signed-in teacher's descriptors once a session. Resolves to the
    bank either way; offline or in Demo Mode it is the stored copy. */
-function loadCompetencyDescriptors() {
+export function loadCompetencyDescriptors() {
   if (_competencyDescriptorsLoad) return _competencyDescriptorsLoad;
   if (!_writesEnabled() || typeof getSupabase !== 'function' || !getSupabase()) {
     _competencyDescriptorsLoad = Promise.resolve(getCompetencyDescriptors());
@@ -936,7 +932,7 @@ function loadCompetencyDescriptors() {
         else delete bank[e.key];
       });
       _competencyDescriptors = bank;
-      _safeLSSet('gb-competency-descriptors', JSON.stringify(bank));
+      _saveCopy('competency-descriptors', null, JSON.stringify(bank));
       return bank;
     },
   );
@@ -946,7 +942,7 @@ function loadCompetencyDescriptors() {
  * @param {string} cid
  * @param {string} rubricId
  */
-function deleteRubric(cid, rubricId) {
+export function deleteRubric(cid, rubricId) {
   var savePromise = saveRubrics(
     cid,
     /** @type {FvRubric[]} */ (getRubrics(cid)).filter(r => r.id !== rubricId),
@@ -962,3 +958,65 @@ function deleteRubric(cid, rubricId) {
   if (changed) saveAssessments(cid, assessments);
   return savePromise;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _rubricName,
+  _rubricCriteriaPayload,
+  _commentBankOn,
+  _criterionCommentsOf,
+  _overallCommentsOf,
+  _commentsFromRow,
+  RUBRIC_STYLES,
+  _rubricScale,
+  rubricStyle,
+  _loadCanonicalRubrics,
+  _canonicalRubricRowsToCache,
+  _reconcileCanonicalRubrics,
+  _rubricSignature,
+  _rubricWholeTagIds,
+  _rubricsContentSignature,
+  _persistRubricsToCanonical,
+  _rubricLinkResend,
+  _resendRubricLinks,
+  _setRubricCheckOne,
+  setRubricPrints,
+  getCompetencyDescriptors,
+  getCompetencyDescriptor,
+  saveCompetencyDescriptors,
+  _pendingCompetencyDescriptors,
+  loadCompetencyDescriptors,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubrics: { get: () => getRubrics, set: value => (getRubrics = value), configurable: true },
+  _rubricSaveQueue: { get: () => _rubricSaveQueue, set: value => (_rubricSaveQueue = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveRubrics: { get: () => saveRubrics, set: value => (saveRubrics = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubricById: { get: () => getRubricById, set: value => (getRubricById = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubricChecks: { get: () => getRubricChecks, set: value => (getRubricChecks = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveRubricChecks: { get: () => saveRubricChecks, set: value => (saveRubricChecks = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  moveRubricScores: { get: () => moveRubricScores, set: value => (moveRubricScores = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubricCheckIds: { get: () => getRubricCheckIds, set: value => (getRubricCheckIds = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  isRubricCheckOn: { get: () => isRubricCheckOn, set: value => (isRubricCheckOn = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubricPrints: { get: () => getRubricPrints, set: value => (getRubricPrints = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRubricPrint: { get: () => getRubricPrint, set: value => (getRubricPrint = value), configurable: true },
+  _competencyDescriptors: { get: () => _competencyDescriptors, set: value => (_competencyDescriptors = value) },
+  _competencyDescriptorsLoad: {
+    get: () => _competencyDescriptorsLoad,
+    set: value => (_competencyDescriptorsLoad = value),
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  deleteRubric: { get: () => deleteRubric, set: value => (deleteRubric = value), configurable: true },
+});

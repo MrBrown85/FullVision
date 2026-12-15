@@ -8,7 +8,7 @@
    here words a grade or writes a sentence: the words are the bank's frames
    and the realiser's, through the tokens comment-bank.js hands in. It reads
    the bank's own tables through make(), so it loads before comment-bank.js. */
-window.CommentBankHabits = (function () {
+export const CommentBankHabits = (function () {
   'use strict';
 
   /* The habits a sentence names at most, and the words a list of them may run to (a Generate
@@ -260,3 +260,5 @@ window.CommentBankHabits = (function () {
 
   return { make: make };
 })();
+
+window.CommentBankHabits = CommentBankHabits; // bridge until the classic files that read it import it

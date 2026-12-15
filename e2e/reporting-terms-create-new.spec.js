@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Class Settings > Reporting Terms > Create New, in Demo Mode on Science 8
    with Grandview Heights' terms saved: Create New beside the school menu
@@ -10,6 +11,7 @@ async function openTerms(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => saveReportingTerms('sci8', reportingTermPreset('grandviewheights', '2026-11-03')));
   await page.locator('[data-action="openClassManager"]').first().click();

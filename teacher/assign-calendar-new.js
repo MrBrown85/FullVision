@@ -11,7 +11,7 @@
    tinted (classes on the day cells, nothing drawn again). Letting go
    outside the grid, or Escape, draws nothing. Under 4 px it is a click
    (which lets go of the selection). */
-/** @type {any} */ (window).AssignCalendarNew = (function () {
+export const AssignCalendarNew = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -144,3 +144,5 @@
     },
   };
 })();
+
+window.AssignCalendarNew = AssignCalendarNew; // bridge until the classic files that read it import it

@@ -6,6 +6,8 @@
  * holds the rules the ruler always had, and the ghost rule.
  */
 import { appSource } from './helpers/app-source.js';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -233,14 +235,33 @@ describe('the caches withGradingScale puts back', () => {
     return src.slice(from, src.indexOf('\n}\n', from));
   };
   const calc = appSource('shared/calc.js');
-  const scale = appSource('teacher/calc-scale.js');
-  const cleared = [...body(calc, 'clearProfCache').matchAll(/^\s*(_\w+) = \{\};/gm)].map(m => m[1]).sort();
+  const declared = [...calc.matchAll(/^var (_\w+Cache) = \{\};/gm)].map(m => m[1]);
+  const swap = body(calc, '_swapProfCaches');
 
-  it('are the caches clearProfCache clears, so a new cache cannot be forgotten', () => {
-    expect(cleared.length).toBeGreaterThan(10);
-    const listed = [...body(scale, '_profCaches').matchAll(/^\s*(_\w+),$/gm)].map(m => m[1]).sort();
-    const restored = [...body(scale, '_setProfCaches').matchAll(/^\s*(_\w+) = c\[/gm)].map(m => m[1]).sort();
-    expect(listed).toEqual(cleared);
-    expect(restored).toEqual(cleared);
+  it('are every cache calc.js keeps, read and put back in one place, so a new cache cannot be forgotten', () => {
+    expect(declared.length).toBeGreaterThan(10);
+    const read = [...swap.matchAll(/^\s*(_\w+),$/gm)].map(m => m[1]);
+    const put = [...swap.matchAll(/^\s*(_\w+) = next\[(\d+)\];$/gm)].map(m => [m[1], Number(m[2])]);
+    expect([...read].sort()).toEqual([...declared].sort());
+    // Each cache goes back from the place in the set it was read into.
+    expect(put).toEqual(read.map((n, i) => [n, i]));
+  });
+
+  it('are emptied by clearProfCache through the same swap', () => {
+    expect(body(calc, 'clearProfCache')).toMatch(/\{\n\s*_swapProfCaches\(\);$/);
+    clearProfCache();
+    const was = _swapProfCaches();
+    expect(was).toHaveLength(declared.length);
+    expect(_swapProfCaches(was).every(c => Object.keys(c).length === 0)).toBe(true);
+    expect(_courseLetterCache).toBe(was[declared.indexOf('_courseLetterCache')]);
+  });
+
+  it('are set by calc.js alone: no other app file sets one', () => {
+    const setsOne = new RegExp('(?:^|[^.\\w$])(' + declared.join('|') + ')\\s*=(?!=)', 'm');
+    const files = execFileSync('git', ['ls-files', 'shared', 'teacher', 'teacher-mobile', 's'], { encoding: 'utf8' })
+      .split('\n')
+      .filter(f => f.endsWith('.js') && f !== 'shared/calc.js');
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter(f => setsOne.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 });

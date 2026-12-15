@@ -2,12 +2,22 @@
 /* data-scoring.js — Points-mode helpers, assignment statuses, group grading. Moved from shared/data.js
    on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
-
 /* ── Assignment Statuses (excused / not-submitted) ─────────── */
+import { ClassCopies } from './class-copies.js';
+import { COMPLETE_MAX_POINTS, isDibelsScored, isPointsScored, isScoreEntered, scoreTagIds } from './constants.js';
+import { _isUuid, uid } from './data-utilities.js';
+import {
+  _saveRubricCriterionBeyondOne,
+  _saveRubricCriterionCommentOne,
+  _saveRubricCriterionNote,
+  _saveScoreCommentOne,
+  _saveTagCommentOne,
+} from './data-report-notes.js';
+
 /**
  * @param {string} cid
  */
-function getAssignmentStatuses(cid) {
+export function getAssignmentStatuses(cid) {
   var seen = _studentsTodayScope;
   if (seen && seen.cid === cid) {
     _studentsTodayScope = null;
@@ -28,7 +38,7 @@ function getAssignmentStatuses(cid) {
   }
   if (_cache.statuses[cid] !== undefined) return _cache.statuses[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-statuses-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('statuses', cid))) || {};
   } catch (e) {
     console.warn('Statuses parse fallback:', e);
     return {};
@@ -38,7 +48,7 @@ function getAssignmentStatuses(cid) {
  * @param {string} cid
  * @param {Record<string, string>} obj
  */
-function saveAssignmentStatuses(cid, obj) {
+export function saveAssignmentStatuses(cid, obj) {
   var kept = _keptText['gb-statuses-' + cid];
   _applyIdRekeysToStatuses(cid, obj);
   var prev = _loadPersistedCourseFieldSnapshot('statuses', cid, (_cache.statuses && _cache.statuses[cid]) || {});
@@ -64,7 +74,7 @@ function saveAssignmentStatuses(cid, obj) {
  * @param {string} sid
  * @param {string} aid
  */
-function getAssignmentStatus(cid, sid, aid) {
+export function getAssignmentStatus(cid, sid, aid) {
   return getAssignmentStatuses(cid)[sid + ':' + aid] || null;
 }
 /* Missing and Excused are for work that wasn't handed in. Neither is ever
@@ -79,7 +89,7 @@ function getAssignmentStatus(cid, sid, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function hasScoreOrFeedback(cid, sid, aid) {
+export function hasScoreOrFeedback(cid, sid, aid) {
   var assess = _assessmentById(cid, aid);
   var entered = /** @type {FvScoreEntry[]} */ (getScores(cid)[sid] || []).some(function (e) {
     return (
@@ -98,7 +108,7 @@ function hasScoreOrFeedback(cid, sid, aid) {
  * @param {string} aid
  * @param {string | null | undefined} status
  */
-function canSetAssignmentStatus(cid, sid, aid, status) {
+export function canSetAssignmentStatus(cid, sid, aid, status) {
   if (status !== 'NS' && status !== 'EXC') return true;
   if (getAssignmentStatus(cid, sid, aid) === status) return true;
   // A linked group member's score is the group's copy; Missing or Excused
@@ -118,7 +128,7 @@ function canSetAssignmentStatus(cid, sid, aid, status) {
  * @param {string} sid
  * @param {string} aid
  */
-function isScoreLocked(cid, sid, aid) {
+export function isScoreLocked(cid, sid, aid) {
   var status = getAssignmentStatus(cid, sid, aid);
   return status === 'NS' || status === 'EXC';
 }
@@ -128,7 +138,7 @@ function isScoreLocked(cid, sid, aid) {
  * @param {string} aid
  * @param {string | null | undefined} status
  */
-function setAssignmentStatus(cid, sid, aid, status) {
+export function setAssignmentStatus(cid, sid, aid, status) {
   if (!canSetAssignmentStatus(cid, sid, aid, status)) return false;
   const st = getAssignmentStatuses(cid);
   const key = sid + ':' + aid;
@@ -149,7 +159,7 @@ function setAssignmentStatus(cid, sid, aid, status) {
  * @param {string} aid
  * @param {string | null | undefined} status
  */
-function applyAssignmentStatus(cid, sid, aid, status) {
+export function applyAssignmentStatus(cid, sid, aid, status) {
   if (!canSetAssignmentStatus(cid, sid, aid, status)) return false;
   setAssignmentStatus(cid, sid, aid, status);
   var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
@@ -171,7 +181,7 @@ function applyAssignmentStatus(cid, sid, aid, status) {
  * @param {string} sid
  * @param {string} aid
  */
-function getPointsScore(cid, sid, aid) {
+export function getPointsScore(cid, sid, aid) {
   const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
   const entries = scores[sid] || [];
   const entry = entries.find(e => e.assessmentId === aid && e.score != null && /** @type {any} */ (e.score) !== '');
@@ -183,7 +193,7 @@ function getPointsScore(cid, sid, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function getCompletionMark(cid, sid, aid) {
+export function getCompletionMark(cid, sid, aid) {
   const entry = /** @type {FvScoreEntry[]} */ (getScores(cid)[sid] || []).find(e => e.assessmentId === aid);
   if (!entry || entry.score == null) return null;
   return Number(entry.score) > 0 ? 'complete' : 'incomplete';
@@ -194,7 +204,7 @@ function getCompletionMark(cid, sid, aid) {
  * @param {string} aid
  * @param {string | null | undefined} mark
  */
-function _setCompletionMarkOne(cid, sid, aid, mark) {
+export function _setCompletionMarkOne(cid, sid, aid, mark) {
   if (mark === 'complete') return setPointsScore(cid, sid, aid, COMPLETE_MAX_POINTS);
   if (mark === 'incomplete') return setPointsScore(cid, sid, aid, 0);
   const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
@@ -211,7 +221,7 @@ function _setCompletionMarkOne(cid, sid, aid, mark) {
  * @param {any} rawScore
  * @param {number | null | undefined} [outOf]
  */
-function _setPointsScoreOne(cid, sid, aid, rawScore, outOf) {
+export function _setPointsScoreOne(cid, sid, aid, rawScore, outOf) {
   const assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(a => a.id === aid);
   if (!assess) return;
   const tagIds = scoreTagIds(assess);
@@ -278,7 +288,7 @@ function _setPointsScoreOne(cid, sid, aid, rawScore, outOf) {
  * @param {FvAssessment | null | undefined} a
  * @param {string} sid
  */
-function getCollabGroupOf(a, sid) {
+export function getCollabGroupOf(a, sid) {
   if (!a || !sid || isDibelsScored(a)) return null;
   var kind = a.collaboration === 'pair' ? 'pair' : a.collaboration === 'group' ? 'group' : null;
   if (!kind) return null;
@@ -291,14 +301,14 @@ function getCollabGroupOf(a, sid) {
 /**
  * @param {any} group
  */
-function collabGroupLabel(group) {
+export function collabGroupLabel(group) {
   return (group.kind === 'pair' ? 'Pair ' : 'Group ') + (group.index + 1);
 }
 /**
  * @param {FvAssessment | null | undefined} a
  * @param {string} sid
  */
-function isGradedSeparately(a, sid) {
+export function isGradedSeparately(a, sid) {
   return !!a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.indexOf(sid) >= 0;
 }
 /* True when `sid` takes the group grade on `aid`: in a pair or group and
@@ -309,7 +319,7 @@ function isGradedSeparately(a, sid) {
  * @param {string} aid
  * @param {string} sid
  */
-function isLinkedGroupMember(cid, aid, sid) {
+export function isLinkedGroupMember(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   return !!getCollabGroupOf(a, sid) && !isGradedSeparately(a, sid);
 }
@@ -318,7 +328,7 @@ function isLinkedGroupMember(cid, aid, sid) {
  * @param {string} sid
  * @param {string} aid
  */
-function isGroupWithheld(cid, sid, aid) {
+export function isGroupWithheld(cid, sid, aid) {
   var status = getAssignmentStatus(cid, sid, aid);
   return status === 'NS' || status === 'EXC';
 }
@@ -330,7 +340,7 @@ function isGroupWithheld(cid, sid, aid) {
  * @param {string} cid
  * @param {string} sid
  */
-function _onRoster(cid, sid) {
+export function _onRoster(cid, sid) {
   return /** @type {FvStudent[]} */ (getStudents(cid) || []).some(function (s) {
     return s && s.id === sid;
   });
@@ -343,7 +353,7 @@ function _onRoster(cid, sid) {
  * @param {FvAssessment | null | undefined} a
  * @param {string} sid
  */
-function _linkedGroupPeers(cid, a, sid) {
+export function _linkedGroupPeers(cid, a, sid) {
   var group = getCollabGroupOf(a, sid);
   if (!group) return [];
   return group.members.filter(function (m) {
@@ -363,7 +373,7 @@ function _linkedGroupPeers(cid, a, sid) {
  * @param {FvAssessment | null | undefined} a
  * @param {string[]} order
  */
-function groupGradingUnits(cid, a, order) {
+export function groupGradingUnits(cid, a, order) {
   /** @type {'pairs' | 'groups' | null} */
   var kind =
     a && !isDibelsScored(a)
@@ -420,7 +430,7 @@ function groupGradingUnits(cid, a, order) {
  * @param {string} aid
  * @param {string} sid
  */
-function backToGroupGradeSource(cid, aid, sid) {
+export function backToGroupGradeSource(cid, aid, sid) {
   if (isGroupWithheld(cid, sid, aid)) return null;
   return _groupGradeHolder(cid, aid, sid);
 }
@@ -431,7 +441,7 @@ function backToGroupGradeSource(cid, aid, sid) {
  * @param {string} aid
  * @param {string} sid
  */
-function _groupGradeHolder(cid, aid, sid) {
+export function _groupGradeHolder(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
   var split = _groupRowSplit(cid, a); // shared/data-group-rows.js: the rows that are a member's own
@@ -454,7 +464,7 @@ function _groupGradeHolder(cid, aid, sid) {
  * @param {string} aid
  * @param {string} sid
  */
-function _holdsGroupCopy(cid, aid, sid) {
+export function _holdsGroupCopy(cid, aid, sid) {
   var from = _groupGradeHolder(cid, aid, sid);
   if (!from) return true;
   var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
@@ -476,7 +486,7 @@ function _holdsGroupCopy(cid, aid, sid) {
  * @param {any} prior
  * @param {string | null | undefined} [onlyTo]
  */
-function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
+export function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
   var a = _assessmentById(cid, aid);
   if (!a || !isLinkedGroupMember(cid, aid, sid) || isGroupWithheld(cid, sid, aid) || !_onRoster(cid, sid)) return;
   var targets = _linkedGroupPeers(cid, a, sid).filter(function (m) {
@@ -551,7 +561,7 @@ function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
  * @param {string} aid
  * @param {string} sid
  */
-function _copyGroupGradeTo(cid, aid, sid) {
+export function _copyGroupGradeTo(cid, aid, sid) {
   var from = backToGroupGradeSource(cid, aid, sid);
   var a = _assessmentById(cid, aid);
   var skip = _groupRowSkip(_groupRowSplit(cid, a), sid, from);
@@ -570,7 +580,7 @@ function _copyGroupGradeTo(cid, aid, sid) {
  * @param {string} aid
  * @param {string} sid
  */
-function _groupAsideOf(cid, aid, sid) {
+export function _groupAsideOf(cid, aid, sid) {
   var assessments = /** @type {FvAssessment[]} */ (getAssessments(cid));
   var stored = assessments.find(function (x) {
     return x.id === aid;
@@ -586,7 +596,7 @@ function _groupAsideOf(cid, aid, sid) {
  * @param {string} sid
  * @param {{ entries: any[], checks: string[] } | null} saved
  */
-function _setGroupGradeAside(cid, aid, sid, saved) {
+export function _setGroupGradeAside(cid, aid, sid, saved) {
   var at = _groupAsideOf(cid, aid, sid);
   if (!at) return;
   var aside = Object.assign({}, at.stored.groupGradeAside);
@@ -607,7 +617,7 @@ function _setGroupGradeAside(cid, aid, sid, saved) {
  * @param {string} aid
  * @param {string} sid
  */
-function _restoreGroupGradeAside(cid, aid, sid) {
+export function _restoreGroupGradeAside(cid, aid, sid) {
   var at = _groupAsideOf(cid, aid, sid);
   var a = _assessmentById(cid, aid);
   if (!at || !at.stored.groupGradeAside || isGroupWithheld(cid, sid, aid) || _groupRowsBlocked(cid, a)) return false;
@@ -640,7 +650,7 @@ function _restoreGroupGradeAside(cid, aid, sid) {
  * @param {string} aid
  * @param {string} sid
  */
-function _clearGroupCopy(cid, aid, sid) {
+export function _clearGroupCopy(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   if (!a || _groupRowsBlocked(cid, a)) return;
   var split = _groupRowSplit(cid, a);
@@ -676,7 +686,7 @@ function _clearGroupCopy(cid, aid, sid) {
  * @param {string} sid
  * @param {unknown} on
  */
-function setGradedSeparately(cid, aid, sid, on) {
+export function setGradedSeparately(cid, aid, sid, on) {
   var assessments = /** @type {FvAssessment[]} */ (getAssessments(cid));
   var a = assessments.find(function (x) {
     return x.id === aid;
@@ -703,7 +713,7 @@ function setGradedSeparately(cid, aid, sid, on) {
  * @param {Function} write
  * @param {IArguments} args
  */
-function _groupWrite(cid, sid, aid, write, args) {
+export function _groupWrite(cid, sid, aid, write, args) {
   var outer = _groupWriteDepth === 0;
   var prior =
     outer && isLinkedGroupMember(cid, aid, sid)
@@ -729,9 +739,10 @@ function _groupWrite(cid, sid, aid, write, args) {
  * @param {string} [date]
  * @param {string | undefined} [type]
  * @param {string} [note]
- * @param {string | undefined} [mod]
+ * @param {number | undefined} [mod]  -1, 0 or 1 (normalizeScoreMod coerces it)
  */
-function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
+export function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && isScoreEntered(_assessmentById(cid, aid), { score: scoreVal })) return false;
   return _groupWrite(cid, sid, aid, _upsertScoreOne, arguments);
 }
@@ -742,7 +753,8 @@ function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
  * @param {any} rawScore
  * @param {number | null | undefined} [outOf]
  */
-function setPointsScore(cid, sid, aid, rawScore, outOf) {
+export function setPointsScore(cid, sid, aid, rawScore, outOf) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && rawScore != null && rawScore !== '') return false;
   return _groupWrite(cid, sid, aid, _setPointsScoreOne, arguments);
 }
@@ -752,7 +764,8 @@ function setPointsScore(cid, sid, aid, rawScore, outOf) {
  * @param {string} aid
  * @param {string | null | undefined} mark
  */
-function setCompletionMark(cid, sid, aid, mark) {
+export function setCompletionMark(cid, sid, aid, mark) {
+  'use strict';
   if (isScoreLocked(cid, sid, aid) && mark) return false;
   return _groupWrite(cid, sid, aid, _setCompletionMarkOne, arguments);
 }
@@ -762,7 +775,8 @@ function setCompletionMark(cid, sid, aid, mark) {
  * @param {string} aid
  * @param {string} text
  */
-function saveScoreComment(cid, sid, aid, text) {
+export function saveScoreComment(cid, sid, aid, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveScoreCommentOne, arguments);
 }
 /**
@@ -772,7 +786,8 @@ function saveScoreComment(cid, sid, aid, text) {
  * @param {string} criterionId
  * @param {string} text
  */
-function saveRubricCriterionComment(cid, sid, aid, criterionId, text) {
+export function saveRubricCriterionComment(cid, sid, aid, criterionId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveRubricCriterionCommentOne, arguments);
 }
 /**
@@ -782,7 +797,8 @@ function saveRubricCriterionComment(cid, sid, aid, criterionId, text) {
  * @param {string} criterionId
  * @param {string} text
  */
-function saveRubricCriterionBeyond(cid, sid, aid, criterionId, text) {
+export function saveRubricCriterionBeyond(cid, sid, aid, criterionId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveRubricCriterionBeyondOne, arguments);
 }
 /**
@@ -792,7 +808,8 @@ function saveRubricCriterionBeyond(cid, sid, aid, criterionId, text) {
  * @param {string} tagId
  * @param {string} text
  */
-function saveTagComment(cid, sid, aid, tagId, text) {
+export function saveTagComment(cid, sid, aid, tagId, text) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _saveTagCommentOne, arguments);
 }
 /**
@@ -802,7 +819,8 @@ function saveTagComment(cid, sid, aid, tagId, text) {
  * @param {string} checkId
  * @param {boolean} on
  */
-function setRubricCheck(cid, sid, aid, checkId, on) {
+export function setRubricCheck(cid, sid, aid, checkId, on) {
+  'use strict';
   return _groupWrite(cid, sid, aid, _setRubricCheckOne, arguments);
 }
 
@@ -813,7 +831,7 @@ function setRubricCheck(cid, sid, aid, checkId, on) {
  * @param {string} cid
  * @param {Record<string, FvScoreEntry[]>} scores
  */
-function _groupGradesIn(cid, scores) {
+export function _groupGradesIn(cid, scores) {
   /** @type {{ aid: string, sid: string, group: string[], snap: any, own: any }[]} */
   var linked = [];
   /** @type {FvAssessment[]} */ (getAssessments(cid)).forEach(function (a) {
@@ -838,7 +856,7 @@ function _groupGradesIn(cid, scores) {
  * @param {{ aid: string, sid: string, group: string[], snap: any, own: any }[]} before
  * @param {Record<string, FvScoreEntry[]>} scores
  */
-function _syncChangedGroups(cid, before, scores) {
+export function _syncChangedGroups(cid, before, scores) {
   /** @type {string[][]} */
   var synced = [];
   before.forEach(function (l) {
@@ -857,7 +875,7 @@ function _syncChangedGroups(cid, before, scores) {
  * @param {Record<string, string> | undefined} prev
  * @param {Record<string, string> | undefined} next
  */
-function _syncGroupStatuses(cid, prev, next) {
+export function _syncGroupStatuses(cid, prev, next) {
   var withheld = function (/** @type {string | undefined} */ v) {
     return v === 'NS' || v === 'EXC';
   };
@@ -881,3 +899,118 @@ function _syncGroupStatuses(cid, prev, next) {
     else _copyGroupGradeTo(cid, aid, sid);
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _setCompletionMarkOne,
+  _setPointsScoreOne,
+  getCollabGroupOf,
+  collabGroupLabel,
+  isLinkedGroupMember,
+  _onRoster,
+  _linkedGroupPeers,
+  groupGradingUnits,
+  _syncGroupFrom,
+  _copyGroupGradeTo,
+  _groupAsideOf,
+  _setGroupGradeAside,
+  _restoreGroupGradeAside,
+  _clearGroupCopy,
+  _groupWrite,
+  _groupGradesIn,
+  _syncChangedGroups,
+  _syncGroupStatuses,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  getAssignmentStatuses: {
+    get: () => getAssignmentStatuses,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssignmentStatuses = value),
+    configurable: true,
+  },
+  saveAssignmentStatuses: {
+    get: () => saveAssignmentStatuses,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (saveAssignmentStatuses = value),
+    configurable: true,
+  },
+  getAssignmentStatus: {
+    get: () => getAssignmentStatus,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssignmentStatus = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  hasScoreOrFeedback: { get: () => hasScoreOrFeedback, set: value => (hasScoreOrFeedback = value), configurable: true },
+  canSetAssignmentStatus: {
+    get: () => canSetAssignmentStatus,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (canSetAssignmentStatus = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  isScoreLocked: { get: () => isScoreLocked, set: value => (isScoreLocked = value), configurable: true },
+  setAssignmentStatus: {
+    get: () => setAssignmentStatus,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (setAssignmentStatus = value),
+    configurable: true,
+  },
+  applyAssignmentStatus: {
+    get: () => applyAssignmentStatus,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (applyAssignmentStatus = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getPointsScore: { get: () => getPointsScore, set: value => (getPointsScore = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCompletionMark: { get: () => getCompletionMark, set: value => (getCompletionMark = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  isGradedSeparately: { get: () => isGradedSeparately, set: value => (isGradedSeparately = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  isGroupWithheld: { get: () => isGroupWithheld, set: value => (isGroupWithheld = value), configurable: true },
+  backToGroupGradeSource: {
+    get: () => backToGroupGradeSource,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (backToGroupGradeSource = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _groupGradeHolder: { get: () => _groupGradeHolder, set: value => (_groupGradeHolder = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _holdsGroupCopy: { get: () => _holdsGroupCopy, set: value => (_holdsGroupCopy = value), configurable: true },
+  setGradedSeparately: {
+    get: () => setGradedSeparately,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (setGradedSeparately = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  upsertScore: { get: () => upsertScore, set: value => (upsertScore = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setPointsScore: { get: () => setPointsScore, set: value => (setPointsScore = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setCompletionMark: { get: () => setCompletionMark, set: value => (setCompletionMark = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveScoreComment: { get: () => saveScoreComment, set: value => (saveScoreComment = value), configurable: true },
+  saveRubricCriterionComment: {
+    get: () => saveRubricCriterionComment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (saveRubricCriterionComment = value),
+    configurable: true,
+  },
+  saveRubricCriterionBeyond: {
+    get: () => saveRubricCriterionBeyond,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (saveRubricCriterionBeyond = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveTagComment: { get: () => saveTagComment, set: value => (saveTagComment = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setRubricCheck: { get: () => setRubricCheck, set: value => (setRubricCheck = value), configurable: true },
+});

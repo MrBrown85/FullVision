@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { fits, contrast } from './student-card-fake.js';
 
 /* The teacher's Maximum Length on Record Here warns and never stops (Colin, Dec 2: "Yes, warn only"; s/rec-limit.js).
@@ -11,11 +12,11 @@ import { fits, contrast } from './student-card-fake.js';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },

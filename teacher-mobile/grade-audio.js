@@ -9,7 +9,10 @@
    own `data-mga`. The sound and the lock screen's controls are grade-audio-player.js's; the sheet that takes the
    words is grade-audio-comment.js. Comments save through RecordingData.saveComments. Playback stops when the card
    goes (a swipe to another student, a tab or the grader left) and never when the screen locks. */
-window.MGradeAudio = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { esc } from '../shared/html.js';
+
+export const MGradeAudio = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
@@ -347,3 +350,5 @@ window.MGradeAudio = (function () {
     hear: hear,
   };
 })();
+
+window.MGradeAudio = MGradeAudio; // bridge until the classic files that read it import it

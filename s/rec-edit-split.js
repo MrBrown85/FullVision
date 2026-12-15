@@ -17,7 +17,7 @@
    halves as they are. What is changed on the screen after such a failure (the
    ends, the split's place) is not sent: once Done goes through, the screen is
    drawn again from the server. */
-window.RecEditSplit = (function () {
+export const RecEditSplit = (function () {
   'use strict';
 
   function newKey() {
@@ -46,3 +46,5 @@ window.RecEditSplit = (function () {
 
   return { save: save };
 })();
+
+window.RecEditSplit = RecEditSplit; // bridge until the classic files that read it import it

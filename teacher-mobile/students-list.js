@@ -1,6 +1,8 @@
 // @ts-check
 /* students-list.js — Mobile students list rendering helpers */
-window.MStudentsList = (function () {
+import { PhotoExpiry } from '../shared/photo-expiry.js';
+
+export const MStudentsList = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -143,3 +145,5 @@ window.MStudentsList = (function () {
     renderAllStudentsSheet: renderAllStudentsSheet,
   };
 })();
+
+window.MStudentsList = MStudentsList; // bridge until the classic files that read it import it

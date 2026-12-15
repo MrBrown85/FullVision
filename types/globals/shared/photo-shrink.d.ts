@@ -1,11 +1,3 @@
-// What shared/photo-shrink.js sets for other files to use, as the type check sees it.
-declare var PhotoShrink: {
-  prepare(file: unknown, opts?: unknown): Promise<any>;
-  REASONS: Record<string, string>;
-  sniff(bytes: Uint8Array): string | null;
-  classify(file: unknown): { ok: boolean; kind?: string; reason?: string };
-  stripMetadata(bytes: Uint8Array): Uint8Array;
-};
-interface Window {
-  PhotoShrink?: typeof PhotoShrink;
-}
+// What shared/photo-shrink.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var PhotoShrink: typeof import('../../../shared/photo-shrink.js').PhotoShrink;

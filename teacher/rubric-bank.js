@@ -16,7 +16,12 @@
    Else; search also finds a rubric by an assessment it was on or a
    competency code; the pane's action is Use This Rubric.
    ─────────────────────────────────────────────────────────────── */
-window.RubricBank = (function () {
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricLibrary } from './rubric-library.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { esc } from '../shared/html.js';
+
+export const RubricBank = (function () {
   'use strict';
 
   var OVERLAY_ID = 'rubric-bank-overlay';
@@ -397,7 +402,7 @@ window.RubricBank = (function () {
   /** @param {string} cid @param {string} rid */
   function deleteImpact(cid, rid) {
     var students = /** @type {FvStudent[]} */ ((typeof getStudents === 'function' && getStudents(cid)) || []);
-    var scored = window.RubricPrint && RubricPrint.isStudentScored;
+    var scored = window.RubricPrint && /** @type {any} */ (RubricPrint).isStudentScored;
     var rows = usesOf(cid, rid).map(function (a) {
       var n = scored
         ? students.filter(function (s) {
@@ -1681,3 +1686,5 @@ window.RubricBank = (function () {
     pickGroups: pickGroups,
   };
 })();
+
+window.RubricBank = RubricBank; // bridge until the classic files that read it import it

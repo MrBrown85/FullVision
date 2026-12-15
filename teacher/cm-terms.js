@@ -18,7 +18,10 @@
 
    New Class (2026-11-27) draws this same section for the class being made,
    under teacher/cm-terms-start.js's draft key (useDraft). */
-window.CmTerms = (function () {
+import { CmTermsStart } from './cm-terms-start.js';
+import { esc } from '../shared/html.js';
+
+export const CmTerms = (function () {
   'use strict';
 
   /** @type {CtHost | null} */
@@ -1244,3 +1247,5 @@ window.CmTerms = (function () {
     cmTermSave: _entry(cmTermSave),
   };
 })();
+
+window.CmTerms = CmTerms; // bridge until the classic files that read it import it

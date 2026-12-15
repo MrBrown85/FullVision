@@ -6,15 +6,17 @@
 
 /* ── Demo Mode: kept on this device ─────────────────────────────────────── */
 
+import { _bltToday } from './bulletins-refusals.js';
+
 /** @param {string} cid */
-function _bltDemoKey(cid) {
+export function _bltDemoKey(cid) {
   return 'gb-bulletins-' + cid;
 }
 
 /** @typedef {{ bulletins: any[], seen: Record<string, string[]>, reactions: Record<string, Record<string, string[]>> }} BulletinDemoStore */
 
 /** @param {string} cid @returns {BulletinDemoStore} */
-function _bltDemoLoad(cid) {
+export function _bltDemoLoad(cid) {
   var kept = _safeParseLS(_bltDemoKey(cid), null);
   var out = { bulletins: [], seen: {}, reactions: {} };
   if (!kept || typeof kept !== 'object') return out;
@@ -24,7 +26,7 @@ function _bltDemoLoad(cid) {
   return out;
 }
 /** @param {string} cid @param {BulletinDemoStore} store */
-function _bltDemoSave(cid, store) {
+export function _bltDemoSave(cid, store) {
   _safeLSSet(_bltDemoKey(cid), JSON.stringify(store));
 }
 
@@ -36,7 +38,7 @@ function _bltDemoSave(cid, store) {
  * @param {string} cid @param {any[]} rows
  * @returns {boolean}
  */
-function saveDemoBulletinsSeed(cid, rows) {
+export function saveDemoBulletinsSeed(cid, rows) {
   if (!cid || !_isDemoSession() || localStorage.getItem(_bltDemoKey(cid)) != null) return false;
   /** @type {BulletinDemoStore} */
   var store = { bulletins: [], seen: {}, reactions: {} };
@@ -66,7 +68,7 @@ function saveDemoBulletinsSeed(cid, rows) {
  * @param {string} cid
  * @returns {{ can_see: string[], paused: string[], no_card: string[] }}
  */
-function _bltDemoGroups(cid) {
+export function _bltDemoGroups(cid) {
   var students = (typeof getStudents === 'function' && getStudents(cid)) || [];
   var options = typeof getStudentPageOptions === 'function' ? getStudentPageOptions(cid) : {};
   var cards = typeof _demoCardsListed === 'function' ? _demoCardsListed(cid) : [];
@@ -88,7 +90,7 @@ function _bltDemoGroups(cid) {
 }
 
 /** @param {any} row @param {BulletinDemoStore} store @param {{ can_see: string[] }} groups @param {string} cid @returns {Bulletin | null} */
-function _bltDemoBulletin(row, store, groups, cid) {
+export function _bltDemoBulletin(row, store, groups, cid) {
   var b = _bltFromRow(Object.assign({}, row, { visible: true }));
   if (!b) return null;
   var can = {};
@@ -113,7 +115,7 @@ function _bltDemoBulletin(row, store, groups, cid) {
 }
 
 /** @param {string} cid */
-function _bltDemoRead(cid) {
+export function _bltDemoRead(cid) {
   // The sample class's bulletins are written the first time Bulletins is read (never at seeding, so a
   // Demo Mode with the build switch off writes nothing new).
   if (localStorage.getItem(_bltDemoKey(cid)) == null && typeof seedDemoBulletins === 'function' && cid === 'sci8') {
@@ -146,7 +148,7 @@ function _bltDemoRead(cid) {
  * @param {Blob | null | undefined} blob
  * @returns {Promise<string>}
  */
-function _bltDataUrl(blob) {
+export function _bltDataUrl(blob) {
   if (!blob) return Promise.resolve('');
   if (typeof FileReader === 'undefined') {
     return blob
@@ -179,7 +181,7 @@ function _bltDataUrl(blob) {
  * @param {string} cid @param {Record<string, any>} draft @param {{ kind: string, title: string, pages: { blob: Blob, thumb?: Blob }[] }[]} files
  * @returns {Promise<{ ok: boolean, message?: string, bulletin?: Bulletin }>}
  */
-function _bltDemoPost(cid, draft, files) {
+export function _bltDemoPost(cid, draft, files) {
   var payload = bulletinPayload(draft);
   var now = new Date().toISOString();
   var id = _newEntryId();
@@ -244,7 +246,7 @@ function _bltDemoPost(cid, draft, files) {
 }
 
 /** @param {string} cid @param {string} id @param {Record<string, any>} patch @returns {Promise<BulletinWriteResult>} */
-function _bltDemoEdit(cid, id, patch) {
+export function _bltDemoEdit(cid, id, patch) {
   var store = _bltDemoLoad(cid);
   var at = -1;
   store.bulletins.forEach(function (b, i) {
@@ -281,7 +283,7 @@ function _bltDemoEdit(cid, id, patch) {
 }
 
 /** @param {string} cid @param {string} id @returns {Promise<BulletinWriteResult>} */
-function _bltDemoDelete(cid, id) {
+export function _bltDemoDelete(cid, id) {
   var store = _bltDemoLoad(cid);
   var rest = store.bulletins.filter(function (b) {
     return b.id !== id;
@@ -298,7 +300,7 @@ function _bltDemoDelete(cid, id) {
 }
 
 /** Demo Mode keeps no per-student reminders: a pick of names is taken as done. @param {string} cid @param {string} id @param {string[] | null} [ids] @returns {Promise<BulletinWriteResult>} */
-function _bltDemoAgain(cid, id, ids) {
+export function _bltDemoAgain(cid, id, ids) {
   var store = _bltDemoLoad(cid);
   var row = store.bulletins.filter(function (b) {
     return b.id === id;
@@ -312,3 +314,19 @@ function _bltDemoAgain(cid, id, ids) {
   _bltChanged(cid);
   return Promise.resolve({ ok: true });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _bltDemoKey,
+  _bltDemoLoad,
+  _bltDemoSave,
+  saveDemoBulletinsSeed,
+  _bltDemoGroups,
+  _bltDemoBulletin,
+  _bltDemoRead,
+  _bltDataUrl,
+  _bltDemoPost,
+  _bltDemoEdit,
+  _bltDemoDelete,
+  _bltDemoAgain,
+});

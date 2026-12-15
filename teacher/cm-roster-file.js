@@ -1,7 +1,9 @@
 // @ts-check
 /* cm-roster-file.js — Class Settings › Import Roster: reading the file a teacher chooses (CSV or tab text, column matching, dates).
    Moved from teacher/dash-class-manager.js on 2026-11-12; DashClassManager uses it through CmRosterFile. */
-var CmRosterFile = (function () {
+import { CmRosterDates } from './cm-roster-dates.js';
+
+export var CmRosterFile = (function () {
   'use strict';
 
   /* Reading dates, and the order a column's dates run: cm-roster-dates.js. */

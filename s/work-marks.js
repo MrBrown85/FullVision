@@ -2,7 +2,9 @@
 /* The marks the student was given on a page of their work, as Your Work draws them (s/page-work.js): lines and
    highlights over the photo, ticks and crosses, each note's number as a button that opens it beside the number,
    and the notes written out under the page. Moved from s/page-work.js on 2026-12-06, unchanged. */
-/** @type {any} */ (window).WorkMarks = (function () {
+import { esc } from '../shared/html.js';
+
+export const WorkMarks = (function () {
   'use strict';
 
   const INKS = { red: 'red', green: 'green', blue: 'blue' };
@@ -137,3 +139,5 @@
 
   return { marksHtml: marksHtml, notesListHtml: notesListHtml };
 })();
+
+window.WorkMarks = WorkMarks; // bridge until the classic files that read it import it

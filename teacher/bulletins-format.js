@@ -4,7 +4,7 @@
    notes, a file's title, and putting keyboard focus back after a redraw. Moved out of
    page-bulletins.js unchanged; the Bulletins page and the Dashboard's tile
    (dash-bulletins.js) both read it. */
-/** @type {any} */ (window).BulletinsFormat = (function () {
+export const BulletinsFormat = (function () {
   'use strict';
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -248,3 +248,5 @@
     applyFocus: _applyFocus,
   };
 })();
+
+window.BulletinsFormat = BulletinsFormat; // bridge until the classic files that read it import it

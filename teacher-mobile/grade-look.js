@@ -8,7 +8,7 @@
 
    tab-grade.js draws the screen and asks this file for those pieces as it
    does; the taps on them are heard here. */
-/** @type {any} */ (window).MGradeLook = (function () {
+export const MGradeLook = (function () {
   'use strict';
 
   /** @type {any} */
@@ -141,7 +141,7 @@
       _esc(_aid) +
       '"><div class="m-peek-sheet"><img alt="' +
       _esc(unitName(_cid, unit) + '’s paper') +
-      '" data-work-pic data-work-which="page" data-fv-page="0"></div></div>';
+      '" data-work-pic data-work-which="page" data-work-first="thumb" data-fv-page="0"></div></div>';
     document.body.appendChild(el);
     W.MGradePhotos.hydrate(el, _cid);
   }
@@ -472,3 +472,5 @@
     statusUndo: statusUndo,
   };
 })();
+
+window.MGradeLook = MGradeLook; // bridge until the classic files that read it import it

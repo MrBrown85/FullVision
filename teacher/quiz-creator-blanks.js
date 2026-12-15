@@ -7,7 +7,11 @@
    rules the three Spelling switches. A blank keeps its id while the sentence is edited, matched by its word, then by
    its place. Part of the open question (teacher/quiz-creator-edit.js); its clicks come through
    teacher/quiz-creator-keys.js and its typing through the builder. Typed words reach the HTML only through esc. */
-window.QuizCreatorBlanks = (function () {
+import { QuizCreatorShort } from './quiz-creator-short.js';
+import { esc } from '../shared/html.js';
+import { quizBlankIds } from '../shared/quiz-blanks.js';
+
+export const QuizCreatorBlanks = (function () {
   'use strict';
 
   /** @type {{ api: any, I: any, P: any }} */
@@ -287,3 +291,5 @@ window.QuizCreatorBlanks = (function () {
     written: written,
   };
 })();
+
+window.QuizCreatorBlanks = QuizCreatorBlanks; // bridge until the classic files that read it import it

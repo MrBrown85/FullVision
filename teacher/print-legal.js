@@ -13,7 +13,7 @@
    - After a Legal print: "Did the pages come out small?", with the same
      picture and Use Letter Instead (after). A print box closed without
      printing ends the same way, so the bar asks; it does not say. */
-window.PrintLegal = (function () {
+export const PrintLegal = (function () {
   'use strict';
 
   var BAR_ID = 'print-legal-bar';
@@ -173,3 +173,5 @@ window.PrintLegal = (function () {
 
   return { browser: browser, steps: steps, stepText: stepText, stepHtml: stepHtml, after: after, close: close };
 })();
+
+window.PrintLegal = PrintLegal; // bridge until the classic files that read it import it

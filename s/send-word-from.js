@@ -4,7 +4,9 @@
    Copy and paste into Write It Here comes first; then how to send it as a Word file. The steps are for the device
    in use (a finger or a mouse). They are drafts: Colin's review asks for each to be checked on a real iPhone, iPad
    and computer before they ship. s/send-word-view.js draws it; every text is escaped. */
-window.SendWordFrom = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendWordFrom = (function () {
   'use strict';
   var X = '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>';
   var CLIP =
@@ -124,3 +126,5 @@ window.SendWordFrom = (function () {
 
   return { html: html, touch: touch, copySteps: copySteps, icon: icon };
 })();
+
+window.SendWordFrom = SendWordFrom; // bridge until the classic files that read it import it

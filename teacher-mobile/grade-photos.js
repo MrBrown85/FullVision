@@ -26,7 +26,11 @@
    - not in: nothing in, no grade, and not Excused (Missing counts).
    A pair or group still graded together is one piece to grade. */
 
-window.MGradePhotos = (function () {
+import { MGradeAudio } from './grade-audio.js';
+import { MGradeWriting } from './grade-writing.js';
+import { WritingWork } from '../shared/writing-work.js';
+
+export const MGradePhotos = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -375,7 +379,7 @@ window.MGradePhotos = (function () {
           syncTabBadge(cid);
         });
       },
-      from,
+      /** @type {any} */ (from),
       'Keep It',
     );
   }
@@ -806,3 +810,5 @@ window.MGradePhotos = (function () {
     askUnsubmit: askUnsubmit,
   };
 })();
+
+window.MGradePhotos = MGradePhotos; // bridge until the classic files that read it import it

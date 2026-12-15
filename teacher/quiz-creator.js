@@ -12,7 +12,9 @@
    results screen's model on the tries the teacher can read: nothing here
    works out a grade. Removing an answered question asks first. Its own state
    is S.ui on the builder's model, so a new form starts clean. */
-var QuizCreator = (function () {
+import { QuizCardDraw } from './quiz-card-draw.js';
+
+export var QuizCreator = (function () {
   'use strict';
 
   /** @type {any} */
@@ -329,3 +331,6 @@ var QuizCreator = (function () {
     });
   }
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreator });

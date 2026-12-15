@@ -9,7 +9,7 @@
    and Needs Approval. A student's reason is worked out once and
    kept until their comment, ratings or marks change; the others are filled
    in one at a time after the page is drawn. */
-window.ReportWcLook = (function () {
+export const ReportWcLook = (function () {
   'use strict';
 
   var rq = /** @type {any} */ (null);
@@ -68,7 +68,7 @@ window.ReportWcLook = (function () {
     var text = rq.plainComment(r.narrative || '').trim();
     var approved = !!r.approvedAt;
     if (!text) return '';
-    var f = CommentBank.facts(cid, st, termId);
+    var f = /** @type {any} */ (CommentBank).facts(cid, st, termId);
     if (CommentBank.reportPath(f) === 'ie' && !CommentBank.deadlineOk(cid, r.ieDeadline, rq.today()))
       return 'IE Needs a Date';
     if (approved && rq.flagged(st.id)) return 'Sentence Out of Date';
@@ -155,3 +155,5 @@ window.ReportWcLook = (function () {
 
   return { configure: configure, reason: reason, basic: basic, reset: reset, work: work };
 })();
+
+window.ReportWcLook = ReportWcLook; // bridge until the classic files that read it import it

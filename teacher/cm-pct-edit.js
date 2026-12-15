@@ -21,7 +21,9 @@
    one moment, saveCategoriesNow), then Show the % As and the markers. If
    the categories are not saved (offline, changed on another device) nothing
    else is written and the edit stays open. Drawn by cm-pct-view.js. */
-window.CmPctEdit = (function () {
+import { CmPtsEdit } from './cm-pts-edit.js';
+
+export const CmPctEdit = (function () {
   'use strict';
 
   /** @returns {any} */
@@ -286,3 +288,5 @@ window.CmPctEdit = (function () {
     },
   };
 })();
+
+window.CmPctEdit = CmPctEdit; // bridge until the classic files that read it import it

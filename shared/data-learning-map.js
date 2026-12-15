@@ -1,16 +1,20 @@
 // @ts-check
 /* The learning map: getLearningMap and saveLearningMap, the flat-map migration, removed sections, the save to the server (_persistLearningMapToCanonical),
    and competency groups, sections and tags. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ══════════════════════════════════════════════════════════════════
    Learning Map — cache-through
    ══════════════════════════════════════════════════════════════════ */
 /* ── Learning Map Migration — flatten section/tag hierarchy ── */
+import { ClassCopies } from './class-copies.js';
+import { _builtInLearningMap, _createQueued, _registerLearningMapRows, _savedId } from './data-map-helpers.js';
+import { _isUuid, uid } from './data-utilities.js';
+import { _listSaveSent, _runListSave } from './data-list-saves.js';
+
 /**
  * @param {string} cid
  * @param {string} field
  */
-function _backupBeforeMigration(cid, field) {
+export function _backupBeforeMigration(cid, field) {
   var current = _cache[field] && _cache[field][cid];
   if (current) {
     _safeLSSet('gb-mig-bak-' + field + '-' + cid, JSON.stringify({ data: current, ts: Date.now() }));
@@ -21,7 +25,7 @@ function _backupBeforeMigration(cid, field) {
  * @param {FvLearningMap | null | undefined} map
  * @returns {any}
  */
-function migrateLearningMap(map) {
+export function migrateLearningMap(map) {
   if (!map || !map.sections || map._flatVersion >= 2) return map;
   // Build sectionId → tagId mapping for override/goal/reflection migration
   /** @type {Record<string, string>} */
@@ -49,7 +53,7 @@ function migrateLearningMap(map) {
  * @param {string} cid
  * @param {Record<string, string> | null | undefined} sectionToTag
  */
-function migrateOverridesForFlatMap(cid, sectionToTag) {
+export function migrateOverridesForFlatMap(cid, sectionToTag) {
   if (!sectionToTag || Object.keys(sectionToTag).length === 0) return;
   var overrides = getOverrides(cid);
   var changed = false;
@@ -71,7 +75,7 @@ function migrateOverridesForFlatMap(cid, sectionToTag) {
  * @param {string} cid
  * @param {Record<string, string> | null | undefined} sectionToTag
  */
-function migrateGoalsForFlatMap(cid, sectionToTag) {
+export function migrateGoalsForFlatMap(cid, sectionToTag) {
   if (!sectionToTag || Object.keys(sectionToTag).length === 0) return;
   var goals = getGoals(cid);
   var changed = false;
@@ -93,7 +97,7 @@ function migrateGoalsForFlatMap(cid, sectionToTag) {
  * @param {string} cid
  * @param {Record<string, string> | null | undefined} sectionToTag
  */
-function migrateReflectionsForFlatMap(cid, sectionToTag) {
+export function migrateReflectionsForFlatMap(cid, sectionToTag) {
   if (!sectionToTag || Object.keys(sectionToTag).length === 0) return;
   var reflections = getReflections(cid);
   var changed = false;
@@ -114,12 +118,12 @@ function migrateReflectionsForFlatMap(cid, sectionToTag) {
 /**
  * @param {string} cid
  */
-function getLearningMap(cid) {
+export function getLearningMap(cid) {
   if (_cache.learningMaps[cid]) return _cache.learningMaps[cid];
   // Not yet loaded into cache — read from localStorage as fallback
   var map;
   try {
-    const custom = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-learningmap-' + cid)));
+    const custom = JSON.parse(/** @type {string} */ (ClassCopies.get('learningmap', cid)));
     if (custom && custom._customized) map = custom;
   } catch (e) {
     console.warn('LearningMap parse error:', e);
@@ -152,7 +156,7 @@ function getLearningMap(cid) {
  * @param {FvLearningMap} map
  * @returns {any}
  */
-function saveLearningMap(cid, map) {
+export function saveLearningMap(cid, map) {
   var prev = _loadPersistedCourseFieldSnapshot(
     'learningMaps',
     cid,
@@ -177,7 +181,7 @@ function saveLearningMap(cid, map) {
  * @param {FvLearningMap | null | undefined} map
  * @returns {any}
  */
-function withFreshLearningMapIds(map) {
+export function withFreshLearningMapIds(map) {
   var copy = structuredClone(map || { subjects: [], sections: [] });
   /** @type {Record<string, Record<string, string>>} */
   var fresh = { subject: {}, group: {}, section: {}, tag: {} };
@@ -213,17 +217,17 @@ function withFreshLearningMapIds(map) {
 /**
  * @param {string} cid
  */
-function resetLearningMap(cid) {
+export function resetLearningMap(cid) {
   _cache.learningMaps[cid] = _builtInLearningMap(cid); // ref change auto-busts tag/section caches
   // v2: local-only reset. The legacy config_learning_maps table was dropped;
   // the structural learning-map RPCs (upsert_subject / delete_section / etc.)
   // now live under window.v2.* and are called from the UI directly.
-  localStorage.removeItem('gb-learningmap-' + cid);
+  ClassCopies.remove('learningmap', cid);
 }
 /**
  * @param {string} cid
  */
-function ensureCustomLearningMap(cid) {
+export function ensureCustomLearningMap(cid) {
   // getLearningMap handles migration, so use it as the source
   var map = getLearningMap(cid);
   if (map._customized) return map;
@@ -245,8 +249,8 @@ function ensureCustomLearningMap(cid) {
 /**
  * @param {string} cid
  */
-function getRemovedSections(cid) {
-  var list = _safeParseLS('gb-removed-sections-' + cid, []);
+export function getRemovedSections(cid) {
+  var list = _readCopy('removed-sections', cid, []);
   return Array.isArray(list) ? list : [];
 }
 
@@ -254,9 +258,9 @@ function getRemovedSections(cid) {
  * @param {string} cid
  * @param {any[]} list
  */
-function _saveRemovedSections(cid, list) {
+export function _saveRemovedSections(cid, list) {
   try {
-    localStorage.setItem('gb-removed-sections-' + cid, JSON.stringify(list || []));
+    ClassCopies.set('removed-sections', cid, JSON.stringify(list || []));
   } catch (e) {
     /* storage full: the server still has them */
   }
@@ -267,7 +271,7 @@ function _saveRemovedSections(cid, list) {
  * @param {string} cid
  * @param {any[]} rows
  */
-function mergeRemovedSectionsFromServer(cid, rows) {
+export function mergeRemovedSectionsFromServer(cid, rows) {
   if (!Array.isArray(rows)) return getRemovedSections(cid);
   var list = getRemovedSections(cid);
   /** @type {Record<string, boolean>} */
@@ -307,7 +311,7 @@ function mergeRemovedSectionsFromServer(cid, rows) {
  * @param {string} cid
  * @param {string[] | null | undefined} sectionIds
  */
-function removeCompetencies(cid, sectionIds) {
+export function removeCompetencies(cid, sectionIds) {
   /** @type {Record<string, boolean>} */
   var ids = {};
   (sectionIds || []).forEach(function (id) {
@@ -362,7 +366,7 @@ function removeCompetencies(cid, sectionIds) {
  * @param {string} cid
  * @param {string} sectionId
  */
-function restoreCompetency(cid, sectionId) {
+export function restoreCompetency(cid, sectionId) {
   var list = getRemovedSections(cid);
   var entry = list.find(function (r) {
     return r && r.section && r.section.id === sectionId;
@@ -404,12 +408,12 @@ function restoreCompetency(cid, sectionId) {
 }
 
 /** @type {Record<string, Promise<any>>} */
-var _learningMapSaveQueue = {};
+export var _learningMapSaveQueue = {};
 // Local id -> server UUID re-keys learned by earlier learning-map saves, per
 // course. A save queued before an earlier one resolved still holds the local
 // ids; without applying these it inserts a second copy of every row.
 /** @type {Record<string, any>} */
-var _learningMapIdRemap = {};
+export var _learningMapIdRemap = {};
 
 /* The current id of a learning-map row the page may still know by its local
    id: the class manager renders a new subject, group or standard before its
@@ -419,7 +423,7 @@ var _learningMapIdRemap = {};
  * @param {string} kind
  * @param {string} id
  */
-function resolveLearningMapId(cid, kind, id) {
+export function resolveLearningMapId(cid, kind, id) {
   var known = _learningMapIdRemap[cid];
   return (known && known[kind] && known[kind][id]) || id;
 }
@@ -427,7 +431,7 @@ function resolveLearningMapId(cid, kind, id) {
 /**
  * @param {{ id: string }[] | null | undefined} items
  */
-function _mapItemsById(items) {
+export function _mapItemsById(items) {
   /** @type {Record<string, any>} */
   var out = {};
   (items || []).forEach(function (item) {
@@ -440,7 +444,7 @@ function _mapItemsById(items) {
  * @param {FvLearningMap | null | undefined} map
  * @returns {any[]}
  */
-function _learningMapTags(map) {
+export function _learningMapTags(map) {
   /** @type {{ tag: FvTag, section: FvSection, displayOrder: number }[]} */
   var out = [];
   (map && map.sections ? map.sections : []).forEach(function (section) {
@@ -460,7 +464,7 @@ function _learningMapTags(map) {
  * @param {string} oldId
  * @param {string} newId
  */
-function _patchLearningMapEntityId(map, kind, oldId, newId) {
+export function _patchLearningMapEntityId(map, kind, oldId, newId) {
   if (!map || !oldId || !newId || oldId === newId) return false;
   var changed = false;
   /**
@@ -510,7 +514,7 @@ function _patchLearningMapEntityId(map, kind, oldId, newId) {
 /**
  * @param {FvTag | null | undefined} tag
  */
-function _iCanStatementsOf(tag) {
+export function _iCanStatementsOf(tag) {
   var list = (tag && (tag.i_can_statements || tag.iCanStatements)) || [];
   return Array.isArray(list)
     ? list
@@ -524,7 +528,7 @@ function _iCanStatementsOf(tag) {
 /**
  * @param {FvTag | null | undefined} tag
  */
-function _stringifyICanText(tag) {
+export function _stringifyICanText(tag) {
   if (!tag) return '';
   if (typeof tag.text === 'string') return tag.text;
   if (typeof tag.iCanText === 'string') return tag.iCanText;
@@ -539,7 +543,7 @@ function _stringifyICanText(tag) {
 /**
  * @param {FvLearningMap | null | undefined} map
  */
-function _learningMapSignatures(map) {
+export function _learningMapSignatures(map) {
   /** @type {Record<string, Record<string, string>>} */
   var out = { group: {}, subject: {}, section: {}, tag: {} };
   if (!map) return out;
@@ -592,16 +596,17 @@ function _learningMapSignatures(map) {
  * @param {FvLearningMap | null | undefined} nextMap
  * @returns {any}
  */
-function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
+export function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
   if (!window.v2 || !window.v2.upsertSubject || !window.v2.upsertSection || !window.v2.upsertTag) return;
-  var tail = _learningMapSaveQueue[cid] || Promise.resolve();
-  var next = tail.then(async function () {
+  // Every write is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_learningMapSaveQueue, cid, async function () {
     var map = structuredClone(nextMap || { subjects: [], sections: [] });
     // Against a confirmed baseline, rows whose saved fields haven't changed
     // are skipped; without one, every row is sent as before.
     var hasBaseline = _hasServerState('learningMaps', cid);
     /** @type {FvLearningMap | null | undefined} */
     var baseline = _serverStateOr('learningMaps', cid, prevMap);
+    const before = hasBaseline ? _cloneValue(baseline) : undefined;
     var sent = hasBaseline ? _learningMapSignatures(baseline) : null;
     var current = hasBaseline ? _learningMapSignatures(map) : null;
     /**
@@ -611,7 +616,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
     function unchanged(kind, id) {
       return !!(
         sent &&
-        _isUuid(id) &&
+        _savedId(kind, id) &&
         sent[kind][id] !== undefined &&
         sent[kind][id] === /** @type {NonNullable<typeof current>} */ (current)[kind][id]
       );
@@ -642,7 +647,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
      * @param {(options: { entryId: string | undefined }) => Promise<Record<string, any>>} send
      */
     function upsert(kind, localId, send) {
-      var rec = _isUuid(localId) ? null : _pendingCreateFor(kind, localId);
+      var rec = _isUuid(localId) || _createQueued(kind, localId) ? null : _pendingCreateFor(kind, localId);
       ops.push(
         send({ entryId: rec ? rec.entryId : undefined }).then(function (res) {
           if (res && res.error) {
@@ -661,7 +666,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('group', group.id, function (options) {
           return window.v2.upsertCompetencyGroup(
             {
-              id: _isUuid(group.id) ? group.id : null,
+              id: group.id,
               courseId: cid,
               name: group.name || '',
               color: group.color || null,
@@ -679,7 +684,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
       upsert('subject', subject.id, function (options) {
         return window.v2.upsertSubject(
           {
-            id: _isUuid(subject.id) ? subject.id : null,
+            id: subject.id,
             courseId: cid,
             name: subject.name || '',
             color: subject.color || null,
@@ -696,7 +701,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('section', section.id, function (options) {
           return window.v2.upsertSection(
             {
-              id: _isUuid(section.id) ? section.id : null,
+              id: section.id,
               subjectId: section.subject,
               name: section.name || section.shortName || '',
               color: section.color || null,
@@ -714,7 +719,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('tag', tag.id, function (options) {
           return window.v2.upsertTag(
             {
-              id: _isUuid(tag.id) ? tag.id : null,
+              id: tag.id,
               sectionId: section.id,
               label: tag.label || tag.name || section.name || '',
               code: tag.code || tag.shortName || '',
@@ -776,7 +781,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         if (/** @type {Record<string, any>} */ (pair[2])[id]) return;
         if (pair[0] === 'tag' && keptTags[id]) return;
         var gone = _cancelPendingCreateOrResolve(cid, pair[0], id);
-        if (!gone) return;
+        if (!gone || /** @type {Record<string, any>} */ (pair[2])[gone]) return; // the map holds it under its server id
         if (pair[0] === 'section' && softRemoved[id]) {
           if (window.v2.removeSection) opsToDelete.push(window.v2.removeSection(gone));
           return;
@@ -787,17 +792,14 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
     opsToDelete.forEach(function (op) {
       ops.push(
         op.then(function (res) {
-          if (res && res.error) throw res.error;
+          if (res && res.error && !res.error.cancelled) throw res.error; // cancelled: there was nothing to delete
         }),
       );
     });
-    await Promise.all(ops);
-
-    // Inserts re-keyed the live map as they landed (_rekey). The baseline is
-    // this save's copy with those ids, not the live map: replacing it with
-    // the live one would hide anything edited while the sync was running.
-    applyKnown(map);
-    _rememberServerState('learningMaps', cid, map);
+    // Handed over: the baseline is this save's copy (not the live map, which
+    // may be edited again before this lands), so the next save sends only what
+    // changed since. Inserts re-key it as they land (_rekey).
+    await _listSaveSent('learningMaps', cid, map, before, Promise.all(ops));
     return true;
   });
   // Resolves true once the map reached the server, false if it failed.
@@ -817,14 +819,14 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
 /**
  * @param {string} cid
  */
-function getCompetencyGroups(cid) {
+export function getCompetencyGroups(cid) {
   return getLearningMap(cid).competencyGroups || [];
 }
 /**
  * @param {string} cid
  * @param {FvCompetencyGroup[]} groups
  */
-function saveCompetencyGroups(cid, groups) {
+export function saveCompetencyGroups(cid, groups) {
   /** @type {FvLearningMap} */
   var map = ensureCustomLearningMap(cid);
   map.competencyGroups = groups;
@@ -835,7 +837,7 @@ function saveCompetencyGroups(cid, groups) {
  * @param {string} gid
  * @returns {any}
  */
-function getCompetencyGroupById(cid, gid) {
+export function getCompetencyGroupById(cid, gid) {
   return /** @type {FvCompetencyGroup[]} */ (getCompetencyGroups(cid)).find(g => g.id === gid);
 }
 /**
@@ -843,7 +845,7 @@ function getCompetencyGroupById(cid, gid) {
  * @param {string} sectionId
  * @param {string | null | undefined} groupId
  */
-function setSectionGroup(cid, sectionId, groupId) {
+export function setSectionGroup(cid, sectionId, groupId) {
   /** @type {FvLearningMap} */
   var map = ensureCustomLearningMap(cid);
   var sec = (map.sections || []).find(s => s.id === sectionId);
@@ -856,7 +858,7 @@ function setSectionGroup(cid, sectionId, groupId) {
  * @param {string} cid
  * @returns {{ groups: any, ungrouped: any[] }}
  */
-function getGroupedSections(cid) {
+export function getGroupedSections(cid) {
   var groups = /** @type {FvCompetencyGroup[]} */ (getCompetencyGroups(cid))
     .slice()
     .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
@@ -878,7 +880,7 @@ function getGroupedSections(cid) {
  * @param {string} cid
  * @param {Record<string, any>} opts
  */
-function addCustomSection(cid, opts) {
+export function addCustomSection(cid, opts) {
   /** @type {FvLearningMap} */
   var map = ensureCustomLearningMap(cid);
   var id = 'custom_' + uid();
@@ -915,7 +917,7 @@ function addCustomSection(cid, opts) {
  * @param {string} cid
  * @param {string} sectionId
  */
-function removeSection(cid, sectionId) {
+export function removeSection(cid, sectionId) {
   /** @type {FvLearningMap} */
   var map = ensureCustomLearningMap(cid);
   var sec = (map.sections || []).find(s => s.id === sectionId);
@@ -933,7 +935,7 @@ function removeSection(cid, sectionId) {
  * @param {string} cid
  * @returns {any}
  */
-function getSections(cid) {
+export function getSections(cid) {
   /** @type {FvLearningMap} */
   var map = getLearningMap(cid);
   if (map.sections && map.sections.length) return map.sections;
@@ -955,7 +957,7 @@ function getSections(cid) {
 /**
  * @param {string} cid
  */
-function getSubjects(cid) {
+export function getSubjects(cid) {
   /** @type {FvLearningMap} */
   var map = getLearningMap(cid);
   return map.subjects || [];
@@ -964,11 +966,11 @@ function getSubjects(cid) {
 // Cached flat tag list — keyed by learning map object reference so any direct
 // write to _cache.learningMaps[cid] (including test setup) naturally busts the cache.
 /** @type {Record<string, any>} */
-var _allTagsCache = {}; // cid → { mapRef, tags }
+export var _allTagsCache = {}; // cid → { mapRef, tags }
 /**
  * @param {any} cid
  */
-function getAllTags(cid) {
+export function getAllTags(cid) {
   /** @type {FvLearningMap} */
   const map = getLearningMap(cid);
   const c = _allTagsCache[cid];
@@ -985,7 +987,7 @@ function getAllTags(cid) {
  * @param {string | null | undefined} tagId
  * @returns {any}
  */
-function getTagById(cid, tagId) {
+export function getTagById(cid, tagId) {
   return /** @type {FvTag[]} */ (getAllTags(cid)).find(t => t.id === tagId);
 }
 
@@ -993,12 +995,12 @@ function getTagById(cid, tagId) {
 // getFocusAreas() calls this once per tag; without the index it was O(tags² × sections).
 // Same reference-based invalidation as _allTagsCache.
 /** @type {Record<string, any>} */
-var _tagToSectionCache = {}; // cid → { mapRef, index: { tagId: section } }
+export var _tagToSectionCache = {}; // cid → { mapRef, index: { tagId: section } }
 /**
  * @param {any} cid
  * @param {string | null | undefined} tagId
  */
-function getSectionForTag(cid, tagId) {
+export function getSectionForTag(cid, tagId) {
   /** @type {FvLearningMap} */
   const map = getLearningMap(cid);
   const c = _tagToSectionCache[cid];
@@ -1014,3 +1016,95 @@ function getSectionForTag(cid, tagId) {
   }
   return _tagToSectionCache[cid].index[/** @type {string} */ (tagId)];
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _backupBeforeMigration,
+  saveLearningMap,
+  withFreshLearningMapIds,
+  resetLearningMap,
+  ensureCustomLearningMap,
+  _saveRemovedSections,
+  mergeRemovedSectionsFromServer,
+  resolveLearningMapId,
+  _mapItemsById,
+  _learningMapTags,
+  _patchLearningMapEntityId,
+  _iCanStatementsOf,
+  _stringifyICanText,
+  _learningMapSignatures,
+  _persistLearningMapToCanonical,
+  saveCompetencyGroups,
+  setSectionGroup,
+  addCustomSection,
+  removeSection,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  migrateLearningMap: { get: () => migrateLearningMap, set: value => (migrateLearningMap = value), configurable: true },
+  migrateOverridesForFlatMap: {
+    get: () => migrateOverridesForFlatMap,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (migrateOverridesForFlatMap = value),
+    configurable: true,
+  },
+  migrateGoalsForFlatMap: {
+    get: () => migrateGoalsForFlatMap,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (migrateGoalsForFlatMap = value),
+    configurable: true,
+  },
+  migrateReflectionsForFlatMap: {
+    get: () => migrateReflectionsForFlatMap,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (migrateReflectionsForFlatMap = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getLearningMap: { get: () => getLearningMap, set: value => (getLearningMap = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRemovedSections: { get: () => getRemovedSections, set: value => (getRemovedSections = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  removeCompetencies: { get: () => removeCompetencies, set: value => (removeCompetencies = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  restoreCompetency: { get: () => restoreCompetency, set: value => (restoreCompetency = value), configurable: true },
+  _learningMapSaveQueue: {
+    get: () => _learningMapSaveQueue,
+    set: value => (_learningMapSaveQueue = value),
+    configurable: true,
+  },
+  _learningMapIdRemap: {
+    get: () => _learningMapIdRemap,
+    set: value => (_learningMapIdRemap = value),
+    configurable: true,
+  },
+  getCompetencyGroups: {
+    get: () => getCompetencyGroups,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getCompetencyGroups = value),
+    configurable: true,
+  },
+  getCompetencyGroupById: {
+    get: () => getCompetencyGroupById,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getCompetencyGroupById = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getGroupedSections: { get: () => getGroupedSections, set: value => (getGroupedSections = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getSections: { get: () => getSections, set: value => (getSections = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getSubjects: { get: () => getSubjects, set: value => (getSubjects = value), configurable: true },
+  _allTagsCache: { get: () => _allTagsCache, set: value => (_allTagsCache = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getAllTags: { get: () => getAllTags, set: value => (getAllTags = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getTagById: { get: () => getTagById, set: value => (getTagById = value), configurable: true },
+  _tagToSectionCache: { get: () => _tagToSectionCache, set: value => (_tagToSectionCache = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getSectionForTag: { get: () => getSectionForTag, set: value => (getSectionForTag = value), configurable: true },
+});

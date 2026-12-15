@@ -4,7 +4,7 @@
    wrappers (QuizOverrides, QuizTries), every one idempotent, and returns a Promise. A group is the answers
    teacher/quiz-card-groups.js folds into one row: a list of { attempt, v (the review), ... }. Nothing here works
    out a grade: calc.js reads what these keep, and only Confirm writes a score. */
-window.QuizCardOverride = (function () {
+export const QuizCardOverride = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -148,3 +148,5 @@ window.QuizCardOverride = (function () {
     accept: accept,
   };
 })();
+
+window.QuizCardOverride = QuizCardOverride; // bridge until the classic files that read it import it

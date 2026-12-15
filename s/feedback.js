@@ -38,6 +38,8 @@
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and See Your Work must still be open on the same piece, for the
    same student, from the same ask. */
+import { FbRubric } from './fb-rubric.js';
+
 (function () {
   'use strict';
 

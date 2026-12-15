@@ -1,8 +1,9 @@
 // @ts-check
 /* Student profile summaries: getStudentProfileSummaries and loadStudentProfileSummaries, the rows they are read from, and how a summary
    fills the roster, flags, goals, reflections, hand-set levels and notes. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
-function _normalizeProfileObservations(observations) {
+export function _normalizeProfileObservations(observations) {
   return (observations || [])
     .map(function (ob) {
       return {
@@ -20,7 +21,7 @@ function _normalizeProfileObservations(observations) {
     });
 }
 
-function _normalizeStudentProfileSummary(row) {
+export function _normalizeStudentProfileSummary(row) {
   row = row || {};
   var student = row.student || {};
   var enrollment = row.enrollment || {};
@@ -73,7 +74,7 @@ function _normalizeStudentProfileSummary(row) {
   };
 }
 
-function _applyStudentProfileSummaries(cid, rows) {
+export function _applyStudentProfileSummaries(cid, rows) {
   var summaries = {};
   var flags = {};
   var goals = {};
@@ -146,17 +147,17 @@ function _applyStudentProfileSummaries(cid, rows) {
   return summaries;
 }
 
-function getStudentProfileSummaries(cid) {
+export function getStudentProfileSummaries(cid) {
   if (_cache.studentProfileSummaries[cid] !== undefined) return _cache.studentProfileSummaries[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-student-profile-summaries-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('student-profile-summaries', cid))) || {};
   } catch (e) {
     console.warn('Student profile summaries parse fallback:', e);
     return {};
   }
 }
 
-function _goalRowsToSummaryMap(rows) {
+export function _goalRowsToSummaryMap(rows) {
   var out = {};
   (rows || []).forEach(function (row) {
     var sectionId = row.section_id || row.sectionId;
@@ -165,7 +166,7 @@ function _goalRowsToSummaryMap(rows) {
   return out;
 }
 
-function _reflectionRowsToSummaryMap(rows) {
+export function _reflectionRowsToSummaryMap(rows) {
   var out = {};
   (rows || []).forEach(function (row) {
     var sectionId = row.section_id || row.sectionId;
@@ -179,7 +180,7 @@ function _reflectionRowsToSummaryMap(rows) {
   return out;
 }
 
-function _overrideMapFromCompetencyTree(tree) {
+export function _overrideMapFromCompetencyTree(tree) {
   var out = {};
   ((tree && tree.subjects) || []).forEach(function (subject) {
     (subject.sections || []).forEach(function (section) {
@@ -198,7 +199,7 @@ function _overrideMapFromCompetencyTree(tree) {
   return out;
 }
 
-function _studentProfileToSummaryRow(profile) {
+export function _studentProfileToSummaryRow(profile) {
   profile = _rpcObject(profile) || profile || {};
   var enrollment = profile.enrollment || {};
   return {
@@ -216,7 +217,7 @@ function _studentProfileToSummaryRow(profile) {
   };
 }
 
-async function _loadStudentProfileSummariesIndividually(cid) {
+export async function _loadStudentProfileSummariesIndividually(cid) {
   var students = _cache.students[cid] || [];
   var rows = [];
   var batchSize = 6;
@@ -251,10 +252,10 @@ async function _loadStudentProfileSummariesIndividually(cid) {
   return _applyStudentProfileSummaries(cid, rows);
 }
 
-async function loadStudentProfileSummaries(cid) {
+export async function loadStudentProfileSummaries(cid) {
   if (!cid) return {};
   if (!_useSupabase) {
-    var localSummaries = _safeParseLS('gb-student-profile-summaries-' + cid, {});
+    var localSummaries = _readCopy('student-profile-summaries', cid, {});
     _cache.studentProfileSummaries[cid] = localSummaries || {};
     return _cache.studentProfileSummaries[cid];
   }
@@ -276,3 +277,27 @@ async function loadStudentProfileSummaries(cid) {
     return _cache.studentProfileSummaries[cid] || {};
   }
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _normalizeProfileObservations,
+  _normalizeStudentProfileSummary,
+  _applyStudentProfileSummaries,
+  _goalRowsToSummaryMap,
+  _reflectionRowsToSummaryMap,
+  _overrideMapFromCompetencyTree,
+  _studentProfileToSummaryRow,
+  _loadStudentProfileSummariesIndividually,
+  loadStudentProfileSummaries,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  getStudentProfileSummaries: {
+    get: () => getStudentProfileSummaries,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getStudentProfileSummaries = value),
+    configurable: true,
+  },
+});

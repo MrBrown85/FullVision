@@ -7,7 +7,9 @@
 
    A level chosen while the recording plays marks that criterion with the moment (a comment with no words,
    GraderAudioModel.mark): the criterion card shows ▶ and the time, and the chip jumps there. */
-window.GraderAudioComments = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioComments = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
@@ -235,3 +237,5 @@ window.GraderAudioComments = (function () {
     decorate: decorate,
   };
 })();
+
+window.GraderAudioComments = GraderAudioComments; // bridge until the classic files that read it import it

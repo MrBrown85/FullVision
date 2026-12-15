@@ -16,7 +16,9 @@
    DashClassManager hands it, through configure(): the selected course, the
    categories as they stand on screen (_cmCatState rows), and setWeight,
    which is cmCatWeightLive. It keeps no state but the drag in progress. */
-window.CmGradingBars = (function () {
+import { esc } from '../shared/html.js';
+
+export const CmGradingBars = (function () {
   'use strict';
 
   /** @typedef {{ name?: string, weight?: number | string }} CmCatRow */
@@ -398,3 +400,5 @@ window.CmGradingBars = (function () {
     initDrag: initDrag,
   };
 })();
+
+window.CmGradingBars = CmGradingBars; // bridge until the classic files that read it import it

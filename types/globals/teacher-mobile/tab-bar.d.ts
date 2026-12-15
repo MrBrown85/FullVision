@@ -1,7 +1,3 @@
-// What teacher-mobile/tab-bar.js sets for other files to use, as the type check sees it.
-interface Window {
-  // The phone's tab bar and last tab (teacher-mobile/tab-bar.js).
-  MTabBar: unknown;
-}
-// Set on window by teacher-mobile/tab-bar.js; read by name in files not type-checked yet.
-declare var MTabBar: any;
+// What teacher-mobile/tab-bar.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var MTabBar: typeof import('../../../teacher-mobile/tab-bar.js').MTabBar;

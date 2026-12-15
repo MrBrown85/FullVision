@@ -13,14 +13,15 @@
  * (GitHub's Chromium plays no AAC or MP3).
  */
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
 });

@@ -5,7 +5,7 @@
    the App Icon Count's row (s/icon-count.js answers it), and the keys for
    Settings and Sign Out? over the page. Nothing here is stored or sent: the
    size and the switch are kept with the session, in s/app.js. */
-window.StudentSettings = (function () {
+export const StudentSettings = (function () {
   'use strict';
 
   // A Text Size this page knows, or '' (Normal) for anything else.
@@ -74,3 +74,5 @@ window.StudentSettings = (function () {
 
   return { sizeOf: sizeOf, apply: apply, keys: keys, iconCountHtml: iconCountHtml };
 })();
+
+window.StudentSettings = StudentSettings; // bridge until the classic files that read it import it

@@ -1,2 +1,3 @@
-// What teacher/add-work-split-move.js sets for other files to use, as the type check sees it.
-declare var AddWorkSplitMove: any; // teacher/add-work-split-move.js
+// What teacher/add-work-split-move.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AddWorkSplitMove: typeof import('../../../teacher/add-work-split-move.js').AddWorkSplitMove;

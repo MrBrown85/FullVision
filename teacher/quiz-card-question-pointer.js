@@ -39,3 +39,6 @@
   ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(type => document.addEventListener(type, _light));
   ['mouseover', 'focusin'].forEach(type => document.addEventListener(type, _card));
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

@@ -9,7 +9,9 @@
    AddWorkPageView.open({ pages: [{ blob, label }], at, title, onClose })
    AddWorkPageView.close()
    AddWorkPageView.isOpen() */
-/** @type {any} */ (window).AddWorkPageView = (function () {
+import { esc } from '../shared/html.js';
+
+export const AddWorkPageView = (function () {
   'use strict';
 
   /** @type {any} */
@@ -157,3 +159,5 @@
     },
   };
 })();
+
+window.AddWorkPageView = AddWorkPageView; // bridge until the classic files that read it import it

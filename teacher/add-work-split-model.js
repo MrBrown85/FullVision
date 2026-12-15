@@ -11,7 +11,7 @@
    AddWorkSplitModel.startPer(kept, students)  Pages per Student to start.
    AddWorkSplitModel.isBlank(sharpness)        under BLANK_BELOW.
    AddWorkSplitModel.pagesText(spans, cap)     "Pages 3–5" or "pages 7–8, 21". */
-/** @type {any} */ (window).AddWorkSplitModel = (function () {
+export const AddWorkSplitModel = (function () {
   'use strict';
 
   var MAX_SCAN_PAGES = 150; // DECISIONS, "Add Work for the Class" 7
@@ -634,3 +634,5 @@
     MAX_SCAN_PAGES: MAX_SCAN_PAGES,
   };
 })();
+
+window.AddWorkSplitModel = AddWorkSplitModel; // bridge until the classic files that read it import it

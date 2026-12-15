@@ -4,7 +4,7 @@
    engine's progress reads as a screen, the languages. teacher/grader-transcript.js draws it.
 
    A transcript is { by, lang, lines:[{ at, part, text }] }, `at` in ms on the whole recording's timeline. */
-window.GraderTranscriptModel = (function () {
+export const GraderTranscriptModel = (function () {
   'use strict';
 
   /** What the language menu offers: Whisper's codes, in the words a teacher knows. */
@@ -140,3 +140,5 @@ window.GraderTranscriptModel = (function () {
     whichShows: whichShows,
   };
 })();
+
+window.GraderTranscriptModel = GraderTranscriptModel; // bridge until the classic files that read it import it

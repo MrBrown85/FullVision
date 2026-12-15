@@ -30,7 +30,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
-const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');

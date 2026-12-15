@@ -6,7 +6,7 @@
    statements) and the next step (CompetencyWording). Letting go doesn't
    score; a quick tap still does, and a finger that moves first cancels the
    hold. The grading screen is always on the active class. */
-/** @type {any} */ (window).MLevelSheet = (function () {
+export const MLevelSheet = (function () {
   'use strict';
 
   /** @type {any} */
@@ -106,3 +106,5 @@
 
   return { show: showLevelSheet };
 })();
+
+window.MLevelSheet = MLevelSheet; // bridge until the classic files that read it import it

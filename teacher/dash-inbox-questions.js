@@ -10,7 +10,10 @@
    getQuestionsWaiting: the list the gradebook's dot and the Learner Profile
    read, so one answer clears all three. The Questions From Students card
    (DashOverview) and the To Grade card's "1 Question" read them here too. */
-window.DashInboxQuestions = (function () {
+import { TeamHooks } from './team-hooks.js';
+import { esc } from '../shared/html.js';
+
+export const DashInboxQuestions = (function () {
   'use strict';
 
   /** The class's questions not answered yet: none where its student page or
@@ -144,3 +147,5 @@ window.DashInboxQuestions = (function () {
     quiet: quiet,
   };
 })();
+
+window.DashInboxQuestions = DashInboxQuestions; // bridge until the classic files that read it import it

@@ -2,7 +2,13 @@
 /* assign-blank-rubric.js — Assignments: the Blank Rubric editor in the form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignBlankRubric = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { CompetencyWording } from '../shared/competency-wording.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { esc } from '../shared/html.js';
+
+export const AssignBlankRubric = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -277,7 +283,9 @@
 
   // Comments in the editor (teacher/rubric-comment-lines.js): '' while its switch is off.
   function _cm(what, a, b, c) {
-    return window.RubricCommentLines ? RubricCommentLines[what](pageState._blank, pageState.activeCourse, a, b, c) : '';
+    return window.RubricCommentLines
+      ? /** @type {any} */ (RubricCommentLines)[what](pageState._blank, pageState.activeCourse, a, b, c)
+      : '';
   }
   function _blankRowHtml(cid, d, c, i, levels, style) {
     var chips = _blankChipsHtml(cid, c.tagIds || [], i);
@@ -437,7 +445,7 @@
       });
     var groups = {};
     (getCompetencyGroups(cid) || []).forEach(function (g) {
-      groups[g.id] = g.name;
+      /** @type {any} */ (groups)[g.id] = g.name;
     });
     var lastGroup = null;
     var html = '';
@@ -446,7 +454,7 @@
       if (!tag || have.indexOf(tag.id) >= 0) return;
       var hay = [tag.code, tag.label, tag.shortName, tag.text].join(' ').toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
-      var g = groups[sec.groupId] || '';
+      var g = /** @type {any} */ (groups)[sec.groupId] || '';
       if (g !== lastGroup) {
         lastGroup = g;
         if (g) html += '<div class="af-start-group">' + esc(g) + '</div>';
@@ -731,7 +739,7 @@
       var make = function () {
         var levels = {};
         [1, 2, 3, 4].forEach(function (l) {
-          levels[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
+          /** @type {any} */ (levels)[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
         });
         var row = Object.assign(_newBlankCriterion(d.criteria.length + 1), {
           name: tag.label || tag.shortName || tag.code || 'Criterion',
@@ -921,3 +929,5 @@
     _rubricNameFrom: _rubricNameFrom,
   };
 })();
+
+window.AssignBlankRubric = AssignBlankRubric; // bridge until the classic files that read it import it

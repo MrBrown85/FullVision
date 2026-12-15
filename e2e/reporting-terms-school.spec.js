@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Class Settings > Reporting Terms: picking a school previews its dates,
    and Cancel or leaving the tab puts the menu back on the class's school.
@@ -8,6 +9,7 @@ async function openTerms(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => saveReportingTerms('sci8', reportingTermPreset('grandviewheights', '2026-11-03')));
   await page.locator('[data-action="openClassManager"]').first().click();

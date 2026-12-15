@@ -370,7 +370,6 @@ interface MkState {
   view: { x: number; y: number; s: number };
   /** The page's own shape; the picture's, once it has loaded. */
   size: { w: number; h: number };
-  img: { url: string; release: () => void; key: string } | null;
   ptrs: Record<string, MkPoint>;
   gesture: MkGesture | null;
   stroke?: MkStroke | null;

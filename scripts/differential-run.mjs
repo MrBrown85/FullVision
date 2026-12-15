@@ -32,7 +32,8 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { ACTIONS } = await import('./differential/actions.mjs');
 const { USAGE, parseArgs } = await import('./differential/args.mjs');
-const { compareCalls, compareScreens, compareStorage, compareViews } = await import('./differential/compare.mjs');
+const { compareCalls, compareScreens, compareStorage, compareViews, outboxApart } =
+  await import('./differential/compare.mjs');
 const { firstUnlike } = await import('./differential/given.mjs');
 const { makeRng } = await import('./differential/prng.mjs');
 const { go, readIndexedDb, readScreens, readStorage, readView, takeLeftCalls, takeOwnCalls, tick } =
@@ -232,20 +233,25 @@ async function runMode(browser, urls, mode, opts) {
       return va;
     }
 
+    /* A build's saved copy: localStorage, IndexedDB ('db/store key': text) and the outbox apart from both (NORMALISE). */
+    async function readSaved(s) {
+      const storage = await readStorage(s.tab1);
+      const idb = await readIndexedDb(s.tab1);
+      const records = Object.fromEntries(
+        Object.entries(idb).flatMap(([store, rows]) => Object.entries(rows).map(([k, v]) => [store + ' ' + k, v])),
+      );
+      return outboxApart(storage, records);
+    }
+
     async function compareNow(step, action, withScreens) {
       sameGiven();
       const lines = [];
-      const [sa, sb] = await both(s => readStorage(s.tab1));
-      lines.push(...compareStorage(sa, sb));
-      counts.keys += Object.keys(sa).length;
-      const [ia, ib] = await both(s => readIndexedDb(s.tab1));
-      const flat = x =>
-        Object.fromEntries(
-          Object.entries(x).flatMap(([store, rows]) => Object.entries(rows).map(([k, v]) => [store + ' ' + k, v])),
-        );
-      const fa = flat(ia);
-      lines.push(...compareStorage(fa, flat(ib), 'IndexedDB'));
-      counts.records += Object.keys(fa).length;
+      const [xa, xb] = await both(readSaved);
+      lines.push(...compareStorage(xa.storage, xb.storage));
+      lines.push(...compareStorage({ outbox: xa.outbox }, { outbox: xb.outbox }, 'the outbox:'));
+      counts.keys += Object.keys(xa.storage).length;
+      lines.push(...compareStorage(xa.records, xb.records, 'IndexedDB'));
+      counts.records += Object.keys(xa.records).length;
       const [ca, cb] = await both(takeAll);
       lines.push(...compareCalls(ca, cb));
       counts.calls += ca.length;
@@ -269,8 +275,9 @@ async function runMode(browser, urls, mode, opts) {
         lines.push(...compareScreens(xa, xb));
         counts.screens += Object.keys(xa).length;
         // Reading the screens sends nothing and saves nothing; if it did, it shows here.
-        const [sa2, sb2] = await both(s => readStorage(s.tab1));
-        lines.push(...compareStorage(sa2, sb2));
+        const [ya, yb] = await both(readSaved);
+        lines.push(...compareStorage(ya.storage, yb.storage));
+        lines.push(...compareStorage({ outbox: ya.outbox }, { outbox: yb.outbox }, 'the outbox:'));
         const [ra, rb] = await both(takeAll);
         lines.push(...compareCalls(ra, rb));
       }

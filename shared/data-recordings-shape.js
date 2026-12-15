@@ -13,7 +13,7 @@
    Comments: a save that fails is held on this computer and tried again (5 s, 15 s, 30 s, 1 min, 2 min) while the
    sync dot shows it is not saved yet; comments() answers the held list until it lands, so nothing typed goes
    missing. No banner and no toast (CLAUDE.md rule 5). */
-(function () {
+export const RecordingShape = (function () {
   var WAITS = [5000, 15000, 30000, 60000, 120000];
 
   /** @param {any} v */
@@ -139,5 +139,7 @@
     return !!held[keyOf(cid, aid, sid)];
   }
 
-  /** @type {any} */ (window).RecordingShape = { recording: recording, wrap: wrap, unsaved: unsaved, WAITS: WAITS };
+  return { recording: recording, wrap: wrap, unsaved: unsaved, WAITS: WAITS };
 })();
+
+window.RecordingShape = RecordingShape; // bridge until the classic files that read it import it

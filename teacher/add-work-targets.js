@@ -33,7 +33,7 @@
    target only; the others still run. → Promise of { added, paper,
    stopped, said, closed, total }; `said` names the class when there are
    two. */
-/** @type {any} */ (window).AddWorkTargets = (function () {
+export const AddWorkTargets = (function () {
   'use strict';
 
   function _target(given, home) {
@@ -253,7 +253,7 @@
             return Object.assign({ cid: t.cid, aid: t.aid }, w);
           }),
         );
-      }, []);
+      }, /** @type {any[]} */ ([]));
     }
 
     /* ── Late papers ── */
@@ -419,3 +419,5 @@
 
   return { create: create, run: run };
 })();
+
+window.AddWorkTargets = AddWorkTargets; // bridge until the classic files that read it import it

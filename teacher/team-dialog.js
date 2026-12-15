@@ -9,7 +9,7 @@
      onEscape  asked first on Esc; true when it used the key (a menu closed), so the dialog stays
      close()  removes it and calls onClose once
    TeamDialog.current()   the open dialog's element, or null */
-window.TeamDialog = (function () {
+export const TeamDialog = (function () {
   'use strict';
 
   /** @type {{ el: HTMLElement, close: () => void } | null} */
@@ -88,3 +88,5 @@ window.TeamDialog = (function () {
     },
   };
 })();
+
+window.TeamDialog = TeamDialog; // bridge until the classic files that read it import it

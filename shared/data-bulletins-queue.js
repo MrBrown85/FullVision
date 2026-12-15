@@ -29,29 +29,47 @@
    Nothing here writes to the device once Sign Out has begun
    (window.isSigningOut, shared/supabase.js). */
 
-var BULLETIN_PAGE_PATH =
+import {
+  BULLETIN_BUCKET,
+  BULLETIN_NAME_MAX,
+  _bltChanged,
+  _bltDropPending,
+  _bltListen,
+  _bltMemory,
+  _bltPending,
+  _bltPlace,
+  _bltReturn,
+  _bltSavePending,
+  _bltWriteBegan,
+  deleteBulletin,
+} from './data-bulletins.js';
+import { _bltMessage } from './bulletins-refusals.js';
+import { _wireWorkQueue } from './data-student-work.js';
+
+export var BULLETIN_PAGE_PATH =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f-]{36}\/([1-9]|1[0-9]|20)\.jpg$/;
-var BULLETIN_NOT_POSTED = 'This bulletin was not posted. Its words are here to post again.';
-var BULLETIN_NOT_POSTED_PHOTO =
+export var BULLETIN_NOT_POSTED = 'This bulletin was not posted. Its words are here to post again.';
+export var BULLETIN_NOT_POSTED_PHOTO =
   'This bulletin was not posted. Its words are here to post again; its photo needs taking again.';
-var BULLETIN_NO_ROOM = 'This phone is out of room, so the bulletin was not kept. Free some space, then post again.';
-var BULLETIN_ORPHAN_MS = 5 * 60 * 1000; // a page this new may belong to a post another tab is still saving
-var _bltQueueWired = false;
+export var BULLETIN_NO_ROOM =
+  'This phone is out of room, so the bulletin was not kept. Free some space, then post again.';
+export var BULLETIN_ORPHAN_MS = 5 * 60 * 1000; // a page this new may belong to a post another tab is still saving
+export var _bltQueueWired = false;
 /** @type {Record<string, Promise<any> | undefined>} */
-var _bltPlacing = {}; // key → placing its pages now
+export var _bltPlacing = {}; // key → placing its pages now
 /** @type {Record<string, boolean>} */
-var _bltCommitting = {}; // key → its commit is in flight
+export var _bltCommitting = {}; // key → its commit is in flight
 /** @type {Record<string, { url: string, release: () => void }>} */
-var _bltDevicePictures = {}; // a waiting bulletin's first page, from the device
+export var _bltDevicePictures = {}; // a waiting bulletin's first page, from the device
 
 /** Sign Out has begun (shared/supabase.js): nothing more is written to this device. */
-function _bltSigningOut() {
+export function _bltSigningOut() {
   var w = /** @type {any} */ (window);
   return typeof w.isSigningOut === 'function' && !!w.isSigningOut();
 }
 
 /** The photo queue, told how a bulletin's pages go up and are finished. Signed in only. @returns {any} */
-function _bltQueue() {
+export function _bltQueue() {
   if (_isDemoSession() || typeof _wireWorkQueue !== 'function') return null;
   var q = /** @type {any} */ (_wireWorkQueue());
   if (!q || typeof q.addBulletin !== 'function' || typeof q.placeBulletin !== 'function') return null;
@@ -63,13 +81,13 @@ function _bltQueue() {
 }
 
 /** @param {string} key */
-function _bltOutboxHas(key) {
+export function _bltOutboxHas(key) {
   var q = window.v2Queue;
   return !!q && typeof q.has === 'function' && q.has(key);
 }
 
 /** The outbox's dead letter for a key, if it gave up on it. @param {string} key @returns {any} */
-function _bltDeadFor(key) {
+export function _bltDeadFor(key) {
   var q = /** @type {any} */ (window.v2Queue);
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
@@ -80,13 +98,13 @@ function _bltDeadFor(key) {
 }
 
 /** @param {string} key */
-function _bltDismissDead(key) {
+export function _bltDismissDead(key) {
   var q = /** @type {any} */ (window.v2Queue);
   if (q && typeof q.dismissDeadLetter === 'function' && _bltDeadFor(key)) q.dismissDeadLetter(key);
 }
 
 /** @param {string} cid @param {string} key @returns {BulletinWaiting | null} */
-function _bltEntry(cid, key) {
+export function _bltEntry(cid, key) {
   return (
     _bltPending(cid).filter(function (e) {
       return e.key === key;
@@ -95,7 +113,7 @@ function _bltEntry(cid, key) {
 }
 
 /** Save one waiting entry's change. @param {string} cid @param {string} key @param {(e: BulletinWaiting) => void} change */
-function _bltEntryChange(cid, key, change) {
+export function _bltEntryChange(cid, key, change) {
   if (_bltSigningOut()) return false;
   var list = _bltPending(cid);
   var hit = false;
@@ -110,7 +128,7 @@ function _bltEntryChange(cid, key, change) {
 }
 
 /** Every queued waiting entry on this device, with its class; null when storage could not be read. @returns {{ cid: string, entry: BulletinWaiting }[] | null} */
-function _bltAllQueued() {
+export function _bltAllQueued() {
   /** @type {{ cid: string, entry: BulletinWaiting }[]} */
   var out = [];
   try {
@@ -131,7 +149,7 @@ function _bltAllQueued() {
 }
 
 /** The pages of a waiting bulletin in the queue, in order. @param {any} q @param {{ key: string }} entry */
-function _bltPagesOf(q, entry) {
+export function _bltPagesOf(q, entry) {
   var key = String(entry.key).toLowerCase();
   var pages = q && typeof q.pages === 'function' ? q.pages() : [];
   return pages
@@ -144,7 +162,7 @@ function _bltPagesOf(q, entry) {
 }
 
 /** Remove a waiting bulletin's pages from the queue: nothing is left behind. @param {{ key: string }} entry */
-function _bltForgetPages(entry) {
+export function _bltForgetPages(entry) {
   var q = /** @type {any} */ (window.PhotoQueue);
   if (!q || typeof q.pages !== 'function' || typeof q.remove !== 'function') return Promise.resolve();
   return Promise.resolve(q.ready && q.ready())
@@ -164,7 +182,7 @@ function _bltForgetPages(entry) {
  * entry may be on its way from another tab), and nothing is removed in a pass
  * that could not read the waiting entries.
  */
-function _bltSweepOrphans() {
+export function _bltSweepOrphans() {
   var q = /** @type {any} */ (window.PhotoQueue);
   if (!q || typeof q.pages !== 'function' || typeof q.remove !== 'function' || _bltSigningOut())
     return Promise.resolve();
@@ -204,7 +222,7 @@ function _bltSweepOrphans() {
  * @param {string} cid @param {BulletinWaiting} entry
  * @param {{ giveBack?: boolean, message?: string, deleteOnServer?: boolean }} opts
  */
-function _bltQueuedDrop(cid, entry, opts) {
+export function _bltQueuedDrop(cid, entry, opts) {
   if (_bltSigningOut()) return Promise.resolve();
   _bltDropPending(cid, entry.key);
   delete _bltPlacing[entry.key];
@@ -235,7 +253,7 @@ function _bltQueuedDrop(cid, entry, opts) {
  * @param {{ kind: string, title: string, pages: { blob: Blob, hash?: string, width?: number, height?: number, name?: string }[] }[]} files
  * @returns {Promise<{ ok: boolean, message?: string, waiting?: boolean, key?: string }>}
  */
-function _bltQueuedPost(cid, payload, files) {
+export function _bltQueuedPost(cid, payload, files) {
   var q = _bltQueue();
   if (!q) return Promise.resolve({ ok: false, message: "Photos can't be kept on this device." });
   _bltListen();
@@ -285,7 +303,7 @@ function _bltQueuedPost(cid, payload, files) {
 }
 
 /** post_bulletin for a waiting entry, through the outbox under its key. @param {string} cid @param {string} key */
-function _bltQueuedSend(cid, key) {
+export function _bltQueuedSend(cid, key) {
   var entry = _bltEntry(cid, key);
   if (!entry) return Promise.resolve();
   return Promise.resolve(
@@ -311,7 +329,7 @@ function _bltQueuedSend(cid, key) {
  * back, the bulletin the server made is deleted. Runs once per answer.
  * @param {string} cid @param {string} key @param {any} res
  */
-function _bltQueuedAnswered(cid, key, res) {
+export function _bltQueuedAnswered(cid, key, res) {
   var entry = _bltEntry(cid, key);
   if (!entry || !entry.queued) return Promise.resolve();
   if (res && res.error) {
@@ -327,7 +345,7 @@ function _bltQueuedAnswered(cid, key, res) {
 }
 
 /** The server's bulletin for a waiting entry: kept, then its pages placed. @param {string} cid @param {BulletinWaiting} entry @param {any} posted */
-function _bltQueuedTake(cid, entry, posted) {
+export function _bltQueuedTake(cid, entry, posted) {
   if (posted.visible === true || posted.posted_at) {
     // Students can see it already (its files were all finished): nothing waits.
     _bltPlace(cid, posted);
@@ -357,7 +375,7 @@ function _bltQueuedTake(cid, entry, posted) {
 }
 
 /** Give each waiting page the path the server named for it, in order, and send. @param {string} cid @param {string} key */
-function _bltPlacePages(cid, key) {
+export function _bltPlacePages(cid, key) {
   if (_bltPlacing[key]) return _bltPlacing[key];
   var found = _bltEntry(cid, key);
   var q = _bltQueue();
@@ -422,7 +440,7 @@ function _bltPlacePages(cid, key) {
  * file is asked about, and one the server no longer has is let go.
  * @param {string} path @param {Blob} blob @param {any} info
  */
-function _bltQueueUpload(path, blob, info) {
+export function _bltQueueUpload(path, blob, info) {
   var sb = /** @type {any} */ (getSupabase());
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   var ids = (info && info.ids) || {};
@@ -472,7 +490,7 @@ function _bltQueueUpload(path, blob, info) {
  * while this ran is deleted once it is finished.
  * @param {{ kind: string, key: string, batch: string, ids: { course: string }, files: { id: string, file: string | null, page: number }[] }} batch
  */
-async function _bltQueueCommit(batch) {
+export async function _bltQueueCommit(batch) {
   var cid = String((batch && batch.ids && batch.ids.course) || '');
   var entry = cid ? _bltEntry(cid, batch.key) : null;
   // Taken back, or let go: nothing is finished, and the pages go.
@@ -546,7 +564,7 @@ async function _bltQueueCommit(batch) {
  * caller's copy may be old); one with its commit in flight is left to it.
  * @param {string} cid @param {string} key
  */
-function _bltQueuedGone(cid, key) {
+export function _bltQueuedGone(cid, key) {
   var entry = _bltEntry(cid, key);
   if (!entry || _bltCommitting[key] || _bltSigningOut()) return Promise.resolve();
   if (entry.takenBack) return _bltQueuedDrop(cid, entry, {});
@@ -559,7 +577,7 @@ function _bltQueuedGone(cid, key) {
  * key). The entry goes once the delete lands.
  * @param {string} cid @param {BulletinWaiting} entry @param {string} id
  */
-function _bltDeleteTakenBack(cid, entry, id) {
+export function _bltDeleteTakenBack(cid, entry, id) {
   if (!_isUuid(id) || _bltSigningOut()) return Promise.resolve();
   var key = entry.deleteKey || _newEntryId();
   _bltEntryChange(cid, entry.key, function (e) {
@@ -584,7 +602,7 @@ function _bltDeleteTakenBack(cid, entry, id) {
  * server answered (and not cut short, and nothing in flight): let go.
  * @param {string} cid @param {BulletinWaiting} entry @param {Bulletin | null} row @param {boolean} more the list was cut short
  */
-function _bltQueuedSeen(cid, entry, row, more) {
+export function _bltQueuedSeen(cid, entry, row, more) {
   if (entry.takenBack) {
     if (row) {
       if (!entry.deleteKey || entry.deleteId !== row.id) _bltDeleteTakenBack(cid, entry, row.id);
@@ -614,7 +632,7 @@ function _bltQueuedSeen(cid, entry, row, more) {
 }
 
 /** Hook (shared/data-bulletins.js): the class's list was read. @param {string} cid @param {Bulletin[]} list */
-function _bltQueuedSeenAll(cid, list) {
+export function _bltQueuedSeenAll(cid, list) {
   /** @type {Record<string, Bulletin>} */
   var rows = {};
   list.forEach(function (b) {
@@ -638,7 +656,7 @@ function _bltQueuedSeenAll(cid, list) {
  * empty row; a bulletin taken back shows nowhere.
  * @param {string} cid @param {Bulletin[]} list
  */
-function _bltQueuedView(cid, list) {
+export function _bltQueuedView(cid, list) {
   /** @type {Record<string, boolean>} */
   var mine = {};
   /** @type {Record<string, boolean>} */
@@ -658,7 +676,7 @@ function _bltQueuedView(cid, list) {
 }
 
 /** Hook (shared/data-bulletins.js, the outbox's word on a post): true when it was a queued one. @param {string} kind @param {string} cid @param {string} key @param {any} meta */
-function _bltQueuedEvent(kind, cid, key, meta) {
+export function _bltQueuedEvent(kind, cid, key, meta) {
   if (!cid || !key || (kind !== 'flush:success' && kind !== 'flush:dead-letter')) return false;
   var held = _bltEntry(cid, key);
   if (!held || !held.queued) return false;
@@ -673,7 +691,7 @@ function _bltQueuedEvent(kind, cid, key, meta) {
 }
 
 /** The server's row for a post this phone made, by its key, as last read. @param {string} cid @param {string} key */
-function _bltRowByKey(cid, key) {
+export function _bltRowByKey(cid, key) {
   return (
     _bltMemory(cid).list.filter(function (b) {
       return b.idempotency_key === key;
@@ -687,7 +705,7 @@ function _bltRowByKey(cid, key) {
  * see it), 'sent' (it may have reached students: it is deleted), or 'none'.
  * @param {string} cid @param {string} key
  */
-function bulletinTakeBackState(cid, key) {
+export function bulletinTakeBackState(cid, key) {
   var entry = _bltEntry(cid, key);
   if (entry && entry.queued && !entry.takenBack) return _bltCommitting[key] ? 'sent' : 'waiting';
   if (entry && !entry.queued) return 'waiting';
@@ -705,7 +723,7 @@ function bulletinTakeBackState(cid, key) {
  * @param {string} cid @param {string} key
  * @returns {boolean | null}
  */
-function _bltQueuedTakeBack(cid, key) {
+export function _bltQueuedTakeBack(cid, key) {
   var entry = _bltEntry(cid, key);
   if (!entry) {
     var row = _bltRowByKey(cid, key);
@@ -735,7 +753,7 @@ function _bltQueuedTakeBack(cid, key) {
  * null. Signed in only (Demo Mode keeps its pictures in the bulletin).
  * @param {string} key
  */
-function getBulletinWaitingPicture(key) {
+export function getBulletinWaitingPicture(key) {
   if (!key || _isDemoSession()) return Promise.resolve(null);
   if (_bltDevicePictures[key]) return Promise.resolve(_bltDevicePictures[key]);
   var q = /** @type {any} */ (window.PhotoQueue);
@@ -765,13 +783,13 @@ function getBulletinWaitingPicture(key) {
 }
 
 /** @param {string} key */
-function _bltReleaseDevicePicture(key) {
+export function _bltReleaseDevicePicture(key) {
   var pic = _bltDevicePictures[key];
   if (pic) pic.release();
 }
 
 /** Let go of every waiting bulletin's picture (the tab was left). */
-function releaseBulletinWaitingPictures() {
+export function releaseBulletinWaitingPictures() {
   Object.keys(_bltDevicePictures).forEach(_bltReleaseDevicePicture);
 }
 
@@ -784,7 +802,7 @@ function releaseBulletinWaitingPictures() {
  * a tab without bulletin uploads marked failed is tried once more. Bulletin
  * pages no entry holds are removed. Never in Demo Mode.
  */
-function resumeBulletinUploads() {
+export function resumeBulletinUploads() {
   if (_isDemoSession() || !_writesEnabled()) return;
   _bltListen();
   var waiting = _bltAllQueued();
@@ -831,3 +849,58 @@ function resumeBulletinUploads() {
     });
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  BULLETIN_PAGE_PATH,
+  BULLETIN_NOT_POSTED,
+  BULLETIN_NOT_POSTED_PHOTO,
+  BULLETIN_NO_ROOM,
+  BULLETIN_ORPHAN_MS,
+  _bltDevicePictures,
+  _bltSigningOut,
+  _bltQueue,
+  _bltOutboxHas,
+  _bltDeadFor,
+  _bltDismissDead,
+  _bltEntry,
+  _bltEntryChange,
+  _bltAllQueued,
+  _bltPagesOf,
+  _bltForgetPages,
+  _bltSweepOrphans,
+  _bltQueuedDrop,
+  _bltQueuedSend,
+  _bltQueuedAnswered,
+  _bltQueuedTake,
+  _bltPlacePages,
+  _bltQueueUpload,
+  _bltQueueCommit,
+  _bltQueuedGone,
+  _bltDeleteTakenBack,
+  _bltQueuedSeen,
+  _bltRowByKey,
+  bulletinTakeBackState,
+  getBulletinWaitingPicture,
+  _bltReleaseDevicePicture,
+  releaseBulletinWaitingPictures,
+  resumeBulletinUploads,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _bltQueueWired: { get: () => _bltQueueWired, set: value => (_bltQueueWired = value) },
+  _bltPlacing: { get: () => _bltPlacing, set: value => (_bltPlacing = value), configurable: true },
+  _bltCommitting: { get: () => _bltCommitting, set: value => (_bltCommitting = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _bltQueuedPost: { get: () => _bltQueuedPost, set: value => (_bltQueuedPost = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _bltQueuedSeenAll: { get: () => _bltQueuedSeenAll, set: value => (_bltQueuedSeenAll = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _bltQueuedView: { get: () => _bltQueuedView, set: value => (_bltQueuedView = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _bltQueuedEvent: { get: () => _bltQueuedEvent, set: value => (_bltQueuedEvent = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _bltQueuedTakeBack: { get: () => _bltQueuedTakeBack, set: value => (_bltQueuedTakeBack = value), configurable: true },
+});

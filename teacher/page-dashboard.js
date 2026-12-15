@@ -1,6 +1,13 @@
 // @ts-check
 /* ── page-dashboard.js — Dashboard page module ───────────── */
-window.PageDashboard = (function () {
+import { DashCompetencies } from './dash-competencies.js';
+import { DashInbox } from './dash-inbox.js';
+import { DashTileRedraw } from './dash-tile-redraw.js';
+import { ObsCapture } from '../shared/obs-capture.js';
+import { PhotoExpiry } from '../shared/photo-expiry.js';
+import { SidebarKeep } from './sidebar-keep.js';
+
+export const PageDashboard = (function () {
   'use strict';
 
   /* ── Listener tracking for cleanup ──────────────────────── */
@@ -209,24 +216,26 @@ window.PageDashboard = (function () {
     /* -- Overview Panel -- */
     // Photos in a class about to go a year unopened (shared/photo-expiry.js): rarely anything.
     var html = PhotoExpiry.mount('dash');
-    html += Overview.renderOverviewPanel({
-      cid: cid,
-      sections: sections,
-      allStudents: allStudents,
-      assessments: assessments,
-      classAvg: classAvg,
-      classR: classR,
-      // The Competencies tile's open page, per class on this device.
-      compPage: DashCompetencies.pageOf(_readPref(DashCompetencies.PREF_KEY + cid)),
-      // What the tile counts over (this term or the year), per class on this device.
-      compSpan: DashCompetencies.spanOf(_readPref(DashCompetencies.SPAN_KEY + cid)),
-      classChange: classGradeChange(
-        cid,
-        /** @type {FvStudent[]} */ (allStudents).map(function (s) {
-          return s.id;
-        }),
-      ),
-    });
+    html += Overview.renderOverviewPanel(
+      /** @type {any} */ ({
+        cid: cid,
+        sections: sections,
+        allStudents: allStudents,
+        assessments: assessments,
+        classAvg: classAvg,
+        classR: classR,
+        // The Competencies tile's open page, per class on this device.
+        compPage: DashCompetencies.pageOf(_readPref(DashCompetencies.PREF_KEY + cid)),
+        // What the tile counts over (this term or the year), per class on this device.
+        compSpan: DashCompetencies.spanOf(_readPref(DashCompetencies.SPAN_KEY + cid)),
+        classChange: classGradeChange(
+          cid,
+          /** @type {FvStudent[]} */ (allStudents).map(function (s) {
+            return s.id;
+          }),
+        ),
+      }),
+    );
 
     // Questions From Students (S10-F4): in the Inbox as lines (DashInboxQuestions, Nov 27); this card only where the class has no Inbox.
     if (!(window.GraderWork && GraderWork.workOnInClass(cid))) html += Overview.questionsCardHtml(cid);
@@ -275,9 +284,9 @@ window.PageDashboard = (function () {
    * @param {{ students: FvStudent[], shownSort: string }} list
    * @param {FvStudent[]} allStudents
    * @param {Record<string, boolean>} flags
-   * @param {unknown} sections
-   * @param {unknown} assessments
-   * @param {unknown} allScores
+   * @param {any} sections
+   * @param {any} assessments
+   * @param {any} allScores
    */
   function _studentsHtml(cid, list, allStudents, flags, sections, assessments, allScores) {
     var html = '';
@@ -660,3 +669,5 @@ window.PageDashboard = (function () {
     render: render,
   };
 })();
+
+window.PageDashboard = PageDashboard; // bridge until the classic files that read it import it

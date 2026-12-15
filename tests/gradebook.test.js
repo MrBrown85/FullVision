@@ -3,7 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -67,7 +67,7 @@ describe('gradebook-class-overall', () => {
       globalThis.CSS = { escape: s => String(s) };
       globalThis.getComputedStyle = () => ({});
       PageAssignments.graderOpen = () => false;
-      runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+      runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     });
 
     afterEach(() => {
@@ -182,8 +182,8 @@ describe('gradebook-letter-all-missing-average', () => {
       URL.createObjectURL = () => 'blob:csv';
       URL.revokeObjectURL = () => {};
       PageAssignments.graderOpen = () => false;
-      runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
-      runInThisContext(appSource('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
+      runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+      runInThisContext(appScript('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
       seed('letter');
       PageGradebook.init({ course: CID });
     });
@@ -291,7 +291,7 @@ describe('gradebook-mark-blank-undo', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     seed('cA');
     seed('cB');
   });
@@ -401,7 +401,7 @@ describe('gradebook-name-tip-missing-term', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     COURSES[CID] = { id: CID, name: 'History 12', gradingSystem: 'letter' };
     _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
     // Two Term 1 quizzes marked Missing; a Term 2 quiz with a score.
@@ -812,7 +812,7 @@ describe('gradebook-undo-scope', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     seed('cA', 3);
     seed('cB', 2);
   });
@@ -920,7 +920,7 @@ describe('gradebook-zero-on-points', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
     _cache.assessments[CID] = [quiz, lab];
     _cache.scores[CID] = { s1: [entry('qz', 7), entry('lv', 3)] };

@@ -3,7 +3,9 @@
    the recording screens add to s/rec-ui.js's set (artboards 31, 10, 51, 52). The
    same drawing as RecUi.icon (24 px grid, round caps, strokes follow the text
    colour); a name RecUi already has is drawn by RecUi. */
-window.RecIcons = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecIcons = (function () {
   'use strict';
   /** @type {Record<string, string>} */
   var P = {
@@ -61,3 +63,5 @@ window.RecIcons = (function () {
 
   return { icon: icon, btn: btn, DOTS: DOTS };
 })();
+
+window.RecIcons = RecIcons; // bridge until the classic files that read it import it

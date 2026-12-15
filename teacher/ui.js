@@ -10,17 +10,22 @@
    findSwatch() (the live swatch after a render), onPick(color). */
 /** @typedef {HTMLElement & { _fvSettle?: (() => void) | null, _fvCancel?: (() => void) | null }} UiSettleElement */
 /** @typedef {{ key: string, colors: string[], current: string, label?: string, findSwatch: () => HTMLElement | null, onPick: (color: string) => void, pending?: string, orig?: string }} UiColorPopOpts */
+import { FocusBack } from './focus-back.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { courseShowsLetterGrades, levelFigure, studentRosterBadges } from '../shared/calc.js';
+import { getViewPref } from '../shared/data-term-ratings.js';
+
 /** @type {UiColorPopOpts | null} */
-var _colorPopOpts = null;
-var _COLOR_POP_HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
-function normHexColor(/** @type {unknown} */ v) {
+export var _colorPopOpts = null;
+export var _COLOR_POP_HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+export function normHexColor(/** @type {unknown} */ v) {
   var m = _COLOR_POP_HEX_RE.exec(String(v || '').trim());
   if (!m) return null;
   var h = m[1].toLowerCase();
   if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
   return '#' + h;
 }
-function closeColorPop() {
+export function closeColorPop() {
   if (!_colorPopOpts) return;
   var pop = document.getElementById('color-pop');
   if (pop) pop.remove();
@@ -30,7 +35,7 @@ function closeColorPop() {
   window.removeEventListener('scroll', _placeColorPop, true);
   window.removeEventListener('resize', _placeColorPop);
 }
-function _placeColorPop() {
+export function _placeColorPop() {
   var pop = document.getElementById('color-pop');
   if (!pop || !_colorPopOpts) return;
   var sw = _colorPopOpts.findSwatch();
@@ -45,20 +50,20 @@ function _placeColorPop() {
 }
 // Closing by clicking away or on the swatch keeps a custom colour the
 // teacher has previewed; Escape drops it.
-function _colorPopAway() {
+export function _colorPopAway() {
   var opts = _colorPopOpts;
   var pending = opts && opts.pending;
   closeColorPop();
   // pending is only set while a pop is open, so opts is there.
   if (pending) /** @type {UiColorPopOpts} */ (opts).onPick(pending);
 }
-function _colorPopOutside(/** @type {MouseEvent} */ e) {
+export function _colorPopOutside(/** @type {MouseEvent} */ e) {
   if (/** @type {HTMLElement} */ (e.target).closest('#color-pop')) return;
   var sw = _colorPopOpts && _colorPopOpts.findSwatch();
   if (sw && sw.contains(/** @type {Node} */ (e.target))) return;
   _colorPopAway();
 }
-function _colorPopKey(/** @type {KeyboardEvent} */ e) {
+export function _colorPopKey(/** @type {KeyboardEvent} */ e) {
   if (e.key !== 'Escape') return;
   e.stopPropagation();
   var opts = _colorPopOpts;
@@ -69,7 +74,7 @@ function _colorPopKey(/** @type {KeyboardEvent} */ e) {
     sw.focus();
   }
 }
-function openColorPop(/** @type {HTMLElement} */ swatch, /** @type {UiColorPopOpts} */ opts) {
+export function openColorPop(/** @type {HTMLElement} */ swatch, /** @type {UiColorPopOpts} */ opts) {
   var wasThis = _colorPopOpts && _colorPopOpts.key === opts.key;
   _colorPopAway();
   if (wasThis) return;
@@ -170,7 +175,7 @@ function openColorPop(/** @type {HTMLElement} */ swatch, /** @type {UiColorPopOp
 }
 
 /* ── HTML sanitizer for contenteditable output ──────────────── */
-function sanitizeHtml(/** @type {string} */ raw) {
+export function sanitizeHtml(/** @type {string} */ raw) {
   var allowed = ['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'BR', 'P', 'DIV', 'SPAN'];
   // Parsed into a <template>, whose content is inert: an <img onerror> in
   // it doesn't load or fire while it is cleaned, as it could in a <div>.
@@ -203,7 +208,7 @@ function sanitizeHtml(/** @type {string} */ raw) {
 /* The page rule for a sheet that prints on its own: the paper ("letter
    portrait", "legal portrait") and one margin on every page, :left, :right
    and :first included, so reports.css's duplex margins can't apply. */
-function printPageCss(/** @type {string} */ size, /** @type {string} */ margin) {
+export function printPageCss(/** @type {string} */ size, /** @type {string} */ margin) {
   return (
     '@page { size: ' +
     size +
@@ -222,7 +227,7 @@ function printPageCss(/** @type {string} */ size, /** @type {string} */ margin) 
 /* Turns a sheet's print mode on: its page rule, last in <head> every time
    so a page rule another screen left behind can't win, and the body class
    that shows only the sheet. */
-function setPrintMode(
+export function setPrintMode(
   /** @type {string} */ styleId,
   /** @type {string} */ bodyClass,
   /** @type {string} */ size,
@@ -235,7 +240,7 @@ function setPrintMode(
   document.body.classList.add(bodyClass);
 }
 
-function clearPrintMode(/** @type {string} */ styleId, /** @type {string} */ bodyClass) {
+export function clearPrintMode(/** @type {string} */ styleId, /** @type {string} */ bodyClass) {
   document.body.classList.remove(bodyClass);
   var style = document.getElementById(styleId);
   if (style) style.remove();
@@ -246,9 +251,9 @@ function clearPrintMode(/** @type {string} */ styleId, /** @type {string} */ bod
    itself here: what was printed, then the student, class and term where
    they apply, e.g. "Progress Report – Cece Ahn – Science 8 Block B – Term 1".
    Blank parts drop out; characters a file name can't hold become spaces. */
-var PRINT_NAME_BAD = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
-var PRINT_NAME_MAX = 150;
-function printFileName(/** @type {unknown[] | null | undefined} */ parts) {
+export var PRINT_NAME_BAD = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
+export var PRINT_NAME_MAX = 150;
+export function printFileName(/** @type {unknown[] | null | undefined} */ parts) {
   var name = (parts || [])
     .map(function (p) {
       return String(p == null ? '' : p)
@@ -264,7 +269,7 @@ function printFileName(/** @type {unknown[] | null | undefined} */ parts) {
 
 /* A class as a file name shows it: "Science 8 Block B", the name alone when
    it already says its block. */
-function printClassName(/** @type {FvCourse | null | undefined} */ course) {
+export function printClassName(/** @type {FvCourse | null | undefined} */ course) {
   if (!course) return '';
   var name = course.name || '';
   var block = typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : '';
@@ -274,7 +279,7 @@ function printClassName(/** @type {FvCourse | null | undefined} */ course) {
 
 /* Sets the page title to `parts`' file name for a print and returns the
    function that puts the old title back. No name leaves the title as it is. */
-function setPrintTitle(/** @type {unknown[] | null | undefined} */ parts) {
+export function setPrintTitle(/** @type {unknown[] | null | undefined} */ parts) {
   var name = printFileName(parts);
   var before = document.title;
   if (name) document.title = name;
@@ -286,7 +291,7 @@ function setPrintTitle(/** @type {unknown[] | null | undefined} */ parts) {
 /* window.print(), then `cleanup` once. Chrome returns from print() when its
    dialog closes; a browser that returns at once fires afterprint later.
    `titleParts` names the saved PDF (printFileName) until then. */
-function printThen(/** @type {() => void} */ cleanup, /** @type {unknown[] | null | undefined} */ titleParts) {
+export function printThen(/** @type {() => void} */ cleanup, /** @type {unknown[] | null | undefined} */ titleParts) {
   var finished = false;
   var restoreTitle = setPrintTitle(titleParts);
   function done() {
@@ -302,28 +307,28 @@ function printThen(/** @type {() => void} */ cleanup, /** @type {unknown[] | nul
 }
 
 /* ── Shared HTML: Unified Toolbar ──────────────────────────── */
-const OFFLINE_BANNER_COPY = "You're offline. Changes will sync when connection returns.";
-let _syncUIBound = false;
+export const OFFLINE_BANNER_COPY = "You're offline. Changes will sync when connection returns.";
+export let _syncUIBound = false;
 /** @type {(() => void) | null} */
-let _syncUIUnsubscribe = null;
+export let _syncUIUnsubscribe = null;
 /** @type {Record<string, () => unknown>} */
-let _sessionExpiredRetries = {};
+export let _sessionExpiredRetries = {};
 /** @type {(() => string) | null} */
-let _sessionExpiredCopyDraft = null;
-let _sessionExpiredModalOpen = false;
+export let _sessionExpiredCopyDraft = null;
+export let _sessionExpiredModalOpen = false;
 
 /* The Demo Mode pill at the left of the top bar, in Demo Mode only. Its
    panel says what Demo Mode is and offers the ways out: Create an Account
    and Sign In, which leave Demo Mode first (leaveDemoMode in shared/data.js),
    and Reset Demo Data, the same action as the account menu's. It is a small
    dialog, not a menu, because it holds a sentence. */
-const DEMO_CHEVRON_SVG =
+export const DEMO_CHEVRON_SVG =
   '<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5l3 3 3-3"/></svg>';
-const DEMO_MENU_TITLE = 'Demo Mode';
-const DEMO_MENU_TEXT = 'A sample Science 8 class. Nothing is saved to an account.';
+export const DEMO_MENU_TITLE = 'Demo Mode';
+export const DEMO_MENU_TEXT = 'A sample Science 8 class. Nothing is saved to an account.';
 
 // html-safe: fixed strings only.
-function demoPillHTML() {
+export function demoPillHTML() {
   if (typeof isDemoMode !== 'function' || !isDemoMode()) return '';
   return `<div class="tb-demo-menu">
       <button type="button" class="tb-demo-pill" data-action="toggleDemoMenu" aria-expanded="false" aria-haspopup="dialog" aria-controls="tb-demo-panel" aria-label="Demo Mode">Demo<span class="tb-demo-pill-more"> Mode</span>${DEMO_CHEVRON_SVG}</button>
@@ -346,7 +351,7 @@ function demoPillHTML() {
  * @param {boolean} open
  * @param {boolean} [focusButton]
  */
-function _setDemoMenu(open, focusButton) {
+export function _setDemoMenu(open, focusButton) {
   var wrap = document.querySelector('.tb-demo-menu');
   if (!wrap) return;
   var btn = /** @type {HTMLElement} */ (wrap.querySelector('.tb-demo-pill'));
@@ -382,33 +387,34 @@ document.addEventListener('keydown', function (e) {
    panel. Articles come from the help site: /help/index.json
    ([{slug, title, section, pages, summary, video, demo}]) and
    /help/fragments/<slug>.html. Open or closed is remembered per device. */
-const HELP_ICON_SVG =
+export const HELP_ICON_SVG =
   '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.2a1.9 1.9 0 0 1 3.6.7c0 1.3-1.8 1.6-1.8 2.7"/><circle cx="8" cy="11.6" r="0.4" fill="currentColor"/></svg>';
-const HELP_SEARCH_SVG =
+export const HELP_SEARCH_SVG =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="M9.5 9.5L13 13"/></svg>';
-const HELP_OPEN_KEY = 'td-help-open';
-const HELP_LOAD_ERROR = 'Help articles could not be loaded.';
-let _helpOpen = false;
+export const HELP_OPEN_KEY = 'td-help-open';
+export const HELP_LOAD_ERROR = 'Help articles could not be loaded.';
+export let _helpOpen = false;
 try {
   _helpOpen = localStorage.getItem(HELP_OPEN_KEY) === '1';
 } catch (e) {
   _helpOpen = false;
 }
+export const helpIsOpen = () => _helpOpen; // for other files: a module cannot share the let itself
 /** @type {{ slug: string, title: string, video?: string, summary?: string, section?: string, pages?: string[] }[] | null} */
-let _helpIndex = null; // the article list, once loaded
-let _helpIndexState = 'idle'; // idle | loading | ready | error
+export let _helpIndex = null; // the article list, once loaded
+export let _helpIndexState = 'idle'; // idle | loading | ready | error
 /** @type {string | null} */
-let _helpSlug = null; // the article shown, or null for the list
-let _helpQuery = '';
+export let _helpSlug = null; // the article shown, or null for the list
+export let _helpQuery = '';
 
 // html-safe: the icon is fixed markup.
-function helpButtonHTML() {
+export function helpButtonHTML() {
   return `<button type="button" class="tb-help-btn${_helpOpen ? ' is-open' : ''}" data-action="toggleHelp" aria-expanded="${_helpOpen ? 'true' : 'false'}" aria-controls="help-panel" aria-label="Help">${HELP_ICON_SVG}<span class="tb-help-label">Help</span></button>`;
 }
 
 /* The open page: its name for the section heading, and the addresses an
    article's `pages` may list for it. */
-function _helpPage() {
+export function _helpPage() {
   var path = (location && location.pathname) || '/dashboard';
   var params = new URLSearchParams((location && location.search) || '');
   if (path === '/dashboard' && params.get('manage') && params.get('manage') !== 'starters') {
@@ -427,7 +433,7 @@ function _helpPage() {
   return { name: names[path] || 'Dashboard', routes: [names[path] ? route : '/dashboard'] };
 }
 
-function _helpLoadIndex() {
+export function _helpLoadIndex() {
   if (_helpIndexState === 'loading' || _helpIndexState === 'ready') return;
   _helpIndexState = 'loading';
   fetch('/help/index.json', { cache: 'no-cache' })
@@ -450,23 +456,23 @@ function _helpLoadIndex() {
     });
 }
 
-function _helpArticle(/** @type {string} */ slug) {
+export function _helpArticle(/** @type {string} */ slug) {
   return (_helpIndex || []).find(function (a) {
     return a.slug === slug;
   });
 }
 // Titles compare with straight and curly apostrophes alike (What's New).
-function _helpSameTitle(/** @type {unknown} */ a, /** @type {unknown} */ b) {
+export function _helpSameTitle(/** @type {unknown} */ a, /** @type {unknown} */ b) {
   return String(a).replace(/’/g, "'") === String(b).replace(/’/g, "'");
 }
-function _helpArticleTitled(/** @type {string} */ title) {
+export function _helpArticleTitled(/** @type {string} */ title) {
   return (_helpIndex || []).find(function (a) {
     return _helpSameTitle(a.title, title);
   });
 }
 
 // html-safe: titles and slugs are escaped.
-function _helpRowsHTML(/** @type {NonNullable<typeof _helpIndex>} */ list) {
+export function _helpRowsHTML(/** @type {NonNullable<typeof _helpIndex>} */ list) {
   return list
     .map(function (a) {
       return (
@@ -483,7 +489,7 @@ function _helpRowsHTML(/** @type {NonNullable<typeof _helpIndex>} */ list) {
 }
 
 // html-safe: the heading and rows are escaped.
-function _helpSectionHTML(/** @type {string} */ heading, /** @type {NonNullable<typeof _helpIndex>} */ list) {
+export function _helpSectionHTML(/** @type {string} */ heading, /** @type {NonNullable<typeof _helpIndex>} */ list) {
   if (!list.length) return '';
   return (
     '<section class="help-section"><h3 class="help-section-title">' +
@@ -497,7 +503,7 @@ function _helpSectionHTML(/** @type {string} */ heading, /** @type {NonNullable<
 /* Glossary, Keyboard Shortcuts, What's New and Report a Problem. Report a
    Problem appears once its form exists (window.openReportProblem). */
 // html-safe: fixed labels; slugs are escaped.
-function _helpBoxHTML() {
+export function _helpBoxHTML() {
   function articleCell(/** @type {string} */ title, /** @type {string} */ slug) {
     var a = _helpArticle(slug) || _helpArticleTitled(title);
     return a
@@ -522,7 +528,7 @@ function _helpBoxHTML() {
 }
 
 // html-safe: every part is built by the escaping helpers above or is fixed text.
-function _helpHomeHTML() {
+export function _helpHomeHTML() {
   var list = _helpIndex || [];
   if (_helpQuery) {
     var words = _helpQuery.toLowerCase().split(/\s+/).filter(Boolean);
@@ -561,7 +567,7 @@ function _helpHomeHTML() {
   );
 }
 
-function _helpRenderBody() {
+export function _helpRenderBody() {
   var body = document.getElementById('help-body');
   if (!body) return;
   var search = document.getElementById('help-search-row');
@@ -601,7 +607,7 @@ function _helpRenderBody() {
    parsed, and anything that could run (scripts, frames, on* handlers,
    javascript: links) is dropped before it is shown. Relative links and
    pictures resolve against /help/. */
-function _helpRenderArticle(/** @type {HTMLElement} */ body, /** @type {string} */ slug) {
+export function _helpRenderArticle(/** @type {HTMLElement} */ body, /** @type {string} */ slug) {
   var a = _helpArticle(slug);
   body.innerHTML =
     '<button type="button" class="help-back" data-action="helpBack"><span aria-hidden="true">‹</span> Back</button>' +
@@ -649,7 +655,7 @@ function _helpRenderArticle(/** @type {HTMLElement} */ body, /** @type {string} 
 /* Only the tags and attributes a help article uses are kept; anything
    else (scripts, frames, SVG, forms, on* handlers, styles) is dropped. */
 /** @type {Record<string, number>} */
-const HELP_TAGS = {
+export const HELP_TAGS = {
   ARTICLE: 1,
   SECTION: 1,
   DIV: 1,
@@ -685,7 +691,7 @@ const HELP_TAGS = {
   SOURCE: 1,
 };
 /** @type {Record<string, number>} */
-const HELP_ATTRS = {
+export const HELP_ATTRS = {
   class: 1,
   id: 1,
   href: 1,
@@ -701,7 +707,7 @@ const HELP_ATTRS = {
   loading: 1,
   type: 1,
 };
-function _helpCleanUrl(/** @type {string} */ value) {
+export function _helpCleanUrl(/** @type {string} */ value) {
   var url;
   try {
     url = new URL(value, location.origin + '/help/');
@@ -711,7 +717,7 @@ function _helpCleanUrl(/** @type {string} */ value) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'mailto:') return null;
   return url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
 }
-function _helpCleanFragment(/** @type {string} */ html) {
+export function _helpCleanFragment(/** @type {string} */ html) {
   var doc = new DOMParser().parseFromString(String(html), 'text/html');
   (function clean(parent) {
     Array.prototype.slice.call(parent.children).forEach(function (el) {
@@ -747,7 +753,7 @@ function _helpCleanFragment(/** @type {string} */ html) {
 }
 
 // html-safe: the icons and labels are fixed markup.
-function _helpPanelHTML() {
+export function _helpPanelHTML() {
   return `<div class="help-head">
       <div class="help-head-row">
         <h2 class="help-title" id="help-title">Help</h2>
@@ -765,19 +771,19 @@ function _helpPanelHTML() {
    the same motion (styles.css, "Panel motion"). Nothing slides on a page
    draw or in print. Under Reduce Motion the panel fades in or out in place
    instead, so what settles is its opacity, not its margin or width. */
-const PANEL_SLIDE_MS = 240;
-function _panelMotionOK() {
+export const PANEL_SLIDE_MS = 240;
+export function _panelMotionOK() {
   if (!window.matchMedia) return false;
   return !window.matchMedia('print').matches;
 }
 /** The property a slide ends on: the one the CSS moves, or opacity when it fades.
  * @param {string} moving */
-function _panelProp(moving) {
+export function _panelProp(moving) {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'opacity' : moving;
 }
 // Runs done() once el's transition of prop settles, or after a fallback so
 // it never sticks.
-function _panelOnSettled(
+export function _panelOnSettled(
   /** @type {UiSettleElement} */ el,
   /** @type {string} */ prop,
   /** @type {() => void} */ done,
@@ -806,7 +812,7 @@ function _panelOnSettled(
 
 /* Slides the panel in (open) or out from where it stands now; then() runs
    once it settles. While it slides the row clips the part past the window. */
-function _helpSlide(
+export function _helpSlide(
   /** @type {HTMLElement} */ layout,
   /** @type {HTMLElement} */ panel,
   /** @type {boolean} */ open,
@@ -828,7 +834,7 @@ function _helpSlide(
 /**
  * @param {boolean} [animate]
  */
-function _helpSync(animate) {
+export function _helpSync(animate) {
   var layout = document.getElementById('page-layout');
   if (!layout || typeof layout.appendChild !== 'function') return;
   var panel = /** @type {UiSettleElement} */ (document.getElementById('help-panel'));
@@ -883,7 +889,7 @@ function _helpSync(animate) {
  * @param {boolean} [focusButton]
  * @param {boolean} [animate]
  */
-function setHelpOpen(open, focusButton, animate) {
+export function setHelpOpen(open, focusButton, animate) {
   _helpOpen = !!open;
   // Help and Class Results share the side of the page: one at a time.
   if (_helpOpen && window.ClassResults && ClassResults.isOpen()) ClassResults.close();
@@ -906,7 +912,7 @@ function setHelpOpen(open, focusButton, animate) {
   }
 }
 
-function _helpOpenArticle(/** @type {string} */ slug) {
+export function _helpOpenArticle(/** @type {string} */ slug) {
   _helpSlug = slug;
   _helpRenderBody();
   var back = /** @type {HTMLElement | null} */ (document.querySelector('#help-body .help-back'));
@@ -952,7 +958,7 @@ document.addEventListener('keydown', function (e) {
    the report instead. */
 
 /* The browser and system, in words: "Chrome 131 on macOS". */
-function reportBrowserText(/** @type {string | null | undefined} */ ua) {
+export function reportBrowserText(/** @type {string | null | undefined} */ ua) {
   ua = String(ua || '');
   var name = 'Browser';
   var m;
@@ -973,7 +979,7 @@ function reportBrowserText(/** @type {string | null | undefined} */ ua) {
 
 /* This deploy's build: the service worker's cache is named after the commit
    Netlify built (scripts/build.sh). */
-function _reportBuildId() {
+export function _reportBuildId() {
   if (!window.caches || typeof caches.keys !== 'function') return Promise.resolve('');
   return caches
     .keys()
@@ -990,7 +996,7 @@ function _reportBuildId() {
     });
 }
 
-function _reportAttachedText(/** @type {string} */ page, /** @type {string | null | undefined} */ build) {
+export function _reportAttachedText(/** @type {string} */ page, /** @type {string | null | undefined} */ build) {
   return ['Page: ' + page, 'FullVision' + (build ? ' ' + build : ''), reportBrowserText(navigator.userAgent)].join(
     ' · ',
   );
@@ -999,7 +1005,7 @@ function _reportAttachedText(/** @type {string} */ page, /** @type {string | nul
 /**
  * @param {{ page?: string }} [opts]
  */
-function openReportProblem(opts) {
+export function openReportProblem(opts) {
   opts = opts || {};
   if (document.getElementById('report-problem')) return;
   // Close the menus it can be opened from.
@@ -1156,8 +1162,8 @@ window.openReportProblem = openReportProblem;
 
 /* The help site's Report a Problem links to /dashboard?report=1: the form
    opens once, with Page "Help site", and the address drops the parameter. */
-let _reportFromUrlDone = false;
-function _reportFromUrl() {
+export let _reportFromUrlDone = false;
+export function _reportFromUrl() {
   if (_reportFromUrlDone) return;
   var params = new URLSearchParams((location && location.search) || '');
   if (params.get('report') !== '1') return;
@@ -1176,7 +1182,7 @@ function _reportFromUrl() {
    where it works, in the Where These Appear modal's chrome. Opens from the
    Help panel and from ? when no field has the focus. */
 /** @typedef {Navigator & { userAgentData: { platform: string } }} UiNavigatorUAData */
-function _isMacKeyboard() {
+export function _isMacKeyboard() {
   // prettier-ignore
   var p = (/** @type {UiNavigatorUAData} */ (navigator).userAgentData && /** @type {UiNavigatorUAData} */ (navigator).userAgentData.platform) || navigator.platform || navigator.userAgent;
   return /mac|iphone|ipad/i.test(p || '');
@@ -1184,7 +1190,7 @@ function _isMacKeyboard() {
 
 /* The key names to show for one aria-keyshortcuts value: the ⌘ form on a
    Mac, the Ctrl form elsewhere. */
-function shortcutKeys(/** @type {string} */ value, /** @type {boolean} */ mac) {
+export function shortcutKeys(/** @type {string} */ value, /** @type {boolean} */ mac) {
   var alts = String(value).split(' ').filter(Boolean);
   var pick =
     alts.find(function (a) {
@@ -1197,7 +1203,7 @@ function shortcutKeys(/** @type {string} */ value, /** @type {boolean} */ mac) {
 }
 
 // html-safe: every label comes from KEYBOARD_SHORTCUTS and is escaped.
-function _shortcutsBodyHTML(/** @type {boolean} */ mac) {
+export function _shortcutsBodyHTML(/** @type {boolean} */ mac) {
   /** @type {{ context: string, rows: (typeof KEYBOARD_SHORTCUTS)[number][] }[]} */
   var groups = [];
   KEYBOARD_SHORTCUTS.forEach(function (s) {
@@ -1234,7 +1240,7 @@ function _shortcutsBodyHTML(/** @type {boolean} */ mac) {
     .join('');
 }
 
-function openKeyboardShortcuts() {
+export function openKeyboardShortcuts() {
   if (document.getElementById('kbd-sheet')) return;
   var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
   var overlay = document.createElement('div');
@@ -1303,7 +1309,7 @@ document.addEventListener('keydown', function (e) {
  * @param {string} [rightHTML]
  */
 // html-safe: TB_PAGES, OFFLINE_BANNER_COPY, the icons and AppBadgeTeacher.row are fixed; router.js passes no rightHTML.
-function renderDock(activePage, rightHTML) {
+export function renderDock(activePage, rightHTML) {
   _ensureSyncStatusUI();
   // The router draws the dock on every route change; the Help panel then
   // shows the new page's articles.
@@ -1347,7 +1353,7 @@ function renderDock(activePage, rightHTML) {
   </nav>`;
 }
 
-function _getQueueStats() {
+export function _getQueueStats() {
   if (!window.v2Queue || typeof window.v2Queue.stats !== 'function') {
     return {
       queued: 0,
@@ -1372,7 +1378,7 @@ function _getQueueStats() {
 // Sync shows only as the dot: no count, popover or list of failed writes
 // (Oct 2026). Teachers found the number confusing; the dot's colour and
 // tooltip say all they need, and the tooltip carries no count either.
-function refreshSyncStatusUI() {
+export function refreshSyncStatusUI() {
   var stats = _getQueueStats();
   var banner = document.getElementById('offline-banner');
   var body = document.body;
@@ -1389,7 +1395,7 @@ function refreshSyncStatusUI() {
   if (typeof _updateSyncIndicator === 'function') _updateSyncIndicator();
 }
 
-function _ensureSyncStatusUI() {
+export function _ensureSyncStatusUI() {
   if (_syncUIBound) return;
   _syncUIBound = true;
   if (window.v2Queue && typeof window.v2Queue.subscribe === 'function') {
@@ -1401,7 +1407,7 @@ function _ensureSyncStatusUI() {
   window.addEventListener('offline', refreshSyncStatusUI);
 }
 
-async function retrySyncQueue() {
+export async function retrySyncQueue() {
   var q =
     /** @type {typeof window.v2Queue & { flush?: () => Promise<{ succeeded: number } | undefined>, resume?: () => Promise<{ succeeded: number } | undefined> }} */ (
       window.v2Queue
@@ -1415,7 +1421,7 @@ async function retrySyncQueue() {
   }
 }
 
-function _getLocalStorageKeys() {
+export function _getLocalStorageKeys() {
   if (!localStorage) return [];
   if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
     var keys = [];
@@ -1430,7 +1436,7 @@ function _getLocalStorageKeys() {
   });
 }
 
-function _getStoredAuthEmail() {
+export function _getStoredAuthEmail() {
   var keys = _getLocalStorageKeys();
   for (var i = 0; i < keys.length; i++) {
     var key = keys[i];
@@ -1450,20 +1456,20 @@ function _getStoredAuthEmail() {
   return '';
 }
 
-function _clearSessionExpiredState() {
+export function _clearSessionExpiredState() {
   _sessionExpiredRetries = {};
   _sessionExpiredCopyDraft = null;
   _sessionExpiredModalOpen = false;
 }
 
-function _copySessionExpiredDraft() {
+export function _copySessionExpiredDraft() {
   if (!_sessionExpiredCopyDraft) return Promise.resolve(false);
   var text = (_sessionExpiredCopyDraft() || '').trim();
   if (!text) return Promise.resolve(false);
   return copyTextToClipboard(text);
 }
 
-function _showSessionExpiredDraftToast() {
+export function _showSessionExpiredDraftToast() {
   dismissSyncToast();
   var toast = document.createElement('div');
   toast.className = 'sync-toast error';
@@ -1478,7 +1484,7 @@ function _showSessionExpiredDraftToast() {
 /**
  * @param {UiSessionRetryOpts} [opts]
  */
-function queueSessionExpiredRetry(opts) {
+export function queueSessionExpiredRetry(opts) {
   opts = opts || {};
   if (typeof opts.retry !== 'function') return;
   var key = opts.key || 'default';
@@ -1573,7 +1579,7 @@ function queueSessionExpiredRetry(opts) {
 }
 
 /* ── Populate user display name in dock ────────────────────── */
-function _populateDockUser() {
+export function _populateDockUser() {
   const el = document.getElementById('tb-user-name');
   if (!el || typeof getSupabase !== 'function') return;
   const sb = getSupabase();
@@ -1628,17 +1634,17 @@ document.addEventListener('keydown', function (e) {
    button, aria-current on a page link. segAttr() writes it into markup;
    segSelect() moves it to btn within its .seg, along with the .active class
    older selectors still read. */
-function _segStateAttr(/** @type {string | null} */ role, /** @type {string} */ tag) {
+export function _segStateAttr(/** @type {string | null} */ role, /** @type {string} */ tag) {
   if (role === 'tab') return 'aria-selected';
   if (role === 'radio') return 'aria-checked';
   if (tag === 'A') return 'aria-current';
   return 'aria-pressed';
 }
-function segAttr(/** @type {boolean} */ on, /** @type {string} */ role) {
+export function segAttr(/** @type {boolean} */ on, /** @type {string} */ role) {
   var name = _segStateAttr(role, '');
   return (role ? ' role="' + role + '"' : '') + ' ' + name + '="' + (on ? 'true' : 'false') + '"';
 }
-function segSelect(/** @type {Element | null} */ btn) {
+export function segSelect(/** @type {Element | null} */ btn) {
   var seg = /** @type {HTMLElement | null} */ (btn && btn.closest('.seg'));
   if (!seg) return;
   var before = seg.querySelector('.seg-btn.active');
@@ -1670,7 +1676,7 @@ function segSelect(/** @type {Element | null} */ btn) {
  * @param {string} [parentAction]
  */
 // html-safe: every argument goes through esc.
-function renderBreadcrumb(parentLabel, parentHref, currentLabel, parentAction) {
+export function renderBreadcrumb(parentLabel, parentHref, currentLabel, parentAction) {
   return (
     '<nav class="tb-breadcrumb" aria-label="Breadcrumb"><ol>' +
     '<li><a role="link" tabindex="0" data-href="' +
@@ -1687,7 +1693,7 @@ function renderBreadcrumb(parentLabel, parentHref, currentLabel, parentAction) {
   );
 }
 
-const _STU_EMAIL_COPY_ICON =
+export const _STU_EMAIL_COPY_ICON =
   '<svg class="stu-email-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><path d="M8 4V2.7A1.2 1.2 0 0 0 6.8 1.5H2.7A1.2 1.2 0 0 0 1.5 2.7v4.1A1.2 1.2 0 0 0 2.7 8H4"/></svg>';
 
 /**
@@ -1695,7 +1701,7 @@ const _STU_EMAIL_COPY_ICON =
  * @param {string} sid
  * @param {{ buttonLabel?: string, buttonHref?: string, buttonSecondary?: boolean }} [opts]
  */
-function renderStudentHeader(cid, sid, opts) {
+export function renderStudentHeader(cid, sid, opts) {
   opts = opts || {};
   const course = COURSES[cid];
   const students = /** @type {FvStudent[]} */ (getStudents(cid));
@@ -1807,60 +1813,60 @@ function renderStudentHeader(cid, sid, opts) {
 }
 
 /* ── Shared HTML: Sidebar ───────────────────────────────────── */
-function _avatarColor(/** @type {string} */ sid) {
+export function _avatarColor(/** @type {string} */ sid) {
   let h = 0;
   for (let i = 0; i < sid.length; i++) h = ((h << 5) - h + sid.charCodeAt(i)) | 0;
   return _AVATAR_COLORS[Math.abs(h) % _AVATAR_COLORS.length];
 }
 
 // The roster's order, remembered per class for the teacher (getViewPref).
-const ROSTER_SORTS = [
+export const ROSTER_SORTS = [
   ['firstName', 'First Name'],
   ['lastName', 'Last Name'],
   ['gradeLow', 'Grade, Lowest First'],
   ['missing', 'Most Missing Work'],
   ['flagged', 'Flagged First'],
 ];
-function _rosterSortMode(/** @type {string} */ cid) {
+export function _rosterSortMode(/** @type {string} */ cid) {
   const mode = getViewPref('gb-roster-sort-' + cid);
   return ROSTER_SORTS.some(o => o[0] === mode) ? mode : 'lastName';
 }
-function _rosterSortLabel(/** @type {string} */ mode) {
+export function _rosterSortLabel(/** @type {string} */ mode) {
   return /** @type {string[]} */ (ROSTER_SORTS.find(o => o[0] === mode))[1];
 }
 // Ties in the other sorts keep last-name order (the sort is stable).
-function _sortedRoster(/** @type {string} */ cid, /** @type {string} */ mode) {
+export function _sortedRoster(/** @type {string} */ cid, /** @type {string} */ mode) {
   const byLast = sortStudents(getStudents(cid), 'lastName');
   return mode === 'lastName' ? byLast : sortStudents(byLast, mode, cid);
 }
 
 // Which grades show beside each name, remembered per class for the teacher.
 // A Proficiency class has no percentage, so it offers Proficiency or None.
-const ROSTER_SHOWS = [
+export const ROSTER_SHOWS = [
   ['grade', 'Grade'],
   ['percent', 'Percentage'],
   ['both', 'Both'],
   ['none', 'None'],
 ];
-const ROSTER_SHOWS_PROFICIENCY = [
+export const ROSTER_SHOWS_PROFICIENCY = [
   ['grade', 'Proficiency'],
   ['none', 'None'],
 ];
-function _rosterShowOptions(/** @type {string} */ cid) {
+export function _rosterShowOptions(/** @type {string} */ cid) {
   return courseGradeMode(cid) === 'proficiency' ? ROSTER_SHOWS_PROFICIENCY : ROSTER_SHOWS;
 }
-function _rosterShowMode(/** @type {string} */ cid) {
+export function _rosterShowMode(/** @type {string} */ cid) {
   const mode = getViewPref('gb-roster-show-' + cid);
   const opts = _rosterShowOptions(cid);
   return opts.some(o => o[0] === mode) ? mode : opts === ROSTER_SHOWS ? 'both' : 'grade';
 }
-function _rosterShowLabel(/** @type {string} */ cid, /** @type {string} */ mode) {
+export function _rosterShowLabel(/** @type {string} */ cid, /** @type {string} */ mode) {
   return /** @type {string[]} */ (_rosterShowOptions(cid).find(o => o[0] === mode))[1];
 }
 // The Show button beside Sort has room for a short word: % for Percentage.
 // "Proficiency" doesn't fit beside "Sort: Last Name", so a Proficiency class
 // shows the icon alone, its choice in the button's title.
-function _rosterShowShort(/** @type {string} */ cid, /** @type {string} */ mode) {
+export function _rosterShowShort(/** @type {string} */ cid, /** @type {string} */ mode) {
   if (_rosterShowOptions(cid) === ROSTER_SHOWS_PROFICIENCY) return '';
   return mode === 'percent' ? '%' : _rosterShowLabel(cid, mode);
 }
@@ -1869,7 +1875,7 @@ function _rosterShowShort(/** @type {string} */ cid, /** @type {string} */ mode)
    page, where they are the year to date as of the report's end (calc.js,
    Colin 2026-11-03). The roster says so while a report is in view. */
 // html-safe: the term label and date go through esc.
-function _sidebarTermNote(/** @type {string} */ cid) {
+export function _sidebarTermNote(/** @type {string} */ cid) {
   var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
   if (!term || !term.endsOn) return '';
   var end = typeof formatShortDate === 'function' ? formatShortDate(term.endsOn) : formatDate(term.endsOn);
@@ -1889,7 +1895,7 @@ function _sidebarTermNote(/** @type {string} */ cid) {
  * @param {string | null} [onStudentClick]
  */
 // html-safe: names and initials go through esc; ids, the avatar colour and the flag mark are ours.
-function _sidebarRowsHtml(cid, students, selectedStudentId, onStudentClick) {
+export function _sidebarRowsHtml(cid, students, selectedStudentId, onStudentClick) {
   const flags = getFlags(cid);
   let html = '';
   students.forEach(s => {
@@ -1914,7 +1920,11 @@ function _sidebarRowsHtml(cid, students, selectedStudentId, onStudentClick) {
 }
 
 // html-safe: every option and label comes from the fixed ROSTER_SORTS / ROSTER_SHOWS lists.
-function _rosterMenuHtml(/** @type {string[][]} */ options, /** @type {string} */ mode, /** @type {string} */ key) {
+export function _rosterMenuHtml(
+  /** @type {string[][]} */ options,
+  /** @type {string} */ mode,
+  /** @type {string} */ key,
+) {
   return options
     .map(
       ([m, label]) =>
@@ -1922,22 +1932,22 @@ function _rosterMenuHtml(/** @type {string[][]} */ options, /** @type {string} *
     )
     .join('');
 }
-function _rosterSortMenuHtml(/** @type {string} */ mode) {
+export function _rosterSortMenuHtml(/** @type {string} */ mode) {
   return _rosterMenuHtml(ROSTER_SORTS, mode, 'sort');
 }
-function _rosterShowMenuHtml(/** @type {string} */ cid, /** @type {string} */ mode) {
+export function _rosterShowMenuHtml(/** @type {string} */ cid, /** @type {string} */ mode) {
   return _rosterMenuHtml(_rosterShowOptions(cid), mode, 'show');
 }
 
 /** @type {string | null} */
-let _sidebarCid = null;
+export let _sidebarCid = null;
 /**
  * @param {string} activeCourse
  * @param {string | null} [selectedStudentId]
  * @param {string | null} [onStudentClick]
  */
 // html-safe: course names are escaped; labels come from the fixed roster lists; rows come from _sidebarRowsHtml.
-function renderSidebar(activeCourse, selectedStudentId, onStudentClick) {
+export function renderSidebar(activeCourse, selectedStudentId, onStudentClick) {
   _sidebarClickFnName = onStudentClick || null;
   const cid = activeCourse;
   _sidebarCid = cid;
@@ -1982,11 +1992,11 @@ function renderSidebar(activeCourse, selectedStudentId, onStudentClick) {
 }
 
 // The roster's two menus: Sort and Show.
-const _ROSTER_MENUS = [
+export const _ROSTER_MENUS = [
   { btn: 'sb-sort-btn', menu: 'sb-sort-menu', key: 'sort', apply: (/** @type {string} */ m) => _applyRosterSort(m) },
   { btn: 'sb-show-btn', menu: 'sb-show-menu', key: 'show', apply: (/** @type {string} */ m) => _applyRosterShow(m) },
 ];
-function _closeRosterSortMenu() {
+export function _closeRosterSortMenu() {
   _ROSTER_MENUS.forEach(function (m) {
     const menu = document.getElementById(m.menu);
     const btn = document.getElementById(m.btn);
@@ -1996,7 +2006,7 @@ function _closeRosterSortMenu() {
 }
 
 // Show other grades beside the names, keeping the list as it is.
-function _applyRosterShow(/** @type {string} */ mode) {
+export function _applyRosterShow(/** @type {string} */ mode) {
   const cid = _sidebarCid;
   if (!cid || !document.getElementById('gb-roster-list')) return;
   saveViewPref('gb-roster-show-' + cid, mode);
@@ -2010,7 +2020,7 @@ function _applyRosterShow(/** @type {string} */ mode) {
 
 // Redraw only the list, keeping the selected student, the search and any
 // page annotations.
-function _applyRosterSort(/** @type {string} */ mode) {
+export function _applyRosterSort(/** @type {string} */ mode) {
   const cid = _sidebarCid;
   const list = document.getElementById('gb-roster-list');
   if (!cid || !list) return;
@@ -2076,7 +2086,7 @@ document.addEventListener(
    (studentRosterBadges): proficiency code (EXT, PRF, DEV, EMG, IE), letter
    and %, or both. */
 // html-safe: colours come from PROF_COLORS / PROF_TINT; title and text go through esc.
-function _sidebarGradeBadge(/** @type {GradeBadge} */ part) {
+export function _sidebarGradeBadge(/** @type {GradeBadge} */ part) {
   // IE has no level colour; the level-0 grey (#bbb) is too faint to read as text.
   var color = part.level
     ? PROF_COLORS[/** @type {0 | 1 | 2 | 3 | 4} */ (part.level)] || PROF_COLORS[0]
@@ -2089,7 +2099,7 @@ function _sidebarGradeBadge(/** @type {GradeBadge} */ part) {
 /* What each proficiency code beside a name means, for its tooltip. IE is
    BC's Insufficient Evidence: nothing scored yet. (No key under the roster:
    Colin, Nov 6: teachers know the codes.) */
-const ROSTER_CODE_NAMES = (function () {
+export const ROSTER_CODE_NAMES = (function () {
   const names = /** @type {Record<string, string>} */ ({});
   /** @type {(0 | 1 | 2 | 3 | 4)[]} */ ([4, 3, 2, 1]).forEach(function (lv) {
     names[PROF_CODES[lv]] = PROF_LABELS[lv];
@@ -2104,7 +2114,7 @@ const ROSTER_CODE_NAMES = (function () {
 /**
  * @param {string} [sid]
  */
-function refreshSidebarGrades(sid) {
+export function refreshSidebarGrades(sid) {
   const cid = getActiveCourse();
   const picker = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-course-select'));
   if (!document.getElementById('gb-roster-list') || !picker || picker.value !== cid) {
@@ -2126,7 +2136,7 @@ function refreshSidebarGrades(sid) {
 /* The grades the roster's Show menu asks for. Grade (Proficiency in a
    Proficiency class) is the proficiency code and the letter; Percentage is
    the course %; Both is the grade and the %; None is nothing. */
-function _sidebarBadgesHtml(/** @type {string} */ cid, /** @type {string} */ sid) {
+export function _sidebarBadgesHtml(/** @type {string} */ cid, /** @type {string} */ sid) {
   var show = _rosterShowMode(cid);
   if (show === 'none') return '';
   var badges = studentRosterBadges(cid, sid);
@@ -2143,7 +2153,7 @@ function _sidebarBadgesHtml(/** @type {string} */ cid, /** @type {string} */ sid
 }
 
 /** Fill sidebar grade badges asynchronously after sidebar is mounted. */
-function fillSidebarBadges(/** @type {string} */ cid) {
+export function fillSidebarBadges(/** @type {string} */ cid) {
   requestAnimationFrame(function () {
     if (_sidebarAnnotator) {
       applySidebarAnnotations();
@@ -2166,14 +2176,14 @@ function fillSidebarBadges(/** @type {string} */ cid) {
    keeps the marks; null gives the grades back. */
 /** @typedef {((sid: string) => { sub?: string, mark?: string, hidden?: boolean } | null | undefined) & { top?: () => string }} UiSidebarAnnotator */
 /** @type {UiSidebarAnnotator | null} */
-let _sidebarAnnotator = null;
-function setSidebarAnnotator(/** @type {UiSidebarAnnotator | null | undefined} */ fn) {
+export let _sidebarAnnotator = null;
+export function setSidebarAnnotator(/** @type {UiSidebarAnnotator | null | undefined} */ fn) {
   const had = !!_sidebarAnnotator;
   _sidebarAnnotator = fn || null;
   applySidebarAnnotations();
   if (had && !_sidebarAnnotator) fillSidebarBadges(getActiveCourse());
 }
-function applySidebarAnnotations() {
+export function applySidebarAnnotations() {
   const a = _sidebarAnnotator;
   const top = document.getElementById('gb-sidebar-top');
   let extra = document.getElementById('gb-sidebar-extra');
@@ -2210,7 +2220,7 @@ function applySidebarAnnotations() {
   );
 }
 
-function filterRoster() {
+export function filterRoster() {
   // prettier-ignore
   const q = (/** @type {HTMLInputElement} */ (document.getElementById('gb-roster-search')).value || '').toLowerCase().trim();
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.student-row')).forEach(row => {
@@ -2235,7 +2245,7 @@ document.addEventListener('input', function (e) {
    name is opened as a click would open it, and takes the focus so the keys
    keep working. With no name selected they only move the focus. A click
    anywhere else gives the arrows back to scrolling. */
-let _rosterActive = false;
+export let _rosterActive = false;
 document.addEventListener(
   'pointerdown',
   function (e) {
@@ -2280,7 +2290,7 @@ document.addEventListener('keydown', function (e) {
  * @param {string} sid
  * @param {number} tries
  */
-function _focusRosterRow(sid, tries) {
+export function _focusRosterRow(sid, tries) {
   const row = /** @type {HTMLElement | null} */ (
     document.querySelector('#gb-roster-list .student-row[data-sid="' + sid + '"]')
   );
@@ -2302,27 +2312,27 @@ function _focusRosterRow(sid, tries) {
    sidebar is replaced with the same class's roster. Switching class starts
    at the top. */
 /** @type {{ course: string | null, top: number }} */
-var _rosterScroll = { course: null, top: 0 };
+export var _rosterScroll = { course: null, top: 0 };
 
-function _rosterCourse() {
+export function _rosterCourse() {
   var sel = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-course-select'));
   return sel ? sel.value : null;
 }
 
-function _rememberRosterScroll(/** @type {Event | null | undefined} */ e) {
+export function _rememberRosterScroll(/** @type {Event | null | undefined} */ e) {
   var target = e && /** @type {Element | null} */ (e.target);
   var list = target && target.closest ? target.closest('#gb-roster-list') : null;
   if (!list) return;
   _rosterScroll = { course: _rosterCourse(), top: list.scrollTop };
 }
 
-function _restoreRosterScroll() {
+export function _restoreRosterScroll() {
   var list = document.getElementById('gb-roster-list');
   if (!list || !_rosterScroll.top || _rosterCourse() !== _rosterScroll.course) return;
   if (list.scrollTop !== _rosterScroll.top) list.scrollTop = _rosterScroll.top;
 }
 
-function _keepRosterScroll() {
+export function _keepRosterScroll() {
   // Scroll events don't bubble, so listen in the capture phase. A click on
   // a student is captured too: it runs before the page redraws the sidebar,
   // so the position is right even if no scroll event has arrived yet.
@@ -2340,12 +2350,12 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 // Redraw the roster rows (a flag set or cleared), keeping the sort, the
 // selected student and the search.
-function refreshRosterRows() {
+export function refreshRosterRows() {
   if (_sidebarCid && document.getElementById('gb-roster-list')) _applyRosterSort(_rosterSortMode(_sidebarCid));
 }
 
 // Refresh sidebar in place (call after score changes)
-function refreshSidebar() {
+export function refreshSidebar() {
   const cid = getActiveCourse();
   const clickFn = _sidebarClickFnName || null;
   // Parse the selected student from the selected row's data-sid or href
@@ -2377,7 +2387,7 @@ function refreshSidebar() {
 /* ── Collapsible sidebar (shared across all pages) ─────────── */
 // Read when used, not at load: after signing in, the teacher's preferences
 // arrive after this file runs.
-function _sidebarIsVisible() {
+export function _sidebarIsVisible() {
   return getViewPref('gb-sidebar-vis') !== 'false';
 }
 
@@ -2385,12 +2395,12 @@ function _sidebarIsVisible() {
    page, so Toggle Sidebar opens it over the page instead (styles.css,
    .sidebar-overlay). Picking a student, Escape or a click outside closes
    it. The saved wide-screen choice is left alone. */
-const SIDEBAR_OVERLAY_QUERY = '(max-width: 1024px)';
-function _sidebarIsOverlay() {
+export const SIDEBAR_OVERLAY_QUERY = '(max-width: 1024px)';
+export function _sidebarIsOverlay() {
   return !!(window.matchMedia && window.matchMedia(SIDEBAR_OVERLAY_QUERY).matches);
 }
 
-function toggleSidebar() {
+export function toggleSidebar() {
   if (_sidebarIsOverlay()) {
     const layout = document.getElementById('page-layout');
     setSidebarOverlay(!(layout && layout.classList.contains('sidebar-overlay')));
@@ -2403,7 +2413,7 @@ function toggleSidebar() {
 /* The student list slides in or out and the page beside it follows in the
    same motion. The list stays drawn until the slide ends, then is hidden as
    before. A second press mid-slide turns round from where it is. */
-function _slideSidebar() {
+export function _slideSidebar() {
   const layout = document.getElementById('page-layout');
   const mount = /** @type {UiSettleElement | null} */ (document.getElementById('sidebar-mount'));
   const sb = document.getElementById('gb-sidebar');
@@ -2426,22 +2436,22 @@ function _slideSidebar() {
   applySidebarState(); // the column, and the page beside it, now slide
 }
 
-function _onSidebarOverlayKey(/** @type {Event} */ e) {
+export function _onSidebarOverlayKey(/** @type {Event} */ e) {
   if (/** @type {KeyboardEvent} */ (e).key !== 'Escape') return;
   e.preventDefault();
   e.stopPropagation();
   setSidebarOverlay(false);
 }
-function _onSidebarOverlayPointer(/** @type {Event} */ e) {
+export function _onSidebarOverlayPointer(/** @type {Event} */ e) {
   if (/** @type {HTMLElement} */ (e.target).closest('#sidebar-mount, [data-action="toggleSidebar"]')) return;
   setSidebarOverlay(false);
 }
 // A student picked: close once the page has handled the click.
-function _onSidebarOverlayClick(/** @type {Event} */ e) {
+export function _onSidebarOverlayClick(/** @type {Event} */ e) {
   if (/** @type {HTMLElement} */ (e.target).closest('#sidebar-mount .student-row'))
     setTimeout(() => setSidebarOverlay(false), 0);
 }
-function setSidebarOverlay(/** @type {boolean} */ open) {
+export function setSidebarOverlay(/** @type {boolean} */ open) {
   const layout = document.getElementById('page-layout');
   if (!layout) return;
   open = !!open;
@@ -2463,22 +2473,22 @@ if (window.matchMedia) {
   if (mq.addEventListener) mq.addEventListener('change', closeWhenWide);
 }
 
-function applySidebarState() {
+export function applySidebarState() {
   const layout = document.getElementById('page-layout');
   if (!layout) return;
   layout.classList.toggle('sidebar-hidden', !_sidebarIsVisible());
 }
 
-function initSidebarToggle() {
+export function initSidebarToggle() {
   setSidebarOverlay(false);
   applySidebarState();
 }
 
 /* ── Undo Toast ───────────────────────────────────────────── */
 /** @type {{ fn: (() => void) | undefined, commit: (() => void) | null | undefined } | null} */
-let _undoState = null;
+export let _undoState = null;
 /** @type {number | null} */
-let _undoTimer = null;
+export let _undoTimer = null;
 
 /* commitFn runs when the toast closes without Undo: it times out, another
    toast replaces it, or it is dismissed. durationMs defaults to 5 seconds. */
@@ -2488,7 +2498,7 @@ let _undoTimer = null;
  * @param {(() => void) | null} [commitFn]
  * @param {number} [durationMs]
  */
-function showUndoToast(message, undoFn, commitFn, durationMs) {
+export function showUndoToast(message, undoFn, commitFn, durationMs) {
   // Clear any existing toast
   dismissUndoToast();
 
@@ -2505,7 +2515,7 @@ function showUndoToast(message, undoFn, commitFn, durationMs) {
   _undoTimer = setTimeout(dismissUndoToast, durationMs || 5000);
 }
 
-function executeUndo() {
+export function executeUndo() {
   const state = _undoState;
   // Undo taken: the toast closes without committing.
   _undoState = null;
@@ -2513,7 +2523,7 @@ function executeUndo() {
   dismissUndoToast();
 }
 
-function dismissUndoToast() {
+export function dismissUndoToast() {
   clearTimeout(/** @type {number | undefined} */ (_undoTimer));
   const state = _undoState;
   _undoState = null;
@@ -2524,13 +2534,13 @@ function dismissUndoToast() {
 
 /* ── Sync Toast ──────────────────────────────────────────── */
 /** @type {number | null} */
-let _syncToastTimer = null;
+export let _syncToastTimer = null;
 
 /**
  * @param {string} message
  * @param {string} [type]
  */
-function showSyncToast(message, type) {
+export function showSyncToast(message, type) {
   dismissSyncToast();
   const toast = document.createElement('div');
   // A failed class load and paused cloud sync show only on the sync dot
@@ -2548,7 +2558,7 @@ function showSyncToast(message, type) {
   document.body.appendChild(toast);
 }
 
-function dismissSyncToast() {
+export function dismissSyncToast() {
   clearTimeout(/** @type {number | undefined} */ (_syncToastTimer));
   const el = document.getElementById('sync-toast');
   if (el) el.remove();
@@ -2557,7 +2567,7 @@ function dismissSyncToast() {
 /* Re-render a page but keep one element as it is, so a form the teacher is
    filling in keeps what they typed. renderFn rebuilds the page, including a
    fresh copy of the element; the kept one goes back in its place. */
-function rerenderKeeping(/** @type {string} */ id, /** @type {() => void} */ renderFn) {
+export function rerenderKeeping(/** @type {string} */ id, /** @type {() => void} */ renderFn) {
   var kept = document.getElementById(id);
   renderFn();
   if (!kept) return;
@@ -2579,7 +2589,7 @@ function rerenderKeeping(/** @type {string} */ id, /** @type {() => void} */ ren
  * @param {string} cid
  * @param {FvAssessment | null} [assessment]
  */
-function scoreStatusMarker(status, cid, assessment) {
+export function scoreStatusMarker(status, cid, assessment) {
   if (status === 'NS') {
     var nsTitle = 'Missing: counts as 0';
     if (assessment) {
@@ -2607,7 +2617,7 @@ function scoreStatusMarker(status, cid, assessment) {
  * @param {() => void} onConfirm
  * @param {string} [cancelLabel]
  */
-function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
+export function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
   var focusBack = FocusBack.from(document.activeElement);
   const overlay = document.createElement('div');
   overlay.className = 'confirm-overlay';
@@ -2668,7 +2678,7 @@ function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
 /* ── Shared delegated click handler for gb-ui.js components ── */
 /** @typedef {((sid?: string) => void) & { [name: string]: UiDotPath }} UiDotPath */
 /** @type {string | null} */
-var _sidebarClickFnName = null;
+export var _sidebarClickFnName = null;
 
 document.addEventListener('click', function (e) {
   var el = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
@@ -2826,7 +2836,7 @@ document.addEventListener('click', function (e) {
 
 /* The header's student number: a click copies it, and the button says
    Copied for a moment. */
-function _handleCopyStudentField(/** @type {HTMLElement} */ btn) {
+export function _handleCopyStudentField(/** @type {HTMLElement} */ btn) {
   var text = btn.dataset.copy;
   if (!text) return;
   copyTextToClipboard(text).then(function (ok) {
@@ -2842,7 +2852,7 @@ function _handleCopyStudentField(/** @type {HTMLElement} */ btn) {
 /* The header's email: a click copies it and the icon becomes Copied for
    1.5 s. Where the browser won't copy, the address is selected instead so
    the teacher can copy it by hand. Resolves to whether it copied. */
-function copyStudentEmail(/** @type {HTMLElement & { _copiedTimer?: ReturnType<typeof setTimeout> }} */ btn) {
+export function copyStudentEmail(/** @type {HTMLElement & { _copiedTimer?: ReturnType<typeof setTimeout> }} */ btn) {
   var text = btn && btn.dataset.copy;
   if (!text) return Promise.resolve(false);
   return copyTextToClipboard(text).then(function (ok) {
@@ -2859,7 +2869,7 @@ function copyStudentEmail(/** @type {HTMLElement & { _copiedTimer?: ReturnType<t
   });
 }
 
-function _selectNodeText(/** @type {Node | null} */ node) {
+export function _selectNodeText(/** @type {Node | null} */ node) {
   if (!node) return;
   try {
     var sel = window.getSelection && window.getSelection();
@@ -2875,7 +2885,7 @@ function _selectNodeText(/** @type {Node | null} */ node) {
 
 /* Copies text to the clipboard. Resolves to true when it copied, false when
    the browser has no clipboard or refused. */
-function copyTextToClipboard(/** @type {string} */ text) {
+export function copyTextToClipboard(/** @type {string} */ text) {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     return navigator.clipboard.writeText(text).then(
       function () {
@@ -2889,7 +2899,7 @@ function copyTextToClipboard(/** @type {string} */ text) {
   return Promise.resolve(_execCommandCopy(text));
 }
 
-function _execCommandCopy(/** @type {string} */ text) {
+export function _execCommandCopy(/** @type {string} */ text) {
   /** @type {HTMLTextAreaElement | null} */
   var ta = null;
   try {
@@ -2909,7 +2919,7 @@ function _execCommandCopy(/** @type {string} */ text) {
 }
 
 // Global error monitoring — cache teacher_id synchronously from the data layer
-function _getTeacherId() {
+export function _getTeacherId() {
   try {
     return typeof _teacherId !== 'undefined' ? _teacherId : null;
   } catch (e) {
@@ -2917,7 +2927,7 @@ function _getTeacherId() {
   }
 }
 
-function _recordClientError(/** @type {string} */ source, /** @type {unknown} */ details) {
+export function _recordClientError(/** @type {string} */ source, /** @type {unknown} */ details) {
   try {
     var key = 'gb-client-errors';
     var current = JSON.parse(localStorage.getItem(key) || '[]');
@@ -2952,9 +2962,180 @@ window.addEventListener('unhandledrejection', function (event) {
 });
 
 /* ── Namespace ──────────────────────────────────────────────── */
-window.UI = {
+export const UI = {
   refreshSyncStatusUI,
   queueSessionExpiredRetry,
   copyTextToClipboard,
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _COLOR_POP_HEX_RE,
+  normHexColor,
+  closeColorPop,
+  _placeColorPop,
+  _colorPopAway,
+  _colorPopOutside,
+  _colorPopKey,
+  openColorPop,
+  sanitizeHtml,
+  printPageCss,
+  setPrintMode,
+  clearPrintMode,
+  PRINT_NAME_BAD,
+  PRINT_NAME_MAX,
+  printFileName,
+  printClassName,
+  setPrintTitle,
+  printThen,
+  OFFLINE_BANNER_COPY,
+  DEMO_CHEVRON_SVG,
+  DEMO_MENU_TITLE,
+  DEMO_MENU_TEXT,
+  demoPillHTML,
+  _setDemoMenu,
+  HELP_ICON_SVG,
+  HELP_SEARCH_SVG,
+  HELP_OPEN_KEY,
+  HELP_LOAD_ERROR,
+  helpIsOpen,
+  helpButtonHTML,
+  _helpPage,
+  _helpLoadIndex,
+  _helpArticle,
+  _helpSameTitle,
+  _helpArticleTitled,
+  _helpRowsHTML,
+  _helpSectionHTML,
+  _helpBoxHTML,
+  _helpHomeHTML,
+  _helpRenderBody,
+  _helpRenderArticle,
+  HELP_TAGS,
+  HELP_ATTRS,
+  _helpCleanUrl,
+  _helpCleanFragment,
+  _helpPanelHTML,
+  PANEL_SLIDE_MS,
+  _panelMotionOK,
+  _panelProp,
+  _panelOnSettled,
+  _helpSlide,
+  _helpSync,
+  setHelpOpen,
+  _helpOpenArticle,
+  reportBrowserText,
+  _reportBuildId,
+  _reportAttachedText,
+  _reportFromUrl,
+  _isMacKeyboard,
+  shortcutKeys,
+  _shortcutsBodyHTML,
+  openKeyboardShortcuts,
+  renderDock,
+  _getQueueStats,
+  refreshSyncStatusUI,
+  _ensureSyncStatusUI,
+  retrySyncQueue,
+  _getLocalStorageKeys,
+  _getStoredAuthEmail,
+  _clearSessionExpiredState,
+  _copySessionExpiredDraft,
+  _showSessionExpiredDraftToast,
+  queueSessionExpiredRetry,
+  _populateDockUser,
+  _segStateAttr,
+  segAttr,
+  renderBreadcrumb,
+  _STU_EMAIL_COPY_ICON,
+  renderStudentHeader,
+  _avatarColor,
+  ROSTER_SORTS,
+  _rosterSortMode,
+  _rosterSortLabel,
+  _sortedRoster,
+  ROSTER_SHOWS,
+  ROSTER_SHOWS_PROFICIENCY,
+  _rosterShowOptions,
+  _rosterShowMode,
+  _rosterShowLabel,
+  _rosterShowShort,
+  _sidebarTermNote,
+  _sidebarRowsHtml,
+  _rosterMenuHtml,
+  _rosterSortMenuHtml,
+  _rosterShowMenuHtml,
+  _ROSTER_MENUS,
+  _closeRosterSortMenu,
+  _applyRosterShow,
+  _applyRosterSort,
+  _sidebarGradeBadge,
+  ROSTER_CODE_NAMES,
+  _sidebarBadgesHtml,
+  fillSidebarBadges,
+  applySidebarAnnotations,
+  filterRoster,
+  _focusRosterRow,
+  _rosterCourse,
+  _rememberRosterScroll,
+  _restoreRosterScroll,
+  _keepRosterScroll,
+  refreshSidebar,
+  _sidebarIsVisible,
+  SIDEBAR_OVERLAY_QUERY,
+  _sidebarIsOverlay,
+  toggleSidebar,
+  _slideSidebar,
+  _onSidebarOverlayKey,
+  _onSidebarOverlayPointer,
+  _onSidebarOverlayClick,
+  applySidebarState,
+  initSidebarToggle,
+  executeUndo,
+  rerenderKeeping,
+  scoreStatusMarker,
+  _handleCopyStudentField,
+  copyStudentEmail,
+  _selectNodeText,
+  _execCommandCopy,
+  _getTeacherId,
+  _recordClientError,
+  UI,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  segSelect: { get: () => segSelect, set: value => (segSelect = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  renderSidebar: { get: () => renderSidebar, set: value => (renderSidebar = value), configurable: true },
+  refreshSidebarGrades: {
+    get: () => refreshSidebarGrades,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (refreshSidebarGrades = value),
+    configurable: true,
+  },
+  setSidebarAnnotator: {
+    get: () => setSidebarAnnotator,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (setSidebarAnnotator = value),
+    configurable: true,
+  },
+  _rosterScroll: { get: () => _rosterScroll, set: value => (_rosterScroll = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  refreshRosterRows: { get: () => refreshRosterRows, set: value => (refreshRosterRows = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setSidebarOverlay: { get: () => setSidebarOverlay, set: value => (setSidebarOverlay = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  showUndoToast: { get: () => showUndoToast, set: value => (showUndoToast = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  dismissUndoToast: { get: () => dismissUndoToast, set: value => (dismissUndoToast = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  showSyncToast: { get: () => showSyncToast, set: value => (showSyncToast = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  dismissSyncToast: { get: () => dismissSyncToast, set: value => (dismissSyncToast = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  showConfirm: { get: () => showConfirm, set: value => (showConfirm = value), configurable: true },
+});
 window.copyTextToClipboard = copyTextToClipboard;

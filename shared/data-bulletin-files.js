@@ -14,6 +14,9 @@
    A file needs a connection, as a post with a file does. Demo Mode keeps the
    change on this device. */
 
+import { BULLETIN_GENERAL, _bltMessage } from './bulletins-refusals.js';
+import { _bltDataUrl, _bltDemoLoad, _bltDemoRead, _bltDemoSave } from './data-bulletins-demo.js';
+
 /**
  * What an edit sends: only what changed. A change of kind carries what the
  * kind needs: an announcement is not pinned and links no assessment; a
@@ -22,7 +25,7 @@
  * @param {{ kind: string, body: string, linkOn: boolean, linkUrl: string, linkTitle: string, until: string, assessmentId: string, reactions: boolean }} d
  * @param {any} b the bulletin as it is
  */
-function bulletinEditPatch(d, b) {
+export function bulletinEditPatch(d, b) {
   /** @type {Record<string, any>} */
   const patch = {};
   const body = String(d.body || '').trim();
@@ -56,7 +59,7 @@ function bulletinEditPatch(d, b) {
  * @param {string} cid @param {string} id @param {BulletinNewFile} file
  * @returns {Promise<BulletinWriteResult>}
  */
-function addBulletinFile(cid, id, file) {
+export function addBulletinFile(cid, id, file) {
   if (!cid || !id || !file || !file.pages || !file.pages.length)
     return Promise.resolve({ ok: false, message: 'That file could not be added.' });
   if (_isDemoSession()) return _bltDemoAddFile(cid, id, file);
@@ -106,7 +109,7 @@ function addBulletinFile(cid, id, file) {
  * @param {string} cid @param {string} id @param {string} fileId
  * @returns {Promise<BulletinWriteResult>}
  */
-function removeBulletinFile(cid, id, fileId) {
+export function removeBulletinFile(cid, id, fileId) {
   if (!cid || !id || !fileId) return Promise.resolve({ ok: false, message: 'That file is not there.' });
   if (_isDemoSession()) return _bltDemoRemoveFile(cid, id, fileId);
   if (!_bltOnServer(cid) || !_isUuid(fileId)) return Promise.resolve({ ok: false, message: 'That file is not there.' });
@@ -157,7 +160,7 @@ function removeBulletinFile(cid, id, fileId) {
  * @param {BulletinNewFile[]} adds @param {string[]} removes file ids
  * @returns {Promise<BulletinWriteResult & { offline?: boolean }>}
  */
-function saveBulletinChanges(cid, id, patch, adds, removes) {
+export function saveBulletinChanges(cid, id, patch, adds, removes) {
   const files = (adds || []).length + (removes || []).length > 0;
   if (files && !_isDemoSession() && globalThis.navigator && navigator.onLine === false)
     return Promise.resolve({
@@ -179,7 +182,7 @@ function saveBulletinChanges(cid, id, patch, adds, removes) {
 /* ── Demo Mode: kept on this device ─────────────────────────────────────── */
 
 /** @param {string} cid @param {string} id @param {(row: any) => string} change a refusal's sentence, or '' */
-function _bltDemoFiles(cid, id, change) {
+export function _bltDemoFiles(cid, id, change) {
   const store = _bltDemoLoad(cid);
   const row = store.bulletins.filter(function (b) {
     return b.id === id;
@@ -196,7 +199,7 @@ function _bltDemoFiles(cid, id, change) {
 }
 
 /** @param {string} cid @param {string} id @param {BulletinNewFile} file @returns {Promise<BulletinWriteResult>} */
-function _bltDemoAddFile(cid, id, file) {
+export function _bltDemoAddFile(cid, id, file) {
   return Promise.all(file.pages.map(p => _bltDataUrl(p.thumb || p.blob))).then(pictures =>
     _bltDemoFiles(cid, id, function (row) {
       const pages = row.files.reduce(
@@ -223,7 +226,7 @@ function _bltDemoAddFile(cid, id, file) {
 }
 
 /** @param {string} cid @param {string} id @param {string} fileId @returns {Promise<BulletinWriteResult>} */
-function _bltDemoRemoveFile(cid, id, fileId) {
+export function _bltDemoRemoveFile(cid, id, fileId) {
   return Promise.resolve(
     _bltDemoFiles(cid, id, function (row) {
       const rest = row.files.filter((/** @type {any} */ f) => f.id !== fileId);
@@ -235,3 +238,14 @@ function _bltDemoRemoveFile(cid, id, fileId) {
     }),
   );
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  bulletinEditPatch,
+  addBulletinFile,
+  removeBulletinFile,
+  saveBulletinChanges,
+  _bltDemoFiles,
+  _bltDemoAddFile,
+  _bltDemoRemoveFile,
+});

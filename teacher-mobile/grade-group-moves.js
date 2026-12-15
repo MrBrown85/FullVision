@@ -7,7 +7,7 @@
    moves no mark and asks nothing. When the data layer refuses because the piece's rubric is not loaded, a toast
    says so. The rows themselves are drawn by grade-group-rows.js; the writes go through the Grader
    (shared/grader.js, Grader.apartOnRow on a row). */
-/** @type {any} */ (window).MGroupMoves = (function () {
+export const MGroupMoves = (function () {
   'use strict';
 
   /** @type {any} */
@@ -279,3 +279,5 @@
     statusHint: statusHint,
   };
 })();
+
+window.MGroupMoves = MGroupMoves; // bridge until the classic files that read it import it

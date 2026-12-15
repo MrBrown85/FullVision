@@ -3,7 +3,9 @@
    (docs/plans/student-work-card-plan.md, slice F1; board "Student Work on the Assessment Form", Main). The buttons
    follow the ticks of What Can They Send?; the first is filled. Pointing at or focusing a tick lights its button.
    Work Together shows when students make their own groups. Nothing here is saved. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const AssignFormPeek = (function () {
   'use strict';
   var win = /** @type {any} */ (window);
 
@@ -109,5 +111,7 @@
     });
   });
 
-  win.AssignFormPeek = { sendHtml: sendHtml, togetherHtml: togetherHtml };
+  return { sendHtml: sendHtml, togetherHtml: togetherHtml };
 })();
+
+window.AssignFormPeek = AssignFormPeek; // bridge until the classic files that read it import it

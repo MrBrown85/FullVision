@@ -18,7 +18,9 @@
 
    The same Edit opens Course Percentage (DECISIONS, "Course Percentage locks
    with Points and Proficiency"): its share of the draft is CmPctEdit's. */
-window.CmPtsEdit = (function () {
+import { CmPtsRuler } from './cm-pts-ruler.js';
+
+export const CmPtsEdit = (function () {
   'use strict';
 
   var M = CmPtsModel;
@@ -181,7 +183,7 @@ window.CmPtsEdit = (function () {
   function valueOf(cid, p) {
     var d = draftOf(cid);
     if (!d) return NaN;
-    return p.kind === 'step' ? M.stepValues(d)[p.key] : M.starts(d)[p.level];
+    return p.kind === 'step' ? /** @type {any} */ (M.stepValues(d))[p.key] : /** @type {any} */ (M.starts(d))[p.level];
   }
   function rangeOf(cid, p) {
     return M.range(draftOf(cid), p);
@@ -226,15 +228,15 @@ window.CmPtsEdit = (function () {
     var saved = getGradingScale(cid);
     var at = M.starts(d);
     var own = M.ownPercents(d);
-    if (p.kind === 'edge') at[p.level] = M.starts(saved)[p.level];
+    if (p.kind === 'edge') /** @type {any} */ (at)[p.level] = /** @type {any} */ (M.starts(saved))[p.level];
     else {
       var was = M.ownPercents(saved);
-      if (p.key in was) own[p.key] = was[p.key];
+      if (p.key in was) /** @type {any} */ (own)[p.key] = /** @type {any} */ (was)[p.key];
       else {
-        delete own[p.key];
-        var want = M.stepValues(saved)[p.key];
-        if (Math.abs(M.stepValues(M.build(at, own, d.labels))[p.key] - want) > 0.049)
-          own[p.key] = Math.round(want * 10) / 10;
+        delete (/** @type {any} */ (own)[p.key]);
+        var want = /** @type {any} */ (M.stepValues(saved))[p.key];
+        if (Math.abs(/** @type {any} */ (M.stepValues(M.build(at, own, d.labels)))[p.key] - want) > 0.049)
+          /** @type {any} */ (own)[p.key] = Math.round(want * 10) / 10;
       }
     }
     var back = M.build(at, own, d.labels);
@@ -395,3 +397,5 @@ window.CmPtsEdit = (function () {
     },
   };
 })();
+
+window.CmPtsEdit = CmPtsEdit; // bridge until the classic files that read it import it

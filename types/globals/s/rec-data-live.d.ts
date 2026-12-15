@@ -1,5 +1,3 @@
-// s/rec-data-live.js (audio submissions, slice A9): RecData's calls on the server. Types from types/recordings-seam.d.ts.
-declare var RecDataLive: Omit<typeof RecData, 'demo' | 'presets'> & {
-  _baseType(mime: string): string;
-  ROUTES: Record<string, 1>;
-};
+// What s/rec-data-live.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var RecDataLive: typeof import('../../../s/rec-data-live.js').RecDataLive;

@@ -6,7 +6,7 @@
    is Done. Keys are heard on the quiz's own mount, before the page's
    document listeners, so the assessment form behind it stays open. The builder's own data-quiz-act buttons and
    typing are left to teacher/quiz-builder.js. */
-var QuizCreatorKeys = (function () {
+export var QuizCreatorKeys = (function () {
   'use strict';
 
   /** @type {any} */
@@ -224,3 +224,6 @@ var QuizCreatorKeys = (function () {
 
   return { wire: wire, closeMenu: closeMenu };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorKeys });

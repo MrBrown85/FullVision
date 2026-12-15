@@ -59,3 +59,46 @@ test('the SDK comes from this site on the first error, and the report goes to th
   expect(sent).toContain('"environment":"development"');
   expect(violations).toEqual([]);
 });
+
+test('a blocked SDK file is asked for once, then errors are dropped quietly', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push(e.message));
+  await page.route('**/shared/sentry-init.js', route =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: INIT.replace('ENABLE_ON_LOCALHOST = false', 'ENABLE_ON_LOCALHOST = true'),
+    }),
+  );
+  const ingest = [];
+  await page.route(INGEST + '/**', route => {
+    ingest.push(route.request().url());
+    return route.fulfill({ status: 200, body: '{}' });
+  });
+  let bundleRequests = 0;
+  await page.route('**/vendor/sentry/bundle.min.js', route => {
+    bundleRequests++;
+    return route.abort();
+  });
+
+  await page.goto('/login.html');
+  await page.waitForLoadState('load');
+  await page.evaluate(() => {
+    window.Sentry.captureMessage('first');
+    setTimeout(() => {
+      throw new Error('Sentry check: thrown while blocked');
+    });
+  });
+  await expect.poll(() => bundleRequests).toBe(1);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    window.Sentry.captureException(new Error('later'));
+    window.Sentry.captureMessage('later');
+  });
+  await page.waitForTimeout(500);
+
+  expect(bundleRequests).toBe(1);
+  expect(ingest).toEqual([]);
+  // Only the error the test threw itself; nothing from the loader.
+  expect(pageErrors).toEqual(['Sentry check: thrown while blocked']);
+  await expect(page.locator('body')).toBeVisible();
+});

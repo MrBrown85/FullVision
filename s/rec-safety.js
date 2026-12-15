@@ -20,7 +20,7 @@
      same session is the same student and wipes nothing). Sign-out: a recording going stops, its last pieces go to
      TakeSync, which stops sending (signedOut); unsent pieces stay on the device for that student for 24 hours. Any
      older than 24 hours are wiped then, and when the page first draws. */
-window.RecSafety = (function () {
+export const RecSafety = (function () {
   'use strict';
   var BATCH_MS = 9000; // three of the recorder's 3-second pieces
   var BATCH_BYTES = 60000; // a piece stays well under 64 KB
@@ -170,6 +170,8 @@ window.RecSafety = (function () {
     open: () => open,
   };
 })();
+
+window.RecSafety = RecSafety; // bridge until the classic files that read it import it
 
 window.addEventListener('pagehide', () => window.RecSafety.hidden());
 document.addEventListener('visibilitychange', function () {

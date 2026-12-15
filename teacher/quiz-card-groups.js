@@ -6,7 +6,13 @@
    blank the same way, a Matching answer by its pairs, and an Ordering by its order. Right answers fold into one
    row, a wrong answer only one student gave folds into Other Answers, and on a Text question the answers given once
    stand apart as Answers Given Once. It reads the model QuizResults.model builds and draws and writes nothing. */
-window.QuizCardGroups = (function () {
+import { quizAnswerText } from '../shared/quiz-try-rules.js';
+import { quizBlankIds, quizBlanksForm } from '../shared/quiz-blanks.js';
+import { quizMatchForm } from '../shared/quiz-match.js';
+import { quizNumberRead, quizNumberUnit } from '../shared/quiz-number.js';
+import { quizOrderForm } from '../shared/quiz-order.js';
+
+export const QuizCardGroups = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -233,3 +239,5 @@ window.QuizCardGroups = (function () {
 
   return { keyOf: keyOf, formOf: formOf, byKey: byKey, entries: entries, layout: layout };
 })();
+
+window.QuizCardGroups = QuizCardGroups; // bridge until the classic files that read it import it

@@ -10,7 +10,9 @@
    - a group's row drawn for another member than the lead (the lead is apart on it): the group's comment, or Work On
      and Went Beyond, written for a member with the group on it, so the copy carries it to the group.
    Every write goes through Grader. */
-/** @type {any} */ (window).GraderRowNotes = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderRowNotes = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -219,3 +221,5 @@
     singleHtml: singleHtml,
   };
 })();
+
+window.GraderRowNotes = GraderRowNotes; // bridge until the classic files that read it import it

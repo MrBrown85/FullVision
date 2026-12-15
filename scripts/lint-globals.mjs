@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { sourceTypeOf } from './source-type.mjs';
+import { entryImports, isEntryTag } from './modules/entry-list.mjs';
 
 let root;
 
@@ -94,11 +95,13 @@ function scriptsOf(htmlRel) {
   const html = fs.readFileSync(path.join(root, htmlRel), 'utf8');
   const dir = path.posix.dirname(htmlRel);
   const out = [];
-  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)) {
     let src = m[1].split('?')[0];
     if (/^https?:/.test(src)) continue;
     src = src.startsWith('/') ? src.slice(1) : path.posix.normalize(path.posix.join(dir, src));
-    out.push(src);
+    // A page's entry module (scripts/modules/entry.mjs) stands for the files it imports, in its order.
+    if (isEntryTag(m[0])) out.push(...entryImports(fs.readFileSync(path.join(root, src), 'utf8'), src));
+    else out.push(src);
   }
   return out;
 }
@@ -123,8 +126,11 @@ function parse(rel) {
 
 // The scripts a page adds while it runs, read from the code rather than LAZY:
 // every string in a loaded script that names a .js file in the repo (such as
-// '/shared/seed-data.js?v=46' or the paths in teacher/router.js's _onDemand)
+// '/shared/bank-sets.js' or the paths in teacher/router.js's _onDemand)
 // and is not one of the page's <script> tags, and the same for those files.
+// A relative path is read from the page's folder, as a script's src is, but an
+// import()'s from the folder of the file that holds it, as the browser reads it
+// (import('./seed-data.js') in shared/data-demo.js is shared/seed-data.js).
 // Used by scripts/lint-ratchet.mjs; LAZY stays for the report-only lint.
 function runtimeScriptsOf(htmlRel, tagged) {
   const dir = path.posix.dirname(htmlRel);
@@ -132,21 +138,27 @@ function runtimeScriptsOf(htmlRel, tagged) {
   const found = [];
   const queue = [...tagged];
   while (queue.length) {
-    const ast = parse(queue.shift());
+    const from = queue.shift();
+    const ast = parse(from);
     if (!ast) continue;
     const strings = [];
+    const imported = new Set();
     walk.simple(ast, {
       Literal(n) {
-        if (typeof n.value === 'string') strings.push(n.value);
+        if (typeof n.value === 'string') strings.push([n.value, n]);
       },
       TemplateLiteral(n) {
-        if (!n.expressions.length) strings.push(n.quasis[0].value.cooked);
+        if (!n.expressions.length) strings.push([n.quasis[0].value.cooked, n]);
+      },
+      ImportExpression(n) {
+        imported.add(n.source);
       },
     });
-    for (const str of strings) {
+    for (const [str, node] of strings) {
       const m = /^([\w./-]+\.js)(\?.*)?$/.exec(str);
       if (!m) continue;
-      const rel = m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(dir, m[1]));
+      const base = imported.has(node) ? path.posix.dirname(from) : dir;
+      const rel = m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(base, m[1]));
       if (seen.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
       // A worker (shared/transcribe-worker.js) runs in its own scope with its own modules, not in the page's.
       if (/-worker\.js$/.test(rel) || rel.startsWith('vendor/transformers/')) continue;
@@ -188,7 +200,8 @@ export function definedIn(ast) {
         names.add(l.property.name);
       }
     },
-    // A module's bridge for plain functions: Object.assign(window, { esc, icon16 }) (docs/plans/es-modules-plan.md).
+    // A module's bridge for plain functions, Object.assign(window, { esc, icon16 }), and its getter-and-setter bridge,
+    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md; scripts/modules/rules.mjs).
     CallExpression(n) {
       const [target, obj] = n.arguments;
       if (
@@ -196,7 +209,7 @@ export function definedIn(ast) {
         n.callee.object.type === 'Identifier' &&
         n.callee.object.name === 'Object' &&
         n.callee.property.type === 'Identifier' &&
-        n.callee.property.name === 'assign' &&
+        ['assign', 'defineProperties'].includes(n.callee.property.name) &&
         target &&
         target.type === 'Identifier' &&
         ['window', 'globalThis', 'self'].includes(target.name) &&

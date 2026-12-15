@@ -315,13 +315,14 @@ describe('the targets', () => {
   it('Another Assessment sends the teacher to Assignments', () => {
     const doc = mountTile();
     const navigate = vi.fn();
+    const router = window.Router;
     window.Router = { isRoute: () => true, navigate };
     try {
       click(doc, doc.querySelector('[data-dash-inbox="targets-open"]'));
       click(doc, doc.querySelector('[data-dash-inbox="target-other"]'));
       expect(navigate).toHaveBeenCalledWith('/assignments?course=' + CID);
     } finally {
-      delete window.Router;
+      window.Router = router;
     }
   });
 });

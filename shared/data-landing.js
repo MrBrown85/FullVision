@@ -2,11 +2,13 @@
 /* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
+import { ClassCopies } from './class-copies.js';
+import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
    Throws on any error so the caller can decide whether to retry or degrade.
    Returns the data the cache hydration step needs. */
-async function _attemptInitialBootstrap(sb) {
+export async function _attemptInitialBootstrap(sb) {
   const {
     data: { session },
   } = await sb.auth.getSession();
@@ -29,7 +31,7 @@ async function _attemptInitialBootstrap(sb) {
 
 /* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt
    plus retries at 1s/2s/4s. On final failure, throws the last error. */
-async function _bootstrapWithRetry(sb) {
+export async function _bootstrapWithRetry(sb) {
   var lastErr = null;
   var attempts = 1 + _BOOTSTRAP_RETRY_DELAYS_MS.length;
   for (var i = 0; i < attempts; i++) {
@@ -47,7 +49,7 @@ async function _bootstrapWithRetry(sb) {
   throw lastErr || new Error('bootstrap failed');
 }
 
-function _enterDegradedMode(reason) {
+export function _enterDegradedMode(reason) {
   _useSupabase = false;
   _supabaseDegraded = true;
   _degradedReason = reason;
@@ -57,7 +59,7 @@ function _enterDegradedMode(reason) {
   _scheduleRecoveryProbe();
 }
 
-function _scheduleRecoveryProbe() {
+export function _scheduleRecoveryProbe() {
   if (!_supabaseDegraded) return;
   if (_recoveryProbeTimer) return;
   _recoveryProbeTimer = setTimeout(function () {
@@ -66,7 +68,7 @@ function _scheduleRecoveryProbe() {
   }, _RECOVERY_PROBE_INTERVAL_MS);
 }
 
-async function _attemptRecoveryProbe() {
+export async function _attemptRecoveryProbe() {
   if (!_supabaseDegraded || _recoveryProbeInFlight) return;
   _recoveryProbeInFlight = true;
   try {
@@ -87,7 +89,7 @@ async function _attemptRecoveryProbe() {
 
 /* Manual retry — a click on the sync dot while sync is paused. Cancels the
    pending timer and probes immediately. */
-function retrySupabaseRecovery() {
+export function retrySupabaseRecovery() {
   if (!_supabaseDegraded) return Promise.resolve();
   if (_recoveryProbeTimer) {
     clearTimeout(_recoveryProbeTimer);
@@ -96,7 +98,7 @@ function retrySupabaseRecovery() {
   return _attemptRecoveryProbe();
 }
 
-function _exitDegradedMode(bootstrapData) {
+export function _exitDegradedMode(bootstrapData) {
   _supabaseDegraded = false;
   _degradedReason = null;
   _useSupabase = true;
@@ -115,7 +117,7 @@ function _exitDegradedMode(bootstrapData) {
     _sendUpCurriculumTags(bootstrapData.courseRows, prevCourses);
     _cache.config = _configFromTeacher(teacher);
     COURSES = _cache.courses;
-    _safeLSSet('gb-courses', JSON.stringify(_cache.courses));
+    _saveCopy('courses', null, JSON.stringify(_cache.courses));
     _safeLSSet('gb-config', JSON.stringify(_cache.config));
     _releaseDiscardsByClassList(bootstrapData.courseRows);
   }
@@ -146,17 +148,10 @@ function _exitDegradedMode(bootstrapData) {
  * Idempotent: only touches values that need rewriting, backs up the raw
  * pre-migration JSON to `gb-mig-bak-statuses-<cid>` on the first rewrite,
  * safe to run every boot. */
-function _migrateAssignmentStatusFormat() {
+export function _migrateAssignmentStatusFormat() {
   var MAP = { notSubmitted: 'NS', excused: 'EXC', late: 'LATE' };
-  // Snapshot matching keys first — mutating localStorage while iterating
-  // by index can skip entries.
-  var keys = [];
-  for (var i = 0; i < localStorage.length; i++) {
-    var k = localStorage.key(i);
-    if (k && k.indexOf('gb-statuses-') === 0) keys.push(k);
-  }
-  keys.forEach(function (key) {
-    var raw = localStorage.getItem(key);
+  ClassCopies.classes('statuses').forEach(function (cid) {
+    var raw = ClassCopies.get('statuses', cid);
     if (!raw) return;
     var obj;
     try {
@@ -173,7 +168,6 @@ function _migrateAssignmentStatusFormat() {
       }
     }
     if (changed) {
-      var cid = key.slice('gb-statuses-'.length);
       // Back up the raw pre-migration JSON (not the migrated form) so
       // anything goes wrong we can hand-restore. Mirrors the
       // _backupBeforeMigration pattern used by the student-schema
@@ -181,9 +175,9 @@ function _migrateAssignmentStatusFormat() {
       // cache (which hasn't been populated yet at this boot stage).
       _safeLSSet('gb-mig-bak-statuses-' + cid, JSON.stringify({ data: raw, ts: Date.now() }));
       try {
-        localStorage.setItem(key, JSON.stringify(obj));
+        ClassCopies.set('statuses', cid, JSON.stringify(obj));
       } catch (e) {
-        console.warn('[status-migration] write failed for', key, e);
+        console.warn('[status-migration] write failed for', ClassCopies.key('statuses', cid), e);
       }
     }
   });
@@ -195,7 +189,7 @@ function _migrateAssignmentStatusFormat() {
    expired without signing out), their saved classes are removed before
    anything reads them. The outbox (fv-*) is left alone: its entries carry
    their own owner and are filtered by v2Queue. */
-function _scopeLocalDataToTeacher(uid) {
+export function _scopeLocalDataToTeacher(uid) {
   if (!uid) return;
   /** @type {string | null} */
   var owner = null;
@@ -205,6 +199,7 @@ function _scopeLocalDataToTeacher(uid) {
     return;
   }
   if (owner && owner !== uid) {
+    ClassCopies.clear();
     _removeLocalKeys(function (key) {
       return key.startsWith('gb-') || key.startsWith('gb_');
     });
@@ -217,8 +212,9 @@ function _scopeLocalDataToTeacher(uid) {
 
 /* Remove saved data for classes the server no longer lists, e.g. a class
    deleted on another device. */
-function _purgeUnlistedCourseData(courses) {
+export function _purgeUnlistedCourseData(courses) {
   var listed = courses || {};
+  ClassCopies.removeClasses(cid => _isUuid(cid) && !listed[cid]);
   _removeLocalKeys(function (key) {
     var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
     return !!m && !listed[m[1]];
@@ -233,9 +229,11 @@ function _purgeUnlistedCourseData(courses) {
    a class gone from it ends the red dot now; an archived class's ends at
    the next app open, so it lasts through the sitting the save was
    discarded in. A live class waits to be read, as before. */
-function _releaseDiscardsByClassList(rows) {
+export function _releaseDiscardsByClassList(rows) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function' || typeof q.releaseDiscarded !== 'function') return;
+  // Its failed list is read once the outbox has loaded (IndexedDB answers late).
+  if (q.whenLoaded && q.stats().loaded === false) return void q.whenLoaded(() => _releaseDiscardsByClassList(rows));
   try {
     var listed = {};
     (rows || []).forEach(function (r) {
@@ -257,7 +255,7 @@ function _releaseDiscardsByClassList(rows) {
   }
 }
 
-function _removeLocalKeys(test) {
+export function _removeLocalKeys(test) {
   try {
     var keys = [];
     for (var i = 0; i < localStorage.length; i++) {
@@ -272,41 +270,22 @@ function _removeLocalKeys(test) {
   }
 }
 
-/* The teacher's own settings, as bootstrap_teacher(email, display_name)
-   answers them: { id, email, display_name, created_at, deleted_at,
-   preferences: { active_course_id, view_mode, mobile_view_mode,
-   mobile_sort_mode, card_widget_config, dashboard_prefs } }. It makes the
-   teacher and teacher_preference rows on a first sign-in and only reads
-   them after that. */
-function _configFromTeacher(teacher) {
-  var prefs = teacher.preferences || {};
-  return {
-    activeCourse: prefs.active_course_id || null,
-    viewMode: prefs.view_mode || null,
-    mobileViewMode: prefs.mobile_view_mode || null,
-    mobileSortMode: prefs.mobile_sort_mode || null,
-    cardWidgetConfig: prefs.card_widget_config || null,
-    dashboardPrefs: prefs.dashboard_prefs || null,
-    displayName: teacher.display_name || null,
-    email: teacher.email || null,
-    // deleted_at non-null ⇒ pending soft-delete; Pass C §5 prompts restore.
-    accountDeletedAt: teacher.deleted_at || null,
-  };
-}
+// _configFromTeacher, the teacher's settings from bootstrap_teacher's answer, is in shared/data-teacher-prefs.js.
 
 /* Take the server's class list (list_teacher_courses) and the teacher's
    settings, and save both on this device so an offline reload, a transient
    Supabase failure or the next start-up opens from them. `kept`, after a
    start-up that drew the saved list first: the class on screen, which stays
    the open one while the server still lists it, and this device's settings
-   when one was changed since the draw (its save is newer than the answer). */
-function _takeBootstrap(data, kept) {
+   when one was changed since the draw (its save is newer than the answer),
+   and the preference saves start-up noted as it asked (_notePrefSaves). */
+export function _takeBootstrap(data, kept) {
   const teacher = data.teacher || {};
   _teacherId = teacher.id || _teacherId;
   const prevCourses = _coursesBeforeBoot();
   saveCourses(_canonicalCoursesToBlob(data.courseRows || [], prevCourses));
   _sendUpCurriculumTags(data.courseRows, prevCourses);
-  _cache.config = (kept && kept.config) || _configFromTeacher(teacher);
+  _cache.config = (kept && kept.config) || _configFromTeacher(teacher, kept && kept.saves);
   var open = kept && kept.open;
   if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open))
     /** @type {Record<string, any>} */ (_cache.config).activeCourse = open; // set just above
@@ -340,12 +319,12 @@ function _takeBootstrap(data, kept) {
    none of this ever lifts. One that cannot reach the server stands aside
    after its retries, as it always has. */
 /** @type {Promise<any> | null} */
-var _signInWait = null; // the re-check's promise until it has answered
+export var _signInWait = null; // the re-check's promise until it has answered
 
 /* The class list this device saved for this teacher, or null: none saved,
    someone else's, offline (start-up is then as it always was), or saved
    copies switched off (FV_CACHE_FIRST). */
-function _savedClassListFor(uid) {
+export function _savedClassListFor(uid) {
   if (!_cacheFirstEnabled() || !_classBundleEnabled()) return null;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
   try {
@@ -353,11 +332,11 @@ function _savedClassListFor(uid) {
   } catch (e) {
     return null;
   }
-  var list = _safeParseLS('gb-courses', null);
+  var list = _readCopy('courses', null, null);
   return list && typeof list === 'object' && Object.keys(list).length ? list : null;
 }
 
-function _holdForSignIn(check) {
+export function _holdForSignIn(check) {
   _signInWait = check;
   setPageLock('checking', true);
   var held = _outbox();
@@ -375,12 +354,17 @@ function _holdForSignIn(check) {
 /* The saved class list is on screen. The server's was asked for at the
    same moment as the re-check; it is taken only once the re-check has
    passed, and the page is drawn again (`redraw`) only if what the server
-   holds differs from what is showing. */
-async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
+   holds differs from what is showing. The settings count as changed since
+   the draw by what they hold, not by which copy holds them: a page that
+   saves the class already open (the Gradebook's setActiveCourse) changed
+   nothing, and the answer's settings are taken over it. */
+export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
+  const drawn = JSON.stringify(drawnConfig);
+  const saves = _notePrefSaves(); // the answer may not hold these: they are laid back over it
   /** @type {Promise<{ data?: any, error?: any }>} */
-  var asked = _bootstrapWithRetry(sb).then(
-    function (data) {
-      return { data: data };
+  var asked = Promise.all([_bootstrapWithRetry(sb), saves.loaded]).then(
+    function (both) {
+      return { data: both[0] };
     },
     function (e) {
       return { error: e };
@@ -398,7 +382,11 @@ async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
   };
   var before = showing();
   var open = getActiveCourse();
-  _takeBootstrap(got.data, { open: open, config: _cache.config !== drawnConfig ? _cache.config : null });
+  _takeBootstrap(got.data, {
+    open: open,
+    config: JSON.stringify(_cache.config) !== drawn ? _cache.config : null,
+    saves: saves.saves(),
+  });
   if (showing() === before) return;
   // The class that was open is gone from the server's list: the one that
   // opens in its place is loaded before the page is drawn on it.
@@ -411,11 +399,11 @@ async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
    opts.onChange: draws the page again when the server's class list differs
    from the saved one already drawn. The phone passes neither: it has no
    re-check, and starts as it always has. */
-async function initAllCourses(opts) {
+export async function initAllCourses(opts) {
   var check = (opts && opts.signInCheck) || null;
   // Demo mode: hard-skip Supabase, force local-only, ensure seed data exists.
   // Set by the "Try Demo Mode" button on the login page. Gated on the
-  // companion token set by login-auth.js so a lone gb-demo-mode='1' written
+  // companion token set by shared/login-auth.js so a lone gb-demo-mode='1' written
   // in DevTools after sign-out cannot reactivate demo mode (see
   // isDemoMode() in shared/supabase.js).
   var _demoMode = typeof isDemoMode === 'function' && isDemoMode();
@@ -486,7 +474,7 @@ async function initAllCourses(opts) {
 
   // Ensure COURSES global is set
   COURSES = /** @type {Record<string, any>} */ (_cache.courses); // filled just above when it was empty
-  if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
+  if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
   // v2: the legacy gb-retry-queue (targeted dropped public-schema tables) is
   // permanently discarded — replaced by window.v2Queue in Phase 4.10.
@@ -509,3 +497,36 @@ async function initAllCourses(opts) {
   // Re-fetch from Supabase when user returns to this tab/app
   _initVisibilityRefresh();
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _attemptInitialBootstrap,
+  _bootstrapWithRetry,
+  _enterDegradedMode,
+  _scheduleRecoveryProbe,
+  _attemptRecoveryProbe,
+  retrySupabaseRecovery,
+  _exitDegradedMode,
+  _scopeLocalDataToTeacher,
+  _purgeUnlistedCourseData,
+  _releaseDiscardsByClassList,
+  _removeLocalKeys,
+  _takeBootstrap,
+  _savedClassListFor,
+  _holdForSignIn,
+  _serverClassListAfterDraw,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _migrateAssignmentStatusFormat: {
+    get: () => _migrateAssignmentStatusFormat,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_migrateAssignmentStatusFormat = value),
+    configurable: true,
+  },
+  _signInWait: { get: () => _signInWait, set: value => (_signInWait = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  initAllCourses: { get: () => initAllCourses, set: value => (initAllCourses = value), configurable: true },
+});

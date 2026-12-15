@@ -10,7 +10,10 @@
  * matched by name in the other class; what can't be matched is shown to the
  * teacher before anything is saved.
  */
-window.AssessmentCopy = (function () {
+import { FocusBack } from './focus-back.js';
+import { withEachStudentRows } from '../shared/data-group-rows-set.js';
+
+export const AssessmentCopy = (function () {
   'use strict';
 
   /* ── Small helpers ─────────────────────────────────────────── */
@@ -325,12 +328,12 @@ window.AssessmentCopy = (function () {
    * @param {string | null | undefined} copyGroup
    */
   function buildCopy(a, plan, dates, copyGroup) {
-    var rubricToAdd = /** @type {Rubric | null} */ (null);
+    var rubricToAdd = /** @type {import('../shared/constants.js').Rubric | null} */ (null);
     var rubricId = '';
     if (plan.rubric.mode === 'match') rubricId = plan.rubric.id;
     else if (plan.rubric.mode === 'copy') {
       rubricToAdd = _cloneRubric(plan.srcCid, plan.dstCid, plan.rubric.source);
-      rubricId = /** @type {Rubric} */ (rubricToAdd).id;
+      rubricId = /** @type {import('../shared/constants.js').Rubric} */ (rubricToAdd).id;
     }
     var assigned = (dates && dates.dateAssigned) || _dateOf(a);
     var due = dates && dates.dueDate !== undefined ? dates.dueDate : _dueOf(a);
@@ -369,7 +372,7 @@ window.AssessmentCopy = (function () {
    * @param {string} srcCid
    * @param {string} dstCid
    * @param {FvRubric} rubric
-   * @returns {Rubric}
+   * @returns {import('../shared/constants.js').Rubric}
    */
   function _cloneRubric(srcCid, dstCid, rubric) {
     return RubricLibrary.cloneRubric(srcCid, dstCid, rubric);
@@ -1528,3 +1531,5 @@ window.AssessmentCopy = (function () {
     _courseKey: _courseKey,
   };
 })();
+
+window.AssessmentCopy = AssessmentCopy; // bridge until the classic files that read it import it

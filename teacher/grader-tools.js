@@ -5,7 +5,9 @@
    opens a menu of the fits and percents, as One Report's Zoom does), Rotate
    (not in Side by Side, where each page has its own), and Mark Up ▾. The
    choices themselves are GraderView's. Fixed markup only. */
-/** @type {any} */ (window).GraderTools = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderTools = (function () {
   'use strict';
 
   /* ── The tool bar ──────────────────────────────────────────── */
@@ -106,7 +108,7 @@
         .map(function (f) {
           return (
             '<button type="button" class="seg-btn"' +
-            segAttr(fit === f) +
+            /** @type {any} */ (segAttr)(fit === f) +
             ' data-grader="work-fit" data-fit="' +
             f +
             '" aria-label="' +
@@ -294,7 +296,8 @@
       esc(file.id) +
       '" data-page="' +
       (at + 1) +
-      '"><img class="grader-work-img" draggable="false" alt="' +
+      // The picture comes through GraderPages: its thumbnail first, when that is in memory, then the whole page.
+      '"><img class="grader-work-img" data-work-pic data-work-which="page" data-work-first="thumb" draggable="false" alt="' +
       esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
       '"' +
       size +
@@ -389,3 +392,5 @@
     ROTATE: ROTATE,
   };
 })();
+
+window.GraderTools = GraderTools; // bridge until the classic files that read it import it

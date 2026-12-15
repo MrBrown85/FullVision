@@ -13,10 +13,11 @@
 // tests/bank-steps.test.js fails when it is not current.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { appSource } from '../tests/helpers/app-source.js';
 
 function load(file, name) {
   const ctx = { window: {} };
-  vm.runInNewContext(fs.readFileSync(file, 'utf8'), ctx);
+  vm.runInNewContext(appSource(file), ctx); // a module's text without its export word; its bridge sets window
   return ctx.window[name];
 }
 

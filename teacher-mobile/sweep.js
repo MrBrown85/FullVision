@@ -6,7 +6,7 @@
    surface, so the sweep composes with everything else and survives a
    reload. Skip is per device: localStorage keyed by course and date. */
 
-window.MSweep = (function () {
+export const MSweep = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -261,7 +261,7 @@ window.MSweep = (function () {
    * @returns {SweepStarter[]}
    */
   function _starters(cid) {
-    return MObserve.quickStarters(cid).items;
+    return /** @type {any} */ (MObserve).quickStarters(cid).items;
   }
 
   /* Starters with the chosen type's first, otherwise in bank order. */
@@ -717,11 +717,13 @@ window.MSweep = (function () {
     });
     MC.showToast('Saved for ' + (st ? firstName(st) : 'student'), {
       duration: UNDO_MS,
-      onUndo: saved
-        ? function () {
-            undo(cid, sid, saved.id);
-          }
-        : null,
+      onUndo: /** @type {any} */ (
+        saved
+          ? function () {
+              undo(cid, sid, saved.id);
+            }
+          : null
+      ),
     });
     _advance(sid);
   }
@@ -805,3 +807,5 @@ window.MSweep = (function () {
     },
   };
 })();
+
+window.MSweep = MSweep; // bridge until the classic files that read it import it

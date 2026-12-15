@@ -17,7 +17,9 @@
 
    What must outlast a Dashboard redraw (the open menu, the filter, the
    focused student, the grid's scroll) is kept in this module. */
-window.DashInboxRollCall = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashInboxRollCall = (function () {
   'use strict';
 
   var PIECE_KEY = 'fv-dash-inbox-rollpiece:';
@@ -958,3 +960,5 @@ window.DashInboxRollCall = (function () {
     },
   };
 })();
+
+window.DashInboxRollCall = DashInboxRollCall; // bridge until the classic files that read it import it

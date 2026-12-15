@@ -5,7 +5,9 @@
    drawing: state in, markup out; the only things changed in place are the
    progress rows of the making screen (update) and the lit line (lit).
    Everything typed, spoken or sent from the server goes through esc. */
-window.RecTranscriptView = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecTranscriptView = (function () {
   'use strict';
   let U = window.RecUi;
   let X = window.RecTranscriptModel;
@@ -275,3 +277,5 @@ window.RecTranscriptView = (function () {
     lit: lit,
   };
 })();
+
+window.RecTranscriptView = RecTranscriptView; // bridge until the classic files that read it import it

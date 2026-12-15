@@ -9,7 +9,9 @@
    recording's time; the first time the teacher opens Sent Again they are moved to where they fall in the new
    one (GraderAudioModel.whereNow) and saved there, the originals kept on this device for the First Time view
    (read-only). */
-window.GraderAudioAgain = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioAgain = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
@@ -136,3 +138,5 @@ window.GraderAudioAgain = (function () {
 
   return { detect: detect, graBarHtml: graBarHtml, prepare: prepare, stateOf: stateOf, decorate: decorate };
 })();
+
+window.GraderAudioAgain = GraderAudioAgain; // bridge until the classic files that read it import it

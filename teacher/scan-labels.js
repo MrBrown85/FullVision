@@ -32,7 +32,9 @@
 
    The Avery 5167 page: top and bottom margins 0.5 inch, side margins
    0.28125 inch, labels every 2.0625 inches across and 0.5 inch down. */
-var ScanLabels = (function () {
+import { esc } from '../shared/html.js';
+
+export var ScanLabels = (function () {
   'use strict';
 
   var ACROSS = 4;
@@ -529,7 +531,7 @@ var ScanLabels = (function () {
       unbind: /** @type {null | (() => void)} */ (null),
     };
     _s = s;
-    s.unbind = PrintBox.bind(overlay, _handlers);
+    s.unbind = /** @type {any} */ (PrintBox).bind(overlay, _handlers);
     // The QR maker loads with the screen (router.js _onDemand), as a card sheet's does.
     var router = /** @type {any} */ (window).Router;
     var ready =

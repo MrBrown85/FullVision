@@ -15,7 +15,10 @@
 
    DashClassManager renders the panel and hands over every sq* action,
    change and blur; sqAns… go on to See Answers and sqB… to the builder. */
-var CmQuestionnaires = (function () {
+import { CmReflectBuilder } from './cm-reflect-builder.js';
+import { esc } from '../shared/html.js';
+
+export var CmQuestionnaires = (function () {
   'use strict';
 
   /** @type {Record<number, string>} */

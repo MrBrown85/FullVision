@@ -21,7 +21,9 @@
    unmount before the next, leave when the Dashboard is left, and click for
    the buttons here (data-dash-inbox="targets-open", "targets-close",
    "target", "target-other"). */
-/** @type {any} */ (window).DashInboxTargets = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashInboxTargets = (function () {
   'use strict';
 
   var MAX_PIECES = 7;
@@ -413,3 +415,5 @@
     },
   };
 })();
+
+window.DashInboxTargets = DashInboxTargets; // bridge until the classic files that read it import it

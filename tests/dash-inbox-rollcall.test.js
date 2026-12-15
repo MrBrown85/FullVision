@@ -6,7 +6,7 @@
  * markStudentWorkOnPaper, and the view is registered with the tile.
  * (Clicks, menus and layout are e2e/dashboard-inbox-rollcall.spec.js.)
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,13 +19,13 @@ const PIECE_KEY = 'fv-dash-inbox-rollpiece:' + CID;
 let wasDemo;
 
 const loadView = () =>
-  runInThisContext(appSource('teacher/dash-inbox-rollcall.js'), {
+  runInThisContext(appScript('teacher/dash-inbox-rollcall.js'), {
     filename: 'teacher/dash-inbox-rollcall.js',
   });
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appScript('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

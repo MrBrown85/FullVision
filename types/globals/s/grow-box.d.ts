@@ -1,6 +1,3 @@
-// What s/grow-box.js sets for other files to use, as the type check sees it.
-declare var StudentGrowBox: {
-  at(): number;
-  grow(el: HTMLElement): void;
-  growAll(list: ArrayLike<HTMLElement>, y?: number): void;
-};
+// What s/grow-box.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var StudentGrowBox: typeof import('../../../s/grow-box.js').StudentGrowBox;

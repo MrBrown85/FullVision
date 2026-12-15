@@ -3,6 +3,7 @@
  * Each test names the finding it covers.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -13,6 +14,7 @@ async function openDesktop(page, path, flag) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\/|dashboard/);
+  await appBooted(page);
   await page.goto(path);
   await expect(page.locator('#app-dock')).toBeVisible();
 }

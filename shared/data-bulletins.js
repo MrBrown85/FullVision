@@ -30,13 +30,13 @@
    (shared/data-bulletins-demo.js). The refusals' plain sentences are
    shared/bulletins-refusals.js. Both load after this file. */
 
-var BULLETIN_WORDS_MAX = 2000;
-var BULLETIN_LINK_MAX = 2000;
-var BULLETIN_NAME_MAX = 200;
-var BULLETIN_PAGES_MAX = 20;
-var BULLETIN_REFRESH_MS = 15000;
-var BULLETIN_REACTION_WORDS = { got_it: 'Got It', done: 'Done', question: 'Have a Question' };
-var BULLETIN_BUCKET = 'bulletin-files';
+export var BULLETIN_WORDS_MAX = 2000;
+export var BULLETIN_LINK_MAX = 2000;
+export var BULLETIN_NAME_MAX = 200;
+export var BULLETIN_PAGES_MAX = 20;
+export var BULLETIN_REFRESH_MS = 15000;
+export var BULLETIN_REACTION_WORDS = { got_it: 'Got It', done: 'Done', question: 'Have a Question' };
+export var BULLETIN_BUCKET = 'bulletin-files';
 
 /** @typedef {{ id: string, kind: string, title: string, page_count: number, bytes: number | null, status: string, position: number, paths: string[], finish_by?: string | null }} BulletinFile */
 /** @typedef {{ got_it: number, done: number, question: number }} BulletinReactions */
@@ -47,14 +47,14 @@ var BULLETIN_BUCKET = 'bulletin-files';
 /** @typedef {{ state: string, list: Bulletin[], meta: BulletinsMeta, at: number, loading: Promise<boolean> | null, writes: number }} BulletinMemory */
 
 /** @type {Record<string, BulletinMemory>} */
-var _bltMem = {}; // cid → what was read last
+export var _bltMem = {}; // cid → what was read last
 /** @type {Record<string, boolean>} */
-var _bltFlows = {}; // key → true while this page is uploading that bulletin's files
+export var _bltFlows = {}; // key → true while this page is uploading that bulletin's files
 /** @type {Record<string, boolean>} */
-var _bltKept = {}; // key → true when a refused post's draft is still in the page's box (its words are not returned a second time)
+export var _bltKept = {}; // key → true when a refused post's draft is still in the page's box (its words are not returned a second time)
 /** @type {Record<string, { url: string, release: () => void }>} */
-var _bltPictures = {}; // page path → its picture, held as a blob: address
-var _bltListening = false;
+export var _bltPictures = {}; // page path → its picture, held as a blob: address
+export var _bltListening = false;
 
 // A bulletin's writes are not class changes: no sync cursor moves (the contract), so none comes back as an echo.
 if (typeof _ECHO_SAFE_RPCS !== 'undefined') {
@@ -68,10 +68,10 @@ if (typeof _ECHO_SAFE_RPCS !== 'undefined') {
 /* ── Pure helpers ───────────────────────────────────────────────────────── */
 
 /* Characters that show nothing or turn the text round: a link holding one can read as another address. */
-var _BLT_HIDDEN = /[­͏؜ᅟᅠ឴឵᠋-᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/;
+export var _BLT_HIDDEN = /[­͏؜ᅟᅠ឴឵᠋-᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/;
 
 /** The address as a URL when it is http or https with a host and no spaces, else null. @param {string} url @returns {URL | null} */
-function _bltParse(url) {
+export function _bltParse(url) {
   if (!url || url.length > BULLETIN_LINK_MAX) return null;
   if (/[\s\u0000-\u001f]/.test(url)) return null;
   if (!/^https?:\/\/[^/?#\s]+/i.test(url)) return null;
@@ -90,7 +90,7 @@ function _bltParse(url) {
  * host, nor a character that shows nothing or turns the text round.
  * @param {unknown} value
  */
-function bulletinLinkProblem(value) {
+export function bulletinLinkProblem(value) {
   var url = String(value == null ? '' : value).trim();
   if (!url) return '';
   if (_BLT_HIDDEN.test(url)) return 'A link cannot hold hidden characters.';
@@ -101,7 +101,7 @@ function bulletinLinkProblem(value) {
 }
 
 /** The address, trimmed, when it may go on a bulletin, else ''. @param {unknown} value */
-function bulletinLinkOk(value) {
+export function bulletinLinkOk(value) {
   var url = String(value == null ? '' : value).trim();
   return url && !bulletinLinkProblem(url) ? url : '';
 }
@@ -111,7 +111,7 @@ function bulletinLinkOk(value) {
  * name or password dropped, or null (not http or https, or hidden characters).
  * @param {unknown} value @returns {{ href: string, host: string } | null}
  */
-function bulletinLinkShown(value) {
+export function bulletinLinkShown(value) {
   var url = String(value == null ? '' : value).trim();
   if (!url || _BLT_HIDDEN.test(url)) return null;
   var parsed = _bltParse(url);
@@ -122,13 +122,13 @@ function bulletinLinkShown(value) {
 }
 
 /** The site's name for a link card: its host without a leading www. @param {unknown} value */
-function bulletinLinkHost(value) {
+export function bulletinLinkHost(value) {
   var shown = bulletinLinkShown(value);
   return shown ? shown.host : '';
 }
 
 /** @param {unknown} value @returns {string} 'YYYY-MM-DD' or '' */
-function _bltDay(value) {
+export function _bltDay(value) {
   var s = String(value == null ? '' : value);
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
 }
@@ -138,7 +138,7 @@ function _bltDay(value) {
  * draft: { kind, body, link_url, link_title, pinned_until, files: [{ pages }] }.
  * @param {Record<string, any>} draft
  */
-function bulletinDraftProblem(draft) {
+export function bulletinDraftProblem(draft) {
   var d = draft || {};
   var body = String(d.body == null ? '' : d.body).trim();
   var link = String(d.link_url == null ? '' : d.link_url).trim();
@@ -169,7 +169,7 @@ function bulletinDraftProblem(draft) {
  * something, so a missing one takes the server's default.
  * @param {Record<string, any>} draft
  */
-function bulletinPayload(draft) {
+export function bulletinPayload(draft) {
   var d = draft || {};
   var link = bulletinLinkOk(d.link_url);
   var name = String(d.link_title == null ? '' : d.link_title).trim();
@@ -193,7 +193,7 @@ function bulletinPayload(draft) {
   return out;
 }
 
-var BULLETIN_ASSESSMENT_SAVING = 'That assessment is still being saved. Try again in a moment, or choose None.';
+export var BULLETIN_ASSESSMENT_SAVING = 'That assessment is still being saved. Try again in a moment, or choose None.';
 
 /**
  * Whether an assessment id may be named in a bulletin: a signed-in class's must
@@ -201,7 +201,7 @@ var BULLETIN_ASSESSMENT_SAVING = 'That assessment is still being saved. Try agai
  * an id inside a bulletin is never re-keyed); Demo Mode's are all local.
  * @param {unknown} id
  */
-function _bltAssessmentOk(id) {
+export function _bltAssessmentOk(id) {
   if (typeof id !== 'string' || !id) return false;
   return _isDemoSession() || _isUuid(id);
 }
@@ -211,7 +211,7 @@ function _bltAssessmentOk(id) {
  * All 26" or "Not Seen Yet".
  * @param {number} seen @param {number} canSee
  */
-function bulletinSeenText(seen, canSee) {
+export function bulletinSeenText(seen, canSee) {
   var s = Math.max(0, Number(seen) || 0);
   var m = Math.max(0, Number(canSee) || 0);
   if (s <= 0) return 'Not Seen Yet';
@@ -220,7 +220,7 @@ function bulletinSeenText(seen, canSee) {
 }
 
 /** "14 Got It · 2 Have a Question", '' when none or Reactions is off. @param {{ reactions_on?: boolean, reactions?: Partial<BulletinReactions> }} b */
-function bulletinReactionText(b) {
+export function bulletinReactionText(b) {
   if (!b || !b.reactions_on) return '';
   var r = b.reactions || {};
   return ['got_it', 'done', 'question']
@@ -234,12 +234,12 @@ function bulletinReactionText(b) {
 }
 
 /** The time a bulletin sorts by. @param {Partial<Bulletin>} b */
-function _bltTime(b) {
+export function _bltTime(b) {
   return String((b && (b.posted_at || b.created_at)) || '');
 }
 
 /** Pinned first, then newest first. @param {Bulletin[]} list */
-function bulletinsSorted(list) {
+export function bulletinsSorted(list) {
   return list.slice().sort(function (a, b) {
     if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
     var ta = _bltTime(a);
@@ -252,13 +252,13 @@ function bulletinsSorted(list) {
 /* ── What the server sent ───────────────────────────────────────────────── */
 
 /** @returns {BulletinReactions} @param {any} r */
-function _bltReactions(r) {
+export function _bltReactions(r) {
   var o = r && typeof r === 'object' ? r : {};
   return { got_it: Number(o.got_it) || 0, done: Number(o.done) || 0, question: Number(o.question) || 0 };
 }
 
 /** @param {any} f @returns {BulletinFile | null} */
-function _bltFile(f) {
+export function _bltFile(f) {
   if (!f || typeof f !== 'object' || !f.id) return null;
   return {
     id: String(f.id),
@@ -274,7 +274,7 @@ function _bltFile(f) {
 }
 
 /** A bulletin as the screens read it, from the server's or the device's row. @param {any} row @returns {Bulletin | null} */
-function _bltFromRow(row) {
+export function _bltFromRow(row) {
   if (!row || typeof row !== 'object' || !row.id) return null;
   var visible = row.visible !== false && row.posted_at !== null;
   return {
@@ -305,7 +305,7 @@ function _bltFromRow(row) {
 }
 
 /** @returns {BulletinsMeta} @param {any} data */
-function _bltMeta(data) {
+export function _bltMeta(data) {
   var d = data && typeof data === 'object' ? data : {};
   return {
     can_see: Number(d.can_see) || 0,
@@ -319,12 +319,12 @@ function _bltMeta(data) {
 /* ── Where a class's bulletins are kept ─────────────────────────────────── */
 
 /** A signed-in teacher's class with its server id. @param {string} cid */
-function _bltOnServer(cid) {
+export function _bltOnServer(cid) {
   return !!cid && !_isDemoSession() && _writesEnabled() && _isUuid(cid);
 }
 
 /** @param {string} cid */
-function _bltMemory(cid) {
+export function _bltMemory(cid) {
   if (!_bltMem[cid]) {
     _bltMem[cid] = {
       state: '',
@@ -339,18 +339,18 @@ function _bltMemory(cid) {
 }
 
 /** @param {string} cid */
-function _bltChanged(cid) {
+export function _bltChanged(cid) {
   if (typeof document === 'undefined' || typeof document.dispatchEvent !== 'function') return;
   if (typeof CustomEvent !== 'function') return;
   document.dispatchEvent(new CustomEvent('fv:bulletins-changed', { detail: { cid: cid } }));
 }
 
 /** @param {string} cid */
-function _bltPendingKey(cid) {
+export function _bltPendingKey(cid) {
   return 'gb-bulletins-pending-' + cid;
 }
 /** @param {string} cid @returns {BulletinWaiting[]} */
-function _bltPending(cid) {
+export function _bltPending(cid) {
   var kept = _safeParseLS(_bltPendingKey(cid), []);
   return Array.isArray(kept)
     ? kept.filter(function (e) {
@@ -359,7 +359,7 @@ function _bltPending(cid) {
     : [];
 }
 /** @param {string} cid @param {BulletinWaiting[]} list */
-function _bltSavePending(cid, list) {
+export function _bltSavePending(cid, list) {
   if (!list.length) {
     try {
       localStorage.removeItem(_bltPendingKey(cid));
@@ -371,7 +371,7 @@ function _bltSavePending(cid, list) {
   _safeLSSet(_bltPendingKey(cid), JSON.stringify(list));
 }
 /** @param {string} cid @param {string} key */
-function _bltDropPending(cid, key) {
+export function _bltDropPending(cid, key) {
   var list = _bltPending(cid);
   var rest = list.filter(function (e) {
     return e.key !== key;
@@ -380,7 +380,7 @@ function _bltDropPending(cid, key) {
 }
 
 /** A waiting entry as a bulletin the screens can draw. @param {BulletinWaiting} e @returns {Bulletin} */
-function _bltWaitingBulletin(e) {
+export function _bltWaitingBulletin(e) {
   var b = e.bulletin || {};
   return {
     id: 'waiting:' + e.key,
@@ -423,7 +423,7 @@ function _bltWaitingBulletin(e) {
 /* ── Reading ────────────────────────────────────────────────────────────── */
 
 /** True when Bulletins is offered for a class: Demo Mode, or a signed-in class whose server answered. @param {string} cid */
-function bulletinsOffered(cid) {
+export function bulletinsOffered(cid) {
   if (!cid) return false;
   if (_isDemoSession()) return true;
   if (!_bltOnServer(cid)) return false;
@@ -431,7 +431,7 @@ function bulletinsOffered(cid) {
 }
 
 /** 'ok', 'missing' (the server has no such function yet), 'failed', or '' before the first answer. @param {string} cid */
-function bulletinsState(cid) {
+export function bulletinsState(cid) {
   if (_isDemoSession()) return 'ok';
   return _bltMemory(cid).state;
 }
@@ -446,7 +446,7 @@ function bulletinsState(cid) {
  * @param {{ force?: boolean, stillShown?: () => boolean }} [opts]
  * @returns {Promise<boolean>}
  */
-function refreshBulletins(cid, opts) {
+export function refreshBulletins(cid, opts) {
   var o = opts || {};
   if (!cid) return Promise.resolve(false);
   if (_isDemoSession()) {
@@ -522,7 +522,7 @@ function refreshBulletins(cid, opts) {
  * does not list, was refused or lost, and is let go.
  * @param {string} cid @param {Bulletin[]} list
  */
-function _bltLandedKeys(cid, list) {
+export function _bltLandedKeys(cid, list) {
   /** @type {Record<string, boolean>} */
   var onServer = {};
   list.forEach(function (b) {
@@ -545,7 +545,7 @@ function _bltLandedKeys(cid, list) {
 }
 
 /** The class's bulletins as held: a waiting one first, then the server's, pinned first and newest first. @param {string} cid @returns {Bulletin[]} */
-function getBulletins(cid) {
+export function getBulletins(cid) {
   if (!cid) return [];
   var mem = _bltMemory(cid);
   var list = mem.list.slice();
@@ -576,12 +576,12 @@ function getBulletins(cid) {
 }
 
 /** @type {string[] | null} */
-var _bltDeletingIds = null; // the bulletins whose delete waits in the outbox, read once until the outbox changes
+export var _bltDeletingIds = null; // the bulletins whose delete waits in the outbox, read once until the outbox changes
 /** @type {any} */
-var _bltDeletingFor = null; // the outbox they were read from
+export var _bltDeletingFor = null; // the outbox they were read from
 
 /** The ids of the bulletins whose delete waits in the outbox: read and parsed once, then again only after the outbox changes. @returns {string[]} */
-function _bltDeleting() {
+export function _bltDeleting() {
   var outbox = /** @type {any} */ (window.v2Queue);
   if (!outbox || typeof outbox.queued !== 'function') return [];
   if (_bltDeletingFor !== outbox) {
@@ -602,7 +602,7 @@ function _bltDeleting() {
 }
 
 /** { can_see, no_card, paused, page_on, more } as last read. @param {string} cid @returns {BulletinsMeta} */
-function getBulletinsMeta(cid) {
+export function getBulletinsMeta(cid) {
   return Object.assign({}, _bltMemory(cid).meta);
 }
 
@@ -613,7 +613,7 @@ function getBulletinsMeta(cid) {
  * @param {string} cid @param {string} bulletinId
  * @returns {Promise<{ ok: boolean, not_seen: string[], seen: string[], reactions: { got_it: string[], done: string[], question: string[] }, paused: string[], no_card: string[] }>}
  */
-function getBulletinSeen(cid, bulletinId) {
+export function getBulletinSeen(cid, bulletinId) {
   var none = {
     ok: false,
     not_seen: /** @type {string[]} */ ([]),
@@ -691,7 +691,7 @@ function getBulletinSeen(cid, bulletinId) {
  * @param {string} cid @param {BulletinFile} file @param {number} i from 0
  * @returns {Promise<{ url: string, release: () => void } | null>}
  */
-function getBulletinPage(cid, file, i) {
+export function getBulletinPage(cid, file, i) {
   var path = file && file.paths ? String(file.paths[i] || '') : '';
   if (!cid || !path) return Promise.resolve(null);
   if (_isDemoSession()) {
@@ -734,7 +734,7 @@ function getBulletinPage(cid, file, i) {
 }
 
 /** Let go of every picture held as a blob: address (the page closed). */
-function releaseBulletinPictures() {
+export function releaseBulletinPictures() {
   Object.keys(_bltPictures).forEach(function (p) {
     try {
       _bltPictures[p].release();
@@ -750,7 +750,7 @@ function releaseBulletinPictures() {
 /* ── A post that was refused or lost: its words come back ───────────────── */
 
 /** @param {string} cid */
-function _bltReturnedKey(cid) {
+export function _bltReturnedKey(cid) {
   return 'gb-bulletins-returned-' + cid;
 }
 
@@ -762,7 +762,7 @@ function _bltReturnedKey(cid) {
  * to the teacher and then drops it.
  * @param {string} cid @returns {BulletinReturned[]}
  */
-function getReturnedBulletins(cid) {
+export function getReturnedBulletins(cid) {
   var kept = _safeParseLS(_bltReturnedKey(cid), []);
   return Array.isArray(kept)
     ? kept.filter(function (e) {
@@ -772,7 +772,7 @@ function getReturnedBulletins(cid) {
 }
 
 /** @param {string} cid @param {string} key */
-function dropReturnedBulletin(cid, key) {
+export function dropReturnedBulletin(cid, key) {
   var list = getReturnedBulletins(cid);
   var rest = list.filter(function (e) {
     return e.key !== key;
@@ -793,7 +793,7 @@ function dropReturnedBulletin(cid, key) {
  * phone's photo with no words: the teacher is still told it was not posted).
  * @param {string} cid @param {string} key @param {any} payload @param {string} message @param {string} [at] @param {boolean} [always]
  */
-function _bltReturn(cid, key, payload, message, at, always) {
+export function _bltReturn(cid, key, payload, message, at, always) {
   if (!cid || !payload || typeof payload !== 'object') return;
   if (_bltKept[key]) return; // the page still holds this draft in its box
   var has = String(payload.body || '').trim() || payload.link_url || always;
@@ -816,7 +816,7 @@ function _bltReturn(cid, key, payload, message, at, always) {
  * counted again.
  * @param {string} cid
  */
-function _bltSweepDead(cid) {
+export function _bltSweepDead(cid) {
   var q = window.v2Queue;
   if (!q || typeof q.deadLetter !== 'function') return;
   /** @type {any[]} */
@@ -840,12 +840,12 @@ function _bltSweepDead(cid) {
 }
 
 /** @param {string} cid */
-function _bltWriteBegan(cid) {
+export function _bltWriteBegan(cid) {
   _bltMemory(cid).writes++;
 }
 
 /** Put a bulletin the server answered into the list held, replacing one with its id. @param {string} cid @param {any} row */
-function _bltPlace(cid, row) {
+export function _bltPlace(cid, row) {
   var b = _bltFromRow(row);
   if (!b) return;
   var id = b.id;
@@ -859,7 +859,7 @@ function _bltPlace(cid, row) {
 }
 
 /** One bulletin's change on this device only, as the server will make it, until its write lands. @param {Bulletin} b @param {Record<string, any>} patch */
-function _bltApplyPatch(b, patch) {
+export function _bltApplyPatch(b, patch) {
   var out = Object.assign({}, b);
   /** @type {any} */
   var any = out;
@@ -874,7 +874,7 @@ function _bltApplyPatch(b, patch) {
 
 /* The outbox tells every page when a write lands, even after a reload, so a
    post that was waiting when the page closed is still put right. */
-function _bltListen() {
+export function _bltListen() {
   if (_bltListening) return;
   var q = window.v2Queue;
   if (!q || typeof q.subscribe !== 'function') return;
@@ -926,7 +926,7 @@ function _bltListen() {
  * @param {{ queue?: boolean }} [opts] the phone: files wait in the photo queue (shared/data-bulletins-queue.js)
  * @returns {Promise<{ ok: boolean, message?: string, offline?: boolean, waiting?: boolean, key?: string, bulletin?: Bulletin }>}
  */
-function postBulletin(cid, bulletin, files, opts) {
+export function postBulletin(cid, bulletin, files, opts) {
   var list = Array.isArray(files) ? files : [];
   var problem = bulletinDraftProblem(
     Object.assign({ cid: cid }, bulletin, {
@@ -958,7 +958,7 @@ function postBulletin(cid, bulletin, files, opts) {
  * @param {string} cid @param {Record<string, any>} payload @param {{ kind: string, title: string, pages: { blob: Blob }[] }[]} files @param {number} tries
  * @returns {Promise<{ ok: boolean, message?: string, bulletin?: Bulletin }>}
  */
-function _bltSend(cid, payload, files, tries) {
+export function _bltSend(cid, payload, files, tries) {
   var key = _newEntryId();
   var meta = files.map(function (f) {
     return {
@@ -1037,7 +1037,7 @@ function _bltSend(cid, payload, files, tries) {
  * @param {string} cid @param {any} posted @param {{ pages: { blob: Blob }[] }[]} files
  * @returns {Promise<{ ok: boolean, gone?: boolean, message?: string, bulletin?: any }>}
  */
-function _bltUploadFiles(cid, posted, files) {
+export function _bltUploadFiles(cid, posted, files) {
   var sb = /** @type {any} */ (getSupabase());
   var serverFiles = (Array.isArray(posted.files) ? posted.files : [])
     .slice()
@@ -1148,7 +1148,7 @@ function _bltUploadFiles(cid, posted, files) {
  * way (in flight), or is not a waiting bulletin.
  * @param {string} cid @param {string} key
  */
-function takeBackBulletin(cid, key) {
+export function takeBackBulletin(cid, key) {
   if (!cid || !key || _bltFlows[key]) return false;
   var queued = typeof _bltQueuedTakeBack === 'function' ? _bltQueuedTakeBack(cid, key) : null;
   if (queued !== null) return queued;
@@ -1164,7 +1164,7 @@ function takeBackBulletin(cid, key) {
 }
 
 /** Whether a waiting bulletin can still be taken back. @param {string} cid @param {string} key */
-function bulletinCanTakeBack(cid, key) {
+export function bulletinCanTakeBack(cid, key) {
   if (!cid || !key || _bltFlows[key] || _isDemoSession()) return false;
   var held = _bltPending(cid).filter(function (e) {
     return e.key === key;
@@ -1181,7 +1181,7 @@ function bulletinCanTakeBack(cid, key) {
  * @param {(b: Bulletin) => Bulletin} lay what this device shows until the write answers
  * @returns {Promise<BulletinWriteResult>}
  */
-function _bltChange(cid, id, rpc, params, lay) {
+export function _bltChange(cid, id, rpc, params, lay) {
   var mem = _bltMemory(cid);
   var before = mem.list;
   mem.list = mem.list.map(function (b) {
@@ -1234,7 +1234,7 @@ function _bltChange(cid, id, rpc, params, lay) {
  * @param {string} cid @param {string} id @param {Record<string, any>} patch
  * @returns {Promise<BulletinWriteResult>}
  */
-function editBulletin(cid, id, patch) {
+export function editBulletin(cid, id, patch) {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   var p = Object.assign({}, patch);
   if (typeof p.body === 'string') p.body = p.body.trim();
@@ -1274,7 +1274,7 @@ function editBulletin(cid, id, patch) {
 }
 
 /** Pin or unpin. A reminder pinned again drops its old last day. @param {string} cid @param {string} id @param {boolean} pinned @returns {Promise<BulletinWriteResult>} */
-function setBulletinPinned(cid, id, pinned) {
+export function setBulletinPinned(cid, id, pinned) {
   var b = getBulletins(cid).filter(function (x) {
     return x.id === id;
   })[0];
@@ -1285,7 +1285,7 @@ function setBulletinPinned(cid, id, pinned) {
 }
 
 /** Delete a bulletin, its files and who has seen it. Nothing undoes it. @param {string} cid @param {string} id @returns {Promise<BulletinWriteResult>} */
-function deleteBulletin(cid, id) {
+export function deleteBulletin(cid, id) {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   if (_isDemoSession()) return _bltDemoDelete(cid, id);
   if (!_bltOnServer(cid) || !_isUuid(id)) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
@@ -1306,7 +1306,7 @@ function deleteBulletin(cid, id) {
 /** Put a bulletin back at the top of the student pages that have not seen it: every
     such student's, or only those in ids (migration 2026111809). @param {string} cid
     @param {string} id @param {string[] | null} [ids] @returns {Promise<BulletinWriteResult>} */
-function showBulletinAgain(cid, id, ids) {
+export function showBulletinAgain(cid, id, ids) {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   if (_isDemoSession()) return _bltDemoAgain(cid, id, ids);
   if (!_bltOnServer(cid) || !_isUuid(id)) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
@@ -1315,3 +1315,92 @@ function showBulletinAgain(cid, id, ids) {
     return some.length ? b : Object.assign({}, b, { shown_again_at: new Date().toISOString() });
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  BULLETIN_WORDS_MAX,
+  BULLETIN_LINK_MAX,
+  BULLETIN_NAME_MAX,
+  BULLETIN_PAGES_MAX,
+  BULLETIN_REFRESH_MS,
+  BULLETIN_REACTION_WORDS,
+  BULLETIN_BUCKET,
+  _bltMem,
+  _bltKept,
+  _BLT_HIDDEN,
+  _bltParse,
+  bulletinLinkProblem,
+  bulletinLinkOk,
+  bulletinLinkShown,
+  bulletinLinkHost,
+  _bltDay,
+  bulletinDraftProblem,
+  bulletinPayload,
+  BULLETIN_ASSESSMENT_SAVING,
+  _bltAssessmentOk,
+  bulletinSeenText,
+  bulletinReactionText,
+  _bltTime,
+  bulletinsSorted,
+  _bltReactions,
+  _bltFile,
+  _bltFromRow,
+  _bltMeta,
+  _bltOnServer,
+  _bltMemory,
+  _bltChanged,
+  _bltPendingKey,
+  _bltPending,
+  _bltSavePending,
+  _bltDropPending,
+  _bltWaitingBulletin,
+  bulletinsState,
+  _bltLandedKeys,
+  _bltDeleting,
+  releaseBulletinPictures,
+  _bltReturnedKey,
+  dropReturnedBulletin,
+  _bltReturn,
+  _bltSweepDead,
+  _bltWriteBegan,
+  _bltPlace,
+  _bltApplyPatch,
+  _bltListen,
+  postBulletin,
+  _bltSend,
+  _bltUploadFiles,
+  takeBackBulletin,
+  bulletinCanTakeBack,
+  _bltChange,
+  editBulletin,
+  setBulletinPinned,
+  deleteBulletin,
+  showBulletinAgain,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _bltFlows: { get: () => _bltFlows, set: value => (_bltFlows = value), configurable: true },
+  _bltListening: { get: () => _bltListening, set: value => (_bltListening = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  bulletinsOffered: { get: () => bulletinsOffered, set: value => (bulletinsOffered = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  refreshBulletins: { get: () => refreshBulletins, set: value => (refreshBulletins = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getBulletins: { get: () => getBulletins, set: value => (getBulletins = value), configurable: true },
+  _bltDeletingIds: { get: () => _bltDeletingIds, set: value => (_bltDeletingIds = value) },
+  _bltDeletingFor: { get: () => _bltDeletingFor, set: value => (_bltDeletingFor = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getBulletinsMeta: { get: () => getBulletinsMeta, set: value => (getBulletinsMeta = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getBulletinSeen: { get: () => getBulletinSeen, set: value => (getBulletinSeen = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getBulletinPage: { get: () => getBulletinPage, set: value => (getBulletinPage = value), configurable: true },
+  getReturnedBulletins: {
+    get: () => getReturnedBulletins,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getReturnedBulletins = value),
+    configurable: true,
+  },
+});

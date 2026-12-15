@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { quizzesWaiting } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* The quiz card's fixes before it turns on (batches A and A2 of the Dec 5 QA), in Demo Mode with the quizCard switch
    on and grades held until Return: a dropped question lowers the quiz's total for everyone (12 of 13), on the card
@@ -19,6 +20,7 @@ async function demo(page) {
   await quizzesWaiting(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     setStudentPageSwitch('sci8', true);

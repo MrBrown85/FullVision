@@ -8,7 +8,7 @@
    an empty part of a week starts a new assessment's drag
    (AssignCalendarNew). Added with the calendar's other listeners
    (AssignCalendarEvents.listen). */
-/** @type {any} */ (window).AssignCalendarMenuEvents = (function () {
+export const AssignCalendarMenuEvents = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -135,3 +135,5 @@
 
   return { listen: listen };
 })();
+
+window.AssignCalendarMenuEvents = AssignCalendarMenuEvents; // bridge until the classic files that read it import it

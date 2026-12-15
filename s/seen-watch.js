@@ -24,7 +24,7 @@
      watch. lookAgain(): the tab was hidden or shown, so a row's time on
      screen starts over. tell(): the rows that have been on screen long
      enough are told now. */
-/** @type {any} */ (window).StudentSeenWatch = (function () {
+export const StudentSeenWatch = (function () {
   'use strict';
 
   var SEEN_AFTER_MS = 600;
@@ -139,3 +139,5 @@
 
   return { watch: watch, SEEN_AFTER_MS: SEEN_AFTER_MS, tabHidden: tabHidden };
 })();
+
+window.StudentSeenWatch = StudentSeenWatch; // bridge until the classic files that read it import it

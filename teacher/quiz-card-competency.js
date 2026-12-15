@@ -4,7 +4,9 @@
    it is only a suggestion) with the points beside it, and the student's total. A name or a level opens that student By
    Student; a cell waiting on a Text answer says which question to assess. It reads what QuizResults.model builds
    and writes nothing; every name goes through esc. Dark until the quizCard build switch is on. */
-window.QuizCardCompetency = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardCompetency = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -95,3 +97,5 @@ window.QuizCardCompetency = (function () {
 
   return { panel: panel };
 })();
+
+window.QuizCardCompetency = QuizCardCompetency; // bridge until the classic files that read it import it

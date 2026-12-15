@@ -29,6 +29,8 @@
 
    The render functions are pure (state in, HTML out) and exposed as
    StudentPage._test for tests. */
+import { StudentGrowBox } from './grow-box.js';
+
 /**
  * @typedef {Object} StudentPageState
  * @property {string} screen
@@ -94,7 +96,7 @@
  * @property {any} [demoParts]
  * @property {any} [demoContext]
  */
-var StudentPage = (function () {
+export var StudentPage = (function () {
   'use strict';
 
   // A slip's code is six characters, a card's eight (Colin, Nov 10), from
@@ -684,13 +686,11 @@ var StudentPage = (function () {
     };
   }
 
-  function loadDemoTemplates(done) {
+  /* For Demo Mode only, by import() with its literal path (so a build that follows imports finds it). done() runs
+     once it is in or has failed, as its tag's onload and onerror did; its bridge sets QUESTIONNAIRE_TEMPLATES. */
+  function loadDemoTemplates(/** @type {() => void} */ done) {
     if (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined') return done();
-    var s = document.createElement('script');
-    s.src = '../shared/questionnaire-templates.js';
-    s.onload = done;
-    s.onerror = done;
-    document.head.appendChild(s);
+    import('../shared/questionnaire-templates.js').then(done, done);
   }
 
   /* ── Flow ──────────────────────────────────────────────────── */
@@ -1204,25 +1204,29 @@ var StudentPage = (function () {
   /* The screen files load after this file, so the page starts once its
      scripts are read. A copy of index.html from before the split names only
      this file, and one from before student cards leaves out app.js and
-     assignments.js: a screen file that hasn't joined is fetched here. */
-  function whenScreensAreIn(done) {
+     assignments.js: one that hasn't joined is fetched here by import() with its literal path (each is a module), one
+     after the other in the page's order. One that fails is let go, as its tag's onerror was. */
+  /** @type {Array<[string, () => Promise<unknown>]>} */
+  var SCREEN_FILES = [
+    ['questionnaire', () => import('./questionnaire.js')],
+    ['app', () => import('./app.js')],
+    ['assignments', () => import('./assignments.js')],
+  ];
+  function whenScreensAreIn(/** @type {() => void} */ done) {
     function fetchMissing() {
-      var missing = ['questionnaire', 'app', 'assignments'].filter(function (name) {
-        return !files.some(function (f) {
-          return f.file === name;
+      var missing = SCREEN_FILES.filter(function (f) {
+        return !files.some(function (g) {
+          return g.file === f[0];
         });
       });
-      var left = missing.length;
-      if (!left) return done();
-      missing.forEach(function (name) {
-        var s = document.createElement('script');
-        s.src = name + '.js';
-        s.onload = s.onerror = function () {
-          left -= 1;
-          if (!left) done();
-        };
-        document.head.appendChild(s);
-      });
+      if (!missing.length) return done();
+      missing
+        .reduce(function (/** @type {Promise<unknown>} */ before, f) {
+          return before.then(function () {
+            return f[1]().catch(function () {});
+          });
+        }, Promise.resolve())
+        .then(done);
     }
     if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', fetchMissing);
     else fetchMissing();
@@ -1295,6 +1299,7 @@ var StudentPage = (function () {
       demoData: demoData,
       cleanCode: cleanCode,
       start: start,
+      whenScreensAreIn: whenScreensAreIn,
       state: function () {
         return S;
       },
@@ -1302,3 +1307,9 @@ var StudentPage = (function () {
   };
   return api;
 })();
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  StudentPage: { get: () => StudentPage, set: value => (StudentPage = value) },
+});

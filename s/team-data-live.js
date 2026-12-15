@@ -4,7 +4,7 @@
    team, team-start, team-join, team-leave, team-remove), asked through StudentPage.askClass for the
    student on screen. The reply's team is turned into TeamData.get's shape: camelCase names, isMe and initials made
    here. A refusal rejects with an Error whose `code` is the route's error (signed_out when there is no answer). */
-(function () {
+export const TeamDataLive = (function () {
   'use strict';
 
   const refuse = /** @type {any} */ (window).TeamData.refuse;
@@ -54,7 +54,7 @@
     });
   }
 
-  /** @type {any} */ (window).TeamDataLive = {
+  return {
     // The routes s/app.js lets askClass ask (its CLASS_ROUTES takes these when it loads, after this file).
     ROUTES: { team: 1, 'team-start': 1, 'team-join': 1, 'team-leave': 1, 'team-remove': 1 },
     get: function (/** @type {string} */ aid) {
@@ -75,3 +75,5 @@
     fromServer: fromServer,
   };
 })();
+
+window.TeamDataLive = TeamDataLive; // bridge until the classic files that read it import it

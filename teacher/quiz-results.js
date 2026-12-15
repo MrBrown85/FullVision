@@ -20,7 +20,15 @@
    nothing of this file but the rows. Levels are named through calc.js's
    helpers (scoreLevelText). Text reaches the HTML only through esc. Dark
    until the quizzes build switch is on. */
-var QuizResults = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { _modAndOwnTotal, _quizSuggMoved, _quizWithOwn } from '../shared/score-own-total.js';
+import { esc } from '../shared/html.js';
+import { quizBlanksWords } from '../shared/quiz-blanks.js';
+import { quizMatchWords } from '../shared/quiz-match.js';
+import { quizNumberWords } from '../shared/quiz-number.js';
+import { quizOrderWords } from '../shared/quiz-order.js';
+
+export var QuizResults = (function () {
   'use strict';
 
   var G = /** @type {any} */ (typeof window !== 'undefined' ? window : globalThis);

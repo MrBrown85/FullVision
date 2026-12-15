@@ -14,6 +14,9 @@ import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
+/* A bank file's data: the JSON its one const holds (appSource takes out the export word). */
+const shippedBank = file => JSON.parse(appSource(file).match(/^const \w+ = (.*);$/m)[1]);
+
 describe('curriculum-bank-build', () => {
   /**
    * curriculum_by_course.json is built from data/ by
@@ -30,15 +33,13 @@ describe('curriculum-bank-build', () => {
     });
 
     it('ships the comment phrases as a fresh build of data/bc-curriculum-comment.json', () => {
-      const js = appSource('shared/bank-comment.js');
-      const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
+      const shipped = shippedBank('shared/bank-comment.js');
       expect(shipped).toEqual(buildComment());
       expect(Object.keys(shipped.ids)).toHaveLength(5029);
     });
 
     it('ships the Core Competencies as a fresh build of data/bc-core-competencies.json', () => {
-      const js = appSource('shared/bank-core-competencies.js');
-      const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
+      const shipped = shippedBank('shared/bank-core-competencies.js');
       expect(shipped).toEqual(buildCore());
       expect(Object.keys(shipped).sort()).toEqual(['COL', 'COM', 'CRT', 'CT', 'PAR', 'PPI', 'SAR']);
       // The first sentence, word for word.
@@ -48,8 +49,7 @@ describe('curriculum-bank-build', () => {
     });
 
     it('ships the level descriptors as a fresh build of data/bc-curriculum-proficiency.json', () => {
-      const js = appSource('shared/bank-proficiency.js');
-      const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
+      const shipped = shippedBank('shared/bank-proficiency.js');
       expect(shipped).toEqual(buildProficiency());
       expect(Object.keys(shipped.ids)).toHaveLength(5029);
       // Each set is Emerging, Developing, Proficient, Extending, in that order.

@@ -3,7 +3,9 @@
    a quiet Saved; one toolbar (Bold, Italic, Underline | Heading, Smaller Heading | Bulleted List, Numbered List |
    Table); the question when another device saved first; the count from 55,000 characters; and the place the page
    goes (s/writing.js keeps the page itself, across paints). Every text is escaped. */
-window.WritingView = (function () {
+import { esc } from '../shared/html.js';
+
+export const WritingView = (function () {
   'use strict';
   var M = window.WritingModel;
   var SHOW_COUNT = 55000;
@@ -165,3 +167,5 @@ window.WritingView = (function () {
     icon: icon,
   };
 })();
+
+window.WritingView = WritingView; // bridge until the classic files that read it import it

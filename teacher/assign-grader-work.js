@@ -2,7 +2,18 @@
 /* assign-grader-work.js — The student's work in the grader. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderWork = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { Grader } from '../shared/grader.js';
+import { GraderFoot } from './grader-foot.js';
+import { GraderGroupRows } from './grader-group-rows.js';
+import { GraderPages } from './grader-pages.js';
+import { GraderTools } from './grader-tools.js';
+import { GraderTop } from './grader-top.js';
+import { GraderView } from './grader-view.js';
+import { KeptFile } from '../shared/kept-file.js';
+import { WritingWork } from '../shared/writing-work.js';
+
+export const AssignGraderWork = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -86,15 +97,10 @@
     _graderReleasePage(pageState._grader);
   }
 
-  // A photo's address holds its bytes until it is let go (openStudentWorkPage).
+  // The dialog's pictures are let go (teacher/grader-pages.js).
   /** @param {GraderState | null} g */
   function _graderReleasePage(g) {
-    if (!g || !g.work) return;
-    var pics = g.work.pics || {};
-    g.work.pics = {};
-    Object.keys(pics).forEach(function (key) {
-      if (pics[key].release) pics[key].release();
-    });
+    if (g) GraderPages.release(g.work);
   }
 
   /** @param {string} cid @param {string | null | undefined} sid @returns {FvStudent | null} */
@@ -303,11 +309,11 @@
     return (
       '<div class="seg seg-sm grader-work-versions" role="group" aria-label="Version">' +
       '<button type="button" class="seg-btn"' +
-      segAttr(!first) +
+      /** @type {any} */ (segAttr)(!first) +
       ' data-grader="work-version" data-version="new">' +
       esc('New' + (newDay ? ' · ' + newDay : '')) +
       '</button><button type="button" class="seg-btn"' +
-      segAttr(first) +
+      /** @type {any} */ (segAttr)(first) +
       ' data-grader="work-version" data-version="first">' +
       esc('First' + (firstDay ? ' · ' + firstDay : '')) +
       '</button></div>'
@@ -459,7 +465,7 @@
     GraderView.bind(dialog, g);
     GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
-    GraderView.putPane(pane, at);
+    GraderView.putPane(pane, /** @type {any} */ (at));
     MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
     _fetchPages(pane, cid, a, st, sub);
   }
@@ -471,52 +477,24 @@
     var surfaces = pane.querySelectorAll('.grader-work-surface');
     WritingWork.fill(pane, cid, sub);
     if (!surfaces.length || !files.length) return _graderReleasePage(pageState._grader);
-    var w = pageState._grader.work;
-    if (!w.pics) w.pics = {};
-    var g = pageState._grader;
-    /** @type {Record<string, boolean>} */ var keep = {};
     Array.prototype.forEach.call(surfaces, function (/** @type {HTMLElement} */ surface) {
-      var file = files.find(function (f) {
-        return f && String(f.id) === surface.dataset.fileId;
-      });
-      var img = surface.querySelector('.grader-work-img');
-      if (!file || !img) return;
-      MarkUp.drawSurface(surface, cid, file.id);
-      var key = [cid, a.id, st.id, file.id, file.path].join('|');
-      keep[key] = true;
-      var pic = w.pics[key];
-      if (pic) {
-        // The pane was drawn again: a picture already fetched goes back in.
-        if (pic.url) GraderView.showPage(surface, img, pic.url, pic.loaded, pic);
-        return;
-      }
-      pic = w.pics[key] = { url: null, release: null };
-      openStudentWorkPage(cid, file, 'page').then(function (res) {
-        // The dialog moved on (another student, version or piece, or closed).
-        if (pageState._grader !== g || g.work.pics[key] !== pic) {
-          if (res) res.release();
-          return;
-        }
-        if (!res) return;
-        pic.url = res.url;
-        pic.release = res.release;
-        Array.prototype.forEach.call(
-          g.overlay.querySelectorAll('.grader-work-surface'),
-          function (/** @type {HTMLElement} */ el) {
-            var shown =
-              el.dataset.fileId === String(/** @type {GraderWorkFile} */ (file).id) &&
-              el.querySelector('.grader-work-img');
-            if (shown) GraderView.showPage(el, shown, res.url, false, pic);
-          },
-        );
-      });
+      MarkUp.drawSurface(surface, cid, /** @type {string} */ (surface.dataset.fileId));
     });
-    // Pictures of pages no longer shown are let go.
-    Object.keys(w.pics).forEach(function (key) {
-      if (keep[key]) return;
-      if (w.pics[key].release) w.pics[key].release();
-      delete w.pics[key];
+    GraderPages.show(pageState._grader.work, pane, cid, files.filter(Boolean), function () {
+      return _nearFiles(cid, a, st.id);
     });
+  }
+
+  // The pages of the students one step before and after `sid` in the dialog's order.
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {GraderWorkFile[]} */
+  function _nearFiles(cid, a, sid) {
+    var ids = pageState._grader.studentIds;
+    var at = ids.indexOf(sid);
+    if (at < 0) return [];
+    return [ids[at - 1], ids[at + 1]].reduce(function (all, id) {
+      var sub = id ? GraderGroupRows.ownSub(cid, id, a.id, _workSubOf(cid, id, a.id)) : null;
+      return all.concat(((sub && sub.files) || []).filter(Boolean));
+    }, /** @type {GraderWorkFile[]} */ ([]));
   }
 
   /* The page on screen in the work pane, for a layer drawn over it (S9-T1,
@@ -573,7 +551,7 @@
     var dialog = /** @type {HTMLElement} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     /** @type {any} */ var again = null;
     if (what === 'work-fit' || what === 'work-zoom') {
-      if (what === 'work-fit') GraderView.chooseFit(w, btn.dataset.fit);
+      if (what === 'work-fit') GraderView.chooseFit(w, /** @type {string} */ (btn.dataset.fit));
       else GraderView.chooseZoom(w, btn);
       again = btn.dataset.step ? '[data-grader="work-zoom"][data-step="' + btn.dataset.step + '"]' : null;
       if (what === 'work-fit') again = '[data-grader="work-fit"][data-fit="' + w.fit + '"]';
@@ -783,3 +761,5 @@
     workSurface: workSurface,
   };
 })();
+
+window.AssignGraderWork = AssignGraderWork; // bridge until the classic files that read it import it

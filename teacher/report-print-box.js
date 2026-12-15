@@ -19,7 +19,7 @@
    on the canvas or null; who, 'one' | 'all' | 'changed'; counting, a paper
    being counted; at, the page shown. `c` is its counts (page-reports.js
    _issueCounts). */
-window.ReportPrintBox = (function () {
+export const ReportPrintBox = (function () {
   'use strict';
 
   /** @returns {any} */
@@ -177,3 +177,5 @@ window.ReportPrintBox = (function () {
 
   return { oneSid: oneSid, who: who, ids: ids, items: items, cardHtml: cardHtml, refresh: refresh };
 })();
+
+window.ReportPrintBox = ReportPrintBox; // bridge until the classic files that read it import it

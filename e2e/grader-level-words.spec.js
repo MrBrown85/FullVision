@@ -11,12 +11,14 @@
  * Demo Mode, Science 8's Disease Research Poster (a Standard rubric with words for every level).
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const POSTER = 'sci8a3';
 
 async function openPoster(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a3'));
   const sid = await page.evaluate(() => {
     localStorage.removeItem('rsg-words');

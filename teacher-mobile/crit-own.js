@@ -4,7 +4,7 @@
    alone (rubric_score.own_comment; the desktop's is teacher/crit-comment.js).
    tab-grade.js draws it through html, and passes its taps, typing and
    leaving here. */
-/** @type {any} */ (window).MCritOwn = (function () {
+export const MCritOwn = (function () {
   'use strict';
 
   // What tab-grade.js lends (configure, at its load).
@@ -194,3 +194,5 @@
     input: input,
   };
 })();
+
+window.MCritOwn = MCritOwn; // bridge until the classic files that read it import it

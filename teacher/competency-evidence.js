@@ -11,7 +11,11 @@
    Nothing here computes a level. Scores come from getTagScores, the same
    list the level badge uses, so a term limits both alike. An observation's
    level is evidence only and never reaches calc.js. */
-window.CompetencyEvidence = (function () {
+import { ObsCapture } from '../shared/obs-capture.js';
+import { StudentEvidence } from './student-evidence.js';
+import { esc } from '../shared/html.js';
+
+export const CompetencyEvidence = (function () {
   'use strict';
 
   /* ── Pure helpers (exported for tests) ──────────────────── */
@@ -564,3 +568,5 @@ window.CompetencyEvidence = (function () {
     },
   };
 })();
+
+window.CompetencyEvidence = CompetencyEvidence; // bridge until the classic files that read it import it

@@ -9,7 +9,7 @@
    anything is added, and never replaces pronouns already on file, on a first
    import or any later one. Gender itself is not kept. DECISIONS, "Pronouns
    suggested by MyEd's Gender". */
-/** @type {any} */ (window).CmImportPronouns = (function () {
+export const CmImportPronouns = (function () {
   'use strict';
 
   var FROM_GENDER = { m: 'he/him', male: 'he/him', f: 'she/her', female: 'she/her', x: 'they/them' };
@@ -141,3 +141,5 @@
     cell: cell,
   };
 })();
+
+window.CmImportPronouns = CmImportPronouns; // bridge until the classic files that read it import it

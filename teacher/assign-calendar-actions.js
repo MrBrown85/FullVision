@@ -4,7 +4,7 @@
    foot's hidden pieces and No Due Date, and what each item does: every
    one a change on the line, with Undo (AssignCalendarEdit.push), except
    Open, Duplicate and Delete…, which are the card menu's own actions. */
-/** @type {any} */ (window).AssignCalendarActions = (function () {
+export const AssignCalendarActions = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -182,3 +182,5 @@
 
   return { barMenu: barMenu, dayMenu: dayMenu, piece: _piece, assessment: _assessment, quote: _q };
 })();
+
+window.AssignCalendarActions = AssignCalendarActions; // bridge until the classic files that read it import it

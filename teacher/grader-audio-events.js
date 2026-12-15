@@ -3,7 +3,7 @@
    listeners sits on the work section for as long as the dialog lasts (GraderAudioPlay.bind); each does
    nothing unless a recording is open. The actions are named in the markup (data-gra="…") and shared with the
    keys (teacher/grader-audio-keys.js): `act` runs one by name. */
-window.GraderAudioEvents = (function () {
+export const GraderAudioEvents = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
@@ -258,3 +258,5 @@ window.GraderAudioEvents = (function () {
 
   return { act: act, bind: bind, goPartNumber: goPartNumber };
 })();
+
+window.GraderAudioEvents = GraderAudioEvents; // bridge until the classic files that read it import it

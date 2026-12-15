@@ -472,7 +472,7 @@ describe('the export stays complete', () => {
 
   it('uses every per-class reader in the data files, or says why not', () => {
     const data = dataFiles()
-      .map(f => readFileSync(resolve(root, f), 'utf-8'))
+      .map(f => appSource(resolve(root, f)))
       .join('\n');
     const readers = [...data.matchAll(/^function (get\w+)\(cid\b/gm)].map(m => m[1]);
     expect(readers.length).toBeGreaterThan(40);

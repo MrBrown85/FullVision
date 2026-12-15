@@ -2,7 +2,7 @@
    it, for tests that drive the grid: mount(seed) draws the class `seed`
    fills in, and the helpers send keys and clicks the way a browser does.
    Call unmount() in afterEach. */
-import { appSource } from './app-source.js';
+import { appScript } from './app-source.js';
 import { parseHTML } from 'linkedom';
 import { runInThisContext } from 'vm';
 
@@ -32,7 +32,7 @@ export function mount(seed, params = {}) {
   globalThis.CSS = { escape: s => String(s) };
   globalThis.getComputedStyle = () => ({});
   PageAssignments.graderOpen = () => false;
-  runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+  runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
   seed();
   clearProfCache();
   PageGradebook.init({ course: params.course, ...params });

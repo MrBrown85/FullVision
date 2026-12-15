@@ -5,7 +5,11 @@
    out, and with every box empty there is no answer. s/quiz-model.js reads the reply through bodyFrom and kept,
    s/question-kinds.js draws through body, s/quiz-view.js reads the boxes through value. Text reaches the HTML only
    through esc. */
-window.StudentQuizBlanks = (function () {
+import { esc } from '../shared/html.js';
+import { quizAnswerText } from '../shared/quiz-try-rules.js';
+import { quizBlankIds, quizBlanksWords } from '../shared/quiz-blanks.js';
+
+export const StudentQuizBlanks = (function () {
   'use strict';
 
   const PART_MAX = 1000;
@@ -157,3 +161,5 @@ window.StudentQuizBlanks = (function () {
     value: value,
   };
 })();
+
+window.StudentQuizBlanks = StudentQuizBlanks; // bridge until the classic files that read it import it

@@ -2,7 +2,14 @@
 /* assign-form-work.js — Assignments: Student Work, handouts and links on the form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormWork = (function () {
+import { AssignFormCard } from './assign-form-card.js';
+import { AssignFormGroups } from './assign-form-groups.js';
+import { AssignFormPeek } from './assign-form-peek.js';
+import { AssignFormRec } from './assign-form-rec.js';
+import { addAssessmentHandout, addAssessmentLink, removeAssessmentResource } from '../shared/data-resources.js';
+import { afterDueChoices, afterDueTermDay } from '../shared/data-work-until.js';
+
+export const AssignFormWork = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -694,9 +701,11 @@
         return { ok: false };
       })
       .then(function (out) {
-        if (!out || !out.ok) return _formResRefusal(out);
-        if (out.kind !== 'pdf') return 'Choose a PDF. A photo can be added to a student’s work instead.';
-        if (out.pages.length > RES_MAX_PAGES) return _formResRefusal({ reason: PhotoShrink.REASONS.TOO_MANY_PAGES });
+        if (!out || !out.ok) return _formResRefusal(/** @type {any} */ (out));
+        if (/** @type {any} */ (out).kind !== 'pdf')
+          return 'Choose a PDF. A photo can be added to a student’s work instead.';
+        if (/** @type {any} */ (out).pages.length > RES_MAX_PAGES)
+          return _formResRefusal({ reason: PhotoShrink.REASONS.TOO_MANY_PAGES });
         res.next += 1;
         res.items.push({
           key: 'n' + res.next,
@@ -704,8 +713,8 @@
           removed: false,
           kind: 'pdf',
           title: _formResPdfTitle(file.name),
-          pageCount: out.pages.length,
-          pages: out.pages,
+          pageCount: /** @type {any} */ (out).pages.length,
+          pages: /** @type {any} */ (out).pages,
           original: file, // the PDF itself, kept beside its pages for students to save and print
         });
         res.fresh = 'n' + res.next;
@@ -913,3 +922,5 @@
     _setFormWorkUntil: _setFormWorkUntil,
   };
 })();
+
+window.AssignFormWork = AssignFormWork; // bridge until the classic files that read it import it

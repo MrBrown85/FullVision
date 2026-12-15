@@ -3,7 +3,7 @@
    teacher/writing-comments.js keeps the state and saves). The column of cards beside the sheet, each level with its
    words; the card being written; the Comment button by a selection; the sentence lit while Comment is on; the
    Bank's menu. Every word is escaped. */
-window.WritingCommentsView = (function () {
+export const WritingCommentsView = (function () {
   'use strict';
   var BUBBLE =
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>';
@@ -273,3 +273,5 @@ window.WritingCommentsView = (function () {
     BUBBLE: BUBBLE,
   };
 })();
+
+window.WritingCommentsView = WritingCommentsView; // bridge until the classic files that read it import it

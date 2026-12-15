@@ -11,7 +11,7 @@
    and the striped late-work part after it line up with the days. An end
    that does not stop (no due date, or late work taken with no last day)
    is dashed at the last day shown. */
-/** @type {any} */ (window).AssignCalendarDraw = (function () {
+export const AssignCalendarDraw = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -365,3 +365,5 @@
     weeksHtml: weeksHtml,
   };
 })();
+
+window.AssignCalendarDraw = AssignCalendarDraw; // bridge until the classic files that read it import it

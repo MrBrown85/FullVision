@@ -7,7 +7,7 @@
    the feed, marked Reminder. If another reminder is pinned, it takes the bar's place. The circle fills, the bar
    fades away (Reduce Motion: it only fades), and the feed under it stays where it is on screen.
    teacher-mobile/bulletins-bubbles.js draws the bar and calls these. */
-/** @type {any} */ (window).MBulletinPinDone = (function () {
+export const MBulletinPinDone = (function () {
   'use strict';
 
   const KEY = 'fv-t-pins-done'; // the student page keeps its own, fv-s-pins-done
@@ -89,3 +89,5 @@
 
   return { mark: mark, play: play, forget: forget };
 })();
+
+window.MBulletinPinDone = MBulletinPinDone; // bridge until the classic files that read it import it

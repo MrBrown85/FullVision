@@ -30,6 +30,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import { appScript } from './helpers/app-source.js';
 import { settle } from './helpers/fake-supabase.js';
 import {
   CAT_ASSIGNMENTS,
@@ -39,10 +40,11 @@ import {
   UPDATE_COURSE_COLUMNS,
   classSettingsServer,
 } from './helpers/class-settings-server.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
-const QUEUE_SOURCE = read('shared/offline-queue.js');
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 const clone = v => JSON.parse(JSON.stringify(v));
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const STUDENTS = [100, 101, 102, 103, 104].map(id); // the fixture's five, in roster order
@@ -2857,10 +2859,10 @@ describe('the phone', () => {
   });
 
   it('loads the class with the same code as the desktop, so what a load replaces is the same there', () => {
-    const html = read('teacher-mobile/index.html');
-    expect(html).toMatch(/shared\/data\.js/);
-    expect(html).toMatch(/shared\/offline-queue\.js/);
-    expect(html).toMatch(/shared\/calc\.js/);
+    // The phone runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('shared/data.js');
+    expect(phoneFiles()).toContain('shared/offline-queue.js');
+    expect(phoneFiles()).toContain('shared/calc.js');
   });
 });
 

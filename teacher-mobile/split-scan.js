@@ -38,7 +38,9 @@
    MSplitScan.choose(file)          a file chosen on the screen.
    MSplitScan.close() / isOpen() */
 
-/** @type {any} */ (window).MSplitScan = (function () {
+import { MSplitScanModel } from './split-scan-model.js';
+
+export const MSplitScan = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -429,7 +431,7 @@
         var p = res.pages[0];
         p.name = page.name;
         p.blurry = false;
-        p.sharpness = page.sharpness;
+        p.sharpness = /** @type {any} */ (page.sharpness);
         return p;
       });
   }
@@ -1106,7 +1108,7 @@
   function _toCheck(s) {
     if (s.phase !== 'split' || !s.m.canMatch() || _busy(s)) return;
     var built = MSplitScanModel.stageFor(s.cid, s.aid, s.m, s.list, s.choices);
-    s.stage = built.stage;
+    s.stage = /** @type {any} */ (built.stage);
     s.firsts = built.firsts;
     s.run = null;
     s.added = 0;
@@ -1191,7 +1193,7 @@
           if (line) line.textContent = /** @type {string} */ (/** @type {SscRun} */ (s.run).line);
         },
       },
-    ).then(function (out) {
+    ).then(function (/** @type {any} */ out) {
       if (Object.keys(sent).length) _filed(cid, aid);
       if (_s !== s || !s.m) return;
       s.added += out.added;
@@ -1418,3 +1420,5 @@
     },
   };
 })();
+
+window.MSplitScan = MSplitScan; // bridge until the classic files that read it import it

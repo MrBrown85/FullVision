@@ -7,7 +7,7 @@
 
    GraderTranscriptRun.make(s, lang, onProgress) → Promise<RecTranscript>; rejects with an Error whose
    message is a plain sentence for the screen and whose `code` is the engine's (or 'audio'). */
-window.GraderTranscriptRun = (function () {
+export const GraderTranscriptRun = (function () {
   'use strict';
 
   /** @param {string} code */
@@ -82,3 +82,5 @@ window.GraderTranscriptRun = (function () {
 
   return { make: make, stop: stop, save: save, can: can, problem: problem };
 })();
+
+window.GraderTranscriptRun = GraderTranscriptRun; // bridge until the classic files that read it import it

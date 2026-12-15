@@ -31,6 +31,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 // Production loads the outbox next to shared/data.js; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -324,7 +325,8 @@ describe('a class saved before the server sent when pieces were made', () => {
 
   it('the phone app loads the same shared/data.js', () => {
     const page = file => readFileSync(resolve(root, file), 'utf-8');
-    expect(page('teacher-mobile/index.html')).toMatch(/<script[^>]+src="[^"]*shared\/data\.js[^"]*"/);
+    // The phone runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('shared/data.js');
     expect(page('teacher/app.html')).toMatch(/<script[^>]+src="[^"]*shared\/data\.js[^"]*"/);
   });
 });

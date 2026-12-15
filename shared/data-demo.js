@@ -1,25 +1,23 @@
 // @ts-check
 /* Demo Mode's data code: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
-/* seed-data.js, fetched once, in Demo Mode only. It holds the demo class
-   (DEFAULT_COURSES), read when the classes are, and seedIfNeeded. Resolves
-   at once where it has already run; a failed fetch resolves too. */
+/* seed-data.js, fetched once, in Demo Mode only, by its own import() (a module; a literal path, so a build that
+   follows imports finds it). It holds the demo class (DEFAULT_COURSES), read when the classes are, and
+   seedIfNeeded. Resolves at once where it has already run; a failed fetch resolves too, and is forgotten, so the
+   next start tries again. */
 /** @type {Promise<void> | null} */
-var _seedScript = null;
-function _loadSeedScript() {
+export var _seedScript = null;
+export function _loadSeedScript() {
   if (typeof DEFAULT_COURSES !== 'undefined') return Promise.resolve();
   if (!_seedScript) {
-    _seedScript = new Promise(function (/** @type {() => void} */ resolve) {
-      var s = document.createElement('script');
-      s.src = '/shared/seed-data.js?v=48';
-      s.onload = resolve;
-      s.onerror = function () {
+    _seedScript = import('./seed-data.js').then(
+      function () {},
+      function () {
         _seedScript = null;
-        resolve();
-      };
-      document.head.appendChild(s);
-    });
+      },
+    );
   }
   return _seedScript;
 }
@@ -30,7 +28,7 @@ function _loadSeedScript() {
  * Existing teachers with data already in localStorage never trigger the fetch.
  * Safe to call from any portal — seed-data.js has its own internal guards.
  */
-window.loadSeedIfNeeded = function () {
+export const loadSeedIfNeeded = function () {
   // Sample data is for Demo Mode only. A signed-in teacher with no classes
   // gets the empty class manager, never a fake class.
   if (typeof isDemoMode !== 'function' || !isDemoMode()) return Promise.resolve();
@@ -60,7 +58,7 @@ window.loadSeedIfNeeded = function () {
    in Assignments alike, and the next full page load made the drafts and
    showed 4 and 2. So the drafts are made the moment Send Work comes on.
    seedDemoDrafts leaves a student the teacher has already graded alone. */
-function _applyDemoStudentPageAndDrafts() {
+export function _applyDemoStudentPageAndDrafts() {
   var on = applyDemoStudentPage();
   if (typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage(on);
 }
@@ -75,9 +73,9 @@ function _applyDemoStudentPageAndDrafts() {
    changes stick. Reset Demo Data clears the key, so the sample class gets
    them again. No grade moves: Return Grades only decides when a grade is
    shown to a student. */
-var DEMO_STUDENT_KEY = 'gb-demo-student-page';
-var DEMO_STUDENT_CLASS = 'sci8';
-function applyDemoStudentPage() {
+export var DEMO_STUDENT_KEY = 'gb-demo-student-page';
+export var DEMO_STUDENT_CLASS = 'sci8';
+export function applyDemoStudentPage() {
   if (!_isDemoSession()) return false;
   /** @type {string | null} */
   var mark = null;
@@ -105,7 +103,7 @@ function applyDemoStudentPage() {
    Demo Mode only, since it deletes every class before reseeding. The
    desktop account menu, the desktop Demo Mode pill and the phone's Demo
    Mode sheet all run this. */
-window.resetDemoData = async function () {
+export const resetDemoData = async function () {
   if (typeof isDemoMode !== 'function' || !isDemoMode()) return;
   await Promise.all(
     Object.keys(COURSES).map(function (cid) {
@@ -154,14 +152,16 @@ window.resetDemoData = async function () {
    device as Sign Out does (demo data, flags, outbox, report copies), tells
    other tabs, and opens href. Resolves { unsent } when signOut's check for
    unsent changes stops it; repeat calls while one runs do nothing. */
-var _leavingDemo = false;
-window.leaveDemoMode = async function (href, opts) {
+export var _leavingDemo = false;
+/** @type {(href: string, opts?: { force?: boolean }) => Promise<{ unsent?: number } | null | undefined>} */
+export const leaveDemoMode = async function (href, opts) {
   opts = opts || {};
   if (_leavingDemo) return;
   var sb = typeof getSupabase === 'function' ? getSupabase() : null;
   if (!sb || typeof signOut !== 'function') {
     // Local development with no Supabase: only demo data is on the device.
     try {
+      ClassCopies.clear();
       Object.keys(localStorage)
         .filter(function (k) {
           return k.indexOf('gb-') === 0;
@@ -185,8 +185,22 @@ window.leaveDemoMode = async function (href, opts) {
 };
 
 /* The words for signOut's unsent-changes stop when leaving Demo Mode. */
-window.leaveDemoUnsentText = function (n) {
+/** @type {(n: number) => string} */
+export const leaveDemoUnsentText = function (n) {
   return n === 1
     ? '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.'
     : n + ' changes have not reached the server. Leaving Demo Mode signs out and deletes them.';
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _loadSeedScript,
+  _applyDemoStudentPageAndDrafts,
+  DEMO_STUDENT_KEY,
+  DEMO_STUDENT_CLASS,
+  applyDemoStudentPage,
+  loadSeedIfNeeded,
+  resetDemoData,
+  leaveDemoMode,
+  leaveDemoUnsentText,
+});

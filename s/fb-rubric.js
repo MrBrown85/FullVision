@@ -8,7 +8,10 @@
    in its own row under the criterion. A Single-Point Rubric keeps its own card (s/page-view.js).
    Your Work and Your Rubric are the two halves of one switch, drawn here too. Nothing here works out a grade:
    every level and word is the view's (shared/student-view.js, calc.js). */
-(function () {
+import { FbRubricGrid } from './fb-rubric-grid.js';
+import { esc } from '../shared/html.js';
+
+export const FbRubric = (function () {
   'use strict';
 
   let TICKED =
@@ -372,7 +375,7 @@
     StudentPage.paint(el && el.id ? '#' + el.id : same);
   }
 
-  /** @type {any} */ (window).FbRubric = {
+  return {
     paintWork: paintWork,
     workOpened: workOpened,
     feedbackOpened: feedbackOpened,
@@ -387,3 +390,5 @@
     signOf: signOf,
   };
 })();
+
+window.FbRubric = FbRubric; // bridge until the classic files that read it import it

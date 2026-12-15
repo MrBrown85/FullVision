@@ -6,7 +6,9 @@
    Time is milliseconds into the whole recording (RecordingModel.segments); the waveform is painted from a
    fraction of it. Nothing here redraws the bars while playing: a time event moves the playhead, the time, the
    Comment label and, when it changes, the playing part. */
-window.GraderAudioPlay = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioPlay = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
@@ -305,3 +307,5 @@ window.GraderAudioPlay = (function () {
     q: q,
   };
 })();
+
+window.GraderAudioPlay = GraderAudioPlay; // bridge until the classic files that read it import it

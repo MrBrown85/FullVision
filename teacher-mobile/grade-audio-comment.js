@@ -7,7 +7,9 @@
    −5s / +5s to move the moment; About (the piece's criteria, and General); the comment field. Editing also offers
    Delete Comment. Comments are saved as the whole list through RecordingData.saveComments, like the desktop's.
    Every word of a name or a comment goes through MComponents.esc. Playback itself belongs to grade-audio.js. */
-window.MGradeAudioComment = (function () {
+import { esc } from '../shared/html.js';
+
+export const MGradeAudioComment = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
@@ -199,3 +201,5 @@ window.MGradeAudioComment = (function () {
 
   return { openSheet: openSheet, isOpen: () => !!open };
 })();
+
+window.MGradeAudioComment = MGradeAudioComment; // bridge until the classic files that read it import it

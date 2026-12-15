@@ -14,6 +14,7 @@ import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
 import { phoneReadsNoQuiz } from './helpers/phone-no-quiz.js';
+import { phoneFiles, phoneTestFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -140,6 +141,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   MAddWork.close();
+  WorkThumbs.forget(); // the pages' thumbnails are kept for the page (shared/work-kept.js)
   globalThis.document = stubDocument;
   vi.restoreAllMocks();
 });
@@ -175,25 +177,37 @@ describe('with the student page and Send Work on', () => {
   });
 
   it('an Excused piece has no Add Work', () => {
+    // Set, not spied on: data-scoring.js is a module, and a spy on its getter misses the module's own calls
+    // (isScoreLocked, isGroupWithheld); the setter changes the binding they call.
     const real = getAssignmentStatus;
-    vi.spyOn(globalThis, 'getAssignmentStatus').mockImplementation((c, sid, aid) =>
-      sid === 'st11' && aid === LAB ? 'EXC' : real(c, sid, aid),
-    );
-    expect(grading().querySelector('.m-swiper-card[data-sid="st11"] [data-action="m-add-work"]')).toBeNull();
+    globalThis.getAssignmentStatus = (c, sid, aid) => (sid === 'st11' && aid === LAB ? 'EXC' : real(c, sid, aid));
+    try {
+      expect(grading().querySelector('.m-swiper-card[data-sid="st11"] [data-action="m-add-work"]')).toBeNull();
+    } finally {
+      globalThis.getAssignmentStatus = real;
+    }
   });
 
   it('says how many days late, by the class’s day', () => {
     const a = { id: 'x', dueDate: '2026-01-10' };
-    const spy = vi.spyOn(globalThis, 'courseToday');
-    spy.mockReturnValue('2026-01-10');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('');
-    spy.mockReturnValue('2026-01-07');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('');
-    spy.mockReturnValue('2026-01-11');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('1 Day Late');
-    spy.mockReturnValue('2026-01-17');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('7 Days Late');
-    expect(MGradePhotos.lateChip(CID, { id: 'y' })).toBe('');
+    // Set, not spyOn: courseToday is a getter and setter on window (shared/data.js's module bridge), and only the
+    // setter reaches the module's own calls too (rules.mjs, TEST_SEAMS).
+    const real = courseToday;
+    const spy = vi.fn();
+    globalThis.courseToday = spy;
+    try {
+      spy.mockReturnValue('2026-01-10');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('');
+      spy.mockReturnValue('2026-01-07');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('');
+      spy.mockReturnValue('2026-01-11');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('1 Day Late');
+      spy.mockReturnValue('2026-01-17');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('7 Days Late');
+      expect(MGradePhotos.lateChip(CID, { id: 'y' })).toBe('');
+    } finally {
+      globalThis.courseToday = real;
+    }
   });
 
   it('the red count goes when nothing waits', () => {
@@ -380,6 +394,40 @@ describe('with the student page and Send Work on', () => {
       await vi.waitFor(() => expect(getStudentSubmission(CID, sid, LAB).files).toHaveLength(3));
       expect(getStudentSubmission(CID, sid, LAB)).toMatchObject({ id: 'meanwhile', sent_by: 'student' });
       expect(getStudentSubmission(CID, sid, LAB).files[2].added_by).toBe('teacher');
+    });
+
+    it('the pages already in show from the thumbnails in memory, with no request, and are let go on close', async () => {
+      const sid = MGradePhotos.notIn(CID, lab())[0];
+      const sent = getStudentSubmission(CID, 'st2', LAB).files.map(f => Object.assign({}, f, { id: 'm-' + f.id }));
+      const shown = document.createElement('div');
+      shown.innerHTML = sent.map(() => '<img data-work-pic>').join('');
+      document.body.appendChild(shown);
+      const other = WorkThumbs.holder();
+      other.fill(shown, CID, img => sent[[...shown.children].indexOf(img)]);
+      await vi.waitFor(() => expect(WorkThumbs.kept().pictures).toBe(2));
+      shown.remove();
+      other.sweep();
+      const asked = vi.spyOn(globalThis, 'openStudentWorkPage');
+      await conflictFor(sid);
+      const imgs = [...screen().querySelectorAll('.m-addwork-conflict-page img')];
+      expect(imgs.map(img => img.getAttribute('src'))).toEqual(sent.map(f => '/assets/sample-work/' + f.thumb_path));
+      expect(asked).not.toHaveBeenCalled();
+      MAddWork.close();
+      expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 2 });
+    });
+
+    it('a thumbnail answered after it closed is drawn nowhere', async () => {
+      const answers = [];
+      vi.spyOn(globalThis, 'openStudentWorkPage').mockImplementation(
+        (cid, file) => new Promise(r => answers.push(() => r({ url: 'blob:' + file.id, release() {} }))),
+      );
+      await conflictFor(MGradePhotos.notIn(CID, lab())[0]);
+      const img = screen().querySelector('.m-addwork-conflict-page img');
+      MAddWork.close();
+      answers.forEach(go => go());
+      await flush();
+      expect(img.getAttribute('src')).toBeNull();
+      expect(WorkThumbs.kept().idle).toBe(WorkThumbs.kept().pictures);
     });
 
     it('Replace Them files only the new pages, as the teacher’s', async () => {
@@ -638,13 +686,12 @@ describe('the Advanced Rubric, all in a list (ruling 145)', () => {
 
 describe('the phone loads Add Work', () => {
   it('in its page, its offline copy and its tests', () => {
-    expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
-      '<script defer src="../teacher-mobile/add-work.js"></script>',
-    );
+    // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('teacher-mobile/add-work.js');
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
       '/teacher-mobile/add-work.js',
     );
-    expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain("load('teacher-mobile/add-work.js')");
+    expect(phoneTestFiles()).toContain('teacher-mobile/add-work.js');
   });
 });

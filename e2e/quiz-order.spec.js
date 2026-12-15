@@ -41,11 +41,13 @@ const words = card => card.locator('.sp-quiz-ord-t').allTextContents();
 test.describe('the student’s Ordering', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  /* @flaky at Larger: in Linux WebKit on CI the Back button after the 390 → 246 → 390 resize was never "stable"
+     (main runs 48790242763 and 48897475722, Dec 11 2026); 12 of 12 passed on the Mac. Issue 2671. */
   for (const font of ['own', 'wide'])
     for (const size of ['normal', 'large', 'larger']) {
-      test(`Move Up and Move Down, 44 px and inside the card, in the ${font} font at ${size} Text Size`, async ({
-        page,
-      }) => {
+      test(`Move Up and Move Down, 44 px and inside the card, in the ${font} font at ${size} Text Size${
+        size === 'larger' ? ' @flaky' : ''
+      }`, async ({ page }) => {
         const errors = [];
         page.on('pageerror', e => errors.push(String(e)));
         await sampleOn(page, font === 'wide');
@@ -156,6 +158,14 @@ test.describe('the student’s Ordering', () => {
       Math.round(glide.gap),
     ]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The first glide must be over before the second press: on a slow machine (WebKit on a GitHub runner) 300 ms
+    // is not enough, and the first glide's translateY was read as the calm press's.
+    await page.waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some(a => a.playState === 'running' && isFinite(a.effect.getComputedTiming().endTime)),
+    );
     await page.waitForTimeout(300);
     const calm = await press();
     expect(calm.moves.some(t => /translateY/.test(t))).toBe(false);

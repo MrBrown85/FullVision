@@ -1,22 +1,10 @@
 /**
- * Mobile test setup — extends base setup with mobile module loading.
- * Loads teacher-mobile/components.js, tab-students.js, tab-observe.js and
- * tab-grade.js so their window.MComponents / MStudents / MObserve / MGrade are available.
+ * Mobile test setup — extends base setup with the phone's own files: every
+ * teacher-mobile/ file teacher-mobile/entry.js imports but shell.js, so
+ * window.MComponents, MStudents, MObserve, MGrade and the rest are available.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
-import { runInThisContext } from 'vm';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const root = resolve(__dirname, '..');
-
-function load(file) {
-  const code = readFileSync(resolve(root, file), 'utf-8');
-  runInThisContext(code, { filename: file });
-}
+import { phoneTestFiles } from './helpers/entry-files.js';
 
 // Shim navigator.vibrate for haptic calls
 if (!globalThis.navigator.vibrate) {
@@ -118,56 +106,7 @@ function _mobileStubElement(id) {
   _elements[id] = _mobileStubElement(id);
 });
 
-// Load mobile modules in dependency order
-// Photos: shrinking and the queue that keeps them (Add Work).
-load('shared/photo-shrink.js');
-load('shared/photo-queue.js');
-// The PDF reader (pdf.js is fetched only when a PDF is opened).
-load('shared/photo-readers.js');
-load('teacher-mobile/components.js');
-load('teacher-mobile/card-stack.js');
-load('teacher-mobile/student-card.js');
-load('teacher-mobile/students-list.js');
-load('teacher-mobile/student-detail.js');
-load('teacher-mobile/tab-students.js');
-load('teacher-mobile/tab-observe.js');
-await loadModule('shared/rubric-comments.js');
-load('teacher/writing-marks.js');
-load('teacher-mobile/grade-kept.js');
-load('teacher-mobile/grade-writing.js');
-load('teacher-mobile/grade-writing-comments.js');
-load('teacher-mobile/grade-audio-model.js');
-load('teacher-mobile/grade-audio-player.js');
-load('teacher-mobile/grade-audio-wave.js');
-load('teacher-mobile/grade-audio-moments.js');
-load('teacher-mobile/grade-audio-comment.js');
-load('teacher-mobile/grade-audio.js');
-load('teacher-mobile/grade-photos.js');
-load('teacher-mobile/grade-quiz.js');
-load('teacher-mobile/add-work.js');
-load('teacher-mobile/markup.js');
-load('teacher-mobile/crit-own.js');
-load('teacher-mobile/grade-group-rows.js');
-load('teacher-mobile/grade-group-row-back.js');
-load('teacher-mobile/grade-group-moves.js');
-load('teacher-mobile/revision-sheet.js');
-load('teacher-mobile/settings-sheet.js');
-load('teacher-mobile/grade-look.js');
-load('teacher-mobile/grade-reader.js');
-load('teacher-mobile/grade-reader-bar.js');
-load('teacher/team-teacher-model.js');
-load('teacher-mobile/team-phone.js');
-load('teacher-mobile/team-phone-change.js');
-load('teacher-mobile/tab-grade.js');
-load('teacher-mobile/level-sheet.js');
-// Bulletins (B1f): the fourth tab, shown only with the build flag on.
-load('teacher-mobile/bulletins-model.js');
-load('s/bulletins-tabs.js');
-load('s/bulletins-view.js');
-load('teacher-mobile/bulletins-pin-done.js');
-load('teacher-mobile/bulletins-edit.js');
-load('teacher-mobile/bulletins-bubbles.js');
-load('teacher-mobile/bulletins-seen.js');
-load('teacher-mobile/bulletins-write.js');
-load('teacher-mobile/tab-bulletins.js');
-// NOTE: shell.js auto-boots — we test its logic through the modules instead
+// The phone's own files, in the order its page runs them: the teacher-mobile/ imports of teacher-mobile/entry.js, the
+// page's one module (docs/plans/es-modules-plan.md, slice 10). The shared files it runs are tests/setup.js's. shell.js
+// is left out: it boots the app, so tests reach its logic through the other modules.
+for (const file of phoneTestFiles()) await loadModule(file);

@@ -1,5 +1,3 @@
-// What teacher/bulletin-seen.js sets for other files to use, as the type check sees it.
-interface Window {
-  BulletinSeen: { bodyHtml(b: unknown, st: unknown, nameOf: (id: string) => string, manageHref: string): string };
-}
-declare var BulletinSeen: Window['BulletinSeen'];
+// What teacher/bulletin-seen.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var BulletinSeen: typeof import('../../../teacher/bulletin-seen.js').BulletinSeen;

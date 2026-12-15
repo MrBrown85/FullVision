@@ -2,7 +2,9 @@
 /* team-view.js — Work Together on the student's page: the HTML (artboards 69, 59, 60 and 70). Pure: state in, a
    string out; every word that is not ours goes through esc. s/team.js wires it to the page. Behind the build flag
    workTogether. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const TeamView = (function () {
   'use strict';
 
   var M = /** @type {any} */ (window).TeamModel;
@@ -269,9 +271,11 @@
     );
   }
 
-  /** @type {any} */ (window).TeamView = {
+  return {
     blockHtml: blockHtml,
     groupHtml: groupHtml,
     joinHtml: joinHtml,
   };
 })();
+
+window.TeamView = TeamView; // bridge until the classic files that read it import it

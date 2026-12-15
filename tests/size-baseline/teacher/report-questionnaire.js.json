@@ -1,24 +1,25 @@
 {
-  "lines": 7688,
+  "lines": 7808,
   "functions": {
-    "_browseRowsHtml": 123,
+    "_browseRowsHtml": 125,
     "_obsDrawerHtml": 70,
     "_openBrowse": 54,
-    "_ownOpen": 51,
+    "_ownOpen": 55,
     "_ownSave": 54,
     "_supportMenuHtml": 53,
     "alignRows": 66,
+    "alternatives": 65,
     "browseList": 99,
     "claimChanges": 93,
     "handleKey": 119,
-    "recoverRows": 111,
+    "recoverRows": 112,
     "recoverRows > map callback 3": 68,
     "staleFor": 69,
-    "tqClaim": 67,
+    "tqClaim": 73,
     "tqGenerate": 95,
     "tqLine": 131,
     "tqPickDeadline": 82,
     "tqSentences": 198,
-    "tqStale": 67
+    "tqStale": 74
   }
 }

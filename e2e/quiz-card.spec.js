@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { quizCardOn, quizzesWaiting } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
+import { appBooted } from './app-booted.js';
 
 /* A quiz graded in its own card on Assignments, By Student (Quiz Answers Board, slice G3), in Demo Mode with
    the quizCard switch on and the sample quizzes: Plant Growth Quick Check (by competencies), Measuring Growth
@@ -21,6 +22,7 @@ async function demo(page, card) {
   await (card ? quizzesWaiting(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');

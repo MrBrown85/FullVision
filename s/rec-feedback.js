@@ -8,7 +8,9 @@
    Your Result stays the page's own level display and calc.js's words. A criterion's moment is the
    teacher's level-click mark on it (a comment whose id starts mk- with no text), else its first comment.
    A press on a moment opens Listen to Your Work (s/rec-feedback-play.js) and plays from there. */
-window.RecFeedback = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecFeedback = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   /** @type {Record<string, { gen: number, criteria: any[], split: { comments: any[], marks: any[] } }>} */
@@ -129,3 +131,5 @@ window.RecFeedback = (function () {
 
   return { listenHtml: listenHtml, feedbackOf: feedbackOf, recOf: recOf };
 })();
+
+window.RecFeedback = RecFeedback; // bridge until the classic files that read it import it

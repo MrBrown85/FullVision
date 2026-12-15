@@ -7,7 +7,8 @@ const PORT = Number(process.env.PORT || process.env.PERF_PORT) || 8349;
 
 export default defineConfig({
   testDir: './e2e-perf',
-  timeout: 90_000,
+  // A slow network (PERF_NET, e2e-perf/speed.spec.js slowDown) takes minutes to load a page from cold.
+  timeout: process.env.PERF_NET ? 600_000 : 90_000,
   retries: 0,
   workers: 1,
   reporter: [['list'], ['json', { outputFile: 'test-results/perf/report.json' }]],

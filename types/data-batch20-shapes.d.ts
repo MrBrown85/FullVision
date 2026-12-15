@@ -409,8 +409,8 @@ interface B20QueuedEntry {
 interface B20GradeRow {
   is_draft: boolean;
   returned_at?: string;
-  returned_copy?: unknown; // a kept copy of the grade (GradeState.copyOf)
-  previous_copy?: unknown;
+  returned_copy?: GsCopy | null; // a kept copy of the grade (GradeState.copyOf)
+  previous_copy?: GsCopy | null;
   updated_at?: string;
   seen_at?: string;
   held_note_at?: string;

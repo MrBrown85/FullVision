@@ -1,5 +1,5 @@
 {
-  "lines": 1477,
+  "lines": 1629,
   "functions": {
     "_persistCustomTagsToCanonical": 77,
     "_persistCustomTagsToCanonical > then callback 1": 70,

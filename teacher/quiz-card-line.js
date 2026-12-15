@@ -15,7 +15,9 @@
    page). Nothing here works out a grade: the words come from
    QuizResults.model and GraderWork.quizConfirmPlan. Text reaches the HTML
    only through esc. Dark until the quizzes build switch is on. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardLine = (function () {
   'use strict';
 
   const G = /** @type {any} */ (globalThis);
@@ -111,5 +113,7 @@
     );
   }
 
-  G.QuizCardLine = { html: quizLineHtml, fill: _fill };
+  return { html: quizLineHtml, fill: _fill };
 })();
+
+window.QuizCardLine = QuizCardLine; // bridge until the classic files that read it import it

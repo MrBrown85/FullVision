@@ -16,7 +16,9 @@
    Signed in, the class's quizzes are read as the desktop's Inbox reads them (GraderQuiz.load, which paces itself), and
    the Grade tab is drawn again as they land. Demo Mode has them on the device. Nothing here counts or grades; text
    reaches the HTML only through esc. */
-window.MGradeQuiz = (function () {
+import { esc } from '../shared/html.js';
+
+export const MGradeQuiz = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -101,3 +103,5 @@ window.MGradeQuiz = (function () {
 
   return { isQuiz: isQuiz, waiting: waiting, anyWaiting: anyWaiting, lists: lists, menu: menu, load: load };
 })();
+
+window.MGradeQuiz = MGradeQuiz; // bridge until the classic files that read it import it

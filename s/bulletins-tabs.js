@@ -2,7 +2,7 @@
 /* bulletins-tabs.js — Bulletins: the bottom tab bar's labels. Moved from s/bulletins-view.js
    on 2026-12-06 with scripts/split/cut.mjs, as text, unchanged. StudentBulletinsView hands
    over what this file uses through configure(). It loads before bulletins-view.js. */
-/** @type {any} */ (window).StudentBulletinsTabs = (function () {
+export const StudentBulletinsTabs = (function () {
   'use strict';
 
   function configure() {}
@@ -91,3 +91,5 @@
     wordEms: wordEms,
   };
 })();
+
+window.StudentBulletinsTabs = StudentBulletinsTabs; // bridge until the classic files that read it import it

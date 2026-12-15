@@ -3784,11 +3784,15 @@ img.fv-img-broken {
 }
 
 /* A picture still on its way (shared/work-thumbs.js sets its source once
-   the file arrives): a plain grey box in its own size, not the browser's
-   broken-picture mark and alt text (Colin, Nov 16). */
+   the file arrives): a plain page in a page's shape, filling its tile, so
+   work that is in never looks like the grey "No work sent" box beside it.
+   Never the browser's broken-picture mark and alt text (Colin, Nov 16), and
+   no blurred preview (docs/decisions/2026-12-10-waiting-work-picture-plain-page.md). */
 img[data-work-pic]:not([src]) {
   content: url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
-  background: #eceef2;
+  aspect-ratio: 3 / 4;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--divider-medium);
   color: transparent;
   font-size: 0;
 }

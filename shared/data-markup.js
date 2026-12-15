@@ -35,14 +35,17 @@
    block above, "Mark Up and Reflect on Feedback for a signed-in teacher"):
    the same readers and writers answer from it. Kept out of class backups
    and Download All My Data, as the photos are. */
-var MARKUP_MAX_MARKS = 500;
-var MARKUP_MAX_BYTES = 256 * 1024;
-var MARKUP_NOTE_MAX = 500;
-var _MARKUP_TYPES = ['pen', 'highlight', 'note', 'tick', 'cross'];
-var _IDEM_KEPT = 200; // remembered answers per class, newest kept
-var _studentFeedback = {}; // cid → { raw, value }: the stored feedback (Demo Mode) as last read
+import { _fbMarkupKept, _fbOn, _returnWorkLive, _saveMarkupLive } from './data-feedback-live.js';
+import { _studentWorkCopy, _studentWorkReadable, _workPagesInOrder, _workSentIn } from './data-student-work.js';
 
-function _studentFeedbackStored(cid) {
+export var MARKUP_MAX_MARKS = 500;
+export var MARKUP_MAX_BYTES = 256 * 1024;
+export var MARKUP_NOTE_MAX = 500;
+export var _MARKUP_TYPES = ['pen', 'highlight', 'note', 'tick', 'cross'];
+export var _IDEM_KEPT = 200; // remembered answers per class, newest kept
+export var _studentFeedback = {}; // cid → { raw, value }: the stored feedback (Demo Mode) as last read
+
+export function _studentFeedbackStored(cid) {
   if (!cid || !_isDemoSession()) return null;
   /** @type {string | null} */
   var raw = null;
@@ -65,7 +68,7 @@ function _studentFeedbackStored(cid) {
 }
 
 // A copy of the class's stored feedback to change, or an empty one.
-function _studentFeedbackDraft(cid) {
+export function _studentFeedbackDraft(cid) {
   var stored = _studentWorkCopy(_studentFeedbackStored(cid));
   if (!_plainObject(stored)) stored = {};
   return {
@@ -78,7 +81,7 @@ function _studentFeedbackDraft(cid) {
   };
 }
 
-function _studentFeedbackWrite(cid, draft) {
+export function _studentFeedbackWrite(cid, draft) {
   var raw = JSON.stringify(draft);
   _safeLSSet('gb-student-feedback-' + cid, raw);
   _studentFeedback[cid] = { raw: raw, value: draft };
@@ -87,12 +90,12 @@ function _studentFeedbackWrite(cid, draft) {
 /* A remembered answer for `key` (what the server keeps under
    p_idempotency_key), or undefined. `what` keeps one function's keys from
    answering for another's. */
-function _feedbackRemembered(cid, what, key) {
+export function _feedbackRemembered(cid, what, key) {
   var stored = _studentFeedbackStored(cid);
   var hit = stored && _plainObject(stored.idem) ? stored.idem[what + ':' + key] : undefined;
   return hit === undefined ? undefined : _studentWorkCopy(hit);
 }
-function _feedbackRemember(draft, what, key, answer) {
+export function _feedbackRemember(draft, what, key, answer) {
   var k = what + ':' + key;
   draft.idem[k] = _studentWorkCopy(answer);
   draft.idem_order = draft.idem_order.filter(function (x) {
@@ -102,16 +105,16 @@ function _feedbackRemember(draft, what, key, answer) {
   while (draft.idem_order.length > _IDEM_KEPT) delete draft.idem[draft.idem_order.shift()];
 }
 
-function _idemKeyOk(key) {
+export function _idemKeyOk(key) {
   return typeof key === 'string' && key.length > 0 && key.length <= 100;
 }
 
-function _markupBytes(s) {
+export function _markupBytes(s) {
   return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length;
 }
 
 /* True when `marks` is a page's marks as save_markup takes them. */
-function _markupValid(marks) {
+export function _markupValid(marks) {
   if (!_plainObject(marks) || marks.v !== 1 || !Array.isArray(marks.marks)) return false;
   if (marks.marks.length > MARKUP_MAX_MARKS) return false;
   var ok = marks.marks.every(function (m) {
@@ -124,7 +127,7 @@ function _markupValid(marks) {
 
 /* The handed-in page `fileId` in the class: { file, submission }, or null
    (a page not handed in, unsent, deleted, or of a deleted piece). */
-function _markupPage(cid, fileId) {
+export function _markupPage(cid, fileId) {
   if (!fileId) return null;
   // A signed-in class's page still uploading has a local id and no marks.
   if (_fbOn(cid) && !_isUuid(fileId)) return null;
@@ -141,20 +144,20 @@ function _markupPage(cid, fileId) {
 }
 
 /* A class whose marks wait for a Return, as its grades do. */
-function _markupHeld(cid) {
+export function _markupHeld(cid) {
   return typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid));
 }
 
 /* Every page's marks of the class by file id: Demo Mode's own, or a
    signed-in class's from the server (_fbMarkupKept). */
-function _markupKeptMap(cid) {
+export function _markupKeptMap(cid) {
   if (_fbOn(cid)) return _fbMarkupKept(cid);
   var stored = _studentFeedbackStored(cid);
   return stored && _plainObject(stored.markup) ? stored.markup : {};
 }
 
 // list_assessment_markup's row for one page.
-function _markupRow(fileId, enrollmentId, kept) {
+export function _markupRow(fileId, enrollmentId, kept) {
   var k = kept || {};
   var rev = k.rev || 0;
   return {
@@ -174,21 +177,21 @@ function _markupRow(fileId, enrollmentId, kept) {
 /* One page's marks for the teacher: list_assessment_markup's row, both
    copies. A handed-in page with no marks yet has rev 0 and no marks; a page
    not handed in (or signed in, for now) is null. */
-function getPageMarkup(cid, fileId) {
+export function getPageMarkup(cid, fileId) {
   var page = _markupPage(cid, fileId);
   if (!page) return null;
   return _markupRow(fileId, page.submission.enrollment_id, _markupKeptMap(cid)[fileId] || null);
 }
 
 // Whether any page of the class has marks: none, and the readers below answer at once.
-function _markupAny(kept) {
+export function _markupAny(kept) {
   for (var k in kept) return true;
   return false;
 }
 
 /* list_assessment_markup: a row for every handed-in page of `aid` that
    has been marked, in the order of the students' work, each page in order. */
-function getAssessmentMarkup(cid, aid) {
+export function getAssessmentMarkup(cid, aid) {
   var kept = _markupKeptMap(cid);
   var out = [];
   if (!_markupAny(kept)) return out;
@@ -201,10 +204,10 @@ function getAssessmentMarkup(cid, aid) {
 }
 
 // save_markup's answers.
-function _markupSaved(fileId, kept) {
+export function _markupSaved(fileId, kept) {
   return { result: 'saved', file_id: fileId, rev: kept.rev, given: kept.given_rev === kept.rev };
 }
-function _markupChanged(fileId, kept) {
+export function _markupChanged(fileId, kept) {
   var k = kept || {};
   return {
     result: 'changed',
@@ -228,7 +231,7 @@ function _markupChanged(fileId, kept) {
      server refused it;
    { result: 'not_available' }  a class that keeps no student-page rows.
    Signed in it is save_markup through the outbox (_saveMarkupLive). */
-function saveMarkup(cid, fileId, marks, baseRev, key) {
+export function saveMarkup(cid, fileId, marks, baseRev, key) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return Promise.resolve({ result: 'not_available' });
   if (!_markupValid(marks) || !_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
   if (baseRev != null && !(typeof baseRev === 'number' && baseRev >= 0 && Math.floor(baseRev) === baseRev)) {
@@ -264,7 +267,7 @@ function saveMarkup(cid, fileId, marks, baseRev, key) {
 /* True when one of the student's pages of `aid` has marks the student has
    not been given (list_assessment_markup's waiting): what To Return should
    count beside drafts. */
-function studentMarkupWaiting(cid, sid, aid) {
+export function studentMarkupWaiting(cid, sid, aid) {
   // Comments pinned to writing wait the same way (shared/data-writing-comments.js).
   return (
     writingCommentsWaiting(cid, sid, aid) ||
@@ -280,7 +283,7 @@ function studentMarkupWaiting(cid, sid, aid) {
    2b; Colin, Nov 11). A page whose marks were all erased does not count;
    a group-mate's pages do not count for this student. Signed in there are
    no marks here (getAssessmentMarkup reads none). */
-function _teacherMarksOnWork(cid, sid, aid, submissionId) {
+export function _teacherMarksOnWork(cid, sid, aid, submissionId) {
   // A comment pinned to the writing counts as a mark (shared/data-writing-comments.js).
   return (
     writingCommented(cid, sid, aid, submissionId) ||
@@ -300,7 +303,7 @@ function _teacherMarksOnWork(cid, sid, aid, submissionId) {
    enrollment_ids, returned_at } plus marks_given (pages) and
    marks_enrollment_ids. Signed in it is return_work: each student's grade
    and marks in one call (_returnWorkLive). */
-function returnWork(cid, aid, studentIds) {
+export function returnWork(cid, aid, studentIds) {
   var ids = Array.isArray(studentIds) ? studentIds : studentIds ? [studentIds] : [];
   if (!_isDemoSession() && _fbOn(cid)) return _returnWorkLive(cid, aid, ids);
   var out = Object.assign({}, returnGrades(cid, aid, ids), {
@@ -335,7 +338,7 @@ function returnWork(cid, aid, studentIds) {
    saved as the teacher's working copy and given to the student, as a class
    that does not hold grades gives them. Refused (false) outside Demo Mode,
    for a page not handed in, or for marks of the wrong shape. */
-function saveDemoMarkup(cid, pages) {
+export function saveDemoMarkup(cid, pages) {
   if (!cid || !_isDemoSession() || !_plainObject(pages)) return false;
   var ids = Object.keys(pages);
   var ok = ids.every(function (id) {
@@ -358,3 +361,53 @@ function saveDemoMarkup(cid, pages) {
   _studentFeedbackWrite(cid, draft);
   return true;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  MARKUP_MAX_MARKS,
+  MARKUP_MAX_BYTES,
+  MARKUP_NOTE_MAX,
+  _MARKUP_TYPES,
+  _IDEM_KEPT,
+  _studentFeedback,
+  _studentFeedbackStored,
+  _studentFeedbackDraft,
+  _studentFeedbackWrite,
+  _feedbackRemembered,
+  _feedbackRemember,
+  _idemKeyOk,
+  _markupBytes,
+  _markupValid,
+  _markupPage,
+  _markupHeld,
+  _markupKeptMap,
+  _markupRow,
+  _markupAny,
+  _markupSaved,
+  _markupChanged,
+  _teacherMarksOnWork,
+  saveDemoMarkup,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getPageMarkup: { get: () => getPageMarkup, set: value => (getPageMarkup = value), configurable: true },
+  getAssessmentMarkup: {
+    get: () => getAssessmentMarkup,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssessmentMarkup = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveMarkup: { get: () => saveMarkup, set: value => (saveMarkup = value), configurable: true },
+  studentMarkupWaiting: {
+    get: () => studentMarkupWaiting,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (studentMarkupWaiting = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  returnWork: { get: () => returnWork, set: value => (returnWork = value), configurable: true },
+});

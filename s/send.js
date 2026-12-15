@@ -45,6 +45,8 @@
    draws only if the same send is still on screen for the same student:
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and the send it belongs to must still be the one showing. */
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 
@@ -388,7 +390,7 @@
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view));
+    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, /** @type {any} */ (view)));
   }
 
   function back() {
@@ -414,16 +416,13 @@
      them. photo-readers.js fetches pdf.js (vendor/pdfjs/) itself, and only
      when a PDF is chosen. → Promise. */
   pageState.fetching = null;
-  function load(/** @type {string} */ src) {
-    return new Promise(
-      /** @param {(value?: void) => void} done */ function (done) {
-        var el = document.createElement('script');
-        el.src = src;
-        el.onload = el.onerror = function () {
-          done();
-        };
-        document.head.appendChild(el);
-      },
+  /* Each file (and shared/photo-queue.js, below) by import() with its literal path, so a build that follows imports finds it
+     (docs/plans/es-modules-plan.md, slice 9). A file that fails is let go, as its tag's onerror was: the caller
+     reads the globals its bridge sets, and the next send tries again. → Promise, never rejected. */
+  function load(/** @type {Promise<unknown>} */ fetched) {
+    return fetched.then(
+      function () {},
+      function () {},
     );
   }
   function whenShrinkIsIn() {
@@ -432,8 +431,8 @@
     if ((shrink && readers) || typeof document === 'undefined') return Promise.resolve();
     if (pageState.fetching) return pageState.fetching;
     pageState.fetching = Promise.all([
-      shrink ? null : load('../shared/photo-shrink.js'),
-      readers ? null : load('../shared/photo-readers.js'),
+      shrink ? null : load(import('../shared/photo-shrink.js')),
+      readers ? null : load(import('../shared/photo-readers.js')),
     ]).then(function () {
       pageState.fetching = null;
     });
@@ -461,7 +460,7 @@
         StudentPage.paint();
         return;
       }
-      return shrink(send, files, at, prepare);
+      return shrink(send, files, at, /** @type {any} */ (prepare));
     });
   }
 
@@ -928,7 +927,9 @@
     if (pageState.storeFn) return Promise.resolve(pageState.storeFn);
     if (pageState.device) return pageState.device;
     var have = typeof PhotoQueue !== 'undefined' && PhotoQueue && PhotoQueue.indexedDbStore;
-    pageState.device = (have || typeof document === 'undefined' ? Promise.resolve() : load('../shared/photo-queue.js'))
+    pageState.device = (
+      have || typeof document === 'undefined' ? Promise.resolve() : load(import('../shared/photo-queue.js'))
+    )
       .then(function () {
         if (typeof PhotoQueue === 'undefined' || !PhotoQueue || !PhotoQueue.indexedDbStore) return null;
         // Only the queue's store is used here: its own sending is the teacher apps'.
@@ -1608,7 +1609,11 @@
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view);
+    var seg =
+      p &&
+      p.kind !== 'sent' &&
+      typeof StudentPageView !== 'undefined' &&
+      StudentPageView.segmentOf(p, /** @type {any} */ (view));
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
@@ -2150,7 +2155,7 @@
     return pageState.S;
   };
   wordHost.prepare = function () {
-    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
+    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && /** @type {any} */ (PhotoShrink.prepare));
   };
 
   /* ── Presses ─────────────────────────────────────────────────── */
@@ -2222,7 +2227,7 @@
 
   function onInput(/** @type {HTMLInputElement | null | undefined} */ el) {
     if (!el || el.id !== 'sp-send-note' || !pageState.S || !pageState.S.send) return;
-    pageState.S.send.note = window.SendNote.input(el, NOTE_MAX);
+    pageState.S.send.note = window.SendNote.input(/** @type {any} */ (el), NOTE_MAX);
   }
 
   function onChange(/** @type {HTMLInputElement | null | undefined} */ el) {
