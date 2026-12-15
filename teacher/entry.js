@@ -33,6 +33,7 @@ import '../shared/data-dibels.js';
 import '../shared/data-write-scores.js';
 import '../shared/data-landing.js';
 import '../shared/data-class-bundle.js';
+import '../shared/saved-copy-cleanup.js';
 import '../shared/data.js';
 import '../shared/data-rpc-wrappers.js';
 import '../shared/data-learning-map.js';

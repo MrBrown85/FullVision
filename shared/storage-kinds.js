@@ -138,6 +138,10 @@ export const COPIES = [
   },
 ];
 
+/* A class's copies that hold only what its load brings back: all a full or stale device may remove
+   (shared/saved-copy-cleanup.js). A copy with `has` keeps something the server does not have, so it stays. */
+export const PLAIN_CLASS_COPIES = COPIES.filter(row => row.of === 'class' && !row.has).map(row => row.part);
+
 /* A key that ends in - _ or : is how the key starts: a class id, a student, a code or a name follows. */
 const ONLY_HERE = [
   // Signed in: work on its way to the server, or that the server never gets.

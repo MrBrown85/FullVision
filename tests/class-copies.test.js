@@ -155,11 +155,12 @@ describe('the data layer saves a copy as it saves any value', () => {
     }
   };
 
-  it('a copy that will not fit is refused, its class’s record goes, and an unlabelled one is on the sync dot', () => {
-    localStorage.setItem('gb-bundle-meta-' + CID, '{}');
+  it('a copy that will not fit is refused, its class’s record is unopenable, and an unlabelled one is on the sync dot', () => {
+    localStorage.setItem('gb-bundle-meta-' + CID, '{"owner":"teacher-a","version":3,"noSendUp":true}');
     expect(withFullStorage(() => _saveCopy('scores', CID, '{}', 'copy'))).toBe(false);
     expect(_storageFullKeys.has('gb-scores-' + CID)).toBe(false);
-    expect(localStorage.getItem('gb-bundle-meta-' + CID)).toBeNull();
+    // No owner or version to open it from; the lock a discarded save left stays (shared/data-class-bundle.js).
+    expect(JSON.parse(localStorage.getItem('gb-bundle-meta-' + CID))).toEqual({ noSendUp: true });
     expect(withFullStorage(() => _saveCopy('scores', CID, '{}'))).toBe(false);
     expect(_storageFullKeys.has('gb-scores-' + CID)).toBe(true);
     expect(_saveCopy('scores', CID, '{"a":1}')).toBe(true);

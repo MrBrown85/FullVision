@@ -49,6 +49,12 @@ function reloadPage() {
   clearProfCache();
 }
 
+/* The class's record is there, but names no owner or version: it is never opened from (_makeClassUnopenable). */
+const unopenable = () => {
+  const meta = _classMeta(cid);
+  return !!meta && meta.owner === undefined && meta.version === undefined;
+};
+
 const letters = () =>
   getStudents(cid).map(s => {
     const b = studentGradeBadges(cid, s.id).letter;
@@ -111,7 +117,7 @@ describe('a saved copy missing its scores', () => {
     const before = letters();
     expect(before.filter(t => t && !/ 0%$/.test(t)).length).toBeGreaterThan(0);
     expect(localStorage.getItem('gb-scores-' + cid)).toBeNull();
-    expect(localStorage.getItem('gb-bundle-meta-' + cid)).toBeNull();
+    expect(unopenable()).toBe(true);
 
     reloadPage();
     await initData(cid);
@@ -123,17 +129,17 @@ describe('a saved copy missing its scores', () => {
     expect(asks[asks.length - 1].params.p_if_version).toBeNull();
   });
 
-  it('a part that fails after the copy was saved takes the record away too', async () => {
+  it('a part that fails after the copy was saved makes the record unopenable too', async () => {
     await initData(cid);
     await quiet();
-    expect(localStorage.getItem('gb-bundle-meta-' + cid)).not.toBeNull();
+    expect(unopenable()).toBe(false);
 
     fullFor = /^gb-scores-/;
     saveScores(cid, Object.assign({}, getScores(cid)));
-    expect(localStorage.getItem('gb-bundle-meta-' + cid)).toBeNull();
-    // Opening the class again does not put the record back while the part is unsaved.
-    _saveClassMeta(cid, { lastOpenedAt: Date.now() });
-    expect(localStorage.getItem('gb-bundle-meta-' + cid)).toBeNull();
+    expect(unopenable()).toBe(true);
+    // Opening the class again, or a fresh load, does not make it openable while the part is unsaved.
+    _saveClassMeta(cid, { lastOpenedAt: Date.now(), owner: 'teacher-a', version: 9 });
+    expect(unopenable()).toBe(true);
   });
 
   it('a complete copy is still opened from, with only a version check', async () => {
@@ -150,5 +156,62 @@ describe('a saved copy missing its scores', () => {
     expect(letters()).toEqual(before);
     const asks = fake.calls.filter(c => c.name === 'get_class_bundle');
     expect(asks[asks.length - 1].params.p_if_version).toBe(7);
+  });
+});
+
+/* A discarded save locks the class's settings (noSendUp, shared/data-config-settings.js _discardWrite): until the class
+   is read again, a setting only this device holds is not sent up (_applyBundleCourseConfig). Until Dec 15 2026 a part
+   that would not fit removed the class's record, and the lock with it, so the next load sent the setting. */
+describe('a discarded save’s lock on a full device', () => {
+  const SCALE = { A: 86, B: 73, 'C+': 67, C: 60, 'C-': 50, F: 0 };
+  const sentScale = () =>
+    fake.calls.filter(c => c.name === 'update_course' && c.params.p_patch && 'grading_scale' in c.params.p_patch);
+  // A grading scale set only on this device: a load sends it up unless the class is locked.
+  const holdScaleHere = () => {
+    const config = Object.assign({}, getCourseConfig(cid), { gradingScale: SCALE });
+    _cache.courseConfigs[cid] = config;
+    _saveCopy('courseconfig', cid, JSON.stringify(config));
+  };
+  beforeEach(() => delete _cache.courseConfigs[cid]);
+  afterEach(() => delete _cache.courseConfigs[cid]);
+  const loadAgain = async () => {
+    reloadPage();
+    holdScaleHere();
+    fake.calls.length = 0;
+    await initData(cid);
+    await quiet();
+  };
+
+  it('without the lock, the same load sends the setting up (what the lock stops)', async () => {
+    await initData(cid);
+    await quiet();
+    fullFor = /^gb-scores-/;
+    saveScores(cid, Object.assign({}, getScores(cid)));
+    expect(unopenable()).toBe(true);
+    await loadAgain();
+    expect(sentScale().length).toBe(1);
+  });
+
+  it('a part that fails after the lock was set keeps it, and the setting is not sent', async () => {
+    await initData(cid);
+    await quiet();
+    _saveClassMeta(cid, { noSendUp: true }); // what _discardWrite sets
+    fullFor = /^gb-scores-/;
+    saveScores(cid, Object.assign({}, getScores(cid)));
+    expect(unopenable()).toBe(true);
+    expect(_classMeta(cid).noSendUp).toBe(true);
+    await loadAgain();
+    expect(sentScale()).toEqual([]);
+  });
+
+  it('a lock set while a part is already unsaved is kept too, and the setting is not sent', async () => {
+    fullFor = /^gb-scores-/;
+    await initData(cid);
+    await quiet();
+    expect(unopenable()).toBe(true);
+    _saveClassMeta(cid, { noSendUp: true }); // what _discardWrite sets
+    expect(_classMeta(cid).noSendUp).toBe(true);
+    await loadAgain();
+    expect(sentScale()).toEqual([]);
   });
 });

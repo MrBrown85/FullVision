@@ -6,7 +6,7 @@ Decided 2026-12-14 (`docs/decisions/2026-12-14-class-copies-in-indexeddb.md`). T
 
 `_safeLSSet` and `_safeParseLS` (`shared/data.js`), and about 60 direct reads in `shared/data*.js`, keep each part of a class as one localStorage value, `gb-<part>-<class id>`.
 
-1. **Full at 5 MB.** The whole site shares it. At the limit `_evictOldestSavedCopy` removes one other class's copy, tries once more and gives up.
+1. **Full at 5 MB.** The whole site shares it. At the limit `_evictOldestSavedCopy` removes one other class's plain copies, tries once more and gives up.
 2. **A false red dot.** A failed write that is not labelled `copy` or `background` goes into `_storageFullKeys`, and `getSaveProblem` turns the dot red. Opening a class writes `gb-bundle-meta-…`, and moving between pages writes `gb-config`, both unlabelled.
 3. **Rewritten whole.** One changed level rewrites every score of the class, 1.1 million characters in the largest seen.
 
@@ -60,7 +60,7 @@ The copies are student data. Every place that clears `gb-` keys clears this data
 
 - `navigator.storage.persist()` is asked once, after sign-in. The answer changes nothing on screen.
 - Once a day, a device whose localStorage passes 2.5 million characters, or whose IndexedDB use passes half of its quota, reports it to Sentry: sizes by kind, no class or student ids.
-- A quota error from IndexedDB removes the copies opened longest ago, one at a time, until the write fits or none is left. Never the open class, never while saves wait.
+- A quota error from IndexedDB removes the copies opened longest ago, one at a time, until the write fits or none is left. Never the open class, never while saves wait or a refused save is held, and only the copies a load brings back whole (`PLAIN_CLASS_COPIES`, as `shared/saved-copy-cleanup.js` does since Dec 15 2026).
 
 ## Slices
 
