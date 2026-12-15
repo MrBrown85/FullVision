@@ -10,6 +10,6 @@ Mutation testing for the grade math (`scripts/mutate.mjs`; docs/testing.md, "Mut
 
 **The test files** (the list `TESTS` in the script, 49 files): the files written to check the grade math through `calc.js`'s own functions (course %, letters, levels, Missing and Excused, points, year to date, returned-only, overrides, the golden classes), plus seven that are the only grade-math readers of a function the first set never reached. The other test files also load `calc.js`, since `tests/setup.js` loads it for all of them, but they test screens built on it.
 
-**Sample, Dec 15 2026** (the first 100 of 4,373 mutants, 3 workers on a Mac): SAMPLE.
+**Sample, Dec 15 2026** (the first 100 of 4,373 mutants, 3 workers on a Mac, 4.4 minutes): 93 caught, 7 survived, in two functions: `_isScoreMap` (4, the check that a score map is a plain object) and `setActiveTerm` (3, the "all terms" test and its return value). A second run with `--limit 20` on a stopped 12-mutant folder carried on and ran only the 8 left.
 
 **Not built, and owed.** The first full run on GitHub (Actions, Mutation Testing, Run workflow), and its shard times, which set whether eight shards fit GitHub's limit. Its survivors go to Colin as a list: a test for one is a grade-math test (CLAUDE.md rule 2), so nothing here writes one. The other files that compute or show grades (`teacher/calc-scale.js`, `shared/grade-state.js`) are not mutated.
