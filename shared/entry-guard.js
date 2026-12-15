@@ -149,7 +149,7 @@
 
   /* The files that failed or had not arrived, as paths: those whose tag or preload link fired `error`, those that
      came back with an error status, and then those the page preloads that never finished (Safari gives no status,
-     and a hung file has no entry at all). At most three. */
+     and a hung file has no entry at all). Three, and how many more. */
   function culprits() {
     const out = /** @type {string[]} */ ([]);
     /** @param {string} url */
@@ -163,7 +163,7 @@
     /** @param {string} url */
     const add = function (url) {
       const p = pathOf(url);
-      if (p && out.indexOf(p) < 0 && out.length < 3) out.push(p);
+      if (p && out.indexOf(p) < 0) out.push(p);
     };
     failedFiles.forEach(add);
     const finished = /** @type {Record<string, boolean>} */ ({});
@@ -180,7 +180,7 @@
         if (href && !finished[pathOf(href)]) add(href);
       }
     }
-    return out;
+    return out.length > 3 ? out.slice(0, 3).concat('and ' + (out.length - 3) + ' more') : out;
   }
 
   /** @param {string} why */

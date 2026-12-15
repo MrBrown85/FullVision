@@ -216,6 +216,15 @@ describe('shared/entry-guard.js', () => {
     ]);
   });
 
+  it('names three files that never came, and how many more', () => {
+    const links = ['a', 'b', 'c', 'd', 'e'].map(n => `<link rel="modulepreload" href="/shared/${n}.js">`).join('');
+    const p = page(PAGE.replace('<body>', '<body>' + links));
+    p.wait(50_000);
+    expect(p.sent).toEqual([
+      'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/shared/a.js, /shared/b.js, /shared/c.js, and 2 more)',
+    ]);
+  });
+
   it('a page with no loading screen gets one of its own', () => {
     const p = page('<!doctype html><html><body><main></main></body></html>');
     p.loaded();

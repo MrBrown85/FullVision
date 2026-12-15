@@ -220,15 +220,19 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
 
 test('a file that never arrives: Could Not Open after 45 s with nothing, and the logo again when it comes', async ({
   page,
+  browserName,
 }) => {
   await watchSentry(page);
   const release = await openHolding(page, ['teacher-mobile/tab-bar.js']);
   await page.clock.runFor(30_000);
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
   await page.clock.runFor(20_000);
+  /* It names the files that had not arrived. WebKit queues some files behind the test's held request, so there
+     the first it names may be those, in page order. */
+  const named = browserName === 'webkit' ? '\\/[^)]+\\.js[^)]*' : '\\/teacher-mobile\\/tab-bar\\.js';
   await expectCouldNotOpen(
     page,
-    /^error: FullVision could not open: nothing arrived for 45 s while it was on screen \(\/teacher-mobile\/tab-bar\.js\)$/,
+    new RegExp(`^error: FullVision could not open: nothing arrived for 45 s while it was on screen \\(${named}\\)$`),
   );
 
   release['teacher-mobile/tab-bar.js']();
