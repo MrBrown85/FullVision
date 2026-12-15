@@ -15,6 +15,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createHash, webcrypto } from 'crypto';
 import { cacheName, releaseIn, releasePages, withRelease } from '../scripts/sw-release-pages.mjs';
+import { entryWithLine, studentPageFiles } from './helpers/student-page-context.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = rel => readFileSync(resolve(root, rel), 'utf-8');
@@ -508,8 +509,13 @@ describe('the release name in the pages', () => {
       const html = read(rel);
       if (/serviceWorker\.register|auto-update\.js/.test(html)) expect(pages, rel).toContain(rel);
     }
-    // The student page has no worker and no updater (the plan, section 1).
+    // The student page has no worker and no updater (the plan, section 1): not in its tags, and not in any file it
+    // runs (s/entry.js and what it imports).
     expect(read('s/index.html')).not.toMatch(/serviceWorker|auto-update\.js/);
+    const runs = studentPageFiles(read);
+    expect(runs.filter(f => /auto-update\.js$/.test(f) || /serviceWorker\.register/.test(read(f)))).toEqual([]);
+    const later = studentPageFiles(entryWithLine("import '../shared/auto-update.js';", read));
+    expect(later.filter(f => /auto-update\.js$/.test(f))).toEqual(['shared/auto-update.js']);
   });
 
   it('the worker reads the name the build wrote, after the edge function has rewritten the page', async () => {

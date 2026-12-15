@@ -2586,13 +2586,13 @@ function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth te
 function public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.save_recording_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid) returns jsonb security definer
-function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text) returns void
+function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid) returns void
 function public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text) returns uuid
 function public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uuid, p_note text, p_idempotency_key uuid) returns uuid
 function public.save_teacher_preferences(p_patch jsonb) returns void
-function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer) returns uuid
-function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb) returns uuid
+function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid) returns uuid
+function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid) returns uuid
 function public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
@@ -2621,22 +2621,22 @@ function public.toggle_report_block(p_course_id uuid, p_block_key text, p_enable
 function public.unlock_all_student_cards(p_course_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.unlock_student_card(p_card_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.update_assessment(p_id uuid, p_patch jsonb, p_tag_ids uuid[]) returns void
-function public.update_course(p_course_id uuid, p_patch jsonb) returns void
+function public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns void
 function public.update_enrollment(p_id uuid, p_patch jsonb) returns void
 function public.update_observation(p_id uuid, p_patch jsonb, p_enrollment_ids uuid[], p_tag_ids uuid[], p_custom_tag_ids uuid[]) returns void
 function public.update_observation_follow_up(p_id uuid, p_body text, p_kind text, p_idempotency_key uuid) returns void
 function public.update_student(p_id uuid, p_patch jsonb) returns void
 function public.upsert_category(p_id uuid, p_course_id uuid, p_name text, p_weight numeric, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_competency_group(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid, p_counts_as_one boolean) returns uuid
-function public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text) returns uuid
+function public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid) returns uuid
 function public.upsert_dibels_score(p_enrollment_id uuid, p_assessment_id uuid, p_period text, p_orf_wrc integer, p_orf_errors integer, p_maze_correct integer, p_maze_incorrect integer) returns uuid
-function public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text) returns uuid
+function public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid) returns uuid
 function public.upsert_guardian(p_student_id uuid, p_name text, p_relationship text, p_email text, p_phone text, p_language text, p_consent_at timestamp with time zone, p_consent_source text, p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.upsert_module(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid) returns uuid
 function public.upsert_observation_template(p_id uuid, p_course_id uuid, p_body text, p_default_sentiment text, p_default_context_type text, p_display_order integer, p_idempotency_key uuid, p_default_dims text[]) returns uuid
 function public.upsert_questionnaire(p_course_id uuid, p_kind text, p_title text, p_template_id text, p_theme text, p_report_period integer, p_parent_id uuid, p_opens_on date, p_closes_on date, p_is_on boolean, p_myed_comment text, p_questions jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
-function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer) returns uuid
+function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid) returns uuid
 function public.upsert_rubric(p_id uuid, p_course_id uuid, p_name text, p_criteria jsonb, p_copy_group uuid, p_idempotency_key uuid, p_style text, p_linked_tag_ids jsonb, p_scale jsonb, p_overall_comments jsonb) returns uuid
 function public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) returns uuid
 function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) returns uuid

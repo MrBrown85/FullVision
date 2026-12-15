@@ -1,0 +1,105 @@
+name: Mutation Testing
+
+# Plants one small bug at a time in shared/calc.js and checks that some unit test notices (scripts/mutate.mjs;
+# docs/testing.md, "Mutation testing"). It reports and never gates: it runs weekly and by hand, never on a pull
+# request, and is not a required check. The score and the twenty functions with the most survivors go to the run's
+# summary; the full report is kept as an artifact. The repository is public, so anyone can download it: it holds
+# only places in shared/calc.js, the lines around each change, the test files' names and the score. No student,
+# teacher or class data, and no secrets (the run uses none).
+on:
+  schedule:
+    # Monday 07:00 UTC: Sunday 23:00 in BC (UTC-7 all year).
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+jobs:
+  shard:
+    name: mutate (${{ matrix.shard }}/8)
+    runs-on: ubuntu-latest
+    # Eight shards of about 550 mutants each, side by side. A shard that runs out of time still hands on every
+    # mutant it finished (results.jsonl is written as it goes); the summary then says the score is partial.
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run one eighth of the mutants
+        # Below the job's limit, so the next step still keeps what finished.
+        timeout-minutes: 280
+        run: node scripts/mutate.mjs --workers 4 --shard ${{ matrix.shard }}/8 --out mutation-part
+
+      - name: Keep this shard's results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-part-${{ matrix.shard }}
+          path: |
+            mutation-part/run.json
+            mutation-part/results.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch the shards' reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-part-*
+          path: parts
+
+      - name: Merge them
+        # The merge runs no tests; the install is for acorn, which the script loads.
+        run: |
+          npm ci --ignore-scripts
+          node scripts/mutate.mjs --out mutation-report --merge parts/*
+
+      - name: Write the summary
+        if: always()
+        run: |
+          if [ -f mutation-report/summary.md ]; then
+            # A missing or unfinished shard shows as "Partial: n of m mutants ran" at the top.
+            cat mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The mutation run wrote no report; read the shards' logs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report/
+          if-no-files-found: ignore
+          retention-days: 90

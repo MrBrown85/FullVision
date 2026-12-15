@@ -647,7 +647,7 @@ describe('Class Settings › Student Page: Return Grades', () => {
         await settle();
         expect(writes()).toEqual([
           ['course_draft_count', { p_course_id: REAL }],
-          ['update_course', { p_course_id: REAL, p_patch: { return_grades: 'on_save' } }],
+          ['update_course', { p_course_id: REAL, p_patch: { return_grades: 'on_save' }, p_idempotency_key: '<key>' }],
         ]);
       });
 
@@ -703,7 +703,9 @@ describe('Class Settings › Student Page: Return Grades', () => {
         // A second click while it waits does nothing.
         choose('on_return', REAL);
         await settle();
-        expect(writes()).toEqual([['update_course', { p_course_id: REAL, p_patch: { return_grades: 'on_return' } }]]);
+        expect(writes()).toEqual([
+          ['update_course', { p_course_id: REAL, p_patch: { return_grades: 'on_return' }, p_idempotency_key: '<key>' }],
+        ]);
         answer();
         await settle();
         expect(getReturnSettings(REAL).return_grades).toBe('on_return');

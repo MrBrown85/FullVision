@@ -752,7 +752,8 @@ create table course_sync_cursor (
 -- Stores the return value of a write RPC keyed by (key, teacher_id). When a
 -- retrofitted write RPC is called with `p_idempotency_key` and a row exists,
 -- the RPC returns the cached result instead of re-executing. Rows older than
--- 24h are pruned every 15 min by the fv_idempotency_cleanup cron job.
+-- 30 days are pruned every 15 min by the fv_idempotency_cleanup cron job
+-- (24h until migrations/2026121502_idempotency_keys_keep_30_days.sql).
 create table fv_idempotency (
   key         uuid        not null,
   teacher_id  uuid        not null references teacher(id) on delete cascade,
@@ -1259,7 +1260,8 @@ create table push_subscription (
 -- pg_cron enabled (migration fullvision_v2_enable_pg_cron).
 -- Job `fv_retention_cleanup_daily` runs at 03:17 UTC calling fv_retention_cleanup().
 -- Job `fv_idempotency_cleanup` runs every 15 min; prunes fv_idempotency rows
--- older than 24h (migration 20260423_write_path_idempotency).
+-- older than 30 days (migration 20260423_write_path_idempotency, 24h; 30 days
+-- from 2026121502_idempotency_keys_keep_30_days).
 -- Job `fv_badge_push` runs every 2 min calling fv_private.badge_push_call():
 -- works out every phone's App Icon Count and, when one rose, asks the badge-push
 -- edge function to send (pg_net, Vault secrets fv_badge_push_url and

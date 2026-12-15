@@ -263,7 +263,7 @@ export async function _startHolding(cid, patch, turningOn) {
     var res = await _withTimeout(
       _callRpcWithAuthGuard(
         'update_course',
-        { p_course_id: cid, p_patch: patch },
+        _stampIdempotencyKey('update_course', { p_course_id: cid, p_patch: patch }),
         { suppressSessionExpiredModal: true },
       ),
       RETURN_SETTINGS_ASK_MS,

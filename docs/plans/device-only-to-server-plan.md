@@ -203,13 +203,15 @@ These write functions take no `p_idempotency_key` today (`docs/schema.generated.
 
 Slice 2 gives each one the key, defaulted to null so the released app still works. Each old signature is dropped in the same transaction, since PostgREST picks an overload by argument names. Each is added to `FV_IDEMPOTENT_RPCS` once the migration is live. `save_categories` (`:2580`) gets its key in slice 11, with its version.
 
+A key protects a resend only while the server remembers it. The job `fv_idempotency_cleanup` (`migrations/20260423_write_path_idempotency.sql`, section 3) forgets every key after 24 hours, and the outbox drops no entry by age (`shared/offline-queue.js`: "for as long as it takes"). So slice 2 also has M1b, from the independent review of M1: the job keeps keys 30 days, for every keyed function. The window starts when a save reaches the server. `fv_idempotency` then holds 30 days of keys, not one: about rows per day × 30 rows, and (bytes now ÷ rows now) × rows per day × 30 bytes. M1b's pre-check reports both, read from live.
+
 ## Slices
 
 One builder, one slice at a time, smallest risk first. Each is one pull request with its own proof (rule 10) and the checks of `docs/testing.md`. A slice with a migration has two pull requests: the migration, shown to Colin and applied on his OK, then the app change after it is live.
 
 1. **Count what is only here.** Once a day, a device reports to Sentry how many values of each item above it holds, and each time a load-time send (A2, K) fires: counts only, no ids. No change in behaviour; no migration.
    - _Proves:_ how much there is to move, and the baseline for slice 12.
-2. **Idempotency keys.** Migration M1 (the seven functions above), then `FV_IDEMPOTENT_RPCS`.
+2. **Idempotency keys.** Migrations M1 (the seven functions above) and M1b (keys kept 30 days), then `FV_IDEMPOTENT_RPCS`.
    - _Proves:_ a save whose answer was lost and is sent again changes the row once (a local-harness test for each function), and `scripts/differential-run.mjs` against `main` shows no difference.
 3. **A student's records follow the student** (C, and A2's queueing). No migration.
    - _Proves:_ add a student offline, write a goal, a reflection, a self-assessment and a term rating, reload offline, reconnect, and the server has all four under the student's server id. A second device shows them, with the goal's date. A device holding such records from before sends each once.
@@ -242,6 +244,7 @@ One builder, one slice at a time, smallest risk first. Each is one pull request 
 | #   | Slice | What it does                                                                                                          |
 | --- | ----- | --------------------------------------------------------------------------------------------------------------------- |
 | M1  | 2     | `p_idempotency_key` on the seven functions                                                                            |
+| M1b | 2     | the job `fv_idempotency_cleanup` keeps keys 30 days, not 24 hours                                                     |
 | M2  | 5     | `no_school_day` and its three functions                                                                               |
 | M3  | 6     | `comment_bank_review`, `comment_bank_answer` and their four functions                                                 |
 | M4  | 8     | `marking_undo` and its two functions                                                                                  |

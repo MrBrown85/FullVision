@@ -1,7 +1,7 @@
 // scripts/modules/entry-prove.mjs: entry.mjs --prove REF PAGE. The page at REF and the page and its entry now, read
 // as the browser runs them. PROVED means:
 //   - the page has exactly one module tag, its entry, marked data-fv-entry, with shared/entry-guard.js's classic tag
-//     right before it (nothing between them);
+//     right before it (nothing between them), carrying the page's words (entry-page.mjs GUARD_WORDS);
 //   - the entry imports the files the page ran at REF, the same files in the same order, each with the comment lines
 //     its tag had, and holds nothing else (its text is exactly what the generator writes for that list);
 //   - the classic tags are the same tags, attributes and inline text unchanged, in the same order, and the ones that
@@ -11,7 +11,7 @@
 //   - at REF, nothing in entry-checks.mjs refused the page (a classic `defer` tag between modules that would now run
 //     at another moment, an import cycle used as it loads);
 //   - the modules run in the same order, every import followed (entry-checks.mjs runOrder), on both.
-import { entryRelOf, entryText, expanded, readPage } from './entry-page.mjs';
+import { GUARD_WORDS, entryRelOf, entryText, expanded, readPage } from './entry-page.mjs';
 import { refusals, runOrder } from './entry-checks.mjs';
 
 const classic = tags => tags.filter(t => t.kind === 'parse' || t.kind === 'deferred');
@@ -58,6 +58,8 @@ export function proveEntry(oldRepo, newRepo, page) {
     problems.push('shared/entry-guard.js is not the tag right before the entry');
   else if ('defer' in now.tags[guardAt].attrs)
     problems.push('the guard is deferred: it must run while the page is read');
+  else if ((now.tags[guardAt].attrs['data-fv-words'] || null) !== (GUARD_WORDS[page] || null))
+    problems.push(`the guard's words are not ${page}'s (entry-page.mjs GUARD_WORDS)`);
   if (now.tags.filter(t => t.kind === 'guard').length > 1) problems.push('the guard has more than one tag');
 
   const oldRun = was.run.map(r => r.rel);

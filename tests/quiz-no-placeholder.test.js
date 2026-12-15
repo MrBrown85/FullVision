@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
+import { studentPageScripts } from './helpers/student-page-context.js';
 
 describe('a quiz has no placeholder words in a box', () => {
   for (const [file, name] of [
@@ -80,10 +81,8 @@ describe('a quiz has no placeholder words in a box', () => {
   /* The whole student page: its page and every script it loads, quiz or not (a questionnaire's Other box, a
      reflection, a recording's name were the last ones). */
   it('the student page writes no placeholder anywhere', () => {
-    const page = readFileSync('s/index.html', 'utf8');
-    const scripts = [...page.matchAll(/<script[^>]*\ssrc="([^"?]+)/g)].map(m =>
-      m[1].startsWith('/') ? m[1].slice(1) : m[1].startsWith('../') ? m[1].slice(3) : 's/' + m[1],
-    );
+    // Its classic tags and the files its one entry module imports (s/entry.js), with the entry and the guard.
+    const scripts = [...studentPageScripts(), 's/entry.js', 'shared/entry-guard.js'];
     expect(scripts.length).toBeGreaterThan(100);
     expect(scripts.filter(f => !existsSync(f))).toEqual([]);
     expect(['s/index.html', ...scripts].filter(f => /placeholder/i.test(readFileSync(f, 'utf8')))).toEqual([]);

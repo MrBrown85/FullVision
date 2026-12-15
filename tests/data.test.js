@@ -1944,7 +1944,7 @@ describe('data-idempotency-keys', () => {
     it('leaves an endpoint that has no such parameter untouched', () => {
       // PostgREST resolves overloads by argument name, so sending the parameter
       // to one of these would fail the call with "function does not exist".
-      ['update_assessment', 'delete_subject', 'save_term_rating', 'upsert_tag_score', 'reorder_roster'].forEach(
+      ['update_assessment', 'delete_subject', 'save_categories', 'upsert_tag_score', 'reorder_roster'].forEach(
         function (name) {
           var params = _stampIdempotencyKey(name, { p_id: 'x' });
           expect(Object.prototype.hasOwnProperty.call(params, 'p_idempotency_key')).toBe(false);
@@ -1990,7 +1990,10 @@ describe('data-idempotency-keys', () => {
       // migrations/2026113002_app_icon_push.sql, and save_recording_comments /
       // save_recording_transcript / set_assessment_recording from
       // migrations/2026120104_audio_teacher.sql, and answer_team_request /
-      // change_groups from migrations/2026120103_teams.sql.
+      // change_groups from migrations/2026120103_teams.sql, and the seven of
+      // migrations/2026121501_idempotency_keys_seven.sql (save_term_rating,
+      // save_report_config, update_course, upsert_goal,
+      // upsert_core_self_assessment, upsert_reflection, save_term_attendance).
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
@@ -2025,20 +2028,27 @@ describe('data-idempotency-keys', () => {
         'save_push_subscription',
         'save_recording_comments',
         'save_recording_transcript',
+        'save_report_config',
         'save_report_template',
         'save_score_report_note',
+        'save_term_attendance',
+        'save_term_rating',
         'set_assessment_recording',
         'set_questionnaire_on',
         'set_rubric_printed',
         'submit_support_report',
+        'update_course',
         'update_observation_follow_up',
         'upsert_category',
         'upsert_competency_group',
+        'upsert_core_self_assessment',
+        'upsert_goal',
         'upsert_guardian',
         'upsert_module',
         'upsert_note',
         'upsert_observation_template',
         'upsert_questionnaire',
+        'upsert_reflection',
         'upsert_rubric',
         'upsert_section',
         'upsert_subject',
@@ -4678,7 +4688,12 @@ describe('data-reportconfig-prefs-teacher-v2-dispatch', () => {
         await window.v2.saveReportConfig(CID, { headerBlock: true });
         expect(client.calls[0]).toEqual({
           name: 'save_report_config',
-          payload: { p_course_id: CID, p_blocks_config: { headerBlock: true }, p_preset: null },
+          payload: {
+            p_course_id: CID,
+            p_blocks_config: { headerBlock: true },
+            p_preset: null,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 
@@ -6293,7 +6308,12 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveGoal(ENR1, SEC, 'Ask better questions');
         expect(client.calls[0]).toEqual({
           name: 'upsert_goal',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'Ask better questions' },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'Ask better questions',
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
     });
@@ -6303,7 +6323,13 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveReflection(ENR1, SEC, 'I got this', 4);
         expect(client.calls[0]).toEqual({
           name: 'upsert_reflection',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'I got this', p_confidence: 4 },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'I got this',
+            p_confidence: 4,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 

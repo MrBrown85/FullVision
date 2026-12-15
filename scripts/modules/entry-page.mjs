@@ -24,6 +24,12 @@ export const ENTRY_PAGES = [
 
 /** The classic file that shows "FullVision Could Not Open" when the entry fails (it cannot be in the entry). */
 export const GUARD = 'shared/entry-guard.js';
+/** The pages whose guard speaks to someone other than a teacher: its tag carries data-fv-words, and the guard picks
+    its words by it (shared/entry-guard.js). */
+export const GUARD_WORDS = { 's/index.html': 'student' };
+/** The guard's tag for `page`, written from the site's root with `prefix`. */
+export const guardTag = (page, prefix) =>
+  `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}></script>`;
 /** The entry tag's own mark, which the guard listens for (entry-list.mjs). */
 export { ENTRY_ATTR };
 /** What the entry sets on <html> as its last statement: every file it imports has run. */
@@ -244,7 +250,7 @@ export function pageText(page, html, read) {
   const prefix = srcPrefix(page, read.tags);
   const block =
     `${read.indent}${BLOCK_NOTE}\n` +
-    `${read.indent}<script src="${prefix}${GUARD}"></script>\n` +
+    `${read.indent}${guardTag(page, prefix)}\n` +
     `${read.indent}<script type="module" src="${prefix}${entryRel}" ${ENTRY_ATTR}></script>\n`;
   let out = '';
   let pos = 0;
