@@ -5,15 +5,15 @@
  * failed to load (the network dropped it). A truly old copy of index.html never gets here: it loads student.js as a
  * classic script, which fails on its own import line. Until slice 9 the second try added a classic tag, and each
  * screen file, a module, failed on its first import line ("Cannot use import statement outside a module"), so the
- * page never started. The page here is the real one with those three tags (and their preload links) taken out,
- * which the page cannot tell from tags that failed, served through the e2e server (the production edge function
- * and its CSP).
+ * page never started. The page here is the real one with those three files taken out of what it loads: since slice 10
+ * their import lines in s/entry.js, the page's one module (and their preload links on the page), which the page
+ * cannot tell from files that did not run, served through the e2e server (the production edge function and its CSP).
  */
 import { test, expect } from '@playwright/test';
 
 const SCREENS = ['questionnaire.js', 'app.js', 'assignments.js'];
 
-/* Serve /s/ as if the screen files' tags had failed (taken out), and collect every script error. */
+/* Serve /s/ as if the screen files had not run (taken out of the entry), and collect every script error. */
 async function oldCopy(page) {
   const errors = [];
   page.on('pageerror', err => errors.push(String(err)));
@@ -22,10 +22,20 @@ async function oldCopy(page) {
     let body = await response.text();
     for (const f of SCREENS) {
       const name = f.replace('.', '\\.');
-      // The tag (the edge function stamps its nonce on it), and the build's preload link, which an older copy lacked.
-      const tag = new RegExp(`\\s*<script [^>]*src="${name}"[^>]*></script>`);
-      expect(body, f).toMatch(tag);
-      body = body.replace(tag, '').replace(new RegExp(`\\s*<link rel="modulepreload" href="/s/${name}"[^>]*>`), '');
+      // The build's preload link, which would fetch the file without running it.
+      const link = new RegExp(`\\s*<link rel="modulepreload" href="/s/${name}"[^>]*>`);
+      expect(body, f).toMatch(link);
+      body = body.replace(link, '');
+    }
+    await route.fulfill({ response, body });
+  });
+  await page.route('**/s/entry.js', async route => {
+    const response = await route.fetch();
+    let body = await response.text();
+    for (const f of SCREENS) {
+      const line = `import './${f}';\n`;
+      expect(body, f).toContain(line);
+      body = body.replace(line, '');
     }
     await route.fulfill({ response, body });
   });
