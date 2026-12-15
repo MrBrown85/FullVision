@@ -11,6 +11,7 @@ import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(__dirname, '..');
 runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
@@ -84,8 +85,9 @@ describe('MTabBar', () => {
     const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(shell).toContain('_activeTab = MTabBar.saved();');
     expect(shell).toContain('MTabBar.remember(tab);');
-    const html = readFileSync(resolve(root, 'teacher-mobile/index.html'), 'utf-8');
-    expect(html.indexOf('teacher-mobile/tab-bar.js')).toBeGreaterThan(-1);
-    expect(html.indexOf('teacher-mobile/tab-bar.js')).toBeLessThan(html.indexOf('teacher-mobile/shell.js'));
+    // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
+    const files = phoneFiles();
+    expect(files.indexOf('teacher-mobile/tab-bar.js')).toBeGreaterThan(-1);
+    expect(files.indexOf('teacher-mobile/tab-bar.js')).toBeLessThan(files.indexOf('teacher-mobile/shell.js'));
   });
 });

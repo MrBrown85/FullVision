@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { sourceTypeOf } from './source-type.mjs';
+import { entryImports, isEntryTag } from './modules/entry-list.mjs';
 
 let root;
 
@@ -94,11 +95,13 @@ function scriptsOf(htmlRel) {
   const html = fs.readFileSync(path.join(root, htmlRel), 'utf8');
   const dir = path.posix.dirname(htmlRel);
   const out = [];
-  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)) {
     let src = m[1].split('?')[0];
     if (/^https?:/.test(src)) continue;
     src = src.startsWith('/') ? src.slice(1) : path.posix.normalize(path.posix.join(dir, src));
-    out.push(src);
+    // A page's entry module (scripts/modules/entry.mjs) stands for the files it imports, in its order.
+    if (isEntryTag(m[0])) out.push(...entryImports(fs.readFileSync(path.join(root, src), 'utf8'), src));
+    else out.push(src);
   }
   return out;
 }
