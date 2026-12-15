@@ -22,6 +22,8 @@ Every localStorage key the app writes is one of these. Slice 1 lists them all, i
 
 A copy can carry something the server does not have (the nine old `dims` in term ratings; the grading settings D5's plan says live in the browser). Slice 1 names each one. The move carries them over, and they are kept as long as they are today.
 
+Those things are going to the server (`device-only-to-server-plan.md`, Dec 15). Until each slice there is built, this move carries them as said above.
+
 ## The shape
 
 ### One doorway: `shared/class-copies.js` (`ClassCopies`)

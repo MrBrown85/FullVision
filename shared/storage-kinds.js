@@ -253,6 +253,7 @@ const VIEW = [
   'sp-a2hs-dismissed',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
+  'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first
   'gb-data-wiped',
   'gb-client-errors',

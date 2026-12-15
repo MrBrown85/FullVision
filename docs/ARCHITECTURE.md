@@ -512,6 +512,7 @@ The decisions are in `docs/DECISIONS.md`, "Class settings on two computers"; the
   it says nothing about saving.
 - **An older score over a newer one.** The server keeps no version for a score: the last write to arrive wins.
   `shared/overwrite-count.js` counts how often a score that waited in the outbox lands over a newer one from another device, and sends the count to Sentry (DECISIONS, "Older scores landing over newer ones: measured before anything is built").
+- **What is only on a device.** `shared/device-only-count.js` counts, once a day on a signed-in device, how much teacher data it holds that the server has not got, and how often each load-time send fired since its last report, and sends Sentry one line of kinds, counts and sizes (`docs/plans/device-only-to-server-plan.md`, slice 1). The class load and `_sendUpCurriculumTags` tell it when a send fires; it reads and changes nothing else.
 
 ### Draft and Returned, and student cards
 

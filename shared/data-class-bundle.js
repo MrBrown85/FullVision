@@ -11,6 +11,8 @@
 import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
+import { noteDeviceOnlyLayout, noteDeviceOnlyLoad } from './device-only-count.js';
+import { _sendTermRatingsServerLacks } from './term-ratings-load-send.js';
 
 export var _classBundleMissing = false;
 /** @type {Record<string, any>} */
@@ -203,7 +205,7 @@ export function _bundleToCache(cid, bundle) {
       'reportConfig',
       Object.assign({}, rc.blocks_config, rc.preset ? { _preset: rc.preset } : {}),
     );
-  }
+  } else if (_writesEnabled()) noteDeviceOnlyLayout(cid); // counted only (device-only plan, slice 1)
   if (Array.isArray(bundle.custom_tags)) _persistLoadedField(cid, 'customTags', bundle.custom_tags.slice());
   // A server without the starters bank sends no list; keep this device's.
   if (Array.isArray(bundle.observation_templates)) {
@@ -525,21 +527,7 @@ export function _applyBundleTermRatings(cid, rows) {
   _persistLoadedField(cid, 'termRatings', local);
 
   if (!_writesEnabled() || !window.v2 || typeof window.v2.saveTermRating !== 'function') return;
-  Object.keys(local).forEach(function (sid) {
-    if (!_isUuid(sid)) return;
-    Object.keys(local[sid] || {}).forEach(function (termId) {
-      if (onServer[sid + '|' + termId]) return;
-      var t = _termNumber(termId);
-      var payload = _termRatingPatch(local[sid][termId]);
-      var hasContent = Object.keys(payload).some(function (k) {
-        var v = payload[k];
-        if (Array.isArray(v)) return v.length > 0;
-        if (v && typeof v === 'object') return Object.keys(v).length > 0;
-        return !!v;
-      });
-      if (t >= 1 && t <= 6 && hasContent) window.v2.saveTermRating(sid, t, payload);
-    });
-  });
+  _sendTermRatingsServerLacks(local, onServer);
 }
 
 /* The grading scale and category weights saved on the server replace this
@@ -797,6 +785,7 @@ export function _applyBundleCourseConfig(cid, row, courseRow) {
 
   if (!Object.keys(missing).length || !_writesEnabled() || !_isUuid(cid)) return;
   missing[FV_SETTINGS_CHANGED_ONLY] = true;
+  noteDeviceOnlyLoad('K settings');
   _trackPendingSync(
     _writeRpc('update_course', { p_course_id: cid, p_patch: missing }).then(
       function (/** @type {B20WriteResult} */ res) {
