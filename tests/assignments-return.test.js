@@ -1103,6 +1103,103 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the As
   });
 });
 
+/* An open card ends with its Return N Graded again (Colin, 2026-12-15; teacher/assign-return-ends.js): the header's
+   button under the header's rule, so the two come, change and go together. */
+describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the end of an open card', () => {
+  const buttons = aid => Array.from(card(aid).querySelectorAll('.assess-return-btn'));
+  const foot = aid => inCard(aid, '.assess-body > .assess-return-foot');
+
+  it('a card with drafts has Return N Graded in its header and at the end of its list; a card with none has neither', async () => {
+    openGraded();
+    await settled();
+    // Closed, a card has no body: the header's button alone.
+    expect(buttons(ESSAY).length).toBe(1);
+    expandAll();
+    await settled();
+    // A draft on an Advanced rubric and on a Complete/Incomplete piece too, so every kind of card is here.
+    click(levelOf(critRow(LAB, CARA, SAFETY), 3));
+    click(markButton(EXIT, BEN, 'complete'));
+    await settled();
+    if (typeof dismissUndoToast === 'function') dismissUndoToast();
+    expect(WORK.filter(aid => drafts(aid).length)).toEqual([ESSAY, QUIZ, LAB, EXIT, TALK]);
+    WORK.forEach(aid => {
+      const n = drafts(aid).length;
+      // A DIBELS benchmark is not returned: no place at either end.
+      if (aid === BENCH) return expect(card(aid).querySelector('[data-return-slot-aid]'), aid).toBe(null);
+      expect(foot(aid), aid).toBe(inCard(aid, '.assess-body').lastElementChild);
+      expect(buttons(aid).length, aid).toBe(n ? 2 : 0);
+      if (!n) return expect(foot(aid).innerHTML, aid).toBe('');
+      const [top, end] = buttons(aid);
+      expect(top.parentNode.parentNode, aid).toBe(inCard(aid, '.assess-header-actions'));
+      expect(end.parentNode, aid).toBe(foot(aid));
+      expect(end.outerHTML, aid).toBe(top.outerHTML);
+      expect(text(end), aid).toBe('Return ' + n + ' Graded');
+      expect(end.getAttribute('data-action'), aid).toBe('returnDrafts');
+    });
+  });
+
+  it('the two come and go together as a grade is given and cleared in place, and the card is not drawn again', async () => {
+    openCard(ESSAY);
+    await settled();
+    const seen = card(ESSAY);
+    expect(buttons(ESSAY)).toEqual([]);
+    expect(foot(ESSAY).innerHTML).toBe('');
+    click(levelOf(tagRow(ESSAY, BEN, QUESTION), 3));
+    await settled();
+    expect(buttons(ESSAY).map(text)).toEqual(['Return 1 Graded', 'Return 1 Graded']);
+    click(levelOf(tagRow(ESSAY, AVA, QUESTION), 4));
+    await settled();
+    expect(buttons(ESSAY).map(text)).toEqual(['Return 2 Graded', 'Return 2 Graded']);
+    click(levelOf(tagRow(ESSAY, AVA, QUESTION), 3));
+    click(levelOf(tagRow(ESSAY, BEN, QUESTION), 3));
+    await settled();
+    if (typeof dismissUndoToast === 'function') dismissUndoToast();
+    expect(buttons(ESSAY)).toEqual([]);
+    expect(card(ESSAY)).toBe(seen);
+  });
+
+  it('the one at the end asks the header’s question and returns the same students; Cancel returns nothing', async () => {
+    openGraded({ open: ESSAY });
+    await settled();
+    const returns = vi.spyOn(Grader, 'returnGrades');
+    const end = buttons(ESSAY)[1];
+    click(end);
+    expect(asks()).toEqual({
+      title: 'Return 5 Grades Now?',
+      message: '5 drafts: Ava, Ben, Cara and 2 others can’t see them yet.',
+      buttons: ['Cancel', 'Return 5 Graded'],
+    });
+    confirmCancel();
+    await settled();
+    expect(returns).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(end);
+    expect(buttons(ESSAY).length).toBe(2);
+
+    click(buttons(ESSAY)[1]);
+    confirmOk();
+    await settled();
+    expect(returns.mock.calls).toEqual([[CID, ESSAY, EVERYONE]]);
+    expect(drafts(ESSAY)).toEqual([]);
+    expect(buttons(ESSAY)).toEqual([]);
+    expect(foot(ESSAY).innerHTML).toBe('');
+    expect(pillText()).toBe('3 to return');
+    returns.mockRestore();
+  });
+
+  it('with one student open, and in a class that holds no grades, no card ends with it', async () => {
+    openGraded({ student: CARA });
+    await settled();
+    expect(document.querySelector('#main .assess-return-btn')).toBe(null);
+    expect(Array.from(document.querySelectorAll('#main .assess-return-foot')).every(el => !el.innerHTML)).toBe(true);
+    closePages();
+    openAssignments(seedWith({ config: { student_page_enabled: true, return_grades: 'on_save' } }), CID, {
+      open: ESSAY,
+    });
+    await settled();
+    expect(document.querySelector('#main .assess-return-foot')).toBe(null);
+  });
+});
+
 describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the grader dialog', () => {
   // Show is a menu on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026): its
   // button names the choice on screen; each choice is an item with its count. Return N Graded is in ⋯.
