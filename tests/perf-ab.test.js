@@ -4,7 +4,7 @@
  * on every page, or never draws a page the base draws.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -13,6 +13,7 @@ import {
   MARK,
   NET_NAME,
   comment,
+  instrumentChanges,
   median,
   plannedRuns,
   readRuns,
@@ -20,6 +21,7 @@ import {
   summarize,
   verdict,
   wanted,
+  withInstrument,
 } from '../scripts/perf-ab.mjs';
 
 describe('wanted', () => {
@@ -142,6 +144,11 @@ describe('verdict', () => {
       ),
     ).toMatch(/never drew Phone grade tab/);
   });
+
+  it('fails when the base never drew a page the branch drew: no comparison is no pass', () => {
+    const summary = summarize({ Gradebook: { a: [2000], b: [2000] }, 'Phone grade tab': { a: [], b: [600, 610] } });
+    expect(verdict(summary)).toBe('the base never drew Phone grade tab, so there is nothing to compare');
+  });
 });
 
 describe('run: the rounds it times', () => {
@@ -184,6 +191,28 @@ describe('run: the rounds it times', () => {
   });
 });
 
+describe('run: the base checkout afterwards', () => {
+  it("puts the base's own speed spec back, and takes away one it did not have", () => {
+    const root = mkdtempSync(join(tmpdir(), 'perf-ab-'));
+    const a = join(root, 'a');
+    const b = join(root, 'b');
+    for (const d of [a, b]) mkdirSync(join(d, 'e2e-perf'), { recursive: true });
+    writeFileSync(join(a, INSTRUMENT[0]), 'base spec');
+    for (const f of INSTRUMENT) writeFileSync(join(b, f), 'branch ' + f);
+    const during = withInstrument(a, b, () => INSTRUMENT.map(f => readFileSync(join(a, f), 'utf-8')));
+    expect(during).toEqual(INSTRUMENT.map(f => 'branch ' + f));
+    expect(readFileSync(join(a, INSTRUMENT[0]), 'utf-8')).toBe('base spec');
+    expect(existsSync(join(a, INSTRUMENT[1]))).toBe(false);
+    expect(() =>
+      withInstrument(a, b, () => {
+        throw new Error('a round failed');
+      }),
+    ).toThrow('a round failed');
+    expect(readFileSync(join(a, INSTRUMENT[0]), 'utf-8')).toBe('base spec');
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
 describe('the comment', () => {
   it('shows the slowest round of each side and its difference too', () => {
     const summary = summarize({ Gradebook: { a: [2000, 2100, 1900], b: [2050, 2310, 1950] } });
@@ -199,6 +228,19 @@ describe('the comment', () => {
     expect(md).toContain('median of 3 rounds');
     expect(md).toContain('Passes');
     expect(comment(summary, 'a', 'b', 'slower than the base by more than 10% on every page')).toContain('**Fails:**');
+  });
+
+  it('says so when the pull request changes how pages are timed', () => {
+    const summary = summarize({ Gradebook: { a: [2000], b: [2050] } });
+    expect(comment(summary, 'a', 'b', null)).not.toContain('changes how pages are timed');
+    expect(comment(summary, 'a', 'b', null, ['e2e-perf/speed.spec.js'])).toContain(
+      '**This pull request changes how pages are timed** (`e2e-perf/speed.spec.js`).',
+    );
+  });
+
+  it("finds the speed spec's files a pull request changes, and none where git cannot tell", () => {
+    expect(instrumentChanges('HEAD', 'HEAD')).toEqual([]);
+    expect(instrumentChanges('no-such-commit', 'HEAD')).toEqual([]);
   });
 
   it('the workflow finds its own comment by the same mark', () => {

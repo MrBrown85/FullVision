@@ -9,7 +9,8 @@ name: Speed, same machine
 # quarter-speed CPU, then the phone and the student page loaded cold over a
 # slow network (scripts/perf-ab.mjs run). It comments a table of ready ms on
 # the pull request and fails only when the branch is slower than the base by
-# more than 10% on every page (medians of all rounds). It is not a required
+# more than 10% on every page (medians of all rounds), or when one side never
+# drew a page the other did. It is not a required
 # check: it reports. Speed (perf.yml) still records main's trend after merges.
 on:
   pull_request:
@@ -161,8 +162,8 @@ jobs:
           path: ${{ runner.temp }}/ab/
           retention-days: 30
 
-      - name: Fail when slower on every page
+      - name: Fail when slower on every page, or a page went untimed
         if: steps.report.outputs.slower == 'true'
         run: |
-          echo "::error::Slower than the base by more than 10% on every page (see the comment)."
+          echo "::error::Slower than the base by more than 10% on every page, or a page drawn by one side only (see the comment)."
           exit 1

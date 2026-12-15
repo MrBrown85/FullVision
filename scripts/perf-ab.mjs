@@ -18,7 +18,8 @@
  * spec times, or --grep's), then the slow network (PERF_NET, a cold load at Fast 3G's speed, --net-grep's pages:
  * the desktop's 500 files take minutes each that way). Each side builds and serves its own checkout, but both run
  * the branch's copy of the speed spec and its config, so the two are timed by the same instrument (a base from
- * before PERF_NET would otherwise not slow its network at all). Slice 10 of docs/plans/es-modules-plan.md asks
+ * before PERF_NET would otherwise not slow its network at all), and the base's own copies are put back afterwards;
+ * the comment says when the pull request changes them. Slice 10 of docs/plans/es-modules-plan.md asks
  * about 20 rounds of each and a median no more than 5% slower.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -100,19 +101,21 @@ export function summarize(rows) {
     });
 }
 
-/** Why the job fails, or null: the branch slower than the base by more than LIMIT on every page, or a page the base
-    draws that the branch never did. */
+/** Why the job fails, or null: the branch slower than the base by more than LIMIT on every page, or a page one side
+    drew and the other never did (no comparison is no pass). */
 export function verdict(summary, limit = LIMIT) {
   const lost = summary.filter(r => r.a.length && !r.b.length).map(r => r.name);
   if (lost.length) return 'the branch never drew ' + lost.join(', ');
+  const unmatched = summary.filter(r => r.b.length && !r.a.length).map(r => r.name);
+  if (unmatched.length) return 'the base never drew ' + unmatched.join(', ') + ', so there is nothing to compare';
   const timed = summary.filter(r => r.pct != null);
   if (timed.length && timed.every(r => r.pct > limit))
     return `slower than the base by more than ${limit}% on every page`;
   return null;
 }
 
-/** The pull request comment. */
-export function comment(summary, a, b, why) {
+/** The pull request comment. `instrument`: the speed spec's files the pull request changes (instrumentChanges). */
+export function comment(summary, a, b, why, instrument = []) {
   const sign = p => (p == null ? '' : (p > 0 ? '+' : '') + p + '%');
   const rounds = Math.max(0, ...summary.map(r => Math.max(r.a.length, r.b.length)));
   const lines = [
@@ -130,6 +133,12 @@ export function comment(summary, a, b, why) {
     '',
     why ? `**Fails:** ${why}.` : `Passes: not slower than the base by more than ${LIMIT}% on every page.`,
     '',
+    ...(instrument.length
+      ? [
+          `**This pull request changes how pages are timed** (${instrument.map(f => '`' + f + '`').join(', ')}). Both sides here ran the branch's copy, so they are compared fairly with each other, but these numbers do not line up with earlier comments or with main's trend (Speed, perf.yml).`,
+          '',
+        ]
+      : []),
     '<details><summary>Every round</summary>',
     '',
     '| Page | Base | Branch |',
@@ -175,8 +184,37 @@ export function plannedRuns(o) {
   return out;
 }
 
+/** The speed spec's files that differ between commits A and B (git diff in `cwd`); none when git cannot tell. */
+export function instrumentChanges(a, b, cwd = process.cwd()) {
+  try {
+    return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], { cwd, encoding: 'utf-8' })
+      .split('\n')
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** Runs `fn` with the branch's speed spec copied into the base's checkout, then puts the base's own files back (or
+    takes them away again if the base had none), so a local run leaves the base checkout as it found it. */
+export function withInstrument(a, b, fn) {
+  const kept = INSTRUMENT.map(f => [f, existsSync(join(a, f)) ? readFileSync(join(a, f)) : null]);
+  try {
+    for (const f of INSTRUMENT) copyFileSync(join(b, f), join(a, f));
+    return fn();
+  } finally {
+    for (const [f, text] of kept) {
+      if (text === null) rmSync(join(a, f), { force: true });
+      else writeFileSync(join(a, f), text);
+    }
+  }
+}
+
 function runRounds(a, b, dir, o) {
-  for (const f of INSTRUMENT) copyFileSync(join(b, f), join(a, f));
+  withInstrument(a, b, () => timeRounds(a, b, dir, o));
+}
+
+function timeRounds(a, b, dir, o) {
   mkdirSync(dir, { recursive: true });
   for (const r of plannedRuns(o)) {
     const cwd = r.side === 'a' ? a : b;
@@ -219,7 +257,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const [dir, a, b, out] = args;
     const summary = summarize(readRuns(dir));
     const why = verdict(summary);
-    writeFileSync(out, comment(summary, a, b, why));
+    writeFileSync(out, comment(summary, a, b, why, instrumentChanges(a, b)));
     console.log('slower=' + !!why);
   } else {
     console.error('usage: perf-ab.mjs wanted BASE HEAD | run A B DIR [options] | report DIR A B OUT');
