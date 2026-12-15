@@ -37,7 +37,15 @@ export function textHash(text) {
 
 /** What makes two runs the same run: everything that decides which mutants there are and what they run against. */
 const keyOf = run =>
-  JSON.stringify([run.file, run.hash, run.tests, run.shard || null, run.lines || null, run.ids || null, run.recheck || null]);
+  JSON.stringify([
+    run.file,
+    run.hash,
+    run.tests,
+    run.shard || null,
+    run.lines || null,
+    run.ids || null,
+    run.recheck || null,
+  ]);
 
 /** The results in a folder, by id; a line cut short by a stop part way through writing is dropped. */
 function readResults(dir) {
@@ -108,6 +116,16 @@ export function readRun(dir) {
   return { run, results };
 }
 
+/** How many mutants each shard was asked for, by shard; the most, if one shard's folder appears twice. */
+function expectedByShard(parts) {
+  const by = new Map();
+  for (const p of parts) {
+    const k = JSON.stringify(p.run.shard || null);
+    by.set(k, Math.max(by.get(k) || 0, p.run.count || 0));
+  }
+  return by;
+}
+
 /**
  * Several folders' results as one report's: the shards of one run (or one stopped run alone). They must be of the
  * same text and test files; a mutant in two folders counts once. `expected` is how many mutants the folders were
@@ -115,7 +133,7 @@ export function readRun(dir) {
  */
 export function mergeRuns(dirs) {
   if (!dirs.length) throw new Error('--merge needs the folder of each run or shard');
-  const parts = dirs.map(readRun);
+  const parts = [...new Set(dirs.map(d => path.resolve(d)))].map(readRun);
   const kinds = new Set(parts.map(p => JSON.stringify([p.run.file, p.run.hash, p.run.tests])));
   if (kinds.size > 1)
     throw new Error('The folders ran on different text or test files: ' + parts.map(p => p.run.hash).join(', '));
@@ -130,7 +148,8 @@ export function mergeRuns(dirs) {
     left: [...new Set(parts.flatMap(p => p.run.left || []))].sort(),
     workers: parts.reduce((t, p) => t + (p.run.workers || 0), 0),
     minutes: Math.max(...parts.map(p => p.run.minutes || 0)),
-    expected: parts.reduce((t, p) => t + (p.run.count || 0), 0),
+    // Asked for: each shard once, though it ran twice (a re-run beside the first).
+    expected: [...expectedByShard(parts).values()].reduce((t, n) => t + n, 0),
     parts: parts.length,
   };
   return { results, meta };

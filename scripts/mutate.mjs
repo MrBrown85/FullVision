@@ -468,7 +468,9 @@ async function main() {
       store.add(await runMutant(pool, slot, m, text, plan, args));
       if (++done % 100 === 0) {
         const sc = score([...store.done.values()]);
-        log(`${store.done.size}/${mutants.length} done, ${sc.caught} caught, ${sc.survived + sc['no-coverage']} missed`);
+        log(
+          `${store.done.size}/${mutants.length} done, ${sc.caught} caught, ${sc.survived + sc['no-coverage']} missed`,
+        );
         store.update({ minutes: minutes() });
       }
     });
