@@ -2,17 +2,25 @@
  * The entry generator (scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, "Slice 10, As It Runs"): a page's
  * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
  * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
- * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page): the same files in the
- * same order as their tags had, and a second run changes nothing.
+ * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page, the desktop, the sign-in
+ * and health pages): the same files in the same order as their tags had, and a second run changes nothing. Last, a
+ * split's new file in the entries (scripts/split/cut.mjs).
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { planEntry, reportLines } from '../scripts/modules/entry.mjs';
 import { proveEntry } from '../scripts/modules/entry-prove.mjs';
-import { BLOCK_NOTE, ENTRY_PAGES, GENERATED_MARK, entryRelOf, readEntry } from '../scripts/modules/entry-page.mjs';
+import {
+  BLOCK_NOTE,
+  ENTRY_PAGES,
+  GENERATED_MARK,
+  entriesWithPiece,
+  entryRelOf,
+  readEntry,
+} from '../scripts/modules/entry-page.mjs';
 import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
-import { entryFiles } from './helpers/entry-files.js';
+import { DESKTOP_LATER, DESKTOP_LEFT_OUT, desktopFiles, desktopTestFiles, entryFiles } from './helpers/entry-files.js';
 import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
@@ -494,13 +502,37 @@ const REWRITTEN = [
     frozen: 'tests/fixtures/entry/s-tags.json',
     guard: '<script src="../shared/entry-guard.js" data-fv-words="student"></script>',
   },
+  {
+    name: 'the desktop',
+    page: 'teacher/app.html',
+    entry: 'teacher/entry.js',
+    frozen: 'tests/fixtures/entry/teacher-app-tags.json',
+    guard: '<script src="/shared/entry-guard.js"></script>',
+    prefix: '/',
+  },
+  {
+    name: 'the sign-in page',
+    page: 'login.html',
+    entry: 'shared/login-entry.js',
+    frozen: 'tests/fixtures/entry/login-tags.json',
+    guard: '<script src="shared/entry-guard.js"></script>',
+    prefix: '',
+  },
+  {
+    name: 'the health page',
+    page: 'health.html',
+    entry: 'shared/health-entry.js',
+    frozen: 'tests/fixtures/entry/health-tags.json',
+    guard: '<script src="/shared/entry-guard.js"></script>',
+    prefix: '/',
+  },
 ];
 
-for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } of REWRITTEN)
+for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, prefix = '../' } of REWRITTEN)
   describe(`${name}, ${PAGE}`, () => {
     const frozen = JSON.parse(fs.readFileSync(FROZEN, 'utf-8'));
     const disk = diskRepo(process.cwd());
-    const folder = PAGE.split('/')[0];
+    const folder = ENTRY.slice(0, ENTRY.lastIndexOf('/'));
 
     it('its entry imports the files its module tags loaded, in the same order (a file added since may be anywhere)', () => {
       expect(frozen.page).toBe(PAGE);
@@ -513,9 +545,9 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } 
     it('has one module tag, its entry, with the guard right before it', () => {
       const html = fs.readFileSync(PAGE, 'utf-8');
       expect(html.match(/<script[^>]*type="module"[^>]*>/g)).toEqual([
-        `<script type="module" src="../${ENTRY}" data-fv-entry>`,
+        `<script type="module" src="${prefix}${ENTRY}" data-fv-entry>`,
       ]);
-      expect(html).toContain(`${GUARD_TAG}\n    <script type="module" src="../${ENTRY}" data-fv-entry></script>`);
+      expect(html).toContain(`${GUARD_TAG}\n    <script type="module" src="${prefix}${ENTRY}" data-fv-entry></script>`);
     });
 
     it('is as the generator writes it: running it again changes nothing', () => {
@@ -533,10 +565,11 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } 
       const block =
         /( *)<!-- The page's files run from one module[^\n]*\n *<script[^\n]*entry-guard[^\n]*\n *<script[^\n]*data-fv-entry><\/script>\n/;
       const indent = page.match(block)[1];
-      const tag = rel => `${indent}<script type="module" src="../${rel}"></script>\n`;
+      const tag = rel => `${indent}<script type="module" src="${prefix}${rel}"></script>\n`;
       const tags = items.map(i => i.notes.map(n => `${indent}<!-- ${n} -->\n`).join('') + tag(i.rel));
       const fresh = `${folder}/new-part.js`;
-      const mains = page.replace(block, () => [...tags.slice(0, 100), tag(fresh), ...tags.slice(100)].join(''));
+      const at = Math.min(100, items.length >> 1);
+      const mains = page.replace(block, () => [...tags.slice(0, at), tag(fresh), ...tags.slice(at)].join(''));
       expect(mains.match(/type="module"/g)).toHaveLength(items.length + 1);
       const plan = planEntry(
         overlay(
@@ -550,7 +583,7 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } 
       );
       expect(plan.refusals).toEqual([]);
       expect(plan.dropped).toEqual([]);
-      expect(plan.run).toEqual([...items.slice(0, 100).map(i => i.rel), fresh, ...items.slice(100).map(i => i.rel)]);
+      expect(plan.run).toEqual([...items.slice(0, at).map(i => i.rel), fresh, ...items.slice(at).map(i => i.rel)]);
       expect(plan.html).toBe(page);
       expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
       expect(
@@ -558,7 +591,7 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } 
           .split('\n')
           .filter(l => l.startsWith('import '))
           .indexOf("import './new-part.js';"),
-      ).toBe(100);
+      ).toBe(at);
     });
   });
 
@@ -584,7 +617,76 @@ describe('the tests read the entries', () => {
     ]);
   });
 
+  it("tests/setup.js loads the desktop's entry, less the files it names as left out, then the later ones", () => {
+    const ENTRY = 'teacher/entry.js';
+    const files = readEntry(disk.read(ENTRY), ENTRY).items.map(i => i.rel);
+    expect(desktopFiles()).toEqual(files);
+    // Each name left out is one the entry imports, and no later one is: a stale name fails here.
+    expect([...DESKTOP_LEFT_OUT].filter(f => !files.includes(f))).toEqual([]);
+    expect(DESKTOP_LATER.filter(f => files.includes(f))).toEqual([]);
+    expect(desktopTestFiles()).toEqual([...files.filter(f => !DESKTOP_LEFT_OUT.has(f)), ...DESKTOP_LATER]);
+    expect(fs.readFileSync('tests/setup.js', 'utf-8')).toContain('for (const file of desktopTestFiles()) {');
+    expect(fs.readFileSync('tests/setup.js', 'utf-8')).not.toMatch(/^await loadModule\('/m);
+  });
+
   it('the other pages can be read for their dry run', () => {
     for (const page of ENTRY_PAGES.slice(2)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
+  });
+});
+
+/* A split's new module (scripts/split/cut.mjs) goes into each entry that imports the file it was cut from, right
+   before it: where its tag went before the entries. */
+describe("a split's new file in the entries", () => {
+  const disk = diskRepo(process.cwd());
+  const read = rel => disk.read(rel);
+
+  it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
+    const out = entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-card-quote.js');
+    expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js', 'teacher/entry.js']);
+    for (const { entryRel, text } of out) {
+      const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
+      const after = readEntry(text, entryRel);
+      expect(after.problems).toEqual([]);
+      const at = before.indexOf('shared/obs-card.js');
+      expect(after.items.map(i => i.rel)).toEqual([
+        ...before.slice(0, at),
+        'shared/obs-card-quote.js',
+        ...before.slice(at),
+      ]);
+    }
+  });
+
+  it("goes above the file's own comment lines, which stay with it", () => {
+    // teacher/entry.js carries a comment above outbox-store.js's import.
+    const [desk] = entriesWithPiece(read, 'shared/outbox-store.js', 'shared/outbox-first.js').filter(
+      e => e.entryRel === 'teacher/entry.js',
+    );
+    const items = readEntry(desk.text, 'teacher/entry.js').items;
+    const at = items.findIndex(i => i.rel === 'shared/outbox-store.js');
+    expect(items[at - 1]).toEqual({ rel: 'shared/outbox-first.js', notes: [] });
+    expect(items[at].notes).toEqual(readEntry(read('teacher/entry.js'), 'teacher/entry.js').items[at - 1].notes);
+    expect(items[at].notes.length).toBeGreaterThan(0);
+  });
+
+  it('leaves an entry that does not import the file, or imports the new one already', () => {
+    expect(entriesWithPiece(read, 'teacher/router-imports-none.js', 'teacher/x.js')).toEqual([]);
+    expect(entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-capture.js')).toEqual([]);
+  });
+
+  it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
+    const [desk] = entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-card-quote.js').filter(
+      e => e.entryRel === 'teacher/entry.js',
+    );
+    const now = overlay(
+      disk,
+      new Map([
+        ['teacher/entry.js', desk.text],
+        ['shared/obs-card-quote.js', 'export {};\n'],
+      ]),
+    );
+    const plan = planEntry(now, 'teacher/app.html');
+    expect(plan.refusals).toEqual([]);
+    expect(plan.entry).toBe(desk.text);
+    expect(plan.html).toBe(disk.read('teacher/app.html'));
   });
 });
