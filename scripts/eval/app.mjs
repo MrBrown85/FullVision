@@ -61,6 +61,7 @@ const FILES = [
   'shared/data-write-scores.js',
   'shared/data-landing.js',
   'shared/data-class-bundle.js',
+  'shared/saved-copy-cleanup.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',

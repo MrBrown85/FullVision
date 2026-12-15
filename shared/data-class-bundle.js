@@ -10,7 +10,6 @@
    to the separate reads. */
 import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
-import { _removeLocalKeys } from './data-landing.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
 import { noteDeviceOnlyLayout, noteDeviceOnlyLoad } from './device-only-count.js';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.js';
@@ -296,8 +295,8 @@ export function _classMeta(cid) {
    Nov 18 2026 a phone whose scores would not fit reopened History 12 after
    Safari reloaded the page with every Missing mark and no scores, so every
    student read IE 0%, and the server answered "not modified" to the copy's
-   version, so it stayed that way. Its record (gb-bundle-meta) is removed
-   instead, and the class is downloaded in full the next time it opens. */
+   version, so it stayed that way. Its record (gb-bundle-meta) is made
+   unopenable instead, and the class is downloaded in full the next time it opens. */
 /** @type {Record<string, Set<string>>} */
 export var _copyKeysUnsaved = {};
 /** @param {unknown} key */
@@ -311,7 +310,7 @@ export function _copyKeyUnsaved(key) {
   var cid = _classOfCopyKey(key);
   if (!cid) return;
   (_copyKeysUnsaved[cid] || (_copyKeysUnsaved[cid] = new Set())).add(key);
-  _dropClassMeta(cid);
+  _makeClassUnopenable(cid);
 }
 /** @param {string} key */
 export function _copyKeySaved(key) {
@@ -329,15 +328,29 @@ export function _dropClassMeta(cid) {
   }
 }
 
+/* A class whose copy must not be opened from: its record loses its owner and version, so _savedCopyUsable says no and
+   the server is never asked "not modified" for it, but keeps what only this device knows (noSendUp, the lock a
+   discarded save leaves; dirty; when it was last opened). The record is shorter than before, so a full storage takes
+   it; if it will not, the record goes. Written past _safeLSSet: making room must not make room again. */
+/** @param {string} cid @param {Record<string, unknown>} [patch] */
+export function _makeClassUnopenable(cid, patch) {
+  var meta = _classMeta(cid);
+  if (!meta && !patch) return;
+  meta = Object.assign({}, meta, patch);
+  delete meta.owner;
+  delete meta.version;
+  if (!ClassCopies.trySet('bundle-meta', cid, JSON.stringify(meta))) _dropClassMeta(cid);
+}
+
 /**
  * @param {string} cid
  * @param {Record<string, unknown>} patch
  */
 export function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
-  // An incomplete copy keeps no record, so it is never opened from.
+  // An incomplete copy keeps a record it is never opened from.
   if (_copyKeysUnsaved[cid]) {
-    _dropClassMeta(cid);
+    _makeClassUnopenable(cid, patch);
     return meta;
   }
   _saveCopy('bundle-meta', cid, JSON.stringify(meta));
@@ -457,54 +470,6 @@ export function setPageLock(kind, on) {
   }
   var main = document.getElementById && document.getElementById('main');
   if (main) main.inert = locked;
-}
-
-/* Saved copies not opened for 14 days are removed at sign-in; an unsaved category draft stays. */
-export function _purgeStaleSavedCopies() {
-  /** @type {Record<string, boolean>} */
-  var stale = {};
-  try {
-    ClassCopies.classes('bundle-meta').forEach(function (cid) {
-      var meta = _classMeta(cid) || {};
-      if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) stale[cid] = _isUuid(cid);
-    });
-  } catch (e) {
-    return;
-  }
-  ClassCopies.removeClasses(cid => !!stale[cid]);
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
-  });
-}
-
-/* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
-   while writes wait in the outbox (it shares the storage). Its category draft stays. True when something went. */
-/** @param {string | null} keepCid */
-export function _evictOldestSavedCopy(keepCid) {
-  if (_hasUnsentWrites()) return false;
-  /** @type {string | null} */
-  var oldest = null;
-  var oldestAt = Infinity;
-  try {
-    ClassCopies.classes('bundle-meta').forEach(function (cid) {
-      if (cid === keepCid || cid === getActiveCourse()) return;
-      var at = (_classMeta(cid) || {}).lastOpenedAt || 0;
-      if (at < oldestAt) {
-        oldestAt = at;
-        oldest = cid;
-      }
-    });
-  } catch (e) {
-    return false;
-  }
-  if (!oldest) return false;
-  ClassCopies.removeClasses(cid => cid === oldest);
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
-  });
-  delete _classVersion[oldest];
-  return true;
 }
 
 /* Term ratings from the server, merged into this device's copy. The server's
@@ -846,6 +811,7 @@ Object.assign(window, {
   _copyKeyUnsaved,
   _copyKeySaved,
   _dropClassMeta,
+  _makeClassUnopenable,
   _saveClassMeta,
   _savedCopyUsable,
   _loadSavedCopy,
@@ -854,8 +820,6 @@ Object.assign(window, {
   ensureClassFresh,
   _pageLocks,
   setPageLock,
-  _purgeStaleSavedCopies,
-  _evictOldestSavedCopy,
   _COURSE_CONFIG_COLUMNS,
   _unsentCourseChanges,
   _unsentCourseChangesByClass,

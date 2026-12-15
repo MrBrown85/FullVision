@@ -265,6 +265,7 @@ await loadModule('shared/data-dibels.js');
 await loadModule('shared/data-write-scores.js');
 await loadModule('shared/data-landing.js');
 await loadModule('shared/data-class-bundle.js');
+await loadModule('shared/saved-copy-cleanup.js');
 await loadModule('shared/data.js');
 await loadModule('shared/data-rpc-wrappers.js');
 await loadModule('shared/data-learning-map.js');

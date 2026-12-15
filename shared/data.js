@@ -78,7 +78,6 @@ import {
   _classMeta,
   _copyKeySaved,
   _copyKeyUnsaved,
-  _evictOldestSavedCopy,
   _loadSavedCopy,
   _markSavedCopyDirty,
   _saveClassMeta,
@@ -86,6 +85,7 @@ import {
   _startClassCheck,
   _unsentCourseChangesByClass,
 } from './data-class-bundle.js';
+import { _evictOldestSavedCopy } from './saved-copy-cleanup.js';
 import { _builtInLearningMap, _dropWaitingOn, _hydrateLearningMap, _mapIdParams } from './data-map-helpers.js';
 import { _dateOnly, _idempotencyKey, _isUuid, _plainObject, _warnWriteRefused, uid } from './data-utilities.js';
 import {
