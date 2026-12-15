@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { moduleGraph, withModulePreloads } from '../scripts/modulepreload.mjs';
+import { entryFiles } from './helpers/entry-files.js';
 
 const readRoot = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 
@@ -43,19 +44,28 @@ const PAGES = [
     page: 'teacher-mobile/index.html',
     path: '/teacher-mobile/',
     entry: 'teacher-mobile/entry.js',
+    early: 'teacher-mobile/entry-early.js',
     moreThan: 190,
   },
   { name: 'the student page', page: 's/index.html', path: '/s/', entry: 's/entry.js', moreThan: 169 },
 ];
 
-for (const { name, page: PAGE, path, entry, moreThan } of PAGES)
+for (const { name, page: PAGE, path, entry, early, moreThan } of PAGES)
   describe(`${name}, built and served`, () => {
     it('has one module tag, the entry, with the nonce, under the same policy', async () => {
       const built = withModulePreloads(readRoot(PAGE), PAGE, url => readRoot(url.slice(1)));
       const html = await check(built, path, entry);
       const listed = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map(m => m[1]);
-      expect(listed[0]).toBe('/' + entry);
-      expect(listed).toEqual(moduleGraph(['/' + entry], url => readRoot(url.slice(1))));
+      /* The early list first (the guard starts it: docs/plans/es-modules-plan.md, "Early files"), then the entry, then
+         the early files, so they are asked for ahead of the rest. */
+      const roots = early ? ['/' + early, '/' + entry] : ['/' + entry];
+      expect(listed.slice(0, roots.length)).toEqual(roots);
+      expect(listed).toEqual(moduleGraph(roots, url => readRoot(url.slice(1))));
+      if (early) {
+        const files = entryFiles(early).map(f => '/' + f);
+        expect(listed.slice(2, 2 + files.length)).toEqual(files);
+        expect(html).toContain(`data-fv-early="../${early}"`);
+      } else expect(html).not.toContain('data-fv-early');
       // The entry and every file it reaches, each page its own floor: the phone's entry, its 189 files and 10 more
       // they import (200); the student page's entry and its 169 (170).
       expect(listed.length).toBeGreaterThan(moreThan);
@@ -66,6 +76,7 @@ for (const { name, page: PAGE, path, entry, moreThan } of PAGES)
       async () => {
         const html = await check(readRoot('dist/' + PAGE), path, entry);
         expect(html).toContain(`<link rel="modulepreload" href="/${entry}" />`);
+        if (early) expect(html).toContain(`<link rel="modulepreload" href="/${early}" />`);
       },
     );
   });

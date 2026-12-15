@@ -45,8 +45,9 @@ function enclosing(node, up) {
   return null;
 }
 
-/** What a file does as it loads: `{ reads, imported }`. `reads` holds the globals it reads then (a bare name with no
-    binding in the file, `window.X`, `typeof X`); `imported` the local names of its imports it uses then. */
+/** What a file does as it loads: `{ reads, imported, dynamic }`. `reads` holds the globals it reads then (a bare name
+    with no binding in the file, `window.X`, `typeof X`); `imported` the local names of its imports it uses then;
+    `dynamic` whether it calls import() then. */
 export function loadTimeUse(src) {
   const { ast } = parse(src);
   const up = parents(ast);
@@ -87,6 +88,7 @@ export function loadTimeUse(src) {
 
   const reads = new Set();
   const imported = new Set();
+  let dynamic = false;
   const global = manager.globalScope;
   for (const r of global.through) if (r.isRead() && runs(r.identifier)) reads.add(r.identifier.name);
   const mod = manager.acquire(ast, ast.sourceType === 'module');
@@ -96,6 +98,7 @@ export function loadTimeUse(src) {
         imported.add(v.name);
   (function visit(node) {
     if (!node || typeof node.type !== 'string') return;
+    if (node.type === 'ImportExpression' && runs(node)) dynamic = true;
     const name = node.type === 'MemberExpression' ? windowName(node) : null;
     const parent = up.get(node);
     if (name && !(parent && parent.type === 'AssignmentExpression' && parent.left === node) && runs(node))
@@ -107,7 +110,7 @@ export function loadTimeUse(src) {
       else if (v && typeof v.type === 'string') visit(v);
     }
   })(ast);
-  return { reads, imported };
+  return { reads, imported, dynamic };
 }
 
 /** The names a file puts on the page: a classic file's top-level names and `window.X = …`, a module's bridge. */

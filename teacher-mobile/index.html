@@ -427,7 +427,7 @@
     </script>
     <script src="../vendor/supabase.min.js"></script>
     <!-- The page's files run from one module, in this order (scripts/modules/entry.mjs writes it; add a file there). entry-guard.js says so if it cannot open. -->
-    <script src="../shared/entry-guard.js"></script>
+    <script src="../shared/entry-guard.js" data-fv-early="../teacher-mobile/entry-early.js"></script>
     <script type="module" src="../teacher-mobile/entry.js" data-fv-entry></script>
     <script>
       // After the deferred scripts, as it was when it came last: the install fetches every file, and would compete with them.

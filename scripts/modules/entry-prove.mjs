@@ -10,8 +10,12 @@
 //     the generator's three lines;
 //   - at REF, nothing in entry-checks.mjs refused the page (a classic `defer` tag between modules that would now run
 //     at another moment, an import cycle used as it loads);
-//   - the modules run in the same order, every import followed (entry-checks.mjs runOrder), on both.
-import { GUARD_WORDS, entryRelOf, entryText, expanded, readPage } from './entry-page.mjs';
+//   - the modules run in the same order, every import followed (entry-checks.mjs runOrder), on both;
+//   - on a page with early files (entry-page.mjs EARLY): the guard's tag names the early list (data-fv-early), the list
+//     is exactly the entry's first files through the one EARLY names, and running it first and then the entry runs
+//     the same modules in the same order as the entry alone. A page without them has no data-fv-early.
+import { srcPath } from '../split/plain.mjs';
+import { EARLY, GUARD_WORDS, earlyRelOf, earlyText, entryRelOf, entryText, expanded, readPage } from './entry-page.mjs';
 import { refusals, runOrder } from './entry-checks.mjs';
 
 const classic = tags => tags.filter(t => t.kind === 'parse' || t.kind === 'deferred');
@@ -85,7 +89,25 @@ export function proveEntry(oldRepo, newRepo, page) {
     const b = runOrder(newRun, rel => newRepo.read(rel));
     if (!same(a, b)) problems.push('the modules run in another order');
   }
+  if (!problems.length) problems.push(...earlyProblems(page, entryRel, now, newRepo, guardAt));
   return verdict(page, problems, oldRun.length, entryRel);
+}
+
+/* The early list, checked as the browser will run it: the list first, then the entry. */
+function earlyProblems(page, entryRel, now, repo, guardAt) {
+  const named = now.tags[guardAt].attrs['data-fv-early'];
+  if (!EARLY[page]) return named === undefined ? [] : [`the guard names an early list, and ${page} has none`];
+  const earlyRel = earlyRelOf(entryRel);
+  if (named === undefined || srcPath(page, named) !== earlyRel) return [`the guard does not name ${earlyRel}`];
+  const run = now.run.map(r => r.rel);
+  const at = run.indexOf(EARLY[page]);
+  if (at < 0) return [`${EARLY[page]} is not one of the files the page runs`];
+  if (repo.read(earlyRel) !== earlyText(page, earlyRel, now.run.slice(0, at + 1)))
+    return [`${earlyRel} is not the entry's first ${at + 1} files`];
+  const read = rel => repo.read(rel);
+  if (!same(runOrder([...run.slice(0, at + 1), ...run], read), runOrder(run, read)))
+    return ['running the early list first changes the order the modules run in'];
+  return [];
 }
 
 function verdict(page, problems, n, entryRel) {
