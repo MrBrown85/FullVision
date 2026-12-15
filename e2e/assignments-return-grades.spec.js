@@ -81,7 +81,8 @@ test('a title with an apostrophe: Return N Graded is not swapped out under the m
   }, at);
   await openAssignments(page);
   await card(page).locator('.assess-title').click();
-  const give = card(page).locator('.assess-return-btn');
+  // The header's: an open card ends with the same button again (e2e/assignments-return-at-end.spec.js).
+  const give = card(page).locator('.assess-header .assess-return-btn');
   await expect(give).toHaveAttribute('aria-label', "Return 1 Graded, Newton’s & Sam's <Laws>");
   // In view at 1280×720 with the card open, and nothing pushed out of the card.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -180,7 +181,7 @@ for (const colorScheme of ['light', 'dark']) {
       await pill(page).click();
       await expect(pill(page)).toHaveAttribute('aria-pressed', 'true');
       await readable();
-      await card(page).locator('.assess-return-btn').click();
+      await card(page).locator('.assess-header .assess-return-btn').click();
       await expect(page.locator('.confirm-overlay')).toBeVisible();
       await readable();
       await page.locator('#confirm-cancel-btn').click();
