@@ -28,6 +28,12 @@ export function survivorsByFunction(results) {
     .sort((a, b) => b.mutants.length - a.mutants.length || a.fn.localeCompare(b.fn));
 }
 
+/** A run stopped part way, or a merge missing a shard: say so, since the score covers only what ran. */
+const partial = (results, meta) =>
+  meta.expected && results.length < meta.expected
+    ? [`**Partial: ${results.length} of ${meta.expected} mutants ran; the score covers those only.**`, '']
+    : [];
+
 const code = s => '`' + String(s).replace(/`/g, 'ˋ').replace(/\s+/g, ' ') + '`';
 
 /** One survivor's line: where, the original text around the change and the mutated text. */
@@ -43,6 +49,7 @@ export function renderSummary(results, meta, top = 20) {
   const lines = [
     `## Mutation testing: ${meta.file}`,
     '',
+    ...partial(results, meta),
     `Score: **${s.caught} of ${s.total} caught (${s.percent}%)**. Killed ${s.killed}, timed out or crashed ${s.timeout + s.crashed}, ` +
       `survived ${s.survived}, reached by no test ${s['no-coverage']}` +
       (s.invalid ? `, left out as not parseable ${s.invalid}.` : '.'),
@@ -70,6 +77,7 @@ export function renderReport(results, meta) {
   const lines = [
     `# Mutation report: ${meta.file}`,
     '',
+    ...partial(results, meta),
     `Commit ${meta.commit}. ${meta.tests.length} test files. ${meta.minutes} minutes on ${meta.workers} workers.`,
     '',
     `Score: ${s.caught} of ${s.total} caught (${s.percent}%). Killed ${s.killed}, timed out or crashed ${s.timeout + s.crashed}, ` +

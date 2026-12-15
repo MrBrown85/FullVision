@@ -3,8 +3,10 @@
 //   npm run mutate                       # shared/calc.js against the tests in TESTS, report in mutation-report/
 //   node scripts/mutate.mjs --lines 1860-1880 --workers 4
 //   node scripts/mutate.mjs --list       # print the mutants and stop
-//   node scripts/mutate.mjs --shard 2/4 --out part2   # every fourth mutant from the second (GitHub's matrix)
-//   node scripts/mutate.mjs --merge part1 part2 part3 part4   # the shards' reports as one, in --out
+//   node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/m   # the first 100 mutants only: a quick proof
+//   node scripts/mutate.mjs --shard 2/8 --out part2   # every eighth mutant from the second (GitHub's matrix)
+//   node scripts/mutate.mjs --out m --merge part1 part2   # folders' results as one report in --out
+//   node scripts/mutate.mjs --out m --merge m         # the report of a run that was stopped part way
 //   node scripts/mutate.mjs --recheck mutation-report/report.json --tests tests/a.test.js,tests/b.test.js
 //                                        # run an earlier report's survivors against other test files
 //   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
@@ -15,8 +17,13 @@
 // the changed text. A mutant some test fails on is killed; one every test passes on survived, and marks a rule no
 // test protects.
 //
-// How the tests get the changed text: tests/setup.js reads app files with readFileSync, so scripts/mutate/setup.mjs,
-// run first, hands back the mutant's text for shared/calc.js. Neither the app nor the ordinary test run changes.
+// Results are kept as they go (scripts/mutate/store.mjs): each mutant's line is on disk the moment it is done, and a
+// run stopped part way carries on where it stopped when run again with the same --out (--fresh starts over).
+//
+// How the tests get the changed text: tests/setup.js imports shared/calc.js (an ES module), so the mutation run's
+// vitest settings (scripts/mutate/vitest.config.mjs) load the mutant's text in its place, and each worker drops its
+// copy of the file before a mutant; scripts/mutate/setup.mjs hands it to a test that reads the file's text. Neither
+// the app nor the ordinary test run changes.
 //
 // Speed: a coverage pass first runs each test file once on calc.js with a probe in every function, and records which
 // functions it reached. A mutant then runs only the files that reached its function, fastest first, and stops at the
@@ -35,6 +42,7 @@ import { fork, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { listMutants, applyMutant, instrument, parse } from './mutate/mutants.mjs';
 import { renderReport, renderSummary, score, context } from './mutate/report.mjs';
+import { parseShard, shardOf, textHash, openRun, mergeRuns } from './mutate/store.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
@@ -114,6 +122,8 @@ function parseArgs(argv) {
     ids: null,
     shard: null,
     merge: null,
+    limit: null,
+    fresh: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -126,11 +136,10 @@ function parseArgs(argv) {
       args.tests = (v.startsWith('@') ? fs.readFileSync(v.slice(1), 'utf8').split('\n') : v.split(',')).filter(Boolean);
     } else if (a === '--list') args.list = true;
     else if (a === '--skip-failing') args.skipFailing = true;
-    else if (a === '--shard') {
-      const [k, n] = argv[++i].split('/').map(Number);
-      if (!(n >= 1 && k >= 1 && k <= n)) throw new Error('--shard takes k/n, 1 <= k <= n');
-      args.shard = { k, n };
-    } else if (a === '--merge') {
+    else if (a === '--fresh') args.fresh = true;
+    else if (a === '--shard') args.shard = parseShard(argv[++i]);
+    else if (a === '--limit') args.limit = Number(argv[++i]);
+    else if (a === '--merge') {
       args.merge = argv.slice(i + 1).map(d => path.resolve(d));
       break;
     } else if (a === '--ids') args.ids = new Set(argv[++i].split(',').map(Number));
@@ -166,6 +175,11 @@ async function worker() {
       process.exit(0);
     }
     fs.writeFileSync(textFile, msg.text);
+    // What a test that reads the file's text sees: the mutant, as if the change were real, but never the coverage
+    // pass's probes, which are not a change to the code.
+    fs.writeFileSync(/** @type {string} */ (process.env.FV_MUTATE_READ), msg.read ?? msg.text);
+    // Drop vitest's copy of the file, or the next run would be handed the last mutant's text from its cache.
+    vitest.invalidateFile(/** @type {string} */ (process.env.FV_MUTATE_TARGET));
     if (msg.type === 'cover') {
       const hitsFile = /** @type {string} */ (process.env.FV_MUTATE_HITS);
       fs.rmSync(hitsFile, { force: true });
@@ -211,9 +225,12 @@ class Pool {
       TZ: 'America/Vancouver',
       FV_MUTATE_TARGET: path.join(ROOT, TARGET),
       FV_MUTATE_TEXT: path.join(this.scratch, `w${i}.js`),
+      FV_MUTATE_READ: path.join(this.scratch, `w${i}-read.js`),
       FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
     };
-    fs.writeFileSync(env.FV_MUTATE_TEXT, fs.readFileSync(path.join(ROOT, TARGET), 'utf8'));
+    const original = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+    fs.writeFileSync(env.FV_MUTATE_TEXT, original);
+    fs.writeFileSync(env.FV_MUTATE_READ, original);
     // Its own process group, so a stuck worker is stopped with the test processes it started, and nothing else.
     const child = fork(SELF, ['--worker'], { env, stdio: ['ignore', 'ignore', 'inherit', 'ipc'], detached: true });
     const slot = { i, child, ready: null, done: 0 };
@@ -292,20 +309,9 @@ const gitCommit = () => {
   }
 };
 
-/** The shards' reports (--shard k/n) as one, written to --out like a whole run's. */
+/** One folder's results or several folders' (shards, or a stopped run) as one report, written to --out. */
 function merge(args) {
-  const parts = args.merge.map(d => JSON.parse(fs.readFileSync(path.join(d, 'report.json'), 'utf8')));
-  if (!parts.length) throw new Error('--merge needs the report folder of each shard');
-  const commits = new Set(parts.map(p => p.meta.commit));
-  if (commits.size > 1) throw new Error('The shards ran on different commits: ' + [...commits].join(', '));
-  const results = parts.flatMap(p => p.results).sort((a, b) => a.id - b.id);
-  const meta = {
-    ...parts[0].meta,
-    left: [...new Set(parts.flatMap(p => p.meta.left || []))].sort(),
-    minutes: Math.max(...parts.map(p => p.meta.minutes)),
-    workers: parts.reduce((t, p) => t + p.meta.workers, 0),
-  };
-  delete meta.shard;
+  const { results, meta } = mergeRuns(args.merge);
   write(args.out, results, meta);
 }
 
@@ -321,14 +327,11 @@ function write(out, results, meta) {
   process.stderr.write(`[mutate] score ${s.caught}/${s.total} (${s.percent}%); report in ${out}/report.md\n`);
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.merge) return merge(args);
-  const text = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+/** The mutants asked for: the part of the file, chosen ids, one shard, an earlier report's survivors, the first n. */
+function selectMutants(args, text) {
   let mutants = listMutants(text, args.lines ? { lines: args.lines } : {});
   if (args.ids) mutants = mutants.filter(m => args.ids.has(m.id));
-  // Every n-th mutant from the k-th, so each shard gets a fair share of the slow parts of the file.
-  if (args.shard) mutants = mutants.filter(m => (m.id - 1) % args.shard.n === args.shard.k - 1);
+  mutants = shardOf(mutants, args.shard);
   if (args.recheck) {
     // Only the survivors of an earlier report, matched by place and change (ids hold only for the same text).
     const key = m => `${m.line}:${m.column}:${m.operator}:${m.contextAfter}`;
@@ -336,20 +339,15 @@ async function main() {
     const missed = new Set(earlier.filter(r => r.status === 'survived' || r.status === 'no-coverage').map(key));
     mutants = mutants.filter(m => missed.has(key({ ...m, ...context(text, m) })));
   }
-  if (args.list) {
-    for (const m of mutants)
-      console.log(`${m.id}\t${m.line}:${m.column}\t${m.operator}\t${m.fn}\t${m.original} → ${m.replacement}`);
-    console.log(`${mutants.length} mutants`);
-    return;
-  }
-  const started = Date.now();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-'));
-  const log = s => process.stderr.write(`[mutate ${((Date.now() - started) / 60000).toFixed(1)}m] ${s}\n`);
-  log(`${mutants.length} mutants in ${TARGET}, ${args.tests.length} test files, ${args.workers} workers`);
+  if (args.limit) mutants = mutants.slice(0, args.limit);
+  return mutants;
+}
 
-  const pool = new Pool(args.workers, scratch);
-  await pool.start();
-
+/**
+ * Before any mutant: the coverage pass and the control. Returns { cover, ordered, left }: the functions each test
+ * file reached and its time, the files to run fastest first, and those left out (only with --skip-failing).
+ */
+async function prepare(pool, args, text, log) {
   // Coverage pass: each test file once, on the text with probes, unchanged otherwise. Every file must pass
   // (with --skip-failing, one that does not is left out and named).
   const probed = instrument(text);
@@ -361,7 +359,7 @@ async function main() {
     log(`left out ${file}: ${why}`);
   };
   await pool.each(args.tests, async (slot, file) => {
-    const a = await pool.ask(slot, { type: 'cover', file, text: probed }, 10 * 60 * 1000);
+    const a = await pool.ask(slot, { type: 'cover', file, text: probed, read: text }, 10 * 60 * 1000);
     if (a.timeout || a.crashed) await pool.replace(slot);
     if (!a.ok || !a.hits) refuse(file, `does not pass on ${TARGET} as it is (or ran without it)`);
     else cover[file] = { ms: a.ms, hits: new Set(a.hits) };
@@ -371,7 +369,7 @@ async function main() {
   log(`coverage pass done: ${reached.size} functions reached`);
 
   // Fastest files first, so a mutant most tests catch is caught cheaply.
-  let ordered = args.tests.filter(f => cover[f]).sort((a, b) => cover[a].ms - cover[b].ms || a.localeCompare(b));
+  const ordered = args.tests.filter(f => cover[f]).sort((a, b) => cover[a].ms - cover[b].ms || a.localeCompare(b));
 
   // Control: a change that changes nothing (a space at the end of the first line) must survive every file, each
   // file run a second time on a worker that has already run one. A test that fails on any edit to the file (one
@@ -387,58 +385,98 @@ async function main() {
       delete cover[file];
     }
   });
-  ordered = ordered.filter(f => cover[f]);
   log('control passed: no file fails on a change that changes nothing');
-  const results = new Array(mutants.length);
-  const place = new Map(mutants.map((m, i) => [m.id, i]));
-  let done = 0;
-  await pool.each(mutants, async (slot, m) => {
-    const files = ordered.filter(f => m.owner === null || cover[f].hits.has(m.owner));
-    const base = { ...m, ...context(text, m) };
-    delete base.start;
-    delete base.end;
-    delete base.owner;
-    let parses = true;
-    try {
-      parse(applyMutant(text, m));
-    } catch {
-      parses = false;
-    }
-    if (!parses) {
-      // A bug in mutants.mjs, not in the tests: it would count as caught, so it is kept out of the score.
-      results[place.get(m.id)] = { ...base, status: 'invalid', by: null };
-    } else if (!files.length) {
-      results[place.get(m.id)] = { ...base, status: 'no-coverage', by: null };
-    } else {
-      const limit = 20000 + 3 * files.reduce((t, f) => t + cover[f].ms, 0);
-      let s = pool.slots[slot.i];
-      const a = await pool.ask(s, { type: 'mutant', id: m.id, text: applyMutant(text, m), files }, limit);
-      if (a.timeout || a.crashed) {
-        // An endless loop, or a test worker that died: caught either way, as Stryker counts them.
-        results[place.get(m.id)] = { ...base, status: a.timeout ? 'timeout' : 'crashed', by: null };
-        s = await pool.replace(s);
-      } else results[place.get(m.id)] = { ...base, status: a.status, by: a.by };
-      // A long-lived vitest grows; start each worker afresh now and then.
-      if (++s.done >= args.recycle) await pool.replace(s);
-    }
-    if (++done % 100 === 0) {
-      const sc = score(results.filter(Boolean));
-      log(`${done}/${mutants.length} done, ${sc.caught} caught, ${sc.survived + sc['no-coverage']} missed`);
-    }
-  });
-  await pool.stop();
-  fs.rmSync(scratch, { recursive: true, force: true });
+  return { cover, ordered: ordered.filter(f => cover[f]), left };
+}
 
-  const minutes = Math.round((Date.now() - started) / 6000) / 10;
-  const meta = {
-    file: TARGET,
-    tests: ordered.slice().sort(),
-    left,
-    workers: args.workers,
-    minutes,
-    commit: gitCommit(),
-    shard: args.shard,
-  };
+/** One mutant through a free worker: its result, as kept in results.jsonl. */
+async function runMutant(pool, slot, m, text, { cover, ordered }, args) {
+  const files = ordered.filter(f => m.owner === null || cover[f].hits.has(m.owner));
+  const base = { ...m, ...context(text, m) };
+  delete base.start;
+  delete base.end;
+  delete base.owner;
+  const changed = applyMutant(text, m);
+  try {
+    parse(changed);
+  } catch {
+    // A bug in mutants.mjs, not in the tests: it would count as caught, so it is kept out of the score.
+    return { ...base, status: 'invalid', by: null };
+  }
+  if (!files.length) return { ...base, status: 'no-coverage', by: null };
+  const limit = 20000 + 3 * files.reduce((t, f) => t + cover[f].ms, 0);
+  let s = pool.slots[slot.i];
+  const a = await pool.ask(s, { type: 'mutant', id: m.id, text: changed, files }, limit);
+  let result;
+  if (a.timeout || a.crashed) {
+    // An endless loop, or a test worker that died: caught either way, as Stryker counts them.
+    result = { ...base, status: a.timeout ? 'timeout' : 'crashed', by: null };
+    s = await pool.replace(s);
+  } else result = { ...base, status: a.status, by: a.by };
+  // A long-lived vitest grows; start each worker afresh now and then.
+  if (++s.done >= args.recycle) await pool.replace(s);
+  return result;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.merge) return merge(args);
+  const text = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+  const mutants = selectMutants(args, text);
+  if (args.list) {
+    for (const m of mutants)
+      console.log(`${m.id}\t${m.line}:${m.column}\t${m.operator}\t${m.fn}\t${m.original} → ${m.replacement}`);
+    console.log(`${mutants.length} mutants`);
+    return;
+  }
+  const started = Date.now();
+  const log = s => process.stderr.write(`[mutate ${((Date.now() - started) / 60000).toFixed(1)}m] ${s}\n`);
+  const store = openRun(
+    args.out,
+    {
+      file: TARGET,
+      hash: textHash(text),
+      tests: args.tests,
+      shard: args.shard,
+      lines: args.lines,
+      ids: args.ids && [...args.ids].sort((a, b) => a - b),
+      recheck: args.recheck && path.relative(ROOT, args.recheck),
+      count: mutants.length,
+      commit: gitCommit(),
+      workers: args.workers,
+    },
+    { fresh: args.fresh },
+  );
+  const earlierMinutes = store.run.minutes;
+  const minutes = () => Math.round(earlierMinutes * 10 + (Date.now() - started) / 6000) / 10;
+  const todo = mutants.filter(m => !store.done.has(m.id));
+  log(
+    `${mutants.length} mutants in ${TARGET}` +
+      (todo.length < mutants.length ? ` (${mutants.length - todo.length} done before, carried on)` : '') +
+      `, ${args.tests.length} test files, ${args.workers} workers`,
+  );
+
+  if (todo.length) {
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-'));
+    const pool = new Pool(args.workers, scratch);
+    await pool.start();
+    const plan = await prepare(pool, args, text, log);
+    store.update({ used: plan.ordered.slice().sort(), left: plan.left });
+    let done = 0;
+    await pool.each(todo, async (slot, m) => {
+      // On disk the moment it is done: a run stopped here keeps every mutant before it.
+      store.add(await runMutant(pool, slot, m, text, plan, args));
+      if (++done % 100 === 0) {
+        const sc = score([...store.done.values()]);
+        log(`${store.done.size}/${mutants.length} done, ${sc.caught} caught, ${sc.survived + sc['no-coverage']} missed`);
+        store.update({ minutes: minutes() });
+      }
+    });
+    await pool.stop();
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  store.update({ minutes: minutes() });
+  const { results, meta } = mergeRuns([args.out]);
   write(args.out, results, meta);
 }
 
