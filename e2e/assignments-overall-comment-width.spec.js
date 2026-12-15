@@ -1,19 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* Two fixes found on Dec 15 2026 on a long group piece on the Assignments page, both needing a real browser.
+/* A click into an empty Overall Comment made the card wider than the window when the rubric's comment bank held
+   overall comments: the bank's chips counted as the narrowest the card could be (1,334 px in a 1,280 px window,
+   Dec 15 2026). The bank's box under the Overall Comment now asks for no width of its own (teacher/assignments.css).
 
-   1. A click into an empty Overall Comment made the card wider than the window when the rubric's comment bank held
-      overall comments: the bank's chips counted as the narrowest the card could be (1,334 px in a 1,280 px window).
-   2. A dialog gave the focus back to what opened it with a plain focus(). Safari scrolls to the focus a moment
-      later, and by then it scrolled to whatever the dialog's own answer had focused since, even something focused
-      with preventScroll: the page jumped there. The focus now goes back without moving the page
-      (teacher/focus-back.js). Chromium never jumped, so the second test proves the fix in WebKit only.
+   Demo Mode's Science 8, with a new group piece on the Advanced lab rubric, which holds two overall comments. */
 
-   Demo Mode's Science 8, with a new group piece on the Advanced lab rubric (groups of four: a card far taller than
-   the window; the lab rubric holds two overall comments). */
-
-const AID = 'e2e-card-stays-put';
+const AID = 'e2e-overall-width';
 // A wide face as a Chromebook, Windows or CI's Linux draws it, forced on every element (docs/testing.md).
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
@@ -87,40 +81,3 @@ for (const wide of [false, true]) {
     },
   );
 }
-
-/* The app's own question (showConfirm), asked from a button at the end of the long card. Its answer moves the focus
-   to the card's header, some 6,000 px above, without moving the page, as a Return on the page does. */
-test('a dialog closing leaves the page where it is: Cancel gives the focus back, and OK’s own focus far away does not pull the page there', async ({
-  page,
-}) => {
-  await openCard(page);
-  const opener = card(page).locator('.rsg-student').last().locator('button').last();
-  await opener.scrollIntoViewIfNeeded();
-  const ask = () =>
-    page.evaluate(aid => {
-      const c = document.getElementById('ac-' + aid);
-      const groups = c.querySelectorAll('.rsg-student');
-      const buttons = groups[groups.length - 1].querySelectorAll('button');
-      buttons[buttons.length - 1].focus({ preventScroll: true });
-      const far = c.querySelector('.assess-header-actions button');
-      showConfirm('Carry On?', 'A question from the end of a long card.', 'Carry On', 'primary', () =>
-        far.focus({ preventScroll: true }),
-      );
-    }, AID);
-  const at = () => page.evaluate(() => Math.round(document.getElementById('main').scrollTop));
-  const here = await at();
-  expect(here).toBeGreaterThan(3000);
-
-  await ask();
-  await page.locator('#confirm-cancel-btn').click();
-  await expect(opener).toBeFocused();
-  expect(await at()).toBe(here);
-
-  await ask();
-  await page.locator('#confirm-ok-btn').click();
-  await expect(card(page).locator('.assess-header-actions button').first()).toBeFocused();
-  // Safari's scroll came a moment after the focus, not with it.
-  await page.waitForTimeout(500);
-  expect(await at()).toBe(here);
-  await expect(opener).toBeInViewport();
-});

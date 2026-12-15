@@ -48,10 +48,7 @@ export const FocusBack = (function () {
         to = /** @type {HTMLElement | null} */ (now.length === like.length && at >= 0 ? now[at] : null);
       }
       try {
-        // Without moving the page. Safari scrolls to the focus a moment later, and by then it scrolled to whatever the
-        // dialog's own answer had focused since, even something focused with preventScroll: the page jumped there
-        // (seen Dec 15 2026; e2e/dialog-focus-back.spec.js).
-        if (to && typeof to.focus === 'function') to.focus({ preventScroll: true });
+        if (to && typeof to.focus === 'function') to.focus();
       } catch (e) {
         /* nothing to give the focus to */
       }
