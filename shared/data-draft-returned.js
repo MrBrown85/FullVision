@@ -1,7 +1,8 @@
 // @ts-check
-/* data-draft-returned.js — Draft and Returned (S0-F2). It loads right before data.js on every page that does. */
+/* data-draft-returned.js — Draft and Returned (S0-F2). Moved from shared/data.js
+   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 import { ClassCopies } from './class-copies.js';
-
 /* Whether the server has said this class's student page is on. Kept apart
    from the class's settings object, which backups, Duplicate Class and any
    caller of saveCourseConfig can copy: the class's saved-copy record
@@ -455,9 +456,8 @@ export function getGradeReturns(cid) {
 }
 // Another tab wrote a class's rows, or cleared this device's storage.
 export function _gradeReturnsElsewhere(e) {
-  const copy = e.key ? ClassCopies.partOf(e.key) : null;
   if (!e.key) _cache.gradeReturnsNone = {};
-  else if (copy && copy.part === 'grade-returns') delete _cache.gradeReturnsNone[copy.cid];
+  else if (e.key.indexOf(ClassCopies.key('grade-returns', '')) === 0) delete _cache.gradeReturnsNone[e.key.slice(17)];
 }
 
 // One student's row on one assessment, or null.

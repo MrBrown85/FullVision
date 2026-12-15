@@ -6,6 +6,7 @@
    default course_policy row. Falls back to a local-only stub if Supabase is
    unavailable so offline-mode teachers can still scaffold a course. */
 import { ClassCopies } from './class-copies.js';
+import { CLASS_ONLY_HERE } from './storage-kinds.js';
 import { _COURSE_ROW_FIELD, setPageLock } from './data-class-bundle.js';
 import { _changedOnly, _resolveCanonicalCourseId, saveConfig } from './data-config-settings.js';
 import { _studentFeedback } from './data-markup.js';
@@ -87,7 +88,10 @@ export function createCourse(data) {
   return course;
 }
 
-/** @param {string} id @param {B20CourseUpdates} updates */
+/**
+ * @param {string} id
+ * @param {B20CourseUpdates} updates
+ */
 export function updateCourse(id, updates) {
   if (!COURSES[id]) return;
   Object.assign(COURSES[id], updates);
@@ -148,33 +152,11 @@ export function _nextVisibleCourseId() {
   return firstActive || (ids.length > 0 ? ids[0] : null);
 }
 
-/* A deleted class's values that are only on this device (shared/storage-kinds.js). */
-export const _CLASS_ONLY_HERE = [
-  'gb-category-draft-',
-  'gb-student-cards-',
-  // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
-  'gb-student-page-options-',
-  'gb-student-work-',
-  'gb-student-feedback-',
-  // Bulletins (shared/data-bulletins.js): Demo Mode's, and a post waiting to be sent.
-  'gb-bulletins-',
-  'gb-bulletins-pending-',
-  'gb-bulletins-returned-',
-  // Quizzes (shared/data-quizzes.js): Demo Mode's questions and answer key, and a save waiting to be sent.
-  'gb-quizzes-',
-  'gb-quiz-keys-',
-  'gb-quiz-unsent-',
-  // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
-  'gb-quiz-tries-',
-  // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
-  'gb-quiz-written-',
-];
-
 /** @param {string} id */
 export function _clearCourseLocalState(id) {
   if (!id) return;
 
-  // The class's saved copies, then what is only on this device.
+  // Clear localStorage
   [
     'students',
     'assessments',
@@ -203,7 +185,7 @@ export function _clearCourseLocalState(id) {
     'bundle-meta',
     'assessment-resources',
   ].forEach(part => ClassCopies.remove(part, id));
-  _CLASS_ONLY_HERE.forEach(key => localStorage.removeItem(key + id));
+  CLASS_ONLY_HERE.forEach(key => localStorage.removeItem(key + id));
   if (window.QuizPictures) window.QuizPictures.forget(id); // its quizzes' pictures kept on this device, and their files
   _forgetServerState(id);
   delete (/** @type {AnyMap} */ (_classVersion)[id]);
@@ -543,7 +525,10 @@ export function noteClassOpened(cid) {
    class on screen; `picked` is a class the teacher picked or opened in Class
    Settings (dash-class-manager.js), which may be archived and so never the
    class on screen. */
-/** @param {string} cid @param {boolean} [picked] */
+/**
+ * @param {string} cid
+ * @param {boolean} [picked]
+ */
 export function noteClassOpenedSoon(cid, picked) {
   if (!cid || (!picked && cid !== getActiveCourse())) return;
   // Opening is what keeps the photos: its warning line goes (shared/photo-expiry.js).

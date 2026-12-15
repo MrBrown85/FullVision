@@ -4017,7 +4017,7 @@ export function _loadCourseFromLS(cid) {
 }
 
 // keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
-/** @param {any} key @param {any} [fallback] @param {any} [keep] @param {() => string | null} [read] */
+/** @param {any} [key] @param {any} [fallback] @param {any} [keep] @param {() => string | null} [read] */
 export function _safeParseLS(key, fallback, keep, read) {
   try {
     const raw = read ? read() : localStorage.getItem(key);

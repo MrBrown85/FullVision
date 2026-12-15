@@ -1,6 +1,7 @@
 // @ts-check
 /* data-shape-upgrades.js — Student Migration. Moved from shared/data.js
-   on 2026-12-03 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
+   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 
 /* ── Student Migration ─────────────────────────────────────── */
 import { ClassCopies } from './class-copies.js';

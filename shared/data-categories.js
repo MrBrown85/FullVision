@@ -1,6 +1,6 @@
 // @ts-check
 /* Categories: an assessment's category and its badge, getCategories and saveCategories, the save to the server (_persistCategoriesToCanonical),
-   the category write guard and Class Settings' category draft. */
+   the category write guard and Class Settings' category draft. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.js';
 import { _isOffline, _unsentWritesGone } from './data-draft-returned.js';
 import { _isUuid, _plainObject } from './data-utilities.js';

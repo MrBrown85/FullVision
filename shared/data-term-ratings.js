@@ -1,7 +1,7 @@
 // @ts-check
 /* Term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup,
    and the teacher's card, dashboard and view settings. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
+/* ── Term Ratings — end-of-term learner profile ─────────── */
 import { ClassCopies } from './class-copies.js';
 import { _DASHBOARD_PREF_MAPS, _dashboardPrefsChange } from './data-config-settings.js';
 

@@ -108,7 +108,13 @@ export function storageUses(files) {
           sets.add({ file, name: n.key.name, value: n.value, fns: inside(trail) });
       },
       CallExpression: (n, _s, trail) =>
-        void calls.add({ file, name: nameOf(n.callee), args: n.arguments, fns: inside(trail) }),
+        void calls.add({
+          file,
+          name: nameOf(n.callee),
+          through: n.callee.type === 'MemberExpression' ? nameOf(n.callee.object) : null,
+          args: n.arguments,
+          fns: inside(trail),
+        }),
     });
     ancestor(ast, {
       CallExpression(n, _s, trail) {
@@ -227,7 +233,11 @@ export function storageUses(files) {
     const f = functionOf.get(fn);
     if (!f) return UNKNOWN;
     const own = other => functions.named(f.name).some(x => x.file === other); // that file calls its own
-    const to = calls.named(f.name).filter(c => (c.file === file || (f.top && !own(c.file))) && c.args[at]);
+    // Its own file's calls; another file's calls to a top-level function, or through a name the function's file sets
+    // at its top (`Bank._read(…)`, Bank its wrapper), unless that other file has a function of the name itself.
+    const holds = name => sets.named(name).some(x => x.file === f.file && !x.fns.length);
+    const reaches = c => (f.top || (c.through && holds(c.through))) && !own(c.file);
+    const to = calls.named(f.name).filter(c => (c.file === file || reaches(c)) && c.args[at]);
     if (!to.length) return UNKNOWN;
     return uniq(to.flatMap(c => textsOf(c.args[at], c.file, c.fns, deep + 1)));
   }

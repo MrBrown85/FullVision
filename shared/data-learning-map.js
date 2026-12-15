@@ -1,7 +1,6 @@
 // @ts-check
 /* The learning map: getLearningMap and saveLearningMap, the flat-map migration, removed sections, the save to the server (_persistLearningMapToCanonical),
    and competency groups, sections and tags. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ══════════════════════════════════════════════════════════════════
    Learning Map — cache-through
    ══════════════════════════════════════════════════════════════════ */
@@ -116,7 +115,9 @@ export function migrateReflectionsForFlatMap(cid, sectionToTag) {
   if (changed) saveReflections(cid, reflections);
 }
 
-/** @param {string} cid */
+/**
+ * @param {string} cid
+ */
 export function getLearningMap(cid) {
   if (_cache.learningMaps[cid]) return _cache.learningMaps[cid];
   // Not yet loaded into cache — read from localStorage as fallback

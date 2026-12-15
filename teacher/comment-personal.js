@@ -43,20 +43,24 @@ export const PersonalBank = (function () {
   function _R() {
     return window.CommentRealiser;
   }
-  // Demo Mode's sentences are kept apart from a teacher's own.
-  function _whose() {
-    return _demo() ? 'demo' : null;
-  }
   /* Texts removed before their save reached the server (no server id yet):
      the row is deleted once the server has it. */
   function _removedKey() {
     return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
   }
-  /** @param {string} cid @param {string} termId @returns {string} */
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @returns {string}
+   */
   function _suggestKey(cid, termId) {
     return 'gb-bank-suggest' + (_demo() ? '-demo' : '') + ':' + cid + ':' + termId;
   }
-  /** @param {string} key @param {unknown} fallback @returns {any} */
+  /**
+   * @param {string} key
+   * @param {unknown} fallback
+   * @returns {any}
+   */
   function _read(key, fallback) {
     try {
       var v = JSON.parse(localStorage.getItem(key) || 'null');
@@ -65,7 +69,11 @@ export const PersonalBank = (function () {
       return fallback;
     }
   }
-  /** @param {string} key @param {unknown} v @returns {void} */
+  /**
+   * @param {string} key
+   * @param {unknown} v
+   * @returns {void}
+   */
   function _write(key, v) {
     try {
       localStorage.setItem(key, JSON.stringify(v));
@@ -1537,12 +1545,8 @@ export const PersonalBank = (function () {
   /** @returns {CpKept[]} */
   function list() {
     if (!_list) {
-      try {
-        _list = JSON.parse(ClassCopies.get('comment-templates', _whose()) || 'null');
-      } catch (e) {
-        /* unreadable: the server's list replaces it */
-      }
-      if (!Array.isArray(_list)) _list = [];
+      var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
+      _list = Array.isArray(x) ? x : [];
     }
     return _list;
   }
@@ -1552,11 +1556,7 @@ export const PersonalBank = (function () {
    */
   function _save(xs) {
     _list = xs;
-    try {
-      ClassCopies.set('comment-templates', _whose(), JSON.stringify(xs));
-    } catch (e) {
-      /* as _write: the server row is the record */
-    }
+    ClassCopies.trySet('comment-templates', _demo() ? 'demo' : null, JSON.stringify(xs));
     install();
   }
   /**

@@ -1,7 +1,7 @@
 // @ts-check
 /* data-resources.js — Handouts and Links. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
-
+   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 import { ClassCopies } from './class-copies.js';
 import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.js';
 

@@ -1,7 +1,7 @@
 // @ts-check
 /* data-server-rows.js — The server's rows (S0-W1). Moved from shared/data.js
-   on 2026-12-03 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
-
+   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 /* ── The server's rows (S0-W1) ─────────────────────────────────────────── */
 
 /* The server's list as this device keeps rows: each row with its nulls left

@@ -91,13 +91,18 @@ export const COPIES = [
     part: 'goal-dates',
     of: 'class',
     load: 'list_course_goal_dates, in the older read only',
-    has: 'get_class_bundle does not bring it back',
+    has:
+      'the date a goal was set on this device: setGoalDate never sends it, so it stays until the server read ' +
+      'replaces it; get_class_bundle does not bring it back',
   },
   {
     part: 'core-self',
     of: 'class',
     load: 'list_course_core_self_assessments, in the older read only',
-    has: 'get_class_bundle does not bring it back',
+    has:
+      'a self-assessment of a student not yet on the server: saveCoreSelfAssessment sends only for a server id, ' +
+      'and the entry is not re-keyed (coreSelf is not in _DATA_KEYS), so it is never sent; ' +
+      'get_class_bundle does not bring it back',
   },
   { part: 'removed-sections', of: 'class', load: 'list_removed_sections, when Re-link opens' },
   {
@@ -271,6 +276,29 @@ const VIEW = [
 
 /** @param {CopyRow} row */
 const copyKey = row => 'gb-' + row.part + (row.of === 'class' ? '-' : '');
+
+/* A deleted class's values that are only on this device: _clearCourseLocalState (shared/data-courses-terms.js)
+   removes them by these starts, after the class's copies. */
+export const CLASS_ONLY_HERE = [
+  'gb-category-draft-',
+  'gb-student-cards-',
+  // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
+  'gb-student-page-options-',
+  'gb-student-work-',
+  'gb-student-feedback-',
+  // Bulletins (shared/data-bulletins.js): Demo Mode's, and a post waiting to be sent.
+  'gb-bulletins-',
+  'gb-bulletins-pending-',
+  'gb-bulletins-returned-',
+  // Quizzes (shared/data-quizzes.js): Demo Mode's questions and answer key, and a save waiting to be sent.
+  'gb-quizzes-',
+  'gb-quiz-keys-',
+  'gb-quiz-unsent-',
+  // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
+  'gb-quiz-tries-',
+  // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
+  'gb-quiz-written-',
+];
 
 /** Every row, longest key first, so gb-bulletins-pending- is found before gb-bulletins-. @type {StorageRow[]} */
 export const STORAGE_KINDS = [

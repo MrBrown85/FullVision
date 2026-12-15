@@ -1,6 +1,6 @@
 // @ts-check
-/* Class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch
-   and the old-settings write guard. getConfig is in shared/data.js. */
+/* Class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch and the old-settings write guard.
+   Moved from shared/data.js on 2026-11-12 (S19 split, move only). getConfig stayed in shared/data.js. */
 /* Resolve a course id that may still be a client-side placeholder.
 
    createCourse() returns synchronously with a local id ("c{ts}{rand}") and

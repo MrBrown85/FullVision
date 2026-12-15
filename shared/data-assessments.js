@@ -1,7 +1,6 @@
 // @ts-check
 /* Assessments: getAssessments and saveAssessments, the save to the server (create, update, delete, collab), window.duplicateAssessment,
    window.saveAssessmentTags, window.saveCollab and _cleanOrphanedScores. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* No @returns: a list typed FvAssessment[] makes every caller's .find() possibly undefined, which
    adds strict errors to teacher/*.js and shared/work-wall.js. Callers in shared/data*.js cast the result to FvAssessment[]. */
 import { ClassCopies } from './class-copies.js';
@@ -60,7 +59,10 @@ export function getAssignedAssessments(cid) {
 export var _assessmentIndexes = new WeakMap();
 // Counts up when a piece's id is changed in place (_rekeyField), which the length does not show.
 export var _assessmentsRekeyed = 0;
-/** @param {string} cid @param {string} aid */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ */
 export function _assessmentInClass(cid, aid) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) || [] : held || [];

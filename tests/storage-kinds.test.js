@@ -3,64 +3,70 @@
    tests/helpers/storage-keys.js finds every use of localStorage in the app and works out its key. */
 import { describe, it, expect } from 'vitest';
 import { resolve } from 'path';
-import { COPIES, STORAGE_KINDS, storageRowOf } from '../shared/storage-kinds.js';
+import { CLASS_ONLY_HERE, COPIES, STORAGE_KINDS, storageRowOf } from '../shared/storage-kinds.js';
 import { appFiles, storageUses } from './helpers/storage-keys.js';
 
 const ROOT = resolve(__dirname, '..');
 const DOORWAY = 'shared/class-copies.js';
 
-/* Uses whose key the source does not spell out, or that look through every key. Each says what it may reach. A new
-   one fails the test below: name the key where it is used, or read it here and say why it cannot be a copy's. */
+/* Uses whose key the source does not spell out, or that look through every key: how many in each place, and what they
+   may reach. A new one fails the test below, in a new place or a listed one: name the key where it is used, or read
+   it here, count it and say why it cannot be a copy's. */
 const BY_HAND = {
   // The data layer's own reader and writer. A copy comes to them through the doorway (_readCopy, _saveCopy).
-  'shared/data.js: _safeParseLS': 'its callers are read as uses themselves',
-  'shared/data.js: save': '_safeLSSet, whose callers are read as uses themselves',
-  'shared/data.js: _readCopy': 'the key is the doorway’s, and so is the read',
-  'shared/data.js: _saveCopy': 'the key is the doorway’s, and so is the write',
-  'shared/data-utilities.js: _read': 'its callers are the grader’s and the calendar’s view settings',
-  'shared/data-courses-terms.js: _clearCourseLocalState': '_CLASS_ONLY_HERE, held to the table below',
+  'shared/data.js: _safeParseLS': [1, 'its callers are read as uses themselves'],
+  'shared/data.js: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
+  'shared/data.js: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
+  'shared/data.js: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
+  'shared/data-utilities.js: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
+  'shared/data-courses-terms.js: _clearCourseLocalState': [
+    1,
+    'CLASS_ONLY_HERE in shared/storage-kinds.js, held to the table below',
+  ],
   // Wipes: the copies go through the doorway first, then everything else by how its key starts.
-  'shared/data-landing.js: _removeLocalKeys': 'a class gone, a copy evicted or purged, another teacher',
-  'shared/data-demo.js: leaveDemoMode': 'ClassCopies.clear, then every gb- key',
-  'shared/sign-in.js: startDemoMode': 'ClassCopies.clear, then every gb- key',
-  'shared/supabase.js: _leaveDemoMode': 'ClassCopies.clear, then every gb- key',
-  'shared/supabase.js: _removeSavedClassData': 'ClassCopies.clear, then every gb- key',
-  'shared/supabase.js: _clearDeviceData': 'ClassCopies.clear, then every key of the app',
+  'shared/data-landing.js: _removeLocalKeys': [3, 'a class gone, a copy evicted or purged, another teacher'],
+  'shared/data-demo.js: leaveDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  'shared/sign-in.js: startDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  // Sign-out and leaving Demo Mode from the sign-in code remove every gb- key, the copies with them, as before. A
+  // backend other than localStorage needs ClassCopies.clear() here first (slice 2).
+  'shared/supabase.js: _leaveDemoMode': [3, 'every gb- key'],
+  'shared/supabase.js: _removeSavedClassData': [3, 'every gb- key'],
+  'shared/supabase.js: _clearDeviceData': [3, 'every key of the app'],
   // Looks for keys that are only here, by how they start.
-  'shared/data-bulletins-queue.js: _bltAllQueued': 'gb-bulletins-pending-',
-  'shared/data-quiz-pictures.js: classes': 'gb-quiz-pictures-',
-  'shared/data-quizzes.js: _quizUnsentFind': 'gb-quiz-unsent-',
-  'shared/data-scan-labels.js: _demoScanCodesTaken': 'gb-scan-labels-',
-  'shared/data-student-cards.js: _dropOldCardCodes': 'gb-student-cards-',
+  'shared/data-bulletins-queue.js: _bltAllQueued': [3, 'gb-bulletins-pending-'],
+  'shared/data-quiz-pictures.js: classes': [2, 'gb-quiz-pictures-'],
+  'shared/data-quizzes.js: _quizUnsentFind': [2, 'gb-quiz-unsent-'],
+  'shared/data-scan-labels.js: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
+  'shared/data-student-cards.js: _dropOldCardCodes': [2, 'gb-student-cards-'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
-  'shared/offline-queue.js: currentOwner': 'sb-…-auth-token',
-  'shared/offline-queue.js: read': 'the outbox',
-  'shared/offline-queue.js: save': 'the outbox',
-  'shared/offline-queue.js: clear': 'the outbox',
-  'shared/outbox-notes.js: all': 'fv-oq-j:',
-  'shared/outbox-old.js: lockFree': 'fv-sync-owner-v1',
-  'shared/outbox-old.js: readOld': 'the outbox',
-  'shared/outbox-old.js: dropOld': 'the outbox',
-  'shared/outbox-old.js: putBack': 'the outbox',
-  'shared/outbox-store.js: readText': 'the outbox',
-  'shared/outbox-store.js: writeList': 'the outbox',
-  'shared/outbox-store.js: clearLocal': 'the outbox',
-  'teacher/ui.js: _getLocalStorageKeys': 'for _getStoredAuthEmail: sb-…-auth-token',
-  'teacher/ui.js: _getStoredAuthEmail': 'sb-…-auth-token',
-  'index.html: (top)': 'is anyone signed in: sb-…-auth-token or gb-demo-mode',
+  'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],
+  'shared/offline-queue.js: read': [1, 'the outbox'],
+  'shared/offline-queue.js: save': [1, 'the outbox'],
+  'shared/offline-queue.js: clear': [2, 'the outbox'],
+  'shared/outbox-notes.js: all': [5, 'fv-oq-j:'],
+  'shared/outbox-old.js: lockFree': [1, 'fv-sync-owner-v1'],
+  'shared/outbox-old.js: readOld': [2, 'the outbox'],
+  'shared/outbox-old.js: dropOld': [4, 'the outbox'],
+  'shared/outbox-old.js: putBack': [2, 'the outbox'],
+  'shared/outbox-store.js: readText': [2, 'the outbox'],
+  'shared/outbox-store.js: writeList': [1, 'the outbox'],
+  'shared/outbox-store.js: clearLocal': [1, 'the outbox'],
+  'teacher/ui.js: _getLocalStorageKeys': [8, 'for _getStoredAuthEmail: sb-…-auth-token'],
+  'teacher/ui.js: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
+  'index.html: (top)': [1, 'is anyone signed in: sb-…-auth-token or gb-demo-mode'],
   // View settings.
-  'teacher/comment-personal.js: _read': 'gb-comment-templates-removed and gb-bank-suggest',
-  'teacher/comment-personal.js: _write': 'gb-comment-templates-removed and gb-bank-suggest',
-  'teacher/report-one-zoom.js: readChoice': 'gb-report-zoom-',
-  'teacher/report-one-zoom.js: saveChoice': 'gb-report-zoom-',
-  'teacher-mobile/sweep.js: readSkipped': 'gb-sweep-skipped-',
-  'teacher-mobile/sweep.js: writeSkipped': 'gb-sweep-skipped-',
+  'teacher/comment-personal.js: _read': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
+  'teacher/comment-personal.js: _write': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
+  'teacher/report-one-zoom.js: readChoice': [1, 'gb-report-zoom-'],
+  'teacher/report-one-zoom.js: saveChoice': [1, 'gb-report-zoom-'],
+  'teacher-mobile/sweep.js: readSkipped': [1, 'gb-sweep-skipped-'],
+  'teacher-mobile/sweep.js: writeSkipped': [5, 'gb-sweep-skipped-'],
   // Demo Mode's student page is handed localStorage; s/student-data.js reads two keys of it, found there.
-  's/app.js: demoPage': 'gb-student-page-options-sci8',
-  's/app.js: demoCard': 'gb-student-page-options-sci8',
-  's/app.js: startDemo': 'gb-student-page-options-sci8',
-  's/bulletins-demo.js: demoList': 'gb-bulletins-sci8',
-  's/home-screen-card.js: draw': 'sp-a2hs-dismissed',
+  's/app.js: demoPage': [2, 'gb-student-page-options-sci8'],
+  's/app.js: demoCard': [1, 'gb-student-page-options-sci8'],
+  's/app.js: startDemo': [1, 'gb-student-page-options-sci8'],
+  's/bulletins-demo.js: demoList': [1, 'gb-bulletins-sci8'],
+  's/home-screen-card.js: draw': [1, 'sp-a2hs-dismissed'],
 };
 
 /** Can this key, or how it starts, be a copy's? */
@@ -80,7 +86,12 @@ function problems(files) {
     unlisted: uses.flatMap(use =>
       use.keys.filter(key => !mayBeCopy(key) && !storageRowOf(key.text)).map(key => key.text + ' at ' + where(use)),
     ),
-    unknown: [...new Set(uses.filter(use => use.unknown || !use.keys.length).map(place))].sort(),
+    unknown: uses
+      .filter(use => use.unknown || !use.keys.length)
+      .reduce(
+        (n, use) => ({ ...n, [place(use)]: (n[place(use)] || 0) + 1 }),
+        /** @type {Record<string, number>} */ ({}),
+      ),
   };
 }
 
@@ -126,9 +137,8 @@ describe('the table of what the app keeps in localStorage', () => {
     Object.values(_DATA_KEYS).forEach(part => expect(parts).toContain(part));
   });
 
-  it('calls what a deleted class leaves on this device, beside its copies, only here', async () => {
-    const { _CLASS_ONLY_HERE } = await loadModule('shared/data-courses-terms.js');
-    _CLASS_ONLY_HERE.forEach(key => expect((storageRowOf(key + 'x') || {}).kind, key).toBe('only-here'));
+  it('calls what a deleted class leaves on this device, beside its copies, only here', () => {
+    CLASS_ONLY_HERE.forEach(key => expect((storageRowOf(key + 'x') || {}).kind, key).toBe('only-here'));
   });
 });
 
@@ -138,7 +148,7 @@ describe('a saved copy is reached only through shared/class-copies.js', () => {
   });
 
   it('and every key that cannot be worked out is listed, with what it may be', () => {
-    expect(app.unknown).toEqual(Object.keys(BY_HAND).sort());
+    expect(app.unknown).toEqual(Object.fromEntries(Object.entries(BY_HAND).map(([where, [n]]) => [where, n])));
   });
 
   it('fails for a file that goes round it, however the key is written', () => {
@@ -165,6 +175,16 @@ describe('a saved copy is reached only through shared/class-copies.js', () => {
     });
   });
 
+  it('and for a key handed to a helper inside another file’s wrapper, which that file calls too', () => {
+    const wrapper = {
+      file: 'shared/wrapper.js',
+      source:
+        "export const B = (function () {\n  function _rd(k) {\n    return localStorage.getItem(k);\n  }\n  _rd('gb-config');\n  return { _rd };\n})();",
+    };
+    const bad = { file: 'shared/goes-round.js', source: "export const f = cid => B._rd('gb-scores-' + cid);" };
+    expect(problems([...HELPERS, wrapper, bad]).copies).toEqual(['shared/wrapper.js:3 (_rd)']);
+  });
+
   it('and for one that looks through every key', () => {
     const round = {
       'key by key':
@@ -174,7 +194,7 @@ describe('a saved copy is reached only through shared/class-copies.js', () => {
     };
     Object.entries(round).forEach(([how, source]) => {
       const bad = { file: 'shared/goes-round.js', source };
-      expect(problems([...HELPERS, bad]).unknown, how).toContain('shared/goes-round.js: f');
+      expect(Object.keys(problems([...HELPERS, bad]).unknown), how).toContain('shared/goes-round.js: f');
     });
   });
 
@@ -187,6 +207,6 @@ describe('a saved copy is reached only through shared/class-copies.js', () => {
     const found = problems([...HELPERS, fine]);
     expect(found.copies).toEqual([]);
     expect(found.unlisted).toEqual([]);
-    expect(found.unknown).not.toContain('shared/fine.js: f');
+    expect(Object.keys(found.unknown)).not.toContain('shared/fine.js: f');
   });
 });

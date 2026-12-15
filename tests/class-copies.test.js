@@ -45,6 +45,31 @@ describe('ClassCopies', () => {
     }
   });
 
+  it('reads a copy’s value, with a fallback for one missing, null or unreadable', () => {
+    expect(ClassCopies.parsed('comment-templates', null, [])).toEqual([]);
+    localStorage.setItem('gb-comment-templates', 'null');
+    expect(ClassCopies.parsed('comment-templates', null, [])).toEqual([]);
+    localStorage.setItem('gb-comment-templates', '{not json');
+    expect(ClassCopies.parsed('comment-templates', null, [])).toEqual([]);
+    localStorage.setItem('gb-comment-templates-demo', '[{"text":"x"}]');
+    expect(ClassCopies.parsed('comment-templates', 'demo', [])).toEqual([{ text: 'x' }]);
+  });
+
+  it('saves without throwing when asked to try, and says whether it did', () => {
+    expect(ClassCopies.trySet('comment-templates', null, '[1]')).toBe(true);
+    expect(localStorage.getItem('gb-comment-templates')).toBe('[1]');
+    const real = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    };
+    try {
+      expect(ClassCopies.trySet('comment-templates', null, '[2]')).toBe(false);
+    } finally {
+      localStorage.setItem = real;
+    }
+    expect(localStorage.getItem('gb-comment-templates')).toBe('[1]');
+  });
+
   it('has no key for a part that is not a copy', () => {
     expect(() => ClassCopies.key('category-draft', A)).toThrow('Not a saved copy: category-draft');
   });
@@ -81,6 +106,23 @@ describe('ClassCopies', () => {
     ClassCopies.clear();
     const left = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     expect(left.sort()).toEqual(['fv-sync-queue-v1', 'gb-category-draft-' + A, 'gb-config']);
+  });
+
+  it('never throws from a wipe: what storage will not give up stays', () => {
+    localStorage.setItem('gb-scores-' + A, '1');
+    const real = localStorage.removeItem;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localStorage.removeItem = () => {
+      throw new Error('refused');
+    };
+    try {
+      expect(() => ClassCopies.clear()).not.toThrow();
+      expect(() => ClassCopies.removeClasses(() => true)).not.toThrow();
+    } finally {
+      localStorage.removeItem = real;
+      warn.mockRestore();
+    }
+    expect(localStorage.getItem('gb-scores-' + A)).toBe('1');
   });
 
   it('is ready at once: localStorage has nothing to wait for', async () => {

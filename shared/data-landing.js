@@ -1,6 +1,7 @@
 // @ts-check
 /* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
+   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 import { ClassCopies } from './class-copies.js';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
@@ -213,13 +214,11 @@ export function _scopeLocalDataToTeacher(uid) {
    deleted on another device. */
 export function _purgeUnlistedCourseData(courses) {
   var listed = courses || {};
-  _removeLocalKeys(
-    function (key) {
-      var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-      return !!m && !listed[m[1]];
-    },
-    cid => _isUuid(cid) && !listed[cid],
-  );
+  ClassCopies.removeClasses(cid => _isUuid(cid) && !listed[cid]);
+  _removeLocalKeys(function (key) {
+    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    return !!m && !listed[m[1]];
+  });
 }
 
 /* The server's class list has just been read (`rows`). A save discarded
@@ -256,11 +255,8 @@ export function _releaseDiscardsByClassList(rows) {
   }
 }
 
-/** Every key `test` picks, and the saved copies of every class `gone` picks (shared/class-copies.js).
- * @param {(key: string) => boolean} test @param {(cid: string) => boolean} [gone] */
-export function _removeLocalKeys(test, gone) {
+export function _removeLocalKeys(test) {
   try {
-    if (gone) ClassCopies.removeClasses(gone);
     var keys = [];
     for (var i = 0; i < localStorage.length; i++) {
       var key = localStorage.key(i);

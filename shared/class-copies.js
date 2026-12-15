@@ -54,6 +54,16 @@ function localList() {
   return out;
 }
 
+/** A wipe never throws: what storage will not give up stays, as the callers' own sweeps of every key leave it.
+ * @param {{ name: string }[]} copies */
+function removeAll(copies) {
+  try {
+    copies.forEach(copy => localStorage.removeItem(copy.name));
+  } catch (e) {
+    console.warn('Could not clear saved class data:', e);
+  }
+}
+
 /** @type {CopiesBackend} */
 const inLocalStorage = {
   get: (part, cid) => localStorage.getItem(key(part, cid)),
@@ -63,11 +73,8 @@ const inLocalStorage = {
     localList()
       .filter(copy => copy.part === part && PARTS.get(part) === 'class')
       .map(copy => copy.cid),
-  removeClasses: test =>
-    localList()
-      .filter(copy => PARTS.get(copy.part) === 'class' && test(copy.cid))
-      .forEach(copy => localStorage.removeItem(copy.name)),
-  clear: () => localList().forEach(copy => localStorage.removeItem(copy.name)),
+  removeClasses: test => removeAll(localList().filter(copy => PARTS.get(copy.part) === 'class' && test(copy.cid))),
+  clear: () => removeAll(localList()),
   ready: () => Promise.resolve(),
 };
 
@@ -81,6 +88,26 @@ export const ClassCopies = {
   remove: backend.remove,
   /** @param {string} part @param {string | null} [cid] */
   has: (part, cid) => backend.get(part, cid) !== null,
+  /** The copy's value, or `fallback` when it is missing, null or unreadable.
+   * @param {string} part @param {string | null} cid @param {any} fallback @returns {any} */
+  parsed: (part, cid, fallback) => {
+    try {
+      const value = JSON.parse(backend.get(part, cid) || 'null');
+      return value == null ? fallback : value;
+    } catch (e) {
+      return fallback;
+    }
+  },
+  /** Saves, and answers false instead of throwing when the browser will not keep it.
+   * @param {string} part @param {string | null} cid @param {string} text */
+  trySet: (part, cid, text) => {
+    try {
+      backend.set(part, cid, text);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
   /** The ids a part is saved for: classes('bundle-meta') is every class with a record. */
   classes: backend.classes,
   /** Every copy of the classes `test` says yes to. Values that are only here stay: they are not copies. */

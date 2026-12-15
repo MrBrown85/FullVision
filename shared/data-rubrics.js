@@ -1,7 +1,6 @@
 // @ts-check
 /* Rubrics: getRubrics and saveRubrics, the load and save to the server, Advanced Rubric checkboxes (moveRubricScores), printed rubrics,
    competency descriptors and deleteRubric. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ── Rubrics ───────────────────────────────────────────────── */
 import { ClassCopies } from './class-copies.js';
 import { _gradeAfter, _repointGradeReturns } from './data-server-rows.js';
@@ -11,7 +10,9 @@ import { _registerRubricRows, _savedId } from './data-map-helpers.js';
 import { _reportScoreWriteFailure } from './data-write-scores.js';
 import { _rubricSaveRecord } from './rubric-rows-as-sent.js';
 
-/** @param {string} cid */
+/**
+ * @param {string} cid
+ */
 export function getRubrics(cid) {
   if (_cache.rubrics[cid] !== undefined) return _cache.rubrics[cid];
   try {

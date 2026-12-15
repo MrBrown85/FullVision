@@ -1,6 +1,7 @@
 // @ts-check
 /* data-class-bundle.js — Class loading: the class bundle, saved copies and applying a bundle. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
+   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
 
 /* ── One request per class (docs/class-loading-plan.md, Phase 3) ──────────
    get_class_bundle returns what the separate per-class reads (_doInitData and
@@ -326,7 +327,10 @@ export function _dropClassMeta(cid) {
   }
 }
 
-/** @param {string} cid @param {Record<string, unknown>} patch */
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} patch
+ */
 export function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
   // An incomplete copy keeps no record, so it is never opened from.
@@ -465,13 +469,11 @@ export function _purgeStaleSavedCopies() {
   } catch (e) {
     return;
   }
-  _removeLocalKeys(
-    function (/** @type {string} */ key) {
-      var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-      return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
-    },
-    cid => !!stale[cid],
-  );
+  ClassCopies.removeClasses(cid => !!stale[cid]);
+  _removeLocalKeys(function (/** @type {string} */ key) {
+    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
+  });
 }
 
 /* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
@@ -495,12 +497,10 @@ export function _evictOldestSavedCopy(keepCid) {
     return false;
   }
   if (!oldest) return false;
-  _removeLocalKeys(
-    function (/** @type {string} */ key) {
-      return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
-    },
-    cid => cid === oldest,
-  );
+  ClassCopies.removeClasses(cid => cid === oldest);
+  _removeLocalKeys(function (/** @type {string} */ key) {
+    return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
+  });
   delete _classVersion[oldest];
   return true;
 }
