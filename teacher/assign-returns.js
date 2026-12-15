@@ -512,7 +512,7 @@ export const AssignReturns = (function () {
     root.querySelectorAll('[data-return-row-aid' + only + ']').forEach(function (el) {
       var a = forStudent([el.dataset.returnRowSid]) && _assessmentById(cid, el.dataset.returnRowAid);
       if (!a) return;
-      var html = _inlineReturnInner(cid, a, el.dataset.returnRowSid);
+      var html = AssignBlockReturn.inner(el, cid, a) ?? _inlineReturnInner(cid, a, el.dataset.returnRowSid);
       if (set(el, html)) el.hidden = !html;
     });
     if (total === pageState._toReturnTotal) return;
@@ -605,9 +605,9 @@ export const AssignReturns = (function () {
     _askReturn(cid, waiting, button, then, QuizPiece.leftOut(cid, aid, _returnShownIds(cid)));
   }
 
-  /* Return under one student's grader on the page. It returns the grade
-     on screen, so it is one click. On pair or group work a partner's draft
-     goes with it: then it asks first and names everyone. */
+  /* Return under one student's grader on the page: the grade on screen, so one click. On pair or group work a
+     partner's draft goes with it: then it asks first and names everyone. A block's Return on the class list
+     is returned by teacher/assign-block-return.js (the block is the grade on screen, so it never asks). */
   /**
    * @param {string} aid
    * @param {string} sid
@@ -616,7 +616,7 @@ export const AssignReturns = (function () {
    */
   function _returnOne(aid, sid, button) {
     var cid = pageState.activeCourse;
-    if (!_holdsGrades(cid)) return;
+    if (!_holdsGrades(cid) || AssignBlockReturn.clicked(cid, aid, button, _refreshReturns, _afterPageReturn)) return;
     var waiting = GraderWork.draftsReturned(cid, aid, [sid]);
     if (!waiting.length) return _refreshReturns();
     var done = function () {

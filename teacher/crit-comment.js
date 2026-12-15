@@ -565,12 +565,12 @@ export const CritComment = (function () {
     var pick = st && st.reuse && st.reuse[i];
     if (pick) _critBankSet(pick.text);
   }
-  // Each criterion's Comment, then the overall comment, student by student
-  // (group by group), skipping Missing and Excused work.
+  // Each criterion's Comment, then the overall comment and the block's Return when
+  // it shows, student by student (group by group), skipping Missing and Excused work.
   /** @param {string} aid @returns {HTMLElement[]} */
   function _critCommentStops(aid) {
     var all = document.querySelectorAll(
-      '.rsg-crit-comment[data-aid="' + aid + '"], .rsg-overall-comment[data-aid="' + aid + '"]',
+      '[data-aid="' + aid + '"]:is(.rsg-crit-comment, .rsg-overall-comment, .rsg-return-btn)',
     );
     return Array.prototype.filter.call(all, function (el) {
       if (el.classList.contains('grdr-chip')) return false;
@@ -589,7 +589,7 @@ export const CritComment = (function () {
       if (from && from.isConnected) from.focus({ preventScroll: true });
       return;
     }
-    if (next.classList.contains('rsg-overall-comment')) {
+    if (!next.classList.contains('rsg-crit-comment')) {
       _critCommentFlowEl = next;
       next.focus({ preventScroll: true });
       _deps.scrollIntoView(next, { block: 'nearest' });

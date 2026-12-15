@@ -753,7 +753,7 @@ export const AssignRubricGrading = (function () {
    * @returns {string}
    */
   function _rsgOverallCommentHtml(cid, aid, st) {
-    return '<div class="rsg-overall">' + _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment') + '</div>';
+    return AssignBlockReturn.endHtml(cid, aid, st.id, _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment'));
   }
   /* The one-student views' Overall Comment: a row under the tiles, cards
      or single-point rows, the same field and saving as the grid's. */

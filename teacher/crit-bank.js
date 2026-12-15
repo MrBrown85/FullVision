@@ -614,7 +614,7 @@ export const CritBank = (function () {
     var box = wrap.firstChild;
     var parent = input.parentNode;
     if (!box || !parent) return;
-    parent.appendChild(box);
+    parent.insertBefore(box, input.nextSibling);
     _overall = _make(ctx, input, box, box, {
       set: function (text) {
         input.value = text;
@@ -661,7 +661,7 @@ export const CritBank = (function () {
     return !!(el && el.classList && el.classList.contains('rsg-overall-comment'));
   }
   // The row shows while the field has the focus, and goes when it goes
-  // anywhere outside the row.
+  // anywhere off the comment's line (its own row, and the block's Return).
   function _install() {
     if (_doc === document) return;
     _doc = document;
@@ -671,7 +671,7 @@ export const CritBank = (function () {
     document.addEventListener('focusout', function (e) {
       var inst = _overall;
       if (!inst || e.target !== inst.input) return;
-      if (e.relatedTarget && inst.box.contains(e.relatedTarget)) return;
+      if (e.relatedTarget && inst.box.parentNode.contains(e.relatedTarget)) return;
       _overallLeave();
     });
   }

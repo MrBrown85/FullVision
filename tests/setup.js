@@ -671,6 +671,7 @@ await loadModule('teacher/assign-grader-keys.js');
 await loadModule('teacher/assign-comment-popover.js');
 await loadModule('teacher/assign-rubric-grading.js');
 await loadModule('teacher/assign-group-lines.js');
+await loadModule('teacher/assign-block-return.js');
 await loadModule('teacher/assign-levels.js');
 await loadModule('teacher/assign-ledger.js');
 await loadModule('teacher/assign-dibels.js');

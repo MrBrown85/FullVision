@@ -119,11 +119,9 @@ export const AssignLedger = (function () {
      status (rsgOverallComment saves it). */
   /** @param {string} cid @param {string} aid @param {FvStudent} st @returns {string} */
   function ledgerOverallCommentHtml(cid, aid, st) {
-    return (
-      '<div class="ldg-overall">' +
-      _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment ldg-overall-comment') +
-      '</div>'
-    );
+    const field = _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment ldg-overall-comment');
+    // In a class that returns grades When I Return Them the cell ends with the row's own Return.
+    return AssignBlockReturn.endHtml(cid, aid, st.id, field, 'ldg-overall');
   }
 
   /** @param {string} kind @param {string} aid @param {FvStudent} st @param {string | null} stStatus @returns {string} */
