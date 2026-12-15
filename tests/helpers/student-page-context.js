@@ -71,6 +71,7 @@ import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
 import { entryImports, isEntryTag } from '../../scripts/modules/entry-list.mjs';
+import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
 import { appSource } from './app-source.js';
 import { parseHTML } from 'linkedom';
 
@@ -110,6 +111,45 @@ export function studentPageScripts() {
     if (isEntryTag(m[0])) return entryImports(readFileSync(resolve(ROOT, rel), 'utf8'), rel);
     return rel === 'shared/entry-guard.js' ? [] : [rel];
   });
+}
+
+/** Every file s/index.html loads by itself, as repo paths: each tag's file (the guard among them) and, for its entry
+    tag, s/entry.js and every module it reaches by a static import, at any depth (scripts/modulepreload.mjs
+    moduleGraph, as the build's preload list does). Not what the page fetches later by import(). `read(rel)` reads a
+    file from the repo; a test passes its own to check a page or entry changed in memory. `outside` lists each
+    static import that names another site (no file to read): resolveImport leaves those out of the graph. */
+export function studentPageFiles(read = rel => readFileSync(resolve(ROOT, rel), 'utf8')) {
+  const html = read('s/index.html');
+  const files = [];
+  const outside = [];
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)) {
+    if (/^(https?:)?\/\//.test(m[1])) {
+      outside.push(m[1]);
+      continue;
+    }
+    const rel = posix.normalize(posix.join('s', m[1]));
+    if (!isEntryTag(m[0])) {
+      files.push(rel);
+      continue;
+    }
+    for (const url of moduleGraph(['/' + rel], u => read(u.slice(1)))) {
+      files.push(url.slice(1));
+      outside.push(...staticImports(read(url.slice(1))).filter(spec => /^(https?:)?\/\//.test(spec)));
+    }
+  }
+  return Object.assign(files, { outside });
+}
+
+/** A reader for studentPageFiles() whose s/entry.js has `line` added as its last import: what a later pull request
+    adding a file to the page looks like. */
+export function entryWithLine(line, read = rel => readFileSync(resolve(ROOT, rel), 'utf8')) {
+  return rel => {
+    const text = read(rel);
+    if (rel !== 's/entry.js') return text;
+    const at = text.indexOf('\n// Every file above has run');
+    if (at < 0) throw new Error('s/entry.js has no last line to add before');
+    return text.slice(0, at) + '\n' + line + text.slice(at);
+  };
 }
 
 /** Every name a script reads that it does not declare itself, at any depth. */
