@@ -8,7 +8,10 @@ test('the phone and the student page use the same loading screen', async ({ page
   const phone = await (await page.request.get('/teacher-mobile/index.html')).text();
   expect(phone).toContain('id="m-loading"');
   expect(phone).toContain('data-fv-loading="teacher"');
-  expect(phone).toContain('../shared/loading-screen.js');
+  // The phone runs its files from one module, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+  expect(phone).toMatch(/<script nonce="[^"]+" type="module" src="..\/teacher-mobile\/entry.js" data-fv-entry>/);
+  const entry = await (await page.request.get('/teacher-mobile/entry.js')).text();
+  expect(entry).toContain("import '../shared/loading-screen.js';");
   const student = await (await page.request.get('/s/index.html')).text();
   expect(student).toContain('../shared/loading-screen.js');
   expect(student).toContain('../shared/loading-screen.css');

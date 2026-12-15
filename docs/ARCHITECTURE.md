@@ -110,7 +110,12 @@ The other app files fetched on demand (the curriculum banks, the sentence bank, 
 
 ### Mobile PWA
 
-- Entry point: `teacher-mobile/index.html`
+- Entry point: `teacher-mobile/index.html`. How it boots, in order:
+  - in `<head>`, `shared/sentry-init.js` and `shared/motion-safety.js`, classic scripts that run while the page is read;
+  - in `<body>`, the loading screen's first frame (drawn by the page itself), then an inline script that sets `window.__ENV` and `window.__MOBILE`, then `vendor/supabase.min.js`;
+  - `shared/entry-guard.js`, a classic script: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it turns the hopping logo into FullVision Could Not Open with Try Again (a reload); a failed download or a hang is reported once to Sentry, and a throw is left to `sentry-init.js`, which has reported it;
+  - one module tag, `teacher-mobile/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and `tests/setup-mobile.js` loads the same list (but `shell.js`, which boots). The build gives the page a `modulepreload` link for the entry and every file it reaches (`scripts/modulepreload.mjs`);
+  - an inline script that registers `sw.js` once the page has loaded.
 - Shell: `teacher-mobile/shell.js`, with `tab-bar.js` (the tab bar, and the tab last used on this device, which the app reopens on), `tab-slide.js` (a tapped tab slides the page the way the tab lies in the bar, under a still top bar, as the student page's tabs do), `pull-refresh.js` (pull to refresh), `screen-keep.js` (what a screen keeps when it is drawn again after a sync: its scroll, its open rows and, in the grader, the same students with the same one on screen) `tab-room.js` (measures how much of the page's bottom the tab bar covers, so content ends just above it, from the Home Screen as in Safari) and `pin-page.js` (puts the page back at the top when iOS leaves it scrolled;
   the page is pinned to the screen and only each screen's content scrolls)
 - Shared pieces: `components.js` (`MComponents` / `MC`;
@@ -257,7 +262,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
 The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`;
-it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list;
+it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/entry.js`), not in its place in the list;
 and it adds `shared/sign-in.js` right after `shared/supabase.js`.
 It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
 

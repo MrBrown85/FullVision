@@ -1,0 +1,559 @@
+/**
+ * The entry generator (scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, "Slice 10, As It Runs"): a page's
+ * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
+ * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
+ * catching a rewrite that goes wrong. Then the phone itself: the same files in the same order as its tags had, and a
+ * second run changes nothing.
+ */
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import { planEntry, reportLines } from '../scripts/modules/entry.mjs';
+import { proveEntry } from '../scripts/modules/entry-prove.mjs';
+import { BLOCK_NOTE, ENTRY_PAGES, GENERATED_MARK, entryRelOf, readEntry } from '../scripts/modules/entry-page.mjs';
+import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
+import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
+import { entryFiles } from './helpers/entry-files.js';
+
+const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
+const codes = plan => plan.refusals.map(r => r.code);
+const PAGE = 'teacher-mobile/index.html';
+const ENTRY = 'teacher-mobile/entry.js';
+
+/* A small phone page: two classic scripts before the first paint, a module in <head> with a comment, the body's
+   modules after an inline script and a vendor library, and the worker's registration last. */
+const HTML = [
+  '<!doctype html>',
+  '<html>',
+  '  <head>',
+  '    <script src="../shared/sentry-init.js"></script>',
+  '    <!-- The helpers first. -->',
+  '    <script type="module" src="../shared/html.js"></script>',
+  '  </head>',
+  '  <body>',
+  '    <div id="m-loading" data-fv-loading="teacher"></div>',
+  '    <script>',
+  '      window.__ENV = {};',
+  '    </script>',
+  '    <script src="../vendor/lib.min.js"></script>',
+  '    <script type="module" src="../shared/data.js"></script>',
+  '    <!-- The tabs,',
+  '         then the shell. -->',
+  '    <script type="module" src="../teacher-mobile/tab.js"></script>',
+  '    <script type="module" src="../teacher-mobile/shell.js"></script>',
+  '    <script>',
+  "      window.addEventListener('DOMContentLoaded', function () {});",
+  '    </script>',
+  '  </body>',
+  '</html>',
+  '',
+].join('\n');
+
+const FILES = {
+  [PAGE]: HTML,
+  'shared/sentry-init.js': '(function () {})();\n',
+  'vendor/lib.min.js': 'var lib = 1;\n',
+  'shared/html.js': 'export function esc(s) {\n  return s;\n}\nObject.assign(window, { esc });\n',
+  'shared/data.js': "import { esc } from './html.js';\nexport const Data = { esc };\nwindow.Data = Data;\n",
+  'teacher-mobile/tab.js': 'export const Tab = {};\nwindow.Tab = Tab;\n',
+  'teacher-mobile/shell.js': "import { Tab } from './tab.js';\nexport {};\nTab.go = 1;\n",
+};
+const repoOf = (more = {}) => memRepo({ ...FILES, ...more });
+const written = repo => {
+  const plan = planEntry(repo, PAGE);
+  return overlay(
+    repo,
+    new Map([
+      [PAGE, plan.html],
+      [ENTRY, plan.entry],
+    ]),
+  );
+};
+const proof = (old, now) => proveEntry(old, now, PAGE);
+
+describe('the rewrite', () => {
+  const repo = repoOf();
+  const plan = planEntry(repo, PAGE);
+
+  it('writes an entry that imports the module files in page order, with the comments above their tags', () => {
+    expect(plan.refusals).toEqual([]);
+    expect(plan.entry.split('\n').filter(l => !l.startsWith('// ') || /@ts-check|helpers|tabs|then/.test(l))).toEqual([
+      '// @ts-check',
+      '',
+      '// The helpers first.',
+      "import '../shared/html.js';",
+      "import '../shared/data.js';",
+      '// The tabs,',
+      '// then the shell.',
+      "import './tab.js';",
+      "import './shell.js';",
+      '',
+      "document.documentElement.setAttribute('data-fv-entry-ran', '');",
+      '',
+    ]);
+  });
+
+  it('leaves every classic tag where it was and puts the guard and the entry where the last module was', () => {
+    expect(plan.html).toBe(
+      HTML.replace('    <!-- The helpers first. -->\n    <script type="module" src="../shared/html.js"></script>\n', '')
+        .replace('    <script type="module" src="../shared/data.js"></script>\n', '')
+        .replace(
+          '    <!-- The tabs,\n         then the shell. -->\n    <script type="module" src="../teacher-mobile/tab.js"></script>\n' +
+            '    <script type="module" src="../teacher-mobile/shell.js"></script>\n',
+          "    <!-- The page's files run from one module, in this order (scripts/modules/entry.mjs writes it; add a file there). entry-guard.js says so if it cannot open. -->\n" +
+            '    <script src="../shared/entry-guard.js"></script>\n' +
+            '    <script type="module" src="../teacher-mobile/entry.js" data-fv-entry></script>\n',
+        ),
+    );
+  });
+
+  it('is proved, and a second run changes nothing', () => {
+    const now = written(repo);
+    expect(proof(repo, now)).toEqual({
+      ok: true,
+      lines: [`PROVED ${PAGE}: ${ENTRY} runs the page's 4 module files in the same order, behind one module tag`],
+    });
+    const again = planEntry(now, PAGE);
+    expect(again.html).toBe(now.read(PAGE));
+    expect(again.entry).toBe(now.read(ENTRY));
+  });
+
+  it('folds a module tag added after the rewrite (a merge from main) into the entry, in its place', () => {
+    const now = written(repo);
+    const html = now
+      .read(PAGE)
+      .replace('</body>', '  <script type="module" src="../teacher-mobile/late.js"></script>\n  </body>');
+    const merged = overlay(
+      now,
+      new Map([
+        [PAGE, html],
+        ['teacher-mobile/late.js', 'export {};\n'],
+      ]),
+    );
+    const plan2 = planEntry(merged, PAGE);
+    expect(plan2.refusals).toEqual([]);
+    expect(plan2.run).toEqual([
+      'shared/html.js',
+      'shared/data.js',
+      'teacher-mobile/tab.js',
+      'teacher-mobile/shell.js',
+      'teacher-mobile/late.js',
+    ]);
+    expect(plan2.html.match(/type="module"/g)).toHaveLength(1);
+  });
+
+  it("after a merge that conflicted, main's page taken whole is written afresh, main's new file in its place", () => {
+    const now = written(repo);
+    expect(now.read(ENTRY).split('\n')[1]).toBe(GENERATED_MARK);
+    const mains = HTML.replace(
+      '    <script type="module" src="../teacher-mobile/tab.js"></script>',
+      '    <script type="module" src="../teacher-mobile/mid.js"></script>\n    <script type="module" src="../teacher-mobile/tab.js"></script>',
+    );
+    const merged = overlay(
+      now,
+      new Map([
+        [PAGE, mains],
+        ['teacher-mobile/mid.js', 'export {};\n'],
+      ]),
+    );
+    const plan2 = planEntry(merged, PAGE);
+    expect(plan2.refusals).toEqual([]);
+    expect(plan2.run).toEqual([
+      'shared/html.js',
+      'shared/data.js',
+      'teacher-mobile/mid.js',
+      'teacher-mobile/tab.js',
+      'teacher-mobile/shell.js',
+    ]);
+    expect(plan2.html).toBe(now.read(PAGE));
+    expect(plan2.entry).toBe(now.read(ENTRY).replace("import './tab.js';", "import './mid.js';\nimport './tab.js';"));
+    expect(reportLines(plan2)).toHaveLength(1);
+  });
+
+  it('names a file only the old entry imported, when it writes the entry afresh from a page with no tag for it', () => {
+    const now = written(repo);
+    const withLate = now.read(ENTRY).replace("import './shell.js';", "import './shell.js';\nimport './late.js';");
+    const plan2 = planEntry(
+      overlay(
+        now,
+        new Map([
+          [PAGE, HTML],
+          [ENTRY, withLate],
+          ['teacher-mobile/late.js', 'export {};\n'],
+        ]),
+      ),
+      PAGE,
+    );
+    expect(plan2.refusals).toEqual([]);
+    expect(plan2.dropped).toEqual(['teacher-mobile/late.js']);
+    expect(reportLines(plan2)[1]).toMatch(
+      /^ {2}check: teacher-mobile\/entry.js imported teacher-mobile\/late.js, and teacher-mobile\/index.html has no tag for it\./,
+    );
+  });
+
+  it('keeps a comment someone wrote above its tags, and takes out only its own note', () => {
+    const now = written(repo);
+    const html = now.read(PAGE).replace("    <!-- The page's files", "    <!-- Ours. -->\n    <!-- The page's files");
+    const again = planEntry(overlay(now, new Map([[PAGE, html]])), PAGE);
+    expect(again.html).toBe(html);
+    expect(again.html.match(/The page's files run from one module/g)).toHaveLength(1);
+  });
+
+  it('names each page an entry in its own app folder, or in shared/ for a page at the root', () => {
+    expect(ENTRY_PAGES.map(entryRelOf)).toEqual([
+      'teacher-mobile/entry.js',
+      's/entry.js',
+      'teacher/entry.js',
+      'shared/login-entry.js',
+      'shared/health-entry.js',
+    ]);
+  });
+});
+
+describe('UNKNOWN_TAG: a tag it does not know', () => {
+  const swap = (from, to) => repoOf({ [PAGE]: HTML.replace(from, to) });
+  const tab = '<script type="module" src="../teacher-mobile/tab.js"></script>';
+
+  it('refuses async, an inline module, a module with other attributes, another site and a shared line', () => {
+    expect(codes(planEntry(swap(tab, '<script async src="../teacher-mobile/tab.js"></script>'), PAGE))).toContain(
+      'UNKNOWN_TAG',
+    );
+    expect(codes(planEntry(swap(tab, '<script type="module">window.x = 1;</script>'), PAGE))).toContain('UNKNOWN_TAG');
+    expect(
+      codes(planEntry(swap(tab, '<script type="module" crossorigin src="../teacher-mobile/tab.js"></script>'), PAGE)),
+    ).toContain('UNKNOWN_TAG');
+    expect(codes(planEntry(swap(tab, '<script type="module" src="https://x.example/a.js"></script>'), PAGE))).toContain(
+      'UNKNOWN_TAG',
+    );
+    expect(codes(planEntry(swap(tab, tab + ' <span></span>'), PAGE))).toContain('UNKNOWN_TAG');
+  });
+
+  it('says what to do next, and writes nothing', () => {
+    const plan = planEntry(swap(tab, '<script async src="../teacher-mobile/tab.js"></script>'), PAGE);
+    expect(plan.html).toBe(null);
+    expect(reportLines(plan).join('\n')).toMatch(
+      /^REFUSED teacher-mobile\/index.html:\n {2}UNKNOWN_TAG: .*\n {4}next: /,
+    );
+  });
+
+  it('takes a plain shape it knows: a module tag, a classic tag, a classic defer tag', () => {
+    expect(planEntry(repoOf(), PAGE).refusals).toEqual([]);
+  });
+});
+
+describe('ENTRY_TAKEN and ENTRY_UNREADABLE', () => {
+  it('refuses when an entry file it did not write is there but the page does not load it', () => {
+    expect(codes(planEntry(repoOf({ [ENTRY]: 'export {};\n' }), PAGE))).toEqual(['ENTRY_TAKEN']);
+    // Its own entry, less the "Generated by" line, is not its own to write again.
+    const now = written(repoOf());
+    const unmarked = now.read(ENTRY).replace(GENERATED_MARK + '\n', '');
+    const plan = planEntry(
+      overlay(
+        now,
+        new Map([
+          [PAGE, HTML],
+          [ENTRY, unmarked],
+        ]),
+      ),
+      PAGE,
+    );
+    expect(codes(plan)).toEqual(['ENTRY_TAKEN']);
+    expect(reportLines(plan).join('\n')).toMatch(/next: .*no "Generated by" line/);
+  });
+
+  it('refuses to read back an entry that holds code of its own', () => {
+    const now = written(repoOf());
+    const bad = overlay(
+      now,
+      new Map([[ENTRY, now.read(ENTRY).replace("import './tab.js';", "import './tab.js';\nwindow.x = 1;")]]),
+    );
+    expect(codes(planEntry(bad, PAGE))).toContain('ENTRY_UNREADABLE');
+    expect(readEntry(bad.read(ENTRY), ENTRY).problems[0]).toMatch(/only `import '…';` lines/);
+  });
+});
+
+describe('MODULE_ABOVE_ENTRY: a module tag a merge put above the entry', () => {
+  const now = written(repoOf());
+  const add = html =>
+    overlay(
+      now,
+      new Map([
+        [PAGE, html],
+        ['teacher-mobile/late.js', 'export {};\n'],
+      ]),
+    );
+  const late = '    <script type="module" src="../teacher-mobile/late.js"></script>\n';
+
+  it('folds one below the entry into the entry, last', () => {
+    const plan = planEntry(add(now.read(PAGE).replace('  </body>', late + '  </body>')), PAGE);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.run.at(-1)).toBe('teacher-mobile/late.js');
+  });
+
+  it('refuses one above it, which would run before every file, and says what to do', () => {
+    const plan = planEntry(add(now.read(PAGE).replace('    ' + BLOCK_NOTE, late + '    ' + BLOCK_NOTE)), PAGE);
+    expect(codes(plan)).toEqual(['MODULE_ABOVE_ENTRY']);
+    expect(plan.html).toBe(null);
+    expect(reportLines(plan).join('\n')).toMatch(/next: move the tag below the entry's tag/);
+  });
+
+  it('the proof refuses a page left that way', () => {
+    const left = add(now.read(PAGE).replace('    ' + BLOCK_NOTE, late + '    ' + BLOCK_NOTE));
+    expect(proof(repoOf(), left).ok).toBe(false);
+  });
+});
+
+/* A classic `defer` tag between two modules: it ran after the modules above it and now runs before every module. */
+const withDeferred = (code, more = {}) =>
+  repoOf({
+    [PAGE]: HTML.replace(
+      '    <script type="module" src="../teacher-mobile/tab.js"></script>',
+      '    <script defer src="../shared/worker-part.js"></script>\n    <script type="module" src="../teacher-mobile/tab.js"></script>',
+    ),
+    'shared/worker-part.js': code,
+    ...more,
+  });
+
+describe('CLASSIC_READS_AT_LOAD and CLASSIC_SETS_EARLY: a classic defer tag between modules', () => {
+  it('rewrites one that reads no app name as it loads and sets nothing a module above it reads then', () => {
+    const repo = withDeferred(
+      '(function (root) {\n  root.Part = { go: function () { return Data.esc(1); } };\n})(self);\n',
+    );
+    const plan = planEntry(repo, PAGE);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.html).toContain('<script defer src="../shared/worker-part.js"></script>');
+    expect(proof(repo, written(repo)).ok).toBe(true);
+  });
+
+  it('refuses one that reads, as it loads, a name a module above it set', () => {
+    const plan = planEntry(withDeferred('window.Part = { x: Data.esc(1) };\n'), PAGE);
+    expect(codes(plan)).toEqual(['CLASSIC_READS_AT_LOAD']);
+    expect(plan.refusals[0].text).toBe('shared/worker-part.js reads Data (from shared/data.js) as it loads');
+  });
+
+  it('counts a function run at once, a callback and a named function as loading', () => {
+    expect(codes(planEntry(withDeferred('(function () { var x = window.Data; })();\n'), PAGE))).toEqual([
+      'CLASSIC_READS_AT_LOAD',
+    ]);
+    expect(codes(planEntry(withDeferred('[1].forEach(function () { esc(1); });\n'), PAGE))).toEqual([
+      'CLASSIC_READS_AT_LOAD',
+    ]);
+    expect(codes(planEntry(withDeferred('function f() { return esc(1); }\nvar y = f();\n'), PAGE))).toEqual([
+      'CLASSIC_READS_AT_LOAD',
+    ]);
+  });
+
+  it('refuses one that sets a name a module above it reads as it loads', () => {
+    const repo = withDeferred('(function (root) {\n  root.Part = {};\n})(self);\n', {
+      'shared/data.js':
+        "import { esc } from './html.js';\nexport const Data = { esc, part: typeof Part };\nwindow.Data = Data;\n",
+    });
+    expect(codes(planEntry(repo, PAGE))).toEqual(['CLASSIC_SETS_EARLY']);
+  });
+
+  it('the proof refuses such a rewrite made by hand', () => {
+    const repo = withDeferred('window.Part = { x: Data.esc(1) };\n');
+    const fine = withDeferred('window.Part = {};\n');
+    const now = overlay(
+      repo,
+      new Map([
+        [PAGE, written(fine).read(PAGE)],
+        [ENTRY, written(fine).read(ENTRY)],
+      ]),
+    );
+    const r = proof(repo, now);
+    expect(r.ok).toBe(false);
+    expect(r.lines).toContain(
+      `NOT PROVED ${PAGE}: at the old commit, CLASSIC_READS_AT_LOAD: shared/worker-part.js reads Data (from shared/data.js) as it loads`,
+    );
+  });
+});
+
+describe('IMPORT_CYCLE_AT_LOAD: modules that import each other', () => {
+  const cyc = (a, b) => repoOf({ 'teacher-mobile/tab.js': a, 'teacher-mobile/shell.js': b });
+
+  it('rewrites a cycle whose files only call each other later', () => {
+    const repo = cyc(
+      "import { go } from './shell.js';\nexport function tab() {\n  return go();\n}\n",
+      "import { tab } from './tab.js';\nexport function go() {\n  return tab;\n}\n",
+    );
+    expect(cycles(['teacher-mobile/tab.js'], repo.read)).toEqual([
+      ['teacher-mobile/tab.js', 'teacher-mobile/shell.js'],
+    ]);
+    expect(planEntry(repo, PAGE).refusals).toEqual([]);
+  });
+
+  it('refuses one where a file uses, as it loads, what it imports from the other', () => {
+    const plan = planEntry(
+      cyc(
+        "import { go } from './shell.js';\nexport const T = go();\n",
+        "import { T } from './tab.js';\nexport function go() {\n  return T;\n}\n",
+      ),
+      PAGE,
+    );
+    expect(codes(plan)).toEqual(['IMPORT_CYCLE_AT_LOAD']);
+    expect(plan.refusals[0].text).toMatch(/teacher-mobile\/tab.js uses go from teacher-mobile\/shell.js, as it loads/);
+  });
+
+  it('reads what a file uses as it loads, and not what a function uses later', () => {
+    const use = loadTimeUse(
+      "import { a, b } from './x.js';\nexport const c = a();\nexport function d() {\n  return b + e;\n}\n",
+    );
+    expect([...use.imported]).toEqual(['a']);
+    expect([...use.reads]).toEqual([]);
+  });
+});
+
+describe('the proof catches a rewrite that goes wrong', () => {
+  const repo = repoOf();
+  const good = written(repo);
+  const bad = (page, entry) =>
+    proof(
+      repo,
+      overlay(
+        good,
+        new Map([
+          [PAGE, page ?? good.read(PAGE)],
+          [ENTRY, entry ?? good.read(ENTRY)],
+        ]),
+      ),
+    );
+  const fails = (r, text) => {
+    expect(r.ok).toBe(false);
+    expect(r.lines.join('\n')).toContain(text);
+  };
+
+  it('two imports swapped, one dropped, one added', () => {
+    const e = good.read(ENTRY);
+    fails(
+      bad(null, e.replace("import './tab.js';\nimport './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      'the files differ from number 3',
+    );
+    fails(bad(null, e.replace("import '../shared/data.js';\n", '')), 'the files differ from number 2');
+    fails(
+      bad(null, e.replace("import './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      'the files differ from number 5',
+    );
+  });
+
+  it('a comment lost on the way, or code in the entry', () => {
+    fails(bad(null, good.read(ENTRY).replace('// The helpers first.\n', '')), 'a comment above an import');
+    fails(
+      bad(null, good.read(ENTRY).replace('\n\n// Every', '\nwindow.y = 2;\n\n// Every')),
+      `${ENTRY_UNREADABLE_TEXT}`,
+    );
+  });
+
+  it('a second module tag left on the page', () => {
+    const p = good.read(PAGE).replace('</head>', '<script type="module" src="../shared/html.js"></script>\n  </head>');
+    fails(bad(p), 'module tags; one is wanted');
+  });
+
+  it('no guard, a guard after the entry, a deferred guard', () => {
+    const p = good.read(PAGE);
+    const guard = '    <script src="../shared/entry-guard.js"></script>\n';
+    fails(bad(p.replace(guard, '')), 'shared/entry-guard.js is not the tag right before the entry');
+    fails(bad(p.replace(guard, '').replace('</body>', guard + '  </body>')), 'is not the tag right before the entry');
+    fails(
+      bad(p.replace('<script src="../shared/entry-guard.js">', '<script defer src="../shared/entry-guard.js">')),
+      'the guard is deferred',
+    );
+  });
+
+  it('a classic tag dropped, changed or moved past the entry', () => {
+    const p = good.read(PAGE);
+    fails(bad(p.replace('    <script src="../vendor/lib.min.js"></script>\n', '')), 'the classic tags changed');
+    fails(bad(p.replace('window.__ENV = {};', 'window.__ENV = { x: 1 };')), 'the classic tags changed');
+    const lib = '    <script src="../vendor/lib.min.js"></script>\n';
+    const moved = p
+      .replace(lib, '')
+      .replace('    <script>\n      window.addEventListener', lib + '    <script>\n      window.addEventListener');
+    fails(bad(moved), 'the entry is not where the last module tag was');
+  });
+
+  it('the page changed outside its script tags', () => {
+    fails(bad(good.read(PAGE).replace('id="m-loading"', 'id="m-loader"')), 'the page changed outside its script tags');
+  });
+});
+const ENTRY_UNREADABLE_TEXT = "only `import '…';` lines";
+
+describe('the phone, teacher-mobile/index.html', () => {
+  const frozen = JSON.parse(fs.readFileSync('tests/fixtures/entry/teacher-mobile-tags.json', 'utf-8'));
+  const disk = diskRepo(process.cwd());
+
+  it('its entry imports the files its module tags loaded, in the same order (a file added since may be anywhere)', () => {
+    const before = frozen.files.filter(f => fs.existsSync(f));
+    const now = entryFiles(ENTRY);
+    expect(now.filter(f => frozen.files.includes(f))).toEqual(before);
+    expect(new Set(now).size).toBe(now.length);
+  });
+
+  it('has one module tag, its entry, with the guard right before it', () => {
+    const html = fs.readFileSync(PAGE, 'utf-8');
+    expect(html.match(/<script[^>]*type="module"[^>]*>/g)).toEqual([
+      '<script type="module" src="../teacher-mobile/entry.js" data-fv-entry>',
+    ]);
+    expect(html).toContain(
+      '<script src="../shared/entry-guard.js"></script>\n    <script type="module" src="../teacher-mobile/entry.js" data-fv-entry></script>',
+    );
+  });
+
+  it('is as the generator writes it: running it again changes nothing', () => {
+    const plan = planEntry(disk, PAGE);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.html).toBe(disk.read(PAGE));
+    expect(plan.entry).toBe(disk.read(ENTRY));
+  });
+
+  it("after a merge that conflicts on the page, main's page and one new tag make the entry again, the new file in place", () => {
+    /* Main's page as it was before the entry: the generator's block put back into one module tag per file, each
+       with the comment the entry carries for it. */
+    const items = readEntry(disk.read(ENTRY), ENTRY).items;
+    const page = disk.read(PAGE);
+    const block =
+      /( *)<!-- The page's files run from one module[^\n]*\n *<script[^\n]*entry-guard[^\n]*\n *<script[^\n]*data-fv-entry><\/script>\n/;
+    const indent = page.match(block)[1];
+    const tag = rel => `${indent}<script type="module" src="../${rel}"></script>\n`;
+    const tags = items.map(i => i.notes.map(n => `${indent}<!-- ${n} -->\n`).join('') + tag(i.rel));
+    const mains = page.replace(block, () =>
+      [...tags.slice(0, 100), tag('teacher-mobile/new-part.js'), ...tags.slice(100)].join(''),
+    );
+    expect(mains.match(/type="module"/g)).toHaveLength(190);
+    const plan = planEntry(
+      overlay(
+        disk,
+        new Map([
+          [PAGE, mains],
+          ['teacher-mobile/new-part.js', 'export {};\n'],
+        ]),
+      ),
+      PAGE,
+    );
+    expect(plan.refusals).toEqual([]);
+    expect(plan.dropped).toEqual([]);
+    expect(plan.run).toHaveLength(190);
+    expect(plan.run).toEqual([
+      ...items.slice(0, 100).map(i => i.rel),
+      'teacher-mobile/new-part.js',
+      ...items.slice(100).map(i => i.rel),
+    ]);
+    expect(plan.html).toBe(page);
+    expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
+    expect(
+      plan.entry
+        .split('\n')
+        .filter(l => l.startsWith('import '))
+        .indexOf("import './new-part.js';"),
+    ).toBe(100);
+  });
+
+  it("tests/setup-mobile.js's list is the entry's, read the generator's way", () => {
+    expect(entryFiles(ENTRY)).toEqual(readEntry(disk.read(ENTRY), ENTRY).items.map(i => i.rel));
+    expect(fs.readFileSync('tests/setup-mobile.js', 'utf-8')).toContain(
+      'for (const file of phoneTestFiles()) await loadModule(file);',
+    );
+  });
+
+  it('the other four pages can be read for their dry run', () => {
+    for (const page of ENTRY_PAGES.slice(1)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
+  });
+});

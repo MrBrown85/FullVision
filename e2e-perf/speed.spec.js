@@ -9,6 +9,7 @@
  * counts work instead of timing it.
  *
  * Run: npx playwright test --config=playwright.perf.config.js
+ * Slowed: PERF_CPU=4 (a quarter-speed CPU), PERF_NET=fast3g (a slow network; see slowDown below).
  * Numbers: printed as a table, attached to the report, and written to
  * test-results/perf/<name>.json (and to $GITHUB_STEP_SUMMARY on CI).
  */
@@ -66,11 +67,31 @@ async function seedBigClass(page) {
   await seedStudents(page, STUDENTS);
   await seedAssessments(page, ASSESSMENTS);
   await seedScores(page, SCORES);
-  // PERF_CPU=4 runs the page at a quarter speed, near a school Chromebook.
+  await slowDown(page);
+}
+
+/* PERF_CPU=4 runs the page at a quarter speed, near a school Chromebook. PERF_NET=fast3g gives it a slow
+   network, as Chrome's DevTools preset of that name (Slow 4G in newer Chrome): 562.5 ms each way and about
+   1.4 Mbit/s down, from a cold cache, the way a teacher meets a new release on a school's crowded Wi-Fi. perf-ab
+   (scripts/perf-ab.mjs) times rounds of each. */
+const NETWORKS = {
+  fast3g: {
+    latency: 562.5,
+    downloadThroughput: (1.6 * 1024 * 1024 * 0.9) / 8,
+    uploadThroughput: (750 * 1024 * 0.9) / 8,
+  },
+};
+const LOAD_TIMEOUT = process.env.PERF_NET ? 240_000 : 15_000;
+async function slowDown(page) {
   const rate = Number(process.env.PERF_CPU) || 1;
-  if (rate > 1) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  const net = NETWORKS[process.env.PERF_NET];
+  if (process.env.PERF_NET && !net) throw new Error('PERF_NET: no network called ' + process.env.PERF_NET);
+  if (rate <= 1 && !net) return;
+  const cdp = await page.context().newCDPSession(page);
+  if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  if (net) {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, ...net });
   }
 }
 
@@ -259,11 +280,7 @@ async function seedWorkClass(page) {
     saveDemoStudentWork(cid, work);
     return { students: students.length, pieces: pieces.length, work: subs.length };
   });
-  const rate = Number(process.env.PERF_CPU) || 1;
-  if (rate > 1) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-  }
+  await slowDown(page);
   return at;
 }
 const elements = page => page.evaluate(() => document.getElementsByTagName('*').length);
@@ -341,7 +358,7 @@ test('Phone grade tab', async ({ page }, testInfo) => {
   await seedBigClass(page);
   await watchInputs(page);
   await page.goto('/teacher-mobile/');
-  await page.locator('.m-tab-item[data-tab="grade"]').waitFor({ timeout: 15000 });
+  await page.locator('.m-tab-item[data-tab="grade"]').waitFor({ timeout: LOAD_TIMEOUT });
   const load = await loadNumbers(page);
   const tab = await clickNumbers(
     page,
@@ -423,13 +440,9 @@ test('Phone grade tab', async ({ page }, testInfo) => {
 test('Student page', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await watchInputs(page);
-  const rate = Number(process.env.PERF_CPU) || 1;
-  if (rate > 1) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-  }
+  await slowDown(page);
   await page.goto('/s/#demo-card-rec-closed');
-  await page.getByRole('button', { name: 'Continue' }).waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Continue' }).waitFor({ timeout: LOAD_TIMEOUT });
   const load = await loadNumbers(page);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
