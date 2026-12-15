@@ -29,16 +29,25 @@ export const GUARD = 'shared/entry-guard.js';
 export const GUARD_WORDS = { 's/index.html': 'student' };
 /** Each page's last early file: the page's files up to and including it start the moment the guard runs, from their
     own short list (earlyRelOf), instead of after every file has arrived (docs/plans/es-modules-plan.md, "Early
-    files"). The phone's: the loading line (loading-screen.js), the outbox's IndexedDB (outbox-store.js) and the
-    session's restore (supabase.js). A page not named has none: the student page starts nothing early (its first
-    frame is the page's own HTML, its loading line starts when s/student.js draws, and it has no outbox or session). */
-export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.js' };
+    files"). The desktop's and the phone's: the loading line (loading-screen.js), the outbox's IndexedDB
+    (outbox-store.js) and the session's restore (supabase.js). A page not named has none: the student page starts
+    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.js draws, and it has
+    no outbox or session); the sign-in and health pages load five files and two, and draw nothing until the last. */
+export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.js', 'teacher/app.html': 'shared/supabase.js' };
 /** The early list beside a page's entry: teacher-mobile/entry-early.js. */
 export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */
 export const guardTag = (page, prefix) =>
   `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}` +
   `${EARLY[page] ? ` data-fv-early="${prefix}${earlyRelOf(entryRelOf(page))}"` : ''}></script>`;
+/** The stylesheet the guard's screen needs, and the mark on the link the generator writes for it into the head of a
+    page that has no loading screen of its own (the sign-in and health pages): fetched with the page, so a connection
+    that drops later still shows a styled screen. */
+export const GUARD_STYLES = 'shared/loading-screen.css';
+export const STYLES_ATTR = 'data-fv-guard-styles';
+const STYLES_NOTE =
+  "<!-- The guard's screen (Could Not Open), styled even when the connection drops after the page arrives. -->";
+const STYLES_LINK = new RegExp(`<link\\b[^>]*\\s${STYLES_ATTR}[^>]*>`);
 /** The entry tag's own mark, which the guard listens for (entry-list.mjs). */
 export { ENTRY_ATTR };
 /** What the entry sets on <html> as its last statement: every file it imports has run. */
@@ -167,6 +176,14 @@ export function readPage(page, html, readEntryText) {
       run.push(...t.items);
     }
   }
+  const styles = STYLES_LINK.exec(html);
+  if (styles) {
+    const lines = ownLines(html, styles.index, styles.index + styles[0].length);
+    if (lines) {
+      const note = commentsAbove(html, lines.from).filter(c => '<!-- ' + c.text + ' -->' === STYLES_NOTE);
+      cut.push(...note.map(c => ({ from: c.from, to: c.to })), lines);
+    } else problems.push({ code: 'UNKNOWN_TAG', text: `${styles[0]}: something else shares its line` });
+  }
   return { tags, run, cut: merged(cut), at, indent, problems };
 }
 
@@ -270,6 +287,26 @@ export function readEntry(text, entryRel) {
   return { items, problems };
 }
 
+/** Each page's entry that imports `mainRel`, with an import line for `pieceRel` put right before that file's (above
+    its `//` notes, which stay with it): [{ entryRel, text }]. A split's new module goes there (scripts/split/cut.mjs),
+    where its tag went before the entries: run before the file it was cut from, which imports it anyway. An entry
+    that does not import `mainRel`, or imports `pieceRel` already, is left out. `read` gives a file's text or null. */
+export function entriesWithPiece(read, mainRel, pieceRel) {
+  const out = [];
+  for (const entryRel of ENTRY_PAGES.map(entryRelOf)) {
+    const text = read(entryRel);
+    if (text === null) continue;
+    const lines = text.split('\n');
+    const piece = `import '${importPath(entryRel, pieceRel)}';`;
+    let at = lines.indexOf(`import '${importPath(entryRel, mainRel)}';`);
+    if (at < 0 || lines.includes(piece)) continue;
+    while (at > 0 && lines[at - 1].startsWith('//')) at--;
+    lines.splice(at, 0, piece);
+    out.push({ entryRel, text: lines.join('\n') });
+  }
+  return out;
+}
+
 /** `html` with every cut range out and the guard and entry tags where the last module tag was. */
 export function pageText(page, html, read) {
   const entryRel = entryRelOf(page);
@@ -285,7 +322,18 @@ export function pageText(page, html, read) {
     if (r.from <= read.at && read.at < r.to) out += block;
     pos = r.to;
   }
-  return out + html.slice(pos);
+  return withGuardStyles(out + html.slice(pos), prefix);
+}
+
+/* The page with a link to the guard's stylesheet before </head>, when nothing else on it links that file. */
+function withGuardStyles(html, prefix) {
+  if (html.includes(GUARD_STYLES)) return html;
+  const close = /^([ \t]*)<\/head>/m.exec(html);
+  if (!close) return html;
+  const indent = close[1] + '  ';
+  const link =
+    `${indent}${STYLES_NOTE}\n` + `${indent}<link rel="stylesheet" href="${prefix}${GUARD_STYLES}" ${STYLES_ATTR} />\n`;
+  return html.slice(0, close.index) + link + html.slice(close.index);
 }
 
 /* How the page writes a path from the site's root in a src: '/' (teacher/app.html) or '../' (the phone and the

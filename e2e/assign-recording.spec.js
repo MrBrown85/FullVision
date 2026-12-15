@@ -211,7 +211,17 @@ test.describe('with the switch off', () => {
 test('with the switch off the page is the markup it was without these files', async ({ page }) => {
   const markup = async blocked => {
     const p = await page.context().newPage();
-    if (blocked) await p.route(/\/teacher\/assign-audio[\w-]*\.js/, r => r.abort());
+    /* Without these files: the page runs its files from one entry (teacher/entry.js; docs/plans/es-modules-plan.md,
+       slice 10), where a blocked file would stop every file, so their import lines come out of the entry instead.
+       Nothing else imports them. */
+    if (blocked)
+      await p.route('**/teacher/entry.js', async r => {
+        const res = await r.fetch();
+        const text = await res.text();
+        const without = text.replace(/^import '\.\/assign-audio[\w-]*\.js';\n/gm, '');
+        expect(text.split('\n').length - without.split('\n').length).toBe(7);
+        await r.fulfill({ response: res, body: without });
+      });
     await p.addInitScript(() => localStorage.setItem('fv-build-recordings', '0'));
     await p.goto('/login.html?demo=1');
     await p.waitForURL(/\/dashboard/, { timeout: 15000 });

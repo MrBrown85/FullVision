@@ -8,9 +8,9 @@
  * stand-in database. No test waits on real time.
  */
 import { appSource } from './helpers/app-source.js';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
+import { desktopFiles } from './helpers/entry-files.js';
 import { WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-student-submit.js';
 
 const TODAY = new Date().toLocaleDateString('en-CA');
@@ -382,8 +382,7 @@ describe('Preview as Student draws what the student page draws', () => {
     const src = appSource(new URL('../teacher/preview-student.js', import.meta.url));
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
-    expect(readFileSync(new URL('../teacher/app.html', import.meta.url), 'utf8')).toContain(
-      '<script type="module" src="/s/page-view.js"></script>',
-    );
+    // The desktop runs it from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(desktopFiles()).toContain('s/page-view.js');
   });
 });

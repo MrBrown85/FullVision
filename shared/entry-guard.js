@@ -14,8 +14,11 @@
      - nothing has finished downloading for STALL_MS while the page is on screen (a file that hangs). A slow
        network that keeps delivering files is not stuck, however long the whole takes.
 
-   Then the loading screen ([data-fv-loading], or one of its own) stops hopping and says FullVision could not open,
-   with Try Again (a reload). A failed download and a hang send one report to Sentry, naming the files that failed
+   Then the loading screen ([data-fv-loading]) stops hopping and says FullVision could not open, with Try Again (a
+   reload); after a throw, or on a page with no loading screen, the guard draws one of its own over everything
+   (screenToUse). The page behind it goes inert and hears no key. A page with no loading screen of its own links
+   shared/loading-screen.css in its head (scripts/modules/entry.mjs writes it), so the screen is styled even when the
+   connection has dropped. A failed download and a hang send one report to Sentry, naming the files that failed
    or had not arrived where it can tell; a file that throws is reported once already, by shared/sentry-init.js's
    own error listener, so the guard sends nothing more. If the files arrive after a hang after all, the screen goes
    back to the logo and the app opens as usual.
@@ -52,7 +55,7 @@
       broke: 'Something went wrong. Ask your teacher.',
     },
   };
-  const me = document.currentScript;
+  const me = /** @type {HTMLScriptElement | null} */ (document.currentScript);
   const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
   startEarly(me && me.getAttribute('data-fv-early'));
   const SAY = WORDS[KIND];
@@ -65,16 +68,11 @@
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
 
-  /* The page's early files (the phone's loading line, outbox and session: scripts/modules/entry-page.mjs EARLY) start
-     now, from their own short list, and run as soon as they arrive; the entry imports the same files first, and the
-     browser runs each module once, so nothing runs twice or out of order (docs/plans/es-modules-plan.md, "Early
-     files"). Their failure is not reported here: a file that does not download fails the entry's tag too, and one
-     that throws throws again from the entry, which reports it as any throw is reported. */
+  /* The page's early files (scripts/modules/entry-page.mjs EARLY) start now and run as they arrive; the entry imports
+     them first too, and a module runs once (docs/plans/es-modules-plan.md, "Early files"). A failure is left to the
+     entry, which fails or throws on the same file; a bad address is left alone. import() is syntax: every browser the
+     app supports has had it in a classic script since 2018 (Safari 11.1, Chrome 63, Firefox 67). */
   /** @param {string | null} early */
-  /* import() is syntax, not a function: a browser without it in a classic script could not parse this file at all, and
-     no try here would catch that (the page would then have no Could Not Open). Every browser the app supports has had
-     it since 2018 (Safari 11.1, Chrome 63, Firefox 67). An address the page wrote badly is left alone (the entry runs
-     the files all the same), and a failed import is swallowed: the entry's own failure path reports it. */
   function startEarly(early) {
     if (!early) return;
     let url;
@@ -295,13 +293,10 @@
     window.addEventListener('keydown', keysOff, true);
     window.addEventListener('keyup', keysOff, true);
   }
-  /* A key pressed on the screen reaches no app shortcut (the desktop's `?` opens Keyboard Shortcuts from a listener
-     on document), and still does what it does by default (Tab moves, Enter and Space press Try Again). This listener
-     is added when the screen shows, on window in the capture phase: a key event meets window's capture listeners
-     before document's or any element's, so every app listener on document or an element (where the app puts them,
-     capture phase or not) never hears it. One the app had added on window's capture phase before the screen showed
-     would run first: no app file adds one as it loads, and the two that add one do it only while a view of theirs is
-     open (teacher/report-one-words.js, teacher/add-work-page-view.js; tests/entry-guard.test.js checks). */
+  /* A key on the screen reaches no app shortcut (the desktop's `?` on document) and still does its default (Tab,
+     Enter and Space on Try Again). Added when the screen shows, on window's capture phase, which a key meets before
+     document's or any element's. An app listener added there earlier would run first: none is added as a file loads
+     (two are, while a view is open: teacher/report-one-words.js, teacher/add-work-page-view.js; the test checks). */
   /** @param {KeyboardEvent} e */
   function keysOff(e) {
     e.stopImmediatePropagation();
@@ -336,6 +331,31 @@
     return was;
   }
 
+  /* The page's loading screen, or one of its own when the page's cannot be trusted to stay: on the student page its
+     first frame is inside #app, which s/student.js may draw over; and after a throw the files before the one that
+     threw have run, and may still be at work (the desktop's router, booted before a later file threw, fades
+     #app-loading out and removes it once the app has drawn). After a failed download or a hang no app file has run
+     but the early ones, which leave the screen to the guard (remember). */
+  /**
+   * @param {boolean} threw
+   * @returns {{ el: HTMLElement, own: boolean }}
+   */
+  function screenToUse(threw) {
+    const found =
+      KIND === 'student' || threw
+        ? null
+        : /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]:not(.is-done)'));
+    if (found) return { el: found, own: false };
+    const el = document.createElement('div');
+    el.className = 'app-loading';
+    el.setAttribute('data-fv-loading', KIND);
+    // The page's logo, standing still, when it drew one (the student page's first frame).
+    const logo = document.querySelector('.app-loading-mark');
+    if (logo) el.appendChild(logo.cloneNode(true));
+    document.body.appendChild(el);
+    return { el: el, own: true };
+  }
+
   /** @param {string} hint */
   function show(hint) {
     if (shown) {
@@ -343,19 +363,9 @@
       if (text) text.textContent = hint;
       return;
     }
-    // The student page's first frame is inside #app, which s/student.js may draw over after a throw: its own screen.
-    let el =
-      KIND === 'student' ? null : /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
-    const own = !el;
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'app-loading';
-      el.setAttribute('data-fv-loading', KIND);
-      // The page's logo, standing still, when it drew one (the student page's first frame).
-      const logo = document.querySelector('.app-loading-mark');
-      if (logo) el.appendChild(logo.cloneNode(true));
-      document.body.appendChild(el);
-    }
+    const found = screenToUse(hint === BROKE);
+    const el = found.el;
+    const own = found.own;
     hush(el);
     shown = remember(el, own);
     el.classList.remove('is-done');

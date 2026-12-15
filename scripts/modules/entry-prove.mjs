@@ -13,9 +13,21 @@
 //   - the modules run in the same order, every import followed (entry-checks.mjs runOrder), on both;
 //   - on a page with early files (entry-page.mjs EARLY): the guard's tag names the early list (data-fv-early), the list
 //     is exactly the entry's first files through the one EARLY names, and running it first and then the entry runs
-//     the same modules in the same order as the entry alone. A page without them has no data-fv-early.
+//     the same modules in the same order as the entry alone. A page without them has no data-fv-early;
+//   - the page links shared/loading-screen.css, which styles the guard's screen (the generator writes the link into a
+//     page with no loading screen of its own), so the screen is styled even when the connection drops later.
 import { srcPath } from '../split/plain.mjs';
-import { EARLY, GUARD_WORDS, earlyRelOf, earlyText, entryRelOf, entryText, expanded, readPage } from './entry-page.mjs';
+import {
+  EARLY,
+  GUARD_STYLES,
+  GUARD_WORDS,
+  earlyRelOf,
+  earlyText,
+  entryRelOf,
+  entryText,
+  expanded,
+  readPage,
+} from './entry-page.mjs';
 import { refusals, runOrder } from './entry-checks.mjs';
 
 const classic = tags => tags.filter(t => t.kind === 'parse' || t.kind === 'deferred');
@@ -65,6 +77,8 @@ export function proveEntry(oldRepo, newRepo, page) {
   else if ((now.tags[guardAt].attrs['data-fv-words'] || null) !== (GUARD_WORDS[page] || null))
     problems.push(`the guard's words are not ${page}'s (entry-page.mjs GUARD_WORDS)`);
   if (now.tags.filter(t => t.kind === 'guard').length > 1) problems.push('the guard has more than one tag');
+  if (!newHtml.includes(GUARD_STYLES))
+    problems.push(`the page does not link ${GUARD_STYLES}, which styles the guard's screen`);
 
   const oldRun = was.run.map(r => r.rel);
   const newRun = now.run.map(r => r.rel);

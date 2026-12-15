@@ -1,5 +1,5 @@
 /**
- * shared/entry-guard.js: what the phone and the student page show when their one entry module cannot run all its files
+ * shared/entry-guard.js: what a page (the phone, the student page, the desktop, the sign-in and health pages) shows when its one entry module cannot run all its files
  * (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). Run in a page of its own, with its own window, timers
  * and Sentry stand-in. The `error` a failed download fires at the entry's tag is caught in the capture phase, which
  * linkedom does not have: e2e/entry-phone.spec.js and e2e/entry-student.spec.js cover that in Chromium and WebKit, and
@@ -23,7 +23,7 @@ const PAGE =
 const IMPORT_CALL = 'import(url)';
 if (!SRC.includes(IMPORT_CALL)) throw new Error('shared/entry-guard.js no longer says import(url): update this test');
 
-function page(html = PAGE, { observer = true, words = null, early = null, importer = null } = {}) {
+function page(html = PAGE, { observer = true, words = null, early = null, importer = null, src = null } = {}) {
   const { window, document } = parseHTML(html);
   Object.defineProperty(document, 'baseURI', {
     get: () => 'https://fullvision.ca/teacher-mobile/',
@@ -40,6 +40,7 @@ function page(html = PAGE, { observer = true, words = null, early = null, import
   // The guard's own tag, as the browser gives it while the guard runs (the student page's says data-fv-words).
   const me = document.createElement('script');
   if (words) me.setAttribute('data-fv-words', words);
+  if (src) me.setAttribute('src', src);
   if (early) me.setAttribute('data-fv-early', early);
   Object.defineProperty(document, 'currentScript', { get: () => me, configurable: true });
   let clock = 0;
@@ -107,7 +108,8 @@ function page(html = PAGE, { observer = true, words = null, early = null, import
     vis = 'visible';
     document.dispatchEvent(new window.Event('visibilitychange'));
   };
-  const failed = () => document.querySelector('[data-fv-loading]')?.classList.contains('is-failed') ?? false;
+  // The screen up: the page's own, or the guard's (after a throw).
+  const failed = () => !!document.querySelector('[data-fv-loading].is-failed');
   return {
     document,
     sent,
@@ -139,10 +141,20 @@ describe('shared/entry-guard.js', () => {
     expect(p.intervals()).toEqual([]);
   });
 
-  it('a file that stopped as it ran: Could Not Open with Try Again, and no second report (sentry-init sent one)', () => {
+  /* After a throw the files before it have run and may still be at work on the page's loading screen (the desktop's
+     router fades #app-loading out once it has drawn), so the guard draws its own, over everything. */
+  it('a file that stopped as it ran: its own screen, Could Not Open with Try Again, no second report (sentry-init sent one)', () => {
     const p = page();
     p.loaded();
-    const s = p.screen();
+    const s = p.document.querySelector('body > .app-loading.is-failed');
+    expect(s).not.toBe(p.screen());
+    expect(s.getAttribute('data-fv-loading')).toBe('teacher');
+    // The page's own screen is left as it was, and quiet under the guard's.
+    expect(p.screen().classList.contains('is-failed')).toBe(false);
+    expect(p.screen().hasAttribute('inert')).toBe(true);
+    p.screen().classList.add('is-done');
+    p.screen().remove();
+    expect(s.isConnected).toBe(true);
     expect(s.classList.contains('is-failed')).toBe(true);
     expect(s.getAttribute('role')).toBe('alert');
     expect(s.querySelector('.app-loading-logo')).not.toBeNull();
@@ -321,6 +333,17 @@ describe('shared/entry-guard.js', () => {
     const own = p.document.querySelector('[data-fv-loading]');
     expect(own.className).toBe('app-loading is-failed');
     expect(own.querySelector('.app-loading-title').textContent).toBe('FullVision Could Not Open');
+  });
+
+  /* login.html and health.html have no loading screen: their heads link shared/loading-screen.css, which styles the
+     guard's, up front (scripts/modules/entry.mjs writes it), so a dropped connection still shows a styled screen. The
+     guard fetches nothing when it fails. */
+  it('adds no stylesheet when it fails: the page has it already', () => {
+    const SIGN_IN = '<!doctype html><html><head></head><body><main class="auth-card"></main></body></html>';
+    const p = page(SIGN_IN, { src: 'https://fullvision.ca/shared/entry-guard.js' });
+    p.loaded();
+    expect(p.document.querySelectorAll('link')).toHaveLength(0);
+    expect(p.document.querySelector('[data-fv-loading]').parentNode).toBe(p.document.body);
   });
 });
 

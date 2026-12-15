@@ -594,7 +594,8 @@ test('a bulletin that is a photo and no words shows the photo on its note', asyn
   const pic = page.locator('.dash-bulletins-tile.is-notes .dash-bulletins-words.has-pic img.dash-bulletins-pic');
   await expect(pic).toHaveCount(1);
   await expect(pic).toBeVisible();
-  expect(await pic.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  // Shown as soon as the note is; the picture itself may still be on its way, so wait for it to finish.
+  await expect.poll(() => pic.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
   // The note still opens its bulletin, and still says what it is to a screen reader.
   await expect(page.locator('.dash-bulletins-words.has-pic')).toHaveAttribute('aria-label', /A photo/);
 });

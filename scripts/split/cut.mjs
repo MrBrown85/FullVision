@@ -11,6 +11,9 @@
 // --module writes the new file as a module (`export const CmRoster = …`, and the bridge `window.CmRoster =
 // CmRoster` while the main file is classic), as new files are (docs/plans/es-modules-plan.md, "Guards"). A piece
 // of a file that is a module already is always a module, and the main file imports it.
+// Pages run their modules from one entry each (scripts/modules/entry.mjs): when the main file is a module, the cut
+// puts the new file's import line in every entry that imports the main file, right before it, where its tag went
+// before (scripts/modules/entry-page.mjs entriesWithPiece). The test setups read the entries, so they need no line.
 //
 // The moved code is copied as text, never retyped. What is written new is
 // small and fixed in shape, so the proof can name every line of it:
@@ -38,6 +41,9 @@ import { execFileSync } from 'node:child_process';
 import { analyze as scopes } from 'eslint-scope';
 import { analyzeSource, pieceReport, parse, closureOf, setParents } from './analyze.mjs';
 import { cutPlain, dryProof, explain, proofReport, proveFromGit } from './plain.mjs';
+import { entriesWithPiece } from '../modules/entry-page.mjs';
+
+const readOrNull = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
 
 const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent', 'raw']);
 
@@ -527,7 +533,8 @@ function runPlainCut(file, args, opt) {
       `(Line numbers below are in the two files as the cut writes them.)\n` +
       `Provable with ${to} loaded right after ${file}: ${say(dry.after)}\n` +
       `Provable with ${to} loaded right before ${file}: ${say(dry.before)}\n` +
-      `By hand: a <script> tag for ${to} right ${side} ${file}'s, same attributes, in: ${dry.pages.join(', ') || 'no page'}.\n` +
+      `By hand: a <script> tag for ${to} right ${side} ${file}'s, same attributes, in: ${dry.pages.join(', ') || 'no page'}` +
+      ` (a classic file keeps its tag; a module is an import line in its page's entry).\n` +
       `By hand, if they load or list ${file} (check each): ${dry.lists.join(', ') || 'nothing'}`,
   );
   if (!args.includes('--dry')) {
@@ -598,19 +605,27 @@ if (import.meta.url === 'file://' + process.argv[1]) {
           `Handed over (${r.handed.length}): ${r.handed.join(', ') || 'nothing'}\n` +
           `The main file still uses (${r.given.length}): ${r.given.join(', ') || 'nothing'}`,
       );
+      /* A page runs its modules from one entry (scripts/modules/entry.mjs): the new module's import line goes in
+         each entry that imports the main file, right before it, where its tag went before. The test setups read the
+         entries. A classic main file keeps its tag, so the new module's tag goes beside it by hand. */
+      const entries = r.mainModule ? entriesWithPiece(readOrNull, file, opt('--to')) : [];
       if (r.module) {
         const to = opt('--to');
+        const types = r.mainModule
+          ? `types/globals/${to.replace(/\.js$/, '.d.ts')} only if a classic file reads ${opt('--global')}.`
+          : `types/globals/${to.replace(/\.js$/, '.d.ts')}: declare var ${opt('--global')}: typeof import('…/${to}').${opt('--global')};`;
         console.log(
-          `By hand: <script type="module" src> for ${to} right before ${file}'s tag on each page, ` +
-            `\`await loadModule('${to}');\` right before ${file}'s line in tests/setup*.js, and ` +
-            (r.mainModule
-              ? `types/globals/${to.replace(/\.js$/, '.d.ts')} only if a classic file reads ${opt('--global')}.`
-              : `types/globals/${to.replace(/\.js$/, '.d.ts')}: declare var ${opt('--global')}: typeof import('…/${to}').${opt('--global')};`),
+          r.mainModule
+            ? `${args.includes('--dry') ? 'Would add' : 'Adds'} \`import\` for ${to} right before ${file}'s in: ` +
+                `${entries.map(e => e.entryRel).join(', ') || `no entry (${file} imports it)`}. By hand: ${types}`
+            : `By hand: <script type="module" src> for ${to} right before ${file}'s tag on each page that tags it, ` +
+                `\`await loadModule('${to}');\` right before ${file}'s line in tests/setup*.js if they name it, and ${types}`,
         );
       }
       if (!args.includes('--dry')) {
         fs.writeFileSync(opt('--to'), r.piece);
         fs.writeFileSync(file, r.main);
+        for (const e of entries) fs.writeFileSync(e.entryRel, e.text);
         console.log('Written. Run prettier on both, then --prove.');
       }
     }
