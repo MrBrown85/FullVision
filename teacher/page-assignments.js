@@ -84,7 +84,6 @@ export const PageAssignments = (function () {
   var _refreshGraderShow = AssignReturns._refreshGraderShow;
   var _returnChipsHtml = AssignReturns._returnChipsHtml;
   var _returnDrafts = AssignReturns._returnDrafts;
-  var _returnDraftsButtonHtml = AssignReturns._returnDraftsButtonHtml;
   var _returnMarkHtml = AssignReturns._returnMarkHtml;
   var _returnOne = AssignReturns._returnOne;
   var _returnShownIds = AssignReturns._returnShownIds;
@@ -832,7 +831,6 @@ export const PageAssignments = (function () {
       _holdsGrades: _holdsGrades,
       _inlineGraderHtml: _inlineGraderHtml,
       _returnChipsHtml: _returnChipsHtml,
-      _returnDraftsButtonHtml: _returnDraftsButtonHtml,
       _CHEVRON_ICON: _CHEVRON_ICON,
       _MODULE_CHEVRON: _MODULE_CHEVRON,
       _MODULE_TRASH: _MODULE_TRASH,
