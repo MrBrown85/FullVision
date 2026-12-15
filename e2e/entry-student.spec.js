@@ -43,6 +43,13 @@ const MODULES = new Set(ORDER);
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
+// FV_CPU=6 runs the page on a CPU slowed six times (docs/testing.md, Timing; Chromium only).
+test.beforeEach(async ({ page, browserName }) => {
+  if (!process.env.FV_CPU || browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+});
+
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the page imports later (its grade files,
    Send Work) is not one of them. */
 async function markModules(page) {
