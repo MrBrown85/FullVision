@@ -614,11 +614,11 @@ export const AssignRubricGrading = (function () {
    * @returns {string}
    */
   function _ledgerMembersHtml(cid, aid, sid) {
-    var row = _groupRowFor(aid, sid);
-    if (row && row.view) return _groupMembersStripHtml(cid, aid, row.view);
+    const row = _groupRowFor(aid, sid);
+    let strip = row && row.view ? _groupMembersStripHtml(cid, aid, row.view) : '';
     if (row && row.separateFrom)
-      return '<div class="rsg-group-members">' + _groupSeparateNoteHtml(aid, sid, row.separateFrom) + '</div>';
-    return '';
+      strip = '<div class="rsg-group-members">' + _groupSeparateNoteHtml(aid, sid, row.separateFrom) + '</div>';
+    return AssignBlockReturn.stripHtml(cid, aid, sid, strip);
   }
 
   // The strip's ⋯ menu: one open at a time; a click elsewhere closes it.

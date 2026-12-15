@@ -156,7 +156,17 @@ const card = aid => document.getElementById('ac-' + aid);
 const blocks = (aid, sid) =>
   Array.from(card(aid).querySelectorAll(':is(.rsg-student, .ldg-row)[data-status-student="' + sid + '"]'));
 const block = (aid, sid) => blocks(aid, sid)[0];
-const place = (aid, sid) => block(aid, sid).querySelector('.rsg-return');
+// The block's place: in it, or on the members' line under a ledger row.
+const place = (aid, sid) => {
+  const b = block(aid, sid);
+  const strip = b.nextElementSibling;
+  return (
+    b.querySelector('.rsg-return') ||
+    (strip && strip.matches('.rsg-group-members') ? strip.querySelector('.rsg-return') : null)
+  );
+};
+// The end of a ledger's list: the card's Return N Graded again.
+const foot = aid => card(aid).querySelector('.ldg-return-foot');
 const button = (aid, sid) => place(aid, sid).querySelector('button');
 const mark = (aid, sid) => text(card(aid).querySelector('.ret-mark[data-ret-sids*="' + sid + '"]'));
 const critRow = (aid, sid, crit) =>
@@ -208,10 +218,15 @@ describe('where it is drawn', () => {
       closePages();
       clearClass(CID);
       await openList(POINTS, config);
-      expect(document.querySelector('#main .rsg-return, #main .has-return') === null).toBe(true);
+      expect(document.querySelector('#main .rsg-return, #main .has-return, #main .ldg-return-foot') === null).toBe(
+        true,
+      );
+      expect(document.getElementById('rsg-return-said') === null).toBe(true);
       const cell = block(POINTS, AVA).querySelector('.ldg-overall');
       expect(cell.className).toBe('ldg-overall');
       expect(cell.children.length).toBe(1);
+      // The group's members' line ends with its last member, as it did.
+      expect(block(POINTS, AVA).nextElementSibling.lastElementChild.className).toBe('rsg-group-member');
       closePages();
       clearClass(CID);
     }
@@ -243,26 +258,61 @@ describe('where it is drawn', () => {
     expect(said()).toBe('');
   });
 
-  it('a ledger’s rows end with it too (points and Complete/Incomplete); one student’s own view keeps the row under their grader', async () => {
+  it('a ledger: its rows are as they always were; a group’s row has the place on its members’ line; the list ends with the card’s Return N Graded', async () => {
+    // The same piece in a class that holds no grades: what a row was.
+    await openList(POINTS, {});
+    const was = Array.from(card(POINTS).querySelectorAll('.ldg-row')).map(r =>
+      r.outerHTML.replace(/<span class="ret-mark"[^>]*><\/span>/g, ''),
+    );
+    closePages();
+    clearClass(CID);
     await openList(POINTS);
-    // A row for each group, and Eli's.
     const rows = Array.from(card(POINTS).querySelectorAll('.ldg-row'));
+    // A row for each group, and Eli's. No row has a place in it, and each comment's cell is the cell it was.
     expect(rows.length).toBe(3);
-    rows.forEach(r => {
-      const cell = r.querySelector('.ldg-overall');
-      expect(cell.className).toBe('ldg-overall has-return');
-      expect(Array.from(cell.children).map(c => c.className.split(' ')[0])).toEqual([
-        'rsg-overall-comment',
-        'rsg-return',
-      ]);
-      expect(cell.lastElementChild.innerHTML).toBe('');
+    expect(card(POINTS).querySelector('.ldg-row .rsg-return, .ldg-row .has-return')).toBe(null);
+    rows.forEach((r, i) => {
+      expect(r.querySelector('.ldg-overall').outerHTML).toBe(
+        /<div class="ldg-overall">.*?<\/textarea><\/div>/s.exec(was[i])[0],
+      );
     });
+    // Each group's members' line ends with the group's place, empty; Eli, in no group, has no line and no place.
+    [AVA, CARA].forEach(sid => {
+      const strip = block(POINTS, sid).nextElementSibling;
+      expect(strip.className).toBe('rsg-group-members');
+      expect(strip.lastElementChild).toBe(place(POINTS, sid));
+      expect(strip.lastElementChild.previousElementSibling.className).toBe('rsg-group-member');
+      expect(place(POINTS, sid).innerHTML).toBe('');
+      expect(place(POINTS, sid).getAttribute('tabindex')).toBe('-1');
+    });
+    expect(place(POINTS, ELI)).toBe(null);
+    expect(card(POINTS).querySelectorAll('.rsg-return').length).toBe(2);
+    // The list's last line is the footer: empty until a grade waits, then the header's own button.
+    expect(card(POINTS).querySelector('.ldg-grid').lastElementChild).toBe(foot(POINTS));
+    expect(foot(POINTS).innerHTML).toBe('');
+    typeAndLeave(block(POINTS, ELI).querySelector('.gb-pts-input'), '7');
+    await settled();
+    expect(text(foot(POINTS))).toBe('Return 1 Graded');
+    expect(foot(POINTS).innerHTML).toBe(card(POINTS).querySelector('.assess-header .assess-return-slot').innerHTML);
+    // Its action is the header's: it asks first, then returns what waits.
+    click(foot(POINTS).querySelector('button'));
+    expect(text(document.querySelector('.confirm-overlay .confirm-title'))).toBe('Return 1 Grade Now?');
+    document.getElementById('confirm-ok-btn').onclick();
+    await settled();
+    expect(state(ELI, POINTS)).toBe('returned');
+    expect(foot(POINTS).innerHTML).toBe('');
     closePages();
     clearClass(CID);
+    // Complete/Incomplete, every student their own row: no place at all, and the footer.
     await openList(EXIT);
-    expect(card(EXIT).querySelectorAll('.ldg-row .ldg-overall.has-return > .rsg-return').length).toBe(5);
+    expect(card(EXIT).querySelector('.rsg-return')).toBe(null);
+    expect(card(EXIT).querySelector('.ldg-grid').lastElementChild).toBe(foot(EXIT));
+    click(card(EXIT).querySelector('[data-action="setCompletion"][data-sid="' + BEN + '"][data-mark="complete"]'));
+    await settled();
+    expect(text(foot(EXIT))).toBe('Return 1 Graded');
     closePages();
     clearClass(CID);
+    // One student's own view keeps the row under their grader.
     openAssignments(seedWith(HELD), CID, { open: ESSAY, student: BEN });
     await settled();
     expect(document.querySelector('#main .rsg-return') === null).toBe(true);
@@ -479,6 +529,126 @@ describe('a click saves the block’s boxes first, so what is returned is what i
   });
 });
 
+describe('a box that was not touched is never written', () => {
+  const writers = () =>
+    ['setOverallComment', 'setCriterionComment', 'setCriterionOwn', 'setWentBeyond', 'setPoints'].map(name =>
+      vi.spyOn(Grader, name),
+    );
+  // The Poster has a rubric and a competency outside it: two blocks a student, each with an Overall Comment box.
+  const twins = sid => blocks(POSTER, sid).map(b => b.querySelector('.rsg-overall-comment'));
+
+  it('Return with no edited box writes no comment and no score at all', async () => {
+    await openList(SLIDES);
+    click(level(critRow(SLIDES, AVA, SIGNIFICANCE), 3));
+    await settled();
+    const spies = writers();
+    click(button(SLIDES, AVA));
+    await settled();
+    spies.forEach(spy => expect(spy).not.toHaveBeenCalled());
+    expect(state(AVA, SLIDES)).toBe('returned');
+    spies.forEach(spy => spy.mockRestore());
+  });
+
+  it.each([
+    ['the first block, Return in the second', 0, 1],
+    ['the second block, Return in the first', 1, 0],
+  ])(
+    'a student’s two blocks: a comment typed and saved in %s is returned whole, not wiped',
+    async (_, typedIn, pressedIn) => {
+      await openList(POSTER);
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-11-10T18:00:00.000Z') });
+      click(level(critRow(POSTER, AVA, LAYOUT), 3));
+      const box = twins(AVA)[typedIn];
+      type(box, 'Typed in one block');
+      // Left the ordinary way, and saved.
+      leave(box);
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(getScoreComment(CID, AVA, POSTER)).toBe('Typed in one block');
+      // The other block's box shows the comment too: it is the same comment.
+      expect(twins(AVA)[pressedIn].value).toBe('Typed in one block');
+      const wrote = vi.spyOn(Grader, 'setOverallComment');
+      click(blocks(POSTER, AVA)[pressedIn].querySelector('.rsg-return button'));
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(wrote).not.toHaveBeenCalled();
+      expect(getScoreComment(CID, AVA, POSTER)).toBe('Typed in one block');
+      expect(state(AVA, POSTER)).toBe('returned');
+      wrote.mockRestore();
+    },
+  );
+
+  it.each([
+    ['a class that returns grades When I Return Them', HELD],
+    ['a class that holds no grades', {}],
+  ])(
+    'the cause, in %s: going into the other block’s box and leaving it does not save its old text over the comment',
+    async (_, config) => {
+      await openList(POSTER, config);
+      const [one, two] = twins(AVA);
+      typeAndLeave(one, 'Typed in one block');
+      await settled();
+      expect(getScoreComment(CID, AVA, POSTER)).toBe('Typed in one block');
+      expect(two.value).toBe('Typed in one block');
+      expect(two.classList.contains('has-text')).toBe(true);
+      // Into the second box, and out again without a key.
+      two.focus();
+      leave(two);
+      await settled();
+      expect(getScoreComment(CID, AVA, POSTER)).toBe('Typed in one block');
+      // Emptied in the second: the first is empty too, and the comment is cleared once, on purpose.
+      typeAndLeave(two, '');
+      await settled();
+      expect(getScoreComment(CID, AVA, POSTER)).toBe('');
+      expect(one.value).toBe('');
+      // Another student's boxes were never touched.
+      expect(twins(BEN).map(b => b.value)).toEqual(['', '']);
+    },
+  );
+});
+
+describe('Return shows only when a Return would return the block', () => {
+  it('a quiz with an answer still to assess: typing brings no Return, and a draft there shows none', async () => {
+    await openList(ESSAY);
+    const waits = vi.spyOn(window.QuizPiece, 'assessing').mockReturnValue({ [BEN]: true });
+    try {
+      type(overall(ESSAY, BEN), 'Nearly there.');
+      expect(place(ESSAY, BEN).innerHTML).toBe('');
+      click(level(tagRow(ESSAY, BEN, QUESTION), 3));
+      await settled();
+      expect(state(BEN, ESSAY)).toBe('draft');
+      expect(place(ESSAY, BEN).innerHTML).toBe('');
+      // Cara's piece has nothing waiting on it: hers comes at the first key.
+      type(overall(ESSAY, CARA), 'Good.');
+      expect(text(button(ESSAY, CARA))).toBe('Return');
+    } finally {
+      waits.mockRestore();
+    }
+  });
+
+  it('work out for revision: its grade went back already, so typing in its block brings no Return', async () => {
+    await openList(ESSAY);
+    click(level(tagRow(ESSAY, BEN, QUESTION), 3));
+    await settled();
+    click(button(ESSAY, BEN));
+    await settled();
+    expect(text(place(ESSAY, BEN))).toBe('Returned ' + today());
+    // Returned for revision, nothing in yet (GraderWork.heldForRevision reads revisionWorkState).
+    const real = globalThis.revisionWorkState;
+    globalThis.revisionWorkState = (cid, sid, aid) => (sid === BEN && aid === ESSAY ? 'revising' : null);
+    try {
+      expect(GraderWork.heldForRevision(CID, BEN, ESSAY)).toBe(true);
+      type(overall(ESSAY, BEN), 'Fix the labels.');
+      expect(place(ESSAY, BEN).querySelector('button')).toBe(null);
+      expect(text(place(ESSAY, BEN))).toBe('Returned ' + today());
+      // A level changed too: a draft, but not one a Return returns.
+      click(level(tagRow(ESSAY, BEN, QUESTION), 4));
+      await settled();
+      expect(place(ESSAY, BEN).querySelector('button')).toBe(null);
+    } finally {
+      globalThis.revisionWorkState = real;
+    }
+  });
+});
+
 describe('one click returns the block', () => {
   it('a group: its members still graded with it, without asking; Returned takes the button’s place and the focus, and a screen reader is told once', async () => {
     await openList(SLIDES);
@@ -634,7 +804,7 @@ describe('one click returns the block', () => {
     returns.mockRestore();
   });
 
-  it('a ledger: a group’s points, typed and returned from its own row; a student’s Complete from theirs', async () => {
+  it('a ledger: a group’s points, typed and returned from the place on its members’ line', async () => {
     await openList(POINTS);
     const points = block(POINTS, CARA).querySelector('.gb-pts-input');
     // Return at the first digit, before the box is left.
@@ -650,19 +820,57 @@ describe('one click returns the block', () => {
     expect(state(DEV, POINTS)).toBe('returned');
     expect(getPointsScore(CID, DEV, POINTS)).toBe(8);
     expect(text(place(POINTS, CARA))).toBe('Returned ' + today());
+    expect(document.activeElement).toBe(place(POINTS, CARA));
     expect(said()).toBe('Returned to Group 2');
     expect(place(POINTS, AVA).innerHTML).toBe('');
     returns.mockRestore();
-    closePages();
-    clearClass(CID);
-    await openList(EXIT);
-    click(card(EXIT).querySelector('[data-action="setCompletion"][data-sid="' + BEN + '"][data-mark="complete"]'));
+  });
+
+  it('a score typed over the limit is saved at the limit and NOT returned on that press: Return stays, and the next press returns it', async () => {
+    await openList(POINTS);
+    const points = block(POINTS, CARA).querySelector('.gb-pts-input');
+    // 45 on a 10-point piece, meant as 4.5: saved as 20, with a toast that says so and offers Undo.
+    type(points, '45');
+    const returns = vi.spyOn(Grader, 'returnGrades');
+    click(button(POINTS, CARA));
     await settled();
-    expect(button(EXIT, BEN).getAttribute('title')).toBe('1 draft: Ben can’t see it yet.');
-    click(button(EXIT, BEN));
+    expect(getPointsScore(CID, CARA, POINTS)).toBe(20);
+    expect(document.getElementById('undo-toast').textContent).toContain('saved as 20');
+    expect(returns).not.toHaveBeenCalled();
+    expect(state(CARA, POINTS)).toBe('draft');
+    expect(text(button(POINTS, CARA))).toBe('Return');
+    expect(said()).toBe('');
+    // The teacher has seen it and presses again.
+    click(button(POINTS, CARA));
     await settled();
-    expect(state(BEN, EXIT)).toBe('returned');
-    expect(text(place(EXIT, BEN))).toBe('Returned ' + today());
+    expect(state(CARA, POINTS)).toBe('returned');
+    returns.mockRestore();
+  });
+
+  it('...and when the box was left by the very press on Return (a mouse), that press returns nothing either; nor does a value that was put back', async () => {
+    await openList(POINTS);
+    const points = block(POINTS, CARA).querySelector('.gb-pts-input');
+    type(points, '45');
+    // The press takes the focus off the box first: it saves 20 as it is left. The click then finds it saved.
+    leave(points);
+    const returns = vi.spyOn(Grader, 'returnGrades');
+    click(button(POINTS, CARA));
+    await settled();
+    expect(returns).not.toHaveBeenCalled();
+    expect(state(CARA, POINTS)).toBe('draft');
+    // A later press, of a key: it returns.
+    key(button(POINTS, CARA), 'Enter');
+    click(button(POINTS, CARA));
+    await settled();
+    expect(state(CARA, POINTS)).toBe('returned');
+    returns.mockClear();
+    // Not a number: the saved score is put back in the box. Nothing new is returned by the press that left it.
+    type(points, 'abc');
+    leave(points);
+    expect(points.value).toBe('20');
+    expect(returns).not.toHaveBeenCalled();
+    expect(state(CARA, POINTS)).toBe('returned');
+    returns.mockRestore();
   });
 
   it('a returned grade changed: Return is back, and its hover line says what the group still sees', async () => {

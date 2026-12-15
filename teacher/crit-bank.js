@@ -660,8 +660,8 @@ export const CritBank = (function () {
   function _isOverall(el) {
     return !!(el && el.classList && el.classList.contains('rsg-overall-comment'));
   }
-  // The row shows while the field has the focus, and goes when it goes
-  // anywhere off the comment's line (its own row, and the block's Return).
+  // The row shows while the focus is on the comment's line (the field, the row itself,
+  // the block's Return), and goes when it goes anywhere off that line.
   function _install() {
     if (_doc === document) return;
     _doc = document;
@@ -670,7 +670,7 @@ export const CritBank = (function () {
     });
     document.addEventListener('focusout', function (e) {
       var inst = _overall;
-      if (!inst || e.target !== inst.input) return;
+      if (!inst || !inst.box.parentNode || !inst.box.parentNode.contains(e.target)) return;
       if (e.relatedTarget && inst.box.parentNode.contains(e.relatedTarget)) return;
       _overallLeave();
     });

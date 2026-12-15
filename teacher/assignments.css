@@ -4283,10 +4283,11 @@ body.af-comp-open #gb-tooltip {
    comment, its bank and Return are in that order in the page too, so Tab and a screen reader meet them as the eye
    does. The button (.rsg-return-btn) is the card's Return N Graded and shares its rules (tinted: + New
    Assessment is the page's one solid button), at the toolbar's 32 px; on a touch screen it takes a press 44 px
-   high and looks the same. Returned is the mark beside the block's name, a state and not a button. A ledger
-   row's comment cell (.ldg-overall) is the same line. */
-.rsg-overall.has-return,
-.ldg-overall.has-return {
+   high and looks the same. Returned is the mark beside the block's name, a state and not a button.
+   A ledger's rows are exactly as they were. A group's row has the place at the end of its members' line, and on
+   a line of its own under them when they fill it: always there, so nothing moves. A ledger's list ends with the
+   card's Return N Graded again (.ldg-return-foot), which takes no room while there is nothing to return. */
+.rsg-overall.has-return {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-3);
@@ -4323,6 +4324,17 @@ body.af-comp-open #gb-tooltip {
 }
 .rsg-return .ret-returned {
   font-size: var(--text-sm);
+}
+.rsg-group-members > .rsg-return {
+  margin-left: auto;
+}
+.ldg-return-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) 16px;
+}
+.ldg-return-foot:empty {
+  display: none;
 }
 
 /* Criteria: name (and under it the checklist count on Advanced rubrics);
