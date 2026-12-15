@@ -27,9 +27,18 @@ export const GUARD = 'shared/entry-guard.js';
 /** The pages whose guard speaks to someone other than a teacher: its tag carries data-fv-words, and the guard picks
     its words by it (shared/entry-guard.js). */
 export const GUARD_WORDS = { 's/index.html': 'student' };
+/** Each page's last early file: the page's files up to and including it start the moment the guard runs, from their
+    own short list (earlyRelOf), instead of after every file has arrived (docs/plans/es-modules-plan.md, "Early
+    files"). The phone's: the loading line (loading-screen.js), the outbox's IndexedDB (outbox-store.js) and the
+    session's restore (supabase.js). A page not named has none: the student page starts nothing early (its first
+    frame is the page's own HTML, its loading line starts when s/student.js draws, and it has no outbox or session). */
+export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.js' };
+/** The early list beside a page's entry: teacher-mobile/entry-early.js. */
+export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */
 export const guardTag = (page, prefix) =>
-  `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}></script>`;
+  `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}` +
+  `${EARLY[page] ? ` data-fv-early="${prefix}${earlyRelOf(entryRelOf(page))}"` : ''}></script>`;
 /** The entry tag's own mark, which the guard listens for (entry-list.mjs). */
 export { ENTRY_ATTR };
 /** What the entry sets on <html> as its last statement: every file it imports has run. */
@@ -197,6 +206,23 @@ export function entryText(page, entryRel, run) {
     lines.push(`import '${importPath(entryRel, item.rel)}';`);
   }
   lines.push('', TRAILER_NOTE, `document.documentElement.setAttribute('${RAN_ATTR}', '');`, '');
+  return lines.join('\n');
+}
+
+/** The early list's text: the first files of `run`, in order. The guard starts it with import() as soon as it runs;
+    the entry imports the same files first, and a module runs once, so each runs once and in the same order. */
+export function earlyText(page, earlyRel, run) {
+  const lines = [
+    '// @ts-check',
+    GENERATED_MARK,
+    `// ${page}'s early files: the first ${run.length} its entry imports, in the same order. shared/entry-guard.js starts`,
+    "// this list with import() the moment it runs, so these files run as soon as they arrive, before the page's other",
+    '// files have; the entry imports them first too, and the browser runs each file once (docs/plans/es-modules-plan.md,',
+    '// "Early files"). scripts/modules/entry.mjs writes it from entry-page.mjs EARLY; never edit it by hand.',
+    '',
+    ...run.map(item => `import '${importPath(earlyRel, item.rel)}';`),
+    '',
+  ];
   return lines.join('\n');
 }
 

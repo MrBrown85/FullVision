@@ -25,6 +25,8 @@
    s/student.js draws over. The student page loads no Sentry (docs/plans/student-page-build-plan.md: its data stays
    in Canada), so there it reports nothing.
 
+   On a page with early files (data-fv-early on its tag), it also starts them, the moment it runs (startEarly).
+
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
@@ -52,6 +54,7 @@
   };
   const me = document.currentScript;
   const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
+  startEarly(me && me.getAttribute('data-fv-early'));
   const SAY = WORDS[KIND];
   const NETWORK = SAY.network;
   const BROKE = SAY.broke;
@@ -60,6 +63,21 @@
   let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
+
+  /* The page's early files (the phone's loading line, outbox and session: scripts/modules/entry-page.mjs EARLY) start
+     now, from their own short list, and run as soon as they arrive; the entry imports the same files first, and the
+     browser runs each module once, so nothing runs twice or out of order (docs/plans/es-modules-plan.md, "Early
+     files"). Their failure is not reported here: a file that does not download fails the entry's tag too, and one
+     that throws throws again from the entry, which reports it as any throw is reported. */
+  /** @param {string | null} early */
+  function startEarly(early) {
+    if (!early) return;
+    try {
+      import(new URL(early, document.baseURI).href).catch(function () {});
+    } catch (e) {
+      // A browser without import() in a classic script: the entry runs them, after every file has arrived.
+    }
+  }
 
   /** @param {EventTarget | null} t */
   function isEntry(t) {

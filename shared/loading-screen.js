@@ -3,8 +3,12 @@
    every couple of seconds. One copy for the desktop (teacher/app.html), the
    phone (teacher-mobile/index.html) and the student page (s/student.js).
 
-   A page puts <div data-fv-loading="teacher"> where the screen goes and
-   loads this file right after it; the screen fills in at once. The student
+   A page puts <div data-fv-loading="teacher"> where the screen goes, with
+   its own first frame inside (data-fv-drawn); this file fills it in as it
+   runs. On the phone it is an early file (scripts/modules/entry-page.mjs
+   EARLY): the guard starts it the moment the page is read, so the line
+   shows while the other files download; where a page has no early list it
+   runs once every file has arrived, and the first frame stands. The student
    page draws it with FVLoading.html('student') inside its own screens and
    starts the lines with FVLoading.start(). The lines stop by themselves
    once the screen leaves the page. Styles: shared/loading-screen.css. */
