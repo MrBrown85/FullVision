@@ -149,25 +149,25 @@ export function _nextVisibleCourseId() {
 }
 
 /* A deleted class's values that are only on this device (shared/storage-kinds.js). */
-const _CLASS_ONLY_HERE = [
-  'category-draft',
-  'student-cards',
+export const _CLASS_ONLY_HERE = [
+  'gb-category-draft-',
+  'gb-student-cards-',
   // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
-  'student-page-options',
-  'student-work',
-  'student-feedback',
+  'gb-student-page-options-',
+  'gb-student-work-',
+  'gb-student-feedback-',
   // Bulletins (shared/data-bulletins.js): Demo Mode's, and a post waiting to be sent.
-  'bulletins',
-  'bulletins-pending',
-  'bulletins-returned',
+  'gb-bulletins-',
+  'gb-bulletins-pending-',
+  'gb-bulletins-returned-',
   // Quizzes (shared/data-quizzes.js): Demo Mode's questions and answer key, and a save waiting to be sent.
-  'quizzes',
-  'quiz-keys',
-  'quiz-unsent',
+  'gb-quizzes-',
+  'gb-quiz-keys-',
+  'gb-quiz-unsent-',
   // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
-  'quiz-tries',
+  'gb-quiz-tries-',
   // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
-  'quiz-written',
+  'gb-quiz-written-',
 ];
 
 /** @param {string} id */
@@ -203,7 +203,7 @@ export function _clearCourseLocalState(id) {
     'bundle-meta',
     'assessment-resources',
   ].forEach(part => ClassCopies.remove(part, id));
-  _CLASS_ONLY_HERE.forEach(k => localStorage.removeItem('gb-' + k + '-' + id));
+  _CLASS_ONLY_HERE.forEach(key => localStorage.removeItem(key + id));
   if (window.QuizPictures) window.QuizPictures.forget(id); // its quizzes' pictures kept on this device, and their files
   _forgetServerState(id);
   delete (/** @type {AnyMap} */ (_classVersion)[id]);
