@@ -112,7 +112,7 @@ function watchRequests(page) {
   return urls;
 }
 
-async function expectCouldNotOpen(page, hint, urls) {
+async function expectCouldNotOpen(page, hint, urls, browserName) {
   const screen = screenOf(page);
   await expect(screen).toHaveAttribute('role', 'alert');
   await expect(screen).toHaveClass(/is-failed/);
@@ -131,16 +131,40 @@ async function expectCouldNotOpen(page, hint, urls) {
     return !!(el && el.closest('body > .app-loading.is-failed'));
   });
   expect(top).toBe(true);
+  // The page behind it is quiet: #app inert and its live region off, so neither Tab nor a screen reader reaches what
+  // s/student.js may have drawn there.
+  await expect(page.locator('#app')).toHaveAttribute('inert', '');
+  await expect(page.locator('#app')).toHaveAttribute('aria-live', 'off');
+  const stops = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(
+      await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) return 'page';
+        if (a.closest('#app')) return 'app: ' + a.outerHTML.slice(0, 80);
+        return a.textContent.trim();
+      }),
+    );
+  }
+  // Tab goes round Try Again and the browser's own controls, never into the page. WebKit's Tab, like Safari's by
+  // default, passes over buttons and stops only at fields and links, so there it stops nowhere on the page at all.
+  expect(stops.filter(s => s !== 'Try Again' && s !== 'page')).toEqual([]);
+  if (browserName !== 'webkit') expect(stops).toContain('Try Again');
+  await page.getByRole('button', { name: 'Try Again' }).focus();
   expect(await page.evaluate(() => typeof window.Sentry)).toBe('undefined');
   expect(urls.filter(u => /sentry/i.test(u))).toEqual([]);
 }
 
-test('a file that does not download: This Page Could Not Open, and Try Again opens the page', async ({ page }) => {
+test('a file that does not download: This Page Could Not Open, and Try Again opens the page', async ({
+  page,
+  browserName,
+}) => {
   const urls = watchRequests(page);
   let blocked = true;
   await page.route('**/s/rec-data.js', route => (blocked ? route.abort() : route.continue()));
   await page.goto('/s/#demo-card');
-  await expectCouldNotOpen(page, WAIT, urls);
+  await expectCouldNotOpen(page, WAIT, urls, browserName);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
 
   blocked = false;
@@ -152,6 +176,7 @@ test('a file that does not download: This Page Could Not Open, and Try Again ope
 
 test('a file after student.js that throws as it runs: the screen stays on top when student.js draws', async ({
   page,
+  browserName,
 }) => {
   const urls = watchRequests(page);
   const thrown = [];
@@ -164,10 +189,10 @@ test('a file after student.js that throws as it runs: the screen stays on top wh
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
   await page.goto('/s/#demo-card');
-  await expectCouldNotOpen(page, BROKE, urls);
+  await expectCouldNotOpen(page, BROKE, urls, browserName);
   // Whatever student.js drew into #app since is under the guard's screen.
   await page.waitForTimeout(500);
-  await expectCouldNotOpen(page, BROKE, urls);
+  await expectCouldNotOpen(page, BROKE, urls, browserName);
   expect(thrown).toEqual(['a file that breaks']);
 });
 
@@ -225,16 +250,20 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
 
 test('a file that never arrives: the screen after 45 s with nothing, and the page opens when it comes', async ({
   page,
+  browserName,
 }) => {
   const urls = watchRequests(page);
   const release = await openHolding(page, ['s/rec-data.js']);
   await page.clock.runFor(30_000);
   await expect(screenOf(page)).toHaveCount(0);
   await page.clock.runFor(20_000);
-  await expectCouldNotOpen(page, WAIT, urls);
+  await expectCouldNotOpen(page, WAIT, urls, browserName);
 
   release['s/rec-data.js']();
   await expect(screenOf(page)).toHaveCount(0);
   await cardOpen(page);
+  // The page is itself again.
+  await expect(page.locator('#app')).not.toHaveAttribute('inert', '');
+  await expect(page.locator('#app')).toHaveAttribute('aria-live', 'polite');
   await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
 });

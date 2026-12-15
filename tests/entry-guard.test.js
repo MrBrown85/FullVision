@@ -250,6 +250,11 @@ describe('shared/entry-guard.js', () => {
       expect(s.querySelector('.app-loading-message').textContent).toBe(
         "Something went wrong. Try again. If it still won't open, tell your teacher.",
       );
+      // The page behind it goes quiet: #app inert, its live region off, so nothing drawn there is reached or read.
+      const app = p.document.getElementById('app');
+      expect(app.hasAttribute('inert')).toBe(true);
+      expect(app.getAttribute('aria-live')).toBe('off');
+      expect(s.hasAttribute('inert')).toBe(false);
       // The first frame is left as it was, under the guard's screen; a page drawn over #app later cannot take it.
       expect(p.document.querySelector('#app .fv-first-frame .app-loading-title').textContent).toBe('FullVision');
       p.document.getElementById('app').textContent = '';
@@ -276,6 +281,10 @@ describe('shared/entry-guard.js', () => {
       p.loaded();
       expect(own(p)).toBeNull();
       expect(p.document.querySelector('.fv-first-frame').classList.contains('is-failed')).toBe(false);
+      // The page is itself again: not inert, its live region as it was.
+      const app = p.document.getElementById('app');
+      expect(app.hasAttribute('inert')).toBe(false);
+      expect(app.getAttribute('aria-live')).toBe('polite');
     });
 
     it("a page with no words on the guard's tag keeps the teacher's", () => {

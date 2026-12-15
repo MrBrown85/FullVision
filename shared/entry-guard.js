@@ -145,7 +145,10 @@
     if (!shown) return;
     const s = shown;
     shown = null;
-    if (s.own) return s.el.remove();
+    if (s.own) {
+      wake();
+      return s.el.remove();
+    }
     s.el.classList.remove('is-failed');
     if (s.role === null) s.el.removeAttribute('role');
     else s.el.setAttribute('role', s.role);
@@ -216,6 +219,52 @@
     );
   }
 
+  /* Its own screen covers the page, so the page goes quiet behind it: every other element of <body> inert (no Tab,
+     no tap, out of what a screen reader reads) and its live regions off, so nothing drawn under it after a throw
+     (s/student.js draws into #app at DOMContentLoaded) is reached or read out. One added to <body> later is made
+     inert too. Put back if the files arrive after a hang. */
+  /** @type {{ el: Element, inert: boolean, live: string | null }[]} */
+  const hushed = [];
+  /** @type {MutationObserver | null} */
+  let added = null;
+  /** @param {Element} keep */
+  function hush(keep) {
+    /** @param {Element} c */
+    const quiet = function (c) {
+      if (c === keep || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') return;
+      hushed.push({ el: c, inert: !c.hasAttribute('inert'), live: null });
+      c.setAttribute('inert', '');
+      const lives = [c].concat(Array.prototype.slice.call(c.querySelectorAll('[aria-live]')));
+      lives.forEach(function (l) {
+        const live = l.getAttribute('aria-live');
+        if (live === null || live === 'off') return;
+        hushed.push({ el: l, inert: false, live: live });
+        l.setAttribute('aria-live', 'off');
+      });
+    };
+    Array.prototype.slice.call(document.body.children).forEach(quiet);
+    try {
+      added = new MutationObserver(function (list) {
+        list.forEach(function (m) {
+          Array.prototype.forEach.call(m.addedNodes, function (/** @type {Node} */ n) {
+            if (n.nodeType === 1) quiet(/** @type {Element} */ (n));
+          });
+        });
+      });
+      added.observe(document.body, { childList: true });
+    } catch (e) {
+      added = null;
+    }
+  }
+  function wake() {
+    if (added) added.disconnect();
+    added = null;
+    hushed.splice(0).forEach(function (h) {
+      if (h.inert) h.el.removeAttribute('inert');
+      if (h.live !== null) h.el.setAttribute('aria-live', h.live);
+    });
+  }
+
   /** @param {string} hint */
   function show(hint) {
     if (shown) {
@@ -235,6 +284,7 @@
       const logo = document.querySelector('.app-loading-mark');
       if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
+      hush(el);
     }
     shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
     el.classList.remove('is-done');
