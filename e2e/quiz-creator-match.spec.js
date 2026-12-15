@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* The Quiz Creator's Matching (Quiz Answers Board, Stage 4, slice T3), behind the quizTypes build switch, in Demo
    Mode's sample quiz Cell Parts Match: the pairs, Add Pair, Extra Matches, Matches Can Repeat, Scoring and the points
@@ -18,6 +19,7 @@ async function teacherDemo(page, more = []) {
   );
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // Print Rubrics: Include's Assignment Description prints the assessment's
 // Description under the name and above the rubric, on blank and completed
@@ -19,6 +20,7 @@ async function openDemo(page, wide) {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE });
   await page.evaluate(() => {

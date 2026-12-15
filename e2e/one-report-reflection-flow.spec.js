@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { reportPagesStill } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* A reflection on One Report flows down the page (teacher/report-one.js,
    report-sheets.js pack) and its rows can be reached and dragged
@@ -33,6 +34,7 @@ async function openWith(page, key, wide) {
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
   await page.evaluate(r => window.Router.navigate(r), '/reports');

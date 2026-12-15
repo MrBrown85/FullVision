@@ -11,6 +11,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 const PIECE = 'sci8a5';
 const SHOTS = process.env.FV_SHOTS || '';
@@ -71,6 +72,7 @@ async function openDemo(page, { flag = true, students = false, engine = true } =
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () =>
       typeof RecordingData !== 'undefined' &&

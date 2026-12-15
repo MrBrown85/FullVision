@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Grading layout in Demo Mode's Science 8 (sci8a3 plain rubric, sci8a19
    Advanced rubric, sci8a18 single-point, sci8a2 competencies):
@@ -15,6 +16,7 @@ async function demo(page, route) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), route);
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Approval and screen state (bug hunt, Nov 1 2026), in Demo Mode on
    Science 8's Report 2 (Term 2, from July 13). */
@@ -16,6 +17,7 @@ const saved = (page, sid) => page.evaluate(s => getStudentTermRating('sci8', s, 
 test('IE with no date: the calendar opens, nothing saves until a date; Escape keeps Letter Grade', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     COURSES.sci8.gradingSystem = 'letter';

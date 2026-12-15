@@ -11,7 +11,7 @@ import { mockAuth } from '../../e2e/helpers.js';
 import { seedSignedIn, signedInClasses } from './fixtures.mjs';
 import { watch } from './given.mjs';
 import { WRITER_NAMES, installLedger } from './writers.mjs';
-import { quiet, runClock, settle } from './probe.mjs';
+import { quiet, runClock, settle, watchScripts } from './probe.mjs';
 
 const INIT_SRC = readFileSync(new URL('./page-init.js', import.meta.url), 'utf-8');
 const SERVER_SRC = readFileSync(new URL('./fake-server.js', import.meta.url), 'utf-8');
@@ -195,11 +195,11 @@ export async function startTab(s, path, viewport) {
   // A page opened later starts its clock from the log of every move so
   // far, which can land a few milliseconds off; this puts it at the time.
   if (s.pages.length) await s.context.clock.setSystemTime(s.context.__diffNow);
-  const page = watch(await s.context.newPage(), s.given, () => 'tab ' + (s.pages.indexOf(page) + 1));
+  const page = watchScripts(watch(await s.context.newPage(), s.given, () => 'tab ' + (s.pages.indexOf(page) + 1)));
   if (viewport) await page.setViewportSize(viewport);
   page.on('pageerror', e => s.errors.push(String(e && e.message)));
   s.pages.push(page);
-  // As the front page's Try Demo Mode link starts it (login-auth.js
+  // As the front page's Try Demo Mode link starts it (shared/login-auth.js
   // markStudentDemo): the student page on, Return Grades When I Return
   // Them, Send Work and My Learning, so Draft and Returned are in play.
   if (s.mode === 'demo' && s.pages.length === 1) await page.goto('/login.html?demo=1&student=1');

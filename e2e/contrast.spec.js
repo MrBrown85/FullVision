@@ -3,6 +3,7 @@ import { findLowContrastText } from './contrast-check.js';
 import { gradeSampleQuizzes } from './demo-quizzes.js';
 import { fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, serve, signIn } from './student-card-fake.js';
+import { appBooted } from './app-booted.js';
 
 /* Small text is readable: every visible text element under 18 px has at
    least 4.5:1 contrast against its background, in light and dark mode, on
@@ -26,6 +27,7 @@ async function enterDemo(page, { phone = false } = {}) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(phone ? /teacher-mobile\// : /\/dashboard/);
+  await appBooted(page);
 }
 
 async function expectReadable(page) {

@@ -15,7 +15,6 @@
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
 import { CommentBankHabits } from './comment-bank-habits.js';
-import { moduleScript } from '../shared/module-script.js';
 import {
   getAssessmentGroupPercentage,
   getAssessmentOverallScore,
@@ -1252,12 +1251,10 @@ export const CommentBank = (function () {
     if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
     if (typeof document === 'undefined' || !document.head || !document.createElement) return;
     state._setsLoading = true;
-    var el = moduleScript('/shared/bank-sets.js');
-    el.async = true;
-    el.onerror = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    import('../shared/bank-sets.js').catch(function () {
       state._setsLoading = false;
-    };
-    document.head.appendChild(el);
+    });
   }
 
   /* The skill a comment names a competency by: its course set's phrase
@@ -8680,18 +8677,17 @@ export const CommentBank = (function () {
   function loadBank() {
     if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
     if (state._bankLoading) return state._bankLoading;
-    state._bankLoading = new Promise(function (resolve) {
-      var s = moduleScript('/shared/comment-bank.js');
-      s.onload = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    state._bankLoading = import('../shared/comment-bank.js').then(
+      function () {
         if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
-        resolve(typeof COMMENT_BANK !== 'undefined');
-      };
-      s.onerror = function () {
+        return typeof COMMENT_BANK !== 'undefined';
+      },
+      function () {
         state._bankLoading = null;
-        resolve(false);
-      };
-      document.head.appendChild(s);
-    });
+        return false;
+      },
+    );
     return state._bankLoading;
   }
 

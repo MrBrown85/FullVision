@@ -53,20 +53,12 @@ export const SendWord = (function () {
     var w = /** @type {any} */ (window);
     if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
     if (fetching) return fetching;
-    fetching = new Promise(function (done) {
-      var el = document.createElement('script');
-      const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
-      pre.rel = 'modulepreload';
-      pre.href = '../shared/word-writing.js';
-      document.head.appendChild(pre);
-      el.type = 'module'; // shared/word-writing.js is a module (docs/plans/es-modules-plan.md)
-      el.src = '../shared/word-writing.js';
-      el.onload = el.onerror = function () {
-        fetching = null;
-        done();
-      };
-      document.head.appendChild(el);
-    });
+    // By import() with its literal path, so a build that follows imports finds it (es-modules-plan, slice 9). A
+    // failure is let go, as the tag's onerror was: the caller reads window.WordWriting, and the next file tries again.
+    fetching = import('../shared/word-writing.js').then(
+      () => void (fetching = null),
+      () => void (fetching = null),
+    );
     return fetching;
   }
 

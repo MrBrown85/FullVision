@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openCompPicker, closeCompPicker } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* The assessment form's competency picker (Nov 2 mockup, batch 2): each
    competency has an "I Can" toggle beside it (in the List view) that shows its statements
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('the I Can toggle shows the statements without ticking the competency', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));

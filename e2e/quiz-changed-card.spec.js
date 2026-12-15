@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { quizzesWaiting } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 
 /* A question changed while a student's try was open, as the teacher sees it in the quiz's card, By Student (Stage 3;
    docs/decisions/2026-12-09-quiz-changed-while-writing.md), in Demo Mode. The server marks such an answer
@@ -19,6 +20,7 @@ async function demo(page, store = {}) {
   await page.addInitScript(s => Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)), store);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.goto('/assignments?course=sci8');
   await page.waitForSelector('[data-action="showNewForm"]');

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { clickToolbarItem } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* A rubric keeps Grade Individually as a default, G6 (docs/plans/graded-for-plan.md): the tick on each criterion in
    the Rubric Bank's editor window, saved with the rubric; a new Group piece takes a copy when the rubric is attached,
@@ -29,6 +30,7 @@ async function setUp(page, { wide = false, throttled = false, width = 1280 } = {
     }, WIDE);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   return page.evaluate(() => {
     const a = getAssessments('sci8').find(x => x.title === 'Science Fair Proposal');

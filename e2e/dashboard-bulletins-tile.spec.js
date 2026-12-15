@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
 import { settleTypeSamples } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1100, height: 800 } });
 
@@ -23,6 +24,7 @@ async function open(page, { oldBulletins = null, oldDashRow = null, questions = 
   // Demo Mode starts the sample class with the Student Page on, however it is entered.
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/dashboard|teacher-mobile/, { timeout: 15000 });
+  await appBooted(page);
   // A phone-width window is sent to the phone app at sign-in; the desktop page is opened by its address.
   if (page.viewportSize().width < 600) await page.goto('/dashboard');
   await page.locator('.dash-glance').waitFor();

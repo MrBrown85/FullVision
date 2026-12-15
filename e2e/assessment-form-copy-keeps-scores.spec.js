@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { serverRekeysRubrics } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* Edit a Copy on scored work (redesign PR 10, 2026-11-02): the copy is
    offered, and this assessment's rubric scores move to the copy's criteria,
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function copyTakesScores(page, online) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   if (online) await page.evaluate(serverRekeysRubrics);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
@@ -92,6 +94,7 @@ test('signed in, the copy keeps its place on the assessment and takes the scores
 test('a criterion removed from the copy keeps its scores off the others', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await expect(page.locator('[data-action="editAssess"]').first()).toBeAttached();

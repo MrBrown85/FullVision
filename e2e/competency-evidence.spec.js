@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The evidence drawer on a student page competency card (docs/DECISIONS.md,
    "Observations (2026-10-18)", item 5): one dated list of the competency's
@@ -11,6 +12,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 }
 
 async function meiObs(page) {

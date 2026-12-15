@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Nov 3 sweep (step 4 group 3 #22): the Max Points quick pick stayed on 100
    after Create and Add Another kept 25, and the Counts As line read
@@ -10,6 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     COURSES.sci8.gradingSystem = 'letter';

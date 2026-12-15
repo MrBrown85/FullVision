@@ -7,7 +7,7 @@
  * deleted, where a password reset link lands, Check Your Inbox after
  * Create Account, and the teacher's name after a Google sign-in.
  *
- * Plain browser globals, like login-auth.js. Needs shared/html.js (esc) and
+ * Used by shared/login-auth.js. Needs shared/html.js (esc) and
  * shared/supabase.js (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */

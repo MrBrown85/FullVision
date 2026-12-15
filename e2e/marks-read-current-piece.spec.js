@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* Signed in, the score writers read a piece of work as the page holds it,
    not as the class load sent it. With the load's row, signed in: grading
@@ -141,6 +142,7 @@ async function start(page, mode) {
     await page.goto('/login.html');
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.reload();
   }

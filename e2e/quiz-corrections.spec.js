@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { quizCardOn } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 
 /* Corrections in a quiz's card and in Quiz Settings (Quiz Answers Board, slice H3; the board's Corrections and the
    Corrections rows of Creator2), in Demo Mode with the quizCard switch on (quizBlocks is on by default since H3).
@@ -23,6 +24,7 @@ async function demo(page) {
   await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     aid => typeof QuizData === 'object' && !!QuizData.get('sci8', aid) && QuizData.get('sci8', aid).quiz.corrections,
     LIGHT,

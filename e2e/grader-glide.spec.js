@@ -8,6 +8,7 @@
  * "Timing"). Demo Mode, Science 8, Cell Microscope Lab, at 1440 x 860.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 860 } });
 
@@ -16,6 +17,7 @@ const LAB = 'sci8a1';
 async function openGrader(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');
@@ -123,6 +125,7 @@ test('in Side by Side the second page turns by its own Rotate', async ({ page })
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
   await page.evaluate(() => {
     const cid = getActiveCourse();

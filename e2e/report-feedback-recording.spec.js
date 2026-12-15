@@ -5,11 +5,13 @@
  * recordings flag: off, the card is as it was.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 async function open(page, flag) {
   await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.goto('/reports');
   await page.waitForFunction(
     () => window.ReportFeedback && window.ReportFeedbackRecording && getStudents('sci8').length,

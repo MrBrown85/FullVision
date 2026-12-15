@@ -209,6 +209,10 @@ test.describe('Desktop app offline after one visit (guard)', () => {
 
   // Lead 4 on the desktop: Generate's course-set wording, printed Tag
   // Rubrics' bank wording and the Excel export each load a file on demand.
+  // The app files are modules fetched with import() (es-modules-plan.md,
+  // slice 9): each is imported here at the address its loader's import()
+  // asks, or through the loader itself where the app offers it; so are the
+  // sentence bank, the Core Competencies' wording and Add Work's Word files.
   test('the bank files and the Excel library load offline before they were ever used', async ({ page, context }) => {
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/);
@@ -219,23 +223,39 @@ test.describe('Desktop app offline after one visit (guard)', () => {
     await expectDesktopClass(page, /\/dashboard/, 'Science 8');
 
     const loaded = await page.evaluate(async () => {
-      function load(src, ready, module) {
+      function load(src, ready) {
         return new Promise(resolve => {
           const s = document.createElement('script');
-          if (module) s.type = 'module'; // shared/bank-sets.js is a module, as teacher/comment-bank.js loads it
           s.src = src;
           s.onload = () => resolve(ready());
           s.onerror = () => resolve(false);
           document.head.appendChild(s);
         });
       }
+      const imported = (src, ready) => import(src).then(ready, () => false);
       return {
-        sets: await load('/shared/bank-sets.js', () => !!window.BANK_SETS, true),
+        sets: await imported('/shared/bank-sets.js', () => !!window.BANK_SETS),
         proficiency: await RubricPrint.loadBankLevels(),
+        sentences: await CommentBank.loadBank(),
+        core: await imported('/shared/bank-core-competencies.js', () => !!window.BANK_CORE_COMPETENCIES),
+        pasteLines: await imported('/shared/writing-paste-lines.js', () => !!window.WritingPasteLines),
+        paste: await imported('/shared/writing-paste.js', () => !!window.WritingPaste),
+        word: await imported('/shared/word-writing.js', () => !!window.WordWriting),
+        equations: await imported('/shared/word-equations.js', () => !!window.WordEquations),
         excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
       };
     });
-    expect(loaded).toEqual({ sets: true, proficiency: true, excel: true });
+    expect(loaded).toEqual({
+      sets: true,
+      proficiency: true,
+      sentences: true,
+      core: true,
+      pasteLines: true,
+      paste: true,
+      word: true,
+      equations: true,
+      excel: true,
+    });
     await context.setOffline(false);
   });
 });

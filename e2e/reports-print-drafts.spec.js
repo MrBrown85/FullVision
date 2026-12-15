@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { findLowContrastText } from './contrast-check.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* S2-F1: a family never sees a draft, and the teacher is asked, not
    surprised. In a class whose student page is on (the hidden build switch)
@@ -20,6 +21,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function demoWithDrafts(page, config) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => typeof getAssessments === 'function' && getAssessments('sci8').length > 0 && getStudents('sci8').length > 0,
     null,

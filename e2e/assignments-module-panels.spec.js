@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // A module is a panel tinted in its colour: header with grip, arrow,
 // colour square, name, "N Assignments" and delete; an empty one says where
@@ -6,6 +7,7 @@ import { test, expect } from '@playwright/test';
 test('modules draw as tinted panels with their header', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {

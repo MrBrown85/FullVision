@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Any Factor, and what it means as a picture (2026-11-06). A CSL-expert
    teacher asked "can I pick my exact factor? I often use 70% and 30%". The
@@ -11,6 +12,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openForm(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     COURSES.sci8.gradingSystem = 'letter';

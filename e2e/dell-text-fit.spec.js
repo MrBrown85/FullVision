@@ -7,6 +7,7 @@
  * Science 8.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
@@ -15,6 +16,7 @@ async function open(page, wide) {
   await page.setViewportSize({ width: 1366, height: 640 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   if (wide) await page.addStyleTag({ content: WIDE });
 }
 
@@ -123,6 +125,7 @@ test('Write Comments at 1728: a skill’s row keeps its one line', async ({ page
   await page.setViewportSize({ width: 1728, height: 1117 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=questionnaire');
   await page.locator('.wc-head', { hasText: 'Strength' }).first().click();
   const lines = await page.$$eval('.wc-fact', facts =>

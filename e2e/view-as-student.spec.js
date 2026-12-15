@@ -7,6 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -19,6 +20,7 @@ async function demo(page, off) {
   if (off) await demoStudentPageOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');
@@ -71,6 +73,7 @@ test('an assignment card’s ⋯ menu opens the preview with that piece showing'
 test('a piece the student still has to do opens as its card on Assignments', async ({ page }) => {
   await demo(page);
   await page.goto('/assignments');
+  await appBooted(page);
   const title = await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'sci8a21').title);
   const card = await openCard(page, title);
   await card.locator('[data-action="toggleCardMenu"]').first().click();

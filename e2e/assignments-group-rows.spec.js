@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Assignments page lists Pair and Group work one group at a time
    (Group grading): a block named for the group with its members' statuses
@@ -12,6 +13,7 @@ async function setUp(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const info = await page.evaluate(() => {
@@ -81,6 +83,7 @@ test('a competency outside the rubric doesn’t draw the members strip twice', a
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const aid = await page.evaluate(() => {

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { gotoApp, clickAction, getText } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* Pins what Class Settings > Grading does today in Demo Mode (Science 8,
    sci8), before any split of teacher/dash-class-manager.js: the grading
@@ -15,6 +16,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }

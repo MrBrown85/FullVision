@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 // A closed card's edit / duplicate / delete (and print, Grade By) buttons
 // stay out of its layout: the title and chips use the card's full width,
@@ -15,6 +16,7 @@ async function openDemoAssignments(page, path = '/assignments?course=sci8', read
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(p => window.Router.navigate(p), path);
   await page.waitForSelector(ready);
@@ -153,6 +155,7 @@ test('a touch screen shows no actions on a closed card', async ({ browser }) => 
   const page = await context.newPage();
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const hoverNone = await page.evaluate(() => matchMedia('(hover: none)').matches);
   test.skip(!hoverNone, 'this browser reports a hover device');

@@ -64,7 +64,17 @@ describe('app routes are served everywhere the router knows them', () => {
   });
 });
 
+/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.js). */
+const SETS_HASH = /location\.hash\s*=(?!=)/;
+
 describe('app links are plain paths', () => {
+  it('catches a hash being set, not one being compared', () => {
+    expect(SETS_HASH.test("location.hash = '#/dashboard';")).toBe(true);
+    expect(SETS_HASH.test('window.location.hash=x')).toBe(true);
+    expect(SETS_HASH.test("if (window.location.hash === '#signup') switchTab('signup');")).toBe(false);
+    expect(SETS_HASH.test("if (location.hash == '#signup') go();")).toBe(false);
+  });
+
   it('no "#/" route links in teacher/ or shared/ scripts', () => {
     const offenders = [];
     for (const dir of ['teacher', 'shared']) {
@@ -73,8 +83,7 @@ describe('app links are plain paths', () => {
         read(join(dir, file))
           .split('\n')
           .forEach((line, i) => {
-            if (/['"`]#\//.test(line) || /location\.hash\s*=/.test(line))
-              offenders.push(dir + '/' + file + ':' + (i + 1));
+            if (/['"`]#\//.test(line) || SETS_HASH.test(line)) offenders.push(dir + '/' + file + ':' + (i + 1));
           });
       }
     }

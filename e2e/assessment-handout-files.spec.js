@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Handout files (Colin, Nov 17 2026: "+ Add a File"), in Demo Mode. On the
    assessment form a teacher adds, in one pick, a web page with one of its
@@ -125,6 +126,7 @@ test('a teacher adds a web page, a text file and an EPUB, and each opens as the 
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(cid => getAssessments(cid).length > 0 && getStudents(cid).length > 0, CID);
   // Something of the page's own that a handout must never read.
   await page.evaluate(() => {

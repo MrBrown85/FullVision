@@ -11,6 +11,7 @@ import { dropSampleQuizzes } from './demo-quizzes.js';
 import { settleNewDemo } from './demo-settled.js';
 import { buildClass, showClass } from './dashboard-shapes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const SIZES = [
@@ -32,6 +33,7 @@ async function demo(page, size, { noQuestion = false } = {}) {
   await page.goto('/login.html?demo=1');
   // A short window can be sent to the phone app at sign-in; the desktop page is opened by its address.
   await page.waitForURL(/\/dashboard|teacher-mobile/, { timeout: 15000 });
+  await appBooted(page);
   if (!/\/dashboard/.test(page.url())) await page.goto('/dashboard');
   await page.locator('.dash-glance').waitFor();
   if (size.tablet) await page.evaluate(() => document.documentElement.classList.add('fv-tablet'));

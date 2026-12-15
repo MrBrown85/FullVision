@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The curriculum bank's level wording (shared/bank-proficiency.js, about
    858 KB) is printed only on Feedback Pages' Tag Rubrics (speed assessment
@@ -31,6 +32,7 @@ test('Progress Reports fetches the bank wording only when its Feedback Pages pri
   page.on('request', r => r.url().includes('/shared/bank-proficiency.js') && fetched++);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   // Demo Mode's Science 8 has competencies from the bank.
   expect(await page.evaluate(() => RubricPrint.classUsesBankLevels('sci8'))).toBe(true);
@@ -77,6 +79,7 @@ test.describe('the bank wording held back', () => {
     });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
     await page.evaluate(r => window.Router.navigate(r), '/reports');
     await page.getByRole('tab', { name: 'Print Reports' }).click();

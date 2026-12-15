@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Printing on Legal paper (teacher/print-legal.js). A page can only
    suggest its paper: Chrome and Edge open their print box on Letter and
@@ -28,6 +29,7 @@ async function openReports(page, paper) {
   await stubPrint(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   await page.evaluate(p => saveViewPref('gb-report-paper-sci8', p), paper);
   await page.evaluate(r => window.Router.navigate(r), '/reports');
@@ -109,6 +111,7 @@ test('Print Grades on Legal: the step beside the picture, the question after, an
   await stubPrint(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(() => saveViewPref('gb-report-paper-sci8', 'legal'));
   await page.evaluate(r => window.Router.navigate(r), '/gradebook');
   await expect(page.locator('.gb-toolbar [data-atb="more"]')).toBeVisible();

@@ -6,6 +6,7 @@
  * is refused, and that the form as it stands today still saves a piece's Student Work without touching them.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1'; // Cell Microscope Lab: Students Send Photos
@@ -13,6 +14,7 @@ const LAB = 'sci8a1'; // Cell Microscope Lab: Students Send Photos
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
 }
 

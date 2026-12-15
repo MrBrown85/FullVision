@@ -23,7 +23,7 @@
 - The workers and what they load (`shared/audio-squeeze-worker.js` and its six parts, `shared/scan-label-worker.js`, `shared/scan-label-look.js`, `shared/transcribe-worker.js`), and the scripts that run before the first paint (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`).
 - `index.html`, `launch.html` and `privacy.html`, which load only files above; `assets/`; the help site (below).
 
-`login-auth.js` and `login.css` are part of the sign-in page's entry. `login-auth.js` sits outside the four folders the modules plan counts, so it becomes a module with that page or goes on the classic list; the start condition checks it.
+`login.css` is part of the sign-in page's entry. The page's own script is `shared/login-auth.js`, a module like any other app file.
 
 A unit test in slice 1 finds every address the app loads by text (`new Worker('…')`, `importScripts`, the 17 files that add a `<script>` tag, `fetch('/…json')`) and fails if the built site lacks one.
 
@@ -109,7 +109,7 @@ Each is one pull request that leaves the app working and every test green. Hours
 
 ## What Colin Decides
 
-1. **Start when the modules move is finished,** or wait for the bridges to come off too (modules plan slice 11). Recommend: start after slice 10; the bridges do not block a build.
+1. **Start when the modules move is finished,** or wait for the bridges to come off too (modules plan slice 11). Recommend: start after slice 10 (as rewritten Dec 13 2026, "Slice 10, As It Runs" in the modules plan); the bridges do not block a build.
 2. **Sentry's maps.** Recommend serving them beside the files: the source is public, no token to keep, and Sentry reads them itself. The other way is uploading them from the build and leaving them off the site.
 3. **The switch,** after the safety net's five checks, including his own check on a real iPhone. Then the release that ships it.
 4. **The budgets' starting numbers:** recommend the Vite build's own numbers at slice 4, so they can only fall.

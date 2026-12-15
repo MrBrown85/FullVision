@@ -3,7 +3,7 @@
  *
  * P5.4: a DevTools-capable user on a shared computer who sets only
  * localStorage['gb-demo-mode']='1' after sign-out must NOT be treated as in
- * demo mode. Demo mode requires the companion token set by login-auth.js's
+ * demo mode. Demo mode requires the companion token set by shared/login-auth.js's
  * legitimate entry paths.
  */
 import { appSource } from './helpers/app-source.js';

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The fourth observation type, Note: neutral, yellow, beside Strength,
    Growth and Concern on every surface (docs/DECISIONS.md, "Observations
@@ -14,6 +15,7 @@ async function enterDemo(page, { phone = false } = {}) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(phone ? /teacher-mobile\// : /\/dashboard/);
+  await appBooted(page);
 }
 
 async function shot(target, name) {

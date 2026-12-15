@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Gradebook's Competencies headers (Nov 2 mockup, batch 2): the tip on
    a competency's header lists its I Can statements, and the header takes
@@ -9,6 +10,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function open(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/gradebook?course=sci8'));

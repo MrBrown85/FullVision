@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The student page's one Evidence panel (docs/DECISIONS.md, "Observations
    (2026-10-18)"): a timeline strip, the capture strip with the student
@@ -9,6 +10,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 }
 
 async function meiObs(page) {

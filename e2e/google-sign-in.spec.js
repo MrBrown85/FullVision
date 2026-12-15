@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockPersistentAuthFlow } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // Continue with Google sends the teacher to Google, which comes back to
 // login.html?signin=google signed in; that page goes on into the gradebook.
@@ -31,6 +32,7 @@ test.describe('Continue with Google', () => {
 
     await button.click();
     await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
 
     const calls = await oauthCalls(page);
     expect(calls).toHaveLength(1);

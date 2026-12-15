@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* One primary action per screen, and the breadcrumb on the dashboard's child
    screens (docs/DECISIONS.md, "Buttons and breadcrumbs (2026-10-19)"). Runs
@@ -10,6 +11,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 }
 
 /* Labels of the visible buttons and links filled with the --active-fill blue,

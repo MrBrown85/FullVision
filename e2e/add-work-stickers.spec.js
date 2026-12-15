@@ -21,6 +21,7 @@
  * Split, the rest typed, Match, Add Work: every page under the right student.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1366, height: 900 } });
 
@@ -38,6 +39,7 @@ test('stickers name their pieces, the rest are typed, and every page goes to the
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1') && !!window.AddWorkSplitStickers;
