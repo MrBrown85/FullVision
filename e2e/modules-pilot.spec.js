@@ -61,8 +61,8 @@ async function expectPreloaded(page) {
   expect(seen.never).toEqual([]);
 }
 
-/* `tag`: the module tag that loads html.js. On the phone and the student page (slice 10) that is the page's one entry,
-   teacher-mobile/entry.js or s/entry.js. */
+/* `tag`: the module tag that loads html.js: since slice 10, the page's one entry (teacher-mobile/entry.js, s/entry.js,
+   teacher/entry.js, shared/login-entry.js). */
 async function expectModules(page, refused, { strip = false, tag = 'shared/html.js' } = {}) {
   await expectPreloaded(page);
   const seen = await page.evaluate(
@@ -99,7 +99,7 @@ test('sign-in: html.js is a module with the nonce, nothing refused', async ({ pa
   const refused = await watch(page);
   await page.goto('/login.html');
   await expect(page.locator('#demo-mode-btn')).toBeVisible();
-  await expectModules(page, refused);
+  await expectModules(page, refused, { tag: 'shared/login-entry.js' });
 });
 
 test('desktop: html.js and the Bulletins strip are modules, the Dashboard draws, nothing refused', async ({ page }) => {
@@ -110,7 +110,7 @@ test('desktop: html.js and the Bulletins strip are modules, the Dashboard draws,
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('.dash-glance')).toBeVisible();
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  await expectModules(page, refused, { strip: true });
+  await expectModules(page, refused, { strip: true, tag: 'teacher/entry.js' });
 });
 
 test('phone: html.js is a module through its entry, the app opens, nothing refused', async ({ browser }) => {

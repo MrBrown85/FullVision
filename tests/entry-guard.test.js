@@ -1,5 +1,5 @@
 /**
- * shared/entry-guard.js: what the phone and the student page show when their one entry module cannot run all its files
+ * shared/entry-guard.js: what a page (the phone, the student page, the desktop, the sign-in and health pages) shows when its one entry module cannot run all its files
  * (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). Run in a page of its own, with its own window, timers
  * and Sentry stand-in. The `error` a failed download fires at the entry's tag is caught in the capture phase, which
  * linkedom does not have: e2e/entry-phone.spec.js and e2e/entry-student.spec.js cover that in Chromium and WebKit, and
@@ -19,11 +19,12 @@ const PAGE =
   '<div class="app-loading-title">FullVision</div><div class="app-loading-text"></div></div>' +
   '</body></html>';
 
-function page(html = PAGE, { observer = true, words = null } = {}) {
+function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
   const { window, document } = parseHTML(html);
   // The guard's own tag, as the browser gives it while the guard runs (the student page's says data-fv-words).
   const me = document.createElement('script');
   if (words) me.setAttribute('data-fv-words', words);
+  if (src) me.setAttribute('src', src);
   Object.defineProperty(document, 'currentScript', { get: () => me, configurable: true });
   let clock = 0;
   let vis = 'visible';
@@ -291,5 +292,28 @@ describe('shared/entry-guard.js', () => {
     const own = p.document.querySelector('[data-fv-loading]');
     expect(own.className).toBe('app-loading is-failed');
     expect(own.querySelector('.app-loading-title').textContent).toBe('FullVision Could Not Open');
+  });
+
+  /* login.html and health.html: no loading screen, and no shared/loading-screen.css, which styles the guard's. */
+  it('and the styles for it, from beside the guard, when the page has none', () => {
+    const SIGN_IN = '<!doctype html><html><head></head><body><main class="auth-card"></main></body></html>';
+    const p = page(SIGN_IN, { src: 'https://fullvision.ca/shared/entry-guard.js' });
+    p.loaded();
+    const links = [...p.document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href'));
+    expect(links).toEqual(['https://fullvision.ca/shared/loading-screen.css']);
+    expect(p.document.querySelector('[data-fv-loading]').parentNode).toBe(p.document.body);
+
+    const styled = page(
+      SIGN_IN.replace('<head>', '<head><link rel="stylesheet" href="/shared/loading-screen.css" />'),
+      {
+        src: 'https://fullvision.ca/shared/entry-guard.js',
+      },
+    );
+    styled.loaded();
+    expect(styled.document.querySelectorAll('link[rel="stylesheet"]')).toHaveLength(1);
+    // A page with a loading screen of its own has its styles: nothing added.
+    const desk = page(PAGE, { src: 'https://fullvision.ca/shared/entry-guard.js' });
+    desk.loaded();
+    expect(desk.document.querySelectorAll('link')).toHaveLength(0);
   });
 });

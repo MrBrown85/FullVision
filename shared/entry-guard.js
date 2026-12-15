@@ -14,7 +14,8 @@
      - nothing has finished downloading for STALL_MS while the page is on screen (a file that hangs). A slow
        network that keeps delivering files is not stuck, however long the whole takes.
 
-   Then the loading screen ([data-fv-loading], or one of its own) stops hopping and says FullVision could not open,
+   Then the loading screen ([data-fv-loading], or one of its own, with shared/loading-screen.css linked when the page
+   has not) stops hopping and says FullVision could not open,
    with Try Again (a reload). A failed download and a hang send one report to Sentry, naming the files that failed
    or had not arrived where it can tell; a file that throws is reported once already, by shared/sentry-init.js's
    own error listener, so the guard sends nothing more. If the files arrive after a hang after all, the screen goes
@@ -50,7 +51,7 @@
       broke: "Something went wrong. Try again. If it still won't open, tell your teacher.",
     },
   };
-  const me = document.currentScript;
+  const me = /** @type {HTMLScriptElement | null} */ (document.currentScript);
   const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
   const SAY = WORDS[KIND];
   const NETWORK = SAY.network;
@@ -235,6 +236,13 @@
       const logo = document.querySelector('.app-loading-mark');
       if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
+      // A page with no loading screen (the sign-in and health pages) has no styles for one either: the guard's own.
+      if (!document.querySelector('link[href*="loading-screen.css"]') && me && me.src) {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = new URL('loading-screen.css', me.src).href;
+        document.head.appendChild(css);
+      }
     }
     shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
     el.classList.remove('is-done');

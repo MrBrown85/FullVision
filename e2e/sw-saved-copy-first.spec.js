@@ -362,7 +362,9 @@ test('the content policy is the one the site sends, and nothing is refused from 
   const scriptTags = html => (html.match(/<script[\s>]/g) || []).length;
   const withNonce = (html, p) => html.split('<script nonce="' + p.match(/'nonce-([^']+)'/)[1] + '"').length - 1;
   const body = await response.text();
-  expect(scriptTags(body)).toBeGreaterThan(50);
+  // The page runs its files from one module tag, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
+  expect(body).toMatch(/<script nonce="[^"]+" type="module" src="\/teacher\/entry\.js" data-fv-entry>/);
+  expect(scriptTags(body)).toBeGreaterThan(5);
   expect(withNonce(body, policy)).toBe(scriptTags(body));
   await openReports(page);
   expect(await page.evaluate(() => sessionStorage.getItem('__csp'))).toBeNull();
