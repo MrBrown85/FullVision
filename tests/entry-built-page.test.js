@@ -43,11 +43,12 @@ const PAGES = [
     page: 'teacher-mobile/index.html',
     path: '/teacher-mobile/',
     entry: 'teacher-mobile/entry.js',
+    moreThan: 190,
   },
-  { name: 'the student page', page: 's/index.html', path: '/s/', entry: 's/entry.js' },
+  { name: 'the student page', page: 's/index.html', path: '/s/', entry: 's/entry.js', moreThan: 169 },
 ];
 
-for (const { name, page: PAGE, path, entry } of PAGES)
+for (const { name, page: PAGE, path, entry, moreThan } of PAGES)
   describe(`${name}, built and served`, () => {
     it('has one module tag, the entry, with the nonce, under the same policy', async () => {
       const built = withModulePreloads(readRoot(PAGE), PAGE, url => readRoot(url.slice(1)));
@@ -55,7 +56,9 @@ for (const { name, page: PAGE, path, entry } of PAGES)
       const listed = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map(m => m[1]);
       expect(listed[0]).toBe('/' + entry);
       expect(listed).toEqual(moduleGraph(['/' + entry], url => readRoot(url.slice(1))));
-      expect(listed.length).toBeGreaterThan(169);
+      // The entry and every file it reaches, each page its own floor: the phone's entry, its 189 files and 10 more
+      // they import (200); the student page's entry and its 169 (170).
+      expect(listed.length).toBeGreaterThan(moreThan);
     });
 
     it.skipIf(!existsSync(new URL('../dist/' + PAGE, import.meta.url)))(
