@@ -21,6 +21,9 @@ let waiting = null;
 let Returns;
 /** The page whose keys are listened to. @type {Document | undefined} */
 let heard;
+/** The place a click is on and where it was in the window, noted before the page hears the click.
+ * @type {{ place: Element, top: number } | null} */
+let seen = null;
 
 /** The students a block's Return returns: the dialog's rule, read when it is needed.
  * @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string[]} */
@@ -58,7 +61,10 @@ export function blockEndHtml(returns, cid, aid, st, field) {
   const box = raw(field);
   const a = Returns._holdsGrades(cid) ? /** @type {FvAssessment | null} */ (_assessmentById(cid, aid)) : null;
   if (!a) return String(html`<div class="rsg-overall">${box}</div>`);
-  if (heard !== document) (heard = document).addEventListener('input', typed);
+  if (heard !== document) {
+    (heard = document).addEventListener('input', typed);
+    document.addEventListener('click', clicked, true);
+  }
   const group = AssignGraderParts._graderGroupView(cid, a, st.id);
   const ids = Returns._graderReturnIds(st.id, group);
   const name = group ? group.label : displayNameFirst(st);
@@ -94,19 +100,25 @@ export function blockReturnPressed(cid, aid, sid, button) {
   const active = /** @type {HTMLElement | null} */ (document.activeElement);
   if (active && active !== button && block && block.contains(active)) active.blur();
   delete place.dataset.typed;
-  const send = () => {
+  // A criterion's comment open in the block was put away by this same click (teacher/crit-comment.js) and the rows
+  // under it moved up: the page scrolls by as much, so the place is still under the pointer.
+  const main = document.getElementById('main');
+  if (main && seen && seen.place === place) main.scrollTop += place.getBoundingClientRect().top - seen.top;
+  /** The toast closed: by Undo, which sends nothing, or without it. @param {boolean} sent */
+  const closed = sent => {
     waiting = null;
     const ids = idsOf(cid, a, sid);
-    if (GraderWork.draftsReturned(cid, aid, ids).length) Grader.returnGrades(cid, aid, ids);
-    Returns._returnsAfterEvent();
-  };
-  const undo = () => {
-    waiting = null;
+    if (sent && GraderWork.draftsReturned(cid, aid, ids).length) Grader.returnGrades(cid, aid, ids);
     Returns._returnsAfterEvent();
   };
   if (GraderWork.draftsReturned(cid, aid, idsOf(cid, a, sid)).length) {
     // Another block's Return still waiting is sent as its toast gives way to this one.
-    showUndoToast('Returning to ' + place.dataset.name, undo, send, UNDO_MS);
+    showUndoToast(
+      'Returning to ' + place.dataset.name,
+      () => closed(false),
+      () => closed(true),
+      UNDO_MS,
+    );
     waiting = { aid, sid };
     // The button is about to go: its place keeps the keys, where the teacher is.
     place.focus({ preventScroll: true });
@@ -125,4 +137,10 @@ function typed(e) {
   if (!place || place.dataset.typed) return;
   place.dataset.typed = '1';
   Returns._returnsAfterEvent({ aid: place.dataset.returnSlotAid || '' });
+}
+/** @param {Event} e */
+function clicked(e) {
+  const at = /** @type {Element | null} */ (e.target);
+  const place = at && at.closest ? at.closest('.rsg-return') : null;
+  seen = place && place.getBoundingClientRect ? { place, top: place.getBoundingClientRect().top } : null;
 }
