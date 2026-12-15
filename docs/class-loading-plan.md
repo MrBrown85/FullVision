@@ -330,7 +330,8 @@ together.
 
 ## Later, separate projects
 
-- **IndexedDB storage (D5).**
+- **IndexedDB storage (D5).** Now due: the outbox moved in December 2026, and the saved copies follow
+  (`docs/plans/class-copies-indexeddb-plan.md`).
 - **Conflict detection (D6):** start with whole-blob saves (`upsert_rubric`,
   `save_report_config`, `save_collab`, `save_term_rating`).
 - **Grading settings stored on the server.** `gradingScale` and
