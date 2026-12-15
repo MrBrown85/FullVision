@@ -261,9 +261,10 @@ export async function _startHolding(cid, patch, turningOn) {
     asked = true;
     _echoNeedsReload = true;
     var res = await _withTimeout(
+      // One key for the ask, so the retry after a token refresh is the same write.
       _callRpcWithAuthGuard(
         'update_course',
-        { p_course_id: cid, p_patch: patch },
+        _stampIdempotencyKey('update_course', { p_course_id: cid, p_patch: patch }),
         { suppressSessionExpiredModal: true },
       ),
       RETURN_SETTINGS_ASK_MS,
