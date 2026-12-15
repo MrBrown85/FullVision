@@ -133,7 +133,7 @@ When Vite comes, the student page's grade-file retry (`s/app.js` `whenGradesAreI
 
 **How it is made: by a script, never by hand**. A generator turns each page's module tags into one entry module that imports the same files in the same order, and rewrites the page to load that one entry. It can be re-run on a fresh `main`, so a conflict on a page is solved by running it again. It refuses, with a code and the next step, what it cannot prove safe: a classic file between modules that reads an app name as it loads, an import cycle that does work as it loads, a tag it does not recognise. A refusal becomes a rule with its tests, as `scripts/modules/rules.mjs` does for the converter. The classic files that stay (the vendor libraries, the three scripts before the first paint, the workers' files) keep their tags ahead of the entry.
 
-**Three pull requests, one page each,** in this order: the phone (`teacher-mobile/index.html`), the student page (`s/index.html`, checked in WebKit and on a real iPhone), the desktop (`teacher/app.html`). `login.html` and `health.html` go with whichever pull request finds them ready. Each ships in its own release, and each release is watched in Sentry for a day before the next. None ships in a report-card week.
+**Three pull requests, one page each,** in this order: the phone (`teacher-mobile/index.html`), the student page (`s/index.html`, checked in WebKit and on a real iPhone), the desktop (`teacher/app.html`). `login.html` and `health.html` go with whichever pull request finds them ready. They release when Colin says, together or apart: no day between pages is required (Colin, Dec 14: "we don't care about the 'one release per day' thing"; it was Claude's proposal, not his).
 
 **What each pull request proves:**
 
