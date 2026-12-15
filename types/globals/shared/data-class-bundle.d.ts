@@ -27,8 +27,6 @@ declare var _startClassCheck: typeof import('../../../shared/data-class-bundle.j
 declare var ensureClassFresh: typeof import('../../../shared/data-class-bundle.js').ensureClassFresh;
 declare var _pageLocks: typeof import('../../../shared/data-class-bundle.js')._pageLocks;
 declare var setPageLock: typeof import('../../../shared/data-class-bundle.js').setPageLock;
-declare var _purgeStaleSavedCopies: typeof import('../../../shared/data-class-bundle.js')._purgeStaleSavedCopies;
-declare var _evictOldestSavedCopy: typeof import('../../../shared/data-class-bundle.js')._evictOldestSavedCopy;
 declare var _applyBundleTermRatings: typeof import('../../../shared/data-class-bundle.js')._applyBundleTermRatings;
 declare var _COURSE_CONFIG_COLUMNS: typeof import('../../../shared/data-class-bundle.js')._COURSE_CONFIG_COLUMNS;
 declare var _unsentCourseChanges: typeof import('../../../shared/data-class-bundle.js')._unsentCourseChanges;

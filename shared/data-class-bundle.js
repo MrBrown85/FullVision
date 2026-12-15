@@ -10,7 +10,6 @@
    to the separate reads. */
 import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
-import { _removeLocalKeys } from './data-landing.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
 
 export var _classBundleMissing = false;
@@ -457,54 +456,6 @@ export function setPageLock(kind, on) {
   if (main) main.inert = locked;
 }
 
-/* Saved copies not opened for 14 days are removed at sign-in; an unsaved category draft stays. */
-export function _purgeStaleSavedCopies() {
-  /** @type {Record<string, boolean>} */
-  var stale = {};
-  try {
-    ClassCopies.classes('bundle-meta').forEach(function (cid) {
-      var meta = _classMeta(cid) || {};
-      if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) stale[cid] = _isUuid(cid);
-    });
-  } catch (e) {
-    return;
-  }
-  ClassCopies.removeClasses(cid => !!stale[cid]);
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
-  });
-}
-
-/* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
-   while writes wait in the outbox (it shares the storage). Its category draft stays. True when something went. */
-/** @param {string | null} keepCid */
-export function _evictOldestSavedCopy(keepCid) {
-  if (_hasUnsentWrites()) return false;
-  /** @type {string | null} */
-  var oldest = null;
-  var oldestAt = Infinity;
-  try {
-    ClassCopies.classes('bundle-meta').forEach(function (cid) {
-      if (cid === keepCid || cid === getActiveCourse()) return;
-      var at = (_classMeta(cid) || {}).lastOpenedAt || 0;
-      if (at < oldestAt) {
-        oldestAt = at;
-        oldest = cid;
-      }
-    });
-  } catch (e) {
-    return false;
-  }
-  if (!oldest) return false;
-  ClassCopies.removeClasses(cid => cid === oldest);
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
-  });
-  delete _classVersion[oldest];
-  return true;
-}
-
 /* Term ratings from the server, merged into this device's copy. The server's
    fields win; the nine "dims" the old questionnaire rated were never stored
    on the server, so this device keeps its own (read by old reports only).
@@ -865,8 +816,6 @@ Object.assign(window, {
   ensureClassFresh,
   _pageLocks,
   setPageLock,
-  _purgeStaleSavedCopies,
-  _evictOldestSavedCopy,
   _COURSE_CONFIG_COLUMNS,
   _unsentCourseChanges,
   _unsentCourseChangesByClass,

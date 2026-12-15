@@ -95,6 +95,23 @@ describe('a full or stale device removes only copies a load brings back', () => 
     expect(plainLeft(FRESH)).toEqual(Object.keys(PLAIN));
   });
 
+  it('a class evicted with its roster still in memory is never opened from what is left', () => {
+    const teacher = _teacherId;
+    _teacherId = 'teacher-a';
+    _saveClassMeta(STALE, { owner: 'teacher-a', schema: _BUNDLE_SCHEMA, lastOpenedAt: Date.now() - 1000, version: 5 });
+    localStorage.setItem('gb-students-' + STALE, '[{"id":"s1"}]');
+    _cache.students[STALE] = [{ id: 's1' }];
+    try {
+      expect(_savedCopyUsable(STALE)).toBe(true);
+      expect(_evictOldestSavedCopy(FRESH)).toBe(true);
+      expect(_savedCopyUsable(STALE)).toBe(false);
+      expect(_classMeta(STALE).version).toBeUndefined();
+    } finally {
+      delete _cache.students[STALE];
+      _teacherId = teacher;
+    }
+  });
+
   it('storage full again: the next class goes, and with none left nothing is freed', () => {
     const THIRD = '33333333-3333-4333-8333-333333333333';
     fill(STALE, 1);

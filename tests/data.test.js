@@ -692,7 +692,7 @@ describe('data-cache-first', () => {
     });
 
     it('removes saved copies unopened for 14 days', () => {
-      _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000 });
+      _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000, owner: 'teacher-a', version: 3 });
       localStorage.setItem('gb-students-' + OTHER, '[]');
       _saveClassMeta(CID, { lastOpenedAt: Date.now() });
       localStorage.setItem('gb-students-' + CID, '[]');
@@ -700,7 +700,9 @@ describe('data-cache-first', () => {
       _purgeStaleSavedCopies();
 
       expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
-      expect(localStorage.getItem('gb-bundle-meta-' + OTHER)).toBeNull();
+      // The record stays for what only this device has, with nothing to open the class from (saved-copy-cleanup.js).
+      expect(_classMeta(OTHER).owner).toBeUndefined();
+      expect(_classMeta(OTHER).version).toBeUndefined();
       expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
     });
 
