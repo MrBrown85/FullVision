@@ -1,7 +1,8 @@
 /**
  * The files a page's entry module imports, in order, as repo paths (docs/plans/es-modules-plan.md, slice 10):
- * teacher-mobile/entry.js for the phone, teacher/entry.js for the desktop. The unit tests never import an entry, since it starts the app; the setup
- * files load its files one by one instead, from this list (scripts/modules/entry-list.mjs reads it).
+ * teacher-mobile/entry.js for the phone, teacher/entry.js for the desktop. The unit tests never import an entry, since
+ * it starts the app; the setup files load its files one by one instead, from this list (scripts/modules/entry-list.mjs
+ * reads it).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -25,7 +26,7 @@ export const phoneTestFiles = () =>
   phoneFiles().filter(f => f.startsWith('teacher-mobile/') && f !== 'teacher-mobile/shell.js');
 
 /** The desktop's entry, teacher/entry.js: the files teacher/app.html runs, in order. tests/setup.js loads them from
-    this list (less the few it leaves out on purpose, named there). */
+    this list (desktopTestFiles, below: less DESKTOP_LEFT_OUT, then DESKTOP_LATER). */
 export const DESKTOP_ENTRY = 'teacher/entry.js';
 export const desktopFiles = () => entryFiles(DESKTOP_ENTRY);
 
