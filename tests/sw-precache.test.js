@@ -174,3 +174,21 @@ describe('service worker page addresses', () => {
     expect(key('https://example.com/a/?b=1')).toBe('https://example.com/a/?b=1');
   });
 });
+
+/* The early list the guard starts with import() (data-fv-early on its tag) is named by no src or href, so the
+   service worker would not save it from the tags alone: scripts/sw-precache.mjs reads the attribute too. */
+describe('the early list', () => {
+  it("is saved for every page whose guard names one, and the guard's own file beside it", () => {
+    const urls = precacheUrls();
+    const pages = PAGES.filter(page => readFileSync(resolve(root, page), 'utf-8').includes('data-fv-early='));
+    expect(pages).toContain('teacher-mobile/index.html');
+    expect(urls).toContain('/teacher-mobile/entry-early.js');
+    expect(urls).toContain('/shared/entry-guard.js');
+    expect(
+      pageFiles(
+        '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
+        'teacher/app.html',
+      ),
+    ).toEqual(['/shared/entry-guard.js', '/teacher/entry-early.js']);
+  });
+});

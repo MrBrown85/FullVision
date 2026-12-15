@@ -376,7 +376,11 @@ export const OutboxStore = (function () {
   }
 
   // A page with the outbox opens its IndexedDB store as this file loads, and shared/offline-queue.js, which loads near
-  // the end, takes it: the database opens and reads beside the page's other files, not after them.
+  // the end, takes it. On the phone this file is an early one (scripts/modules/entry-page.mjs EARLY), which the guard
+  // starts: the database opens as soon as this file, its five imports and the guard have arrived. On a
+  // bandwidth-limited cold load that is still near the end (Fast 3G: 34.4 s, as every file) until the built page asks
+  // for the early files first (docs/plans/es-modules-plan.md, "Early files"). Where a page has no early list it opens
+  // once every file has arrived.
   /** @type {OutboxBackend | null} */
   let early = globalThis.indexedDB && BuildFlags.on('outboxIdb') ? idbStore(() => localStore()) : null;
 

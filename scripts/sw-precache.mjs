@@ -35,6 +35,9 @@ export function pageAssets(html, page) {
     if (/^(https?:)?\/\//.test(ref) || ref.startsWith('#') || ref.startsWith('data:')) continue;
     refs.push(ref.startsWith('/') ? ref : posix.normalize(posix.join(dir, ref)));
   }
+  // The early list the guard starts with import() (scripts/modules/entry.mjs writes its data-fv-early).
+  for (const e of html.matchAll(/<script\b[^>]*\sdata-fv-early="([^"]+)"/g))
+    refs.push(e[1].startsWith('/') ? e[1] : posix.normalize(posix.join(dir, e[1])));
   return refs;
 }
 

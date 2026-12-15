@@ -46,11 +46,16 @@ export function resolveImport(spec, from) {
   throw new Error(`${from} imports "${spec}": a module imports by a path starting ./, ../ or /`);
 }
 
-/** The local files `html` (the page at `page`) loads by a module tag, as absolute addresses, in page order. */
+/** The local files `html` (the page at `page`) loads as modules, as absolute addresses, in page order: each module
+    tag's, and the early list a classic tag starts with import() (shared/entry-guard.js's data-fv-early, which
+    scripts/modules/entry.mjs writes). */
 export function moduleTags(html, page) {
   const dir = posix.dirname('/' + page);
   const out = [];
   for (const [tag] of html.matchAll(MODULE_TAG)) {
+    const early = tag.match(/\sdata-fv-early=["']([^"']+)["']/i);
+    if (early)
+      out.push(early[1].startsWith('/') ? posix.normalize(early[1]) : posix.normalize(posix.join(dir, early[1])));
     if (!/\btype=["']?module\b/i.test(tag)) continue;
     const src = tag.match(/\bsrc=["']([^"']+)["']/i);
     if (!src || /^(https?:)?\/\//.test(src[1]) || src[1].startsWith('data:')) continue;

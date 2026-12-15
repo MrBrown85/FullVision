@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isGeneratedList } from './modules/entry-list.mjs';
 
 export const FILE_LIMIT = 400;
 export const FUNCTION_LIMIT = 50;
@@ -171,13 +172,15 @@ export function longFunctions(src, limit = FUNCTION_LIMIT) {
 export function measure(root = ROOT) {
   const files = {};
   const functions = {};
+  const generated = [];
   for (const rel of sourceFiles(root)) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     files[rel] = lineCount(src);
+    if (isGeneratedList(src)) generated.push(rel);
     for (const [name, f] of Object.entries(longFunctions(src)))
       functions[rel + ' :: ' + name] = { ...f, file: rel, name };
   }
-  return { files, functions };
+  return { files, functions, generated };
 }
 
 /* The baseline folder read back into two flat lists: files by path, and
@@ -255,7 +258,12 @@ const fmt = n => n.toLocaleString('en-US');
 /* Each problem, in a sentence that says what to do. */
 export function fileProblems(now, fileBase) {
   const out = [];
+  /* A page's entry, as scripts/modules/entry.mjs writes it, is a list of import lines, one per file the page runs,
+     not code: it has no line limit (docs/plans/es-modules-plan.md, slice 10). A file with anything else in it is
+     not one, and is held to the limit like any other. */
+  const generated = new Set(now.generated || []);
   for (const [rel, lines] of Object.entries(now.files)) {
+    if (generated.has(rel)) continue;
     const listed = rel in fileBase;
     if (!listed && lines > FILE_LIMIT)
       out.push(
@@ -306,7 +314,9 @@ export const problems = (now, fileBase, fnBase) => [...fileProblems(now, fileBas
    function there is no longer than it was. */
 export function updated(now, fileBase, fnBase) {
   const files = {};
+  const generated = new Set(now.generated || []);
   for (const [rel, limit] of Object.entries(fileBase)) {
+    if (generated.has(rel)) continue;
     const lines = now.files[rel];
     if (lines > FILE_LIMIT) files[rel] = Math.min(limit, lines);
   }
@@ -319,7 +329,9 @@ export function updated(now, fileBase, fnBase) {
     (sum, [rel, limit]) => sum + Math.max(0, limit - (now.files[rel] || 0)),
     0,
   );
-  const arrivals = Object.entries(now.files).filter(([rel, lines]) => !(rel in fileBase) && lines > FILE_LIMIT);
+  const arrivals = Object.entries(now.files).filter(
+    ([rel, lines]) => !(rel in fileBase) && !generated.has(rel) && lines > FILE_LIMIT,
+  );
   const arrived = arrivals.reduce((sum, [, lines]) => sum + lines, 0);
   const moved = [];
   if (arrivals.length && arrived <= shrank * MOVED_ALLOWANCE) {
