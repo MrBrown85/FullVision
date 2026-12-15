@@ -315,7 +315,8 @@
       };
     </script>
     <script src="/vendor/supabase.min.js"></script>
-    <script type="module" src="/shared/supabase.js"></script>
-    <script type="module" src="/shared/health.js"></script>
+    <!-- The page's files run from one module, in this order (scripts/modules/entry.mjs writes it; add a file there). entry-guard.js says so if it cannot open. -->
+    <script src="/shared/entry-guard.js"></script>
+    <script type="module" src="/shared/health-entry.js" data-fv-entry></script>
   </body>
 </html>
