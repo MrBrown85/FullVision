@@ -6,12 +6,23 @@
  * same commits on one runner were within 6%, and main against itself within 4%.
  *
  *   node scripts/perf-ab.mjs wanted BASE HEAD      prints run=true|false and why (for $GITHUB_OUTPUT)
+ *   node scripts/perf-ab.mjs run A B DIR [--rounds 20] [--grep RE] [--net-grep RE] [--net fast3g|none] [--cpu 4]
+ *                                                  [--port N]
+ *                                                  times checkout A (the base) and checkout B (the branch) in turn
  *   node scripts/perf-ab.mjs report DIR A B OUT    writes the comment to OUT; prints slower=true|false
  *
- * DIR holds one folder per timed run, named a-<round> or b-<round>, each with e2e-perf/speed.spec.js's JSON files.
+ * DIR holds one folder per timed run, named a-<round> or b-<round> (the slowed CPU) and a-net-<round> or
+ * b-net-<round> (the slow network), each with e2e-perf/speed.spec.js's JSON files.
+ *
+ * `run` takes rounds of two kinds, each round alternating base and branch: the slowed CPU (PERF_CPU, every page the
+ * spec times, or --grep's), then the slow network (PERF_NET, a cold load at Fast 3G's speed, --net-grep's pages:
+ * the desktop's 500 files take minutes each that way). Each side builds and serves its own checkout, but both run
+ * the branch's copy of the speed spec and its config, so the two are timed by the same instrument (a base from
+ * before PERF_NET would otherwise not slow its network at all). Slice 10 of docs/plans/es-modules-plan.md asks
+ * about 20 rounds of each and a median no more than 5% slower.
  */
-import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,17 +55,22 @@ export function wanted(files, appDiff) {
   return { run: false, why: 'no page-loading file and no import or export line changed' };
 }
 
-/** { page: { a: [ms…], b: [ms…] } } from DIR, in round order. */
+/** What a page's slow-network rounds are called in the table. */
+export const NET_NAME = name => name + ' (slow network)';
+const RUN_DIR = /^([ab])(-net)?-(\d+)$/;
+
+/** { page: { a: [ms…], b: [ms…] } } from DIR, in round order; a slow-network round under NET_NAME(page). */
 export function readRuns(dir) {
   const rows = {};
-  const runs = readdirSync(dir).filter(n => /^[ab]-\d+$/.test(n));
-  for (const run of runs.sort((x, y) => Number(x.slice(2)) - Number(y.slice(2)))) {
-    const side = run[0];
+  const runs = readdirSync(dir)
+    .map(n => RUN_DIR.exec(n))
+    .filter(Boolean);
+  for (const [run, side, net] of runs.sort((x, y) => Number(x[3]) - Number(y[3]))) {
     for (const f of readdirSync(join(dir, run))) {
       if (!f.endsWith('.json') || f === 'report.json') continue;
       const r = JSON.parse(readFileSync(join(dir, run, f), 'utf-8'));
       if (typeof r.readyMs !== 'number') continue;
-      (rows[r.name] ||= { a: [], b: [] })[side].push(r.readyMs);
+      (rows[net ? NET_NAME(r.name) : r.name] ||= { a: [], b: [] })[side].push(r.readyMs);
     }
   }
   return rows;
@@ -67,7 +83,10 @@ export function median(xs) {
   return s[Math.floor((s.length - 1) / 2)];
 }
 
-/** One row a page: its runs, medians and the branch's difference from the base, in percent. */
+const change = (x, y) => (x && y != null ? Math.round((y / x - 1) * 1000) / 10 : null);
+
+/** One row a page: its runs, the medians and the slowest rounds, and the branch's difference from the base in
+    percent for each. */
 export function summarize(rows) {
   return Object.keys(rows)
     .sort()
@@ -75,8 +94,9 @@ export function summarize(rows) {
       const { a, b } = rows[name];
       const ma = median(a);
       const mb = median(b);
-      const pct = ma && mb != null ? Math.round((mb / ma - 1) * 1000) / 10 : null;
-      return { name, a, b, ma, mb, pct };
+      const xa = a.length ? Math.max(...a) : null;
+      const xb = b.length ? Math.max(...b) : null;
+      return { name, a, b, ma, mb, pct: change(ma, mb), xa, xb, xpct: change(xa, xb) };
     });
 }
 
@@ -99,11 +119,14 @@ export function comment(summary, a, b, why) {
     MARK,
     '## Speed, same machine',
     '',
-    `Ready ms, median of ${rounds} rounds alternating base and branch on one runner at a quarter-speed CPU (base \`${a.slice(0, 9)}\`, branch \`${b.slice(0, 9)}\`). Main against itself this way moves about ±5%.`,
+    `Ready ms, median of ${rounds} rounds alternating base and branch on one runner at a quarter-speed CPU, and the slowest round; a page marked slow network is a cold load at Fast 3G's speed instead (base \`${a.slice(0, 9)}\`, branch \`${b.slice(0, 9)}\`). Main against itself this way moves about ±5%.`,
     '',
-    '| Page | Base | Branch | Difference |',
-    '| --- | ---: | ---: | ---: |',
-    ...summary.map(r => `| ${r.name} | ${r.ma ?? 'none'} | ${r.mb ?? 'none'} | ${sign(r.pct)} |`),
+    '| Page | Base | Branch | Difference | Slowest base | Slowest branch | Difference |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...summary.map(
+      r =>
+        `| ${r.name} | ${r.ma ?? 'none'} | ${r.mb ?? 'none'} | ${sign(r.pct)} | ${r.xa ?? 'none'} | ${r.xb ?? 'none'} | ${sign(r.xpct)} |`,
+    ),
     '',
     why ? `**Fails:** ${why}.` : `Passes: not slower than the base by more than ${LIMIT}% on every page.`,
     '',
@@ -118,6 +141,62 @@ export function comment(summary, a, b, why) {
   return lines.join('\n') + '\n';
 }
 
+/** The speed spec's files, which `run` copies from the branch's checkout into the base's. */
+export const INSTRUMENT = ['e2e-perf/speed.spec.js', 'playwright.perf.config.js'];
+
+/** `run`'s options from its arguments after A B DIR. */
+export function runOptions(args) {
+  const o = { rounds: 20, grep: null, netGrep: 'Phone grade tab|Student page', net: 'fast3g', cpu: 4, port: 8349 };
+  for (let i = 0; i < args.length; i += 2) {
+    const [k, v] = [args[i], args[i + 1]];
+    if (v === undefined) throw new Error(`${k} needs a value`);
+    if (k === '--rounds') o.rounds = Number(v);
+    else if (k === '--grep') o.grep = v;
+    else if (k === '--net-grep') o.netGrep = v;
+    else if (k === '--net') o.net = v === 'none' ? null : v;
+    else if (k === '--cpu') o.cpu = Number(v);
+    else if (k === '--port') o.port = Number(v);
+    else throw new Error('unknown option ' + k);
+  }
+  if (!(o.rounds > 0)) throw new Error('--rounds must be a number above 0');
+  return o;
+}
+
+/** The timed runs `run` makes, in order: [{ side, mode, round, env, grep, dir }]. */
+export function plannedRuns(o) {
+  const out = [];
+  for (let i = 1; i <= o.rounds; i++) {
+    for (const side of ['a', 'b'])
+      out.push({ side, mode: 'cpu', round: i, env: { PERF_CPU: String(o.cpu) }, grep: o.grep, dir: `${side}-${i}` });
+    if (o.net)
+      for (const side of ['a', 'b'])
+        out.push({ side, mode: 'net', round: i, env: { PERF_NET: o.net }, grep: o.netGrep, dir: `${side}-net-${i}` });
+  }
+  return out;
+}
+
+function runRounds(a, b, dir, o) {
+  for (const f of INSTRUMENT) copyFileSync(join(b, f), join(a, f));
+  mkdirSync(dir, { recursive: true });
+  for (const r of plannedRuns(o)) {
+    const cwd = r.side === 'a' ? a : b;
+    const args = ['playwright', 'test', '--config=playwright.perf.config.js', '--reporter=line'];
+    if (r.grep) args.push('--grep', r.grep);
+    const env = { ...process.env, PERF_CPU: '', PERF_NET: '', ...r.env, PORT: String(o.port) };
+    const perf = join(cwd, 'test-results', 'perf');
+    rmSync(perf, { recursive: true, force: true });
+    const res = spawnSync('npx', args, { cwd, env, encoding: 'utf-8', maxBuffer: 1 << 28 });
+    writeFileSync(join(dir, r.dir + '.log'), (res.stdout || '') + (res.stderr || ''));
+    mkdirSync(join(dir, r.dir), { recursive: true });
+    const files = existsSync(perf) ? readdirSync(perf).filter(f => f.endsWith('.json') && f !== 'report.json') : [];
+    for (const f of files) copyFileSync(join(perf, f), join(dir, r.dir, f));
+    const tag = `${r.dir} (${r.mode})`;
+    console.log(
+      res.status === 0 ? `${tag}: ${files.length} page(s)` : `::warning::${tag} had a failure (log beside it)`,
+    );
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === 'wanted') {
@@ -129,6 +208,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const w = wanted(files, diff);
     console.log('run=' + w.run);
     console.log('why=' + w.why);
+  } else if (cmd === 'run') {
+    const [a, b, dir, ...rest] = args;
+    if (!a || !b || !dir) {
+      console.error('usage: perf-ab.mjs run A B DIR [options]');
+      process.exit(2);
+    }
+    runRounds(resolve(a), resolve(b), resolve(dir), runOptions(rest));
   } else if (cmd === 'report') {
     const [dir, a, b, out] = args;
     const summary = summarize(readRuns(dir));
@@ -136,7 +222,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(out, comment(summary, a, b, why));
     console.log('slower=' + !!why);
   } else {
-    console.error('usage: perf-ab.mjs wanted BASE HEAD | report DIR A B OUT');
+    console.error('usage: perf-ab.mjs wanted BASE HEAD | run A B DIR [options] | report DIR A B OUT');
     process.exit(2);
   }
 }

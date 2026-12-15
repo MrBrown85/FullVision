@@ -146,7 +146,9 @@ test('a file that throws as it runs: Could Not Open', async ({ page }) => {
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file stopped as it ran/);
 });
 
-test('a file that never arrives: Could Not Open after a minute, and the logo again when it comes', async ({ page }) => {
+test('a file that never arrives: Could Not Open after two minutes, and the logo again when it comes', async ({
+  page,
+}) => {
   await watchSentry(page);
   let release;
   const held = new Promise(r => (release = r));
@@ -165,8 +167,8 @@ test('a file that never arrives: Could Not Open after a minute, and the logo aga
   await expect(page.locator('#m-loading .app-loading-logo')).toBeVisible();
   // The guard has started its timer once the page has been read as far as the entry's tag.
   await page.locator('script[data-fv-entry]').waitFor({ state: 'attached' });
-  await page.clock.runFor(60_000);
-  await expectCouldNotOpen(page, /^error: FullVision could not open: nothing arrived in 60 s/);
+  await page.clock.runFor(120_000);
+  await expectCouldNotOpen(page, /^error: FullVision could not open: the files had not all arrived after 120 s/);
 
   release();
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);

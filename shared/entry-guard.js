@@ -11,7 +11,7 @@
        attribute);
      - a file throws as it runs: the entry stops there and never reaches its last line, which marks <html>
        data-fv-entry-ran; DOMContentLoaded comes after the entry either way, so the guard looks then;
-     - nothing arrives at all for TIMEOUT_MS.
+     - the files have not all arrived after TIMEOUT_MS.
 
    Then the loading screen ([data-fv-loading], or one of its own) stops hopping and says FullVision could not open,
    with Try Again (a reload), and one report goes to Sentry. If the files arrive after the timeout after all, the
@@ -21,7 +21,10 @@
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
   'use strict';
-  var TIMEOUT_MS = 60000;
+  /* Two minutes: the phone's 4.6 MB, cold, took 32 s on a Fast 3G network (e2e-perf/speed.spec.js,
+     PERF_NET=fast3g, Dec 15 2026), and would take about 95 s at Slow 3G's 400 kbit/s. Only a file that hangs gets
+     this far: a failed one is caught at once above. */
+  var TIMEOUT_MS = 120000;
   var RAN = 'data-fv-entry-ran';
   var settled = false;
   var reported = false;
@@ -46,7 +49,7 @@
     else fail('a file stopped as it ran');
   });
   var timer = setTimeout(function () {
-    if (!ran()) fail('nothing arrived in ' + TIMEOUT_MS / 1000 + ' s', true);
+    if (!ran()) fail('the files had not all arrived after ' + TIMEOUT_MS / 1000 + ' s', true);
   }, TIMEOUT_MS);
 
   function stop() {
