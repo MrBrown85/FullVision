@@ -13,6 +13,7 @@ import { ORIGINAL_ROUTES } from '../supabase/functions/student-submit/original-r
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
 import { KEPT_ROUTES } from '../supabase/functions/student-submit/kept-routes.ts';
 import { TAKE_ROUTES } from '../supabase/functions/student-submit/take-routes.ts';
+import { studentPageScripts } from './helpers/student-page-context.js';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.js', dir), 'utf-8');
@@ -77,9 +78,10 @@ describe("the student page's class routes", () => {
     expect([...named].sort()).toEqual(Object.keys(KEPT_ROUTES).sort());
     for (const m of kept.matchAll(/ask\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
     expect(app).toContain('(window.SendKept || {}).ROUTES');
-    const page = readFileSync(new URL('index.html', dir), 'utf-8');
-    expect(page.indexOf('src="send-kept.js"')).toBeGreaterThan(-1);
-    expect(page.indexOf('src="send-kept.js"')).toBeLessThan(page.indexOf('src="app.js"'));
+    // The page's run order: its entry's imports (s/entry.js).
+    const order = studentPageScripts();
+    expect(order.indexOf('s/send-kept.js')).toBeGreaterThan(-1);
+    expect(order.indexOf('s/send-kept.js')).toBeLessThan(order.indexOf('s/app.js'));
   });
 
   it('takes in the five rec-take routes (take-routes.ts), added to RecDataLive.ROUTES, loaded before app.js', () => {
@@ -91,9 +93,10 @@ describe("the student page's class routes", () => {
     // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
     expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
     expect(app).toContain('(window).RecDataLive?.ROUTES');
-    const page = readFileSync(new URL('index.html', dir), 'utf-8');
-    expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="take-sync.js"'));
-    expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="rec-data-live.js"'));
-    expect(page.indexOf('src="take-sync-live.js"')).toBeLessThan(page.indexOf('src="app.js"'));
+    const order = studentPageScripts();
+    expect(order.indexOf('s/take-sync.js')).toBeGreaterThan(-1);
+    expect(order.indexOf('s/take-sync-live.js')).toBeGreaterThan(order.indexOf('s/take-sync.js'));
+    expect(order.indexOf('s/take-sync-live.js')).toBeGreaterThan(order.indexOf('s/rec-data-live.js'));
+    expect(order.indexOf('s/take-sync-live.js')).toBeLessThan(order.indexOf('s/app.js'));
   });
 });

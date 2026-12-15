@@ -18,8 +18,12 @@ const PAGE =
   '<div class="app-loading-title">FullVision</div><div class="app-loading-text"></div></div>' +
   '</body></html>';
 
-function page(html = PAGE, { observer = true } = {}) {
+function page(html = PAGE, { observer = true, words = null } = {}) {
   const { window, document } = parseHTML(html);
+  // The guard's own tag, as the browser gives it while the guard runs (the student page's says data-fv-words).
+  const me = document.createElement('script');
+  if (words) me.setAttribute('data-fv-words', words);
+  Object.defineProperty(document, 'currentScript', { get: () => me, configurable: true });
   let clock = 0;
   let vis = 'visible';
   Object.defineProperty(document, 'visibilityState', { get: () => vis, configurable: true });
@@ -223,6 +227,61 @@ describe('shared/entry-guard.js', () => {
     expect(p.sent).toEqual([
       'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/shared/a.js, /shared/b.js, /shared/c.js, and 2 more)',
     ]);
+  });
+
+  describe('the student page\'s words (data-fv-words="student" on the guard\'s tag)', () => {
+    /* s/index.html's first frame, inside #app, which s/student.js draws over: the guard draws its own screen. */
+    const STUDENT =
+      '<!doctype html><html><body><div id="app" class="sp-app" aria-live="polite">' +
+      '<div class="app-loading fv-first-frame"><div class="app-loading-mark"><svg class="app-loading-logo"></svg></div>' +
+      '<div class="app-loading-title">FullVision</div><div class="app-loading-text"></div></div></div></body></html>';
+    const own = p => p.document.querySelector('body > [data-fv-loading]');
+
+    it('a file that stopped as it ran: its own screen over #app, the logo standing still, words for a student', () => {
+      const p = page(STUDENT, { words: 'student' });
+      p.loaded();
+      const s = own(p);
+      expect(s.getAttribute('data-fv-loading')).toBe('student');
+      expect(s.className).toBe('app-loading is-failed');
+      expect(s.getAttribute('role')).toBe('alert');
+      expect(s.querySelector('.app-loading-logo')).not.toBeNull();
+      expect(s.querySelector('.app-loading-title').textContent).toBe('This Page Could Not Open');
+      expect(s.querySelector('.app-loading-message').textContent).toBe(
+        "Something went wrong. Try again. If it still won't open, tell your teacher.",
+      );
+      // The first frame is left as it was, under the guard's screen; a page drawn over #app later cannot take it.
+      expect(p.document.querySelector('#app .fv-first-frame .app-loading-title').textContent).toBe('FullVision');
+      p.document.getElementById('app').textContent = '';
+      expect(own(p).querySelector('.app-loading-retry')).not.toBeNull();
+      own(p).querySelector('.app-loading-retry').click();
+      expect(p.reloads).toEqual([1]);
+    });
+
+    it('a hang: the words say to wait and tell the teacher, nothing about a network; no Sentry, so nothing sent', () => {
+      const p = page(STUDENT, { words: 'student' });
+      p.wait(50_000);
+      const msg = own(p).querySelector('.app-loading-message').textContent;
+      expect(msg).toBe("Wait a minute, then try again. If it still won't open, tell your teacher.");
+      expect(msg).not.toMatch(/internet|network|connection|wi-?fi/i);
+      // The test page has a Sentry stand-in; the real student page loads none (student-page-build-plan.md).
+      expect(p.sent).toHaveLength(1);
+    });
+
+    it('the files arrive after a hang: its screen goes, and the first frame is as it was', () => {
+      const p = page(STUDENT, { words: 'student' });
+      p.wait(50_000);
+      expect(own(p)).not.toBeNull();
+      p.document.documentElement.setAttribute('data-fv-entry-ran', '');
+      p.loaded();
+      expect(own(p)).toBeNull();
+      expect(p.document.querySelector('.fv-first-frame').classList.contains('is-failed')).toBe(false);
+    });
+
+    it("a page with no words on the guard's tag keeps the teacher's", () => {
+      const p = page(STUDENT);
+      p.loaded();
+      expect(own(p).querySelector('.app-loading-title').textContent).toBe('FullVision Could Not Open');
+    });
   });
 
   it('a page with no loading screen gets one of its own', () => {

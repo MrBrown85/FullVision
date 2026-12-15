@@ -20,6 +20,11 @@
    own error listener, so the guard sends nothing more. If the files arrive after a hang after all, the screen goes
    back to the logo and the app opens as usual.
 
+   The student page's guard tag says data-fv-words="student" (scripts/modules/entry-page.mjs writes it): its
+   students get words of their own, and its screen is drawn over the page's first frame, never inside #app, which
+   s/student.js draws over. The student page loads no Sentry (docs/plans/student-page-build-plan.md: its data stays
+   in Canada), so there it reports nothing.
+
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
@@ -31,8 +36,25 @@
   const STALL_MS = 45000;
   const TICK_MS = 5000;
   const RAN = 'data-fv-entry-ran';
-  const NETWORK = 'Check your internet connection, then try again.';
-  const BROKE = 'Something went wrong while FullVision was opening. Try again.';
+  /* The words: the teacher's, or the student page's (a Grade 8 student's words: nothing about networks or files;
+     Colin decides them). `network` for a failed download or a hang, `broke` for a file that threw. */
+  const WORDS = {
+    teacher: {
+      title: 'FullVision Could Not Open',
+      network: 'Check your internet connection, then try again.',
+      broke: 'Something went wrong while FullVision was opening. Try again.',
+    },
+    student: {
+      title: 'This Page Could Not Open',
+      network: "Wait a minute, then try again. If it still won't open, tell your teacher.",
+      broke: "Something went wrong. Try again. If it still won't open, tell your teacher.",
+    },
+  };
+  const me = document.currentScript;
+  const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
+  const SAY = WORDS[KIND];
+  const NETWORK = SAY.network;
+  const BROKE = SAY.broke;
   let settled = false;
   let reported = false;
   let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
@@ -201,12 +223,17 @@
       if (text) text.textContent = hint;
       return;
     }
-    let el = /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
+    // The student page's first frame is inside #app, which s/student.js may draw over after a throw: its own screen.
+    let el =
+      KIND === 'student' ? null : /** @type {HTMLElement | null} */ (document.querySelector('[data-fv-loading]'));
     const own = !el;
     if (!el) {
       el = document.createElement('div');
       el.className = 'app-loading';
-      el.setAttribute('data-fv-loading', 'teacher');
+      el.setAttribute('data-fv-loading', KIND);
+      // The page's logo, standing still, when it drew one (the student page's first frame).
+      const logo = document.querySelector('.app-loading-mark');
+      if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
     }
     shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
@@ -219,7 +246,7 @@
     if (mark) el.appendChild(mark);
     const title = document.createElement('div');
     title.className = 'app-loading-title';
-    title.textContent = 'FullVision Could Not Open';
+    title.textContent = SAY.title;
     const text = document.createElement('div');
     text.className = 'app-loading-message';
     text.textContent = hint;
