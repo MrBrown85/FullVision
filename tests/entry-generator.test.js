@@ -20,7 +20,14 @@ import {
 } from '../scripts/modules/entry-page.mjs';
 import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
-import { DESKTOP_LATER, DESKTOP_LEFT_OUT, desktopFiles, desktopTestFiles, entryFiles } from './helpers/entry-files.js';
+import {
+  DESKTOP_LATER,
+  DESKTOP_LEFT_OUT,
+  desktopFiles,
+  desktopTestFiles,
+  entryFiles,
+  pageFiles,
+} from './helpers/entry-files.js';
 import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
@@ -627,6 +634,25 @@ describe('the tests read the entries', () => {
     expect(desktopTestFiles()).toEqual([...files.filter(f => !DESKTOP_LEFT_OUT.has(f)), ...DESKTOP_LATER]);
     expect(fs.readFileSync('tests/setup.js', 'utf-8')).toContain('for (const file of desktopTestFiles()) {');
     expect(fs.readFileSync('tests/setup.js', 'utf-8')).not.toMatch(/^await loadModule\('/m);
+  });
+
+  /* What a page loads is its tags and every file its entry reaches: a check reads both (tests/helpers/entry-files.js
+     pageFiles). The teacher pages run Sentry's setup first and nothing from another site. */
+  it('each page runs its classic tags, then its entry and all it reaches, and nothing from another site', () => {
+    for (const page of ['teacher/app.html', 'teacher-mobile/index.html', 'login.html', 'health.html']) {
+      const files = pageFiles(page);
+      expect(files[0], page).toBe('shared/sentry-init.js');
+      expect(files.outside, page).toEqual([]);
+      expect(files, page).toEqual(expect.arrayContaining(entryFiles(entryRelOf(page))));
+    }
+    expect(pageFiles('teacher/app.html').length).toBeGreaterThan(488);
+    const withCdn = rel =>
+      rel === 'shared/health-entry.js'
+        ? fs
+            .readFileSync(rel, 'utf-8')
+            .replace("import './health.js';", "import './health.js';\nimport 'https://cdn.example.com/x.js';")
+        : fs.readFileSync(rel, 'utf-8');
+    expect(pageFiles('health.html', withCdn).outside).toEqual(['https://cdn.example.com/x.js']);
   });
 
   it('the other pages can be read for their dry run', () => {

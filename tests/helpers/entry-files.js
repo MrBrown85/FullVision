@@ -5,9 +5,10 @@
  * reads it).
  */
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { entryImports } from '../../scripts/modules/entry-list.mjs';
+import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -157,3 +158,30 @@ export const DESKTOP_LATER = [
 
 /** What tests/setup.js loads, in order: the desktop entry's files but those left out, then the later ones. */
 export const desktopTestFiles = () => [...desktopFiles().filter(f => !DESKTOP_LEFT_OUT.has(f)), ...DESKTOP_LATER];
+
+/** Every file `page` runs, as repo paths: its classic tags' files in page order, then for its module tag (the entry)
+    the entry and every file it imports, at any depth. A check of what a page loads (a worker, the updater, Sentry, a
+    file from another site) reads this, not the page's tags alone: since slice 10 a page names one module. `outside`
+    lists the srcs and imports that point at another site. `read` gives a repo file's text. */
+export function pageFiles(page, read = rel => readFileSync(resolve(root, rel), 'utf-8')) {
+  const html = read(page);
+  const files = [];
+  const outside = [];
+  const dir = posix.dirname('/' + page);
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g)) {
+    if (/^(https?:)?\/\//.test(m[1])) {
+      outside.push(m[1]);
+      continue;
+    }
+    const url = posix.normalize(m[1].startsWith('/') ? m[1] : posix.join(dir, m[1])).split(/[?#]/)[0];
+    if (!/\btype=["']?module\b/i.test(m[0])) {
+      files.push(url.slice(1));
+      continue;
+    }
+    for (const u of moduleGraph([url], v => read(v.slice(1)))) {
+      files.push(u.slice(1));
+      outside.push(...staticImports(read(u.slice(1))).filter(spec => /^(https?:)?\/\//.test(spec)));
+    }
+  }
+  return Object.assign(files, { outside });
+}
