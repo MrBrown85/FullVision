@@ -7,6 +7,7 @@
    keep. Returns the (possibly new) payload and whether anything changed. */
 import { SUBJECT_COLOURS } from './constants.js';
 import { _isUuid } from './data-utilities.js';
+import { noteDeviceOnlyLoad } from './device-only-count.js';
 
 export function _mapIdParams(endpoint, params, visit) {
   var changed = false;
@@ -360,6 +361,7 @@ export function _sendUpCurriculumTags(rows, prev) {
     if (!r || !_isUuid(r.id) || Array.isArray(r.curriculum_tags)) return;
     var mine = prev && prev[r.id] && prev[r.id].curriculumTags;
     if (!Array.isArray(mine) || !mine.length) return;
+    noteDeviceOnlyLoad('K link');
     _trackPendingSync(
       _writeRpc('update_course', { p_course_id: r.id, p_patch: { curriculum_tags: mine.slice() } }).then(
         function (res) {
