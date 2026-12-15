@@ -19,6 +19,8 @@ let waiting = null;
 /** AssignReturns, handed in as the list draws: it imports this file, so this file does not import it.
  * @type {typeof import('./assign-returns.js').AssignReturns} */
 let Returns;
+/** The page whose keys are listened to. @type {Document | undefined} */
+let heard;
 
 /** The students a block's Return returns: the dialog's rule, read when it is needed.
  * @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string[]} */
@@ -56,6 +58,7 @@ export function blockEndHtml(returns, cid, aid, st, field) {
   const box = raw(field);
   const a = Returns._holdsGrades(cid) ? /** @type {FvAssessment | null} */ (_assessmentById(cid, aid)) : null;
   if (!a) return String(html`<div class="rsg-overall">${box}</div>`);
+  if (heard !== document) (heard = document).addEventListener('input', typed);
   const group = AssignGraderParts._graderGroupView(cid, a, st.id);
   const ids = Returns._graderReturnIds(st.id, group);
   const name = group ? group.label : displayNameFirst(st);
@@ -114,10 +117,12 @@ export function blockReturnPressed(cid, aid, sid, button) {
 
 /* The first key typed in one of a block's boxes shows its Return: a comment saves a moment after the last key, and
    the button is there before that. Which box, and whether it changed, is not kept. */
-document.addEventListener('input', e => {
-  const block = e.target instanceof Element ? e.target.closest('.rsg-student') : null;
+/** @param {Event} e */
+function typed(e) {
+  const box = /** @type {Element | null} */ (e.target);
+  const block = box && box.closest ? box.closest('.rsg-student') : null;
   const place = block && /** @type {HTMLElement | null} */ (block.querySelector('.rsg-return'));
   if (!place || place.dataset.typed) return;
   place.dataset.typed = '1';
   Returns._returnsAfterEvent({ aid: place.dataset.returnSlotAid || '' });
-});
+}
