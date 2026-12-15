@@ -56,7 +56,9 @@
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; fv_idem_check and fv_idem_store are live's;
 -- each of the seven is live's function (md5 of pg_get_functiondef, public on the search path) or, on a second run,
--- this file's, and the only function of its name in public; the running role owns it. Its last step checks that all
+-- this file's (one of the two is there), and the only function of its name in public; the running role owns it; a
+-- teacher (authenticated) and the service role may run it, and no one else; it has no comment (a comment would go
+-- with the dropped signature; no migration sets one on any of the seven). Its last step checks that all
 -- seven came out as written, the old ones are gone, and who may run each.
 --
 -- == What it does not depend on ==
@@ -97,6 +99,7 @@ declare
     _md5  text;
     _old  text;
     _new  text;
+    _got  text;
     _me   oid := (select oid from pg_roles where rolname = current_user);
 begin
     if current_setting('server_version_num')::int / 10000 <> 17 then
@@ -135,6 +138,9 @@ begin
         if (select count(*) from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) <> 1 then
             raise exception '% is not one function in public. Nothing was changed.', _f.name;
         end if;
+        if _old is null and _new is null then
+            raise exception 'neither % nor % is there: % is not live''s. Nothing was changed.', _f.old_sig, _f.new_sig, _f.name;
+        end if;
         if _old is not null and _old <> _f.before then
             raise exception '% is not the definition this migration was written against (found %, expected %). Nothing was changed.', _f.old_sig, _old, _f.before;
         end if;
@@ -143,6 +149,18 @@ begin
         end if;
         if (select proowner from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) is distinct from _me then
             raise exception 'Run this as the owner of % (% is not). Nothing was changed.', _f.name, current_user;
+        end if;
+        -- A comment would go with the old signature; none of the seven has one (no migration sets one).
+        if obj_description(to_regprocedure(_f.old_sig), 'pg_proc') is not null then
+            raise exception '% has a comment, which dropping it would lose. Nothing was changed.', _f.old_sig;
+        end if;
+        -- Who may run it now (the old one; on a second run, this file's): a teacher and the service role only.
+        select string_agg(w, ', ' order by w collate "C") into _got
+          from (select distinct case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as w
+                  from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                 where p.oid = coalesce(to_regprocedure(_f.old_sig), to_regprocedure(_f.new_sig)) and a.grantee <> p.proowner) x;
+        if _got is distinct from 'authenticated, service_role' then
+            raise exception '% may be run by %, not authenticated, service_role as tested. Nothing was changed.', _f.name, coalesce(_got, 'its owner only');
         end if;
     end loop;
 end
