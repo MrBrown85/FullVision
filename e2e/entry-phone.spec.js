@@ -12,14 +12,28 @@
  * Served through the production edge function, so the nonce policy applies.
  */
 import { test, expect } from '@playwright/test';
-import { entryFiles } from '../tests/helpers/entry-files.js';
-import { runOrder } from '../scripts/modules/entry-checks.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { entryImports } from '../scripts/modules/entry-list.mjs';
+import { readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 
-const FILES = entryFiles('teacher-mobile/entry.js');
-const read = rel => (existsSync(rel) ? readFileSync(rel, 'utf-8') : null);
-/* Every module the page runs, in the order the browser runs them: each file's imports first, then the file. */
-const ORDER = runOrder(FILES, read);
+const FILES = entryImports(readFileSync('teacher-mobile/entry.js', 'utf-8'), 'teacher-mobile/entry.js');
+/* Every module the page runs, in the order the browser runs them: each file's imports first, in the order written,
+   then the file (scripts/modules/entry-checks.mjs runOrder, which this spec cannot import: it reads import.meta). */
+const IMPORT = /^[ \t]*(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/gm;
+function runOrder(roots) {
+  const done = new Set();
+  const order = [];
+  const visit = rel => {
+    if (done.has(rel)) return;
+    done.add(rel);
+    for (const m of readFileSync(rel, 'utf-8').matchAll(IMPORT))
+      visit(posix.normalize(posix.join(posix.dirname(rel), m[2])));
+    order.push(rel);
+  };
+  roots.forEach(visit);
+  return order;
+}
+const ORDER = runOrder(FILES);
 const MODULES = new Set(ORDER);
 
 test.use({ serviceWorkers: 'block' });
@@ -113,12 +127,13 @@ test('a file that does not download: Could Not Open, one report, Try Again opens
   await page.route('**/teacher-mobile/tab-bar.js', route => (blocked ? route.abort() : route.continue()));
   await openPhone(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
-  await expect(page.locator('#m-tab-bar')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
 
   blocked = false;
   await page.getByRole('button', { name: 'Try Again' }).click();
   await expect(page.locator('#m-tab-bar')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(true);
   expect(await page.evaluate(() => window.__sentry)).toEqual([]);
 });
 
@@ -133,15 +148,23 @@ test('a file that throws as it runs: Could Not Open', async ({ page }) => {
 
 test('a file that never arrives: Could Not Open after a minute, and the logo again when it comes', async ({ page }) => {
   await watchSentry(page);
-  await page.clock.install();
   let release;
   const held = new Promise(r => (release = r));
   await page.route('**/teacher-mobile/tab-bar.js', async route => {
     await held;
     await route.continue();
   });
-  await openPhone(page);
+  // The page's clock in the test's hands, running as usual until the test moves it on.
+  await page.clock.install();
+  await page.clock.resume();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/login.html');
+  await page.locator('#demo-mode-btn').click();
+  // Not to the page's load event: the held file holds it back.
+  await page.waitForURL(/teacher-mobile\//, { waitUntil: 'commit' });
   await expect(page.locator('#m-loading .app-loading-logo')).toBeVisible();
+  // The guard has started its timer once the page has been read as far as the entry's tag.
+  await page.locator('script[data-fv-entry]').waitFor({ state: 'attached' });
   await page.clock.runFor(60_000);
   await expectCouldNotOpen(page, /^error: FullVision could not open: nothing arrived in 60 s/);
 
