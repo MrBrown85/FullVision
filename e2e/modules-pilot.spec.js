@@ -61,7 +61,8 @@ async function expectPreloaded(page) {
   expect(seen.never).toEqual([]);
 }
 
-/* `tag`: the module tag that loads html.js. On the phone (slice 10) that is its one entry, teacher-mobile/entry.js. */
+/* `tag`: the module tag that loads html.js. On the phone and the student page (slice 10) that is the page's one entry,
+   teacher-mobile/entry.js or s/entry.js. */
 async function expectModules(page, refused, { strip = false, tag = 'shared/html.js' } = {}) {
   await expectPreloaded(page);
   const seen = await page.evaluate(
@@ -125,10 +126,10 @@ test('phone: html.js is a module through its entry, the app opens, nothing refus
   await context.close();
 });
 
-test('student page: html.js is a module, the card page draws, nothing refused', async ({ page }) => {
+test('student page: html.js is a module through its entry, the card page draws, nothing refused', async ({ page }) => {
   onlyIn('webkit-student');
   const refused = await watch(page);
   await page.goto('/s/#demo');
   await expect(page.getByRole('heading', { name: 'Hi Cece!' })).toBeVisible();
-  await expectModules(page, refused);
+  await expectModules(page, refused, { tag: 's/entry.js' });
 });

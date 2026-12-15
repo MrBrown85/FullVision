@@ -132,10 +132,15 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Student page
 
-- Entry point: `s/index.html`.
-  A student reaches it with a code from a printed student card (the student's page for a class).
-  The server answers every request through the `student-submit` edge function (`supabase/functions/student-submit/`);
-  a teacher's browser has cards made through the `teacher-cards` edge function (`supabase/functions/teacher-cards/`), which draws each code once and keeps nothing.
+- Entry point: `s/index.html`. How it boots, in order:
+  - in `<body>`, the loading screen's first frame inside `#app` (drawn by the page itself, the same picture as the Home Screen launch image), then an inline script that sets `window.__ENV`, then `shared/motion-safety.js`, a classic script that runs while the page is read;
+  - `shared/audio-squeeze-pcm.js` and `-stream.js`, classic `defer` scripts that run before the entry (they read and set nothing another file uses as it loads; `scripts/modules/entry-checks.mjs` checks that);
+  - `shared/entry-guard.js`, a classic script whose tag says `data-fv-words="student"`: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it draws its own screen over the first frame, This Page Could Not Open with Try Again (a reload), in a student's words. Its screen is outside `#app`, which `s/student.js` draws over, and while it is up the rest of the page is `inert` with its live regions off. The page loads no Sentry, so nothing is reported;
+  - one module tag, `s/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and the student page's test context (`tests/helpers/student-page-context.js`) runs the same list. The build gives the page a `modulepreload` link for the entry and every file it reaches (`scripts/modulepreload.mjs`). Files fetched later by `import()` (the grade files, Send Work's, the screen files' second try in `s/student.js`) are not in the entry.
+    The page registers no service worker and names no release: on a teacher's device, where the worker is installed, its files come from the network first (`sw.js`, "a page that names no release").
+    A student reaches it with a code from a printed student card (the student's page for a class).
+    The server answers every request through the `student-submit` edge function (`supabase/functions/student-submit/`);
+    a teacher's browser has cards made through the `teacher-cards` edge function (`supabase/functions/teacher-cards/`), which draws each code once and keeps nothing.
 - `s/student.js` is the shell; `s/questionnaire.js` draws a reflection's questions. Questionnaire slips and phone report links are gone (`migrations/2026112414`).
 - A card is `s/app.js` (the card, Is This You?, After Done, Switching Classes, the page's frame and its four tabs) and `s/assignments.js` (To Do, Sent, Back and All Assignments).
   Both draw from `shared/student-view.js`, the one builder the student page and Preview as Student share, and from `s/page-view.js`, the one drawing of a class's page (a pure function of the view, with its look in `s/page-view.css`), which Preview as Student loads too;

@@ -8,6 +8,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { sentryOptions } from './helpers/sentry-init-page.js';
+import { entryWithLine, studentPageFiles } from './helpers/student-page-context.js';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -68,9 +69,19 @@ describe('Sentry setup', () => {
     expect(ignored('TypeError: e.target.closest is not a function')).toBe(false);
   });
 
-  it('is not loaded by the student page', () => {
+  /* Every file the student page runs: its tags and what its one entry, s/entry.js, imports at any depth. */
+  const sentryFiles = read =>
+    studentPageFiles(read).filter(f => f.startsWith('vendor/sentry/') || /sentry/i.test(f.split('/').pop()));
+
+  it('is not loaded by the student page, by a tag or by an import from its entry', () => {
     const html = readFileSync(new URL('../s/index.html', import.meta.url), 'utf-8');
     expect(html).not.toMatch(/sentry/i);
+    expect(studentPageFiles().length).toBeGreaterThan(169);
+    expect(sentryFiles()).toEqual([]);
+  });
+
+  it('would fail if the entry imported it', () => {
+    expect(sentryFiles(entryWithLine("import '../shared/sentry-init.js';"))).toEqual(['shared/sentry-init.js']);
   });
 
   it('sends no CSP reports straight to Sentry (they carry the page address unscrubbed)', async () => {

@@ -13,8 +13,11 @@ test('the phone and the student page use the same loading screen', async ({ page
   const entry = await (await page.request.get('/teacher-mobile/entry.js')).text();
   expect(entry).toContain("import '../shared/loading-screen.js';");
   const student = await (await page.request.get('/s/index.html')).text();
-  expect(student).toContain('../shared/loading-screen.js');
   expect(student).toContain('../shared/loading-screen.css');
+  // The student page too runs its files from one module, s/entry.js.
+  expect(student).toMatch(/<script nonce="[^"]+" type="module" src="..\/s\/entry.js" data-fv-entry>/);
+  const studentEntry = await (await page.request.get('/s/entry.js')).text();
+  expect(studentEntry).toContain("import '../shared/loading-screen.js';");
 });
 
 test('the phone loading screen goes once the class list is drawn', async ({ page }) => {

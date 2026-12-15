@@ -2,8 +2,8 @@
  * The entry generator (scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, "Slice 10, As It Runs"): a page's
  * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
  * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
- * catching a rewrite that goes wrong. Then the phone itself: the same files in the same order as its tags had, and a
- * second run changes nothing.
+ * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page): the same files in the
+ * same order as their tags had, and a second run changes nothing.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -13,6 +13,7 @@ import { BLOCK_NOTE, ENTRY_PAGES, GENERATED_MARK, entryRelOf, readEntry } from '
 import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
 import { entryFiles } from './helpers/entry-files.js';
+import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
 const codes = plan => plan.refusals.map(r => r.code);
@@ -476,84 +477,114 @@ describe('the proof catches a rewrite that goes wrong', () => {
 });
 const ENTRY_UNREADABLE_TEXT = "only `import '…';` lines";
 
-describe('the phone, teacher-mobile/index.html', () => {
-  const frozen = JSON.parse(fs.readFileSync('tests/fixtures/entry/teacher-mobile-tags.json', 'utf-8'));
+/* Each page the generator has rewritten: its entry against its tags frozen from main the day it was rewritten, its
+   one module tag behind the guard, a second run that changes nothing, and a merge that conflicted on it. */
+const REWRITTEN = [
+  {
+    name: 'the phone',
+    page: 'teacher-mobile/index.html',
+    entry: 'teacher-mobile/entry.js',
+    frozen: 'tests/fixtures/entry/teacher-mobile-tags.json',
+    guard: '<script src="../shared/entry-guard.js"></script>',
+  },
+  {
+    name: 'the student page',
+    page: 's/index.html',
+    entry: 's/entry.js',
+    frozen: 'tests/fixtures/entry/s-tags.json',
+    guard: '<script src="../shared/entry-guard.js" data-fv-words="student"></script>',
+  },
+];
+
+for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG } of REWRITTEN)
+  describe(`${name}, ${PAGE}`, () => {
+    const frozen = JSON.parse(fs.readFileSync(FROZEN, 'utf-8'));
+    const disk = diskRepo(process.cwd());
+    const folder = PAGE.split('/')[0];
+
+    it('its entry imports the files its module tags loaded, in the same order (a file added since may be anywhere)', () => {
+      expect(frozen.page).toBe(PAGE);
+      const before = frozen.files.filter(f => fs.existsSync(f));
+      const now = entryFiles(ENTRY);
+      expect(now.filter(f => frozen.files.includes(f))).toEqual(before);
+      expect(new Set(now).size).toBe(now.length);
+    });
+
+    it('has one module tag, its entry, with the guard right before it', () => {
+      const html = fs.readFileSync(PAGE, 'utf-8');
+      expect(html.match(/<script[^>]*type="module"[^>]*>/g)).toEqual([
+        `<script type="module" src="../${ENTRY}" data-fv-entry>`,
+      ]);
+      expect(html).toContain(`${GUARD_TAG}\n    <script type="module" src="../${ENTRY}" data-fv-entry></script>`);
+    });
+
+    it('is as the generator writes it: running it again changes nothing', () => {
+      const plan = planEntry(disk, PAGE);
+      expect(plan.refusals).toEqual([]);
+      expect(plan.html).toBe(disk.read(PAGE));
+      expect(plan.entry).toBe(disk.read(ENTRY));
+    });
+
+    it("after a merge that conflicts on the page, main's page and one new tag make the entry again, the new file in place", () => {
+      /* Main's page as it was before the entry: the generator's block put back into one module tag per file, each
+         with the comment the entry carries for it. */
+      const items = readEntry(disk.read(ENTRY), ENTRY).items;
+      const page = disk.read(PAGE);
+      const block =
+        /( *)<!-- The page's files run from one module[^\n]*\n *<script[^\n]*entry-guard[^\n]*\n *<script[^\n]*data-fv-entry><\/script>\n/;
+      const indent = page.match(block)[1];
+      const tag = rel => `${indent}<script type="module" src="../${rel}"></script>\n`;
+      const tags = items.map(i => i.notes.map(n => `${indent}<!-- ${n} -->\n`).join('') + tag(i.rel));
+      const fresh = `${folder}/new-part.js`;
+      const mains = page.replace(block, () => [...tags.slice(0, 100), tag(fresh), ...tags.slice(100)].join(''));
+      expect(mains.match(/type="module"/g)).toHaveLength(items.length + 1);
+      const plan = planEntry(
+        overlay(
+          disk,
+          new Map([
+            [PAGE, mains],
+            [fresh, 'export {};\n'],
+          ]),
+        ),
+        PAGE,
+      );
+      expect(plan.refusals).toEqual([]);
+      expect(plan.dropped).toEqual([]);
+      expect(plan.run).toEqual([...items.slice(0, 100).map(i => i.rel), fresh, ...items.slice(100).map(i => i.rel)]);
+      expect(plan.html).toBe(page);
+      expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
+      expect(
+        plan.entry
+          .split('\n')
+          .filter(l => l.startsWith('import '))
+          .indexOf("import './new-part.js';"),
+      ).toBe(100);
+    });
+  });
+
+describe('the tests read the entries', () => {
   const disk = diskRepo(process.cwd());
 
-  it('its entry imports the files its module tags loaded, in the same order (a file added since may be anywhere)', () => {
-    const before = frozen.files.filter(f => fs.existsSync(f));
-    const now = entryFiles(ENTRY);
-    expect(now.filter(f => frozen.files.includes(f))).toEqual(before);
-    expect(new Set(now).size).toBe(now.length);
-  });
-
-  it('has one module tag, its entry, with the guard right before it', () => {
-    const html = fs.readFileSync(PAGE, 'utf-8');
-    expect(html.match(/<script[^>]*type="module"[^>]*>/g)).toEqual([
-      '<script type="module" src="../teacher-mobile/entry.js" data-fv-entry>',
-    ]);
-    expect(html).toContain(
-      '<script src="../shared/entry-guard.js"></script>\n    <script type="module" src="../teacher-mobile/entry.js" data-fv-entry></script>',
-    );
-  });
-
-  it('is as the generator writes it: running it again changes nothing', () => {
-    const plan = planEntry(disk, PAGE);
-    expect(plan.refusals).toEqual([]);
-    expect(plan.html).toBe(disk.read(PAGE));
-    expect(plan.entry).toBe(disk.read(ENTRY));
-  });
-
-  it("after a merge that conflicts on the page, main's page and one new tag make the entry again, the new file in place", () => {
-    /* Main's page as it was before the entry: the generator's block put back into one module tag per file, each
-       with the comment the entry carries for it. */
-    const items = readEntry(disk.read(ENTRY), ENTRY).items;
-    const page = disk.read(PAGE);
-    const block =
-      /( *)<!-- The page's files run from one module[^\n]*\n *<script[^\n]*entry-guard[^\n]*\n *<script[^\n]*data-fv-entry><\/script>\n/;
-    const indent = page.match(block)[1];
-    const tag = rel => `${indent}<script type="module" src="../${rel}"></script>\n`;
-    const tags = items.map(i => i.notes.map(n => `${indent}<!-- ${n} -->\n`).join('') + tag(i.rel));
-    const mains = page.replace(block, () =>
-      [...tags.slice(0, 100), tag('teacher-mobile/new-part.js'), ...tags.slice(100)].join(''),
-    );
-    expect(mains.match(/type="module"/g)).toHaveLength(190);
-    const plan = planEntry(
-      overlay(
-        disk,
-        new Map([
-          [PAGE, mains],
-          ['teacher-mobile/new-part.js', 'export {};\n'],
-        ]),
-      ),
-      PAGE,
-    );
-    expect(plan.refusals).toEqual([]);
-    expect(plan.dropped).toEqual([]);
-    expect(plan.run).toHaveLength(190);
-    expect(plan.run).toEqual([
-      ...items.slice(0, 100).map(i => i.rel),
-      'teacher-mobile/new-part.js',
-      ...items.slice(100).map(i => i.rel),
-    ]);
-    expect(plan.html).toBe(page);
-    expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
-    expect(
-      plan.entry
-        .split('\n')
-        .filter(l => l.startsWith('import '))
-        .indexOf("import './new-part.js';"),
-    ).toBe(100);
-  });
-
-  it("tests/setup-mobile.js's list is the entry's, read the generator's way", () => {
+  it("tests/setup-mobile.js's list is the phone's entry's, read the generator's way", () => {
+    const ENTRY = 'teacher-mobile/entry.js';
     expect(entryFiles(ENTRY)).toEqual(readEntry(disk.read(ENTRY), ENTRY).items.map(i => i.rel));
     expect(fs.readFileSync('tests/setup-mobile.js', 'utf-8')).toContain(
       'for (const file of phoneTestFiles()) await loadModule(file);',
     );
   });
 
-  it('the other four pages can be read for their dry run', () => {
-    for (const page of ENTRY_PAGES.slice(1)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
+  it("the student page's test context runs its classic tags, then its entry's files, and not the guard", () => {
+    const ENTRY = 's/entry.js';
+    const files = readEntry(disk.read(ENTRY), ENTRY).items.map(i => i.rel);
+    expect(studentPageScripts()).toEqual([
+      'shared/motion-safety.js',
+      'shared/audio-squeeze-pcm.js',
+      'shared/audio-squeeze-stream.js',
+      ...files,
+    ]);
+  });
+
+  it('the other pages can be read for their dry run', () => {
+    for (const page of ENTRY_PAGES.slice(2)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
   });
 });
