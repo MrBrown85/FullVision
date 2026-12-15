@@ -60,7 +60,8 @@
   const BROKE = SAY.broke;
   let settled = false;
   let reported = false;
-  let shown = /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean } | null} */ (null);
+  let shown =
+    /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean, drawn: boolean } | null} */ (null);
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
 
@@ -166,6 +167,7 @@
     wake();
     if (s.own) return s.el.remove();
     s.el.classList.remove('is-failed');
+    if (s.drawn) s.el.setAttribute('data-fv-drawn', '');
     if (s.role === null) s.el.removeAttribute('role');
     else s.el.setAttribute('role', s.role);
     s.el.textContent = '';
@@ -306,6 +308,25 @@
     });
   }
 
+  /* The screen as it was, to put back if the files arrive after a hang. The page's own first frame carries
+     data-fv-drawn until shared/loading-screen.js fills it; that file, an early one, may run after this screen is up
+     (the entry failed while the early list was still arriving), and must not fill it over the screen. */
+  /**
+   * @param {HTMLElement} el
+   * @param {boolean} own
+   */
+  function remember(el, own) {
+    const was = {
+      el: el,
+      kids: Array.prototype.slice.call(el.childNodes),
+      role: el.getAttribute('role'),
+      own: own,
+      drawn: el.hasAttribute('data-fv-drawn'),
+    };
+    el.removeAttribute('data-fv-drawn');
+    return was;
+  }
+
   /** @param {string} hint */
   function show(hint) {
     if (shown) {
@@ -327,7 +348,7 @@
       document.body.appendChild(el);
     }
     hush(el);
-    shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
+    shown = remember(el, own);
     el.classList.remove('is-done');
     el.classList.add('is-failed');
     el.setAttribute('role', 'alert');
