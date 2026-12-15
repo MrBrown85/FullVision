@@ -11,6 +11,7 @@ import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import { guardedBridgeOf } from './rules.mjs';
+import { ENTRY_ATTR, entryImports } from './entry-list.mjs';
 
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: 'pipe' });
 
@@ -255,7 +256,19 @@ export function readPages(repo) {
     .filter(isPage)
     .map(rel => {
       const html = repo.read(rel);
-      return { rel, html, tags: scriptTags(html).map(t => ({ ...t, path: srcPath(rel, t.attrs.src) })) };
+      const tags = scriptTags(html).flatMap(t => {
+        const at = srcPath(rel, t.attrs.src);
+        /* A page's entry module (entry.mjs) stands for the files it imports, as module tags in its order. */
+        if (!(ENTRY_ATTR in t.attrs) || (t.attrs.type || '').toLowerCase() !== 'module' || repo.read(at) === null)
+          return [{ ...t, path: at }];
+        return entryImports(repo.read(at), at).map(p => ({
+          attrs: { type: 'module', src: '/' + p },
+          content: '',
+          path: p,
+          entry: at,
+        }));
+      });
+      return { rel, html, tags };
     })
     .filter(p => p.tags.some(t => t.path && isAppFile(t.path)));
   return [...pages, ...onDemandPages(repo, pages)];

@@ -11,6 +11,7 @@ import path from 'node:path';
 import * as acorn from 'acorn';
 import { scriptTags, srcPath } from '../split/plain.mjs';
 import { importPath, isAppFile } from './repo.mjs';
+import { ENTRY_ATTR } from './entry-list.mjs';
 
 /** The five pages, in the order slice 10 takes them (the phone first). */
 export const ENTRY_PAGES = [
@@ -23,8 +24,8 @@ export const ENTRY_PAGES = [
 
 /** The classic file that shows "FullVision Could Not Open" when the entry fails (it cannot be in the entry). */
 export const GUARD = 'shared/entry-guard.js';
-/** The entry tag's own mark, which the guard listens for. */
-export const ENTRY_ATTR = 'data-fv-entry';
+/** The entry tag's own mark, which the guard listens for (entry-list.mjs). */
+export { ENTRY_ATTR };
 /** What the entry sets on <html> as its last statement: every file it imports has run. */
 export const RAN_ATTR = 'data-fv-entry-ran';
 /** The one HTML comment the generator writes above its two tags. */

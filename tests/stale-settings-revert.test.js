@@ -40,6 +40,7 @@ import {
   UPDATE_COURSE_COLUMNS,
   classSettingsServer,
 } from './helpers/class-settings-server.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
@@ -2858,10 +2859,10 @@ describe('the phone', () => {
   });
 
   it('loads the class with the same code as the desktop, so what a load replaces is the same there', () => {
-    const html = read('teacher-mobile/index.html');
-    expect(html).toMatch(/shared\/data\.js/);
-    expect(html).toMatch(/shared\/offline-queue\.js/);
-    expect(html).toMatch(/shared\/calc\.js/);
+    // The phone runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('shared/data.js');
+    expect(phoneFiles()).toContain('shared/offline-queue.js');
+    expect(phoneFiles()).toContain('shared/calc.js');
   });
 });
 

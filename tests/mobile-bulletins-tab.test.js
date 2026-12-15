@@ -10,6 +10,7 @@ import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(__dirname, '..');
 runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
@@ -167,10 +168,12 @@ describe('the fourth tab', () => {
   it('the shell draws it through one call, and the phone loads the Bulletins files before the shell', () => {
     const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(shell).toContain('if (window.MBulletins) html = MBulletins.tab(tab, _cid, html);');
-    const html = readFileSync(resolve(root, 'teacher-mobile/index.html'), 'utf-8');
+    // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
+    const files = phoneFiles();
     for (const f of ['data-bulletins.js', 'bulletins-refusals.js', 'data-bulletins-demo.js', 'data-bulletins-queue.js'])
-      expect(html.indexOf('shared/' + f)).toBeGreaterThan(-1);
-    expect(html.indexOf('teacher-mobile/tab-bulletins.js')).toBeLessThan(html.indexOf('teacher-mobile/shell.js'));
+      expect(files.indexOf('shared/' + f)).toBeGreaterThan(-1);
+    expect(files.indexOf('teacher-mobile/tab-bulletins.js')).toBeGreaterThan(-1);
+    expect(files.indexOf('teacher-mobile/tab-bulletins.js')).toBeLessThan(files.indexOf('teacher-mobile/shell.js'));
   });
 
   it('a tab draw leaves Bulletins, and with the flag off returns the shell’s own screen untouched', () => {

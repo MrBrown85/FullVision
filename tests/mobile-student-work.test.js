@@ -179,7 +179,9 @@ describe('with the student page and Send Work on', () => {
     MGrade.openRowMenu(CID, LAB);
     const menu = document.querySelector('#m-sheet-container .m-tg-menu');
     const items = [...menu.querySelectorAll('.m-tg-menu-item')].map(b => b.textContent);
-    // The board's menu also has Add Work for the N Not In and Work Wall (S14 follow-up).
+    // The board's menu also has Add Work for the N Not In and Work Wall (S14 follow-up), and Split a Scan where the
+    // desktop offers Add Work for the Class (B7): tests/setup-mobile.js loads every phone file its entry runs, so
+    // split-scan.js is here as it is on the phone.
     const notIn = MGradePhotos.notIn(
       CID,
       getAssessments(CID).find(a => a.id === LAB),
@@ -191,6 +193,7 @@ describe('with the student page and Send Work on', () => {
     expect(items).toEqual([
       'Grade the 2 WaitingStarts with Noor Al-Rashid',
       'Add Work for the ' + notIn.length + ' Not In' + names,
+      'Split a Scan' + 'One PDF of everyone’s pages',
       'Work Wall' + 'Everyone’s work side by side',
       'Grade Everyone' + 'All ' + getStudents(CID).length + ', in roster order',
     ]);
