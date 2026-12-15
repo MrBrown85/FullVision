@@ -2,6 +2,7 @@
 /* assign-returns.js — Draft and Returned, and what is waiting to return. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
+import { blockReturnPressed, blockReturnShow } from './assign-block-return.js';
 import { AssignShow } from './assign-show.js';
 import { GraderTop } from './grader-top.js';
 import { QuizCardGrade } from './quiz-card-grade.js';
@@ -50,11 +51,7 @@ export const AssignReturns = (function () {
      benchmark is not returned: no row. With the switch off the row is
      never made and the dialog is as it was. Group work is returned to every member still graded with the
      group. */
-  /**
-   * @param {string} sid
-   * @param {GraderUnit | null | undefined} view
-   * @returns {string[]}
-   */
+  /** @param {string} sid @param {GraderUnit | null | undefined} view @returns {string[]} */
   function _graderReturnIds(sid, view) {
     return view && view.linked ? view.linked.slice() : [sid];
   }
@@ -503,7 +500,7 @@ export const AssignReturns = (function () {
     });
     root.querySelectorAll('[data-return-slot-aid' + only + ']').forEach(function (el) {
       var a = _assessmentById(cid, el.dataset.returnSlotAid);
-      if (a) set(el, _returnDraftsButtonHtml(cid, a, shownIds));
+      if (a) set(el, blockReturnShow(el, cid, a) ?? _returnDraftsButtonHtml(cid, a, shownIds));
     });
     root.querySelectorAll('[data-ret-aid' + only + ']').forEach(function (el) {
       var sids = el.dataset.retSids.split(',');
@@ -616,7 +613,7 @@ export const AssignReturns = (function () {
    */
   function _returnOne(aid, sid, button) {
     var cid = pageState.activeCourse;
-    if (!_holdsGrades(cid)) return;
+    if (!_holdsGrades(cid) || blockReturnPressed(cid, aid, sid, button)) return;
     var waiting = GraderWork.draftsReturned(cid, aid, [sid]);
     if (!waiting.length) return _refreshReturns();
     var done = function () {
@@ -910,6 +907,7 @@ export const AssignReturns = (function () {
     _drawnReturn: _drawnReturn,
     _graderReturn: _graderReturn,
     _graderReturnAll: _graderReturnAll,
+    _graderReturnIds: _graderReturnIds,
     _graderReturnNext: _graderReturnNext,
     _graderSetShow: _graderSetShow,
     _graderShowOn: _graderShowOn,
