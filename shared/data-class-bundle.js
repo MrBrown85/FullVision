@@ -1,13 +1,13 @@
 // @ts-check
 /* data-class-bundle.js — Class loading: the class bundle, saved copies and applying a bundle. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+   on 2026-12-04 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
 
 /* ── One request per class (docs/class-loading-plan.md, Phase 3) ──────────
    get_class_bundle returns what the separate per-class reads (_doInitData and
    the _hydrate* functions in shared/data.js) return, in one response. Each section keeps the shape of the call it replaces and goes
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
+import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
 import { _removeLocalKeys } from './data-landing.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
@@ -284,7 +284,7 @@ export function _cacheFirstEnabled() {
 
 /** @param {string} cid */
 export function _classMeta(cid) {
-  return _safeParseLS('gb-bundle-meta-' + cid, null);
+  return _readCopy('bundle-meta', cid, null);
 }
 
 /* A class's saved copy with a part this device could not save (the browser's
@@ -320,16 +320,13 @@ export function _copyKeySaved(key) {
 /** @param {string} cid */
 export function _dropClassMeta(cid) {
   try {
-    localStorage.removeItem('gb-bundle-meta-' + cid);
+    ClassCopies.remove('bundle-meta', cid);
   } catch (e) {
     /* storage unreadable: there is no copy to open from either */
   }
 }
 
-/**
- * @param {string} cid
- * @param {Record<string, unknown>} patch
- */
+/** @param {string} cid @param {Record<string, unknown>} patch */
 export function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
   // An incomplete copy keeps no record, so it is never opened from.
@@ -337,7 +334,7 @@ export function _saveClassMeta(cid, patch) {
     _dropClassMeta(cid);
     return meta;
   }
-  _safeLSSet('gb-bundle-meta-' + cid, JSON.stringify(meta));
+  _saveCopy('bundle-meta', cid, JSON.stringify(meta));
   return meta;
 }
 
@@ -363,7 +360,7 @@ export function _savedCopyUsable(cid) {
 export function _loadSavedCopy(cid) {
   var meta = _classMeta(cid) || {};
   _loadCourseFromLS(cid);
-  _cache.categories[cid] = _safeParseLS('gb-categories-' + cid, []);
+  _cache.categories[cid] = _readCopy('categories', cid, []);
   if (meta.dirty || meta.settings !== _SAVED_SETTINGS) return;
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
     if (_cache[field][cid] !== undefined) _rememberServerState(field, cid, _cache[field][cid]);
@@ -461,20 +458,20 @@ export function _purgeStaleSavedCopies() {
   /** @type {Record<string, boolean>} */
   var stale = {};
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      var m = key && key.match(/^gb-bundle-meta-(.+)$/);
-      if (!m) continue;
-      var meta = _safeParseLS(key, null) || {};
-      if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) stale[m[1]] = true;
-    }
+    ClassCopies.classes('bundle-meta').forEach(function (cid) {
+      var meta = _classMeta(cid) || {};
+      if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) stale[cid] = _isUuid(cid);
+    });
   } catch (e) {
     return;
   }
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
-  });
+  _removeLocalKeys(
+    function (/** @type {string} */ key) {
+      var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
+    },
+    cid => !!stale[cid],
+  );
 }
 
 /* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
@@ -486,23 +483,24 @@ export function _evictOldestSavedCopy(keepCid) {
   var oldest = null;
   var oldestAt = Infinity;
   try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      var m = key && key.match(/^gb-bundle-meta-(.+)$/);
-      if (!m || m[1] === keepCid || m[1] === getActiveCourse()) continue;
-      var at = (_safeParseLS(key, null) || {}).lastOpenedAt || 0;
+    ClassCopies.classes('bundle-meta').forEach(function (cid) {
+      if (cid === keepCid || cid === getActiveCourse()) return;
+      var at = (_classMeta(cid) || {}).lastOpenedAt || 0;
       if (at < oldestAt) {
         oldestAt = at;
-        oldest = m[1];
+        oldest = cid;
       }
-    }
+    });
   } catch (e) {
     return false;
   }
   if (!oldest) return false;
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
-  });
+  _removeLocalKeys(
+    function (/** @type {string} */ key) {
+      return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
+    },
+    cid => cid === oldest,
+  );
   delete _classVersion[oldest];
   return true;
 }

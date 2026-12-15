@@ -11,7 +11,7 @@
     "_hydrateAssessmentDetails > forEach callback 2": 63,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
     "_initClassData": 55,
-    "_moveCourseDataLocalToCanonical": 163,
+    "_moveCourseDataLocalToCanonical": 162,
     "_rekey": 180,
     "_subscribeCourseSyncCursor": 78,
     "_v2GradebookToCache": 119,

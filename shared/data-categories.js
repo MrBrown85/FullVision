@@ -1,7 +1,7 @@
 // @ts-check
 /* Categories: an assessment's category and its badge, getCategories and saveCategories, the save to the server (_persistCategoriesToCanonical),
-   the category write guard and Class Settings' category draft. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
+   the category write guard and Class Settings' category draft. */
+import { ClassCopies } from './class-copies.js';
 import { _isOffline, _unsentWritesGone } from './data-draft-returned.js';
 import { _isUuid, _plainObject } from './data-utilities.js';
 import { _listSaveHandedOver, _listSaveSettled, _runListSave } from './data-list-saves.js';
@@ -131,7 +131,7 @@ export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
 export function getCategories(cid) {
   if (_cache.categories[cid] !== undefined) return _cache.categories[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-categories-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('categories', cid))) || [];
   } catch (e) {
     console.warn('Categories parse fallback:', e);
     return [];

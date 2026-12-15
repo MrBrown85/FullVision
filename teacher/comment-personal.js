@@ -30,6 +30,8 @@
    idempotency key). In Demo Mode everything stays on this computer. A
    failed list (no table yet, offline, signed out) leaves the device copy,
    which is empty until something is kept. */
+import { ClassCopies } from '../shared/class-copies.js';
+
 export const PersonalBank = (function () {
   'use strict';
 
@@ -41,27 +43,20 @@ export const PersonalBank = (function () {
   function _R() {
     return window.CommentRealiser;
   }
-  function _storeKey() {
-    return 'gb-comment-templates' + (_demo() ? '-demo' : '');
+  // Demo Mode's sentences are kept apart from a teacher's own.
+  function _whose() {
+    return _demo() ? 'demo' : null;
   }
   /* Texts removed before their save reached the server (no server id yet):
      the row is deleted once the server has it. */
   function _removedKey() {
     return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
   }
-  /**
-   * @param {string} cid
-   * @param {string} termId
-   * @returns {string}
-   */
+  /** @param {string} cid @param {string} termId @returns {string} */
   function _suggestKey(cid, termId) {
     return 'gb-bank-suggest' + (_demo() ? '-demo' : '') + ':' + cid + ':' + termId;
   }
-  /**
-   * @param {string} key
-   * @param {unknown} fallback
-   * @returns {any}
-   */
+  /** @param {string} key @param {unknown} fallback @returns {any} */
   function _read(key, fallback) {
     try {
       var v = JSON.parse(localStorage.getItem(key) || 'null');
@@ -70,11 +65,7 @@ export const PersonalBank = (function () {
       return fallback;
     }
   }
-  /**
-   * @param {string} key
-   * @param {unknown} v
-   * @returns {void}
-   */
+  /** @param {string} key @param {unknown} v @returns {void} */
   function _write(key, v) {
     try {
       localStorage.setItem(key, JSON.stringify(v));
@@ -1546,8 +1537,12 @@ export const PersonalBank = (function () {
   /** @returns {CpKept[]} */
   function list() {
     if (!_list) {
-      var x = _read(_storeKey(), []);
-      _list = Array.isArray(x) ? x : [];
+      try {
+        _list = JSON.parse(ClassCopies.get('comment-templates', _whose()) || 'null');
+      } catch (e) {
+        /* unreadable: the server's list replaces it */
+      }
+      if (!Array.isArray(_list)) _list = [];
     }
     return _list;
   }
@@ -1557,7 +1552,11 @@ export const PersonalBank = (function () {
    */
   function _save(xs) {
     _list = xs;
-    _write(_storeKey(), xs);
+    try {
+      ClassCopies.set('comment-templates', _whose(), JSON.stringify(xs));
+    } catch (e) {
+      /* as _write: the server row is the record */
+    }
     install();
   }
   /**

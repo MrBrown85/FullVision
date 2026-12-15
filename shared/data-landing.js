@@ -1,7 +1,7 @@
 // @ts-check
 /* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+   on 2026-12-04 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
+import { ClassCopies } from './class-copies.js';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
@@ -116,7 +116,7 @@ export function _exitDegradedMode(bootstrapData) {
     _sendUpCurriculumTags(bootstrapData.courseRows, prevCourses);
     _cache.config = _configFromTeacher(teacher);
     COURSES = _cache.courses;
-    _safeLSSet('gb-courses', JSON.stringify(_cache.courses));
+    _saveCopy('courses', null, JSON.stringify(_cache.courses));
     _safeLSSet('gb-config', JSON.stringify(_cache.config));
     _releaseDiscardsByClassList(bootstrapData.courseRows);
   }
@@ -149,15 +149,8 @@ export function _exitDegradedMode(bootstrapData) {
  * safe to run every boot. */
 export function _migrateAssignmentStatusFormat() {
   var MAP = { notSubmitted: 'NS', excused: 'EXC', late: 'LATE' };
-  // Snapshot matching keys first — mutating localStorage while iterating
-  // by index can skip entries.
-  var keys = [];
-  for (var i = 0; i < localStorage.length; i++) {
-    var k = localStorage.key(i);
-    if (k && k.indexOf('gb-statuses-') === 0) keys.push(k);
-  }
-  keys.forEach(function (key) {
-    var raw = localStorage.getItem(key);
+  ClassCopies.classes('statuses').forEach(function (cid) {
+    var raw = ClassCopies.get('statuses', cid);
     if (!raw) return;
     var obj;
     try {
@@ -174,7 +167,6 @@ export function _migrateAssignmentStatusFormat() {
       }
     }
     if (changed) {
-      var cid = key.slice('gb-statuses-'.length);
       // Back up the raw pre-migration JSON (not the migrated form) so
       // anything goes wrong we can hand-restore. Mirrors the
       // _backupBeforeMigration pattern used by the student-schema
@@ -182,9 +174,9 @@ export function _migrateAssignmentStatusFormat() {
       // cache (which hasn't been populated yet at this boot stage).
       _safeLSSet('gb-mig-bak-statuses-' + cid, JSON.stringify({ data: raw, ts: Date.now() }));
       try {
-        localStorage.setItem(key, JSON.stringify(obj));
+        ClassCopies.set('statuses', cid, JSON.stringify(obj));
       } catch (e) {
-        console.warn('[status-migration] write failed for', key, e);
+        console.warn('[status-migration] write failed for', ClassCopies.key('statuses', cid), e);
       }
     }
   });
@@ -206,6 +198,7 @@ export function _scopeLocalDataToTeacher(uid) {
     return;
   }
   if (owner && owner !== uid) {
+    ClassCopies.clear();
     _removeLocalKeys(function (key) {
       return key.startsWith('gb-') || key.startsWith('gb_');
     });
@@ -220,10 +213,13 @@ export function _scopeLocalDataToTeacher(uid) {
    deleted on another device. */
 export function _purgeUnlistedCourseData(courses) {
   var listed = courses || {};
-  _removeLocalKeys(function (key) {
-    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    return !!m && !listed[m[1]];
-  });
+  _removeLocalKeys(
+    function (key) {
+      var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      return !!m && !listed[m[1]];
+    },
+    cid => _isUuid(cid) && !listed[cid],
+  );
 }
 
 /* The server's class list has just been read (`rows`). A save discarded
@@ -260,8 +256,11 @@ export function _releaseDiscardsByClassList(rows) {
   }
 }
 
-export function _removeLocalKeys(test) {
+/** Every key `test` picks, and the saved copies of every class `gone` picks (shared/class-copies.js).
+ * @param {(key: string) => boolean} test @param {(cid: string) => boolean} [gone] */
+export function _removeLocalKeys(test, gone) {
   try {
+    if (gone) ClassCopies.removeClasses(gone);
     var keys = [];
     for (var i = 0; i < localStorage.length; i++) {
       var key = localStorage.key(i);
@@ -337,7 +336,7 @@ export function _savedClassListFor(uid) {
   } catch (e) {
     return null;
   }
-  var list = _safeParseLS('gb-courses', null);
+  var list = _readCopy('courses', null, null);
   return list && typeof list === 'object' && Object.keys(list).length ? list : null;
 }
 
@@ -479,7 +478,7 @@ export async function initAllCourses(opts) {
 
   // Ensure COURSES global is set
   COURSES = /** @type {Record<string, any>} */ (_cache.courses); // filled just above when it was empty
-  if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
+  if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
   // v2: the legacy gb-retry-queue (targeted dropped public-schema tables) is
   // permanently discarded — replaced by window.v2Queue in Phase 4.10.

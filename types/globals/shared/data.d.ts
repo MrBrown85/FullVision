@@ -189,6 +189,8 @@ declare var courseLoadFailed: typeof import('../../../shared/data.js').courseLoa
 declare var _loadCourseFromLS: typeof import('../../../shared/data.js')._loadCourseFromLS;
 declare var _safeParseLS: typeof import('../../../shared/data.js')._safeParseLS;
 declare var _safeLSSet: typeof import('../../../shared/data.js')._safeLSSet;
+declare var _readCopy: typeof import('../../../shared/data.js')._readCopy;
+declare var _saveCopy: typeof import('../../../shared/data.js')._saveCopy;
 declare var _storageSaved: typeof import('../../../shared/data.js')._storageSaved;
 declare var _loadCoursesFromLS: typeof import('../../../shared/data.js')._loadCoursesFromLS;
 declare var _PROF_FIELDS: typeof import('../../../shared/data.js')._PROF_FIELDS;
@@ -241,7 +243,6 @@ declare var hasPendingLocalCid: typeof import('../../../shared/data.js').hasPend
 declare var RESOURCE_MAX_PAGES: typeof import('../../../shared/data.js').RESOURCE_MAX_PAGES;
 declare var RESOURCE_TITLE_MAX: typeof import('../../../shared/data.js').RESOURCE_TITLE_MAX;
 declare var RESOURCE_URL_MAX: typeof import('../../../shared/data.js').RESOURCE_URL_MAX;
-declare var _RES_KEY_PREFIX: typeof import('../../../shared/data.js')._RES_KEY_PREFIX;
 declare var _HANDOUT_UPLOADS_KEY: typeof import('../../../shared/data.js')._HANDOUT_UPLOADS_KEY;
 declare var _RES_REFRESH_MS: typeof import('../../../shared/data.js')._RES_REFRESH_MS;
 declare var _resMemo: typeof import('../../../shared/data.js')._resMemo;

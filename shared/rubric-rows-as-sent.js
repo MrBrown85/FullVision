@@ -260,7 +260,7 @@ function readBack(recs) {
       /** @type {SentCriterion[] | undefined} */
       const sentRows = Array.isArray(recs[0].sent) ? recs[0].sent : undefined;
       const pairs = rubric ? rubricRowsAsSent(sentRows, rubric.criteria) : null;
-      const onDevice = [getRubrics(cid), _safeParseLS('gb-rubrics-' + cid, [])];
+      const onDevice = [getRubrics(cid), _readCopy('rubrics', cid, [])];
       recs.forEach(rec => {
         const row = newRowAsSent(sentRows, pairs, /** @type {NewRowRecord} */ (rec));
         // On the device under its local id, or already under the server's (a class read from the server since).

@@ -1,6 +1,7 @@
 // @ts-check
 /* Student profile summaries: getStudentProfileSummaries and loadStudentProfileSummaries, the rows they are read from, and how a summary
    fills the roster, flags, goals, reflections, hand-set levels and notes. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
 export function _normalizeProfileObservations(observations) {
   return (observations || [])
@@ -149,7 +150,7 @@ export function _applyStudentProfileSummaries(cid, rows) {
 export function getStudentProfileSummaries(cid) {
   if (_cache.studentProfileSummaries[cid] !== undefined) return _cache.studentProfileSummaries[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-student-profile-summaries-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('student-profile-summaries', cid))) || {};
   } catch (e) {
     console.warn('Student profile summaries parse fallback:', e);
     return {};
@@ -254,7 +255,7 @@ export async function _loadStudentProfileSummariesIndividually(cid) {
 export async function loadStudentProfileSummaries(cid) {
   if (!cid) return {};
   if (!_useSupabase) {
-    var localSummaries = _safeParseLS('gb-student-profile-summaries-' + cid, {});
+    var localSummaries = _readCopy('student-profile-summaries', cid, {});
     _cache.studentProfileSummaries[cid] = localSummaries || {};
     return _cache.studentProfileSummaries[cid];
   }

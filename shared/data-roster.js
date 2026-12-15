@@ -2,6 +2,7 @@
 /* The class list: getStudents and saveStudents, the save to the server (_persistStudentsToCanonical: enrol, update, withdraw),
    and the roster helpers (window.reorderRoster, bulkApplyPronouns, importRosterCsv, setEnrollmentFlag). Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
+import { ClassCopies } from './class-copies.js';
 import { _changedPatch } from './data-assessments.js';
 import { _isUuid } from './data-utilities.js';
 import { migrateStudent } from './data-shape-upgrades.js';
@@ -9,7 +10,7 @@ import { migrateStudent } from './data-shape-upgrades.js';
 export function getStudents(cid) {
   if (_cache.students[cid] !== undefined) return _cache.students[cid];
   try {
-    return (JSON.parse(/** @type {string} */ (localStorage.getItem('gb-students-' + cid))) || []).map(migrateStudent);
+    return (JSON.parse(/** @type {string} */ (ClassCopies.get('students', cid))) || []).map(migrateStudent);
   } catch (e) {
     console.warn('Students parse fallback:', e);
     return [];

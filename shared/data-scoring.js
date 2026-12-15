@@ -1,9 +1,9 @@
 // @ts-check
 /* data-scoring.js — Points-mode helpers, assignment statuses, group grading. Moved from shared/data.js
-   on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+   on 2026-12-03 with scripts/split/cut.mjs. It loads right before data.js on every page that loads that. */
 
 /* ── Assignment Statuses (excused / not-submitted) ─────────── */
+import { ClassCopies } from './class-copies.js';
 import { COMPLETE_MAX_POINTS, isDibelsScored, isPointsScored, isScoreEntered, scoreTagIds } from './constants.js';
 import { _isUuid, uid } from './data-utilities.js';
 import {
@@ -38,7 +38,7 @@ export function getAssignmentStatuses(cid) {
   }
   if (_cache.statuses[cid] !== undefined) return _cache.statuses[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-statuses-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('statuses', cid))) || {};
   } catch (e) {
     console.warn('Statuses parse fallback:', e);
     return {};

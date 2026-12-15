@@ -14,6 +14,8 @@
  * after sign-in and routes each user to their correct interface.
  */
 
+import { ClassCopies } from './class-copies.js';
+
 (function () {
   'use strict';
 
@@ -66,18 +68,12 @@
 
   /* ── Public API ──────────────────────────────────────────────── */
 
-  /**
-   * Returns the initialized Supabase client.
-   * @returns {FvSupabase|null} The Supabase client instance, or null if the CDN is unavailable
-   */
+  /** The Supabase client, or null if the CDN is unavailable. @returns {FvSupabase|null} */
   window.getSupabase = function () {
     return window._supabase || _initClient();
   };
 
-  /**
-   * Returns the currently logged-in user, or null.
-   * @returns {Promise<object|null>} The Supabase user object, or null if not authenticated
-   */
+  /** The signed-in user, or null. @returns {Promise<object|null>} */
   window.getCurrentUser = async function () {
     const sb = getSupabase();
     if (!sb) return null;
@@ -170,6 +166,7 @@
    * data on this device is demo data and is safe to drop. */
   function _leaveDemoMode() {
     if (localStorage.getItem('gb-demo-mode') === null && localStorage.getItem('gb-demo-mode-token') === null) return;
+    ClassCopies.clear();
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -306,6 +303,7 @@
   /** @param {boolean} andSession */
   function _removeSavedClassData(andSession) {
     try {
+      ClassCopies.clear();
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -437,6 +435,7 @@
 
   function _clearDeviceData() {
     // Clear all application + auth data from localStorage (FOIPPA: no data left on shared computers)
+    ClassCopies.clear();
     const keysToRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);

@@ -4,6 +4,7 @@
 
 /* No @returns: a list typed FvAssessment[] makes every caller's .find() possibly undefined, which
    adds strict errors to teacher/*.js and shared/work-wall.js. Callers in shared/data*.js cast the result to FvAssessment[]. */
+import { ClassCopies } from './class-copies.js';
 import { _dropGradeReturnsNotIn } from './data-server-rows.js';
 import { _serverKeepsRows } from './data-draft-returned.js';
 
@@ -11,7 +12,7 @@ import { _serverKeepsRows } from './data-draft-returned.js';
 export function getAssessments(cid) {
   if (_cache.assessments[cid] !== undefined) return _cache.assessments[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-assessments-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('assessments', cid))) || [];
   } catch (e) {
     console.warn('Assessments parse fallback:', e);
     return [];
@@ -59,10 +60,7 @@ export function getAssignedAssessments(cid) {
 export var _assessmentIndexes = new WeakMap();
 // Counts up when a piece's id is changed in place (_rekeyField), which the length does not show.
 export var _assessmentsRekeyed = 0;
-/**
- * @param {string} cid
- * @param {string} aid
- */
+/** @param {string} cid @param {string} aid */
 export function _assessmentInClass(cid, aid) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) || [] : held || [];
