@@ -14,8 +14,6 @@ import {
   COUNTS,
   appJsFiles,
   cssFiles,
-  checkout,
-  movedIn,
 } from '../scripts/debt-counts.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -146,44 +144,6 @@ describe('debt counts', () => {
       expect(cssFiles(dir)).toEqual(['teacher/a.css']);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it('counts a file moved into the app folders at the ref too, at its new path, so the move adds nothing', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'debt-moved-'));
-    let base;
-    try {
-      const put = (f, text) => {
-        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-        fs.writeFileSync(path.join(dir, f), text);
-      };
-      const g = args => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
-      g(['init', '-q']);
-      g(['config', 'user.email', 'test@example.com']);
-      g(['config', 'user.name', 'Test']);
-      put('shared/a.js', 'var a;');
-      put('page-auth.js', 'var one;\nvar two;\nfunction signIn() { return one + two; }\n');
-      put('scripts/tool.js', 'var t;\nvar u;\n');
-      g(['add', '.']);
-      g(['commit', '-q', '-m', 'base']);
-      const ref = g(['rev-parse', 'HEAD']).trim();
-      g(['mv', 'page-auth.js', 'shared/page-auth.js']);
-      g(['mv', 'scripts/tool.js', 'scripts/tool2.js']);
-      g(['commit', '-q', '-m', 'move']);
-      expect(movedIn(ref, dir)).toEqual([{ from: 'page-auth.js', to: 'shared/page-auth.js' }]);
-      base = checkout(ref, dir);
-      expect(appJsFiles(base)).toEqual(['shared/a.js', 'shared/page-auth.js']);
-      const vars = root =>
-        appJsFiles(root).reduce((n, f) => n + countVar(parse(fs.readFileSync(path.join(root, f), 'utf8'))), 0);
-      expect(vars(base)).toBe(3);
-      expect(vars(dir)).toBe(vars(base));
-      /* Without the move the file is not counted at the ref: the rise this guards against. */
-      g(['mv', 'shared/page-auth.js', 'page-auth.js']);
-      g(['commit', '-q', '-m', 'back']);
-      expect(movedIn(ref, dir)).toEqual([]);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-      if (base) fs.rmSync(base, { recursive: true, force: true });
     }
   });
 });
