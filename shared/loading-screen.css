@@ -87,6 +87,11 @@
 .app-loading.is-failed .app-loading-bar {
   animation: none;
 }
+/* The longer words of Could Not Open keep off the screen's edges on a narrow phone. */
+.app-loading.is-failed {
+  padding-inline: var(--space-6, 24px);
+  text-align: center;
+}
 .app-loading-message {
   max-width: 280px;
   font-family: var(--font-base);
