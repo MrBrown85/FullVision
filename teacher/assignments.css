@@ -6903,16 +6903,6 @@ button.grader-member-name {
 .assess-return-slot {
   display: contents;
 }
-/* The card's Return N Graded again, ending an open card's list (teacher/assign-return-ends.js): the header's
-   button, at the right. It takes no room while there is nothing to return. */
-.assess-return-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--space-3);
-}
-.assess-return-foot:empty {
-  display: none;
-}
 .assess-to-return {
   display: inline-flex;
   align-items: center;

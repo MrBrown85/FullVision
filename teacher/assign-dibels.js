@@ -13,7 +13,6 @@ import {
   rubricCriteriaForTag,
   rubricRowScoreKeys,
 } from '../shared/calc.js';
-import { returnFootHtml, returnSlotHtml } from './assign-return-ends.js';
 
 export const AssignDibels = (function () {
   'use strict';
@@ -44,7 +43,8 @@ export const AssignDibels = (function () {
     /** @type {DibelsHandover['_groupRowStudents']} */ _groupRowStudents,
     /** @type {DibelsHandover['_holdsGrades']} */ _holdsGrades,
     /** @type {DibelsHandover['_inlineGraderHtml']} */ _inlineGraderHtml,
-    /** @type {DibelsHandover['_returnChipsHtml']} */ _returnChipsHtml;
+    /** @type {DibelsHandover['_returnChipsHtml']} */ _returnChipsHtml,
+    /** @type {DibelsHandover['_returnDraftsButtonHtml']} */ _returnDraftsButtonHtml;
   /** @param {DibelsHandover} h */
   function configure(h) {
     if ('_CHEVRON_ICON' in h) _CHEVRON_ICON = h._CHEVRON_ICON;
@@ -73,6 +73,7 @@ export const AssignDibels = (function () {
     if ('_holdsGrades' in h) _holdsGrades = h._holdsGrades;
     if ('_inlineGraderHtml' in h) _inlineGraderHtml = h._inlineGraderHtml;
     if ('_returnChipsHtml' in h) _returnChipsHtml = h._returnChipsHtml;
+    if ('_returnDraftsButtonHtml' in h) _returnDraftsButtonHtml = h._returnDraftsButtonHtml;
   }
 
   /* ── DIBELS 8 benchmark ─────────────────────────────────────
@@ -798,8 +799,7 @@ export const AssignDibels = (function () {
         : '') +
       (focusSt
         ? _inlineGraderHtml(cid, a, tagObjs, focusSt, scores)
-        : _graderHtml(cid, a, tagObjs, pageState.focusStudentId ? [] : _groupRowStudents(cid, a, students), scores)) +
-      returnFootHtml(cid, a)
+        : _graderHtml(cid, a, tagObjs, pageState.focusStudentId ? [] : _groupRowStudents(cid, a, students), scores))
     );
   }
 
@@ -1042,7 +1042,13 @@ export const AssignDibels = (function () {
         '</div>' +
         '<div class="assess-header-actions" data-stop-prop="true">' +
         counts.button +
-        (holds ? returnSlotHtml(cid, a, shownIds) : '') +
+        (holds && !isDibelsScored(a)
+          ? '<span class="assess-return-slot" data-return-slot-aid="' +
+            a.id +
+            '">' +
+            _drawnReturn('s' + a.id, _returnDraftsButtonHtml(cid, a, shownIds)) +
+            '</span>'
+          : '') +
         AssignDraft.assignButtonHtml(cid, a) +
         _cardMoreMenuHtml(cid, a) +
         '</div>' +

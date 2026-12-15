@@ -354,6 +354,7 @@ interface DibelsHandover {
     scores: Record<string, FvScoreEntry[]>,
   ) => string;
   _returnChipsHtml: (cid: string, a: FvAssessment, shownIds: string[], drafts?: number) => string;
+  _returnDraftsButtonHtml: (cid: string, a: FvAssessment, shownIds: string[]) => string;
 }
 
 /** The label and tone DIBELS_LEVELS gives each support level, by level name. */
