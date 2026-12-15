@@ -63,6 +63,24 @@ export const AssignInputs = (function () {
     if ('switchCourse' in h) switchCourse = h.switchCourse;
   }
 
+  /* An Overall Comment box was typed in (`save` queues it) or left (`save` writes it). A piece with a rubric and a
+     competency outside it draws two blocks a student, each with a box for the one comment: the student's other
+     boxes on the card take what this one holds, so none is left with old text to save over the comment when it
+     is left. Never the box the teacher is in. */
+  /** @param {HTMLTextAreaElement} box @param {(box: HTMLTextAreaElement) => void} save */
+  function _overallCommentChanged(box, save) {
+    save(box);
+    const card = box.closest('.assess-card');
+    if (!card) return;
+    card.querySelectorAll('.rsg-overall-comment').forEach(function (el) {
+      const twin = /** @type {HTMLTextAreaElement} */ (el);
+      if (twin === box || twin === document.activeElement) return;
+      if (twin.dataset.sid !== box.dataset.sid || twin.dataset.aid !== box.dataset.aid) return;
+      twin.value = box.value;
+      twin.classList.toggle('has-text', !!box.value.trim());
+    });
+  }
+
   /* ── Input/change/blur handler ──────────────────────────── */
   function _handleInput(e) {
     var el = e.target;
@@ -78,7 +96,7 @@ export const AssignInputs = (function () {
     // T-UI-09 · live weight mutation (mark dirty, no re-render — weight shows up
     // in the input itself, so the input's own value stays in sync).
     if (el.dataset.actionInput === 'rsgOverallComment') {
-      _queueOverallComment(el);
+      _overallCommentChanged(el, _queueOverallComment);
       return;
     }
     if (el.dataset.actionInput === 'critCommentInput' || el.dataset.actionInput === 'critOwnInput') {
@@ -198,7 +216,7 @@ export const AssignInputs = (function () {
     }
     if (el.dataset.actionBlur === 'rsgOverallComment') {
       CritComment.flowBlur(el);
-      _saveOverallComment(el);
+      _overallCommentChanged(el, _saveOverallComment);
       return;
     }
     if (el.dataset.actionBlur === 'critCommentBlur') {
