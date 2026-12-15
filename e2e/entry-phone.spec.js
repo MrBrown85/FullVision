@@ -161,6 +161,61 @@ test('a file that throws as it runs: Could Not Open, not blaming the network, an
   expect(thrown).toEqual(['a file that breaks']);
 });
 
+/* Behind the screen the page is quiet: everything beside #m-loading (and beside each of its ancestors) is inert, Tab
+   reaches Try Again and nothing of the page, and a key pressed reaches no app listener (on the desktop, `?` opens
+   Keyboard Shortcuts from one on document). */
+async function expectQuietBehind(page) {
+  const loud = await page.evaluate(() => {
+    const keep = document.getElementById('m-loading');
+    const out = [];
+    for (let n = keep; n && n !== document.body; n = n.parentElement)
+      for (const c of n.parentElement.children)
+        if (c !== n && !['SCRIPT', 'NOSCRIPT'].includes(c.tagName) && !c.hasAttribute('inert'))
+          out.push(c.id || c.className || c.tagName);
+    return out;
+  });
+  expect(loud).toEqual([]);
+  await page.evaluate(() => {
+    window.__keysHeard = 0;
+    document.addEventListener('keydown', () => window.__keysHeard++);
+  });
+  const reached = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    reached.push(
+      await page.evaluate(() => {
+        const a = document.activeElement;
+        return !a || a === document.body ? 'BODY' : a.textContent.trim() || a.tagName;
+      }),
+    );
+  }
+  expect(reached.filter(r => r !== 'Try Again' && r !== 'BODY')).toEqual([]);
+  await page.getByRole('button', { name: 'Try Again' }).focus();
+  await page.keyboard.press('Shift+Slash');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__keysHeard)).toBe(0);
+}
+
+test('behind Could Not Open after a throw, the page is inert and hears no key', async ({ page }) => {
+  await watchSentry(page);
+  page.on('pageerror', () => {});
+  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
+  });
+  await openPhone(page);
+  await expectCouldNotOpen(page, null, BROKE);
+  await expectQuietBehind(page);
+});
+
+test('behind Could Not Open after a failed download, the page is inert and hears no key', async ({ page }) => {
+  await watchSentry(page);
+  await page.route('**/teacher-mobile/tab-bar.js', route => route.abort());
+  await openPhone(page);
+  await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
+  await expectQuietBehind(page);
+});
+
 /* The page's clock in the test's hands, running as usual until the test moves it on, and the phone opening with
    `hold` files held back until the test lets each go. */
 async function openHolding(page, hold) {

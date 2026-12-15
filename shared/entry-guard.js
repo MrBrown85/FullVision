@@ -145,10 +145,8 @@
     if (!shown) return;
     const s = shown;
     shown = null;
-    if (s.own) {
-      wake();
-      return s.el.remove();
-    }
+    wake();
+    if (s.own) return s.el.remove();
     s.el.classList.remove('is-failed');
     if (s.role === null) s.el.removeAttribute('role');
     else s.el.setAttribute('role', s.role);
@@ -219,19 +217,24 @@
     );
   }
 
-  /* Its own screen covers the page, so the page goes quiet behind it: every other element of <body> inert (no Tab,
-     no tap, out of what a screen reader reads) and its live regions off, so nothing drawn under it after a throw
-     (s/student.js draws into #app at DOMContentLoaded) is reached or read out. One added to <body> later is made
-     inert too. Put back if the files arrive after a hang. */
+  /* The screen covers the page, so the page goes quiet behind it: every element beside the screen and beside each
+     of its ancestors up to <body> inert (no Tab, no tap, out of what a screen reader reads) and its live regions off,
+     so nothing drawn under it after a throw (s/student.js draws into #app at DOMContentLoaded; the desktop's
+     skip link) is reached or read out. One added beside them later is made inert too. This holds for the guard's own
+     screen and for a page's loading screen it reuses (the desktop's and the phone's #app-loading). Put back if the
+     files arrive after a hang. */
   /** @type {{ el: Element, inert: boolean, live: string | null }[]} */
   const hushed = [];
   /** @type {MutationObserver | null} */
   let added = null;
   /** @param {Element} keep */
   function hush(keep) {
+    /** @type {Element[]} keep and its ancestors below <body> */
+    const path = [];
+    for (let n = /** @type {Element | null} */ (keep); n && n !== document.body; n = n.parentElement) path.push(n);
     /** @param {Element} c */
     const quiet = function (c) {
-      if (c === keep || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') return;
+      if (path.indexOf(c) >= 0 || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') return;
       hushed.push({ el: c, inert: !c.hasAttribute('inert'), live: null });
       c.setAttribute('inert', '');
       const lives = [c].concat(Array.prototype.slice.call(c.querySelectorAll('[aria-live]')));
@@ -242,7 +245,12 @@
         l.setAttribute('aria-live', 'off');
       });
     };
-    Array.prototype.slice.call(document.body.children).forEach(quiet);
+    const parents = path.map(function (n) {
+      return /** @type {Element} */ (n.parentElement);
+    });
+    parents.forEach(function (p) {
+      Array.prototype.slice.call(p.children).forEach(quiet);
+    });
     try {
       added = new MutationObserver(function (list) {
         list.forEach(function (m) {
@@ -251,14 +259,29 @@
           });
         });
       });
-      added.observe(document.body, { childList: true });
+      const obs = added;
+      parents.forEach(function (p) {
+        obs.observe(p, { childList: true });
+      });
     } catch (e) {
       added = null;
     }
+    window.addEventListener('keydown', keysOff, true);
+    window.addEventListener('keyup', keysOff, true);
+  }
+  /* A key pressed on the screen reaches no app shortcut (the desktop's `?` opens Keyboard Shortcuts from a listener
+     on document): it stops here, first of all, and does what it does by default (Tab moves, Enter and Space press
+     Try Again). The guard's listener on window, in the capture phase, is the first any key meets: the guard runs
+     before every app file. */
+  /** @param {KeyboardEvent} e */
+  function keysOff(e) {
+    e.stopImmediatePropagation();
   }
   function wake() {
     if (added) added.disconnect();
     added = null;
+    window.removeEventListener('keydown', keysOff, true);
+    window.removeEventListener('keyup', keysOff, true);
     hushed.splice(0).forEach(function (h) {
       if (h.inert) h.el.removeAttribute('inert');
       if (h.live !== null) h.el.setAttribute('aria-live', h.live);
@@ -284,8 +307,8 @@
       const logo = document.querySelector('.app-loading-mark');
       if (logo) el.appendChild(logo.cloneNode(true));
       document.body.appendChild(el);
-      hush(el);
     }
+    hush(el);
     shown = { el: el, kids: Array.prototype.slice.call(el.childNodes), role: el.getAttribute('role'), own: own };
     el.classList.remove('is-done');
     el.classList.add('is-failed');
