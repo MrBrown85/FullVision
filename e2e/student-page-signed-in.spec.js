@@ -241,6 +241,8 @@ async function serverWithStudentPage(page, start, cardOpts) {
 
 const log = page => page.evaluate(() => window.__e2eRpcLog.map(c => ({ name: c.name, params: c.params })));
 const calls = async (page, name) => (await log(page)).filter(c => c.name === name).map(c => c.params);
+// update_course carries its idempotency key (migrations/2026121501_idempotency_keys_seven.sql).
+const KEY = expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 const server = page => page.evaluate(() => JSON.parse(localStorage.getItem('e2e-s0w1-server')));
 
 async function openGrader(page, sid) {
@@ -311,7 +313,9 @@ test('switch on in Class Settings, a draft, Return, and a card for each student'
   await page.locator('.sp-build .gpd-switch').click();
   await expect(theSwitch).toBeChecked();
   await expect(page.getByRole('radiogroup', { name: 'Return Grades' })).toBeVisible();
-  expect(await calls(page, 'update_course')).toEqual([{ p_course_id: CID, p_patch: { student_page_enabled: true } }]);
+  expect(await calls(page, 'update_course')).toEqual([
+    { p_course_id: CID, p_patch: { student_page_enabled: true }, p_idempotency_key: KEY },
+  ]);
   await expect.poll(async () => (await calls(page, 'list_course_grade_returns')).length).toBeGreaterThan(0);
   expect((await calls(page, 'list_course_grade_returns'))[0]).toEqual({ p_course_id: CID });
   expect((await server(page)).course).toEqual({ student_page_enabled: true, return_grades: 'on_return' });
@@ -473,7 +477,9 @@ test('starting to hold grades needs a connection; stopping asks the server how m
   await onReturn.click();
   await expect(onReturn).toBeChecked();
   await expect(page.locator('#sp-return-note')).toHaveCount(0);
-  expect(await calls(page, 'update_course')).toEqual([{ p_course_id: CID, p_patch: { return_grades: 'on_return' } }]);
+  expect(await calls(page, 'update_course')).toEqual([
+    { p_course_id: CID, p_patch: { return_grades: 'on_return' }, p_idempotency_key: KEY },
+  ]);
   expect((await server(page)).course).toEqual({ student_page_enabled: true, return_grades: 'on_return' });
 
   // A grade saved now waits as a draft, here and on the server.
@@ -519,6 +525,7 @@ test('starting to hold grades needs a connection; stopping asks the server how m
   expect((await calls(page, 'update_course'))[1]).toEqual({
     p_course_id: CID,
     p_patch: { student_page_enabled: false },
+    p_idempotency_key: KEY,
   });
   // The server returned it itself; no return was sent.
   expect(await calls(page, 'return_grades')).toEqual([]);
