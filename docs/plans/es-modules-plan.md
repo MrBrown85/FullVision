@@ -2,7 +2,7 @@
 
 **Status: proposed, not approved.** Written overnight on Dec 9 2026 from a tech-debt audit. Nothing here is built. Colin decides whether it starts; merging this file approves nothing.
 
-**Update, Dec 13 2026 (Colin: "Remove stale instructions for slice 10 … so we can make sure it's the most updated version that we run"):** slices 0 to 9 are built, slice 9's on-demand loaders included (the desktop's and shared files' in #2710, the student page's after it); the loaders wait for the next release, and the rest is released. Slice 10 below is rewritten as it will run: see "Slice 10, As It Runs". Where this file and that section differ about slice 10, that section wins.
+**Update, Dec 13 2026 (Colin: "Remove stale instructions for slice 10 … so we can make sure it's the most updated version that we run"):** slices 0 to 9 are built and released, slice 9's on-demand loaders last (the desktop's and shared files' in #2710, the student page's in #2713, both in release #2715). Slice 10 below is rewritten as it will run: see "Slice 10, As It Runs". Where this file and that section differ about slice 10, that section wins.
 
 **In one line:** stop sharing code through global names and tag order, and let each file say what it uses (`import`) and what it offers (`export`), the way every current browser already supports. This plan adds no bundler. Since 2026-12-10 that is no longer a rule: whether to add one is decided when this move is finished (`docs/decisions/2026-12-10-no-bundler-rule-removed.md`).
 
