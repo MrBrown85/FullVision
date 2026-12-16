@@ -211,6 +211,15 @@
   ]
   function = "inject-env"
 
+# A missing file under /bundle/ must not be kept for a year: the header rule
+# above is sent with its 404 too, and Netlify's header rules cannot depend on
+# the status. This function replaces that Cache-Control with no-store on an
+# error, and passes every 200 through untouched. No file under /bundle/ is a
+# page, and inject-env (above) is excluded from .js, .css and .map there.
+[[edge_functions]]
+  path = "/bundle/*"
+  function = "bundle-not-found"
+
 # Root → login
 [[redirects]]
   from = "/"
