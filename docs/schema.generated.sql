@@ -2547,6 +2547,7 @@ function public.finish_handout_original(p_resource_id uuid, p_idempotency_key uu
 function public.finish_handout_upload(p_resource_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.finish_quiz_picture_upload(p_picture_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.finish_work_upload(p_submission_id uuid, p_files jsonb, p_idempotency_key uuid) returns jsonb security definer
+function public.fv_app_too_old(p_needs integer) returns void
 function public.fv_assessment_overall(p_enrollment_id uuid, p_assessment_id uuid) returns public.score_result
 function public.fv_check_category_weight_sum() returns trigger
 function public.fv_check_reporting_terms(p jsonb) returns boolean
@@ -2564,6 +2565,7 @@ function public.fv_owns_score_cell(eid uuid, aid uuid) returns boolean security 
 function public.fv_owns_tag_score_cell(eid uuid, aid uuid, tid uuid) returns boolean security definer
 function public.fv_owns_term_rating(trid uuid) returns boolean security definer
 function public.fv_q_to_percentage(q numeric) returns numeric
+function public.fv_require_app(p_needs integer) returns void
 function public.fv_retention_cleanup() returns jsonb security definer
 function public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) returns numeric
 function public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) returns jsonb

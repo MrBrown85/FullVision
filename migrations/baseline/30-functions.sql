@@ -7705,6 +7705,20 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.fv_app_too_old(p_needs integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+    raise exception using
+        errcode = 'PT503',
+        message = 'FullVision was updated. Reload the page to keep saving. (network: this copy of the app is too old)',
+        detail = coalesce(p_needs, 0)::text,
+        hint = 'fv_app_old';
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.fv_assessment_overall(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS public.score_result
  LANGUAGE sql
@@ -8023,6 +8037,33 @@ CREATE OR REPLACE FUNCTION public.fv_q_to_percentage(q numeric)
  IMMUTABLE
  SET search_path TO 'public'
 AS $function$ select null::numeric $function$;
+
+CREATE OR REPLACE FUNCTION public.fv_require_app(p_needs integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+    _headers text := nullif(current_setting('request.headers', true), '');
+    _sent text;
+    _level integer := 0;
+begin
+    if _headers is null or coalesce(p_needs, 0) <= 0 then
+        return;
+    end if;
+    begin
+        _sent := _headers::json ->> 'x-fv-app-level';
+    exception when others then
+        _sent := null;
+    end;
+    if _sent ~ '^[0-9]{1,6}$' then
+        _level := _sent::integer;
+    end if;
+    if _level < p_needs then
+        perform public.fv_app_too_old(p_needs);
+    end if;
+end;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.fv_retention_cleanup()
  RETURNS jsonb
