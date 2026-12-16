@@ -17,10 +17,9 @@
    - the question before leaving the tab, the class or Class Settings with
      changes not saved.
 
-   Save, in order: the moved assessments, then the categories (online, in
-   one moment, saveCategoriesNow), then Show the % As and the markers. If
-   the categories are not saved (offline, changed on another device) nothing
-   else is written and the edit stays open. Drawn by cm-pct-view.js. */
+   Save, in order: the moved assessments, then the categories (through the
+   outbox, online or not: shared/data-categories.js saveCategories), then
+   Show the % As and the markers. Drawn by cm-pct-view.js. */
 import { CmPtsEdit } from './cm-pts-edit.js';
 
 export const CmPctEdit = (function () {
@@ -178,9 +177,7 @@ export const CmPctEdit = (function () {
     var st = cat(cid);
     var m = moves(cid);
     var sent = !!st.dirty;
-    // Offline, a category list that cannot be saved keeps its work where it is too.
-    var offline = sent && typeof _isOffline === 'function' && _isOffline();
-    var first = m && !offline ? moveNow(cid, m) : Promise.resolve();
+    var first = m ? moveNow(cid, m) : Promise.resolve();
     return first
       .then(function () {
         if (!sent) return;

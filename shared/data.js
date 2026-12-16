@@ -3698,6 +3698,7 @@ export function _v2GradebookToCache(cid, payload) {
   });
 
   _persistLoadedField(cid, 'categories', categories);
+  _categoriesVersionLoaded(cid, payload.course);
   _persistLoadedField(cid, 'students', students);
   _persistLoadedField(cid, 'assessments', assessments);
 

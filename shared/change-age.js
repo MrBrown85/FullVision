@@ -22,6 +22,7 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   set_bank_offer: true,
   set_bank_answer: true,
   set_bank_review_status: true,
+  update_course: true, // 2026121608: a class's settings, setting by setting
 });
 
 /* Step 2's functions never had a form without the age, so they always go with it: a first send that went without

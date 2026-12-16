@@ -393,6 +393,22 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.bump_categories_version()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+    -- updated_at is left alone on purpose. A class being deleted has no row left to raise.
+    update public.course
+       set categories_version = categories_version + 1, categories_version_xact = pg_current_xact_id()
+     where id = any (array[new.course_id, old.course_id])
+       and categories_version_xact is distinct from pg_current_xact_id();
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.change_time(p_made_ms_ago bigint)
  RETURNS timestamp with time zone
  LANGUAGE sql
@@ -420,6 +436,16 @@ begin
         perform _grade_return_lock_first(_c);
     end loop;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.class_settings_newer_since()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Owner only by its table: no role can read the row but through this. It names no row of any teacher's.
+    select applied_at from public.fv_newer_wins_marker where name = 'course_settings';
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.core_self_changed_at()
@@ -12700,14 +12726,39 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.reorder_categories(p_ids uuid[])
+CREATE OR REPLACE FUNCTION public.reorder_categories(p_ids uuid[], p_if_version bigint DEFAULT NULL::bigint, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
+declare
+    _cached jsonb;
+    _course uuid;
+    _version bigint;
 begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
+    end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'reorder_categories');
+    if _cached is not null or coalesce(cardinality(p_ids), 0) = 0 then
+        return;
+    end if;
+
+    -- The class is the first id's; it is locked before the list is read, as save_categories does.
+    select c.course_id into _course from category c where c.id = p_ids[1];
+    select categories_version into _version from course
+     where id = _course and teacher_id = (select auth.uid())
+       for no key update;
+    if not found then
+        raise exception 'category not found' using errcode = 'P0002';
+    end if;
+    if p_if_version is not null and p_if_version <> _version then
+        raise exception 'categories changed on another device' using errcode = 'PT409';
+    end if;
+    -- Every id is a category of that one class, named once.
+    if (select count(*) from category c where c.course_id = _course and c.id = any (p_ids)) <> cardinality(p_ids) then
+        raise exception 'category not found' using errcode = 'P0002';
     end if;
 
     update category
@@ -12715,8 +12766,14 @@ begin
         updated_at    = now()
     from unnest(p_ids) with ordinality as sub(id, idx)
     where category.id = sub.id;
+
+    update course set categories_version = categories_version + 1, categories_version_xact = pg_current_xact_id()
+     where id = _course and categories_version_xact is distinct from pg_current_xact_id();
+
+    perform fv_idem_store(p_idempotency_key, 'reorder_categories', jsonb_build_object('id', _course));
 end;
 $function$;
+COMMENT ON FUNCTION public.reorder_categories(p_ids uuid[], p_if_version bigint, p_idempotency_key uuid) IS 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.';
 
 CREATE OR REPLACE FUNCTION public.reorder_competency_groups(p_ids uuid[])
  RETURNS void
@@ -13238,7 +13295,7 @@ begin
     end if;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.save_categories(p_course_id uuid, p_categories jsonb)
+CREATE OR REPLACE FUNCTION public.save_categories(p_course_id uuid, p_categories jsonb, p_if_version bigint DEFAULT NULL::bigint, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS uuid[]
  LANGUAGE plpgsql
  SET search_path TO 'public'
@@ -13253,18 +13310,32 @@ declare
     _ord int := 0;
     _total numeric;
     _count int;
+    _cached jsonb;
+    _version bigint;
 begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
     end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'save_categories');
+    if _cached is not null then
+        return array(select jsonb_array_elements_text(_cached->'ids'))::uuid[];
+    end if;
+
     if p_categories is null or jsonb_typeof(p_categories) <> 'array' then
         raise exception 'categories must be an array' using errcode = '22023';
     end if;
 
-    perform 1 from course
-     where id = p_course_id and teacher_id = (select auth.uid()) and deleted_at is null;
+    -- The class's one lock for its list: two saves of it run one after the other.
+    select categories_version into _version from course
+     where id = p_course_id and teacher_id = (select auth.uid()) and deleted_at is null
+       for no key update;
     if not found then
         raise exception 'course not found' using errcode = 'P0002';
+    end if;
+    -- Made over a list that has since changed (on another device): refused, nothing changed.
+    if p_if_version is not null and p_if_version <> _version then
+        raise exception 'categories changed on another device' using errcode = 'PT409';
     end if;
 
     select coalesce(sum(coalesce((e->>'weight')::numeric, 0)), 0), count(*)
@@ -13323,6 +13394,11 @@ begin
         _ord := _ord + 1;
     end loop;
 
+    -- Every accepted save raises the version once, whether a row changed or not (the trigger's own statement).
+    update course set categories_version = categories_version + 1, categories_version_xact = pg_current_xact_id()
+     where id = p_course_id and categories_version_xact is distinct from pg_current_xact_id();
+
+    perform fv_idem_store(p_idempotency_key, 'save_categories', jsonb_build_object('ids', to_jsonb(_ids)));
     return _ids;
 end;
 $function$;
@@ -15941,13 +16017,18 @@ begin
     end if;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
 declare
     _cached jsonb;
+    _at timestamptz;
+    _held jsonb;
+    _updated timestamptz;
+    _floor timestamptz;
+    _key text;
 begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
@@ -15956,6 +16037,37 @@ begin
     _cached := fv_idem_check(p_idempotency_key, 'update_course');
     if _cached is not null then
         return;
+    end if;
+
+    -- The newer change to each setting wins. The time of this one: the server's clock less the age the app measured.
+    _at := fv_private.change_time(p_made_ms_ago);
+    select setting_changed, updated_at into _held, _updated from course where id = p_course_id for no key update;
+    if not found then
+        raise exception 'course not found' using errcode = 'P0002';
+    end if;
+    -- A setting with no time of its own is no newer than the floor: never updated_at alone, which every save moves.
+    _floor := coalesce((_held->>'_floor')::timestamptz, least(_updated, fv_private.class_settings_newer_since()));
+    if not (_held ? '_floor') then
+        _held := _held || jsonb_build_object('_floor', to_char(_floor at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+    end if;
+    if jsonb_typeof(p_patch) = 'object' then
+        for _key in select k from jsonb_object_keys(p_patch) k
+                     where k = any (array['name', 'grade_level', 'description', 'color', 'block', 'grading_system',
+                           'calc_method', 'decay_weight', 'timezone', 'late_work_policy', 'grading_scale',
+                           'category_weights', 'round_percent', 'reporting_terms', 'recent_score_limit', 'level_order',
+                           'folders_count_as_one', 'courses_count_equally', 'student_page_enabled', 'return_grades',
+                           'curriculum_tags'])
+        loop
+            if _key = any (array['name', 'grade_level', 'grading_system', 'calc_method', 'timezone', 'level_order'])
+               and jsonb_typeof(p_patch->_key) = 'null' then
+                continue;   -- a null keeps these as they are: not a change
+            end if;
+            if _at < coalesce((_held->>_key)::timestamptz, _floor) then
+                p_patch := p_patch - _key;   -- the row holds a newer change to this setting
+            else
+                _held := _held || jsonb_build_object(_key, to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+            end if;
+        end loop;
     end if;
 
     update course set
@@ -16012,6 +16124,7 @@ begin
                                           then array(select jsonb_array_elements_text(p_patch->'curriculum_tags'))
                                           else null end
                                 else curriculum_tags end,
+        setting_changed  = _held,
         updated_at       = now()
     where id = p_course_id;
 
