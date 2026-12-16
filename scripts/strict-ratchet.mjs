@@ -1,13 +1,15 @@
 // scripts/strict-ratchet.mjs — per-file strict type-check baseline.
 //
 // New files, and files that already pass `tsc --strict`, must stay clean; every
-// other file may only improve. tests/strict-baseline/<path>.json holds
-// { "errors": N } for each app file with strict errors today, one small file
-// per source file, so two pull requests never edit the same lines
+// other file may only improve, and its entry must follow it down.
+// tests/strict-baseline/<path>.json holds { "errors": N } for each app file
+// with strict errors today, one small file per source file, so two pull
+// requests never edit the same lines
 // (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
 //
 //   node scripts/strict-ratchet.mjs           fail on a file over its baseline,
-//                                             or with errors and no entry
+//                                             with errors and no entry, or under
+//                                             its baseline (lower it with --update)
 //   node scripts/strict-ratchet.mjs --update  lower entries, delete those that
 //                                             reach 0; never raises one
 //
@@ -34,7 +36,9 @@ export function countByFile(output) {
   return counts;
 }
 
-/* Failure messages. baseline and counts are { file: n }; only `files` (the app's files) are judged. */
+/* Failure messages. baseline and counts are { file: n }; only `files` (the app's files) are judged
+   for new errors. Every entry must also match its file's count: one left above it is room for
+   errors to come back unseen, so a fall fails too until --update lowers the entry. */
 export function check(baseline, counts, files) {
   const out = [];
   for (const f of files) {
@@ -48,6 +52,17 @@ export function check(baseline, counts, files) {
         `${f} has ${now} strict type error${now === 1 ? '' : 's'} and no baseline entry. New and clean files must pass strict.`,
       );
     }
+  }
+  const app = new Set(files);
+  for (const [f, was] of Object.entries(baseline)) {
+    const now = counts[f] || 0; // as lowered() reads it, so --update always clears the failure
+    if (now >= was) continue;
+    const why = !app.has(f)
+      ? 'is gone'
+      : now === 0
+        ? 'passes strict now'
+        : `fell to ${now} strict type error${now === 1 ? '' : 's'}`;
+    out.push(`${f} ${why}; its baseline still allows ${was}. Run: node scripts/strict-ratchet.mjs --update`);
   }
   return out;
 }
