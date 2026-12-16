@@ -135,6 +135,7 @@ export function classSettingsServer(start) {
   const server = {
     fake,
     version: 1,
+    categoriesVersion: 1,
     course: courseRow(start),
     categories: [
       { id: CAT_ASSIGNMENTS, name: 'Assignments', weight: 60, display_order: 0, calc_mode: 'points' },
@@ -160,6 +161,9 @@ export function classSettingsServer(start) {
       return ok(null);
     },
     save_categories(p) {
+      // 2026121607: a list made over a version the class no longer has is refused, and nothing changes.
+      if (p.p_if_version != null && p.p_if_version !== server.categoriesVersion)
+        return { data: null, error: { message: 'the categories changed', code: 'PT409' } };
       const rows = clone(p.p_categories) || [];
       const total = rows.reduce((sum, r) => sum + Number(r.weight || 0), 0);
       if (rows.length && total !== 100) {
@@ -198,6 +202,7 @@ export function classSettingsServer(start) {
         next.push(row);
       }
       server.categories = next;
+      server.categoriesVersion += 1;
       server.version += 1;
       return ok(ids);
     },
@@ -220,7 +225,7 @@ export function classSettingsServer(start) {
   function classFile() {
     const bundle = syntheticClass();
     bundle.version = server.version;
-    bundle.gradebook.course = clone(server.course);
+    bundle.gradebook.course = Object.assign(clone(server.course), { categories_version: server.categoriesVersion });
     bundle.gradebook.categories = clone(server.categories);
     bundle.course_config = {
       grading_scale: clone(server.course.grading_scale),

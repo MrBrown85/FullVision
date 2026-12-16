@@ -45,7 +45,7 @@ export const ALLOWED = {
   'fv_private.newer_wins_since()':
     'Returns one time, the same for every teacher: when 2026121601 was first applied. It takes no argument and reads no row of any teacher.',
   'fv_private.class_settings_newer_since()':
-    'Returns one time, the same for every teacher: when 2026121607 was first applied. It takes no argument and reads no row of any teacher.',
+    'Returns one time, the same for every teacher: when 2026121608 was first applied. It takes no argument and reads no row of any teacher.',
   'public.rls_auto_enable()':
     'An event trigger that turns on row security for a new table; it cannot be called, only fired by CREATE TABLE.',
 };

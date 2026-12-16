@@ -1,4 +1,4 @@
-"""A class's settings settle by the newer change: migrations/2026121607_class_settings_newer_wins.sql (M16) on a
+"""A class's settings settle by the newer change: migrations/2026121608_class_settings_newer_wins.sql (M16) on a
 database rebuilt from the repo and proved equal to the baseline, which holds 2026121601
 (sections/2026-12-16-class-settings-newer-wins.md). step3_common.py says how the template, the copies and FV_NONSUPER
 work.
@@ -21,7 +21,7 @@ work.
 import datetime, json, os, re
 from step3_common import *
 
-SPEC = Spec('class-settings-newer-wins', '../2026121607_class_settings_newer_wins.sql', ['update_course'],
+SPEC = Spec('class-settings-newer-wins', '../2026121608_class_settings_newer_wins.sql', ['update_course'],
             ['public.update_course(uuid,jsonb,uuid)'], ['public.update_course(uuid,jsonb,uuid,bigint)'],
             ['public.fv_idem_check(uuid,text)', 'public.fv_idem_store(uuid,text,jsonb)', 'fv_private.change_time(bigint)'],
             [('fv_private.class_settings_newer_since()', MAY)])

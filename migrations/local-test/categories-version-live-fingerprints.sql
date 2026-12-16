@@ -1,4 +1,4 @@
--- Read-only fingerprint check for migrations/2026121606_categories_version.sql (2026-12-16). Not yet run on gradebook-prod.
+-- Read-only fingerprint check for migrations/2026121607_categories_version.sql (2026-12-16). Not yet run on gradebook-prod.
 -- ONE select, catalog only (pg_proc and pg_get_functiondef; no row of any table is read). It returns ONLY the
 -- functions whose live definition differs from the one the file was built and tested against: no rows means every
 -- one matches, byte for byte. First the two the file replaces; then the functions it calls or relies on (get_class_bundle answers the whole class row, which is how the version reaches the app); then the other writers its tests ran beside it.

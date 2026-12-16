@@ -20,6 +20,7 @@ const SIX = [
   'save_report_config',
   'save_term_rating',
   'save_term_attendance',
+  'update_course', // 2026121608: a class's settings
 ];
 const SAVES = {
   upsert_goal: () => window.v2.saveGoal(ENR, SEC, 'Read every day'),
@@ -28,6 +29,7 @@ const SAVES = {
   save_report_config: () => window.v2.saveReportConfig(CID, { header: { enabled: true } }, null),
   save_term_rating: () => window.v2.saveTermRating(ENR, 1, { narrativeHtml: '<p>A strong term</p>' }),
   save_term_attendance: () => window.v2.saveTermAttendance(ENR, 1, 2, 0),
+  update_course: () => saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 })),
 };
 const T0 = new Date('2026-12-16T17:00:00Z').getTime();
 
@@ -43,7 +45,7 @@ afterEach(() => {
   s.signOut();
 });
 
-describe('the six saves that take an age', () => {
+describe('the saves that take an age', () => {
   it('are the list, and no other', () => {
     expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.slice().sort());
     SIX.forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
@@ -80,7 +82,7 @@ describe('the six saves that take an age', () => {
   });
 
   it('a save not in the list carries none', async () => {
-    saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 }));
+    _writeRpc('upsert_category', { p_id: null, p_course_id: CID, p_name: 'Tests', p_weight: 100, p_display_order: 0 });
     window.v2.saveSectionOverride(ENR, SEC, 3, 'Seen in class');
     await settle();
     await s.sendAll();

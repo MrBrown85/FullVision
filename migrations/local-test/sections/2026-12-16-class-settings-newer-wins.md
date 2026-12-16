@@ -1,6 +1,6 @@
-# Class Settings: the Newer Change Wins (2026121607, 2026-12-16)
+# Class Settings: the Newer Change Wins (2026121608, 2026-12-16)
 
-`class_settings_newer_wins.py` proves `../2026121607_class_settings_newer_wins.sql`, migration M16 of the move of device-only teacher work to the server (step 3). Template, copies and seeding as `categories_version.py` (`step3_common.py`); the template holds 2026121601, which this file needs. Never against gradebook-prod.
+`class_settings_newer_wins.py` proves `../2026121608_class_settings_newer_wins.sql`, migration M16 of the move of device-only teacher work to the server (step 3). Template, copies and seeding as `categories_version.py` (`step3_common.py`); the template holds 2026121601, which this file needs. Never against gradebook-prod.
 
 ```bash
 PGHOST=127.0.0.1 PGPORT=<port> PGUSER=postgres PGDATABASE=<db> PG8000_PATH=<dir> python3 class_settings_newer_wins.py

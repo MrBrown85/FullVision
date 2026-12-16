@@ -1,4 +1,4 @@
--- Read-only fingerprint check for migrations/2026121607_class_settings_newer_wins.sql (2026-12-16). Not yet run on gradebook-prod.
+-- Read-only fingerprint check for migrations/2026121608_class_settings_newer_wins.sql (2026-12-16). Not yet run on gradebook-prod.
 -- ONE select, catalog only (pg_proc and pg_get_functiondef; no row of any table is read). It returns ONLY the
 -- functions whose live definition differs from the one the file was built and tested against: no rows means every
 -- one matches, byte for byte. First the one the file replaces; then the functions it calls or relies on (2026121601's clock among them).

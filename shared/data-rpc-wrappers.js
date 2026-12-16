@@ -176,7 +176,10 @@ window.v2.reorderCategories = function (ids) {
  * @param {unknown} [options]
  */
 window.v2.saveCategories = function (courseId, rows, options) {
-  return _rpcOrNoop('save_categories', _saveCategoriesParams(courseId, rows), options);
+  var params = _saveCategoriesParams(courseId, rows);
+  var version = options && /** @type {{ ifVersion?: number | null }} */ (options).ifVersion; // data-categories.js
+  if (version != null) Object.assign(params, { p_if_version: version, p_idempotency_key: _idempotencyKey() });
+  return _rpcOrNoop('save_categories', params, options);
 };
 /**
  * @param {string} courseId

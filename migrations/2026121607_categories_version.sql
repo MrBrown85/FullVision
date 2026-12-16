@@ -57,7 +57,7 @@
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the functions it relies on are live's; each of
 -- the two is live's (md5 of pg_get_functiondef, public on the search path) or, on a second run, this file's, and the
 -- only function of its name in public; the running role owns it and the two tables; a teacher and the service role
--- may run it, and no one else; it has no comment. Its last step checks that everything came out as written.
+-- may run it, and no one else; save_categories has no comment, and reorder_categories has only live's own (kept on the new one). Its last step checks that everything came out as written.
 --
 -- == What it does not depend on ==
 -- Collation, locale: nothing is sorted or compared as text but md5s (collate "C"). Time zone: no time is read or
@@ -148,7 +148,9 @@ begin
         if (select proowner from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) is distinct from _me then
             raise exception 'Run this as the owner of % (% is not). Nothing was changed.', _f.name, current_user;
         end if;
-        if obj_description(to_regprocedure(_f.old_sig), 'pg_proc') is not null then
+        -- reorder_categories(uuid[]) carries live's own comment; the new function is given the same one below.
+        if obj_description(to_regprocedure(_f.old_sig), 'pg_proc') is not null
+           and not (_f.name = 'reorder_categories' and obj_description(to_regprocedure(_f.old_sig), 'pg_proc') = 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.') then
             raise exception '% has a comment, which dropping it would lose. Nothing was changed.', _f.old_sig;
         end if;
         select string_agg(w, ', ' order by w collate "C") into _got
@@ -359,6 +361,7 @@ end;
 $function$;
 revoke all on function public.reorder_categories(uuid[], bigint, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.reorder_categories(uuid[], bigint, uuid) to authenticated, service_role;
+comment on function public.reorder_categories(uuid[], bigint, uuid) is 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.';
 
 -- == 6. The last check: everything as written ==
 do $final$

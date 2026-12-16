@@ -1,6 +1,6 @@
-# Categories Carry a Version (2026121606, 2026-12-16)
+# Categories Carry a Version (2026121607, 2026-12-16)
 
-`categories_version.py` proves `../2026121606_categories_version.sql`, migration M15 of the move of device-only teacher work to the server (step 3). Its template is a database rebuilt from the repo and proved equal to the baseline (`scripts/db-rebuild.mjs --check`); if the template already holds the file it is taken back with the file's undo first. It is seeded once per run with teachers A and B by `tests/db/seed.sql` through the app's own functions, and every scenario runs on its own copy (`step3_common.py`). Never against gradebook-prod.
+`categories_version.py` proves `../2026121607_categories_version.sql`, migration M15 of the move of device-only teacher work to the server (step 3). Its template is a database rebuilt from the repo and proved equal to the baseline (`scripts/db-rebuild.mjs --check`); if the template already holds the file it is taken back with the file's undo first. It is seeded once per run with teachers A and B by `tests/db/seed.sql` through the app's own functions, and every scenario runs on its own copy (`step3_common.py`). Never against gradebook-prod.
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database, ICU en-US

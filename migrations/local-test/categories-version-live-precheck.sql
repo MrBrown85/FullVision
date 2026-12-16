@@ -28,6 +28,7 @@ checks(check_name, value) as (
     select 'a comment on ' || s.old_sig || ' (dropping it would lose it)', 'yes'
       from fns s
      where obj_description(to_regprocedure(s.old_sig), 'pg_proc') is not null
+       and not (s.name = 'reorder_categories' and obj_description(to_regprocedure(s.old_sig), 'pg_proc') = 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.')
     union all
     select 'who may run ' || s.old_sig || ' (expected authenticated, service_role)', coalesce(g, 'its owner only')
       from fns s,

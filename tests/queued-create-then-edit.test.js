@@ -966,16 +966,11 @@ describe('a category edited after a reload, before its create has landed', () =>
     saveCategories(CID, first);
     await settle();
 
+    saveCategories(CID, [{ id: 'catLOCAL1', name: 'Tests and Quizzes', weight: 100, displayOrder: 0 }]);
     setOnline(true);
-    var saved = saveCategoriesNow(
-      CID,
-      [{ id: 'catLOCAL1', name: 'Tests and Quizzes', weight: 100, displayOrder: 0 }],
-      structuredClone(first),
-    );
     await window.v2Queue.flush();
-    var res = await saved;
+    await settle();
 
-    expect(res.ok).toBe(true);
     expect(server.categories.map(c => c.name)).toEqual(['Tests and Quizzes']);
     expectAllLanded(window.v2Queue);
   });

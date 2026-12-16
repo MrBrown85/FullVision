@@ -167,6 +167,7 @@ end;
 $function$;
 revoke all on function public.reorder_categories(uuid[]) from public, anon, authenticated, service_role;
 grant execute on function public.reorder_categories(uuid[]) to authenticated, service_role;
+comment on function public.reorder_categories(uuid[]) is 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.';
 
 -- OLD-FUNCTIONS-END
 

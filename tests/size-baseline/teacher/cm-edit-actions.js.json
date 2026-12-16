@@ -1,9 +1,6 @@
 {
-  "lines": 1470,
+  "lines": 1231,
   "functions": {
-    "_cmCatApplyKept": 56,
-    "_cmCatReorder": 70,
-    "_cmCatSaveNow": 71,
-    "_cmCatSaveNow > then callback 1": 67
+    "_cmCatApplyKept": 56
   }
 }

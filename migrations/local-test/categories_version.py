@@ -1,4 +1,4 @@
-"""A class's categories carry a version: migrations/2026121606_categories_version.sql (M15) on a database rebuilt from
+"""A class's categories carry a version: migrations/2026121607_categories_version.sql (M15) on a database rebuilt from
 the repo and proved equal to the baseline (sections/2026-12-16-categories-version.md). step3_common.py says how the
 template, the copies and FV_NONSUPER work.
 
@@ -22,7 +22,7 @@ template, the copies and FV_NONSUPER work.
 import json, os
 from step3_common import *
 
-SPEC = Spec('categories-version', '../2026121606_categories_version.sql', ['save_categories', 'reorder_categories'],
+SPEC = Spec('categories-version', '../2026121607_categories_version.sql', ['save_categories', 'reorder_categories'],
             ['public.save_categories(uuid,jsonb)', 'public.reorder_categories(uuid[])'],
             ['public.save_categories(uuid,jsonb,bigint,uuid)', 'public.reorder_categories(uuid[],bigint,uuid)'],
             ['public.fv_idem_check(uuid,text)', 'public.fv_idem_store(uuid,text,jsonb)', 'public.get_class_bundle(uuid,bigint)'],

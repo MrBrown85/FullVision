@@ -151,11 +151,9 @@ export const CmEditActions = (function () {
     return state._cmCategoryState[cid];
   }
 
-  /* The list as the server gave it or last took it: what this form was
-     opened with. Before anything is saved over the class's whole list, the
-     server's list is read again and compared with this (saveCategoriesNow
-     in shared/data.js). A copy, since the rows on screen change as the
-     teacher types. `inOrder`: the rows were just saved in this order, so
+  /* The list as this form was filled with or last saved: what Cancel and
+     Discard My Changes go back to. A copy, since the rows on screen change
+     as the teacher types. `inOrder`: the rows were just saved in this order, so
      their place in the list is their display order; otherwise each keeps
      the display order the server gave it (two rows can share one). */
   /**
@@ -212,28 +210,8 @@ export const CmEditActions = (function () {
     changed: 'The categories changed on another device, so nothing was saved. These are the current ones.',
     changedTyped:
       'The categories changed on another device, so nothing was saved. These are the current ones. What you typed is below.',
-    offline:
-      'Categories need a connection to save. Your changes are kept on this computer. Save again when you are online.',
-    offlineOrder: 'Categories need a connection to save. Nothing was saved. Try again when you are online.',
     kept: 'Your unsaved category changes were kept on this computer. Press Edit, then Save, to send them.',
-    // After Discard My Changes: a save whose answer never came had landed.
-    landed: 'Your earlier save went through after all. These are the saved categories.',
-    // Online, but other changes from this computer had not gone yet.
-    waiting:
-      'Other changes from this computer are still being sent, so nothing was saved. Your changes are kept on this computer. Save again in a moment.',
-    waitingOrder: 'Other changes from this computer are still being sent, so nothing was saved. Try again in a moment.',
-    // The same, while the sign-in has expired, or another tab holds the outbox.
-    waitingSignIn:
-      'Your sign-in has expired, so other changes from this computer are waiting and nothing was saved. Your changes are kept on this computer. Save again after you sign in.',
-    waitingOrderSignIn:
-      'Your sign-in has expired, so other changes from this computer are waiting and nothing was saved. Try again after you sign in.',
-    waitingOtherTab:
-      'Other changes from this computer are waiting for another FullVision tab to send them, so nothing was saved. Your changes are kept on this computer. Save again once that tab has sent them.',
-    waitingOrderOtherTab:
-      'Other changes from this computer are waiting for another FullVision tab to send them, so nothing was saved. Try again once that tab has sent them.',
   };
-  /** @type {Record<string, string>} */
-  var CM_CAT_WAITING_ON = { signIn: 'SignIn', otherTab: 'OtherTab' };
   var CM_CAT_REST = ' Everything else was copied.';
   /**
    * @param {CeCatState} st
@@ -259,16 +237,14 @@ export const CmEditActions = (function () {
       );
     }
     if (n.kind === 'changed') return st.typed && st.typed.length ? CM_CAT_NOTICES.changedTyped : CM_CAT_NOTICES.changed;
-    return CM_CAT_NOTICES[n.kind + (CM_CAT_WAITING_ON[/** @type {string} */ (n.on)] || '')] || null;
+    return CM_CAT_NOTICES[n.kind] || null;
   }
   // The button beside the line: what it does, and its label.
   /** @param {CeCatState} st */
   function _cmCatNoticeAction(st) {
     var n = st.notice;
     if (!n) return null;
-    if (n.kind === 'offline' || n.kind === 'kept' || n.kind === 'waiting') return 'Discard My Changes';
-    if (n.kind === 'offlineOrder' || n.kind === 'waitingOrder') return null;
-    return 'Dismiss';
+    return n.kind === 'kept' ? 'Discard My Changes' : 'Dismiss';
   }
   /** @type {Record<string, string>} */
   var CM_CAT_MODE_LABELS = { points: 'Total Points', percent: 'Average of Percentages' };
@@ -302,11 +278,11 @@ export const CmEditActions = (function () {
     );
   }
 
-  /* What is kept on this device for the class's categories while a save
-     has not been made (shared/data.js getCategoryDraft): the edits that
-     could not be saved, or what was typed when the list turned out to have
-     changed. Written when a save is refused and after every edit from
-     then on; removed when a save is made or the teacher discards it. */
+  /* What is kept on this device for the class's categories
+     (shared/data-categories.js getCategoryDraft): what was saved when the
+     list turned out to have changed on another device, Copy Grading
+     Setup's line, and edits a build from before 2026-12-16 kept when a
+     save needed a connection, until they are saved or discarded. */
   /** @param {string} cid */
   function _cmCatKeep(cid) {
     var st = _cmCatState(cid);
@@ -316,7 +292,6 @@ export const CmEditActions = (function () {
     if (st.keeping) {
       draft.rows = _cmCatSnapshot(st.rows, true);
       draft.opened = st.opened || [];
-      if (st.tried) draft.tried = st.tried.snap;
     }
     if (st.typed && st.typed.length) draft.typed = st.typed;
     if (st.notice && (st.notice.kind === 'copyChanged' || st.notice.kind === 'copyOffline')) {
@@ -440,75 +415,24 @@ export const CmEditActions = (function () {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
     var st = _cmCatState(cid);
-    var discard =
-      st.notice && (st.notice.kind === 'offline' || st.notice.kind === 'kept' || st.notice.kind === 'waiting');
+    var discard = st.notice && st.notice.kind === 'kept';
     if (typeof saveCategoryDraft === 'function') saveCategoryDraft(cid, null);
     if (discard) {
-      // Back to the list the changes were made over: the server's, as this
-      // form last had it. The next save checks it again in any case.
+      // Back to the list the changes were made over.
       st.rows = _cmCatRowsFrom(st.opened || []).sort(function (a, b) {
         return a.display_order - b.display_order;
       });
       st.dirty = false;
       st.keeping = false;
       st.moving = null;
-      // st.tried stays: a list sent with no answer may still be what the
-      // server holds, and the next save must know it for this computer's own.
     }
     st.notice = null;
     st.typed = null;
     if (discard) CmPctEdit.resnap(cid);
     renderClassManager();
-    // A save's answer never came: the opened list may not be the server's
-    // any more. The form shows what the server holds, read now, or once it
-    // can be read (_cmCatFollowServer).
-    if (discard && st.tried) _cmCatFollowServer(cid);
   }
 
-  /* After Discard My Changes with a save whose answer never came: read the
-     server's list and show it. If it is the list that save sent, the save
-     had landed ('landed'); if it is neither that nor the opened list, it
-     changed on another device ('changed'). With no connection, or with new
-     edits typed meanwhile, it waits for the next time Class Settings draws
-     the categories (st.followServer). */
-  /** @param {string} cid */
-  function _cmCatFollowServer(cid) {
-    var st = _cmCatState(cid);
-    st.followServer = false;
-    if (!st.tried || typeof _readServerCategories !== 'function') return Promise.resolve();
-    if (typeof _isOffline === 'function' && _isOffline()) {
-      st.followServer = true;
-      return Promise.resolve();
-    }
-    /**
-     * @param {unknown} a
-     * @param {unknown} b
-     */
-    var same = function (a, b) {
-      return typeof _categoryListsMatch === 'function' && _categoryListsMatch(a, b);
-    };
-    return _cmCatInTurn(cid, function () {
-      if (!st.tried) return;
-      var tried = st.tried.snap;
-      return Promise.resolve(_readServerCategories(cid)).then(function (rows) {
-        if (!rows || st.dirty || !st.tried) {
-          if (st.tried) st.followServer = true;
-          return;
-        }
-        st.tried = null;
-        if (same(rows, st.opened || [])) return; // it never landed: the form is right
-        st.rows = _cmCatRowsFrom(rows);
-        _cmCatRemember(st, st.rows);
-        st.typed = null;
-        st.notice = { kind: same(rows, tried) ? 'landed' : 'changed' };
-        _cmMirrorCategoriesToCache(cid);
-        _cmCatRedraw(cid);
-      });
-    });
-  }
-
-  /* A redraw after something the category code waited for (a read, a
-     save's or a drag's answer, a copy). Only while Class Settings is still
+  /* A redraw after something the category code waited for (a save, a copy). Only while Class Settings is still
      open on that class: drawn after the teacher left, it would put Class
      Settings back over the page they went to, or show this class's line on
      another class. The state is updated either way, so the class shows the
@@ -556,10 +480,9 @@ export const CmEditActions = (function () {
     adoptCategoriesFromServer(cid, camelRows);
   }
 
-  // Without a server (Demo Mode) the class's categories are the cached ones.
-  function _cmCatsLocalOnly() {
-    return !window.v2 || !window.v2.listCategories || !_useSupabase;
-  }
+  /* The form is filled from this device's copy of the class: the list its
+     last load brought, with the version a save is made over, and any list
+     saved here since, sent or still waiting to go. */
   /**
    * @param {string} cid
    * @param {CeCatState} st
@@ -583,41 +506,9 @@ export const CmEditActions = (function () {
   function _cmLoadCategories(cid) {
     if (!cid) return;
     var st = _cmCatState(cid);
-    if (st.loaded || st.loading) return;
-    if (_cmCatsLocalOnly()) {
-      _cmCatFillLocal(cid, st);
-      if (st.rows.length) _cmCatRedraw(cid);
-      return;
-    }
-    st.loading = window.v2
-      .listCategories(cid)
-      .then(function (res) {
-        st.loading = null;
-        st.loaded = true;
-        if (res && !res.error && Array.isArray(res.data)) {
-          st.rows = res.data
-            .map(function (r) {
-              return {
-                id: r.id,
-                name: r.name || '',
-                weight: Number(r.weight) || 0,
-                display_order: Number(r.display_order) || 0,
-                calc_mode: categoryCalcMode(r),
-              };
-            })
-            .sort(function (a, b) {
-              return a.display_order - b.display_order;
-            });
-          _cmCatRemember(st, st.rows);
-          _cmMirrorCategoriesToCache(cid);
-          _cmCatApplyKept(cid, st);
-          _cmCatRedraw(cid);
-        }
-      })
-      .catch(function () {
-        st.loading = null;
-        st.loaded = true;
-      });
+    if (st.loaded) return;
+    _cmCatFillLocal(cid, st);
+    if (st.rows.length || st.notice) _cmCatRedraw(cid);
   }
 
   /** @param {string} cid */
@@ -675,26 +566,13 @@ export const CmEditActions = (function () {
     CmPctEdit.refreshSave(cid);
   }
 
-  /* On every draw, any tab: cached categories are read now and the server's
-     asked for (its answer redraws). Discarded with a save's answer outstanding
-     and no connection then: the server's list is read now. */
+  // On every draw, any tab: the categories are this device's copy of the class.
   /**
    * @param {string} cid
    * @param {CeCatState} st
    */
   function _cmCatPrepare(cid, st) {
-    if (!cid) return;
-    if (!st.loaded && !st.loading && _cmCatsLocalOnly()) _cmCatFillLocal(cid, st);
-    if (!st.loaded && !st.loading)
-      setTimeout(function () {
-        _cmLoadCategories(cid);
-      }, 0);
-    if (st.loaded && st.followServer && !st.dirty) {
-      st.followServer = false;
-      setTimeout(function () {
-        _cmCatFollowServer(cid);
-      }, 0);
-    }
+    if (cid && !st.loaded) _cmCatFillLocal(cid, st);
   }
 
   function cmCatAdd() {
@@ -875,102 +753,46 @@ export const CmEditActions = (function () {
    */
   function _cmCatSaveRows(cid, rows) {
     return _cmCatInTurn(cid, function () {
-      return _cmCatSaveNow(cid, rows, 0);
+      return _cmCatSaveNow(cid, rows);
     });
   }
-  /* The server's list is read, compared with the one this form was opened
-     with, and the save sent, in one online moment or not at all
-     (saveCategoriesNow in shared/data.js). Nothing is left in the outbox
-     to go out later over a change made elsewhere. */
+  /* Save: this device's copy takes the list now and it goes to the server
+     through the outbox, online or not (shared/data-categories.js
+     saveCategories). It is sent over the version of the list this device
+     last loaded: if the list changed on another device first, the server
+     refuses it, this device takes the server's list, and what was saved
+     here is shown beside it the next time the categories are drawn. */
   /**
    * @param {string} cid
    * @param {CeCatRow[]} rows
-   * @param {number} again
    * @returns {Promise<void>}
    */
-  function _cmCatSaveNow(cid, rows, again) {
+  function _cmCatSaveNow(cid, rows) {
     var st = _cmCatState(cid);
-    var tried = st.tried ? st.tried.snap : null;
-    return Promise.resolve(saveCategoriesNow(cid, rows, st.opened || [], tried)).then(function (res) {
-      res = res || { ok: false, why: 'offline' };
-      if (res.ok && res.landed) {
-        // An earlier try had reached the server; its answer never came.
-        var landed = _cmCatRowsFrom(res.rows);
-        (st.tried ? st.tried.rows : []).forEach(function (r, i) {
-          if (landed[i] && !r.id) r.id = landed[i].id;
-        });
-        _cmCatRemember(st, landed);
-        var same = typeof _categoryListsMatch === 'function' && _categoryListsMatch(landed, _cmCatSnapshot(rows, true));
-        st.tried = null;
-        if (!same && !again) return _cmCatSaveNow(cid, rows, 1);
-        res = {
-          ok: true,
-          ids: landed.map(function (r) {
-            return r.id;
-          }),
-        };
-      }
-      if (res.ok) {
-        var ids = res.ids || [];
-        rows.forEach(function (r, i) {
-          // Without a server (Demo Mode) a new row keeps a local id.
-          r.id = ids[i] || r.id || uid();
-        });
-        st.dirty = false;
-        st.notice = null;
-        st.typed = null;
-        st.tried = null;
-        st.keeping = false;
-        _cmCatRemember(st, rows, true);
-        _cmCatKeep(cid);
-        _cmMirrorCategoriesToCache(cid);
-        _cmCatRedraw(cid);
-        return;
-      }
-      if (res.why === 'changed') {
-        // Nothing was saved. The current list shows; what the teacher had
-        // typed is kept beside it, on this device too.
-        st.typed = _cmCatSnapshot(rows, true);
-        st.rows = _cmCatRowsFrom(res.rows);
-        _cmCatRemember(st, st.rows);
-        st.dirty = false;
-        st.moving = null;
-        st.tried = null;
-        st.keeping = false;
-        st.notice = { kind: 'changed' };
-        _cmCatKeep(cid);
-        _cmMirrorCategoriesToCache(cid);
-        _cmCatRedraw(cid);
-        return;
-      }
-      if (res.why === 'refused') {
-        if (typeof showSyncToast === 'function')
-          showSyncToast('Categories not saved: ' + ((res.error && res.error.message) || 'server error'), 'error');
-        return;
-      }
-      // No connection, or this computer's other changes had not gone:
-      // nothing was saved, and what was typed stays, on screen and on this
-      // device. Sent with no answer: it may have landed, and the next check
-      // knows it for this computer's own if it did.
-      if (res.unknown) _cmCatTried(st, rows);
-      st.keeping = true;
-      st.notice = res.why === 'waiting' ? { kind: 'waiting', on: res.waitingOn || null } : { kind: 'offline' };
-      _cmCatKeep(cid);
-      _cmCatRedraw(cid);
-    });
-  }
-  /* A list sent whose answer never came. Its new rows get a key, kept with
-     them on this device, so the ids the server gave them can be found again
-     after the tab is closed (_cmCatWithLandedIds). */
-  /**
-   * @param {CeCatState} st
-   * @param {CeCatRow[]} rows
-   */
-  function _cmCatTried(st, rows) {
     rows.forEach(function (r) {
-      if (!r.id && !r.key) r.key = uid();
+      if (!r.id) r.id = uid(); // a new row: a local id until the server gives it one
     });
-    st.tried = { rows: rows.slice(), snap: _cmCatSnapshot(rows, true) };
+    st.dirty = false;
+    st.notice = null;
+    st.typed = null;
+    st.keeping = false;
+    _cmCatRemember(st, rows, true);
+    _cmCatKeep(cid);
+    saveCategories(
+      cid,
+      rows.map(function (r, i) {
+        return {
+          id: r.id,
+          name: r.name || '',
+          weight: Number(r.weight) || 0,
+          displayOrder: i,
+          calcMode: categoryCalcMode(r),
+        };
+      }),
+    );
+    if (typeof clearProfCache === 'function') clearProfCache();
+    _cmCatRedraw(cid);
+    return Promise.resolve();
   }
 
   // Grading setup copied to or from another class (teacher/grading-setup-copy.js).
@@ -1006,11 +828,9 @@ export const CmEditActions = (function () {
     });
   }
 
-  /* A row dragged to a new place. It moves on screen at once. With nothing
-     else unsaved, the new order is checked and sent in one online moment
-     (reorderCategoriesNow in shared/data.js): the list changed elsewhere,
-     the current one shows; no connection, the row goes back where it was;
-     sent with no answer, it stays, as a change not yet saved. */
+  /* A row dragged to a new place. It moves on screen at once and goes up
+     with Save, which numbers the whole list. Rows can be dragged only
+     while editing. */
   /**
    * @param {string} cid
    * @param {number} fromIdx
@@ -1018,73 +838,14 @@ export const CmEditActions = (function () {
    */
   function _cmCatReorder(cid, fromIdx, toIdx) {
     var st = _cmCatState(cid);
-    var before = st.rows.slice();
     var moved = st.rows.splice(fromIdx, 1)[0];
     st.rows.splice(toIdx, 0, moved);
     st.rows.forEach(function (r, i) {
       r.display_order = i;
     });
-    // With other changes not yet saved (a row deleted or added, a weight typed), the new order goes up
-    // with Save, which numbers the whole list: reorder_categories numbers only the rows it is sent, and
-    // would leave a row deleted on screen tied with another on the server, which the next save would
-    // take for a change made elsewhere. While editing (the only time a row can be dragged) nothing is
-    // sent before Save.
-    var unsaved =
-      st.dirty ||
-      CmPtsEdit.editing(cid) ||
-      st.rows.some(function (r) {
-        return !r.id;
-      });
-    if (unsaved) _cmCatEdited(cid);
+    _cmCatEdited(cid);
     renderClassManager();
-    if (unsaved || !window.v2 || !window.v2.reorderCategories) return Promise.resolve();
-    var ids = st.rows.map(function (r) {
-      return r.id;
-    });
-    function undo() {
-      // Only if the list on screen is still the dragged one.
-      if (st.rows.length !== before.length || st.rows.some(r => before.indexOf(r) < 0)) return;
-      st.rows = before;
-      st.rows.forEach(function (r, i) {
-        r.display_order = i;
-      });
-    }
-    return _cmCatInTurn(cid, function () {
-      return Promise.resolve(reorderCategoriesNow(cid, ids, st.opened || [])).then(function (res) {
-        res = res || { ok: false, why: 'offline' };
-        if (res.ok) {
-          // Every row was sent, so the server holds them in this order.
-          if (!res.local) _cmCatRemember(st, st.rows, true);
-          return;
-        }
-        if (res.why === 'changed') {
-          st.rows = _cmCatRowsFrom(res.rows);
-          _cmCatRemember(st, st.rows);
-          st.dirty = false;
-          st.moving = null;
-          st.typed = null;
-          st.notice = { kind: 'changed' };
-          _cmMirrorCategoriesToCache(cid);
-        } else if (res.why === 'refused') {
-          undo();
-        } else if (res.unknown) {
-          // Sent, and no answer came: the new order may be on the server or
-          // not. The row stays where it was put, as a change not yet saved,
-          // kept like any other; the next Save sends it, or finds it landed.
-          _cmCatTried(st, st.rows);
-          st.dirty = true;
-          st.keeping = true;
-          st.notice = { kind: 'offline' };
-          _cmCatKeep(cid);
-        } else {
-          // Not sent: the row goes back where it was.
-          undo();
-          st.notice =
-            res.why === 'waiting' ? { kind: 'waitingOrder', on: res.waitingOn || null } : { kind: 'offlineOrder' };
-        }
-        _cmCatRedraw(cid);
-      });
-    });
+    return Promise.resolve();
   }
 
   function _initCmCatDrag() {
