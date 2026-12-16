@@ -439,9 +439,9 @@ table public.course (rls on)
   keep_photos_until text not null default 'end_of_year'::text
   reflect_on_feedback boolean not null default false
   show_my_learning boolean not null default false
+  setting_changed jsonb not null default '{}'::jsonb
   categories_version bigint not null default 0
   categories_version_xact xid8
-  setting_changed jsonb not null default '{}'::jsonb
   constraint course_block_len CHECK (((block IS NULL) OR ((char_length(block) >= 1) AND (char_length(block) <= 24))))
   constraint course_calc_method_check CHECK ((calc_method = ANY (ARRAY['average'::text, 'median'::text, 'mostRecent'::text, 'highest'::text, 'mode'::text, 'decayingAvg'::text])))
   constraint course_category_weights_is_object CHECK (((category_weights IS NULL) OR (jsonb_typeof(category_weights) = 'object'::text)))
