@@ -13,7 +13,7 @@
 import { sha256 } from './helpers/session-hash.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { openStudentPage } from './helpers/student-page-context.js';
+import { entryWithLine, openStudentPage, studentPageFiles } from './helpers/student-page-context.js';
 import {
   CECE,
   CRITERIA,
@@ -1376,6 +1376,13 @@ describe('the page sends nothing anywhere else', () => {
     const html = read('s/index.html');
     expect(html).not.toMatch(/sentry/i);
     expect(html).not.toMatch(/<script[^>]+src="https?:/i);
+    // Nor any file the page runs through its entry, s/entry.js, at any depth: no Sentry, no module from another site.
+    const runs = studentPageFiles();
+    expect(runs.filter(f => /sentry/i.test(f.split('/').pop()) || f.startsWith('vendor/sentry/'))).toEqual([]);
+    expect(runs.outside).toEqual([]);
+    expect(studentPageFiles(entryWithLine("import 'https://cdn.example.com/x.js';")).outside).toEqual([
+      'https://cdn.example.com/x.js',
+    ]);
     expect(html).toContain('<meta name="referrer" content="no-referrer" />');
     for (const f of ['s/app.js', 's/assignments.js', 's/student-data.js', 's/settings.js', 's/icon-count.js']) {
       const src = read(f);

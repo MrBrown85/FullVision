@@ -10,6 +10,8 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "build": "bash scripts/build.sh",
     "build:e2e": "bash scripts/build-e2e.sh",
+    "build:vite": "bash scripts/build-vite.sh",
+    "budget:vite": "node scripts/bundle-budget.mjs",
     "dev": "npx serve -l 8347",
     "dev:local": "node scripts/dev-local.mjs",
     "test": "vitest run",
@@ -29,7 +31,8 @@
     "size": "node scripts/size-limits.mjs",
     "typecheck": "tsc -p tsconfig.json && node scripts/strict-ratchet.mjs",
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
-    "debt": "node scripts/debt-counts.mjs"
+    "debt": "node scripts/debt-counts.mjs",
+    "mutate": "node scripts/mutate.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -41,6 +44,7 @@
     "linkedom": "^0.18.15",
     "prettier": "^3.10.1",
     "typescript": "7.0.2",
+    "vite": "8.3.8",
     "vitest": "^5.1.1",
     "web-push": "3.6.7"
   },

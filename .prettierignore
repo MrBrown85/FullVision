@@ -4,6 +4,7 @@ curriculum_by_course.json
 shared/bank-comment.js
 shared/bank-sets.js
 node_modules/
+dist-vite/
 *.min.js
 .DS_Store
 

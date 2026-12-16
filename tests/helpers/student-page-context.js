@@ -1,6 +1,6 @@
 /**
  * The student page as a browser loads it: a context of its own holding the
- * scripts s/index.html names, in its order, and nothing else. tests/setup.js
+ * scripts s/index.html runs (its classic tags, then its entry's files), in its order, and nothing else. tests/setup.js
  * loads shared/data.js for every test file; this context has no data layer,
  * so shared/calc.js runs here on s/student-data.js alone, as it does on a
  * student's phone.
@@ -64,12 +64,14 @@
  * the page's code reads it.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { entryImports, isEntryTag } from '../../scripts/modules/entry-list.mjs';
+import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
 import { appSource } from './app-source.js';
 import { parseHTML } from 'linkedom';
 
@@ -97,12 +99,57 @@ function asScript(file) {
   return module ? '{' + text + '\n}' : text;
 }
 
-/** The scripts s/index.html loads, as paths from the repo root. */
+/** The scripts s/index.html runs, as paths from the repo root, in the order a browser runs them: its classic tags
+    (all ahead of its entry), then the files its one entry module imports, in the entry's order (s/entry.js, written
+    by scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, slice 10). shared/entry-guard.js is left out: it
+    watches the entry's own tag, which no test loads. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
-  return [...html.matchAll(/<script (?:defer |type="module" )?src="([^"]+)"><\/script>/g)]
-    .map(m => 's/' + m[1])
-    .map(p => p.replace('s/../', ''));
+  const fromPage = src => posix.normalize(posix.join('s', src));
+  return [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)].flatMap(m => {
+    const rel = fromPage(m[1]);
+    if (isEntryTag(m[0])) return entryImports(readFileSync(resolve(ROOT, rel), 'utf8'), rel);
+    return rel === 'shared/entry-guard.js' ? [] : [rel];
+  });
+}
+
+/** Every file s/index.html loads by itself, as repo paths: each tag's file (the guard among them) and, for its entry
+    tag, s/entry.js and every module it reaches by a static import, at any depth (scripts/modulepreload.mjs
+    moduleGraph, as the build's preload list does). Not what the page fetches later by import(). `read(rel)` reads a
+    file from the repo; a test passes its own to check a page or entry changed in memory. `outside` lists each
+    static import that names another site (no file to read): resolveImport leaves those out of the graph. */
+export function studentPageFiles(read = rel => readFileSync(resolve(ROOT, rel), 'utf8')) {
+  const html = read('s/index.html');
+  const files = [];
+  const outside = [];
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)) {
+    if (/^(https?:)?\/\//.test(m[1])) {
+      outside.push(m[1]);
+      continue;
+    }
+    const rel = posix.normalize(posix.join('s', m[1]));
+    if (!isEntryTag(m[0])) {
+      files.push(rel);
+      continue;
+    }
+    for (const url of moduleGraph(['/' + rel], u => read(u.slice(1)))) {
+      files.push(url.slice(1));
+      outside.push(...staticImports(read(url.slice(1))).filter(spec => /^(https?:)?\/\//.test(spec)));
+    }
+  }
+  return Object.assign(files, { outside });
+}
+
+/** A reader for studentPageFiles() whose s/entry.js has `line` added as its last import: what a later pull request
+    adding a file to the page looks like. */
+export function entryWithLine(line, read = rel => readFileSync(resolve(ROOT, rel), 'utf8')) {
+  return rel => {
+    const text = read(rel);
+    if (rel !== 's/entry.js') return text;
+    const at = text.indexOf('\n// Every file above has run');
+    if (at < 0) throw new Error('s/entry.js has no last line to add before');
+    return text.slice(0, at) + '\n' + line + text.slice(at);
+  };
 }
 
 /** Every name a script reads that it does not declare itself, at any depth. */

@@ -30,6 +30,8 @@
    idempotency key). In Demo Mode everything stays on this computer. A
    failed list (no table yet, offline, signed out) leaves the device copy,
    which is empty until something is kept. */
+import { ClassCopies } from '../shared/class-copies.js';
+
 export const PersonalBank = (function () {
   'use strict';
 
@@ -40,9 +42,6 @@ export const PersonalBank = (function () {
 
   function _R() {
     return window.CommentRealiser;
-  }
-  function _storeKey() {
-    return 'gb-comment-templates' + (_demo() ? '-demo' : '');
   }
   /* Texts removed before their save reached the server (no server id yet):
      the row is deleted once the server has it. */
@@ -1546,7 +1545,7 @@ export const PersonalBank = (function () {
   /** @returns {CpKept[]} */
   function list() {
     if (!_list) {
-      var x = _read(_storeKey(), []);
+      var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
       _list = Array.isArray(x) ? x : [];
     }
     return _list;
@@ -1557,7 +1556,7 @@ export const PersonalBank = (function () {
    */
   function _save(xs) {
     _list = xs;
-    _write(_storeKey(), xs);
+    ClassCopies.trySet('comment-templates', _demo() ? 'demo' : null, JSON.stringify(xs));
     install();
   }
   /**

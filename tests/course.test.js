@@ -233,7 +233,17 @@ describe('course-curriculum-link', () => {
       expect(_canonicalCoursesToBlob(rows, prev)[CID].curriculumTags).toEqual(['PHIL12']);
       _sendUpCurriculumTags(rows, prev);
       await settle();
-      expect(sent).toEqual([['update_course', { p_course_id: CID, p_patch: { curriculum_tags: ['PHIL12'] } }]]);
+      // With its idempotency key (2026121501): a send whose answer is lost is written once.
+      expect(sent).toEqual([
+        [
+          'update_course',
+          {
+            p_course_id: CID,
+            p_patch: { curriculum_tags: ['PHIL12'] },
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
+        ],
+      ]);
     });
 
     it('sends nothing up when the server already has the link, or the device has none', async () => {

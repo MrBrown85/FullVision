@@ -6,6 +6,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, TEST_COURSE } from './helpers.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 const ASSESSMENT = {
   id: 'assess-tags-001',
@@ -30,7 +31,7 @@ test('a Tag Rubric prints the bank’s descriptors for a bank competency', async
     },
     { assessment: ASSESSMENT, cid: TEST_COURSE.id },
   );
-  const bankRequest = page.waitForRequest(r => r.url().includes('/shared/bank-proficiency.js'));
+  const bankRequest = page.waitForRequest(r => r.url().includes(builtFile('/shared/bank-proficiency.js')));
   await gotoApp(page, '/assignments');
   expect(await page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('undefined');
   // QAP came from the bank: give it the bank id a wizard import saves.

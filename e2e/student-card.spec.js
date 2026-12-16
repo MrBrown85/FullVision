@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openLearning } from './student-card-fake.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 /* A student card on the student page, /s/#demo-card (docs/plans/
    student-page-build-plan.md, S0-F3), against the built site with the live
@@ -12,10 +13,12 @@ import { openLearning } from './student-card-fake.js';
    fetches them only on a card: ahead, on Is This You?, and runs them once
    the student is in. */
 function gradeScripts(page) {
+  // Where the build under test serves each: its source address, or its chunk on the Vite build.
+  const files = { calc: builtFile('/shared/calc.js'), constants: builtFile('/shared/constants.js') };
   const asked = [];
   page.on('request', req => {
-    const m = /\/shared\/(calc|constants)\.js(\?|$)/.exec(req.url());
-    if (m) asked.push(m[1]);
+    const path = new URL(req.url()).pathname;
+    for (const name of Object.keys(files)) if (path === files[name]) asked.push(name);
   });
   return asked;
 }
@@ -193,7 +196,8 @@ test.describe('student card: the card’s password and the lock', () => {
   test('when calc.js can’t be fetched the list opens without results and says so', async ({ page }) => {
     const errors = [];
     page.on('pageerror', err => errors.push(String(err)));
-    await page.route('**/shared/calc.js', route => route.abort());
+    const calc = '**' + builtFile('/shared/calc.js');
+    await page.route(calc, route => route.abort());
     await page.goto('/s/#demo-card');
     await page.getByRole('button', { name: 'Continue' }).tap();
     await page.getByLabel('Student Number').fill('1234567');
@@ -210,7 +214,7 @@ test.describe('student card: the card’s password and the lock', () => {
     await expect(row('Energy Transfer Investigation').locator('.sp-row-sub')).toHaveText(/^Returned \S+ \d+$/);
     await expect(row('Immune System Quick Check').locator('.sp-row-sub')).toHaveText(/^Due /);
     // The connection comes back.
-    await page.unroute('**/shared/calc.js');
+    await page.unroute(calc);
     await page.getByRole('button', { name: 'Try Again' }).tap();
     await expect(row('Energy Transfer Investigation').locator('.sp-level')).toHaveText('Extending');
     await expect(page.getByRole('status')).toHaveCount(0);

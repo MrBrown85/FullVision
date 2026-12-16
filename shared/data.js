@@ -78,7 +78,6 @@ import {
   _classMeta,
   _copyKeySaved,
   _copyKeyUnsaved,
-  _evictOldestSavedCopy,
   _loadSavedCopy,
   _markSavedCopyDirty,
   _saveClassMeta,
@@ -86,6 +85,7 @@ import {
   _startClassCheck,
   _unsentCourseChangesByClass,
 } from './data-class-bundle.js';
+import { _evictOldestSavedCopy } from './saved-copy-cleanup.js';
 import { _builtInLearningMap, _dropWaitingOn, _hydrateLearningMap, _mapIdParams } from './data-map-helpers.js';
 import { _dateOnly, _idempotencyKey, _isUuid, _plainObject, _warnWriteRefused, uid } from './data-utilities.js';
 import {
@@ -109,6 +109,7 @@ import {
   _resumeHandoutUploads,
 } from './data-resources.js';
 // _readBackOwed, _resolveRubricCriteria (rubric-rows-as-sent.js): globals, not imports; a test reruns it as a new page.
+import { ClassCopies } from './class-copies.js';
 import { _scoreEntryKey, _scoreEntryRemoteChanged } from './data-report-notes.js';
 import { _withOwnTotal } from './score-own-total.js';
 import { migrateStudent } from './data-shape-upgrades.js';
@@ -570,8 +571,7 @@ export function _moveCourseDataLocalToCanonical(localId, canonicalId) {
   Object.keys(_DATA_KEYS).forEach(function (field) {
     var dataKey = _DATA_KEYS[field];
     if (!dataKey) return;
-    var srcKey = 'gb-' + dataKey + '-' + localId;
-    var raw = localStorage.getItem(srcKey);
+    var raw = ClassCopies.get(dataKey, localId);
     if (raw != null) {
       try {
         userEdits[field] = JSON.parse(raw);
@@ -579,7 +579,7 @@ export function _moveCourseDataLocalToCanonical(localId, canonicalId) {
         /* skip un-parseable */
       }
       try {
-        localStorage.removeItem(srcKey);
+        ClassCopies.remove(dataKey, localId);
       } catch (e) {
         /* ignore */
       }
@@ -709,7 +709,7 @@ export function _moveCourseDataLocalToCanonical(localId, canonicalId) {
     if (userEdits[field] !== undefined && _cache[field]) {
       _cache[field][canonicalId] = userEdits[field];
       var dataKey = _DATA_KEYS[field];
-      if (dataKey) _safeLSSet('gb-' + dataKey + '-' + canonicalId, JSON.stringify(userEdits[field]));
+      if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify(userEdits[field]));
     }
   });
   // 4. gb-config's active-course pointer is keyed by course id as well. If it
@@ -1066,7 +1066,7 @@ export function _initCrossTab() {
   // With both listeners, every load in one tab (which writes localStorage)
   // made the other tab reload, and that reload made the first one reload.
   if (_crossTabChannel) return;
-  window.addEventListener('storage', function (e) {
+  ClassCopies.onOtherTab(function (e) {
     var cid = getActiveCourse();
     if (e.key && cid && e.key.startsWith('gb-') && e.key.endsWith('-' + cid) && !_crossTabAlerted) {
       _crossTabAlerted = true;
@@ -1126,7 +1126,7 @@ export var _applyingRemoteRekey = false;
 export function _applyRemoteRekey(msg) {
   if (!msg || !msg.cid || !msg.kind || !msg.localId || !msg.serverId) return;
   if (msg.kind === 'course') {
-    var saved = _safeParseLS('gb-courses', null);
+    var saved = _readCopy('courses', null, null);
     if (saved && typeof saved === 'object') {
       COURSES = saved;
       _cache.courses = COURSES;
@@ -1466,7 +1466,7 @@ export function _hasUnsentWrites() {
 export function _hasLocalCopy(cid) {
   if (_cache.students[cid] !== undefined) return true;
   try {
-    return localStorage.getItem('gb-students-' + cid) !== null;
+    return ClassCopies.has('students', cid);
   } catch (e) {
     return false;
   }
@@ -1540,7 +1540,7 @@ export function courseToday(cid) {
 export function _keepOrDefaultField(cid, field, fallback) {
   if (_cache[field][cid] !== undefined) return;
   var key = _DATA_KEYS[field];
-  _cache[field][cid] = key ? _safeParseLS('gb-' + key + '-' + cid, fallback) : fallback;
+  _cache[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
   if (field === 'courseConfigs') _noteSettingsRead(cid);
 }
 
@@ -1574,16 +1574,15 @@ export function _persistLoadedField(cid, field, value) {
   if (key) {
     // Unchanged data isn't rewritten, so a reload that changed nothing
     // doesn't look like an edit to other tabs or cost a quota write.
-    var lsKey = 'gb-' + key + '-' + cid;
     var json = JSON.stringify(value);
     var same = false;
     try {
-      same = localStorage.getItem(lsKey) === json;
+      same = ClassCopies.get(key, cid) === json;
     } catch (e) {
       same = false;
     }
-    if (!same) _safeLSSet(lsKey, json, cid === getActiveCourse() ? 'copy' : 'background');
-    else _keepText(lsKey, json);
+    if (!same) _saveCopy(key, cid, json, cid === getActiveCourse() ? 'copy' : 'background');
+    else _keepText(ClassCopies.key(key, cid), json);
   }
   if (_SERVER_STATE_FIELDS[field]) _rememberServerState(field, cid, value);
 }
@@ -2379,7 +2378,7 @@ export function _readFieldForRekey(field, cid) {
   if (_cache[field] && _cache[field][cid] !== undefined) return _cache[field][cid];
   var dataKey = _DATA_KEYS[field];
   if (!dataKey) return undefined;
-  var raw = _safeParseLS('gb-' + dataKey + '-' + cid, undefined);
+  var raw = _readCopy(dataKey, cid, undefined);
   return raw === null ? undefined : raw;
 }
 
@@ -2400,7 +2399,7 @@ export function _rekeyField(field, cid, transform) {
     if (field === 'rubrics') _noteRubricsSet(cid);
     if (field === 'assessments') _assessmentsRekeyed++; // an id changed in place: _assessmentInClass
     // A re-key from another tab: it wrote the shared copy already.
-    if (dataKey && !_applyingRemoteRekey) wrote = _safeLSSet('gb-' + dataKey + '-' + cid, JSON.stringify(value));
+    if (dataKey && !_applyingRemoteRekey) wrote = _saveCopy(dataKey, cid, JSON.stringify(value));
     if (!_applyingRemoteRekey) {
       _markLocalWrite(field, cid);
       _broadcastChange(cid, field);
@@ -2926,7 +2925,7 @@ export function _onCourseCreated(rec, canonicalId) {
   delete COURSES[localId];
   COURSES[canonicalId] = course;
   _cache.courses = COURSES;
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
+  _saveCopy('courses', null, JSON.stringify(COURSES));
   _unregisterPendingCreate(rec);
   _migrateCourseDataLocalToCanonical(localId, canonicalId);
   _pendingLocalCids.delete(localId);
@@ -3741,11 +3740,11 @@ export function _v2GradebookToCache(cid, payload) {
   _keepOrDefaultField(cid, 'overrides', {});
   _keepOrDefaultField(cid, 'studentProfileSummaries', {});
 
-  _cache.notes[cid] = _safeParseLS('gb-notes-' + cid, {});
-  _cache.modules[cid] = _safeParseLS('gb-modules-' + cid, _safeParseLS('gb-units-' + cid, [])) || [];
-  _cache.rubrics[cid] = _safeParseLS('gb-rubrics-' + cid, []);
+  _cache.notes[cid] = _readCopy('notes', cid, {});
+  _cache.modules[cid] = _readCopy('modules', cid, _readCopy('units', cid, [])) || [];
+  _cache.rubrics[cid] = _readCopy('rubrics', cid, []);
   _noteRubricsSet(cid);
-  _cache.customTags[cid] = _safeParseLS('gb-custom-tags-' + cid, []);
+  _cache.customTags[cid] = _readCopy('custom-tags', cid, []);
 }
 
 /** @param {string} cid */
@@ -3971,34 +3970,34 @@ export function courseLoadFailed(cid) {
 
 /** @param {string} cid */
 export function _loadCourseFromLS(cid) {
-  _cache.students[cid] = _safeParseLS('gb-students-' + cid, []).map(migrateStudent);
+  _cache.students[cid] = _readCopy('students', cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
-  _cache.assessments[cid] = _assessmentFieldsAgree(_safeParseLS('gb-assessments-' + cid, []));
-  _cache.scores[cid] = _safeParseLS('gb-scores-' + cid, {}, true);
-  _cache.overrides[cid] = _safeParseLS('gb-overrides-' + cid, {});
-  _cache.notes[cid] = _safeParseLS('gb-notes-' + cid, {});
-  _cache.flags[cid] = _safeParseLS('gb-flags-' + cid, {});
-  _cache.goals[cid] = _safeParseLS('gb-goals-' + cid, {});
-  _cache.reflections[cid] = _safeParseLS('gb-reflections-' + cid, {});
-  _cache.statuses[cid] = _safeParseLS('gb-statuses-' + cid, {}, true);
-  _cache.observations[cid] = _safeParseLS('gb-quick-obs-' + cid, {});
-  _cache.termRatings[cid] = _safeParseLS('gb-term-ratings-' + cid, {});
-  _cache.customTags[cid] = _safeParseLS('gb-custom-tags-' + cid, []);
-  _cache.courseConfigs[cid] = _safeParseLS('gb-courseconfig-' + cid, {});
+  _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, []));
+  _cache.scores[cid] = _readCopy('scores', cid, {}, true);
+  _cache.overrides[cid] = _readCopy('overrides', cid, {});
+  _cache.notes[cid] = _readCopy('notes', cid, {});
+  _cache.flags[cid] = _readCopy('flags', cid, {});
+  _cache.goals[cid] = _readCopy('goals', cid, {});
+  _cache.reflections[cid] = _readCopy('reflections', cid, {});
+  _cache.statuses[cid] = _readCopy('statuses', cid, {}, true);
+  _cache.observations[cid] = _readCopy('quick-obs', cid, {});
+  _cache.termRatings[cid] = _readCopy('term-ratings', cid, {});
+  _cache.customTags[cid] = _readCopy('custom-tags', cid, []);
+  _cache.courseConfigs[cid] = _readCopy('courseconfig', cid, {});
   _noteSettingsRead(cid);
-  _cache.reportConfig[cid] = _safeParseLS('gb-report-config-' + cid, null);
-  _cache.studentProfileSummaries[cid] = _safeParseLS('gb-student-profile-summaries-' + cid, {});
-  _cache.withdrawn[cid] = _safeParseLS('gb-withdrawn-' + cid, []);
-  _cache.rubrics[cid] = _safeParseLS('gb-rubrics-' + cid, []);
+  _cache.reportConfig[cid] = _readCopy('report-config', cid, null);
+  _cache.studentProfileSummaries[cid] = _readCopy('student-profile-summaries', cid, {});
+  _cache.withdrawn[cid] = _readCopy('withdrawn', cid, []);
+  _cache.rubrics[cid] = _readCopy('rubrics', cid, []);
   _noteRubricsSet(cid);
-  _cache.rubricChecks[cid] = _safeParseLS('gb-rubric-checks-' + cid, {});
-  _cache.rubricPrints[cid] = _safeParseLS('gb-rubric-prints-' + cid, {});
+  _cache.rubricChecks[cid] = _readCopy('rubric-checks', cid, {});
+  _cache.rubricPrints[cid] = _readCopy('rubric-prints', cid, {});
   delete _cache.gradeReturns[cid]; // read again when asked for (getGradeReturns)
   delete _cache.gradeReturnsNone[cid];
   delete _serverStudentPage[cid]; // and the server's word on its student page (_serverSaysStudentPage)
 
   // Learning map: check localStorage first, then fall back to LEARNING_MAP constant
-  const lmRaw = _safeParseLS('gb-learningmap-' + cid, null);
+  const lmRaw = _readCopy('learningmap', cid, null);
   if (lmRaw && lmRaw._customized) {
     _cache.learningMaps[cid] = lmRaw;
   } else {
@@ -4006,26 +4005,22 @@ export function _loadCourseFromLS(cid) {
   }
 
   // Modules: try new key, fall back to legacy 'gb-units-' key
-  let modData = _safeParseLS('gb-modules-' + cid, null);
+  let modData = _readCopy('modules', cid, null);
   if (!modData) {
-    modData = _safeParseLS('gb-units-' + cid, null);
+    modData = _readCopy('units', cid, null);
     if (modData) {
-      _safeLSSet('gb-modules-' + cid, JSON.stringify(modData));
-      localStorage.removeItem('gb-units-' + cid);
+      _saveCopy('modules', cid, JSON.stringify(modData));
+      ClassCopies.remove('units', cid);
     }
   }
   _cache.modules[cid] = modData || [];
 }
 
-// keep: the text read is this tab's own copy (_keepText).
-/**
- * @param {any} [key]
- * @param {any} [fallback]
- * @param {any} [keep]
- */
-export function _safeParseLS(key, fallback, keep) {
+// keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
+/** @param {any} [key] @param {any} [fallback] @param {any} [keep] @param {() => string | null} [read] */
+export function _safeParseLS(key, fallback, keep, read) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = read ? read() : localStorage.getItem(key);
     if (keep) _keepText(key, raw);
     if (raw === null) return fallback;
     return JSON.parse(raw);
@@ -4038,27 +4033,24 @@ export function _safeParseLS(key, fallback, keep) {
 
 /* kind 'copy' (the open class) or 'background' (preloadClasses): what the server sent, so failing loses nothing and
    leaves the sync dot alone; the phone said it lost changes at sign-in once classes outgrew 5 MB (Nov 25, 2026). */
-/**
- * @param {string} key
- * @param {any} [value]
- * @param {any} [kind]
- */
-export function _safeLSSet(key, value, kind) {
-  try {
-    localStorage.setItem(key, value);
+/** @param {string} key @param {any} [value] @param {any} [kind] @param {() => void} [write] how, for a saved copy */
+export function _safeLSSet(key, value, kind, write) {
+  function save() {
+    if (write) write();
+    else localStorage.setItem(key, value);
     _storageSaved(key);
     _keepText(key, value);
     return true;
+  }
+  try {
+    return save();
   } catch (e) {
     var keyClass = /^gb-/.test(key) && key.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
     var full = /** @type {any} */ (e).name === 'QuotaExceededError';
     if (full && kind === 'background') _preloadFull = true;
     else if (full && /^gb-/.test(key) && _evictOldestSavedCopy(keyClass ? keyClass[1] : null)) {
       try {
-        localStorage.setItem(key, value);
-        _storageSaved(key);
-        _keepText(key, value);
-        return true;
+        return save();
       } catch (retryError) {
         e = retryError;
       }
@@ -4075,6 +4067,15 @@ export function _safeLSSet(key, value, kind) {
   }
 }
 
+/** A saved copy (shared/class-copies.js), read as above. @param {string} part @param {any} cid @param {any} [fallback] @param {any} [keep] */
+export function _readCopy(part, cid, fallback, keep) {
+  return _safeParseLS(ClassCopies.key(part, cid), fallback, keep, () => ClassCopies.get(part, cid));
+}
+/** And saved as above. @param {string} part @param {any} cid @param {string} text @param {any} [kind] */
+export function _saveCopy(part, cid, text, kind) {
+  return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
+}
+
 /** @param {string} key */
 export function _storageSaved(key) {
   _copyKeySaved(key);
@@ -4083,7 +4084,7 @@ export function _storageSaved(key) {
 
 export function _loadCoursesFromLS() {
   try {
-    const stored = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-courses')));
+    const stored = JSON.parse(/** @type {string} */ (ClassCopies.get('courses')));
     if (stored && Object.keys(stored).length > 0) return stored;
   } catch (e) {
     console.warn('Courses parse error:', e);
@@ -4123,7 +4124,7 @@ export function _saveCourseField(field, cid, value) {
   // the dispatcher functions at each save site, not via this field-save path).
   var dataKey = _DATA_KEYS[field];
   var lsOk = true;
-  if (dataKey) lsOk = _safeLSSet('gb-' + dataKey + '-' + cid, JSON.stringify(value));
+  if (dataKey) lsOk = _saveCopy(dataKey, cid, JSON.stringify(value));
   _broadcastChange(cid, field);
   return lsOk;
 }
@@ -4137,7 +4138,7 @@ export function _loadPersistedCourseFieldSnapshot(field, cid, fallbackValue) {
   var dataKey = _DATA_KEYS[field];
   if (dataKey) {
     try {
-      var raw = localStorage.getItem('gb-' + dataKey + '-' + cid);
+      var raw = ClassCopies.get(dataKey, cid);
       if (raw) return JSON.parse(raw);
     } catch (e) {
       /* fall through to clone fallback */
@@ -4208,7 +4209,7 @@ export function _canonicalCoursesToBlob(rows, prev) {
 export function _coursesBeforeBoot() {
   if (_cache.courses && Object.keys(_cache.courses).length) return _cache.courses;
   try {
-    return JSON.parse(localStorage.getItem('gb-courses') || '{}') || {};
+    return JSON.parse(ClassCopies.get('courses') || '{}') || {};
   } catch (e) {
     return {};
   }
@@ -4234,14 +4235,14 @@ export function loadCourses() {
 export function saveCourses(obj) {
   _cache.courses = obj;
   COURSES = obj;
-  _safeLSSet('gb-courses', JSON.stringify(obj)); // each save site sends its own change (updateCourse, createCourse)
+  _saveCopy('courses', null, JSON.stringify(obj)); // each save site sends its own change (updateCourse, createCourse)
   // The grade level sets the course %'s rounding, and the method and grading style are read from the class too.
   if (typeof clearProfCache === 'function') clearProfCache();
 }
 
 /** @type {Record<string, any>} */
 export let COURSES = loadCourses();
-if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
+if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
 /* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in
    shared/data-courses-terms.js, which loads just after this file. What runs while this file loads stays here: COURSES, loadCourses, saveCourses, getActiveCourse, isCourseArchived. */
@@ -4407,8 +4408,7 @@ export var START_HOLDING_WAIT_MS = 3000; // how long a change that needs the ser
 export var RETURN_SETTINGS_ASK_MS = 15000; // how long an ask of the server (a change that starts holding, the count) waits for its answer
 
 // Draft and Returned (S0-F2) (part) is in shared/data-draft-returned.js.
-if (typeof window !== 'undefined' && window.addEventListener)
-  window.addEventListener('storage', _gradeReturnsElsewhere);
+if (typeof window !== 'undefined' && 'addEventListener' in window) ClassCopies.onOtherTab(_gradeReturnsElsewhere);
 
 // The server's rows (S0-W1) (part) is in shared/data-server-rows.js.
 /* This device changed a grade, returned one or changed how the class
@@ -5203,7 +5203,6 @@ export const submitSupportReport = function (report) {
 export var RESOURCE_MAX_PAGES = 20;
 export var RESOURCE_TITLE_MAX = 200;
 export var RESOURCE_URL_MAX = 2000;
-export var _RES_KEY_PREFIX = 'gb-assessment-resources-';
 export var _HANDOUT_UPLOADS_KEY = 'gb-handout-uploads';
 export var _RES_REFRESH_MS = 30000;
 export var _resMemo = {}; // cid → { raw, value }
@@ -5358,6 +5357,8 @@ Object.assign(window, {
   _savedCopyDescription,
   courseLoadFailed,
   _loadCourseFromLS,
+  _readCopy,
+  _saveCopy,
   _storageSaved,
   _loadCoursesFromLS,
   _PROF_FIELDS,
@@ -5393,7 +5394,6 @@ Object.assign(window, {
   RESOURCE_MAX_PAGES,
   RESOURCE_TITLE_MAX,
   RESOURCE_URL_MAX,
-  _RES_KEY_PREFIX,
   _HANDOUT_UPLOADS_KEY,
   _RES_REFRESH_MS,
   _resMemo,

@@ -9,6 +9,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { cancelledSwLoad } from './webkit-sw-cancel.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
+
+needsSourceFiles(test, 'it reads each module tag and imports html.js by its source address');
 
 /* A WebKit project runs only its own page's test (e2e/webkit/<project>/modules-pilot.txt). */
 function onlyIn(project) {
@@ -61,23 +64,28 @@ async function expectPreloaded(page) {
   expect(seen.never).toEqual([]);
 }
 
-async function expectModules(page, refused, { strip = false } = {}) {
+/* `tag`: the module tag that loads html.js: since slice 10, the page's one entry (teacher-mobile/entry.js, s/entry.js,
+   teacher/entry.js, shared/login-entry.js). */
+async function expectModules(page, refused, { strip = false, tag = 'shared/html.js' } = {}) {
   await expectPreloaded(page);
-  const seen = await page.evaluate(async strip => {
-    const tag = document.querySelector('script[type="module"][src$="shared/html.js"]');
-    const html = await import('/shared/html.js');
-    const out = {
-      nonce: !!(tag && tag.nonce),
-      same: window.esc === html.esc && window.icon16 === html.icon16 && window.ICON16_GRIP === html.ICON16_GRIP,
-      esc: window.esc('<b>"x"</b>'),
-    };
-    if (strip) {
-      const m = await import('/teacher/dash-bulletins-strip.js');
-      out.strip = window.DashBulletinsStrip === m.DashBulletinsStrip;
-      out.empty = m.DashBulletinsStrip.html('c1', { mode: 'pageoff', offered: false }, '<i>Off</i>');
-    }
-    return out;
-  }, strip);
+  const seen = await page.evaluate(
+    async ({ strip, tag: src }) => {
+      const tag = document.querySelector(`script[type="module"][src$="${src}"]`);
+      const html = await import('/shared/html.js');
+      const out = {
+        nonce: !!(tag && tag.nonce),
+        same: window.esc === html.esc && window.icon16 === html.icon16 && window.ICON16_GRIP === html.ICON16_GRIP,
+        esc: window.esc('<b>"x"</b>'),
+      };
+      if (strip) {
+        const m = await import('/teacher/dash-bulletins-strip.js');
+        out.strip = window.DashBulletinsStrip === m.DashBulletinsStrip;
+        out.empty = m.DashBulletinsStrip.html('c1', { mode: 'pageoff', offered: false }, '<i>Off</i>');
+      }
+      return out;
+    },
+    { strip, tag },
+  );
   expect(seen.nonce).toBe(true);
   expect(seen.same).toBe(true);
   expect(seen.esc).toBe('&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
@@ -94,7 +102,7 @@ test('sign-in: html.js is a module with the nonce, nothing refused', async ({ pa
   const refused = await watch(page);
   await page.goto('/login.html');
   await expect(page.locator('#demo-mode-btn')).toBeVisible();
-  await expectModules(page, refused);
+  await expectModules(page, refused, { tag: 'shared/login-entry.js' });
 });
 
 test('desktop: html.js and the Bulletins strip are modules, the Dashboard draws, nothing refused', async ({ page }) => {
@@ -105,10 +113,10 @@ test('desktop: html.js and the Bulletins strip are modules, the Dashboard draws,
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('.dash-glance')).toBeVisible();
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  await expectModules(page, refused, { strip: true });
+  await expectModules(page, refused, { strip: true, tag: 'teacher/entry.js' });
 });
 
-test('phone: html.js is a module, the app opens, nothing refused', async ({ browser }) => {
+test('phone: html.js is a module through its entry, the app opens, nothing refused', async ({ browser }) => {
   onlyIn('webkit-phone');
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
@@ -117,14 +125,14 @@ test('phone: html.js is a module, the app opens, nothing refused', async ({ brow
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('#m-nav-bar-students-list .m-sync').first()).toBeVisible();
-  await expectModules(page, refused);
+  await expectModules(page, refused, { tag: 'teacher-mobile/entry.js' });
   await context.close();
 });
 
-test('student page: html.js is a module, the card page draws, nothing refused', async ({ page }) => {
+test('student page: html.js is a module through its entry, the card page draws, nothing refused', async ({ page }) => {
   onlyIn('webkit-student');
   const refused = await watch(page);
   await page.goto('/s/#demo');
   await expect(page.getByRole('heading', { name: 'Hi Cece!' })).toBeVisible();
-  await expectModules(page, refused);
+  await expectModules(page, refused, { tag: 's/entry.js' });
 });

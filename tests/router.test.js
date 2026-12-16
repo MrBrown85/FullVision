@@ -174,3 +174,47 @@ describe('Router.isRoute', () => {
     );
   });
 });
+
+/* The hints _loadPage adds for a feature's scripts before it runs them. The source pages (dist/) serve every file at
+   its source address, so each is hinted. A built page (vite.config.mjs marks it <html data-fv-built>) has no source
+   address for a module, and Vite's own loader preloads a chunk's files when its import() runs (docs/plans/
+   vite-plan.md, slice 2): only a file served as written is hinted there. */
+describe('Router: preload hints for scripts loaded on demand', () => {
+  /* Presses `key` with its globals taken away, so the router loads its scripts, and gives the links it added.
+     tests/setup.js's document has no head; one stands in for the press. Each key's files run once, so a key is
+     pressed in one test only. */
+  async function hintsFor(key, needs, built) {
+    const links = [];
+    const kept = { createElement: document.createElement, querySelector: document.querySelector };
+    const had = needs.map(name => window[name]);
+    document.createElement = () => ({});
+    document.querySelector = sel => (built && sel === 'html[data-fv-built]' ? {} : null);
+    document.head = { appendChild: el => links.push(el) };
+    needs.forEach(name => (window[name] = undefined));
+    try {
+      Router.withScripts(key, () => {});
+      // Back before the files run (a turn later), so a module's load finds what it makes; a classic file's tag is
+      // added then and never answers here.
+      needs.forEach((name, i) => (window[name] = had[i]));
+      await new Promise(done => setTimeout(done));
+    } finally {
+      Object.assign(document, kept);
+      delete document.head;
+    }
+    return links.filter(l => l.rel).map(l => [l.rel, l.href]);
+  }
+
+  it('on the source pages a module is hinted at its source address', async () => {
+    expect(await hintsFor('gradesPrint', ['GradesPrint'], false)).toEqual([
+      ['modulepreload', '/teacher/grades-print.js'],
+    ]);
+  });
+
+  it('on a built page no module is hinted: the build has no source address for it', async () => {
+    expect(await hintsFor('gradingSetupCopy', ['GradingSetupCopy', 'GradingSetupCopyDialog'], true)).toEqual([]);
+  });
+
+  it('on a built page a classic file, served as written, is still hinted', async () => {
+    expect(await hintsFor('qrcode', ['qrcode'], true)).toEqual([['preload', '/vendor/qrcode.js']]);
+  });
+});

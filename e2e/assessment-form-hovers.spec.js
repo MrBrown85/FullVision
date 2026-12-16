@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openCompPicker, closeCompPicker } from './helpers.js';
 import { appBooted } from './app-booted.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 /* The assessment form's hover-overs (redesign PR 13, 2026-11-02): a
    chosen competency, a Codes folder, the rubric, the Factor and a Core
@@ -94,7 +95,9 @@ test.describe('with no service worker', () => {
     // Without a worker's copy, the first fetch of the wording fails. The tip shows without it, the tab stays usable
     // (it used to ask, fail and redraw for ever), and the next hover fetches it again.
     let blocked = true;
-    await page.context().route('**/shared/bank-core-competencies.js', r => (blocked ? r.abort() : r.continue()));
+    await page
+      .context()
+      .route('**/' + builtFile('shared/bank-core-competencies.js'), r => (blocked ? r.abort() : r.continue()));
     await openForm(page);
     await page.locator('.af-cc-chip[data-cc="COL"]').hover();
     await expect(tip(page)).toContainText(/Communication · tagged on \d+ of \d+ assessments/);

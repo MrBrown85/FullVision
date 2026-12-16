@@ -14,6 +14,9 @@
 // written: the cut prints every page that must load the new file (and on which
 // side of the main file), and every other file that names the main file
 // (tests/setup.js, lint lists, sw.js …), to change by hand.
+// A plain script is a classic one and keeps its own tag (rule 9 refuses a
+// module): the pages' modules run from one entry each, which a split of a
+// module changes instead (scripts/split/cut.mjs, entriesWithPiece).
 //
 // THE PROOF. One script S became two, E (the one that loads first) and L
 // (second), next to each other on every page. It reads everything from git:

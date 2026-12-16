@@ -5,9 +5,12 @@ name: Speed, same machine
 # (docs/testing.md, "Speed for loading changes"). The pull request's merge
 # commit and its base are each built and timed by e2e-perf/speed.spec.js on
 # ONE runner, alternating base and branch for six rounds, because two runners
-# differ by more than such a change does. It comments a table of ready ms on
+# differ by more than such a change does. Each round times every page at a
+# quarter-speed CPU, then the phone and the student page loaded cold over a
+# slow network (scripts/perf-ab.mjs run). It comments a table of ready ms on
 # the pull request and fails only when the branch is slower than the base by
-# more than 10% on every page (medians of all rounds). It is not a required
+# more than 10% on every page (medians of all rounds), or when one side never
+# drew a page the other did. It is not a required
 # check: it reports. Speed (perf.yml) still records main's trend after merges.
 on:
   pull_request:
@@ -55,7 +58,7 @@ concurrency:
 jobs:
   speed:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -122,22 +125,13 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/node_modules" ../a/node_modules
           ln -s "$GITHUB_WORKSPACE/node_modules" ../b/node_modules
 
-      # PERF_CPU=4: a quarter-speed CPU, near a school Chromebook. Each side
-      # runs its own build and its own copy of the speed spec.
+      # A quarter-speed CPU (near a school Chromebook) for every page, then a
+      # cold load over a slow network (Fast 3G) for the phone and the student
+      # page. Each side runs its own build, timed by the branch's speed spec.
       - name: Time base and branch in turn
         if: steps.pick.outputs.run == 'true'
-        env:
-          PERF_CPU: 4
         run: |
-          mkdir -p "$RUNNER_TEMP/ab"
-          for i in $(seq 1 "${{ steps.pick.outputs.rounds }}"); do
-            for side in a b; do
-              (cd "../$side" && rm -rf test-results/perf && PORT=8349 npx playwright test --config=playwright.perf.config.js --reporter=line > "$RUNNER_TEMP/$side-$i.log" 2>&1) || echo "::warning::$side round $i had a failure (log in the artifact)"
-              mkdir -p "$RUNNER_TEMP/ab/$side-$i"
-              cp ../$side/test-results/perf/*.json "$RUNNER_TEMP/ab/$side-$i/" 2>/dev/null || true
-            done
-          done
-          cp "$RUNNER_TEMP"/*.log "$RUNNER_TEMP/ab/" || true
+          node scripts/perf-ab.mjs run ../a ../b "$RUNNER_TEMP/ab" --rounds "${{ steps.pick.outputs.rounds }}" --port 8349
 
       - name: Report
         if: steps.pick.outputs.run == 'true'
@@ -168,8 +162,8 @@ jobs:
           path: ${{ runner.temp }}/ab/
           retention-days: 30
 
-      - name: Fail when slower on every page
+      - name: Fail when slower on every page, or a page went untimed
         if: steps.report.outputs.slower == 'true'
         run: |
-          echo "::error::Slower than the base by more than 10% on every page (see the comment)."
+          echo "::error::Slower than the base by more than 10% on every page, or a page drawn by one side only (see the comment)."
           exit 1

@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -133,8 +134,9 @@ describe('the grader in the wall’s order', () => {
 describe('the phone loads the Work Wall', () => {
   it('in its page; the shell opens it and grades in its order', () => {
     const html = readFileSync('teacher-mobile/index.html', 'utf-8');
-    expect(html).toContain('<script type="module" src="../shared/work-thumbs.js"></script>');
-    expect(html).toContain('<script type="module" src="../shared/work-wall.js"></script>');
+    // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('shared/work-thumbs.js');
+    expect(phoneFiles()).toContain('shared/work-wall.js');
     expect(html).toContain('<link rel="stylesheet" href="../teacher/work-wall.css" />');
     const shell = appSource('teacher-mobile/shell.js');
     expect(shell).toContain("action === 'm-work-wall'");

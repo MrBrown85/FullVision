@@ -2,14 +2,14 @@
 /* data-resources.js — Handouts and Links. Moved from shared/data.js
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
-
+import { ClassCopies } from './class-copies.js';
 import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.js';
 
 export function _resStored(cid) {
   /** @type {string | null} */
   var raw = null;
   try {
-    raw = localStorage.getItem(_RES_KEY_PREFIX + cid);
+    raw = ClassCopies.get('assessment-resources', cid);
   } catch (e) {
     raw = null;
   }
@@ -40,7 +40,7 @@ export function _resStored(cid) {
 
 export function _resWrite(cid, value) {
   var raw = JSON.stringify(value);
-  _safeLSSet(_RES_KEY_PREFIX + cid, raw);
+  _saveCopy('assessment-resources', cid, raw);
   _resMemo[cid] = { raw: raw, value: value };
 }
 

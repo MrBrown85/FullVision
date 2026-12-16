@@ -1,0 +1,155 @@
+/**
+ * Which build the browser specs run against (docs/plans/vite-plan.md, slice 2): FV_BUILD=vite builds and serves
+ * dist-vite/, and unset it is dist/, the build Netlify deploys and CI's required checks test. One switch, read by
+ * scripts/e2e-build.mjs (playwright.config.js, scripts/e2e-server.mjs, the specs) and by scripts/build-e2e.sh.
+ */
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { builtFile, distFolder, entryFile, needsSourceFiles, whichBuild } from '../scripts/e2e-build.mjs';
+
+const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
+
+describe('FV_BUILD, the one switch', () => {
+  it('unset or empty is dist/, the default; vite is dist-vite/', () => {
+    expect(whichBuild({})).toBe('');
+    expect(whichBuild({ FV_BUILD: '' })).toBe('');
+    expect(whichBuild({ FV_BUILD: 'vite' })).toBe('vite');
+    expect(distFolder({})).toBe('dist');
+    expect(distFolder({ FV_BUILD: 'vite' })).toBe('dist-vite');
+  });
+
+  it('FV_DIST still names any folder, over the switch', () => {
+    expect(distFolder({ FV_DIST: 'elsewhere' })).toBe('elsewhere');
+    expect(distFolder({ FV_DIST: 'elsewhere', FV_BUILD: 'vite' })).toBe('elsewhere');
+  });
+
+  it('any other value stops the run, so a typo never quietly tests dist/', () => {
+    expect(() => whichBuild({ FV_BUILD: 'Vite' })).toThrow("FV_BUILD must be vite or unset, not 'Vite'.");
+    expect(() => distFolder({ FV_BUILD: '1' })).toThrow('FV_BUILD must be vite or unset');
+  });
+
+  it('scripts/build-e2e.sh refuses any other value before it builds anything', () => {
+    const run = spawnSync('bash', ['scripts/build-e2e.sh'], {
+      cwd: new URL('..', import.meta.url).pathname,
+      env: { ...process.env, FV_BUILD: 'nope' },
+      encoding: 'utf-8',
+    });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("FV_BUILD must be vite or unset, not 'nope'.");
+    expect(run.stdout).toBe('');
+  });
+
+  it('scripts/build-e2e.sh builds each build with its own script and fills the credentials into that folder', () => {
+    const sh = read('scripts/build-e2e.sh');
+    expect(sh).toMatch(/'\) OUT=dist; bash "\$ROOT\/scripts\/build\.sh" ;;/);
+    expect(sh).toMatch(/vite\) OUT=dist-vite; bash "\$ROOT\/scripts\/build-vite\.sh" ;;/);
+    // Every later line names the folder through $OUT, never dist/ itself.
+    const after = sh.slice(sh.indexOf('esac'));
+    expect(after.match(/\$ROOT\/\$OUT/g)).toHaveLength(2);
+    expect(after).not.toMatch(/\$ROOT\/dist\b/);
+  });
+
+  it('the server and both Playwright configs take the switch from the environment and start a server of their own', () => {
+    expect(read('scripts/e2e-server.mjs')).toContain('const DIST = join(ROOT, distFolder());');
+    const config = read('playwright.config.js');
+    expect(config).toContain('const BUILD = whichBuild();');
+    expect(config).toContain("command: 'npm run build:e2e && node scripts/e2e-server.mjs'");
+    expect(config).toContain('env: { ...process.env, PORT: String(PORT) }');
+    // A server left running on the other build is never reused.
+    expect(config).toContain('reuseExistingServer: !process.env.CI && !process.env.PORT && !BUILD');
+    const perf = read('playwright.perf.config.js');
+    expect(perf).toContain("command: 'npm run build:e2e && node scripts/e2e-server.mjs'");
+    expect(perf).toContain('env: { ...process.env, PORT: String(PORT) }');
+    expect(perf).toContain('reuseExistingServer: false');
+  });
+});
+
+describe('needsSourceFiles, for a test of something only source files have', () => {
+  const calls = build => {
+    const seen = [];
+    needsSourceFiles({ skip: (...args) => seen.push(args) }, 'it marks each module file as it runs', build);
+    return seen;
+  };
+
+  it('skips on the Vite build and says why; skips nothing on dist/', () => {
+    expect(calls('vite')).toEqual([[true, 'Not on the Vite build: it marks each module file as it runs.']]);
+    expect(calls('')).toEqual([[false, 'Not on the Vite build: it marks each module file as it runs.']]);
+  });
+
+  it('with builtFile and entryFile below, is the only way a spec tells the builds apart: no spec reads FV_BUILD itself', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    expect(specs.filter(f => /FV_BUILD|whichBuild|distFolder/.test(read('e2e/' + f)))).toEqual([]);
+  });
+
+  it('every spec that calls it gives a reason', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    const calls = specs.flatMap(f => read('e2e/' + f).match(/needsSourceFiles\(test[^\n]*/g) || []);
+    expect(calls.length).toBeGreaterThan(20);
+    expect(calls.filter(c => !/^needsSourceFiles\(test, (['"])[^'"]{12,}\1\);$/.test(c))).toEqual([]);
+  });
+});
+
+describe('builtFile and entryFile: where a build serves a source file', () => {
+  // A Vite build in small: one file loaded on demand, one shared chunk named for its file, one file copied as written.
+  const dir = mkdtempSync(join(tmpdir(), 'fv-built-'));
+  mkdirSync(join(dir, '.vite'));
+  mkdirSync(join(dir, 'vendor'));
+  mkdirSync(join(dir, 'teacher'));
+  writeFileSync(join(dir, 'vendor/qrcode.js'), '');
+  writeFileSync(
+    join(dir, 'teacher/app.html'),
+    '<script src="/shared/entry-guard.js"></script>\n<script data-fv-entry type="module" crossorigin src="/bundle/app-C4.js"></script>',
+  );
+  writeFileSync(
+    join(dir, '.vite/manifest.json'),
+    JSON.stringify({
+      'teacher/app.html': { file: 'bundle/app-C4.js', name: 'app', src: 'teacher/app.html', isEntry: true },
+      '_app-CZ.js': { file: 'bundle/app-CZ.js', name: 'app' },
+      '_app-NR.css': { file: 'bundle/app-NR.css', name: 'app' },
+      'teacher/rubric-bank.js': {
+        file: 'bundle/rubric-bank-Cs.js',
+        name: 'rubric-bank',
+        src: 'teacher/rubric-bank.js',
+      },
+      '_calc-Db.js': { file: 'bundle/calc-Db.js', name: 'calc' },
+    }),
+  );
+
+  it('on dist/ every file is at its own address', () => {
+    expect(builtFile('teacher/rubric-bank.js', '', dir)).toBe('teacher/rubric-bank.js');
+    expect(builtFile('/teacher/dash-overview.js', '', dir)).toBe('/teacher/dash-overview.js');
+  });
+
+  it('on the Vite build: its own chunk, the chunk named for it, or itself when copied as written', () => {
+    expect(builtFile('teacher/rubric-bank.js', 'vite', dir)).toBe('bundle/rubric-bank-Cs.js');
+    expect(builtFile('shared/calc.js', 'vite', dir)).toBe('bundle/calc-Db.js');
+    expect(builtFile('/shared/calc.js', 'vite', dir)).toBe('/bundle/calc-Db.js');
+    expect(builtFile('/vendor/qrcode.js', 'vite', dir)).toBe('/vendor/qrcode.js');
+  });
+
+  it('on the Vite build a file inside a bigger chunk has no address', () => {
+    expect(builtFile('teacher/dash-overview.js', 'vite', dir)).toBe(null);
+    // The chunk named for a file is a script with no source of its own: never a page's entry or a stylesheet.
+    expect(builtFile('shared/app.js', 'vite', dir)).toBe('bundle/app-CZ.js');
+    expect(builtFile('teacher/page-gradebook.js', 'vite', dir)).toBe(null);
+  });
+
+  it("entryFile reads the page's one entry from its own tag", () => {
+    expect(entryFile('teacher/app.html', dir)).toBe('/bundle/app-C4.js');
+    expect(entryFile('vendor/qrcode.js', dir)).toBe('');
+  });
+
+  it('no spec asks for either as its file loads: the list of tests is read before any build exists', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    const atLoad = specs.flatMap(f =>
+      read('e2e/' + f)
+        .split('\n')
+        .filter(line => /^(const|let|var) [^=]*=(?![^=]*=>).*\b(builtFile|entryFile)\(/.test(line))
+        .map(line => f + ': ' + line),
+    );
+    expect(atLoad).toEqual([]);
+  });
+});

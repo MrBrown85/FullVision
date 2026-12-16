@@ -12,6 +12,7 @@ import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { desktopTestFiles, phoneFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -453,16 +454,17 @@ describe('an offline student or assessment gets its server id', () => {
 
 describe('the phone has the photo modules', () => {
   it('the phone, its offline copy and its tests load photo-shrink.js and photo-queue.js', () => {
-    const phone = readFileSync('teacher-mobile/index.html', 'utf-8');
+    // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    const phone = phoneFiles();
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     const sw = fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'));
-    const setup = readFileSync('tests/setup-mobile.js', 'utf-8');
     ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
-      expect(phone).toContain('<script type="module" src="../shared/' + f + '"></script>');
+      expect(phone).toContain('shared/' + f);
       expect(sw).toContain('/shared/' + f);
-      expect(setup).toContain("await loadModule('shared/" + f + "')");
+      // tests/setup.js loads the shared files the phone runs (desktopTestFiles); tests/setup-mobile.js adds its own.
+      expect(desktopTestFiles()).toContain('shared/' + f);
     });
     // Before the phone's own modules, which use them.
-    expect(phone.indexOf('photo-queue.js')).toBeLessThan(phone.indexOf('teacher-mobile/components.js'));
+    expect(phone.indexOf('shared/photo-queue.js')).toBeLessThan(phone.indexOf('teacher-mobile/components.js'));
   });
 });

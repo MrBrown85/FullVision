@@ -19,6 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
+import { builtFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -71,7 +72,10 @@ function watchScripts(page) {
   });
   return asked;
 }
-const reportsAsked = asked => asked.filter(p => REPORTS.includes(p));
+/* Where the build under test serves these source files, each address once. A file the Vite build has inside a bigger
+   chunk came with the page and is left out. Called in a test: the tests are listed before any build exists. */
+const built = files => [...new Set(files.map(f => builtFile(f)).filter(Boolean))];
+const reportsAsked = asked => asked.filter(p => built(REPORTS).includes(p));
 
 async function demo(page) {
   await page.goto('/login.html?demo=1');
@@ -89,6 +93,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('other pages never ask for them; Reports asks once, in order, and works', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -162,7 +167,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test('a file that cannot be fetched: a message, then Try Again opens Reports', async ({ page }) => {
     await demo(page);
     let blocked = true;
-    await page.route('**/teacher/report-one.js', route => (blocked ? route.abort() : route.continue()));
+    await page.route('**/' + builtFile('teacher/report-one.js'), route => (blocked ? route.abort() : route.continue()));
     await page.evaluate(r => window.Router.navigate(r), '/reports');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Reporting Could Not Open');
@@ -175,6 +180,35 @@ test.describe('Reports loads its scripts when opened', () => {
     blocked = false;
     await alert.getByRole('button', { name: 'Try Again' }).click();
     await expectQuestionnaire(page);
+  });
+
+  /* A tab left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.js). Vite's loader fires
+     vite:preloadError when an import() fails. Nothing fires it on dist/, so the test does, on both builds. */
+  test('a failed import reloads the page only when the site now serves another release', async ({ page }) => {
+    await demo(page);
+    let loads = 0;
+    page.on('load', () => loads++);
+    const importFails = () => page.evaluate(() => void window.dispatchEvent(new Event('vite:preloadError')));
+    const asksForPage = () =>
+      page.waitForResponse(r => r.request().resourceType() === 'fetch' && /\/dashboard/.test(r.url()));
+    // The site still serves this tab's release (a failed connection): the page stays, for the screen's own message.
+    let asked = asksForPage();
+    await importFails();
+    expect((await asked).request().headers().accept).toBe('text/html');
+    await page.waitForTimeout(300);
+    expect(loads).toBe(0);
+    // The site's page now names another entry file: this tab's release is gone.
+    await page.route('**/dashboard*', route =>
+      route.request().resourceType() === 'fetch'
+        ? route.fulfill({ contentType: 'text/html', body: '<script data-fv-entry src="/bundle/another.js"></script>' })
+        : route.continue(),
+    );
+    asked = asksForPage();
+    await importFails();
+    await asked;
+    await expect.poll(() => loads).toBe(1);
+    await expect(page.locator('#app-loading')).toHaveCount(0);
+    await expect(page.locator('#main')).not.toBeEmpty();
   });
 
   test('a page left while Reports loads stays the page shown', async ({ page }) => {
@@ -215,8 +249,8 @@ test('offline after a first visit that never opened Reports, Reports opens from 
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, REPORTS);
-  expect(cached).toEqual(REPORTS);
+  }, built(REPORTS));
+  expect(cached).toEqual(built(REPORTS));
 
   await context.setOffline(true);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=progress');
@@ -245,8 +279,8 @@ test('offline after the worker installed, the Dashboard opens with its modules f
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, MODULES);
-  expect(cached).toEqual(MODULES);
+  }, built(MODULES));
+  expect(cached).toEqual(built(MODULES));
 
   await context.setOffline(true);
   await page.reload();
@@ -269,7 +303,7 @@ const GRADES_PRINT = '/teacher/grades-print.js';
 const SETUP_COPY = ['/teacher/grading-setup-copy.js', '/teacher/grading-setup-copy-dialog.js'];
 const QR = '/vendor/qrcode.js';
 const PRINT_QR_RUBRIC = [...RUBRIC, GRADES_PRINT, ...SETUP_COPY, QR];
-const printAsked = asked => asked.filter(p => PRINT_QR_RUBRIC.includes(p));
+const printAsked = asked => asked.filter(p => built(PRINT_QR_RUBRIC).includes(p));
 
 // Demo Mode with its sample class seeded.
 async function demoClass(page) {
@@ -350,6 +384,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('no other page asks for them; Assignments asks for its rubric scripts once, in order', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -410,6 +445,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Print Grades asks for its script when pressed, on a fresh load, a reload and after Back', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -435,6 +471,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Copy Grading Setup and Copy From Another Class ask for their script when pressed', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -476,7 +513,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
 
   test('a file that cannot be fetched: a Could Not Open question, then Try Again works', async ({ page }) => {
     await demoClass(page);
-    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.js']);
+    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.js'].map(f => builtFile(f)));
     await page.route(
       url => blocked.has(url.pathname),
       route => (blocked.has(new URL(route.request().url()).pathname) ? route.abort() : route.continue()),
@@ -488,7 +525,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     let ask = page.getByRole('dialog', { name: 'Print Grades Could Not Open' });
     await expect(ask).toContainText('Check your internet connection');
     expect(await page.evaluate(() => typeof window.GradesPrint)).toBe('undefined');
-    blocked.delete(GRADES_PRINT);
+    blocked.delete(builtFile(GRADES_PRINT));
     await ask.getByRole('button', { name: 'Try Again' }).click();
     await expect(page.getByRole('dialog', { name: 'Print Grades' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -514,7 +551,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
       'object',
       'undefined',
     ]);
-    blocked.delete('/teacher/rubric-bank.js');
+    blocked.delete(builtFile('/teacher/rubric-bank.js'));
     await alert.getByRole('button', { name: 'Try Again' }).click();
     await expectRubricBank(page);
   });
@@ -524,6 +561,7 @@ test.describe('Print, QR and the Rubric Bank, signed in', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('Assignments opens the Rubric Bank and the Gradebook prints, each on a fresh load', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -578,8 +616,8 @@ test('offline after a first visit that never used them, print, QR and the Rubric
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, PRINT_QR_RUBRIC);
-  expect(cached).toEqual(PRINT_QR_RUBRIC);
+  }, built(PRINT_QR_RUBRIC));
+  expect(cached).toEqual(built(PRINT_QR_RUBRIC));
 
   await context.setOffline(true);
   await page.evaluate(r => window.Router.navigate(r), '/assignments');

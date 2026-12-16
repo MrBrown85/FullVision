@@ -1,9 +1,9 @@
 // @ts-check
 /* Assessments: getAssessments and saveAssessments, the save to the server (create, update, delete, collab), window.duplicateAssessment,
    window.saveAssessmentTags, window.saveCollab and _cleanOrphanedScores. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* No @returns: a list typed FvAssessment[] makes every caller's .find() possibly undefined, which
    adds strict errors to teacher/*.js and shared/work-wall.js. Callers in shared/data*.js cast the result to FvAssessment[]. */
+import { ClassCopies } from './class-copies.js';
 import { _dropGradeReturnsNotIn } from './data-server-rows.js';
 import { _serverKeepsRows } from './data-draft-returned.js';
 
@@ -11,7 +11,7 @@ import { _serverKeepsRows } from './data-draft-returned.js';
 export function getAssessments(cid) {
   if (_cache.assessments[cid] !== undefined) return _cache.assessments[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-assessments-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('assessments', cid))) || [];
   } catch (e) {
     console.warn('Assessments parse fallback:', e);
     return [];

@@ -15,6 +15,8 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createHash, webcrypto } from 'crypto';
 import { cacheName, releaseIn, releasePages, withRelease } from '../scripts/sw-release-pages.mjs';
+import { entryWithLine, studentPageFiles } from './helpers/student-page-context.js';
+import { pageFiles } from './helpers/entry-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = rel => readFileSync(resolve(root, rel), 'utf-8');
@@ -504,12 +506,29 @@ describe('the release name in the pages', () => {
   });
 
   it('every page that registers the worker or loads the updater carries it', () => {
-    for (const rel of ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html']) {
-      const html = read(rel);
-      if (/serviceWorker\.register|auto-update\.js/.test(html)) expect(pages, rel).toContain(rel);
-    }
-    // The student page has no worker and no updater (the plan, section 1).
+    /* A page's tags and inline scripts, and every file it runs through its entry (docs/plans/es-modules-plan.md,
+       slice 10): the desktop and the phone load the updater by an import now, not a tag. */
+    const registers = (rel, rd = read) =>
+      /serviceWorker\.register|auto-update\.js/.test(rd(rel)) ||
+      pageFiles(rel, rd).some(f => /(^|\/)auto-update\.js$/.test(f) || /serviceWorker\.register/.test(rd(f)));
+    const ALL = ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
+    for (const rel of [...ALL, 'health.html']) if (registers(rel)) expect(pages, rel).toContain(rel);
+    expect(ALL.filter(rel => registers(rel))).toEqual(['login.html', 'teacher/app.html', 'teacher-mobile/index.html']);
+    expect(pageFiles('teacher/app.html', read)).toContain('shared/auto-update.js');
+    // It would see an import the health page's entry gained: that page names no release.
+    const withUpdater = rel =>
+      rel === 'shared/health-entry.js'
+        ? read(rel).replace("import './health.js';", "import './health.js';\nimport './auto-update.js';")
+        : read(rel);
+    expect(registers('health.html')).toBe(false);
+    expect(registers('health.html', withUpdater)).toBe(true);
+    // The student page has no worker and no updater (the plan, section 1): not in its tags, and not in any file it
+    // runs (s/entry.js and what it imports).
     expect(read('s/index.html')).not.toMatch(/serviceWorker|auto-update\.js/);
+    const runs = studentPageFiles(read);
+    expect(runs.filter(f => /auto-update\.js$/.test(f) || /serviceWorker\.register/.test(read(f)))).toEqual([]);
+    const later = studentPageFiles(entryWithLine("import '../shared/auto-update.js';", read));
+    expect(later.filter(f => /auto-update\.js$/.test(f))).toEqual(['shared/auto-update.js']);
   });
 
   it('the worker reads the name the build wrote, after the edge function has rewritten the page', async () => {

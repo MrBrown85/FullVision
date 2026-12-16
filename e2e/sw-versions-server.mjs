@@ -15,10 +15,12 @@ import { readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fingerprintsIn, withFingerprints } from '../scripts/sw-fingerprints.mjs';
 import { releasePages, withRelease } from '../scripts/sw-release-pages.mjs';
+import { builtFile, distFolder, entryFile } from '../scripts/e2e-build.mjs';
 
-// Playwright runs from the repository root (playwright.config.js).
+// Playwright runs from the repository root (playwright.config.js). The build under test: dist/, or dist-vite/ with
+// FV_BUILD=vite (scripts/e2e-build.mjs).
 const ROOT = resolve(process.cwd());
-export const DIST = join(ROOT, 'dist');
+export const DIST = join(ROOT, distFolder());
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -50,6 +52,12 @@ const edgeSource = readFileSync(join(ROOT, 'netlify/edge-functions/inject-env.js
 const injectEnvReady = import('data:text/javascript,' + encodeURIComponent(edgeSource)).then(m => m.default);
 
 export const distSw = () => readFileSync(join(DIST, 'sw.js'), 'utf-8');
+
+/** Where the build under test serves a source file ('shared/calc.js'), as a path in DIST: the file itself in dist/; in
+    the Vite build its chunk, or, for a file inside a bigger chunk, `page`'s entry file, which runs on the same page.
+    Call it in a test or a hook, never as the spec loads: the tests are listed before any build exists. */
+export const servedAt = (src, page = 'teacher/app.html') =>
+  (builtFile(src, undefined, DIST) || entryFile(page, DIST)).replace(/^\//, '');
 
 /**
  * The sw.js of a version named `name` whose files differ from dist/ by

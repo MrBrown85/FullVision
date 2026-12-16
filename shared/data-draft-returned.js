@@ -2,7 +2,7 @@
 /* data-draft-returned.js — Draft and Returned (S0-F2). Moved from shared/data.js
    on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
-
+import { ClassCopies } from './class-copies.js';
 /* Whether the server has said this class's student page is on. Kept apart
    from the class's settings object, which backups, Duplicate Class and any
    caller of saveCourseConfig can copy: the class's saved-copy record
@@ -100,7 +100,7 @@ export function _keepReturnSettings(cid, obj) {
     var has = function (o, key) {
       return !!o && Object.prototype.hasOwnProperty.call(o, key);
     };
-    var held = _safeParseLS('gb-courseconfig-' + cid, null);
+    var held = _readCopy('courseconfig', cid, null);
     if (!_plainObject(held)) held = null;
     var out = Object.assign({}, obj);
     if (held && held.student_page_enabled === true && _serverSaysStudentPage(cid)) out.student_page_enabled = true;
@@ -263,7 +263,7 @@ export async function _startHolding(cid, patch, turningOn) {
     var res = await _withTimeout(
       _callRpcWithAuthGuard(
         'update_course',
-        { p_course_id: cid, p_patch: patch },
+        _stampIdempotencyKey('update_course', { p_course_id: cid, p_patch: patch }),
         { suppressSessionExpiredModal: true },
       ),
       RETURN_SETTINGS_ASK_MS,
@@ -403,7 +403,7 @@ export function _onReturnWriteRefused(endpoint, payload) {
    null unless it held them. Never throws. */
 export function _returnSettingsBefore(cid) {
   try {
-    var was = getReturnSettings(cid, _safeParseLS('gb-courseconfig-' + cid, null));
+    var was = getReturnSettings(cid, _readCopy('courseconfig', cid, null));
     return was.student_page && was.return_grades === 'on_return' ? was : null;
   } catch (e) {
     _gradeStateFailed('reading the class settings', e);
@@ -446,7 +446,7 @@ export function _returnSettingsSaved(cid, was) {
 export function getGradeReturns(cid) {
   if (_cache.gradeReturns[cid] !== undefined) return _cache.gradeReturns[cid];
   if (_cache.gradeReturnsNone[cid]) return {};
-  var stored = _safeParseLS('gb-grade-returns-' + cid, null);
+  var stored = _readCopy('grade-returns', cid, null);
   if (!_plainObject(stored)) {
     _cache.gradeReturnsNone[cid] = true;
     return {};
@@ -457,7 +457,7 @@ export function getGradeReturns(cid) {
 // Another tab wrote a class's rows, or cleared this device's storage.
 export function _gradeReturnsElsewhere(e) {
   if (!e.key) _cache.gradeReturnsNone = {};
-  else if (e.key.indexOf('gb-grade-returns-') === 0) delete _cache.gradeReturnsNone[e.key.slice(17)];
+  else if (e.key.indexOf(ClassCopies.key('grade-returns', '')) === 0) delete _cache.gradeReturnsNone[e.key.slice(17)];
 }
 
 // One student's row on one assessment, or null.
@@ -478,7 +478,7 @@ export function _saveGradeReturns(cid, rows) {
 export function _loadGradeReturns(cid, rows) {
   _cache.gradeReturns[cid] = _plainObject(rows) ? rows : {};
   _gradeReturnsLoadedFor[cid] = true;
-  _safeLSSet('gb-grade-returns-' + cid, JSON.stringify(_cache.gradeReturns[cid]));
+  _saveCopy('grade-returns', cid, JSON.stringify(_cache.gradeReturns[cid]));
   delete _returnedSets[cid];
   if (typeof clearProfCache === 'function') clearProfCache();
 }
@@ -491,7 +491,7 @@ export function _forgetGradeReturns(cid) {
   delete _returnedSets[cid];
   _cache.gradeReturns[cid] = {};
   try {
-    localStorage.removeItem('gb-grade-returns-' + cid);
+    ClassCopies.remove('grade-returns', cid);
   } catch (e) {
     /* nothing kept is nothing to remove */
   }

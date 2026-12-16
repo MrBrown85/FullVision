@@ -5,6 +5,8 @@
 /* Canonical create: mints a real course_offering UUID server-side and inserts a
    default course_policy row. Falls back to a local-only stub if Supabase is
    unavailable so offline-mode teachers can still scaffold a course. */
+import { ClassCopies } from './class-copies.js';
+import { CLASS_ONLY_HERE } from './storage-kinds.js';
 import { _COURSE_ROW_FIELD, setPageLock } from './data-class-bundle.js';
 import { _changedOnly, _resolveCanonicalCourseId, saveConfig } from './data-config-settings.js';
 import { _studentFeedback } from './data-markup.js';
@@ -30,7 +32,7 @@ export function createCourse(data) {
     block: normalizeCourseBlock(data.block),
   };
   COURSES[localId] = course;
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
+  _saveCopy('courses', null, JSON.stringify(COURSES));
   saveLearningMap(localId, { subjects: [], sections: [], _customized: true, _version: 1 });
 
   if (_useSupabase) {
@@ -167,12 +169,6 @@ export function _clearCourseLocalState(id) {
     'rubric-checks',
     'rubric-prints',
     'grade-returns',
-    'category-draft',
-    'student-cards',
-    // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
-    'student-page-options',
-    'student-work',
-    'student-feedback',
     'statuses',
     'quick-obs',
     'term-ratings',
@@ -188,19 +184,8 @@ export function _clearCourseLocalState(id) {
     'withdrawn',
     'bundle-meta',
     'assessment-resources',
-    // Bulletins (shared/data-bulletins.js): Demo Mode's, and a post waiting to be sent.
-    'bulletins',
-    'bulletins-pending',
-    'bulletins-returned',
-    // Quizzes (shared/data-quizzes.js): Demo Mode's questions and answer key, and a save waiting to be sent.
-    'quizzes',
-    'quiz-keys',
-    'quiz-unsent',
-    // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
-    'quiz-tries',
-    // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
-    'quiz-written',
-  ].forEach(k => localStorage.removeItem('gb-' + k + '-' + id));
+  ].forEach(part => ClassCopies.remove(part, id));
+  CLASS_ONLY_HERE.forEach(key => localStorage.removeItem(key + id));
   if (window.QuizPictures) window.QuizPictures.forget(id); // its quizzes' pictures kept on this device, and their files
   _forgetServerState(id);
   delete (/** @type {AnyMap} */ (_classVersion)[id]);

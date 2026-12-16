@@ -19,6 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 const STUDENTS = 27;
 
@@ -213,6 +214,7 @@ test('every grade the Reports page draws, from a click, a timer or a promise, is
 });
 
 test('the watch sees a read a report file makes outside the seam', async ({ page }) => {
+  needsSourceFiles(test, 'it reads a source file’s name from a stack');
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);

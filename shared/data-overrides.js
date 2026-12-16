@@ -1,6 +1,7 @@
 // @ts-check
 /* The teacher's hand-set levels (section overrides) and the reason with each: getOverrides and saveOverrides, and the calculated level
    shown beside one after a class loads (_fillOverrideCalculated). Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
 /* get_class_bundle doesn't compute grades, including the "calculated" level
    shown beside a teacher override. Work it out here, as setting an override
@@ -29,7 +30,7 @@ export function _fillOverrideCalculated(cid) {
 export function getOverrides(cid) {
   if (_cache.overrides[cid] !== undefined) return _cache.overrides[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-overrides-' + cid))) || {};
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('overrides', cid))) || {};
   } catch (e) {
     console.warn('Overrides parse fallback:', e);
     return {};

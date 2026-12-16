@@ -17,7 +17,8 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DIST, distSw, startServer } from './sw-versions-server.mjs';
+import { DIST, distSw, servedAt, startServer } from './sw-versions-server.mjs';
+import { entryFile } from '../scripts/e2e-build.mjs';
 import { fingerprintsIn, isPage, precacheUrls } from '../scripts/sw-fingerprints.mjs';
 import { cacheName, releaseIn, releasePages } from '../scripts/sw-release-pages.mjs';
 
@@ -26,14 +27,10 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const RECORD = '/__sw-precache-fingerprints.json';
 // Scripts each release stamps: one every page loads early, one the sign-in
 // page loads, one desktop page script, one Reports loads on demand, and the
-// phone app's shell.
-const STAMPED = {
-  constants: 'shared/constants.js',
-  device: 'shared/device.js',
-  gradebook: 'teacher/page-gradebook.js',
-  reports: 'teacher/page-reports.js',
-  shell: 'teacher-mobile/shell.js',
-};
+// phone app's shell. Each is the file the build under test serves it from (servedAt).
+let STAMPED;
+// An installed file no release here changes.
+let CALC;
 // A file no page loads until the teacher exports to Excel: failing it fails
 // an install without breaking a page.
 const EXCEL = 'vendor/exceljs.min.js';
@@ -51,6 +48,14 @@ const sorted = list => [...list].sort();
 let URLS, FILES, ALWAYS;
 let server;
 test.beforeAll(() => {
+  STAMPED = {
+    constants: servedAt('shared/constants.js'),
+    device: 'shared/device.js',
+    gradebook: servedAt('teacher/page-gradebook.js'),
+    reports: servedAt('teacher/page-reports.js'),
+    shell: servedAt('teacher-mobile/shell.js', 'teacher-mobile/index.html'),
+  };
+  CALC = '/' + servedAt('shared/calc.js');
   URLS = precacheUrls(distSw());
   // Every address with a fingerprint: the files the install saves.
   FILES = Object.keys(fingerprintsIn(distSw()));
@@ -362,7 +367,11 @@ test('the content policy is the one the site sends, and nothing is refused from 
   const scriptTags = html => (html.match(/<script[\s>]/g) || []).length;
   const withNonce = (html, p) => html.split('<script nonce="' + p.match(/'nonce-([^']+)'/)[1] + '"').length - 1;
   const body = await response.text();
-  expect(scriptTags(body)).toBeGreaterThan(50);
+  // The page runs its files from one module tag, its entry (docs/plans/es-modules-plan.md, slice 10).
+  const entry = /<script nonce="[^"]+"[^>]*\bdata-fv-entry\b[^>]*>/.exec(body)[0];
+  expect(entry).toContain('type="module"');
+  expect(entry).toContain(`src="${entryFile('teacher/app.html', DIST)}"`);
+  expect(scriptTags(body)).toBeGreaterThan(5);
   expect(withNonce(body, policy)).toBe(scriptTags(body));
   await openReports(page);
   expect(await page.evaluate(() => sessionStorage.getItem('__csp'))).toBeNull();
@@ -505,7 +514,7 @@ test('a release before a fresh load: that load runs the new release from the net
   await expectOneRelease(page, 'b', ['constants', 'device', 'gradebook', 'reports']);
   // Its files came from the network, as before this change.
   const log = server.takeLog();
-  expect(log).toContain('/shared/calc.js');
+  expect(log).toContain(CALC);
   expect(log).toContain('/' + STAMPED.gradebook);
 
   // The new worker installed behind that load. The next load is a repeat visit.
@@ -551,7 +560,7 @@ test('new HTML with an old worker: the files come from the network, never the ol
     const log = server.takeLog();
     // Every stamped file, and an unchanged one, was asked of the network.
     for (const key of ['constants', 'gradebook', 'reports']) expect(log, visit).toContain('/' + STAMPED[key]);
-    expect(log).toContain('/shared/calc.js');
+    expect(log).toContain(CALC);
   }
   // The old worker's cache is still exactly release a: nothing from b was
   // written over it, the page included.
@@ -562,13 +571,13 @@ test('new HTML with an old worker: the files come from the network, never the ol
   // With the network gone, the b page is refused a's copy of an installed
   // file: a missing file, not a mix.
   await context.setOffline(true);
-  expect(await page.evaluate(() => fetch('/shared/calc.js').then(r => r.status))).toBe(503);
+  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(503);
   // A fresh offline load is the saved page with its own files: all release a.
   await page.goto(server.origin + '/gradebook?course=sci8');
   await appDrawn(page);
   await openReports(page);
   await expectOneRelease(page, 'a', ['constants', 'device', 'gradebook', 'reports']);
-  expect(await page.evaluate(() => fetch('/shared/calc.js').then(r => r.status))).toBe(200);
+  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
   await context.setOffline(false);
 
   // Once sw.js can be fetched, the next look installs b.
@@ -609,7 +618,7 @@ test('a failed install: no mix online, the old release offline, and the next try
   await appDrawn(page);
   await openReports(page);
   await expectOneRelease(page, 'b', ['constants', 'device', 'gradebook', 'reports']);
-  expect(server.takeLog()).toContain('/shared/calc.js');
+  expect(server.takeLog()).toContain(CALC);
 
   // Offline, the old release still opens, whole.
   await context.setOffline(true);
@@ -651,13 +660,13 @@ test('a worker that has lost track of a page sends its files to the network', as
   await appDrawn(page);
   // Known: a file comes from the saved copy.
   server.takeLog();
-  expect(await page.evaluate(() => fetch('/shared/calc.js').then(r => r.status))).toBe(200);
+  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
   expect(notSw(server.takeLog())).toEqual([]);
 
   // The browser stops the idle worker. Started again, it remembers no page.
   await stopWorker(context, page);
-  expect(await page.evaluate(() => fetch('/shared/calc.js').then(r => r.status))).toBe(200);
-  expect(notSw(server.takeLog())).toEqual(['/shared/calc.js']);
+  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
+  expect(notSw(server.takeLog())).toEqual([CALC]);
   await openReports(page);
   expect(server.takeLog()).toContain('/' + STAMPED.reports);
   // The network still serves release a, so the tab is still one release, and
@@ -667,7 +676,7 @@ test('a worker that has lost track of a page sends its files to the network', as
   // Offline, a lost page still gets the saved copy, as it did before.
   await context.setOffline(true);
   await stopWorker(context, page);
-  expect(await page.evaluate(() => fetch('/shared/data.js').then(r => r.status))).toBe(200);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), '/' + servedAt('shared/data.js'))).toBe(200);
   await context.setOffline(false);
 
   // The next load is known again.
@@ -689,9 +698,8 @@ test('a page that names no release gets its files from the network: the student 
   expect(await page.evaluate(() => document.querySelector('meta[name="fv-release"]'))).toBeNull();
   const log = server.takeLog();
   // Files the worker holds a saved copy of were still asked of the network.
-  expect(log).toContain('/shared/html.js');
-  expect(log).toContain('/shared/loading-screen.js');
-  expect(log).toContain('/s/page-view.js');
+  for (const src of ['shared/html.js', 'shared/loading-screen.js', 's/page-view.js'])
+    expect(log, src).toContain('/' + servedAt(src, 's/index.html'));
 });
 
 /* What this release's cache is missing of the install: the pages, the files

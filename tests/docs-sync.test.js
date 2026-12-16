@@ -1,19 +1,24 @@
 /**
  * The docs say what the code does. docs/ARCHITECTURE.md's shared script
- * order matches teacher/app.html, every page and phone module is named
+ * order is the order the desktop runs them (teacher/app.html, then teacher/entry.js), every page and phone module is named
  * there, and no doc points sessions at the old work lists as current.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { DESKTOP_ENTRY, desktopFiles } from './helpers/entry-files.js';
 
 const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 const arch = read('docs/ARCHITECTURE.md');
 
 describe('docs/ARCHITECTURE.md', () => {
-  it("lists the shared scripts in teacher/app.html's order", () => {
-    const loaded = [...read('teacher/app.html').matchAll(/<script (?:defer |type="module" )?src="\/([^"]+)"/g)]
-      .map(m => m[1])
-      .filter(src => src.startsWith('shared/') || src.startsWith('vendor/'));
+  it('lists the shared scripts in the order the desktop runs them', () => {
+    /* The page's classic tags run as it is read; then, in page order, its `defer` tags and its one module tag,
+       teacher/entry.js, whose imports run in the order written (docs/plans/es-modules-plan.md, slice 10). */
+    const tags = [...read('teacher/app.html').matchAll(/<script (defer |type="module" )?src="\/([^"]+)"/g)];
+    const later = tags.filter(m => m[1]).flatMap(m => (m[2] === DESKTOP_ENTRY ? desktopFiles() : [m[2]]));
+    const loaded = [...tags.filter(m => !m[1]).map(m => m[2]), ...later].filter(
+      src => src.startsWith('shared/') || src.startsWith('vendor/'),
+    );
     const section = arch.slice(
       arch.indexOf('Shared runtime modules load'),
       arch.indexOf('The phone loads the same list'),

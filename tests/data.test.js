@@ -6,6 +6,7 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdtDate, runnerLocalDay } from './helpers/pdt-date.js';
+import { emptyOutbox } from './helpers/empty-outbox.js';
 
 describe('data-active-course-placeholder', () => {
   /**
@@ -692,28 +693,79 @@ describe('data-cache-first', () => {
     });
 
     it('removes saved copies unopened for 14 days', () => {
-      _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000 });
-      localStorage.setItem('gb-students-' + OTHER, '[]');
-      _saveClassMeta(CID, { lastOpenedAt: Date.now() });
-      localStorage.setItem('gb-students-' + CID, '[]');
+      const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+      try {
+        _saveClassMeta(OTHER, { lastOpenedAt: Date.now() - 15 * 24 * 60 * 60 * 1000, owner: 'teacher-a', version: 3 });
+        localStorage.setItem('gb-students-' + OTHER, '[]');
+        _saveClassMeta(CID, { lastOpenedAt: Date.now() });
+        localStorage.setItem('gb-students-' + CID, '[]');
 
-      _purgeStaleSavedCopies();
+        _purgeStaleSavedCopies();
 
-      expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
-      expect(localStorage.getItem('gb-bundle-meta-' + OTHER)).toBeNull();
-      expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+        // The record stays for what only this device has, with nothing to open the class from (saved-copy-cleanup.js).
+        expect(_classMeta(OTHER).owner).toBeUndefined();
+        expect(_classMeta(OTHER).version).toBeUndefined();
+        expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+      } finally {
+        restore();
+      }
+    });
+
+    /* A class still in memory with its version, evicted when storage was full: its record stays without owner or
+       version (shared/saved-copy-cleanup.js), so opening it again downloads it whole instead of asking "not
+       modified" of a copy that is no longer there. */
+    it('a class evicted while in memory is downloaded whole when it opens again', async () => {
+      await saveCopy(5, 'Ada');
+      serve(function () {
+        return { data: { not_modified: true, version: 5 }, error: null };
+      });
+      await initData(CID);
+      await _refreshState[CID].running;
+      expect(_classVersion[CID]).toBe(5);
+      saveCourses({ [CID]: { id: CID, name: 'Science 8' }, [OTHER]: { id: OTHER, name: 'Science 9' } });
+      saveConfig({ activeCourse: OTHER });
+      expect(getActiveCourse()).toBe(OTHER);
+      await waitForPendingSyncs(2000); // what the switch saved: eviction waits for it
+      const restore = emptyOutbox();
+      try {
+        expect(_evictOldestSavedCopy(null)).toBe(true);
+      } finally {
+        restore();
+      }
+      expect(localStorage.getItem('gb-students-' + CID)).toBeNull();
+      expect(_cache.students[CID]).toBeDefined();
+
+      saveConfig({ activeCourse: CID });
+      var calls = serve(function (p) {
+        return p.p_if_version != null
+          ? { data: { not_modified: true, version: 5 }, error: null }
+          : { data: bundle(5, 'Ada'), error: null };
+      });
+      await initData(CID);
+      if (_refreshState[CID] && _refreshState[CID].running) await _refreshState[CID].running;
+
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.every(c => c.payload.p_if_version == null)).toBe(true);
+      expect(getStudents(CID).map(s => s.firstName)).toEqual(['Ada']);
+      expect(localStorage.getItem('gb-students-' + CID)).not.toBeNull();
     });
 
     it('frees space from the copy opened longest ago, never the open class', () => {
-      _saveClassMeta(CID, { lastOpenedAt: 1 });
-      localStorage.setItem('gb-students-' + CID, '[]');
-      _saveClassMeta(OTHER, { lastOpenedAt: 2 });
-      localStorage.setItem('gb-students-' + OTHER, '[]');
+      const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+      try {
+        _saveClassMeta(CID, { lastOpenedAt: 1 });
+        localStorage.setItem('gb-students-' + CID, '[]');
+        _saveClassMeta(OTHER, { lastOpenedAt: 2 });
+        localStorage.setItem('gb-students-' + OTHER, '[]');
 
-      expect(_evictOldestSavedCopy(null)).toBe(true);
+        expect(_evictOldestSavedCopy(null)).toBe(true);
 
-      expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
-      expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+        expect(localStorage.getItem('gb-students-' + CID)).toBe('[]');
+        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+      } finally {
+        restore();
+      }
     });
 
     /* A teacher's classes outgrew the phone's storage (Safari's 5 MB): the classes loaded behind the page filled
@@ -781,15 +833,20 @@ describe('data-cache-first', () => {
       });
 
       it('frees space from a copy never opened before one the teacher opened', () => {
-        _saveClassMeta(THIRD, { lastOpenedAt: 5 });
-        localStorage.setItem('gb-students-' + THIRD, '[]');
-        _saveClassMeta(OTHER, { savedAt: Date.now() });
-        localStorage.setItem('gb-students-' + OTHER, '[]');
+        const restore = emptyOutbox(); // a loaded outbox with nothing waiting
+        try {
+          _saveClassMeta(THIRD, { lastOpenedAt: 5 });
+          localStorage.setItem('gb-students-' + THIRD, '[]');
+          _saveClassMeta(OTHER, { savedAt: Date.now() });
+          localStorage.setItem('gb-students-' + OTHER, '[]');
 
-        expect(_evictOldestSavedCopy(null)).toBe(true);
+          expect(_evictOldestSavedCopy(null)).toBe(true);
 
-        expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
-        expect(localStorage.getItem('gb-students-' + THIRD)).toBe('[]');
+          expect(localStorage.getItem('gb-students-' + OTHER)).toBeNull();
+          expect(localStorage.getItem('gb-students-' + THIRD)).toBe('[]');
+        } finally {
+          restore();
+        }
       });
 
       it('loading behind the page stops once a class does not fit', async () => {
@@ -1887,7 +1944,7 @@ describe('data-idempotency-keys', () => {
     it('leaves an endpoint that has no such parameter untouched', () => {
       // PostgREST resolves overloads by argument name, so sending the parameter
       // to one of these would fail the call with "function does not exist".
-      ['update_assessment', 'delete_subject', 'save_term_rating', 'upsert_tag_score', 'reorder_roster'].forEach(
+      ['update_assessment', 'delete_subject', 'save_categories', 'upsert_tag_score', 'reorder_roster'].forEach(
         function (name) {
           var params = _stampIdempotencyKey(name, { p_id: 'x' });
           expect(Object.prototype.hasOwnProperty.call(params, 'p_idempotency_key')).toBe(false);
@@ -1933,7 +1990,10 @@ describe('data-idempotency-keys', () => {
       // migrations/2026113002_app_icon_push.sql, and save_recording_comments /
       // save_recording_transcript / set_assessment_recording from
       // migrations/2026120104_audio_teacher.sql, and answer_team_request /
-      // change_groups from migrations/2026120103_teams.sql.
+      // change_groups from migrations/2026120103_teams.sql, and the seven of
+      // migrations/2026121501_idempotency_keys_seven.sql (save_term_rating,
+      // save_report_config, update_course, upsert_goal,
+      // upsert_core_self_assessment, upsert_reflection, save_term_attendance).
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
@@ -1968,20 +2028,27 @@ describe('data-idempotency-keys', () => {
         'save_push_subscription',
         'save_recording_comments',
         'save_recording_transcript',
+        'save_report_config',
         'save_report_template',
         'save_score_report_note',
+        'save_term_attendance',
+        'save_term_rating',
         'set_assessment_recording',
         'set_questionnaire_on',
         'set_rubric_printed',
         'submit_support_report',
+        'update_course',
         'update_observation_follow_up',
         'upsert_category',
         'upsert_competency_group',
+        'upsert_core_self_assessment',
+        'upsert_goal',
         'upsert_guardian',
         'upsert_module',
         'upsert_note',
         'upsert_observation_template',
         'upsert_questionnaire',
+        'upsert_reflection',
         'upsert_rubric',
         'upsert_section',
         'upsert_subject',
@@ -4621,7 +4688,12 @@ describe('data-reportconfig-prefs-teacher-v2-dispatch', () => {
         await window.v2.saveReportConfig(CID, { headerBlock: true });
         expect(client.calls[0]).toEqual({
           name: 'save_report_config',
-          payload: { p_course_id: CID, p_blocks_config: { headerBlock: true }, p_preset: null },
+          payload: {
+            p_course_id: CID,
+            p_blocks_config: { headerBlock: true },
+            p_preset: null,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 
@@ -6236,7 +6308,12 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveGoal(ENR1, SEC, 'Ask better questions');
         expect(client.calls[0]).toEqual({
           name: 'upsert_goal',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'Ask better questions' },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'Ask better questions',
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
     });
@@ -6246,7 +6323,13 @@ describe('data-student-profile-v2-dispatch', () => {
         await window.v2.saveReflection(ENR1, SEC, 'I got this', 4);
         expect(client.calls[0]).toEqual({
           name: 'upsert_reflection',
-          payload: { p_enrollment_id: ENR1, p_section_id: SEC, p_body: 'I got this', p_confidence: 4 },
+          payload: {
+            p_enrollment_id: ENR1,
+            p_section_id: SEC,
+            p_body: 'I got this',
+            p_confidence: 4,
+            p_idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+          },
         });
       });
 

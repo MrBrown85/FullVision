@@ -1,6 +1,7 @@
 // @ts-check
 /* Demo Mode's data code: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { ClassCopies } from './class-copies.js';
 
 /* seed-data.js, fetched once, in Demo Mode only, by its own import() (a module; a literal path, so a build that
    follows imports finds it). It holds the demo class (DEFAULT_COURSES), read when the classes are, and
@@ -160,6 +161,7 @@ export const leaveDemoMode = async function (href, opts) {
   if (!sb || typeof signOut !== 'function') {
     // Local development with no Supabase: only demo data is on the device.
     try {
+      ClassCopies.clear();
       Object.keys(localStorage)
         .filter(function (k) {
           return k.indexOf('gb-') === 0;

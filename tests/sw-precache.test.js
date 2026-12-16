@@ -174,3 +174,63 @@ describe('service worker page addresses', () => {
     expect(key('https://example.com/a/?b=1')).toBe('https://example.com/a/?b=1');
   });
 });
+
+/* The early list the guard starts with import() (data-fv-early on its tag) is named by no src or href, so the
+   service worker would not save it from the tags alone: scripts/sw-precache.mjs reads the attribute too. */
+describe('the early list', () => {
+  it("is saved for every page whose guard names one, and the guard's own file beside it", () => {
+    const urls = precacheUrls();
+    const pages = PAGES.filter(page => readFileSync(resolve(root, page), 'utf-8').includes('data-fv-early='));
+    expect(pages).toContain('teacher-mobile/index.html');
+    expect(urls).toContain('/teacher-mobile/entry-early.js');
+    expect(urls).toContain('/shared/entry-guard.js');
+    expect(
+      pageFiles(
+        '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
+        'teacher/app.html',
+      ),
+    ).toEqual(['/shared/entry-guard.js', '/teacher/entry-early.js']);
+  });
+});
+
+/* The Vite build (docs/plans/vite-plan.md, slice 3): the list comes from Vite's manifest. tests/vite-build.test.js
+   reads the real build's list; this is the rule on a made-up one. */
+describe("the list from Vite's manifest", () => {
+  const sw =
+    "const PRECACHE_URLS = [\n  '/login.html',\n  '/teacher/report-one.js',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
+  const files = {
+    'login.html': '<script type="module" src="/bundle/login-1.js"></script><link rel="icon" href="/favicon.svg">',
+    'teacher/app.html': '<script type="module" src="/bundle/app-1.js"></script>',
+    'teacher-mobile/index.html': '<link rel="modulepreload" href="/bundle/shared-1.js">',
+    'shared/worker.js': '',
+  };
+  const read = path => files[path] ?? /** @type {never} */ (null).text;
+  const manifest = {
+    'login.html': { file: 'bundle/login-1.js', imports: ['_shared.js'] },
+    'teacher/app.html': { file: 'bundle/app-1.js', css: ['bundle/app-1.css'], dynamicImports: ['teacher/reports.js'] },
+    'teacher-mobile/index.html': { file: 'bundle/phone-1.js', imports: ['_shared.js'] },
+    's/index.html': { file: 'bundle/student-1.js' },
+    '_shared.js': { file: 'bundle/shared-1.js' },
+    'teacher/reports.js': {
+      file: 'bundle/reports-1.js',
+      imports: ['_shared.js'],
+      dynamicImports: ['teacher/app.html'],
+    },
+  };
+
+  it('takes in every file the three pages reach, and drops an app file that became part of a chunk', () => {
+    expect(fullUrls(sw, read, manifest)).toEqual([
+      '/login.html',
+      // An app file kept classic is in the build and stays; a file that is neither stays to fail the build.
+      '/shared/worker.js',
+      '/vendor/gone.js',
+      '/bundle/login-1.js',
+      '/favicon.svg',
+      '/bundle/app-1.js',
+      '/bundle/shared-1.js',
+      '/bundle/app-1.css',
+      '/bundle/reports-1.js',
+      '/bundle/phone-1.js',
+    ]);
+  });
+});

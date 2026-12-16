@@ -34,7 +34,14 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
 
 ### Desktop SPA
 
-- Entry point: `teacher/app.html`
+- Entry point: `teacher/app.html`. How it boots, in order:
+  - in `<head>`, `shared/sentry-init.js`, `shared/motion-safety.js` and `shared/device.js`, classic scripts that run while the page is read;
+  - in `<body>`, the loading screen's first frame (`#app-loading`, drawn by the page itself), then an inline script that sends a narrow window to the phone app and sets `window.__ENV`, then `vendor/supabase.min.js`;
+  - `shared/scan-label-look.js`, a classic `defer` script that runs before the entry. It sets `ScanLabelLook`, which `shared/scan-label-read.js` reads as it loads (`MAX_LOOKS`, line 260); that is safe because the browser runs a page's `defer` scripts in page order before any deferred module, and its tag is above the entry's, so `ScanLabelLook` is set before the entry's files run, as it was before the entry. It reads nothing a module sets, and no early file reads or sets a name it shares (`scripts/modules/entry-checks.mjs` and `entry-early.mjs` check both);
+  - `shared/entry-guard.js`, a classic script: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it turns the hopping logo into FullVision Could Not Open with Try Again (a reload); after a throw it draws its own screen over everything instead, since the files before the one that threw may still be at work (the router fades `#app-loading` out once it has drawn). The page behind it goes `inert` and hears no key. A failed download or a hang is reported once to Sentry, and a throw is left to `sentry-init.js`, which has reported it. Its tag also names the desktop's early list, `teacher/entry-early.js` (`data-fv-early`), which it starts with `import()` the moment it runs: the entry's first eight files, through `shared/supabase.js`, so the loading line, the outbox's IndexedDB and the session's restore start as those files arrive (docs/plans/es-modules-plan.md, "Early files");
+  - one module tag, `teacher/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"), and ends with `teacher/router.js`, whose last line is `Router.boot()`. `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and `tests/setup.js` loads the same list (less the files named in `tests/helpers/entry-files.js` `DESKTOP_LEFT_OUT`, then the on-demand files in `DESKTOP_LATER`). The build gives the page a `modulepreload` link for the early list, the entry and every file they reach, the early files first (`scripts/modulepreload.mjs`). The files `teacher/router.js` loads on demand (`teacher/router-imports.js`, `Router.withScripts`) are not in the entry;
+  - an inline script that registers `sw.js` once the page has loaded.
+- `login.html` and `health.html` boot the same way: their classic tags, `shared/entry-guard.js`, then one module tag, `shared/login-entry.js` (`html.js`, `link-nav.js`, `supabase.js`, `sign-in.js`, `login-auth.js`) and `shared/health-entry.js` (`supabase.js`, `health.js`). Neither page has a loading screen, so the guard draws its own Could Not Open screen there, and each links `shared/loading-screen.css` in its head for it (`data-fv-guard-styles`, written by `scripts/modules/entry.mjs`), so the screen is styled even when the connection drops after the page arrives. Neither has an early list: they load five files and two, and draw nothing until the last.
 - Router: `teacher/router.js`
 - Main page modules:
   - `page-dashboard.js`;
@@ -110,7 +117,12 @@ The other app files fetched on demand (the curriculum banks, the sentence bank, 
 
 ### Mobile PWA
 
-- Entry point: `teacher-mobile/index.html`
+- Entry point: `teacher-mobile/index.html`. How it boots, in order:
+  - in `<head>`, `shared/sentry-init.js` and `shared/motion-safety.js`, classic scripts that run while the page is read;
+  - in `<body>`, the loading screen's first frame (drawn by the page itself), then an inline script that sets `window.__ENV` and `window.__MOBILE`, then `vendor/supabase.min.js`;
+  - `shared/entry-guard.js`, a classic script: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it turns the hopping logo into FullVision Could Not Open with Try Again (a reload), or after a throw draws its own over everything, and the page behind it goes `inert` and hears no key; a failed download or a hang is reported once to Sentry, and a throw is left to `sentry-init.js`, which has reported it. Its tag also names the page's early list, `teacher-mobile/entry-early.js` (`data-fv-early`), which it starts with `import()` the moment it runs: the page's first six files, through `shared/supabase.js`, so the loading line, the outbox's IndexedDB and the session's restore start as soon as those files and the guard have arrived, not when the last file has. On a bandwidth-limited cold load that is still near the end (Fast 3G: 34.4 s, as every file); the request order is left for Vite (docs/plans/es-modules-plan.md, "Early files");
+  - one module tag, `teacher-mobile/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and `tests/setup-mobile.js` loads the same list (but `shell.js`, which boots). The build gives the page a `modulepreload` link for the early list, the entry and every file they reach, level by level: the early list, the entry, the early files and the entry's other files, then what those import (so the early files' own imports, `outbox-store.js`'s five, come near the end), all before the classic scripts at the end of `<body>` (`scripts/modulepreload.mjs`);
+  - an inline script that registers `sw.js` once the page has loaded.
 - Shell: `teacher-mobile/shell.js`, with `tab-bar.js` (the tab bar, and the tab last used on this device, which the app reopens on), `tab-slide.js` (a tapped tab slides the page the way the tab lies in the bar, under a still top bar, as the student page's tabs do), `pull-refresh.js` (pull to refresh), `screen-keep.js` (what a screen keeps when it is drawn again after a sync: its scroll, its open rows and, in the grader, the same students with the same one on screen) `tab-room.js` (measures how much of the page's bottom the tab bar covers, so content ends just above it, from the Home Screen as in Safari) and `pin-page.js` (puts the page back at the top when iOS leaves it scrolled;
   the page is pinned to the screen and only each screen's content scrolls)
 - Shared pieces: `components.js` (`MComponents` / `MC`;
@@ -127,10 +139,15 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Student page
 
-- Entry point: `s/index.html`.
-  A student reaches it with a code from a printed student card (the student's page for a class).
-  The server answers every request through the `student-submit` edge function (`supabase/functions/student-submit/`);
-  a teacher's browser has cards made through the `teacher-cards` edge function (`supabase/functions/teacher-cards/`), which draws each code once and keeps nothing.
+- Entry point: `s/index.html`. How it boots, in order:
+  - in `<body>`, the loading screen's first frame inside `#app` (drawn by the page itself, the same picture as the Home Screen launch image), then an inline script that sets `window.__ENV`, then `shared/motion-safety.js`, a classic script that runs while the page is read;
+  - `shared/audio-squeeze-pcm.js` and `-stream.js`, classic `defer` scripts that run before the entry (they read and set nothing another file uses as it loads; `scripts/modules/entry-checks.mjs` checks that);
+  - `shared/entry-guard.js`, a classic script whose tag says `data-fv-words="student"`: if a file does not download, or throws as it runs, or nothing has arrived for 45 s while the page is on screen, it draws its own screen over the first frame, This Page Could Not Open with Try Again (a reload), in a student's words. Its screen is outside `#app`, which `s/student.js` draws over, and while it is up the rest of the page is `inert` with its live regions off. The page loads no Sentry, so nothing is reported;
+  - one module tag, `s/entry.js` (marked `data-fv-entry`), which imports every file the page runs, in the order they run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). `scripts/modules/entry.mjs` wrote it from the page's old tags; a new file is a new import line there, and the student page's test context (`tests/helpers/student-page-context.js`) runs the same list. The build gives the page a `modulepreload` link for the entry and every file it reaches (`scripts/modulepreload.mjs`). Files fetched later by `import()` (the grade files, Send Work's, the screen files' second try in `s/student.js`) are not in the entry.
+    The page registers no service worker and names no release: on a teacher's device, where the worker is installed, its files come from the network first (`sw.js`, "a page that names no release").
+    A student reaches it with a code from a printed student card (the student's page for a class).
+    The server answers every request through the `student-submit` edge function (`supabase/functions/student-submit/`);
+    a teacher's browser has cards made through the `teacher-cards` edge function (`supabase/functions/teacher-cards/`), which draws each code once and keeps nothing.
 - `s/student.js` is the shell; `s/questionnaire.js` draws a reflection's questions. Questionnaire slips and phone report links are gone (`migrations/2026112414`).
 - A card is `s/app.js` (the card, Is This You?, After Done, Switching Classes, the page's frame and its four tabs) and `s/assignments.js` (To Do, Sent, Back and All Assignments).
   Both draw from `shared/student-view.js`, the one builder the student page and Preview as Student share, and from `s/page-view.js`, the one drawing of a class's page (a pure function of the view, with its look in `s/page-view.css`), which Preview as Student loads too;
@@ -168,19 +185,21 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime. How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
-Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (`teacher/app.html`; `tests/docs-sync.test.js` checks it):
+Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (the classic tags in `teacher/app.html`, then the imports of `teacher/entry.js`; `tests/docs-sync.test.js` checks it):
 
 - `shared/sentry-init.js`
 - `shared/motion-safety.js` (a stalled animation clock cannot leave a dialog, sheet, menu or toast invisible: an animation still unfinished soon after its own end is finished; the phone and the student page load it too)
 - `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
+- Supabase SDK (`vendor/supabase.min.js`)
+- `shared/entry-guard.js` (Could Not Open with Try Again when the entry cannot open; see Desktop SPA)
+- `shared/scan-label-look.js` (the sticker reader's looking half, a classic `defer` script shared with its worker; it runs before the entry's files, so `shared/scan-label-read.js` finds `ScanLabelLook` set when it reads `MAX_LOOKS` as it loads)
 - `shared/html.js` (`esc`, the one escape helper, and `` html`…` ``, `raw` and `setHtml`, which new screens build their HTML with: [`screens.md`](screens.md))
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
 - `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
 - `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)
-- `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-idb-first.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md; it loads this early because it opens the store as it loads, so IndexedDB opens and reads beside the page's other files, and `offline-queue.js` takes it)
+- `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-idb-first.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md; it opens the store as it loads, and `offline-queue.js`, near the end, takes it. On the desktop and the phone it is one of the early files the guard starts (`teacher/entry-early.js`, `teacher-mobile/entry-early.js`), so IndexedDB opens and reads beside the page's other downloads (on a bandwidth-limited cold load still near the end: docs/plans/es-modules-plan.md, "Early files"))
 - `shared/link-nav.js`
-- `shared/loading-screen.js` (the loading screen, right after its empty `#app-loading`; the phone and the student page load it too)
-- Supabase SDK (`vendor/supabase.min.js`)
+- `shared/loading-screen.js` (fills the empty `#app-loading` with the logo and its changing line; the phone and the student page load it too. On the desktop and the phone it is an early file, so the line shows while the other files download (on a bandwidth-limited cold load still near the end); on the student page it runs once every file has arrived, and the page's own first frame stands until then)
 - `shared/supabase.js`
 - `shared/constants.js`
 - `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, termEnd, unlock, later, earlier)
@@ -201,6 +220,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-write-scores.js` (saving one score cell and score statuses to the server: the score's type, the cache update, the score and status RPCs)
 - `shared/data-landing.js` (landing: the first load of the class list from the server or this device, degraded mode and its recovery, `initAllCourses`)
 - `shared/data-class-bundle.js` (class loading: the class bundle and how it fills the cache, saved copies and their checks, page locks, applying a class's row and settings; `_applyBundleCourseConfig` is here)
+- `shared/saved-copy-cleanup.js` (making room: when storage is full or a class has not been opened for 14 days, a class's copies that its load brings back whole are removed, never a value only here, and never while the outbox holds a save)
 - `shared/data.js`
 - `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
 - `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)
@@ -243,6 +263,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
+- `shared/stale-release.js`
 - `shared/quiz-try-rules.js`: the rules a quiz try follows on the server, written once for the device (migration 2026120702; passages, slice T7):
   `quizAnswerText`, a typed answer trimmed of ASCII white space and the no-break spaces 160 and 8239 (the student page, Test an Answer, Demo Mode's Count As Right),
   and `quizItemOrder`, the order a try shows a matching or ordering question's items in, drawn with md5 as `student_submit._quiz_questions` draws it, so `quizTryChoices` gives every teacher read (Preview as a Student) and Demo Mode the order the student saw; `quizNewQuestionOrder`, a new try's question order as `student_submit._quiz_new_order` makes it (a passage's questions together), for Demo Mode; and `quizKeepPassages`, a passage's questions together as the student sees them. `shared/calc.js` uses the trim too (a blank answer, Ignore Extra Spaces).
@@ -257,7 +278,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
 The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`;
-it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list;
+it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/entry.js`), not in its place in the list;
 and it adds `shared/sign-in.js` right after `shared/supabase.js`.
 It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
 
@@ -342,6 +363,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   Treat them as reference data, not core boot state, and regenerate rather than edit them.
 - `shared/seed-data.js` builds the Demo Mode sample class.
 - `shared/auto-update.js` reloads a long-open tab after a deploy at a safe moment, without a prompt.
+- `shared/stale-release.js` (Vite build only) reloads a tab whose release is gone, when an `import()` fails and the site's page names another entry file; the teacher's pages through `shared/auto-update.js`'s check.
 
 ## Boot and session flow
 
@@ -395,7 +417,7 @@ The current app is local-first in the UI, but not local-only in source of truth.
 At runtime, the client uses:
 
 - in-memory `_cache` for synchronous reads
-- localStorage as durable browser cache and offline fallback
+- localStorage as durable browser cache and offline fallback. Every key is listed in `shared/storage-kinds.js` as a saved copy, a value that is only here, or a view setting; `tests/storage-kinds.test.js` fails on one that is not
 - explicit Supabase RPC dispatch for server persistence
 - `window.v2Queue` for queued retry behavior when applicable
 
@@ -419,6 +441,7 @@ Legacy per-course fan-out reads are no longer the active architecture.
 Every write takes the same path (`docs/write-path-plan.md`):
 
 1. **The device first.** A save changes the in-memory cache and the class's saved copy in localStorage (`gb-<field>-<cid>`), so the screen never waits for the network.
+   Saved copies are read and written only through `shared/class-copies.js` (`ClassCopies`; in the data layer `_readCopy` and `_saveCopy`), so they can move to IndexedDB (`docs/plans/class-copies-indexeddb-plan.md`).
 2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, `saveStudents` and the rest) compares the list with the server-state baseline (`_SERVER_STATE_FIELDS`): what the server is believed to hold, set when the class loads and advanced as each change is handed to the outbox.
    It sends one call for each record that differs.
    Before the class has loaded from the server there is no baseline, and a save compares with this tab's own copy (`_keptText`, for scores and statuses) or the saved copy.
@@ -505,6 +528,7 @@ The decisions are in `docs/DECISIONS.md`, "Class settings on two computers"; the
   it says nothing about saving.
 - **An older score over a newer one.** The server keeps no version for a score: the last write to arrive wins.
   `shared/overwrite-count.js` counts how often a score that waited in the outbox lands over a newer one from another device, and sends the count to Sentry (DECISIONS, "Older scores landing over newer ones: measured before anything is built").
+- **What is only on a device.** `shared/device-only-count.js` counts, once a day on a signed-in device, how much teacher data it holds that the server has not got, and how often each load-time send fired since its last report, and sends Sentry one line of kinds, counts and sizes (`docs/plans/device-only-to-server-plan.md`, slice 1). The class load and `_sendUpCurriculumTags` tell it when a send fires; it reads and changes nothing else.
 
 ### Draft and Returned, and student cards
 

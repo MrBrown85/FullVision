@@ -35,12 +35,17 @@ export var QuizGlide = (function () {
     return at;
   }
 
+  /** A duration token's text in ms. A built stylesheet writes 220ms as .22s. @param {string} text */
+  function msOf(text) {
+    return parseFloat(text) * (/ms$/i.test(text) ? 1 : 1000);
+  }
+
   /** A token's value in ms or its curve, with what it is in shared/tokens.css when it can't be read. */
   function timing() {
     const cs = getComputedStyle(document.documentElement);
     /** @param {string} name */
     const read = name => (cs && typeof cs.getPropertyValue === 'function' ? cs.getPropertyValue(name).trim() : '');
-    const ms = parseFloat(read('--motion-base'));
+    const ms = msOf(read('--motion-base'));
     return { duration: ms > 0 ? ms : 220, easing: read('--motion-ease') || 'cubic-bezier(0.2, 0.7, 0.2, 1)' };
   }
 
@@ -99,7 +104,7 @@ export var QuizGlide = (function () {
     );
   }
 
-  return { draw: draw };
+  return { draw: draw, msOf: msOf };
 })();
 
 // The bridge: the classic files read these as globals until each imports them.

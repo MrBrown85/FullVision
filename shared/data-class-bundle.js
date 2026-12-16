@@ -8,9 +8,11 @@
    the _hydrate* functions in shared/data.js) return, in one response. Each section keeps the shape of the call it replaces and goes
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
+import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
-import { _removeLocalKeys } from './data-landing.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
+import { noteDeviceOnlyLayout, noteDeviceOnlyLoad } from './device-only-count.js';
+import { _sendTermRatingsServerLacks } from './term-ratings-load-send.js';
 
 export var _classBundleMissing = false;
 /** @type {Record<string, any>} */
@@ -203,7 +205,7 @@ export function _bundleToCache(cid, bundle) {
       'reportConfig',
       Object.assign({}, rc.blocks_config, rc.preset ? { _preset: rc.preset } : {}),
     );
-  }
+  } else if (_writesEnabled()) noteDeviceOnlyLayout(cid); // counted only (device-only plan, slice 1)
   if (Array.isArray(bundle.custom_tags)) _persistLoadedField(cid, 'customTags', bundle.custom_tags.slice());
   // A server without the starters bank sends no list; keep this device's.
   if (Array.isArray(bundle.observation_templates)) {
@@ -284,7 +286,7 @@ export function _cacheFirstEnabled() {
 
 /** @param {string} cid */
 export function _classMeta(cid) {
-  return _safeParseLS('gb-bundle-meta-' + cid, null);
+  return _readCopy('bundle-meta', cid, null);
 }
 
 /* A class's saved copy with a part this device could not save (the browser's
@@ -293,8 +295,8 @@ export function _classMeta(cid) {
    Nov 18 2026 a phone whose scores would not fit reopened History 12 after
    Safari reloaded the page with every Missing mark and no scores, so every
    student read IE 0%, and the server answered "not modified" to the copy's
-   version, so it stayed that way. Its record (gb-bundle-meta) is removed
-   instead, and the class is downloaded in full the next time it opens. */
+   version, so it stayed that way. Its record (gb-bundle-meta) is made
+   unopenable instead, and the class is downloaded in full the next time it opens. */
 /** @type {Record<string, Set<string>>} */
 export var _copyKeysUnsaved = {};
 /** @param {unknown} key */
@@ -308,7 +310,7 @@ export function _copyKeyUnsaved(key) {
   var cid = _classOfCopyKey(key);
   if (!cid) return;
   (_copyKeysUnsaved[cid] || (_copyKeysUnsaved[cid] = new Set())).add(key);
-  _dropClassMeta(cid);
+  _makeClassUnopenable(cid);
 }
 /** @param {string} key */
 export function _copyKeySaved(key) {
@@ -320,10 +322,24 @@ export function _copyKeySaved(key) {
 /** @param {string} cid */
 export function _dropClassMeta(cid) {
   try {
-    localStorage.removeItem('gb-bundle-meta-' + cid);
+    ClassCopies.remove('bundle-meta', cid);
   } catch (e) {
     /* storage unreadable: there is no copy to open from either */
   }
+}
+
+/* A class whose copy must not be opened from: its record loses its owner and version, so _savedCopyUsable says no and
+   the server is never asked "not modified" for it, but keeps what only this device knows (noSendUp, the lock a
+   discarded save leaves; dirty; when it was last opened). The record is shorter than before, so a full storage takes
+   it; if it will not, the record goes. Written past _safeLSSet: making room must not make room again. */
+/** @param {string} cid @param {Record<string, unknown>} [patch] */
+export function _makeClassUnopenable(cid, patch) {
+  var meta = _classMeta(cid);
+  if (!meta && !patch) return;
+  meta = Object.assign({}, meta, patch);
+  delete meta.owner;
+  delete meta.version;
+  if (!ClassCopies.trySet('bundle-meta', cid, JSON.stringify(meta))) _dropClassMeta(cid);
 }
 
 /**
@@ -332,12 +348,12 @@ export function _dropClassMeta(cid) {
  */
 export function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
-  // An incomplete copy keeps no record, so it is never opened from.
+  // An incomplete copy keeps a record it is never opened from.
   if (_copyKeysUnsaved[cid]) {
-    _dropClassMeta(cid);
+    _makeClassUnopenable(cid, patch);
     return meta;
   }
-  _safeLSSet('gb-bundle-meta-' + cid, JSON.stringify(meta));
+  _saveCopy('bundle-meta', cid, JSON.stringify(meta));
   return meta;
 }
 
@@ -363,7 +379,7 @@ export function _savedCopyUsable(cid) {
 export function _loadSavedCopy(cid) {
   var meta = _classMeta(cid) || {};
   _loadCourseFromLS(cid);
-  _cache.categories[cid] = _safeParseLS('gb-categories-' + cid, []);
+  _cache.categories[cid] = _readCopy('categories', cid, []);
   if (meta.dirty || meta.settings !== _SAVED_SETTINGS) return;
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
     if (_cache[field][cid] !== undefined) _rememberServerState(field, cid, _cache[field][cid]);
@@ -456,57 +472,6 @@ export function setPageLock(kind, on) {
   if (main) main.inert = locked;
 }
 
-/* Saved copies not opened for 14 days are removed at sign-in; an unsaved category draft stays. */
-export function _purgeStaleSavedCopies() {
-  /** @type {Record<string, boolean>} */
-  var stale = {};
-  try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      var m = key && key.match(/^gb-bundle-meta-(.+)$/);
-      if (!m) continue;
-      var meta = _safeParseLS(key, null) || {};
-      if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) stale[m[1]] = true;
-    }
-  } catch (e) {
-    return;
-  }
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
-  });
-}
-
-/* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
-   while writes wait in the outbox (it shares the storage). Its category draft stays. True when something went. */
-/** @param {string | null} keepCid */
-export function _evictOldestSavedCopy(keepCid) {
-  if (_hasUnsentWrites()) return false;
-  /** @type {string | null} */
-  var oldest = null;
-  var oldestAt = Infinity;
-  try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      var m = key && key.match(/^gb-bundle-meta-(.+)$/);
-      if (!m || m[1] === keepCid || m[1] === getActiveCourse()) continue;
-      var at = (_safeParseLS(key, null) || {}).lastOpenedAt || 0;
-      if (at < oldestAt) {
-        oldestAt = at;
-        oldest = m[1];
-      }
-    }
-  } catch (e) {
-    return false;
-  }
-  if (!oldest) return false;
-  _removeLocalKeys(function (/** @type {string} */ key) {
-    return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
-  });
-  delete _classVersion[oldest];
-  return true;
-}
-
 /* Term ratings from the server, merged into this device's copy. The server's
    fields win; the nine "dims" the old questionnaire rated were never stored
    on the server, so this device keeps its own (read by old reports only).
@@ -562,21 +527,7 @@ export function _applyBundleTermRatings(cid, rows) {
   _persistLoadedField(cid, 'termRatings', local);
 
   if (!_writesEnabled() || !window.v2 || typeof window.v2.saveTermRating !== 'function') return;
-  Object.keys(local).forEach(function (sid) {
-    if (!_isUuid(sid)) return;
-    Object.keys(local[sid] || {}).forEach(function (termId) {
-      if (onServer[sid + '|' + termId]) return;
-      var t = _termNumber(termId);
-      var payload = _termRatingPatch(local[sid][termId]);
-      var hasContent = Object.keys(payload).some(function (k) {
-        var v = payload[k];
-        if (Array.isArray(v)) return v.length > 0;
-        if (v && typeof v === 'object') return Object.keys(v).length > 0;
-        return !!v;
-      });
-      if (t >= 1 && t <= 6 && hasContent) window.v2.saveTermRating(sid, t, payload);
-    });
-  });
+  _sendTermRatingsServerLacks(local, onServer);
 }
 
 /* The grading scale and category weights saved on the server replace this
@@ -834,6 +785,7 @@ export function _applyBundleCourseConfig(cid, row, courseRow) {
 
   if (!Object.keys(missing).length || !_writesEnabled() || !_isUuid(cid)) return;
   missing[FV_SETTINGS_CHANGED_ONLY] = true;
+  noteDeviceOnlyLoad('K settings');
   _trackPendingSync(
     _writeRpc('update_course', { p_course_id: cid, p_patch: missing }).then(
       function (/** @type {B20WriteResult} */ res) {
@@ -859,6 +811,7 @@ Object.assign(window, {
   _copyKeyUnsaved,
   _copyKeySaved,
   _dropClassMeta,
+  _makeClassUnopenable,
   _saveClassMeta,
   _savedCopyUsable,
   _loadSavedCopy,
@@ -867,8 +820,6 @@ Object.assign(window, {
   ensureClassFresh,
   _pageLocks,
   setPageLock,
-  _purgeStaleSavedCopies,
-  _evictOldestSavedCopy,
   _COURSE_CONFIG_COLUMNS,
   _unsentCourseChanges,
   _unsentCourseChangesByClass,

@@ -1,8 +1,8 @@
 // @ts-check
 /* Rubrics: getRubrics and saveRubrics, the load and save to the server, Advanced Rubric checkboxes (moveRubricScores), printed rubrics,
    competency descriptors and deleteRubric. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ── Rubrics ───────────────────────────────────────────────── */
+import { ClassCopies } from './class-copies.js';
 import { _gradeAfter, _repointGradeReturns } from './data-server-rows.js';
 import { _isUuid } from './data-utilities.js';
 import { _listSaveIsLast, _listSaveSent, _rubricsAsSent, _runListSave } from './data-list-saves.js';
@@ -16,7 +16,7 @@ import { _rubricSaveRecord } from './rubric-rows-as-sent.js';
 export function getRubrics(cid) {
   if (_cache.rubrics[cid] !== undefined) return _cache.rubrics[cid];
   try {
-    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-rubrics-' + cid))) || [];
+    return JSON.parse(/** @type {string} */ (ClassCopies.get('rubrics', cid))) || [];
   } catch (e) {
     console.warn('Rubrics parse fallback:', e);
     return [];
@@ -605,7 +605,7 @@ export function _resendRubricLinks(cid) {
  */
 export function saveRubrics(cid, arr) {
   var nextArr = Array.isArray(arr) ? arr : [];
-  var prev = _safeParseLS('gb-rubrics-' + cid, []);
+  var prev = _readCopy('rubrics', cid, []);
   _saveCourseField('rubrics', cid, nextArr);
   if (!_writesEnabled() || !_isUuid(cid)) {
     return Promise.resolve({ rubrics: nextArr, idMap: {} });
@@ -633,7 +633,7 @@ export function getRubricById(cid, rubricId) {
  */
 export function getRubricChecks(cid) {
   if (_cache.rubricChecks[cid] !== undefined) return _cache.rubricChecks[cid];
-  var stored = _safeParseLS('gb-rubric-checks-' + cid, {});
+  var stored = _readCopy('rubric-checks', cid, {});
   _cache.rubricChecks[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.rubricChecks[cid];
 }
@@ -772,7 +772,7 @@ export function _setRubricCheckOne(cid, sid, aid, checkId, on) {
  */
 export function getRubricPrints(cid) {
   if (_cache.rubricPrints[cid] !== undefined) return _cache.rubricPrints[cid];
-  var stored = _safeParseLS('gb-rubric-prints-' + cid, {});
+  var stored = _readCopy('rubric-prints', cid, {});
   _cache.rubricPrints[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.rubricPrints[cid];
 }
@@ -845,7 +845,7 @@ export var _competencyDescriptorsLoad = null;
 /** @returns {Record<string, Record<number, string>>} */
 export function getCompetencyDescriptors() {
   if (!_competencyDescriptors) {
-    var stored = _safeParseLS('gb-competency-descriptors', {});
+    var stored = _readCopy('competency-descriptors', null, {});
     _competencyDescriptors = stored && typeof stored === 'object' ? stored : {};
   }
   return /** @type {Record<string, Record<number, string>>} */ (_competencyDescriptors);
@@ -880,7 +880,7 @@ export function saveCompetencyDescriptors(entries) {
     sent.push({ key: e.key, level: level, text: text });
   });
   if (!sent.length) return Promise.resolve({ data: 0, error: null });
-  _safeLSSet('gb-competency-descriptors', JSON.stringify(bank));
+  _saveCopy('competency-descriptors', null, JSON.stringify(bank));
   if (!_writesEnabled()) return Promise.resolve({ data: sent.length, error: null });
   return _writeRpc('save_competency_descriptors', { p_entries: sent });
 }
@@ -932,7 +932,7 @@ export function loadCompetencyDescriptors() {
         else delete bank[e.key];
       });
       _competencyDescriptors = bank;
-      _safeLSSet('gb-competency-descriptors', JSON.stringify(bank));
+      _saveCopy('competency-descriptors', null, JSON.stringify(bank));
       return bank;
     },
   );

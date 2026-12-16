@@ -4,6 +4,7 @@
  * import() with a literal path, so a build that follows imports finds it (slice 9). They are preloaded together,
  * then run one after the other in the list's order, as their tags with async = false did. One that fails is let go
  * and tried again on the next call, at a new address (?retry=1), since a browser may keep a module's failed fetch.
+ * On a built page (the Vite build) the preload names the built file, and a retry is the same import() again.
  */
 import { readFileSync } from 'node:fs';
 import { parse } from 'acorn';
@@ -116,5 +117,23 @@ describe('the grade files the student page fetches on demand', () => {
       ['../shared/calc.js', 'modulepreload'],
     ]);
     expect(page.fetched).toEqual([]);
+  });
+
+  it('on a built page each is warmed at the file the build says it is in, and asked for again by its import()', async () => {
+    // A build has no source addresses: vite.config.mjs writes each grade file's built address on <html>.
+    const page = openStudentPage();
+    const built = { '../shared/constants.js': '/bundle/constants-1.js', '../shared/calc.js': '/bundle/calc-1.js' };
+    page.run(`document.documentElement.setAttribute('data-fv-grade-files', '${JSON.stringify(built)}')`);
+    mark(page, [missing(page, '../shared/constants.js'), missing(page, '../shared/calc.js')]);
+    page.T.whenGradesAreIn(true);
+    expect(links(page).map(l => l[0])).toEqual(['/bundle/constants-1.js', '/bundle/calc-1.js']);
+    expect(page.fetched).toEqual([]);
+    // Each try is the entry's own import(), which the build rewrote to the same file: a file of a build runs only
+    // through that import(), so Try Again asks at the same address, never ?retry=1 and never the source path.
+    page.net.fail = () => true;
+    await page.T.whenGradesAreIn();
+    await page.T.whenGradesAreIn();
+    expect(links(page)).toHaveLength(2);
+    expect(page.fetchedAs).toEqual(Array(2).fill(['../shared/constants.js', '../shared/calc.js']).flat());
   });
 });

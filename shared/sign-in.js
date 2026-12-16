@@ -11,6 +11,7 @@
  * shared/supabase.js (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */
+import { ClassCopies } from './class-copies.js';
 import { esc } from './html.js';
 
 export function resetPasswordRedirect() {
@@ -55,6 +56,7 @@ export function startDemoMode(opts) {
     }
   }
   // The seed only fires when COURSES is empty, so old account data would block it.
+  ClassCopies.clear();
   keys.forEach(function (k) {
     localStorage.removeItem(k);
   });

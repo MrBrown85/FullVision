@@ -10,16 +10,14 @@
    works, and an issue made offline is kept until it can be sent. Each index
    entry carries serverId once the server has the issue.
    docs/DECISIONS.md "Report forms" 9; docs/report-forms-plan.md Phase 2. */
+import { ClassCopies } from '../shared/class-copies.js';
+
 export const ReportIssues = (function () {
   'use strict';
 
   var DB_NAME = 'fv-report-issues';
   var STORE = 'issues';
   var MAX_PER_CLASS = 12;
-
-  function _indexKey(cid) {
-    return 'gb-report-issues-' + cid;
-  }
 
   /* djb2, hex. Enough to tell "this student's sheets changed". The text of
      an element marked data-print-date (Missing Work's "As of" date) is left
@@ -80,7 +78,7 @@ export const ReportIssues = (function () {
 
   function _readIndex(cid) {
     try {
-      var raw = localStorage.getItem(_indexKey(cid));
+      var raw = ClassCopies.get('report-issues', cid);
       var list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
     } catch (e) {
@@ -90,7 +88,7 @@ export const ReportIssues = (function () {
 
   function _writeIndex(cid, list) {
     try {
-      localStorage.setItem(_indexKey(cid), JSON.stringify(list));
+      ClassCopies.set('report-issues', cid, JSON.stringify(list));
     } catch (e) {
       /* the index is a convenience; the copy itself is in IndexedDB */
     }

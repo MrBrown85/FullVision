@@ -16,43 +16,45 @@ async function open(browser, opts) {
   return { context, page };
 }
 
-const tokens = page =>
-  page.evaluate(() => {
-    const cs = getComputedStyle(document.documentElement);
-    const v = n => cs.getPropertyValue(n).trim();
-    return { bg: v('--bg'), bg2: v('--bg-secondary'), text2: v('--text-2'), divider: v('--divider-subtle') };
-  });
+/* Each colour as the browser resolves it, a token's (by its name) and an expected one alike: a build's stylesheet may
+   write the same colour another way (#00000017 for rgba(0, 0, 0, 0.09)). */
+const resolved = (page, colours) =>
+  page.evaluate(colours => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    const as = c => ((probe.style.color = c.startsWith('--') ? `var(${c})` : c), getComputedStyle(probe).color);
+    const out = Object.fromEntries(Object.entries(colours).map(([k, c]) => [k, as(c)]));
+    probe.remove();
+    return out;
+  }, colours);
+const NAMES = { bg: '--bg', bg2: '--bg-secondary', text2: '--text-2', divider: '--divider-subtle' };
+const tokens = page => resolved(page, NAMES);
 
 const MAC = { bg: '#f5f5f7', bg2: '#ececf0', text2: '#636366', divider: 'rgba(0, 0, 0, 0.06)' };
 
 test('a 1x screen in light mode gets the darker page and firmer edges', async ({ browser }) => {
   const { context, page } = await open(browser, { deviceScaleFactor: 1, colorScheme: 'light' });
-  expect(await tokens(page)).toEqual({
-    bg: '#eeeff2',
-    bg2: '#e5e6eb',
-    text2: '#5c5c61',
-    divider: 'rgba(0, 0, 0, 0.09)',
-  });
+  const firmer = { bg: '#eeeff2', bg2: '#e5e6eb', text2: '#5c5c61', divider: 'rgba(0, 0, 0, 0.09)' };
+  expect(await tokens(page)).toEqual(await resolved(page, firmer));
   await context.close();
 });
 
 test('a 1.25x Windows screen (125% scaling) gets them too', async ({ browser }) => {
   const { context, page } = await open(browser, { deviceScaleFactor: 1.25, colorScheme: 'light' });
-  expect((await tokens(page)).bg).toBe('#eeeff2');
+  expect((await tokens(page)).bg).toBe((await resolved(page, { bg: '#eeeff2' })).bg);
   await context.close();
 });
 
 test('a Retina screen keeps the Mac values', async ({ browser }) => {
   const { context, page } = await open(browser, { deviceScaleFactor: 2, colorScheme: 'light' });
-  expect(await tokens(page)).toEqual(MAC);
+  expect(await tokens(page)).toEqual(await resolved(page, MAC));
   await context.close();
 });
 
 test('dark mode and print keep their own values', async ({ browser }) => {
   const { context, page } = await open(browser, { deviceScaleFactor: 1, colorScheme: 'dark' });
-  expect((await tokens(page)).bg).toBe('#1c1c1e');
+  expect((await tokens(page)).bg).toBe((await resolved(page, { bg: '#1c1c1e' })).bg);
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
-  expect(await tokens(page)).toEqual(MAC);
+  expect(await tokens(page)).toEqual(await resolved(page, MAC));
   await context.close();
 });
 
@@ -62,11 +64,6 @@ test('the phone app keeps the Mac values on a 1x screen', async ({ browser }) =>
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile/, { timeout: 15000 });
   await page.locator('body.mobile-mode').waitFor();
-  const v = await page.evaluate(() => {
-    const cs = getComputedStyle(document.body);
-    const t = n => cs.getPropertyValue(n).trim();
-    return { bg: t('--bg'), bg2: t('--bg-secondary'), text2: t('--text-2'), divider: t('--divider-subtle') };
-  });
-  expect(v).toEqual(MAC);
+  expect(await tokens(page)).toEqual(await resolved(page, MAC));
   await context.close();
 });

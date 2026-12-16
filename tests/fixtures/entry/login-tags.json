@@ -1,0 +1,6 @@
+{
+  "page": "login.html",
+  "commit": "df4721fb1",
+  "note": "The module tags login.html had, in page order, the day the generator gave it one entry (tests/entry-generator.test.js).",
+  "files": ["shared/html.js", "shared/link-nav.js", "shared/supabase.js", "shared/sign-in.js", "shared/login-auth.js"]
+}

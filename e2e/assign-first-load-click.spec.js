@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, TEST_COURSE } from './helpers.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 // The first time Assignments opens it loads its rubric scripts and shows a loading screen, but the
 // previous page's student list stays on screen. A press on a student in that moment is kept and
@@ -41,7 +42,7 @@ async function open(page) {
     list: [POINTS],
     cid: CID,
   });
-  await page.route('**/teacher/rubric-bank.js', async route => {
+  await page.route('**/' + builtFile('teacher/rubric-bank.js'), async route => {
     await new Promise(r => setTimeout(r, 1500));
     await route.continue();
   });

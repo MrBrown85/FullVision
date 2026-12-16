@@ -1,11 +1,11 @@
 // @ts-check
 /* The learning map: getLearningMap and saveLearningMap, the flat-map migration, removed sections, the save to the server (_persistLearningMapToCanonical),
    and competency groups, sections and tags. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-
 /* ══════════════════════════════════════════════════════════════════
    Learning Map — cache-through
    ══════════════════════════════════════════════════════════════════ */
 /* ── Learning Map Migration — flatten section/tag hierarchy ── */
+import { ClassCopies } from './class-copies.js';
 import { _builtInLearningMap, _createQueued, _registerLearningMapRows, _savedId } from './data-map-helpers.js';
 import { _isUuid, uid } from './data-utilities.js';
 import { _listSaveSent, _runListSave } from './data-list-saves.js';
@@ -123,7 +123,7 @@ export function getLearningMap(cid) {
   // Not yet loaded into cache — read from localStorage as fallback
   var map;
   try {
-    const custom = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-learningmap-' + cid)));
+    const custom = JSON.parse(/** @type {string} */ (ClassCopies.get('learningmap', cid)));
     if (custom && custom._customized) map = custom;
   } catch (e) {
     console.warn('LearningMap parse error:', e);
@@ -222,7 +222,7 @@ export function resetLearningMap(cid) {
   // v2: local-only reset. The legacy config_learning_maps table was dropped;
   // the structural learning-map RPCs (upsert_subject / delete_section / etc.)
   // now live under window.v2.* and are called from the UI directly.
-  localStorage.removeItem('gb-learningmap-' + cid);
+  ClassCopies.remove('learningmap', cid);
 }
 /**
  * @param {string} cid
@@ -250,7 +250,7 @@ export function ensureCustomLearningMap(cid) {
  * @param {string} cid
  */
 export function getRemovedSections(cid) {
-  var list = _safeParseLS('gb-removed-sections-' + cid, []);
+  var list = _readCopy('removed-sections', cid, []);
   return Array.isArray(list) ? list : [];
 }
 
@@ -260,7 +260,7 @@ export function getRemovedSections(cid) {
  */
 export function _saveRemovedSections(cid, list) {
   try {
-    localStorage.setItem('gb-removed-sections-' + cid, JSON.stringify(list || []));
+    ClassCopies.set('removed-sections', cid, JSON.stringify(list || []));
   } catch (e) {
     /* storage full: the server still has them */
   }

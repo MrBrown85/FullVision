@@ -2,13 +2,13 @@
 /* data-server-rows.js — The server's rows (S0-W1). Moved from shared/data.js
    on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
-
 /* ── The server's rows (S0-W1) ─────────────────────────────────────────── */
 
 /* The server's list as this device keeps rows: each row with its nulls left
    out and its fields in the order the rule writes them, each kept copy in
    its one written form (the server leaves a copy's null fields out too;
    GradeState.copyOf puts them back). */
+import { ClassCopies } from './class-copies.js';
 import {
   _gradeStateFailed,
   _gradesKept,
@@ -299,11 +299,11 @@ export function _gradeCell(entries, checks, sid, aid) {
    failed write all answer false. */
 /** @param {string} cid */
 export function _savedScoresAreMine(cid) {
-  var key = 'gb-scores-' + cid;
+  var key = ClassCopies.key('scores', cid);
   try {
     if (_scoresApart[key] || typeof _keptText[key] !== 'string') return false;
     if (_hasLegacyRubricKeys(_cache.scores[cid] || {}, _rubricLegacyKeyIndex(cid).legacyTags)) return false;
-    return localStorage.getItem(key) === _keptText[key];
+    return ClassCopies.get('scores', cid) === _keptText[key];
   } catch (e) {
     return false;
   }
@@ -357,10 +357,10 @@ export function _gradeCells(scores, checks) {
 export function _gradeBefore(cid, field, sid, aid, entries) {
   try {
     if (!_gradesKept(cid) || _movingClass) return null;
-    if (field !== 'scores') return { checks: _safeParseLS('gb-rubric-checks-' + cid, {}) };
+    if (field !== 'scores') return { checks: _readCopy('rubric-checks', cid, {}) };
     if (entries && _savedScoresAreMine(cid))
       return { cells: [{ sid: /** @type {string} */ (sid), aid: /** @type {string} */ (aid), entries: entries }] };
-    return { scores: _migrateRubricScoreKeys(cid, _safeParseLS('gb-scores-' + cid, {})) };
+    return { scores: _migrateRubricScoreKeys(cid, _readCopy('scores', cid, {})) };
   } catch (e) {
     _gradeStateFailed('reading the grades before a save', e);
     return null;

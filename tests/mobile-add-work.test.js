@@ -14,6 +14,7 @@ import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
 import { phoneReadsNoQuiz } from './helpers/phone-no-quiz.js';
+import { phoneFiles, phoneTestFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -685,13 +686,12 @@ describe('the Advanced Rubric, all in a list (ruling 145)', () => {
 
 describe('the phone loads Add Work', () => {
   it('in its page, its offline copy and its tests', () => {
-    expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
-      '<script type="module" src="../teacher-mobile/add-work.js"></script>',
-    );
+    // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    expect(phoneFiles()).toContain('teacher-mobile/add-work.js');
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
       '/teacher-mobile/add-work.js',
     );
-    expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain("await loadModule('teacher-mobile/add-work.js')");
+    expect(phoneTestFiles()).toContain('teacher-mobile/add-work.js');
   });
 });
