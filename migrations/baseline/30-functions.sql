@@ -12773,7 +12773,6 @@ begin
     perform fv_idem_store(p_idempotency_key, 'reorder_categories', jsonb_build_object('id', _course));
 end;
 $function$;
-COMMENT ON FUNCTION public.reorder_categories(p_ids uuid[], p_if_version bigint, p_idempotency_key uuid) IS 'T-UI-12 atomic reorder. display_order = position in p_ids (0-indexed). The fv_check_category_weight_sum trigger still enforces the 100% cap.';
 
 CREATE OR REPLACE FUNCTION public.reorder_competency_groups(p_ids uuid[])
  RETURNS void

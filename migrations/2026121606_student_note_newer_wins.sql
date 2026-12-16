@@ -1,5 +1,5 @@
 -- 2026121606_student_note_newer_wins.sql: a student's note is one piece of text, and the newer change wins
--- (2026-12-16). Not applied.
+-- (2026-12-16). Applied Dec 16, 2026.
 -- Step 5c of the move of teacher work kept only on a device to the server (docs/status/device-only-to-server.md), its
 -- migration M18. Colin's call, Dec 16: a note replaced by a newer one is gone; two devices' texts are not joined.
 --
