@@ -51,6 +51,11 @@ describe('one computer, one sitting in Class Settings', () => {
     const workReads = run.log.filter(e => e.name === 'list_course_submissions_since');
     expect(workReads.length).toBe(WORK_READS);
     run.log = run.log.filter(e => e.name !== 'list_course_submissions_since');
+    // Pin moved (the server move, step 1): every load of the class also reads its goal dates and its
+    // self-assessments, inside the load (was: read beside the older load only). Not a setting.
+    const RECORD_READS = ['list_course_goal_dates', 'list_course_core_self_assessments'];
+    RECORD_READS.forEach(name => expect(run.log.filter(e => e.name === name).length, name).toBe(WORK_READS));
+    run.log = run.log.filter(e => !RECORD_READS.includes(e.name));
     // update_course takes an idempotency key since 2026121501 (the recording
     // has none): every one carries it, and the rest is compared as before.
     const courseWrites = run.log.filter(e => e.name === 'update_course');

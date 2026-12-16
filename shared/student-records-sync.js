@@ -91,7 +91,9 @@ export const StudentRecordsSync = {
           v2.saveCoreSelfAssessment(sid, core, term, e.level, e.text, e.goal);
         }),
       );
-      Object.keys(held.flags || {}).forEach(sid => held.flags[sid] && window.setEnrollmentFlag(sid, true));
+      Object.keys(held.flags || {}).forEach(
+        sid => held.flags[sid] && _isSendableId(sid) && setEnrollmentFlag(sid, true),
+      );
       each(held.termRatings, (sid, termId, rating) => {
         const t = _termNumber(termId);
         if (!rating || !(t >= 1 && t <= 6) || !_isSendableId(sid)) return;

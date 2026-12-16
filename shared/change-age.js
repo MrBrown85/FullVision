@@ -18,11 +18,11 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   save_term_attendance: true,
 });
 
-/* The server answered that it has no function taking the age (2026121601 stopped, or not there): for the rest of this
-   page the saves go without it, and are settled by arrival as before. */
-let refused = false;
-
 export const ChangeAge = {
+  /** The server answered that it has no function taking the age (2026121601 stopped, or not there): for the rest
+   * of this page the saves go without it, and are settled by arrival as before. */
+  refused: false,
+
   /** What an entry keeps as made_at: the caller's date for the change, when it is a readable date not later than
    * now (a first send of something this device has held for weeks). Otherwise nothing, and created_at stands in.
    * @param {{ madeAt?: string | null, sendOptions?: { madeAt?: string | null } } | null | undefined} opts */
@@ -41,14 +41,14 @@ export const ChangeAge = {
    * @param {(endpoint: string, payload: any, options: any) => Promise<R>} send
    * @returns {Promise<R>} */
   async send(entry, payload, options, send) {
-    if (refused || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
+    if (ChangeAge.refused || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
     const age = Math.max(0, Date.now() - Date.parse(entry.made_at || entry.created_at)) || 0;
     const res = await send(entry.endpoint, Object.assign({}, payload, { p_made_ms_ago: age }), options);
     const error = /** @type {{ error?: { code?: string, message?: string } | null } | null} */ (res)?.error;
     if (!error || !/PGRST202|could not find the function/i.test((error.code || '') + ' ' + (error.message || ''))) {
       return res;
     }
-    refused = true;
+    ChangeAge.refused = true;
     return send(entry.endpoint, payload, options);
   },
 };

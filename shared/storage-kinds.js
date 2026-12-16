@@ -149,7 +149,7 @@ const ONLY_HERE = [
   'gb_bulkStatus_', // what a bulk mark changed, to undo it
   'gb-mig-bak-', // a part as it was before a change of shape
   // Self-assessments and goal dates this device held that the server's first answer lacked, set aside unsent
-  // (shared/data-student-records.js, _setAsideServerLacks). Shown nowhere; counted each day.
+  // (shared/student-records-sync.js, _setAsideServerLacks). Shown nowhere; counted each day.
   'gb-core-self-held-',
   'gb-goal-dates-held-',
   'fv-idmap-v1', // local ids and the server ids they became
@@ -242,7 +242,7 @@ const VIEW = [
   'sp-a2hs-dismissed',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
-  'fv-sent-up:', // a first send this device has made for a class, by part (shared/data-class-bundle.js)
+  'fv-sent-up:', // a first send this device has made for a class, by part (shared/student-records-sync.js)
   'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first
   'gb-data-wiped',

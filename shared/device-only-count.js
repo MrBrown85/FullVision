@@ -113,7 +113,7 @@ export function noteDeviceOnlyLoad(what) {
 }
 
 /** A class load found no saved layout on the server (B): it counts when this device holds one whose save is not
- * waiting in the outbox, and answers true then (the load sends it once, shared/data-class-bundle.js).
+ * waiting in the outbox, and answers true then (the load sends it once, shared/student-records-sync.js).
  * @param {string} cid @returns {boolean} */
 export function noteDeviceOnlyLayout(cid) {
   try {

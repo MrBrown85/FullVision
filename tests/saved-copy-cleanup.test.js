@@ -25,6 +25,9 @@ const ONLY_HERE = {
   'gb-assign-cal-noschool-': '[{"day":"2026-12-01","moved":["a1"]}]',
   'gb-mig-bak-statuses-': '{"data":{},"ts":1}',
   'gb-category-draft-': '{"rows":[{"name":"Quizzes"}],"opened":[]}',
+  // What a class's first read set aside (the server move, step 1): on this device only until Step 4a.
+  'gb-core-self-held-': '{"s1":{"T1":{"CT":{"level":3}}}}',
+  'gb-goal-dates-held-': '{"s1":{"sec1":"2026-11-01"}}',
 };
 // A view setting: no work, but nothing a full device needs to take.
 const VIEW = { 'gb-grade-filters-': '{"term":"t1"}' };
@@ -35,12 +38,19 @@ const DEVICE_ONLY_COPIES = {
   'gb-withdrawn-': '{"s9":{"student":{"id":"s9"}}}',
   'gb-learningmap-': '{"_customized":true}',
   'gb-report-config-': '{"blocks":[]}',
-  'gb-core-self-': '{"s1":{}}',
-  'gb-goal-dates-': '{"s1":"2026-11-01"}',
   'gb-notes-': '{"s1":[]}',
 };
 // Copies a load brings back whole.
-const PLAIN = { 'gb-students-': '[]', 'gb-scores-': '{}', 'gb-assessments-': '[]', 'gb-statuses-': '{}' };
+// Pin moved (the server move, step 1): self-assessments and goal dates are sent and read back with every load, so
+// their copies are plain ones now (was: copies with device-only data, kept).
+const PLAIN = {
+  'gb-students-': '[]',
+  'gb-scores-': '{}',
+  'gb-assessments-': '[]',
+  'gb-statuses-': '{}',
+  'gb-core-self-': '{"s1":{}}',
+  'gb-goal-dates-': '{"s1":"2026-11-01"}',
+};
 
 function fill(cid, lastOpenedAt) {
   _saveClassMeta(cid, { lastOpenedAt, noSendUp: true });
