@@ -168,7 +168,6 @@ export const CmPctEdit = (function () {
     });
     cat(cid).moves = null;
     saveAssessments(cid, arr);
-    if (typeof clearProfCache === 'function') clearProfCache();
     var pending = typeof _assessmentSaveQueue !== 'undefined' && _assessmentSaveQueue[cid];
     return Promise.resolve(pending).then(null, function () {});
   }
@@ -232,7 +231,6 @@ export const CmPctEdit = (function () {
     var cc = getCourseConfig(cid);
     cc.roundPercent = whole;
     saveCourseConfig(cid, cc);
-    if (typeof clearProfCache === 'function') clearProfCache();
   }
 
   /* ── Leaving with changes ────────────────────────────────── */

@@ -1,5 +1,5 @@
 {
-  "lines": 1022,
+  "lines": 1021,
   "functions": {
     "_canonicalRubricRowsToCache": 113,
     "_loadCanonicalRubrics": 75,

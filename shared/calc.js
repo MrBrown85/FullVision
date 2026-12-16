@@ -370,6 +370,7 @@ export function _termKey(cid) {
  * @param {string} cid
  */
 export function _ck(cid) {
+  _freshCaches();
   return cid + _termKey(cid) + '#' + _scoreSet + (_leftOut ? '!' + _leftOut.key : '');
 }
 
@@ -499,6 +500,7 @@ export function _swapProfCaches(caches) {
     _countedScoresCache,
   ];
   const next = caches || was.map(() => ({}));
+  if (!caches) _cachesAtVersion = _gradeDataVersion; // empty caches are current
   _tagScoresCache = next[0];
   _criterionIndexCache = next[1];
   _tagProfCache = next[2];
@@ -515,7 +517,24 @@ export function _swapProfCaches(caches) {
   return was;
 }
 
-/** Clear all proficiency caches. Call when scores, assessments, overrides, or statuses change. */
+/* The version of the grade data. Every change to what a grade is worked out from (the data layer's one write path,
+   shared/data.js) raises it through bumpGradeData; the first cache read after that throws every cache away. So no
+   screen needs to remember clearProfCache: a cache can only be read at the version it was filled at. */
+let _gradeDataVersion = 0;
+let _cachesAtVersion = 0;
+
+/** Say the grade data changed. Called by the data layer on every write, load and re-key of grade data. */
+export function bumpGradeData() {
+  _gradeDataVersion++;
+}
+
+/** Throw the caches away when the grade data has changed since they were filled. Runs at the head of every cache key. */
+function _freshCaches() {
+  if (_cachesAtVersion === _gradeDataVersion) return;
+  _swapProfCaches();
+}
+
+/** Clear all proficiency caches now. The data layer's writes do this by version; kept for tests and the few callers outside it. */
 export function clearProfCache() {
   _swapProfCaches();
 }
@@ -559,6 +578,7 @@ export function _getAssessMap(cid) {
  * @param {string} sectionId
  */
 export function _getSectionById(cid, sectionId) {
+  _freshCaches();
   if (!_sectionByIdCache[cid]) {
     _sectionByIdCache[cid] = new Map(
       getSections(cid).map(function (/** @type {CalcSection} */ s) {
@@ -582,6 +602,7 @@ export function _getSectionById(cid, sectionId) {
  * @param {string} cid
  */
 export function _pieceIndex(cid) {
+  _freshCaches();
   if (_pieceIndexCache[cid]) return _pieceIndexCache[cid];
   var pieces = new Map();
   (getAssessments(cid) || []).filter(Boolean).forEach(function (/** @type {CalcAssessment} */ a) {
@@ -732,6 +753,7 @@ export function _pieceOrderFacts(cid) {
  * @param {string} cid
  */
 export function _pieceRank(cid) {
+  _freshCaches();
   if (_pieceRankCache[cid]) return _pieceRankCache[cid];
   var rank = new Map();
   _pieceOrderFacts(cid)
@@ -6025,6 +6047,7 @@ export const Calc = {
   formatCoursePercent,
   previewCalcMethodChange,
   clearProfCache,
+  bumpGradeData,
   setActiveTerm,
   getActiveTerm,
   assessmentInYearToDate,
