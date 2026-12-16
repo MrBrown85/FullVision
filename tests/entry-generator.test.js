@@ -763,7 +763,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
     const i = lines.indexOf("import '../shared/outbox-store.js';");
     [lines[i], lines[i + 1]] = [lines[i + 1], lines[i]];
     expect(proveEntry(disk, phoneWith({ [EARLY_REL]: lines.join('\n') }), PHONE).lines.join('\n')).toMatch(
-      /entry-early\.js is not the entry's first 6 files/,
+      new RegExp(`entry-early\\.js is not the entry's first ${early.length} files`),
     );
     const unnamed = disk.read(PHONE).replace(' data-fv-early="../teacher-mobile/entry-early.js"', '');
     expect(proveEntry(disk, phoneWith({ [PHONE]: unnamed }), PHONE).lines.join('\n')).toMatch(

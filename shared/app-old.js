@@ -13,6 +13,7 @@ import {
   _autoUpdateIsField,
   _autoUpdateReload,
 } from './auto-update.js';
+import { _updateSyncIndicator } from './data.js';
 import { html, setHtml } from './html.js';
 
 const LOOK_AGAIN_MS = 3000;
@@ -125,6 +126,7 @@ window.addEventListener('fv:app-old', e => {
   e.preventDefault(); // this file's reload, not the plain one
   if (window.v2Queue) window.v2Queue.holdForReload();
   AppLevel.reload = pressReload;
+  _updateSyncIndicator(); // the dot says it at once
   state.looks = 0;
   if (!state.timer) state.timer = window.setInterval(look, LOOK_AGAIN_MS);
   // After the answer has reached the code that asked.

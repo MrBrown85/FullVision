@@ -440,7 +440,7 @@ export function _withTimeout(promise, ms, label) {
    "Syncing..." with an empty queue when one never settled, and a second
    painter flipped it to "All changes saved" with changes still queued. */
 export function getSyncDotState() {
-  var old = appOldDotState();
+  const old = appOldDotState();
   if (old) return old;
   var problem = getSaveProblem();
   if (problem) return { status: 'error', title: problem };

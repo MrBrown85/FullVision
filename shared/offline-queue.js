@@ -160,8 +160,8 @@ export const v2Queue = (function () {
     return false;
   };
   var _signedOut = false; // paused until resume(): the session expired
-  var _tooOld = false; // until this page is reloaded (Too old, above)
-  var _appLevel = 0;
+  let _tooOld = false; // until this page is reloaded (Too old, above)
+  let _appLevel = 0;
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
   /** @type {Record<string, Promise<void> | undefined>} */
   var _inFlight = {}; // entry id → Promise of its settle
