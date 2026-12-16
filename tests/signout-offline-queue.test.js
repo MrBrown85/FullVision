@@ -196,7 +196,13 @@ describe('signOut and unsent offline changes', () => {
     try {
       await window.signOut();
       // The outbox's database goes too, and the photo queue's, on a page without photo-queue.js.
-      expect(deleted).toEqual(['fv-outbox', 'fv-report-issues', 'fv-photo-queue']);
+      expect(deleted.filter(name => name !== 'fv-class-copies')).toEqual([
+        'fv-outbox',
+        'fv-report-issues',
+        'fv-photo-queue',
+      ]);
+      // The saved class copies' database goes with them (docs/plans/class-copies-indexeddb-plan.md, slice A).
+      expect(deleted).toContain('fv-class-copies');
       expect(window.location.href).toBe('/login.html');
     } finally {
       delete globalThis.indexedDB;

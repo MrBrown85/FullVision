@@ -318,6 +318,7 @@
     } catch (e) {
       console.warn('Could not clear saved class data:', e);
     }
+    _deleteDatabase('fv-class-copies', 'saved class copies');
   }
 
   // Resolves once the database is gone, or after 2 s if another tab still
@@ -328,9 +329,7 @@
       try {
         if (typeof indexedDB === 'undefined') return resolve();
         const req = indexedDB.deleteDatabase(name);
-        req.onsuccess = req.onerror = function () {
-          resolve();
-        };
+        req.onsuccess = req.onerror = () => resolve();
         setTimeout(resolve, 2000);
       } catch (e) {
         console.warn('Could not clear ' + what + ':', e);
@@ -455,6 +454,7 @@
         keysToRemove.push(key);
     }
     keysToRemove.forEach(k => localStorage.removeItem(k));
+    _deleteDatabase('fv-class-copies', 'saved class copies');
     // Clear session storage and cookies
     sessionStorage.clear();
     document.cookie.split(';').forEach(c => {
