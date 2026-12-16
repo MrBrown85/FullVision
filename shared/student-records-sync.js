@@ -24,7 +24,11 @@ async function _readStudentRecords(cid, field, read, depth) {
     if (_hasUnsentWrites()) return void _handleExternalCourseUpdate(cid, 'student-records');
     const data = _rpcObject(res.data !== undefined ? res.data : res) || {};
     _setAsideServerLacks(cid, field, data, depth);
+    const before = JSON.stringify(field === 'coreSelf' ? getCoreSelf(cid) : getGoalDates(cid));
     _persistLoadedField(cid, field, data);
+    // A refresh redraws the page when the class's version moved; these two do not move it, so they say so here.
+    const now = JSON.stringify(field === 'coreSelf' ? getCoreSelf(cid) : getGoalDates(cid));
+    if (now !== before && _refreshState[cid]) _refreshState[cid].records = true;
   } catch (e) {
     console.warn('The read of ' + field + ' failed for ' + cid + ':', e);
   }
@@ -59,6 +63,7 @@ export const StudentRecordsSync = {
    * @param {string} cid @returns {Promise<unknown>} */
   reads(cid) {
     if (!_useSupabase || !_isUuid(cid) || !window.v2) return Promise.resolve();
+    if (_refreshState[cid]) _refreshState[cid].records = false;
     return Promise.all([
       _readStudentRecords(cid, 'goalDates', window.v2.listCourseGoalDates, 1),
       _readStudentRecords(cid, 'coreSelf', window.v2.listCourseCoreSelfAssessments, 2),

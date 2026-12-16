@@ -815,8 +815,8 @@ export async function _runCourseRefresh(cid, st) {
       }
       // A check that found nothing new leaves the page as it is: re-rendering
       // would reset scroll position and open menus for no reason. A load can bring
-      // the class's two switches with no new version: those redraw too.
-      const switched = switchesBefore !== '' && _classSwitches(cid) !== switchesBefore;
+      // the class's two switches, or goal dates and self-assessments (st.records), with no new version: those redraw too.
+      const switched = (switchesBefore !== '' && _classSwitches(cid) !== switchesBefore) || st.records;
       var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped || switched;
       if (changed) _invalidateAndRerender();
       if (st.skipped && !st.kind) st.kind = kind;

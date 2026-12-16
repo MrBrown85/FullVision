@@ -61,6 +61,14 @@ describe('the two reads are part of a class load', () => {
     expect(s.callsTo('get_class_bundle').map(p => p.p_if_version)).toEqual([1]);
     expect(getCoreSelf(CID)[ENR].T1.COM.level).toBe(4);
     expect(copyOf('core-self')[ENR].T1.COM.text).toBe('I listen');
+    // The class's version did not move, so the refresh is told to redraw the page for this.
+    expect(_refreshState[CID].records).toBe(true);
+
+    // Checked again with nothing new anywhere: no redraw is asked for.
+    s.fake.calls.length = 0;
+    await _handleExternalCourseUpdate(CID, 'gradebook');
+    expect(reads()).toEqual([1, 1]);
+    expect(_refreshState[CID].records).toBe(false);
   });
 
   it('a read that fails leaves this device’s copy as it is, and sets nothing aside', async () => {

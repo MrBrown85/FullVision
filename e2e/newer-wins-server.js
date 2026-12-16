@@ -45,6 +45,7 @@ export function makeServer(seed) {
     ratings: {}, // sid|term → { row, changed: { group: at } }
     layout: null, // { blocks, preset, at }
     answers: {},
+    downloads: [], // how each class download was answered
     calls: [],
     refused: [],
   };
@@ -129,8 +130,10 @@ export function makeServer(seed) {
     p = p || {};
     if (name === 'get_class_bundle' && p.p_course_id === seed.cid) {
       if (p.p_if_version != null && Number(p.p_if_version) === db.version) {
+        db.downloads.push('not modified');
         return { res: { data: { not_modified: true, version: db.version }, error: null } };
       }
+      db.downloads.push('whole');
       return { bundle: bundle() };
     }
     if (name === 'list_course_goal_dates') {
@@ -203,6 +206,11 @@ export function makeServer(seed) {
 /** Puts the server behind a page's Supabase client. Call it after mockAuth: it wraps the client mockAuth made.
  *  While localStorage has 'e2e-server-down' (or the browser is offline) nothing reaches the server. */
 export async function serveTo(page, server) {
+  // FV_SLOW=4 runs the page with the CPU slowed four times (Chromium), as GitHub's runners are.
+  if (process.env.FV_SLOW) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_SLOW) });
+  }
   await page.exposeFunction('__e2eNewerWins', (name, params) => server.handle(name, params));
   await page.addInitScript(() => {
     const ask = window._supabase.rpc;
