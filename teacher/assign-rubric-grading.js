@@ -3,6 +3,7 @@
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
 import { CritComment } from './crit-comment.js';
+import { blockEndHtml } from './assign-block-return.js';
 import { Grader } from '../shared/grader.js';
 import { RubricChecks } from '../shared/rubric-checks.js';
 import { RubricWords } from './rubric-words.js';
@@ -746,14 +747,10 @@ export const AssignRubricGrading = (function () {
       '</textarea>'
     );
   }
-  /**
-   * @param {string} cid
-   * @param {string} aid
-   * @param {FvStudent} st
-   * @returns {string}
-   */
+  /** With the place for the block's own Return, in a class that returns grades When I Return Them.
+   * @param {string} cid @param {string} aid @param {FvStudent} st @returns {string} */
   function _rsgOverallCommentHtml(cid, aid, st) {
-    return '<div class="rsg-overall">' + _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment') + '</div>';
+    return blockEndHtml(cid, aid, st, _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment'));
   }
   /* The one-student views' Overall Comment: a row under the tiles, cards
      or single-point rows, the same field and saving as the grid's. */

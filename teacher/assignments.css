@@ -4226,6 +4226,30 @@ body.af-comp-open #gb-tooltip {
 .rsg-overall {
   padding-left: 20px;
 }
+/* A block's own Return (teacher/assign-block-return.js), in a class that returns grades When I Return Them: the
+   Overall Comment's line ends with its place. The place is always there and always as wide, for Return as for
+   Returning…, so the comment's box never changes width and nothing moves when the button comes or goes. The
+   comment bank opens under the comment, inside its own box, so Tab meets the comment, the bank, then Return. */
+.rsg-overall.has-return {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.rsg-overall-box {
+  flex: 1;
+  min-width: 0;
+}
+.rsg-return {
+  display: flex;
+  flex: 0 0 8.5rem;
+  justify-content: flex-end;
+  align-items: center;
+  height: 36px;
+}
+.rsg-return-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 .rsg-overall-comment {
   display: block;
   box-sizing: border-box;
@@ -6922,6 +6946,7 @@ button.grader-member-name {
   white-space: nowrap;
 }
 .assess-return-btn,
+.rsg-return-btn,
 .grader-return-all {
   flex-shrink: 0;
   height: 30px;
@@ -6940,7 +6965,8 @@ button.grader-member-name {
   background: var(--btn-hover-blue);
 }
 /* The card's Return N Graded carries its icon and is the size of its row's Grade Submissions and ⋯ (28 px). */
-.assess-return-btn {
+.assess-return-btn,
+.rsg-return-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -6948,7 +6974,8 @@ button.grader-member-name {
   padding: 0 var(--space-3);
   border-radius: 8px;
 }
-.assess-return-btn svg {
+.assess-return-btn svg,
+.rsg-return-btn svg {
   flex-shrink: 0;
 }
 /* In the dialog it is tinted, as the board draws it and as Print is: Done
@@ -6956,11 +6983,13 @@ button.grader-member-name {
    Return N Graded is tinted too: + New Assessment is that screen's one
    solid button (DECISIONS, "Buttons and breadcrumbs"). */
 .assess-return-btn,
+.rsg-return-btn,
 .grader-return-all {
   background: rgba(0, 122, 255, 0.1);
   color: #0062cc;
 }
 .assess-return-btn:hover,
+.rsg-return-btn:hover:enabled,
 .grader-return-all:hover {
   background: rgba(0, 122, 255, 0.16);
 }
@@ -6968,11 +6997,13 @@ button.grader-member-name {
    hover over --surface (--active read 3.0:1). */
 @media (prefers-color-scheme: dark) {
   .assess-return-btn,
+  .rsg-return-btn,
   .grader-return-all {
     background: rgba(10, 132, 255, 0.14);
     color: var(--link);
   }
   .assess-return-btn:hover,
+  .rsg-return-btn:hover:enabled,
   .grader-return-all:hover {
     background: rgba(10, 132, 255, 0.18);
   }
