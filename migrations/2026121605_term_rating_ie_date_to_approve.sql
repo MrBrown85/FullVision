@@ -1,4 +1,4 @@
--- 2026121602_term_rating_ie_date_to_approve.sql: an IE saves without its deadline; approving it still needs one
+-- 2026121605_term_rating_ie_date_to_approve.sql: an IE saves without its deadline; approving it still needs one
 -- (2026-12-16). NOT APPLIED. Step 1b of the move of teacher work kept only on a device to the server
 -- (docs/status/device-only-to-server.md), its migration M10. Colin's call, Dec 15: IE saves without a date; the date
 -- is still needed to approve.

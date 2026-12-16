@@ -1,4 +1,4 @@
-"""An IE saves without its deadline; approving it still needs one: migrations/2026121602_term_rating_ie_date_to_approve.sql
+"""An IE saves without its deadline; approving it still needs one: migrations/2026121605_term_rating_ie_date_to_approve.sql
 on a database rebuilt from the repo and proved equal to the baseline (scripts/db-rebuild.mjs --check;
 sections/2026-12-16-ie-date-to-approve.md).
 
@@ -33,7 +33,7 @@ from catalog import catalog, differences, row_checksums, table_columns
 import quizzes_student as qs
 from newer_change_wins import md5, grants, tup, listed, put_list, without_final, refused, quiet, together, Raw, u4, A, SEED, MAY
 
-FILE = '../2026121602_term_rating_ie_date_to_approve.sql'
+FILE = '../2026121605_term_rating_ie_date_to_approve.sql'
 UNDO = 'ie-date-to-approve-undo.sql'
 PRE = 'ie-date-to-approve-live-precheck.sql'
 POST = 'ie-date-to-approve-live-postcheck.sql'

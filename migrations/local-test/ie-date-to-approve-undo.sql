@@ -1,4 +1,4 @@
--- The undo for ../2026121602_term_rating_ie_date_to_approve.sql (2026-12-16). Not applied anywhere but a throwaway
+-- The undo for ../2026121605_term_rating_ie_date_to_approve.sql (2026-12-16). Not applied anywhere but a throwaway
 -- database.
 --
 -- 1. Puts save_term_rating back word for word as 2026121601 left it, with its grants: a teacher (authenticated) and
@@ -13,10 +13,10 @@
 -- does is refused that one save: it is tried once more, refused again and dropped (shared/offline-queue.js), the
 -- sync dot shows it, and the next class load shows the student as the server has them.
 --
--- It stops with nothing changed unless: the server is PostgreSQL 17; save_term_rating is 2026121602's function (or,
+-- It stops with nothing changed unless: the server is PostgreSQL 17; save_term_rating is 2026121605's function (or,
 -- on a second run or a database that never had it, 2026121601's) and the only one of its name in public; the running
 -- role owns it and the table; term_rating holds exactly one of the two checks, worded as the files write them. On a
--- database without 2026121602 it changes nothing. ../2026121602 applies again after it.
+-- database without 2026121605 it changes nothing. ../2026121605 applies again after it.
 begin;
 
 set local lock_timeout = '5s';
@@ -41,7 +41,7 @@ begin
     loop
         _md5 := coalesce(md5(pg_get_functiondef(to_regprocedure(_f.fn))), 'absent');
         if _md5 not in (_f.before, _f.becomes) then
-            raise exception '% is neither 2026121602''s nor 2026121601''s (found %). Nothing was changed.', _f.fn, _md5;
+            raise exception '% is neither 2026121605''s nor 2026121601''s (found %). Nothing was changed.', _f.fn, _md5;
         end if;
         if (select count(*) from pg_proc where proname = 'save_term_rating' and pronamespace = 'public'::regnamespace) <> 1 then
             raise exception 'save_term_rating is not one function in public. Nothing was changed.';

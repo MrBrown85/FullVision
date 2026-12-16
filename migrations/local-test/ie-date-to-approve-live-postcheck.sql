@@ -1,4 +1,4 @@
--- Read-only post-check, after the apply for migrations/2026121602_term_rating_ie_date_to_approve.sql (2026-12-16).
+-- Read-only post-check, after the apply for migrations/2026121605_term_rating_ie_date_to_approve.sql (2026-12-16).
 -- SELECTs only; from term_rating it reads two counts, never a row's words. Every row says ok. Run it with public on
 -- the search path, as Supabase's SQL tools do.
 with want(fn, after_md5, may) as (values

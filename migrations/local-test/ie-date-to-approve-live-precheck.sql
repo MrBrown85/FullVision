@@ -1,4 +1,4 @@
--- Read-only pre-check, before the apply for migrations/2026121602_term_rating_ie_date_to_approve.sql (2026-12-16).
+-- Read-only pre-check, before the apply for migrations/2026121605_term_rating_ie_date_to_approve.sql (2026-12-16).
 -- Not yet run on gradebook-prod.
 -- SELECTs only. It reads the catalog and one count from term_rating (never a row's words). It returns the rows that
 -- differ from what the file was written and tested against: no rows means ready. (The fingerprints are

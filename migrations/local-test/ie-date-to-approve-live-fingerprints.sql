@@ -1,4 +1,4 @@
--- Read-only fingerprint check for migrations/2026121602_term_rating_ie_date_to_approve.sql (2026-12-16). Not yet
+-- Read-only fingerprint check for migrations/2026121605_term_rating_ie_date_to_approve.sql (2026-12-16). Not yet
 -- run on gradebook-prod.
 -- ONE select, catalog only (pg_proc and pg_get_functiondef; no row of any table is read). It returns ONLY the
 -- functions whose live definition differs from the one the file was built and tested against: no rows means every

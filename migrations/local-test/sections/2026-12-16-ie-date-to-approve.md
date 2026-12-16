@@ -1,6 +1,6 @@
-# An IE Saves Without Its Deadline (2026121602, 2026-12-16)
+# An IE Saves Without Its Deadline (2026121605, 2026-12-16)
 
-`ie_date_to_approve.py` proves `../2026121602_term_rating_ie_date_to_approve.sql`, migration M10 of the move of device-only teacher work to the server (step 1b). Its template is a database rebuilt from the repo and proved equal to the baseline (`scripts/db-rebuild.mjs --check`), seeded once per run with teacher A by `tests/db/seed.sql`; every scenario runs on its own copy, made and dropped by the script. The repo's baseline already holds the file, so the script first takes its template back to before it with `ie-date-to-approve-undo.sql`. Never against `gradebook-prod`.
+`ie_date_to_approve.py` proves `../2026121605_term_rating_ie_date_to_approve.sql`, migration M10 of the move of device-only teacher work to the server (step 1b). Its template is a database rebuilt from the repo and proved equal to the baseline (`scripts/db-rebuild.mjs --check`), seeded once per run with teacher A by `tests/db/seed.sql`; every scenario runs on its own copy, made and dropped by the script. The repo's baseline already holds the file, so the script first takes its template back to before it with `ie-date-to-approve-undo.sql`. Never against `gradebook-prod`.
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database, ICU en-US
