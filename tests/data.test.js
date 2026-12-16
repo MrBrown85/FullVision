@@ -2036,6 +2036,7 @@ describe('data-idempotency-keys', () => {
         'set_assessment_recording',
         'set_questionnaire_on',
         'set_rubric_printed',
+        'set_student_note',
         'submit_support_report',
         'update_course',
         'update_observation_follow_up',
