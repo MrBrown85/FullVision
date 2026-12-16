@@ -1,7 +1,7 @@
-// vite.config.mjs: the Vite build of the site, into dist-vite/ beside scripts/build.sh's dist/ (docs/plans/vite-plan.md,
-// slice 1; docs/decisions/2026-12-11-vite.md). Run by scripts/build-vite.sh (npm run build:vite), which then copies
-// the files Vite leaves alone. Nothing deploys it yet. The unit tests read vitest.config.js, never this file, and
-// `npm run dev` still serves the source unbuilt.
+// vite.config.mjs: the Vite build of the site (docs/plans/vite-plan.md; docs/decisions/2026-12-11-vite.md). Run by
+// scripts/build-vite.sh, which then copies the files Vite leaves alone: into dist/ for Netlify (scripts/build.sh), or
+// dist-vite/ (npm run build:vite). The unit tests read vitest.config.js, never this file, and `npm run dev` still
+// serves the source unbuilt.
 import { defineConfig } from 'vite';
 
 /** The five pages, each with one entry module (scripts/modules/entry.mjs writes them). */

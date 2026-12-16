@@ -6,9 +6,10 @@
  * netlify.toml's [[edge_functions]] entry is read and matched by
  * scripts/edge-function-paths.mjs with the URLPattern standard that Netlify's
  * declarations page names for `path` and `excludedPath`. The shipped files
- * are the ones scripts/build.sh copies into dist/, plus the help pages
- * scripts/build-help.mjs writes. A new page under an excluded path, or a new
- * kind of file the list misses, fails here.
+ * are the ones scripts/build-old.sh copies (the switch release still carries
+ * every one, scripts/build.sh), the help pages scripts/build-help.mjs writes
+ * and the kinds of file the Vite build puts in bundle/. A new page under an
+ * excluded path, or a new kind of file the list misses, fails here.
  *
  * This proves the file says what we mean. Only a release proves Netlify reads
  * it the same way: run `node scripts/check-live-caching.mjs --expect-304
@@ -32,15 +33,16 @@ function walk(dir) {
   });
 }
 
-/** Site paths of every file scripts/build.sh puts in dist/, from its cp lines. */
+/** Site paths of every file scripts/build-old.sh copies, from its cp lines, and one of each kind in bundle/. */
 function shippedFiles() {
   const out = new Set();
   const add = (abs, destDir, srcBase) => {
     const rel = abs.slice(srcBase.length).replace(/^\//, '');
     out.add('/' + [destDir, rel].filter(Boolean).join('/'));
   };
-  for (const line of read('scripts/build.sh').split('\n')) {
-    const m = line.match(/^\s*cp\s+(?:-r\s+)?(.+?)\s+dist\/(\S*)\s*$/);
+  for (const file of ['app-C4OANh9S.js', 'app-BzIvW1ab.css', 'app-C4OANh9S.js.map']) out.add('/bundle/' + file);
+  for (const line of read('scripts/build-old.sh').split('\n')) {
+    const m = line.match(/^\s*cp\s+(?:-r\s+)?(.+?)\s+"\$OUT"\/(\S*)\s*$/);
     if (!m) continue;
     const destDir = m[2].replace(/\/$/, '');
     for (const src of m[1].split(/\s+/)) {
@@ -101,7 +103,7 @@ describe('the edge function runs on pages only', () => {
     for (const x of entries[0].excludedPath) expect(x.startsWith('/')).toBe(true);
   });
 
-  it('reads build.sh into the files the site ships', () => {
+  it('reads the build into the files the site ships', () => {
     const files = shippedFiles();
     for (const f of [
       '/login.html',
@@ -114,6 +116,7 @@ describe('the edge function runs on pages only', () => {
       '/vendor/supabase.min.js',
       '/assets/icons/icon-192.png',
       '/help/index.html',
+      '/bundle/app-C4OANh9S.js.map',
     ])
       expect(files).toContain(f);
     expect(files.length).toBeGreaterThan(300);

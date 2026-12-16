@@ -18,8 +18,8 @@ import { edgeDeclarations, edgeFunctionRuns } from './edge-function-paths.mjs';
 import { distFolder } from './e2e-build.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
-// FV_BUILD=vite serves the Vite build, dist-vite/ (scripts/build-e2e.sh builds it under the same switch;
-// docs/plans/vite-plan.md). FV_DIST names any other folder.
+// dist/, the build Netlify deploys; FV_BUILD=old serves the old build, dist-old/ (scripts/build-e2e.sh builds either
+// under the same switch; docs/plans/vite-plan.md). FV_DIST names any other folder.
 const DIST = join(ROOT, distFolder());
 const PORT = Number(process.env.PORT) || 8347;
 
@@ -32,6 +32,7 @@ globalThis.Netlify = {
 
 // The repo isn't an ES-module package, so load the function's source as one.
 const edgeSource = await readFile(join(ROOT, 'netlify/edge-functions/inject-env.js'), 'utf-8');
+const { default: bundleNotFound } = await import('../netlify/edge-functions/bundle-not-found.js');
 const { default: injectEnv } = await import('data:text/javascript,' + encodeURIComponent(edgeSource));
 
 // Run it only where netlify.toml's [[edge_functions]] entry would on Netlify.
@@ -96,7 +97,9 @@ createServer(async (req, res) => {
     const next = () => staticResponse(decodeURIComponent(url.pathname));
     const response = edgeFunctionRuns(edgeDecls, 'inject-env', url.pathname)
       ? await injectEnv(request, { next })
-      : await next();
+      : edgeFunctionRuns(edgeDecls, 'bundle-not-found', url.pathname)
+        ? await bundleNotFound(request, { next })
+        : await next();
     const headers = Object.fromEntries(response.headers);
     if (headers['content-security-policy']) {
       headers['content-security-policy'] = withoutReporting(headers['content-security-policy']);

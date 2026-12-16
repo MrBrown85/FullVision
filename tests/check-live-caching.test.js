@@ -8,6 +8,10 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import {
   cspNonce,
+  hashedFiles,
+  hashedProblems,
+  missingProblems,
+  releaseNamed,
   pageAddresses,
   pageProblems,
   parseArgs,
@@ -71,6 +75,42 @@ describe('check-live-caching', () => {
     expect(pageProblems({ ...goodPage, withNonce: 2 })).toContain('script tags without the nonce');
     expect(pageProblems({ ...goodPage, placeholdersGone: false })).toContain('Supabase address not injected');
     expect(pageProblems({ ...goodPage, status: 404 })).toContain('status 404');
+  });
+
+  it('a page the worker saves names the release /sw.js names', () => {
+    const html = '<meta name="fv-release" content="fullvision-abc123def456" />';
+    expect(releaseNamed(html)).toBe('fullvision-abc123def456');
+    expect(releaseNamed('<title>Student</title>')).toBeNull();
+    const page = { ...goodPage, release: 'fullvision-abc123def456', wantRelease: 'fullvision-abc123def456' };
+    expect(pageProblems(page)).toEqual([]);
+    expect(pageProblems({ ...page, release: 'fullvision-000' })).toEqual(['names release fullvision-000']);
+    expect(pageProblems({ ...page, release: null })).toEqual(['names release (none)']);
+    // A page the worker does not save (the student page) is asked for none.
+    expect(pageProblems({ ...goodPage, release: null, wantRelease: undefined })).toEqual([]);
+  });
+
+  it('finds the hashed files a page loads, and wants each kept for a year under exactly one value', () => {
+    const html =
+      '<link rel="stylesheet" crossorigin href="/bundle/app-NR.css"><script src="/shared/device.js"></script>' +
+      '<script data-fv-entry type="module" crossorigin src="/bundle/app-C4.js"></script>' +
+      '<link rel="modulepreload" crossorigin href="/bundle/app-C4.js">';
+    expect(hashedFiles(html)).toEqual(['/bundle/app-NR.css', '/bundle/app-C4.js']);
+    expect(hashedFiles('<script src="/shared/data.js"></script>')).toEqual([]);
+    const ok = { status: 200, cacheControl: 'public,max-age=31536000,immutable' };
+    expect(hashedProblems(ok)).toEqual([]);
+    expect(hashedProblems({ ...ok, cacheControl: 'public, max-age=31536000, immutable' })).toEqual([]);
+    // Two rules' values joined, Netlify's own value, none at all, a missing file: each is named.
+    const joined = 'public,max-age=0,must-revalidate,public,max-age=31536000,immutable';
+    expect(hashedProblems({ ...ok, cacheControl: joined })).toEqual(['cache-control ' + joined]);
+    expect(hashedProblems({ ...ok, cacheControl: 'public,max-age=0,must-revalidate' })).toHaveLength(1);
+    expect(hashedProblems({ status: 404, cacheControl: null })).toEqual(['status 404', 'cache-control not set']);
+  });
+
+  it('a missing bundle file must be refused and not kept for a year', () => {
+    expect(missingProblems({ status: 404, cacheControl: 'no-store' })).toEqual([]);
+    expect(missingProblems({ status: 404, cacheControl: 'public,max-age=0,must-revalidate' })).toEqual([]);
+    expect(missingProblems({ status: 404, cacheControl: 'public,max-age=31536000,immutable' })).toHaveLength(1);
+    expect(missingProblems({ status: 200, cacheControl: null })).toEqual(['status 200']);
   });
 
   it('takes a base address and the two expect flags', () => {

@@ -39,15 +39,23 @@ describe('service worker fingerprints', () => {
     expect(fingerprintsIn(swSource)).toBeNull();
   });
 
-  it('build.sh writes them after naming the cache, and checks they are there', () => {
-    const build = readFileSync(resolve(root, 'scripts/build.sh'), 'utf-8');
+  it.each([
+    ['scripts/build-vite.sh', '"$OUT/sw.js"'],
+    ['scripts/build-old.sh', '"$OUT"/sw.js'],
+  ])('%s writes them after naming the cache, and checks they are there', (script, sw) => {
+    const build = readFileSync(resolve(root, script), 'utf-8');
     const named = build.indexOf('const CACHE_NAME');
-    const listed = build.indexOf('node scripts/sw-precache.mjs dist');
-    const printed = build.indexOf('node scripts/sw-fingerprints.mjs dist');
+    const listed = build.indexOf('node scripts/sw-precache.mjs "$OUT"');
+    const printed = build.indexOf('node scripts/sw-fingerprints.mjs "$OUT"');
     expect(named).toBeGreaterThan(-1);
     expect(listed).toBeGreaterThan(-1);
     expect(printed).toBeGreaterThan(Math.max(named, listed));
-    expect(build).toContain('grep -q "^const PRECACHE_FINGERPRINTS = {" dist/sw.js');
+    expect(build).toContain('grep -q "^const PRECACHE_FINGERPRINTS = {" ' + sw);
+  });
+
+  it('scripts/build.sh, which Netlify runs, is the Vite build', () => {
+    expect(readFileSync(resolve(root, 'scripts/build.sh'), 'utf-8')).toContain('bash scripts/build-vite.sh "$OUT"');
+    expect(readFileSync(resolve(root, 'netlify.toml'), 'utf-8')).toContain('command = "bash scripts/build.sh"');
   });
 
   it('every precached file but the HTML pages has one, matching its bytes', () => {

@@ -7,7 +7,7 @@
  *
  *   node scripts/perf-ab.mjs wanted BASE HEAD      prints run=true|false and why (for $GITHUB_OUTPUT)
  *   node scripts/perf-ab.mjs run A B DIR [--rounds 20] [--grep RE] [--net-grep RE] [--net fast3g|none] [--cpu 4]
- *                                                  [--port N] [--builds dist,vite]
+ *                                                  [--port N] [--builds old,vite]
  *                                                  times checkout A (the base) and checkout B (the branch) in turn
  *   node scripts/perf-ab.mjs report DIR A B OUT    writes the comment to OUT; prints slower=true|false
  *
@@ -22,9 +22,10 @@
  * the comment says when the pull request changes them. Slice 10 of docs/plans/es-modules-plan.md asks
  * about 20 rounds of each and a median no more than 5% slower.
  *
- * `--builds dist,vite` names the build each side times (FV_BUILD, scripts/e2e-build.mjs): A's dist/ against B's
- * dist-vite/. With one checkout given twice it times the two builds of one commit (docs/plans/vite-plan.md, slice 2):
- *   node scripts/perf-ab.mjs run . . DIR --builds dist,vite --rounds 6, then report DIR dist vite OUT
+ * `--builds old,vite` names the build each side times (FV_BUILD, scripts/e2e-build.mjs): A's old build, dist-old/,
+ * against B's Vite build, dist/. With one checkout given twice it times the two builds of one commit
+ * (docs/plans/vite-plan.md, slice 2):
+ *   node scripts/perf-ab.mjs run . . DIR --builds old,vite --rounds 6, then report DIR old vite OUT
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,7 +43,8 @@ const LOADING = [
   /^s\/index\.html$/,
   /^login\.html$/,
   /^sw\.js$/,
-  /^scripts\/(build|build-e2e)\.sh$/,
+  /^scripts\/build[^/]*\.sh$/,
+  /^vite\.config\.mjs$/,
   /^scripts\/(sw-precache|modulepreload|perf-ab)\.mjs$/,
   /^scripts\/modules\//,
   /^e2e-perf\//,
@@ -176,12 +178,12 @@ export function runOptions(args) {
   return o;
 }
 
-/** `--builds`' value as each side's FV_BUILD ('' is dist/): 'dist,vite' gives { a: '', b: 'vite' }. */
+/** `--builds`' value as each side's FV_BUILD ('' is the Vite build): 'old,vite' gives { a: 'old', b: '' }. */
 function buildsOf(v) {
   const sides = v.split(',');
-  if (sides.length !== 2 || !sides.every(x => x === 'dist' || x === 'vite'))
-    throw new Error('--builds takes two builds, each dist or vite, as dist,vite');
-  return { a: sides[0] === 'vite' ? 'vite' : '', b: sides[1] === 'vite' ? 'vite' : '' };
+  if (sides.length !== 2 || !sides.every(x => x === 'old' || x === 'vite'))
+    throw new Error('--builds takes two builds, each old or vite, as old,vite');
+  return { a: sides[0] === 'vite' ? '' : 'old', b: sides[1] === 'vite' ? '' : 'old' };
 }
 
 /** The timed runs `run` makes, in order: [{ side, mode, round, env, grep, dir }]. */
@@ -201,7 +203,7 @@ export function plannedRuns(o) {
 /** The speed spec's files that differ between commits A and B (git diff in `cwd`); none when git cannot tell. */
 export function instrumentChanges(a, b, cwd = process.cwd()) {
   try {
-    // git's own complaint is not shown: `report DIR dist vite OUT` names builds, not commits.
+    // git's own complaint is not shown: `report DIR old vite OUT` names builds, not commits.
     const quiet = /** @type {const} */ ({ cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
     return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], quiet)
       .split('\n')

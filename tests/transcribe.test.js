@@ -408,9 +408,11 @@ describe('the pinned files and the site', () => {
     expect(pkg.dependencies['onnxruntime-web']).toBe(version);
     expect(read('vendor/transformers/README.md')).toContain(version);
     expect(read('vendor/transformers/README.md')).toContain(pin.runtime.sha256);
-    expect(read('scripts/build.sh')).toContain(
-      'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm dist/vendor/transformers/',
+    expect(read('scripts/build-vite.sh')).toContain(
+      'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm "$OUT/vendor/transformers/"',
     );
+    // The model itself is fetched by the build Netlify runs, into the folder it publishes.
+    expect(read('scripts/build.sh')).toContain('node scripts/fetch-transcribe-model.mjs "$OUT"');
   });
 
   it('the model and the runtime skip the page function and the service worker; the weights are cached long', () => {

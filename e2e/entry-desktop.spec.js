@@ -46,6 +46,9 @@ const MODULES = new Set(ORDER);
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher/app.html').slice(1));
+/* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
+   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.js. */
+const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.js'));
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 
@@ -293,13 +296,12 @@ test('a file that does not download: Could Not Open, one report, Try Again opens
 test('a file that throws as it runs: Could Not Open, not blaming the network, and no second report', async ({
   page,
 }) => {
-  needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   // What sentry-init.js's own listener hears (it reports this one event in production).
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
   // The real file, with a throw after it: it loads and links, then stops as it runs.
-  await page.route('**/teacher/ui.js', async route => {
+  await page.route('**/' + part('teacher/ui.js'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -385,10 +387,10 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
 test('a file that never arrives: Could Not Open after 45 s with nothing, and the logo again when it comes', async ({
   page,
 }) => {
-  needsSourceFiles(test, 'it holds one module file back');
   test.setTimeout(90_000);
   await watchSentry(page);
-  const release = await openHolding(page, ['teacher/page-dashboard.js']);
+  const late = part('teacher/page-dashboard.js');
+  const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(page.locator('#app-loading')).not.toHaveClass(/is-failed/);
   await page.clock.runFor(20_000);
@@ -399,7 +401,7 @@ test('a file that never arrives: Could Not Open after 45 s with nothing, and the
     /^error: FullVision could not open: nothing arrived for 45 s while it was on screen \(\/[^)]+\.js[^)]*\)$/,
   );
 
-  release['teacher/page-dashboard.js']();
+  release[late]();
   await expect(page.locator('#app-loading')).not.toHaveClass(/is-failed/);
   await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
   await opened(page);
