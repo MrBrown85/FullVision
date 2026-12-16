@@ -555,7 +555,7 @@ export const GradeState = (function () {
   }
 
   /* The grade the student is given: nothing when it was never returned or
-     the piece is Missing or Excused; the returned copy while a draft sits
+     the piece is Missing (Missing wins at once); the returned copy while a draft sits
      on a returned grade; the working copy otherwise. Only the part the
      work is scored by now (`scoring`, see partInUse). A draft is never in
      it. */
@@ -567,7 +567,7 @@ export const GradeState = (function () {
    * @returns {GsCopy | null}
    */
   function studentCopy(row, working, status, scoring) {
-    if (_hidesGrade(status)) return null;
+    if (status === 'NS') return null; // Excused keeps its grade (decisions/2026-12-16-student-sees-excused-score.md)
     if (row && row.is_draft) return partInUse(row.returned_copy, scoring);
     return stateOfRow(row, working) === RETURNED ? partInUse(/** @type {GsCopy} */ (working), scoring) : null;
   }
@@ -581,7 +581,7 @@ export const GradeState = (function () {
    * @returns {GsCopy | null}
    */
   function studentPrevious(row, status, scoring) {
-    if (_hidesGrade(status) || !row) return null;
+    if (status === 'NS' || !row) return null;
     return partInUse(row.previous_copy, scoring);
   }
 
