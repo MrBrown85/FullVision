@@ -667,7 +667,7 @@ create table term_rating (
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
   unique (enrollment_id, term),
-  constraint term_rating_ie_needs_deadline check (reporting_basis <> 'ie' or ie_deadline is not null)
+  constraint term_rating_ie_date_to_approve check (reporting_basis <> 'ie' or ie_deadline is not null or approved_at is null)
 );
 
 create table term_rating_dimension (

@@ -14394,7 +14394,7 @@ begin
                           else _old.ie_deadline end;
     _new_meta := case when _p ? 'draft_meta' then nullif(_p->'draft_meta', 'null'::jsonb)
                       else _old.draft_meta end;
-    if _new_basis = 'ie' and _new_deadline is null then
+    if _new_basis = 'ie' and _new_deadline is null and _new_approved is not null then
         raise exception 'an IE needs a deadline (ie_deadline)' using errcode = '22023';
     end if;
 

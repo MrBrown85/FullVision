@@ -10,8 +10,9 @@
  *    tab or device).
  * 3. The Write Your Own box (and any open menu) never follows the teacher
  *    to another student.
- * 4. IE chosen with no deadline is not saved until a date is picked; then
- *    the basis and the deadline save together.
+ * 4. IE chosen with no deadline is saved at once (Step 1b, Dec 16) and shown
+ *    waiting from the saved rating; the comment cannot be approved until a
+ *    date is picked.
  */
 import './setup.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -289,7 +290,7 @@ describe('3. nothing open follows the teacher to another student', () => {
   });
 });
 
-describe('4. IE with no deadline waits for the date', () => {
+describe('4. IE saves with no deadline; approving waits for the date', () => {
   // Noor has marks on 3 of 8 assignments, so IE is on offer.
   const NOOR = { id: 'stu-noor', firstName: 'Noor', lastName: 'Haddad', pronouns: 'she/her' };
   const MAYA = { id: 'stu-maya', firstName: 'Maya', lastName: 'Ortiz', pronouns: 'she/her' };
@@ -333,37 +334,50 @@ describe('4. IE with no deadline waits for the date', () => {
   const noor = () => getStudentTermRating(CID, NOOR.id, TERM) || {};
   beforeEach(seedIe);
 
-  it('IE opens the calendar at once and saves nothing; the switch shows IE waiting', () => {
+  it('IE saves at once with no date, and opens the calendar; the switch shows IE waiting', () => {
     upsertTermRating(CID, NOOR.id, TERM, { narrative: 'Noor had a quiet term.' });
     open(NOOR.id);
     expect(RQ.basisChoices(CommentBank.facts(CID, NOOR, TERM)).ie).toBe(true);
     RQ.tqSetBasis('ie');
-    expect(noor().reportingBasis || 'grade').toBe('grade');
+    expect(noor().reportingBasis).toBe('ie');
     expect(noor().ieDeadline || null).toBeNull();
     expect(RQ.iePending()).toBe(true);
     expect(RQ.deadlineOpen()).toBe(true);
     const html = open(NOOR.id);
-    expect(html).toContain('class="seg-btn pending" aria-checked="false" data-action="tqSetBasis" data-basis="ie"');
+    expect(html).toContain('class="seg-btn pending" aria-checked="true" data-action="tqSetBasis" data-basis="ie"');
     expect(html).toContain('aria-checked="false" data-action="tqSetBasis" data-basis="grade"');
-    expect(html).toContain('Pick the deadline to report IE. Until then the report shows the letter grade.');
-    expect(html).toContain('id="tq-cal"');
-    // Not on the IE path: no Required rows, no deadline gate.
-    expect(CommentBank.reportPath(CommentBank.facts(CID, NOOR, TERM))).toBeFalsy();
+    expect(html).toContain('IE is chosen. Pick the deadline before you approve this comment.');
+    // One calendar, under the switch.
+    expect(html.split('id="tq-cal"').length).toBe(2);
+    // The gradebook's badge and the report read the saved choice (calc.js).
+    expect(reportingBasis(CID, NOOR.id, TERM)).toBe('ie');
   });
 
-  it('cancelling leaves Letter Grade, with nothing saved', () => {
+  it('closing the calendar leaves IE chosen and waiting; Approve and Next is stopped and the Required line says why', () => {
+    upsertTermRating(CID, NOOR.id, TERM, { narrative: 'Noor had a quiet term.' });
     open(NOOR.id);
     RQ.tqSetBasis('ie');
     RQ.tqCloseDeadline();
+    expect(RQ.deadlineOpen()).toBe(false);
+    expect(RQ.iePending()).toBe(true);
+    expect(CommentBank.facts(CID, NOOR, TERM).grade.ieDeadlineOk).toBe(false);
+    const html = open(NOOR.id);
+    expect(html).toContain('class="seg-btn pending" aria-checked="true" data-action="tqSetBasis" data-basis="ie"');
+    expect(html).toContain('<span class="qn-req-source">Pick the deadline before you approve this comment.</span>');
+    expect(RQ.approveBlockers(NOOR)).toContain('deadline');
+    RQ.tqApproveNext();
+    expect(noor().approvedAt || null).toBeNull();
+    // Pressing IE again opens the calendar again; Letter Grade is the way back.
+    RQ.tqSetBasis('ie');
+    expect(RQ.deadlineOpen()).toBe(true);
+    RQ.tqSetBasis('grade');
+    expect(noor().reportingBasis).toBe('grade');
     expect(RQ.iePending()).toBe(false);
     expect(RQ.deadlineOpen()).toBe(false);
-    expect(noor().reportingBasis || 'grade').toBe('grade');
-    const html = open(NOOR.id);
-    expect(html).toContain('aria-checked="true" data-action="tqSetBasis" data-basis="grade"');
-    expect(html).not.toContain('seg-btn pending');
   });
 
-  it('picking a date saves IE and the deadline together', () => {
+  it('picking the date keeps IE and lets the comment be approved', () => {
+    upsertTermRating(CID, NOOR.id, TERM, { narrative: 'Noor had a quiet term.' });
     open(NOOR.id);
     RQ.tqSetBasis('ie');
     const day = RQ.schoolYear(CID, '2026-11-01').end;
@@ -371,19 +385,27 @@ describe('4. IE with no deadline waits for the date', () => {
     expect(noor().reportingBasis).toBe('ie');
     expect(noor().ieDeadline).toBe(day);
     expect(RQ.iePending()).toBe(false);
-    expect(_termRatingPatch({ reportingBasis: noor().reportingBasis, ieDeadline: noor().ieDeadline })).toEqual({
-      reportingBasis: 'ie',
-      ieDeadline: day,
-    });
+    expect(RQ.approveBlockers(NOOR)).not.toContain('deadline');
   });
 
-  it('a student switch drops the waiting IE', () => {
+  it('the waiting IE is read from the saved rating: it is still there after another student', () => {
     open(NOOR.id);
     RQ.tqSetBasis('ie');
     open(MAYA.id);
     expect(RQ.iePending()).toBe(false);
     expect(RQ.deadlineOpen()).toBe(false);
-    expect(noor().reportingBasis || 'grade').toBe('grade');
+    const html = open(NOOR.id);
+    expect(RQ.iePending()).toBe(true);
+    expect(html).toContain('class="seg-btn pending" aria-checked="true" data-action="tqSetBasis" data-basis="ie"');
+    expect(html).not.toContain('id="tq-cal"');
+  });
+
+  it('choosing IE with no date on an approved comment takes the approval off, in the same save', () => {
+    upsertTermRating(CID, NOOR.id, TERM, { narrative: 'Noor had a quiet term.', approvedAt: '2026-10-30T10:00:00Z' });
+    open(NOOR.id);
+    RQ.tqSetBasis('ie');
+    expect(noor().reportingBasis).toBe('ie');
+    expect(noor().approvedAt).toBeNull();
   });
 });
 

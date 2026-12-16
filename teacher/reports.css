@@ -4170,8 +4170,8 @@ body.qn-roster #gb-sidebar .student-row-note {
 .qn-basis-seg .seg-btn {
   white-space: nowrap;
 }
-/* IE chosen, waiting for its deadline: nothing is saved until a date is
-   picked (the calendar opens under the switch). */
+/* IE chosen and saved, waiting for its deadline (the calendar opens under
+   the switch). */
 .qn-basis.has-cal {
   position: relative;
 }
