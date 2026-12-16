@@ -1570,6 +1570,7 @@ export const v2Queue = (function () {
     var returned = []; // the student and work of each earlier Return still queued
     /** @type {QueueEntry[]} */
     var wide = []; // each earlier write that is not to one cell
+    var earlier = false; // an earlier entry of this teacher's is still queued
     var entries = _readQueue().entries;
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i];
@@ -1609,6 +1610,9 @@ export const v2Queue = (function () {
           gated = true;
         wide.push(entry);
       }
+      // A whole list of categories goes after all that was queued before it (see its version).
+      if (entry.endpoint === 'save_categories' && earlier) gated = true;
+      if (!_isForeign(entry, owner)) earlier = true;
       if (busyKeys[key]) continue;
       busyKeys[key] = true;
       if (gated) continue;

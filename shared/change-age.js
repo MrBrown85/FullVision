@@ -16,6 +16,7 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   save_report_config: true,
   save_term_rating: true,
   save_term_attendance: true,
+  update_course: true, // 2026121608: a class's settings, setting by setting
 });
 
 export const ChangeAge = {
