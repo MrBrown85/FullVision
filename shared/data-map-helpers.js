@@ -102,8 +102,8 @@ export function _createRecFor(cid, kind, id, endpoint) {
 
 /**
  * The ids inside a list of rows: a category in save_categories' list; a
- * criterion, and its checkboxes, in upsert_rubric's. Gives back the same list
- * when no id changed.
+ * criterion, and its checkboxes, in upsert_rubric's; a section in a term
+ * rating's dimensions. Gives back the same list when no id changed.
  * @param {string} endpoint
  * @param {string} name
  * @param {any} rows
@@ -111,6 +111,15 @@ export function _createRecFor(cid, kind, id, endpoint) {
  * @returns {any}
  */
 export function _rowParamIds(endpoint, name, rows, one) {
+  // The sections a term rating's dimensions name: held behind a section's own save and re-keyed, like a parameter.
+  if (endpoint === 'save_term_rating' && name === 'p_payload' && rows && Array.isArray(rows.dimensions)) {
+    const dims = rows.dimensions.map((/** @type {any} */ d) => {
+      const id = one('section', d && d.section_id);
+      return !d || id === d.section_id ? d : Object.assign({}, d, { section_id: id });
+    });
+    const same = dims.every((/** @type {any} */ d, /** @type {number} */ i) => d === rows.dimensions[i]);
+    return same ? rows : Object.assign({}, rows, { dimensions: dims });
+  }
   const kind =
     endpoint === 'save_categories' && name === 'p_categories'
       ? 'category'

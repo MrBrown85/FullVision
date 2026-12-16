@@ -154,19 +154,22 @@ describe('a class saved before the server sent when pieces were made', () => {
   }
   const fetches = () => fake.calls.filter(c => c.name === 'get_class_bundle').map(c => c.params.p_if_version);
 
-  it('the saved copy’s schema is 6, and no older copy is used as it is', () => {
-    expect(_BUNDLE_SCHEMA).toBe(6);
+  // Pin moved (the server move, step 1): the schema is 7, so each class is downloaded whole once more and the load
+  // reaches the first sends (was 6). A schema 6 copy is one of the older ones now.
+  it('the saved copy’s schema is 7, and no older copy is used as it is', () => {
+    expect(_BUNDLE_SCHEMA).toBe(7);
     localStorage.setItem('gb-students-' + CID, '[]');
     const meta = schema => {
       _saveClassMeta(CID, { schema, owner: _teacherId, version: 9, lastOpenedAt: Date.now(), savedAt: Date.now() });
       return _savedCopyUsable(CID);
     };
-    expect(meta(6)).toBe(true);
+    expect(meta(7)).toBe(true);
+    expect(meta(6)).toBe(false);
     expect(meta(5)).toBe(false);
     expect(meta(4)).toBe(false);
     expect(meta(3)).toBe(false);
     expect(meta(undefined)).toBe(false);
-    expect(meta(7)).toBe(false); // nor one from code newer than this
+    expect(meta(8)).toBe(false); // nor one from code newer than this
   });
 
   it('online: the class is fetched in full once, though it has not changed, and then its copy is used', async () => {
@@ -179,7 +182,7 @@ describe('a class saved before the server sent when pieces were made', () => {
     expect(fetches()).toEqual([null]);
     expect(getAssessments(CID).map(a => a.created_at)).toEqual(MADE);
     expect(counted().slice(-3)).toEqual(AS_MADE);
-    expect(_classMeta(CID)).toMatchObject({ schema: 6, version: 5, dirty: false });
+    expect(_classMeta(CID)).toMatchObject({ schema: 7, version: 5, dirty: false });
 
     // The page is opened again: the copy is used and only checked.
     forgetMemory();
@@ -197,7 +200,7 @@ describe('a class saved before the server sent when pieces were made', () => {
     serverWithTimes(5);
     await initData(CID);
     await settle();
-    expect(_classMeta(CID).schema).toBe(6);
+    expect(_classMeta(CID).schema).toBe(7);
     // The other tab stores the class as the earlier code does: no times, schema 5.
     const stored = JSON.parse(localStorage.getItem('gb-assessments-' + CID));
     stored.forEach(a => delete a.created_at);
@@ -260,7 +263,7 @@ describe('a class saved before the server sent when pieces were made', () => {
     expect(getStudents(CID).find(s => s.id === PRIYA).firstName).toBe('Priyanka');
     expect(getAssessments(CID).map(a => a.created_at)).toEqual(MADE);
     expect(counted().slice(-3)).toEqual(AS_MADE);
-    expect(_classMeta(CID)).toMatchObject({ schema: 6, version: 6 });
+    expect(_classMeta(CID)).toMatchObject({ schema: 7, version: 6 });
   });
 
   it('offline: the old copy is shown and same-date pieces sit in id order, until a fetch succeeds', async () => {
@@ -288,7 +291,7 @@ describe('a class saved before the server sent when pieces were made', () => {
     expect(fetches()).toEqual([null]);
     expect(_loadError[CID]).toBeUndefined();
     expect(counted().slice(-3)).toEqual(AS_MADE);
-    expect(_classMeta(CID).schema).toBe(6);
+    expect(_classMeta(CID).schema).toBe(7);
   });
 
   it('offline, a piece made here meanwhile counts after the loaded same-date pieces', async () => {

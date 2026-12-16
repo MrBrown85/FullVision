@@ -1,0 +1,162 @@
+/**
+ * The outbox says how long ago a change was made (the server move, step 1; the server's side is
+ * migrations/2026121601_newer_change_wins.sql).
+ *
+ * Six saves are in FV_AGED_RPCS (shared/change-age.js). Each attempt of one sends p_made_ms_ago: this device's
+ * clock now, less its clock when the change was made. The age is worked out at the send and never stored, so a
+ * retry says more, and the stored payload stays as it was queued. A server without the migration answers "no such
+ * function"; the save is sent again without the age, and the page stops adding it.
+ */
+import './setup.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settle } from './helpers/fake-supabase.js';
+import { FV_AGED_RPCS } from '../shared/change-age.js';
+import { CID, ENR, SEC, openClass, setOnline, signIn, stored } from './helpers/signed-in-class.js';
+
+const SIX = [
+  'upsert_goal',
+  'upsert_reflection',
+  'upsert_core_self_assessment',
+  'save_report_config',
+  'save_term_rating',
+  'save_term_attendance',
+];
+const SAVES = {
+  upsert_goal: () => window.v2.saveGoal(ENR, SEC, 'Read every day'),
+  upsert_reflection: () => window.v2.saveReflection(ENR, SEC, 'I read more this term', 3),
+  upsert_core_self_assessment: () => window.v2.saveCoreSelfAssessment(ENR, 'CT', 'T1', 3, 'I can explain', null),
+  save_report_config: () => window.v2.saveReportConfig(CID, { header: { enabled: true } }, null),
+  save_term_rating: () => window.v2.saveTermRating(ENR, 1, { narrativeHtml: '<p>A strong term</p>' }),
+  save_term_attendance: () => window.v2.saveTermAttendance(ENR, 1, 2, 0),
+};
+const T0 = new Date('2026-12-16T17:00:00Z').getTime();
+
+let s;
+beforeEach(async () => {
+  s = signIn();
+  await openClass(s.fake);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T0);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  s.signOut();
+});
+
+describe('the six saves that take an age', () => {
+  it('are the list, and no other', () => {
+    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.slice().sort());
+    SIX.forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
+  });
+
+  it.each(SIX)('%s: sent with how long ago it was made, and stored without it', async name => {
+    setOnline(false);
+    SAVES[name]();
+    await settle();
+    const stored = JSON.stringify(window.v2Queue.queued(name)[0].payload);
+    expect(stored).not.toContain('p_made_ms_ago');
+    vi.setSystemTime(T0 + 90_000);
+    s.fake.failNext(name, 1);
+    await s.sendAll();
+    // The answer was lost: the entry is still queued, exactly as it was.
+    expect(JSON.stringify(window.v2Queue.queued(name)[0].payload)).toBe(stored);
+    vi.setSystemTime(T0 + 3_690_000);
+    await s.sendAll();
+    await s.sendAll();
+    const ages = s.callsTo(name).map(p => p.p_made_ms_ago);
+    expect(ages[0]).toBe(90_000);
+    // It grows between two attempts: the retry an hour later says an hour more.
+    expect(ages[ages.length - 1]).toBe(3_690_000);
+    expect(window.v2Queue.stats()).toMatchObject({ queued: 0, deadLettered: 0 });
+  });
+
+  it('a clock that went backwards sends 0, never a negative age', async () => {
+    setOnline(false);
+    SAVES.upsert_goal();
+    await settle();
+    vi.setSystemTime(T0 - 600_000);
+    await s.sendAll();
+    expect(s.callsTo('upsert_goal')[0].p_made_ms_ago).toBe(0);
+  });
+
+  it('a save not in the list carries none', async () => {
+    saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 }));
+    window.v2.saveSectionOverride(ENR, SEC, 3, 'Seen in class');
+    await settle();
+    await s.sendAll();
+    const others = s.fake.calls.filter(c => !FV_AGED_RPCS[c.name] && c.params.p_idempotency_key);
+    expect(others.length).toBeGreaterThan(0);
+    s.fake.calls.forEach(c => {
+      if (!FV_AGED_RPCS[c.name]) expect('p_made_ms_ago' in c.params, c.name).toBe(false);
+    });
+  });
+});
+
+describe('a change made before now (a first send of something this device has held)', () => {
+  it('is aged from the date it was made', async () => {
+    setOnline(false);
+    window.v2.saveTermRating(
+      ENR,
+      1,
+      { narrativeHtml: '<p>Typed last week</p>' },
+      { madeAt: new Date(T0 - 7 * 86_400_000).toISOString() },
+    );
+    await settle();
+    expect(stored('save_term_rating')[0].made_at).toBe(new Date(T0 - 7 * 86_400_000).toISOString());
+    await s.sendAll();
+    expect(s.callsTo('save_term_rating')[0].p_made_ms_ago).toBe(7 * 86_400_000);
+  });
+
+  it.each([
+    ['in the future', new Date(T0 + 86_400_000).toISOString()],
+    ['not a date', 'last Tuesday'],
+    ['missing', undefined],
+  ])('a date %s is ignored: the save is aged from when it was queued', async (_, madeAt) => {
+    setOnline(false);
+    window.v2.saveTermRating(ENR, 1, { narrativeHtml: '<p>Now</p>' }, { madeAt });
+    await settle();
+    expect(stored('save_term_rating')[0].made_at).toBeUndefined();
+    vi.setSystemTime(T0 + 5_000);
+    await s.sendAll();
+    expect(s.callsTo('save_term_rating')[0].p_made_ms_ago).toBe(5_000);
+  });
+});
+
+describe('a server that does not take the age (the migration stopped, or not applied)', () => {
+  const noSuchFunction = name => ({
+    data: null,
+    error: { code: 'PGRST202', message: 'Could not find the function public.' + name + '(…) in the schema cache' },
+  });
+
+  it('gets the save again without it, once, and no later save carries it', async () => {
+    s.fake.on('upsert_goal', p => ('p_made_ms_ago' in p ? noSuchFunction('upsert_goal') : { data: 'g1', error: null }));
+    SAVES.upsert_goal();
+    await settle();
+    await s.sendAll();
+    const sent = s.callsTo('upsert_goal');
+    expect(sent.map(p => 'p_made_ms_ago' in p)).toEqual([true, false]);
+    // The same save: the same key and the same words.
+    expect(sent[1].p_idempotency_key).toBe(sent[0].p_idempotency_key);
+    expect(sent[1].p_body).toBe('Read every day');
+    expect(window.v2Queue.stats()).toMatchObject({ queued: 0, deadLettered: 0 });
+
+    SAVES.upsert_reflection();
+    await settle();
+    await s.sendAll();
+    expect(s.callsTo('upsert_reflection').map(p => 'p_made_ms_ago' in p)).toEqual([false]);
+  });
+
+  it('any other error is the save’s own, and the age stays', async () => {
+    s.fake.on('upsert_goal', (p, n) =>
+      n === 1 ? { data: null, error: { code: '42501', message: 'not yours' } } : { data: 'g1', error: null },
+    );
+    SAVES.upsert_goal();
+    await settle();
+    await s.sendAll();
+    expect(s.callsTo('upsert_goal')).toHaveLength(1);
+    SAVES.upsert_reflection();
+    await settle();
+    await s.sendAll();
+    expect('p_made_ms_ago' in s.callsTo('upsert_reflection')[0]).toBe(true);
+  });
+});

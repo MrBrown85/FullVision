@@ -131,6 +131,19 @@ const ONLY_HERE_ITEMS = [
     add: (v, held) => isObj(v) && held['H drafts']++,
   },
   {
+    start: 'gb-core-self-held-',
+    item: 'C held',
+    /** @param {any} v @param {Counts} held */
+    add: (v, held) =>
+      keysOf(v).forEach(sid => keysOf(v[sid]).forEach(term => (held['C self held'] += keysOf(v[sid][term]).length))),
+  },
+  {
+    start: 'gb-goal-dates-held-',
+    item: 'C held',
+    /** @param {any} v @param {Counts} held */
+    add: (v, held) => keysOf(v).forEach(sid => (held['C dates held'] += keysOf(v[sid]).length)),
+  },
+  {
     start: 'gb-mig-bak-',
     item: 'I',
     /** @param {any} v @param {Counts} held */
@@ -175,6 +188,8 @@ export function deviceOnlyCounts() {
     'C reflections',
     'C self',
     'C dates',
+    'C self held',
+    'C dates held',
     'D days',
     'D moves',
     'E reports',
@@ -191,7 +206,7 @@ export function deviceOnlyCounts() {
   ].forEach(k => (held[k] = 0));
   /** @type {Counts} */
   const size = {};
-  ['D', 'E', 'E largest', 'F', 'G', 'H', 'I', 'I largest', 'copies', 'only here', 'view', 'unknown'].forEach(
+  ['C held', 'D', 'E', 'E largest', 'F', 'G', 'H', 'I', 'I largest', 'copies', 'only here', 'view', 'unknown'].forEach(
     k => (size[k] = 0),
   );
   countCopies(held);

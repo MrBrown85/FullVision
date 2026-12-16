@@ -459,7 +459,13 @@ describe('get_class_bundle', () => {
     await initData(CID);
     // Pin moved (Add Work for the Class, offered in every class): one request
     // for the class, then one for its work (was: get_class_bundle alone).
-    expect(calls).toEqual(['get_class_bundle', 'list_course_submissions_since']);
+    // Pin moved (the server move, step 1): then the two reads the class download does not carry.
+    expect(calls).toEqual([
+      'get_class_bundle',
+      'list_course_submissions_since',
+      'list_course_goal_dates',
+      'list_course_core_self_assessments',
+    ]);
     expect(_classVersion[CID]).toBe(7);
   });
 

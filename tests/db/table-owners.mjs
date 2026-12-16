@@ -136,6 +136,11 @@ export const NO_TEACHER = {
     reason:
       'The accounts allowed to read the site-wide counts on fullvision.ca/health (fv_owner_health). Only the database owner reads or changes it.',
   },
+  'public.fv_newer_wins_marker': {
+    read: 'none',
+    reason:
+      'One row: when the newer-change-wins rule was first applied (2026121601). Only fv_private.newer_wins_since() reads it, as its owner; no teacher reads or changes it.',
+  },
   'student_submit.card_key': {
     read: 'none',
     reason: 'One row: the id of the key the student cards are signed with. Only the student page server uses it.',

@@ -130,6 +130,26 @@ describe('the table of what the app keeps in localStorage', () => {
     expect(kind('gb-configs')).toBeUndefined();
   });
 
+  // The server move, step 1: self-assessments and goal dates are sent and read back with every class load.
+  it('self-assessments and goal dates are plain copies; what the first read set aside is only here', () => {
+    const row = key => storageRowOf(key) || {};
+    const CLASS = 'e0000000-0000-4000-8000-000000000001';
+    ['core-self', 'goal-dates'].forEach(part => {
+      const copy = COPIES.find(c => c.part === part);
+      expect(copy.load, part).toMatch(/^list_course_.*with every class load$/);
+      expect(copy.has, part + ' holds nothing the server lacks').toBeUndefined();
+      expect(row('gb-' + part + '-' + CLASS).kind, part).toBe('copy');
+    });
+    // The longer key wins: a set-aside is not taken for the copy it came from.
+    expect(row('gb-core-self-held-' + CLASS).kind).toBe('only-here');
+    expect(row('gb-goal-dates-held-' + CLASS).kind).toBe('only-here');
+    // Deleting a class leaves them (nothing is deleted from a device in this step).
+    expect(CLASS_ONLY_HERE).not.toContain('gb-core-self-held-');
+    expect(CLASS_ONLY_HERE).not.toContain('gb-goal-dates-held-');
+    // The note that a first send was made holds no teacher work.
+    expect(row('fv-sent-up:' + CLASS + ':report-config').kind).toBe('view');
+  });
+
   it('names, for every copy, the load that brings it back', () => {
     COPIES.forEach(row => expect(row.load, row.part).toMatch(/get_class_bundle|list_|written with each load/));
   });

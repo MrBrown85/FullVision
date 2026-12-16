@@ -149,9 +149,13 @@ describe('a save sent again carries the same key', () => {
     const keys = new Set(sent.map(p => p.p_idempotency_key));
     expect(keys.size).toBe(1);
     expect([...keys][0]).toMatch(UUID);
-    const { p_idempotency_key: _k0, ...first } = sent[0];
-    const { p_idempotency_key: _k1, ...last } = sent[sent.length - 1];
+    // Pin moved (2026121601): six of the seven also say how long ago the change was made, worked out at each
+    // attempt, so the retry's age is the first's or more. The words are the same (was: the whole payload equal).
+    const { p_idempotency_key: _k0, p_made_ms_ago: age0, ...first } = sent[0];
+    const { p_idempotency_key: _k1, p_made_ms_ago: age1, ...last } = sent[sent.length - 1];
     expect(last).toEqual(first);
+    if (age0 === undefined) expect(age1).toBeUndefined();
+    else expect(age1).toBeGreaterThanOrEqual(age0);
     expect(fake.committedCount(name)).toBe(1);
     expect(window.v2Queue.stats()).toMatchObject({ queued: 0, deadLettered: 0 });
   });

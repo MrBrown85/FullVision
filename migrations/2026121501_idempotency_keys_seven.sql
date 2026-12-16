@@ -1,4 +1,4 @@
--- 2026121501_idempotency_keys_seven.sql: seven save functions take an idempotency key (2026-12-15). NOT APPLIED.
+-- 2026121501_idempotency_keys_seven.sql: seven save functions take an idempotency key (2026-12-15). Applied Dec 15, 2026.
 -- Slice 2 of docs/plans/device-only-to-server-plan.md, its migration M1 ("Idempotency keys"). Colin's call, Dec 15:
 -- teacher data kept only on a device moves to the server ("move all of it"), offline first, through the outbox.
 --

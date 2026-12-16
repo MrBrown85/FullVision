@@ -481,7 +481,8 @@ describe('rubric-criterion-own-scores', () => {
       // Since schema 6 (S0-F1e: assessments carry when they were made), no
       // older copy is used as it is, with or without old rubric keys
       // (tests/saved-copy-created-at.test.js).
-      expect(_BUNDLE_SCHEMA).toBe(6);
+      // Pin moved (the server move, step 1): the schema is 7; a schema 6 copy is downloaded again too.
+      expect(_BUNDLE_SCHEMA).toBe(7);
       seed([entry(CRIT_Q1, 3)]);
       _teacherId = 'teacher-uuid';
       _saveClassMeta(CID, { schema: 3, owner: _teacherId, version: 9, lastOpenedAt: Date.now(), savedAt: Date.now() });
@@ -493,6 +494,8 @@ describe('rubric-criterion-own-scores', () => {
       _saveClassMeta(CID, { schema: 5 });
       expect(_savedCopyUsable(CID)).toBe(false);
       _saveClassMeta(CID, { schema: 6 });
+      expect(_savedCopyUsable(CID)).toBe(false);
+      _saveClassMeta(CID, { schema: 7 });
       expect(_savedCopyUsable(CID)).toBe(true);
     });
 

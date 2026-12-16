@@ -96,6 +96,7 @@
  *
  * Everything here is a window.v2Queue.* public surface; no new globals.
  */
+import { ChangeAge } from './change-age.js';
 export const v2Queue = (function () {
   'use strict';
 
@@ -1151,6 +1152,7 @@ export const v2Queue = (function () {
     var entry = {
       id: (opts && opts.id) || _uuid4(),
       created_at: new Date().toISOString(),
+      made_at: ChangeAge.madeAt(opts), // when the change was made, where that is earlier (shared/change-age.js)
       owner: currentOwner(),
       tab: _tabId,
       key: (opts && opts.key) || _entryKey(endpoint, payload),
@@ -1171,9 +1173,8 @@ export const v2Queue = (function () {
     var replaced = at >= 0 ? q.entries[at] : null;
     if (!replaced && q.entries.length >= MAX_ENTRIES) return { ok: false, reason: 'queue_full' };
     if (replaced) {
-      // The replacement keeps its own id: the old one may already have
-      // reached the server on an attempt whose answer was lost, and an
-      // idempotency key can't carry a new value.
+      // The replacement keeps its own id: the old one may already have reached the server on an attempt whose
+      // answer was lost, and an idempotency key can't carry a new value.
       entry.payload = _carryKept(entry, replaced);
       q.entries[at] = entry;
     } else {
@@ -1251,13 +1252,8 @@ export const v2Queue = (function () {
     opts = opts || {};
     payload = payload || {};
     var id = opts.id || payload.p_idempotency_key || _uuid4();
-    var queued = enqueue(endpoint, payload, {
-      id: id,
-      key: opts.key,
-      blockedOn: opts.blockedOn,
-      guard: opts.guard,
-      noFlush: true,
-    });
+    // Its key, what it waits on, its guard and when it was made go to the entry as they are.
+    var queued = enqueue(endpoint, payload, Object.assign({}, opts, { id: id, noFlush: true }));
     if (!queued.ok) {
       /** @type {Promise<QueueResult> & { refused?: string }} */
       var refused = Promise.resolve({
@@ -1308,7 +1304,7 @@ export const v2Queue = (function () {
         if (entry.last_try) options.lastTry = true;
         if (entry.guard) options.guard = entry.guard;
       }
-      var res = await _sendNow(entry.endpoint, payload, options);
+      var res = await ChangeAge.send(entry, payload, options, _sendNow); // with its age, where the server takes one
       return res || { data: null, error: null };
     } catch (e) {
       return {
