@@ -79,7 +79,7 @@ Usually nothing: the tab was in the background and is current when they return. 
 - On a full device it reads "This device is full, so some changes are only in this tab. Copy them before you reload."
 - Reload first leaves the field in use, so its value is saved or queued. If typed text or an open dialog remains, the card says "Finish what you are writing, then reload." and a second press reloads anyway.
 - Later puts it away for that number. The dot stays red.
-- The sync dot reads "FullVision was updated — reload to save your changes". A click does what Reload does.
+- The sync dot is red and reads "FullVision was updated — reload to save your changes", or "FullVision was updated — reload it" with nothing waiting. A click does what Reload does.
 
 The card is about the app's version, not a failed sync, so it keeps CLAUDE.md rule 5: no count, no list of saves.
 

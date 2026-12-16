@@ -29,6 +29,18 @@ The repo's chain of migrations is not a full record of live: some live functions
 
 A migration that deletes or rewrites existing rows, or changes a grade, also needs Colin's review in the pull request (CLAUDE.md rule 2).
 
+## When the old shape can't be kept
+
+A tab left open runs the app from before the migration. Keep what it sends working, as item 9 says: a new parameter has a default, and the app falls back. Only when that can't be done, refuse it, so its saves wait on the device and the page reloads (`docs/plans/old-app-version-check-plan.md`; `migrations/2026121720_app_too_old.sql`):
+
+1. Raise `FV_APP_LEVEL` in `shared/app-level.js` by one, to N, in the pull request whose app sends the new shape. That app must also work against the database before the migration. Release it before the migration is applied.
+2. **A signature that goes** (a parameter renamed or removed): keep the old signature as a stub whose body is `perform public.fv_app_too_old(N);`. Never drop it: PostgREST would answer 404, and the outbox drops a save after a 404. The new function needs a new name, or a required parameter the old call doesn't send, so PostgREST can tell the two apart.
+3. **The meaning changes, the signature stays:** `perform public.fv_require_app(N);` is the function's first statement, outside any `exception` block. The same for a read whose answer changed shape.
+4. **Saves already waiting.** The new app sends what an older app queued, under its own number, so the check doesn't see them. Say in the pull request what it does with each changed function's old entries (each entry's `app` is the number that queued it; none is 0): send as is, or rewrite in the send path, as `_sendableCoursePatch` and `ChangeAge` do. Test it with one old entry per function.
+5. `tests/app-level.test.js` fails if a migration asks for more than `FV_APP_LEVEL`.
+
+Edge functions and the student page are not covered: they don't use the Data API, so they keep taking what the open page sends.
+
 ## Edge functions
 
 A new or changed-signature `student_submit` function the edge function calls must be granted to `fv_student_submit` in its migration (and one `teacher-cards` calls to `fv_teacher_cards`), inside `if exists (select 1 from pg_roles where rolname = ...)`; granting `service_role` alone refuses every student (Dec 10 2026). `tests/edge-function-grants.test.js` checks it.
