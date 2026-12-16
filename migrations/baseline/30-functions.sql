@@ -393,6 +393,16 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.change_time(p_made_ms_ago bigint)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- No age, or a negative one: now. An age over 180 days counts as exactly 180 days: it is never turned into now.
+    select clock_timestamp()
+           - make_interval(secs => least(greatest(coalesce(p_made_ms_ago, 0), 0), 15552000000)::double precision / 1000);
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.class_lock_first(p_course_ids uuid[])
  RETURNS void
  LANGUAGE plpgsql
@@ -409,6 +419,25 @@ begin
     loop
         perform _grade_return_lock_first(_c);
     end loop;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.core_self_changed_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+    -- A writer that gives no time (the student's questionnaire answer, or any direct write) is stamped here. The
+    -- teacher's function always gives its own, so its writes pass through as they are.
+    if new.changed_at is null then
+        new.changed_at := now();
+    elsif tg_op = 'UPDATE' and new.changed_at is not distinct from old.changed_at
+          and (new.level, new.body, new.goal) is distinct from (old.level, old.body, old.goal) then
+        new.changed_at := now();
+    end if;
+    return new;
 end;
 $function$;
 
@@ -674,6 +703,16 @@ begin
     -- Then the class.
     perform _grade_return_lock_first(_course);
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.newer_wins_since()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Owner only by its table: no role can read the row but through this. It names no row of any teacher's.
+    select applied_at from public.fv_newer_wins_marker where name = 'term_rating';
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.observation_follow_up_rule()
@@ -10984,10 +11023,12 @@ AS $function$
         from (
           select c.enrollment_id, c.term_key,
                  jsonb_object_agg(c.core_id, jsonb_build_object(
-                   'level', c.level, 'text', c.body, 'goal', c.goal, 'date', c.updated_at)) as cores
+                   'level', c.level, 'text', c.body, 'goal', c.goal,
+                   'date', coalesce(c.changed_at, c.updated_at))) as cores
             from core_self_assessment c
             join enrollment e on e.id = c.enrollment_id
            where e.course_id = p_course_id
+             and not (c.level is null and c.body is null and c.goal is null)
            group by c.enrollment_id, c.term_key
         ) t
        group by t.enrollment_id
@@ -11055,10 +11096,11 @@ AS $function$
   select coalesce(jsonb_object_agg(x.enrollment_id::text, x.dates), '{}'::jsonb)
     from (
       select g.enrollment_id,
-             jsonb_object_agg(g.section_id::text, g.updated_at) as dates
+             jsonb_object_agg(g.section_id::text, coalesce(g.changed_at, g.updated_at)) as dates
         from goal g
         join enrollment e on e.id = g.enrollment_id
        where e.course_id = p_course_id
+         and btrim(g.body) <> ''
        group by g.enrollment_id
     ) x;
 $function$;
@@ -13886,12 +13928,12 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text DEFAULT NULL::text, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text DEFAULT NULL::text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _preset text; _cached jsonb;
+declare _preset text; _cached jsonb; _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
@@ -13905,12 +13947,16 @@ begin
         raise exception 'invalid preset %', _preset using errcode = '22023';
     end if;
 
-    insert into report_config (course_id, preset, blocks_config)
-    values (p_course_id, _preset, p_blocks_config)
+    -- The whole layout settles as one: an older one than the row holds changes nothing.
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into report_config (course_id, preset, blocks_config, changed_at)
+    values (p_course_id, _preset, p_blocks_config, _at)
     on conflict (course_id) do update
        set preset = excluded.preset,
            blocks_config = excluded.blocks_config,
-           updated_at = now();
+           changed_at = excluded.changed_at,
+           updated_at = now()
+     where _at >= coalesce(report_config.changed_at, report_config.updated_at);
 
     perform fv_idem_store(p_idempotency_key, 'save_report_config', jsonb_build_object('course_id', p_course_id));
 end; $function$;
@@ -14049,12 +14095,12 @@ begin
                                   else teacher_preference.dashboard_prefs end;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _tr_id uuid; _cached jsonb;
+declare _tr_id uuid; _cached jsonb; _old term_rating%rowtype; _at timestamptz; _held timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'save_term_attendance');
@@ -14066,17 +14112,32 @@ begin
         raise exception 'attendance totals cannot be negative' using errcode = '22023';
     end if;
 
-    insert into term_rating (enrollment_id, term, absences, lates)
-    values (p_enrollment_id, p_term, p_absences, p_lates)
+    -- The two totals are one group of the rating (attendance): the newer pair wins. The same lock, then the row, as
+    -- save_term_rating takes them.
+    _at := fv_private.change_time(p_made_ms_ago);
+    perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
+    select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
+    _held := case when _old.id is null then null
+                  else coalesce((_old.field_changed->>'attendance')::timestamptz,
+                                least(_old.updated_at, fv_private.newer_wins_since())) end;
+    if _held is not null and _at < _held then
+        perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _old.id));
+        return _old.id;
+    end if;
+
+    insert into term_rating (enrollment_id, term, absences, lates, field_changed)
+    values (p_enrollment_id, p_term, p_absences, p_lates,
+            jsonb_build_object('attendance', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')))
     on conflict (enrollment_id, term) do update
-       set absences = excluded.absences, lates = excluded.lates, updated_at = now()
+       set absences = excluded.absences, lates = excluded.lates,
+           field_changed = term_rating.field_changed || excluded.field_changed, updated_at = now()
     returning id into _tr_id;
 
     perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _tr_id));
     return _tr_id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
@@ -14088,6 +14149,8 @@ declare
     _new_basis text; _new_deadline date; _new_meta jsonb;
     _kv record;
     _cached jsonb;
+    _at timestamptz; _floor timestamptz; _held timestamptz;
+    _p jsonb := p_payload; _set jsonb := '{}'::jsonb; _dropped boolean := false; _g record;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
@@ -14150,33 +14213,69 @@ begin
         end if;
     end if;
 
-    select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term;
+    -- The newer change wins, group by group. Two saves of one rating run one after the other: one lock per student
+    -- and term (a first save has no row to lock yet), then the row itself.
+    _at := fv_private.change_time(p_made_ms_ago);
+    perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
+    select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
+    -- A group with no time of its own is no newer than this: never the row's updated_at alone, which every group moves.
+    -- A rating with no row yet holds nothing: everything in its first save applies.
+    _floor := case when _old.id is null then null else least(_old.updated_at, fv_private.newer_wins_since()) end;
+    for _g in
+        select * from (values
+            ('comment', array['narrative_html', 'approved', 'draft_meta']),
+            ('basis', array['reporting_basis', 'ie_deadline']),
+            ('habits', array['habits']),
+            ('work_habits_rating', array['work_habits_rating']),
+            ('participation_rating', array['participation_rating']),
+            ('social_traits', array['social_traits']),
+            ('dimensions', array['dimensions']),
+            ('strength_tags', array['strength_tags']),
+            ('growth_tags', array['growth_tags']),
+            ('mention_assessments', array['mention_assessments']),
+            ('mention_observations', array['mention_observations'])
+        ) as v(name, keys)
+    loop
+        if not (_p ?| _g.keys) then continue; end if;
+        _held := coalesce((_old.field_changed->>_g.name)::timestamptz, _floor);
+        if _held is not null and _at < _held then
+            _p := _p - _g.keys;
+            _dropped := true;
+        else
+            _set := _set || jsonb_build_object(_g.name, to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+        end if;
+    end loop;
+    -- Every group it carried was older than the one held: nothing is written, and the row's id is the answer.
+    if _dropped and _set = '{}'::jsonb then
+        perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _old.id));
+        return _old.id;
+    end if;
 
-    _new_nar := case when p_payload ? 'narrative_html' then p_payload->>'narrative_html' else _old.narrative_html end;
-    _new_wh  := case when p_payload ? 'work_habits_rating'
-                    then nullif(p_payload->>'work_habits_rating','')::int else _old.work_habits_rating end;
-    _new_pr  := case when p_payload ? 'participation_rating'
-                    then nullif(p_payload->>'participation_rating','')::int else _old.participation_rating end;
-    if p_payload ? 'social_traits' and jsonb_typeof(p_payload->'social_traits') = 'array' then
-        select array_agg(v #>> '{}') into _new_st from jsonb_array_elements(p_payload->'social_traits') v;
+    _new_nar := case when _p ? 'narrative_html' then _p->>'narrative_html' else _old.narrative_html end;
+    _new_wh  := case when _p ? 'work_habits_rating'
+                    then nullif(_p->>'work_habits_rating','')::int else _old.work_habits_rating end;
+    _new_pr  := case when _p ? 'participation_rating'
+                    then nullif(_p->>'participation_rating','')::int else _old.participation_rating end;
+    if _p ? 'social_traits' and jsonb_typeof(_p->'social_traits') = 'array' then
+        select array_agg(v #>> '{}') into _new_st from jsonb_array_elements(_p->'social_traits') v;
         _new_st := coalesce(_new_st, '{}');
     else
         _new_st := coalesce(_old.social_traits, '{}');
     end if;
-    _new_habits := case when p_payload ? 'habits' then p_payload->'habits' else coalesce(_old.habits, '{}'::jsonb) end;
+    _new_habits := case when _p ? 'habits' then _p->'habits' else coalesce(_old.habits, '{}'::jsonb) end;
     _new_approved := case
-        when p_payload ? 'approved' and (p_payload->>'approved')::boolean then
+        when _p ? 'approved' and (_p->>'approved')::boolean then
             case when _new_nar is distinct from _old.narrative_html then now()
                  else coalesce(_old.approved_at, now()) end
-        when p_payload ? 'approved' then null
+        when _p ? 'approved' then null
         when _new_nar is distinct from _old.narrative_html then null
         else _old.approved_at
     end;
-    _new_basis := case when p_payload ? 'reporting_basis' then p_payload->>'reporting_basis'
+    _new_basis := case when _p ? 'reporting_basis' then _p->>'reporting_basis'
                        else coalesce(_old.reporting_basis, 'grade') end;
-    _new_deadline := case when p_payload ? 'ie_deadline' then (p_payload->>'ie_deadline')::date
+    _new_deadline := case when _p ? 'ie_deadline' then (_p->>'ie_deadline')::date
                           else _old.ie_deadline end;
-    _new_meta := case when p_payload ? 'draft_meta' then nullif(p_payload->'draft_meta', 'null'::jsonb)
+    _new_meta := case when _p ? 'draft_meta' then nullif(_p->'draft_meta', 'null'::jsonb)
                       else _old.draft_meta end;
     if _new_basis = 'ie' and _new_deadline is null then
         raise exception 'an IE needs a deadline (ie_deadline)' using errcode = '22023';
@@ -14184,9 +14283,9 @@ begin
 
     insert into term_rating (enrollment_id, term, narrative_html,
                              work_habits_rating, participation_rating, social_traits,
-                             habits, approved_at, reporting_basis, ie_deadline, draft_meta)
+                             habits, approved_at, reporting_basis, ie_deadline, draft_meta, field_changed)
     values (p_enrollment_id, p_term, _new_nar, _new_wh, _new_pr, _new_st, _new_habits, _new_approved,
-            _new_basis, _new_deadline, _new_meta)
+            _new_basis, _new_deadline, _new_meta, _set)
     on conflict (enrollment_id, term) do update
        set narrative_html       = excluded.narrative_html,
            work_habits_rating   = excluded.work_habits_rating,
@@ -14197,10 +14296,11 @@ begin
            reporting_basis      = excluded.reporting_basis,
            ie_deadline          = excluded.ie_deadline,
            draft_meta           = excluded.draft_meta,
+           field_changed        = term_rating.field_changed || excluded.field_changed,
            updated_at           = now()
     returning id into _tr_id;
 
-    perform fv_private.term_rating_lists(_tr_id, p_payload);
+    perform fv_private.term_rating_lists(_tr_id, _p);
 
     perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _tr_id));
     return _tr_id;
@@ -15814,12 +15914,12 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _cached jsonb;
+declare _id uuid; _cached jsonb; _at timestamptz; _empty boolean;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'upsert_core_self_assessment');
@@ -15829,21 +15929,35 @@ begin
     if p_level is not null and (p_level < 1 or p_level > 4) then
         raise exception 'level must be 1..4' using errcode = '22023';
     end if;
-    -- Nothing left to keep: the self-assessment goes.
-    if p_level is null and coalesce(btrim(p_body), '') = '' and coalesce(btrim(p_goal), '') = '' then
-        delete from core_self_assessment
-         where enrollment_id = p_enrollment_id
-           and core_id = p_core_id
-           and term_key = coalesce(p_term_key, '');
+    -- Nothing left to keep: the row stays, emptied, with the time of this change, so an older edit arriving later
+    -- cannot bring back what this one removed. It still answers null.
+    _empty := p_level is null and coalesce(btrim(p_body), '') = '' and coalesce(btrim(p_goal), '') = '';
+    -- Clearing a student who is not this teacher's (or is gone) found nothing to delete before, and writes nothing now.
+    if _empty and not fv_owns_enrollment(p_enrollment_id) then
         perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', null::uuid));
         return null;
     end if;
-    insert into core_self_assessment (enrollment_id, core_id, term_key, level, body, goal)
+    -- The student's row first, as the student's own questionnaire answer takes it (student_submit.answer), so the two
+    -- run one after the other: each writes this table and then moves the class's version.
+    perform 1 from enrollment where id = p_enrollment_id for key share;
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into core_self_assessment (enrollment_id, core_id, term_key, level, body, goal, changed_at)
     values (p_enrollment_id, p_core_id, coalesce(p_term_key, ''), p_level,
-            nullif(btrim(p_body), ''), nullif(btrim(p_goal), ''))
+            nullif(btrim(p_body), ''), nullif(btrim(p_goal), ''), _at)
     on conflict (enrollment_id, core_id, term_key) do update
-       set level = excluded.level, body = excluded.body, goal = excluded.goal, updated_at = now()
+       set level = excluded.level, body = excluded.body, goal = excluded.goal,
+           changed_at = excluded.changed_at, updated_at = now()
+     where _at >= coalesce(core_self_assessment.changed_at, core_self_assessment.updated_at)
     returning id into _id;
+    if _empty then
+        perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', null::uuid));
+        return null;
+    end if;
+    -- An older change than the one the row holds: nothing written, and the row's id is the answer.
+    if _id is null then
+        select id into _id from core_self_assessment
+         where enrollment_id = p_enrollment_id and core_id = p_core_id and term_key = coalesce(p_term_key, '');
+    end if;
     perform fv_idem_store(p_idempotency_key, 'upsert_core_self_assessment', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
@@ -15882,23 +15996,29 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _cached jsonb;
+declare _id uuid; _cached jsonb; _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'upsert_goal');
     if _cached is not null then
         return (_cached->>'id')::uuid;
     end if;
-    insert into goal (enrollment_id, section_id, body)
-    values (p_enrollment_id, p_section_id, p_body)
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into goal (enrollment_id, section_id, body, changed_at)
+    values (p_enrollment_id, p_section_id, p_body, _at)
     on conflict (enrollment_id, section_id) do update
-       set body = excluded.body, updated_at = now()
+       set body = excluded.body, changed_at = excluded.changed_at, updated_at = now()
+     where _at >= coalesce(goal.changed_at, goal.updated_at)
     returning id into _id;
+    -- An older change than the one the row holds: nothing written, and the row's id is the answer.
+    if _id is null then
+        select id into _id from goal where enrollment_id = p_enrollment_id and section_id = p_section_id;
+    end if;
     perform fv_idem_store(p_idempotency_key, 'upsert_goal', jsonb_build_object('id', _id));
     return _id;
 end; $function$;
@@ -16147,12 +16267,12 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer DEFAULT NULL::integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer DEFAULT NULL::integer, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _cached jsonb;
+declare _id uuid; _cached jsonb; _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'upsert_reflection');
@@ -16162,11 +16282,17 @@ begin
     if p_confidence is not null and (p_confidence < 1 or p_confidence > 5) then
         raise exception 'confidence must be 1..5' using errcode = '22023';
     end if;
-    insert into reflection (enrollment_id, section_id, body, confidence)
-    values (p_enrollment_id, p_section_id, p_body, p_confidence)
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into reflection (enrollment_id, section_id, body, confidence, changed_at)
+    values (p_enrollment_id, p_section_id, p_body, p_confidence, _at)
     on conflict (enrollment_id, section_id) do update
-       set body = excluded.body, confidence = excluded.confidence, updated_at = now()
+       set body = excluded.body, confidence = excluded.confidence, changed_at = excluded.changed_at, updated_at = now()
+     where _at >= coalesce(reflection.changed_at, reflection.updated_at)
     returning id into _id;
+    -- An older change than the one the row holds: nothing written, and the row's id is the answer.
+    if _id is null then
+        select id into _id from reflection where enrollment_id = p_enrollment_id and section_id = p_section_id;
+    end if;
     perform fv_idem_store(p_idempotency_key, 'upsert_reflection', jsonb_build_object('id', _id));
     return _id;
 end; $function$;

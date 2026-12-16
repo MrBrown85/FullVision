@@ -795,6 +795,7 @@ export type Database = {
       core_self_assessment: {
         Row: {
           body: string | null
+          changed_at: string | null
           core_id: string
           created_at: string
           enrollment_id: string
@@ -807,6 +808,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body?: string | null
+          changed_at?: string | null
           core_id: string
           created_at?: string
           enrollment_id: string
@@ -818,6 +820,7 @@ export type Database = {
         }
         Update: {
           body?: string | null
+          changed_at?: string | null
           core_id?: string
           created_at?: string
           enrollment_id?: string
@@ -1400,6 +1403,22 @@ export type Database = {
           },
         ]
       }
+      fv_newer_wins_marker: {
+        Row: {
+          applied_at: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at: string
+          name: string
+        }
+        Update: {
+          applied_at?: string
+          name?: string
+        }
+        Relationships: []
+      }
       fv_owner: {
         Row: {
           added_at: string
@@ -1426,6 +1445,7 @@ export type Database = {
       goal: {
         Row: {
           body: string
+          changed_at: string | null
           created_at: string
           enrollment_id: string
           id: string
@@ -1435,6 +1455,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body: string
+          changed_at?: string | null
           created_at?: string
           enrollment_id: string
           id?: string
@@ -1443,6 +1464,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          changed_at?: string | null
           created_at?: string
           enrollment_id?: string
           id?: string
@@ -2321,8 +2343,10 @@ export type Database = {
           add_total: boolean
           after_due: string
           assessment_id: string
+          corrections: string | null
           counts: string
           created_at: string
+          fixes_closed_at: string | null
           shows: string
           shuffle_choices: boolean
           shuffle_questions: boolean
@@ -2335,8 +2359,10 @@ export type Database = {
           add_total?: boolean
           after_due?: string
           assessment_id: string
+          corrections?: string | null
           counts?: string
           created_at?: string
+          fixes_closed_at?: string | null
           shows?: string
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -2348,8 +2374,10 @@ export type Database = {
           add_total?: boolean
           after_due?: string
           assessment_id?: string
+          corrections?: string | null
           counts?: string
           created_at?: string
+          fixes_closed_at?: string | null
           shows?: string
           shuffle_choices?: boolean
           shuffle_questions?: boolean
@@ -2375,6 +2403,7 @@ export type Database = {
           note: string | null
           question_id: string
           saved_at: string
+          version: number | null
         }
         ComputedFields: never
         Insert: {
@@ -2386,6 +2415,7 @@ export type Database = {
           note?: string | null
           question_id: string
           saved_at?: string
+          version?: number | null
         }
         Update: {
           answer?: NonNullable<Json>
@@ -2396,6 +2426,7 @@ export type Database = {
           note?: string | null
           question_id?: string
           saved_at?: string
+          version?: number | null
         }
         Relationships: [
           {
@@ -2415,6 +2446,7 @@ export type Database = {
       quiz_attempt: {
         Row: {
           assessment_id: string
+          changed_at_send: Json | null
           created_at: string
           enrollment_id: string
           id: string
@@ -2425,10 +2457,12 @@ export type Database = {
           sent_at: string | null
           started_at: string | null
           try: number
+          versions_shown: Json | null
         }
         ComputedFields: never
         Insert: {
           assessment_id: string
+          changed_at_send?: Json | null
           created_at?: string
           enrollment_id: string
           id?: string
@@ -2439,9 +2473,11 @@ export type Database = {
           sent_at?: string | null
           started_at?: string | null
           try: number
+          versions_shown?: Json | null
         }
         Update: {
           assessment_id?: string
+          changed_at_send?: Json | null
           created_at?: string
           enrollment_id?: string
           id?: string
@@ -2452,6 +2488,7 @@ export type Database = {
           sent_at?: string | null
           started_at?: string | null
           try?: number
+          versions_shown?: Json | null
         }
         Relationships: [
           {
@@ -2465,6 +2502,47 @@ export type Database = {
             columns: ["enrollment_id"]
             referencedRelation: "enrollment"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_fix: {
+        Row: {
+          answer: NonNullable<Json>
+          assessment_id: string
+          attempt_id: string
+          question_id: string
+          sent_at: string
+          why: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answer: NonNullable<Json>
+          assessment_id: string
+          attempt_id: string
+          question_id: string
+          sent_at?: string
+          why?: string | null
+        }
+        Update: {
+          answer?: NonNullable<Json>
+          assessment_id?: string
+          attempt_id?: string
+          question_id?: string
+          sent_at?: string
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_fix_attempt_fkey"
+            columns: ["attempt_id", "assessment_id"]
+            referencedRelation: "quiz_attempt"
+            referencedColumns: ["id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "quiz_fix_question_fkey"
+            columns: ["question_id", "assessment_id"]
+            referencedRelation: "quiz_question"
+            referencedColumns: ["id", "assessment_id"]
           },
         ]
       }
@@ -2593,6 +2671,7 @@ export type Database = {
           prompt: string
           tag_id: string | null
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
@@ -2611,6 +2690,7 @@ export type Database = {
           prompt: string
           tag_id?: string | null
           updated_at?: string
+          version?: number
         }
         Update: {
           archived_at?: string | null
@@ -2628,6 +2708,7 @@ export type Database = {
           prompt?: string
           tag_id?: string | null
           updated_at?: string
+          version?: number
         }
         Relationships: [
           {
@@ -2956,6 +3037,7 @@ export type Database = {
       reflection: {
         Row: {
           body: string | null
+          changed_at: string | null
           confidence: number | null
           created_at: string
           enrollment_id: string
@@ -2966,6 +3048,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body?: string | null
+          changed_at?: string | null
           confidence?: number | null
           created_at?: string
           enrollment_id: string
@@ -2975,6 +3058,7 @@ export type Database = {
         }
         Update: {
           body?: string | null
+          changed_at?: string | null
           confidence?: number | null
           created_at?: string
           enrollment_id?: string
@@ -3000,6 +3084,7 @@ export type Database = {
       report_config: {
         Row: {
           blocks_config: Json | null
+          changed_at: string | null
           course_id: string
           preset: string
           updated_at: string
@@ -3007,12 +3092,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           blocks_config?: Json | null
+          changed_at?: string | null
           course_id: string
           preset?: string
           updated_at?: string
         }
         Update: {
           blocks_config?: Json | null
+          changed_at?: string | null
           course_id?: string
           preset?: string
           updated_at?: string
@@ -4439,6 +4526,7 @@ export type Database = {
           created_at: string
           draft_meta: Json | null
           enrollment_id: string
+          field_changed: NonNullable<Json>
           habits: NonNullable<Json>
           id: string
           ie_deadline: string | null
@@ -4458,6 +4546,7 @@ export type Database = {
           created_at?: string
           draft_meta?: Json | null
           enrollment_id: string
+          field_changed?: NonNullable<Json>
           habits?: NonNullable<Json>
           id?: string
           ie_deadline?: string | null
@@ -4476,6 +4565,7 @@ export type Database = {
           created_at?: string
           draft_meta?: Json | null
           enrollment_id?: string
+          field_changed?: NonNullable<Json>
           habits?: NonNullable<Json>
           id?: string
           ie_deadline?: string | null
@@ -5008,6 +5098,10 @@ export type Database = {
         Args: { p_assessment_id: string }
         Returns: number
       }
+      _quiz_picture_sweep_unsaved: {
+        Args: { p_course_id: string; p_now: string }
+        Returns: number
+      }
       _rec_comment_list: { Args: { p_comments: Json }; Returns: Json }
       _rec_keep_ok: { Args: { p_keep: Json; p_ms: number }; Returns: boolean }
       _rec_kept_ms: { Args: { p_keep: Json }; Returns: number }
@@ -5283,6 +5377,10 @@ export type Database = {
       clear_section_override: {
         Args: { p_enrollment_id: string; p_section_id: string }
         Returns: undefined
+      }
+      close_quiz_fixes: {
+        Args: { p_assessment_id: string; p_idempotency_key?: string }
+        Returns: Json
       }
       confirm_quiz: {
         Args: {
@@ -5991,6 +6089,7 @@ export type Database = {
           p_blocks_config: Json
           p_course_id: string
           p_idempotency_key?: string
+          p_made_ms_ago?: number
           p_preset?: string
         }
         Returns: undefined
@@ -6028,6 +6127,7 @@ export type Database = {
           p_enrollment_id: string
           p_idempotency_key?: string
           p_lates: number
+          p_made_ms_ago?: number
           p_term: number
         }
         Returns: string
@@ -6036,6 +6136,7 @@ export type Database = {
         Args: {
           p_enrollment_id: string
           p_idempotency_key?: string
+          p_made_ms_ago?: number
           p_payload: Json
           p_term: number
         }
@@ -6313,6 +6414,7 @@ export type Database = {
           p_goal: string
           p_idempotency_key?: string
           p_level: number
+          p_made_ms_ago?: number
           p_term_key: string
         }
         Returns: string
@@ -6334,6 +6436,7 @@ export type Database = {
           p_body: string
           p_enrollment_id: string
           p_idempotency_key?: string
+          p_made_ms_ago?: number
           p_section_id: string
         }
         Returns: string
@@ -6410,6 +6513,7 @@ export type Database = {
           p_confidence?: number
           p_enrollment_id: string
           p_idempotency_key?: string
+          p_made_ms_ago?: number
           p_section_id: string
         }
         Returns: string

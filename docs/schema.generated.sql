@@ -366,6 +366,7 @@ table public.core_self_assessment (rls on)
   goal text
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  changed_at timestamp with time zone
   constraint core_self_assessment_core_check CHECK ((core_id = ANY (ARRAY['COM'::text, 'COL'::text, 'CT'::text, 'CRT'::text, 'PPI'::text, 'PAR'::text, 'SAR'::text])))
   constraint core_self_assessment_enrollment_id_core_id_term_key_key UNIQUE (enrollment_id, core_id, term_key)
   constraint core_self_assessment_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
@@ -373,6 +374,8 @@ table public.core_self_assessment (rls on)
   constraint core_self_assessment_pkey PRIMARY KEY (id)
   CREATE UNIQUE INDEX core_self_assessment_enrollment_id_core_id_term_key_key ON public.core_self_assessment USING btree (enrollment_id, core_id, term_key)
   CREATE UNIQUE INDEX core_self_assessment_pkey ON public.core_self_assessment USING btree (id)
+  CREATE TRIGGER core_self_assessment_changed_at BEFORE INSERT OR UPDATE ON public.core_self_assessment FOR EACH ROW EXECUTE FUNCTION fv_private.core_self_changed_at()
+  CREATE TRIGGER course_sync_cursor_core_self_assessment_student_records AFTER INSERT OR DELETE OR UPDATE ON public.core_self_assessment FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('student-records', 'enrollment')
   policy core_self_assessment_via_enrollment for all to public using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
 table public.course (rls on)
   id uuid not null default gen_random_uuid()
@@ -652,6 +655,11 @@ table public.fv_idempotency (rls on)
   CREATE UNIQUE INDEX fv_idempotency_pkey ON public.fv_idempotency USING btree (key, teacher_id)
   CREATE INDEX fv_idempotency_teacher_id_idx ON public.fv_idempotency USING btree (teacher_id)
   policy fv_idempotency_self for select to public using ((teacher_id = ( SELECT auth.uid() AS uid)))
+table public.fv_newer_wins_marker (rls on)
+  name text not null
+  applied_at timestamp with time zone not null
+  constraint fv_newer_wins_marker_pkey PRIMARY KEY (name)
+  CREATE UNIQUE INDEX fv_newer_wins_marker_pkey ON public.fv_newer_wins_marker USING btree (name)
 table public.fv_owner (rls on)
   teacher_id uuid not null
   added_at timestamp with time zone not null default now()
@@ -665,6 +673,7 @@ table public.goal (rls on)
   body text not null
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  changed_at timestamp with time zone
   constraint goal_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
   constraint goal_enrollment_id_section_id_key UNIQUE (enrollment_id, section_id)
   constraint goal_pkey PRIMARY KEY (id)
@@ -1375,6 +1384,7 @@ table public.reflection (rls on)
   confidence integer
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  changed_at timestamp with time zone
   constraint reflection_confidence_check CHECK (((confidence >= 1) AND (confidence <= 5)))
   constraint reflection_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
   constraint reflection_enrollment_id_section_id_key UNIQUE (enrollment_id, section_id)
@@ -1391,6 +1401,7 @@ table public.report_config (rls on)
   preset text not null default 'standard'::text
   blocks_config jsonb
   updated_at timestamp with time zone not null default now()
+  changed_at timestamp with time zone
   constraint report_config_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
   constraint report_config_pkey PRIMARY KEY (course_id)
   constraint report_config_preset_check CHECK ((preset = ANY (ARRAY['brief'::text, 'standard'::text, 'detailed'::text, 'custom'::text])))
@@ -2066,10 +2077,12 @@ table public.term_rating (rls on)
   reporting_basis text not null default 'grade'::text
   ie_deadline date
   draft_meta jsonb
+  field_changed jsonb not null default '{}'::jsonb
   constraint term_rating_absences_check CHECK ((absences >= 0))
   constraint term_rating_draft_meta_object CHECK (((draft_meta IS NULL) OR (jsonb_typeof(draft_meta) = 'object'::text)))
   constraint term_rating_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
   constraint term_rating_enrollment_id_term_key UNIQUE (enrollment_id, term)
+  constraint term_rating_field_changed_object CHECK ((jsonb_typeof(field_changed) = 'object'::text))
   constraint term_rating_habits_object CHECK ((jsonb_typeof(habits) = 'object'::text))
   constraint term_rating_ie_needs_deadline CHECK (((reporting_basis <> 'ie'::text) OR (ie_deadline IS NOT NULL)))
   constraint term_rating_lates_check CHECK ((lates >= 0))
@@ -2586,13 +2599,13 @@ function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth te
 function public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.save_recording_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid) returns jsonb security definer
-function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid) returns void
+function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text) returns uuid
 function public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uuid, p_note text, p_idempotency_key uuid) returns uuid
 function public.save_teacher_preferences(p_patch jsonb) returns void
-function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid) returns uuid
-function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid) returns uuid
+function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
+function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
 function public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
@@ -2628,15 +2641,15 @@ function public.update_observation_follow_up(p_id uuid, p_body text, p_kind text
 function public.update_student(p_id uuid, p_patch jsonb) returns void
 function public.upsert_category(p_id uuid, p_course_id uuid, p_name text, p_weight numeric, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_competency_group(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid, p_counts_as_one boolean) returns uuid
-function public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid) returns uuid
+function public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
 function public.upsert_dibels_score(p_enrollment_id uuid, p_assessment_id uuid, p_period text, p_orf_wrc integer, p_orf_errors integer, p_maze_correct integer, p_maze_incorrect integer) returns uuid
-function public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid) returns uuid
+function public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
 function public.upsert_guardian(p_student_id uuid, p_name text, p_relationship text, p_email text, p_phone text, p_language text, p_consent_at timestamp with time zone, p_consent_source text, p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.upsert_module(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid) returns uuid
 function public.upsert_observation_template(p_id uuid, p_course_id uuid, p_body text, p_default_sentiment text, p_default_context_type text, p_display_order integer, p_idempotency_key uuid, p_default_dims text[]) returns uuid
 function public.upsert_questionnaire(p_course_id uuid, p_kind text, p_title text, p_template_id text, p_theme text, p_report_period integer, p_parent_id uuid, p_opens_on date, p_closes_on date, p_is_on boolean, p_myed_comment text, p_questions jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
-function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid) returns uuid
+function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid, p_made_ms_ago bigint) returns uuid
 function public.upsert_rubric(p_id uuid, p_course_id uuid, p_name text, p_criteria jsonb, p_copy_group uuid, p_idempotency_key uuid, p_style text, p_linked_tag_ids jsonb, p_scale jsonb, p_overall_comments jsonb) returns uuid
 function public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) returns uuid
 function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) returns uuid
