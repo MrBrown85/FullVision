@@ -192,6 +192,14 @@ describe.each(PAGES)('the built %s', page => {
     expect(html).not.toContain('entry-early');
   });
 
+  it('is marked a build on <html>, which the source page is not: the app then hints no source address', () => {
+    // teacher/router.js and s/app.js read it before adding a modulepreload link (tests/router.test.js,
+    // tests/student-grade-files.test.js). The source page's own attributes are kept.
+    const tag = /<html\b[^>]*>/.exec(source)[0];
+    expect(tag).not.toContain('data-fv-built');
+    expect(html).toContain(tag.replace('<html', '<html data-fv-built'));
+  });
+
   it('keeps its inline scripts byte for byte (window.__ENV with its two placeholders, the worker registration)', () => {
     expect(inlineScripts(source).length).toBeGreaterThan(0);
     expect(inlineScripts(html)).toEqual(inlineScripts(source));

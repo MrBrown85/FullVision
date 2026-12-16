@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { pagesPdf, lockedPdf, damagedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 import { appBooted } from './app-booted.js';
+import { needsServiceWorker, needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 /* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.js gives
    PhotoShrink its openPdf, backed by pdf.js in vendor/pdfjs/. Run against the
@@ -151,6 +152,7 @@ test('phone, Demo Mode: the reader is there and pdf.js is not fetched on load', 
 test('student page: nothing of the reader loads with the page; fetched the way a send fetches photo-shrink.js, it works under the same CSP', async ({
   page,
 }) => {
+  needsSourceFiles(test, 'it adds a module tag for a source file');
   const seen = watch(page);
   await cspOf(page, '/s/index.html');
   await page.goto('/s/#demo-card-send');
@@ -188,6 +190,7 @@ test('offline: on a device that has loaded the app, a PDF chosen offline still b
   page,
   context,
 }) => {
+  needsServiceWorker(test);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);

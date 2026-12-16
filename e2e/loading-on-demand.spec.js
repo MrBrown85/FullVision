@@ -19,6 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
+import { builtFile, needsServiceWorker, needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -89,6 +90,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('other pages never ask for them; Reports asks once, in order, and works', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -162,7 +164,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test('a file that cannot be fetched: a message, then Try Again opens Reports', async ({ page }) => {
     await demo(page);
     let blocked = true;
-    await page.route('**/teacher/report-one.js', route => (blocked ? route.abort() : route.continue()));
+    await page.route('**/' + builtFile('teacher/report-one.js'), route => (blocked ? route.abort() : route.continue()));
     await page.evaluate(r => window.Router.navigate(r), '/reports');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Reporting Could Not Open');
@@ -200,6 +202,7 @@ test('offline after a first visit that never opened Reports, Reports opens from 
   page,
   context,
 }) => {
+  needsServiceWorker(test);
   const asked = watchScripts(page);
   await demo(page);
   // The service worker has installed (its precache filled) and runs the page.
@@ -233,6 +236,7 @@ test('offline after the worker installed, the Dashboard opens with its modules f
   page,
   context,
 }) => {
+  needsServiceWorker(test);
   await demo(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -350,6 +354,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('no other page asks for them; Assignments asks for its rubric scripts once, in order', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -410,6 +415,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Print Grades asks for its script when pressed, on a fresh load, a reload and after Back', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -435,6 +441,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
   });
 
   test('Copy Grading Setup and Copy From Another Class ask for their script when pressed', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -476,7 +483,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
 
   test('a file that cannot be fetched: a Could Not Open question, then Try Again works', async ({ page }) => {
     await demoClass(page);
-    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.js']);
+    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.js'].map(f => builtFile(f)));
     await page.route(
       url => blocked.has(url.pathname),
       route => (blocked.has(new URL(route.request().url()).pathname) ? route.abort() : route.continue()),
@@ -488,7 +495,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     let ask = page.getByRole('dialog', { name: 'Print Grades Could Not Open' });
     await expect(ask).toContainText('Check your internet connection');
     expect(await page.evaluate(() => typeof window.GradesPrint)).toBe('undefined');
-    blocked.delete(GRADES_PRINT);
+    blocked.delete(builtFile(GRADES_PRINT));
     await ask.getByRole('button', { name: 'Try Again' }).click();
     await expect(page.getByRole('dialog', { name: 'Print Grades' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -514,7 +521,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
       'object',
       'undefined',
     ]);
-    blocked.delete('/teacher/rubric-bank.js');
+    blocked.delete(builtFile('/teacher/rubric-bank.js'));
     await alert.getByRole('button', { name: 'Try Again' }).click();
     await expectRubricBank(page);
   });
@@ -524,6 +531,7 @@ test.describe('Print, QR and the Rubric Bank, signed in', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('Assignments opens the Rubric Bank and the Gradebook prints, each on a fresh load', async ({ page }) => {
+    needsSourceFiles(test, 'it lists the source files a page asks for, in order');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const asked = watchScripts(page);
@@ -562,6 +570,7 @@ test('offline after a first visit that never used them, print, QR and the Rubric
   page,
   context,
 }) => {
+  needsServiceWorker(test);
   test.setTimeout(60_000);
   const asked = watchScripts(page);
   await demoClass(page);

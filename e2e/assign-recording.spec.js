@@ -6,6 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { appBooted } from './app-booted.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 const PIECE = 'sci8a21';
 const SHOTS = process.env.FV_SHOTS || '';
@@ -209,6 +210,7 @@ test.describe('with the switch off', () => {
 });
 
 test('with the switch off the page is the markup it was without these files', async ({ page }) => {
+  needsSourceFiles(test, 'it takes import lines out of the entry module, teacher/entry.js');
   const markup = async blocked => {
     const p = await page.context().newPage();
     /* Without these files: the page runs its files from one entry (teacher/entry.js; docs/plans/es-modules-plan.md,

@@ -117,4 +117,16 @@ describe('the grade files the student page fetches on demand', () => {
     ]);
     expect(page.fetched).toEqual([]);
   });
+
+  it('on a built page (<html data-fv-built>) none is preloaded by its source address, and each still runs', async () => {
+    // A build has no source addresses; a chunk's files are preloaded by Vite's loader when its import() runs.
+    const page = openStudentPage();
+    page.run('document.documentElement.setAttribute("data-fv-built", "")');
+    mark(page, [missing(page, '../shared/constants.js'), missing(page, '../shared/calc.js')]);
+    page.T.whenGradesAreIn(true);
+    expect(links(page)).toEqual([]);
+    await page.T.whenGradesAreIn();
+    expect(links(page)).toEqual([]);
+    expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
+  });
 });

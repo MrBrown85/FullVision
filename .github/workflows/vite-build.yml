@@ -1,0 +1,107 @@
+name: Browser tests, Vite build
+
+# Every Chromium browser spec against the Vite build, dist-vite/ (FV_BUILD=vite; docs/plans/vite-plan.md, slice 2).
+# Netlify still deploys scripts/build.sh's dist/, and CI's required checks (ci.yml) test that build only: this run
+# never gates a merge. It says whether the Vite build still behaves as dist/ does, which the switch (slice 5) waits
+# on. A spec that needs the service worker, or a source file the build does not have, skips itself here
+# (needsServiceWorker and needsSourceFiles in scripts/e2e-build.mjs).
+#
+# Nightly at 12:00 UTC, by hand (Actions › Browser tests, Vite build › Run workflow), and on a pull request that
+# changes the build's own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
+# shards, not 32: a second run of 32 would wait behind the account's 40 jobs at once, and nothing waits on this one.
+# No report, trace or recording is kept (the repository is public): a failure is read in its shard's log. A failed
+# nightly run emails, as any scheduled run does; it opens no issue.
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'vite.config.mjs'
+      - 'scripts/build-vite.sh'
+      - 'scripts/build-e2e.sh'
+      - 'scripts/e2e-build.mjs'
+      - 'scripts/e2e-server.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'sw.js'
+      - 'login.html'
+      - 'health.html'
+      - 'teacher/app.html'
+      - 'teacher-mobile/index.html'
+      - 's/index.html'
+      - 'shared/login-entry.js'
+      - 'shared/health-entry.js'
+      - 'teacher/entry.js'
+      - 'teacher-mobile/entry.js'
+      - 's/entry.js'
+      - '.github/workflows/vite-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-vite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: vite-build-${{ github.event.pull_request.number || github.ref }}-shard-${{ matrix.shard }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      FV_BUILD: vite
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # As ci.yml's e2e job installs it (the reasons are there).
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "::warning::Could not install Chromium's Linux packages; installing Chromium alone."
+            npx playwright install chromium
+          fi
+
+      # Dealt out by measured time, as ci.yml's e2e job does (scripts/e2e-shard.mjs); the count check is the same.
+      - name: Pick this shard's tests
+        run: |
+          set -euo pipefail
+          npx playwright test --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
+          got=$(npx playwright test --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
+          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
+          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
+            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
+            exit 1
+          fi
+
+      - name: Run Playwright against the Vite build
+        run: npx playwright test --reporter=list $(cat shard-locations.txt)

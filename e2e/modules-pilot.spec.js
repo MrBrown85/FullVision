@@ -9,6 +9,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { cancelledSwLoad } from './webkit-sw-cancel.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
+
+needsSourceFiles(test, 'it reads each module tag and imports html.js by its source address');
 
 /* A WebKit project runs only its own page's test (e2e/webkit/<project>/modules-pilot.txt). */
 function onlyIn(project) {

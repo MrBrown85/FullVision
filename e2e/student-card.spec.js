@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openLearning } from './student-card-fake.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 /* A student card on the student page, /s/#demo-card (docs/plans/
    student-page-build-plan.md, S0-F3), against the built site with the live
@@ -30,6 +31,7 @@ for (const size of SIZES) {
     test.use(size.use);
 
     test('card, Is This You?, Assignments, with no request and no draft', async ({ page }) => {
+      needsSourceFiles(test, 'warm-up by built address: Vite slice 3');
       const wide = size.use.viewport.width >= 900;
       const posts = [];
       const errors = [];
@@ -191,6 +193,7 @@ test.describe('student card: the card’s password and the lock', () => {
   });
 
   test('when calc.js can’t be fetched the list opens without results and says so', async ({ page }) => {
+    needsSourceFiles(test, 'Try Again’s fetch by built address: Vite slice 3');
     const errors = [];
     page.on('pageerror', err => errors.push(String(err)));
     await page.route('**/shared/calc.js', route => route.abort());

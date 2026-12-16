@@ -13,6 +13,9 @@
  * import statement outside a module"), so the page never started.
  */
 import { test, expect } from '@playwright/test';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
+
+needsSourceFiles(test, 'it takes import lines out of the entry module, s/entry.js');
 
 const SCREENS = ['questionnaire.js', 'app.js', 'assignments.js'];
 

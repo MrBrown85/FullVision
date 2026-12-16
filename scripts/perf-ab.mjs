@@ -7,7 +7,7 @@
  *
  *   node scripts/perf-ab.mjs wanted BASE HEAD      prints run=true|false and why (for $GITHUB_OUTPUT)
  *   node scripts/perf-ab.mjs run A B DIR [--rounds 20] [--grep RE] [--net-grep RE] [--net fast3g|none] [--cpu 4]
- *                                                  [--port N]
+ *                                                  [--port N] [--builds dist,vite]
  *                                                  times checkout A (the base) and checkout B (the branch) in turn
  *   node scripts/perf-ab.mjs report DIR A B OUT    writes the comment to OUT; prints slower=true|false
  *
@@ -21,6 +21,10 @@
  * before PERF_NET would otherwise not slow its network at all), and the base's own copies are put back afterwards;
  * the comment says when the pull request changes them. Slice 10 of docs/plans/es-modules-plan.md asks
  * about 20 rounds of each and a median no more than 5% slower.
+ *
+ * `--builds dist,vite` names the build each side times (FV_BUILD, scripts/e2e-build.mjs): A's dist/ against B's
+ * dist-vite/. With one checkout given twice it times the two builds of one commit (docs/plans/vite-plan.md, slice 2):
+ *   node scripts/perf-ab.mjs run . . DIR --builds dist,vite --rounds 6, then report DIR dist vite OUT
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -165,10 +169,19 @@ export function runOptions(args) {
     else if (k === '--net') o.net = v === 'none' ? null : v;
     else if (k === '--cpu') o.cpu = Number(v);
     else if (k === '--port') o.port = Number(v);
+    else if (k === '--builds') o.builds = buildsOf(v);
     else throw new Error('unknown option ' + k);
   }
   if (!(o.rounds > 0)) throw new Error('--rounds must be a number above 0');
   return o;
+}
+
+/** `--builds`' value as each side's FV_BUILD ('' is dist/): 'dist,vite' gives { a: '', b: 'vite' }. */
+function buildsOf(v) {
+  const sides = v.split(',');
+  if (sides.length !== 2 || !sides.every(x => x === 'dist' || x === 'vite'))
+    throw new Error('--builds takes two builds, each dist or vite, as dist,vite');
+  return { a: sides[0] === 'vite' ? 'vite' : '', b: sides[1] === 'vite' ? 'vite' : '' };
 }
 
 /** The timed runs `run` makes, in order: [{ side, mode, round, env, grep, dir }]. */
@@ -181,13 +194,16 @@ export function plannedRuns(o) {
       for (const side of ['a', 'b'])
         out.push({ side, mode: 'net', round: i, env: { PERF_NET: o.net }, grep: o.netGrep, dir: `${side}-net-${i}` });
   }
-  return out;
+  // --builds: each side's runs also name its build.
+  return o.builds ? out.map(r => ({ ...r, env: { ...r.env, FV_BUILD: o.builds[r.side] } })) : out;
 }
 
 /** The speed spec's files that differ between commits A and B (git diff in `cwd`); none when git cannot tell. */
 export function instrumentChanges(a, b, cwd = process.cwd()) {
   try {
-    return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], { cwd, encoding: 'utf-8' })
+    // git's own complaint is not shown: `report DIR dist vite OUT` names builds, not commits.
+    const quiet = /** @type {const} */ ({ cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], quiet)
       .split('\n')
       .filter(Boolean);
   } catch {
@@ -211,7 +227,9 @@ export function withInstrument(a, b, fn) {
 }
 
 function runRounds(a, b, dir, o) {
-  withInstrument(a, b, () => timeRounds(a, b, dir, o));
+  // One checkout given twice (the two builds of one commit) already has the one speed spec.
+  if (a === b) timeRounds(a, b, dir, o);
+  else withInstrument(a, b, () => timeRounds(a, b, dir, o));
 }
 
 function timeRounds(a, b, dir, o) {
