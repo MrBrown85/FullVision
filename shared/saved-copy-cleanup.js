@@ -27,15 +27,26 @@ function _outboxHoldsSaves() {
   }
 }
 
-/** A class with a server id whose plain copies are here: a class still being made keeps all of its own.
+/* Self-assessments and goal dates were on this device only until the server move's step 1. A class's first read
+   since then sets aside what the server lacks and leaves a key that says so (shared/student-records-sync.js). Until
+   that key is there, the copy may be the only place those words are, so it stays; after it, it is a plain copy. */
+/** @param {string} part @param {string} cid */
+const _setAsideDone = (part, cid) =>
+  part === 'core-self'
+    ? localStorage.getItem('gb-core-self-held-' + cid) !== null
+    : part !== 'goal-dates' || localStorage.getItem('gb-goal-dates-held-' + cid) !== null;
+/** @param {string} cid @returns {string[]} the class's copies a full or stale device may remove */
+const _removable = cid => PLAIN_CLASS_COPIES.filter(part => _setAsideDone(part, cid));
+
+/** A class with a server id whose removable copies are here: a class still being made keeps all of its own.
  * @param {string} cid */
-const _hasPlainCopy = cid => _isUuid(cid) && PLAIN_CLASS_COPIES.some(part => ClassCopies.has(part, cid));
+const _hasPlainCopy = cid => _isUuid(cid) && _removable(cid).some(part => ClassCopies.has(part, cid));
 
 /* The record stays, unopenable: the class is never opened from what is left, even with its roster still in memory,
    and is downloaded whole when it next opens. */
 /** @param {string} cid */
 function _removePlainCopies(cid) {
-  PLAIN_CLASS_COPIES.forEach(part => ClassCopies.remove(part, cid));
+  _removable(cid).forEach(part => ClassCopies.remove(part, cid));
   delete _classVersion[cid];
   _makeClassUnopenable(cid);
 }

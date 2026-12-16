@@ -135,6 +135,58 @@ describe('a full or stale device removes only copies a load brings back', () => 
     expect(plainLeft(FRESH)).toEqual(Object.keys(PLAIN));
   });
 
+  /* The server move, step 1: nothing is deleted from a device. Self-assessments and goal dates were on this device
+     only until then; a class's first read sets aside what the server lacks and leaves gb-core-self-held-<class> and
+     gb-goal-dates-held-<class>. Before a class has them, its two copies may be the only place those words are. */
+  describe('self-assessments and goal dates, before and after a class’s set-aside', () => {
+    const TWO = ['gb-core-self-', 'gb-goal-dates-'];
+    const MARKS = ['gb-core-self-held-', 'gb-goal-dates-held-'];
+    const notSetAside = (cid, lastOpenedAt) => {
+      fill(cid, lastOpenedAt);
+      MARKS.forEach(start => localStorage.removeItem(start + cid));
+    };
+    const twoHeld = cid => TWO.map(start => localStorage.getItem(start + cid));
+    const theirWords = TWO.map(start => PLAIN[start]);
+
+    it('before: the 14-day purge keeps both and takes the other plain copies', () => {
+      notSetAside(STALE, OLD());
+      _purgeStaleSavedCopies();
+      expect(plainLeft(STALE)).toEqual(TWO);
+      expect(twoHeld(STALE)).toEqual(theirWords);
+      // The class is still downloaded whole when next opened, which is when its set-aside runs.
+      expect(_savedCopyUsable(STALE)).toBe(false);
+    });
+
+    it('before: a full device keeps both, and does not pick the class again once only they are left', () => {
+      notSetAside(STALE, 1);
+      expect(_evictOldestSavedCopy(FRESH)).toBe(true);
+      expect(plainLeft(STALE)).toEqual(TWO);
+      expect(twoHeld(STALE)).toEqual(theirWords);
+      expect(_evictOldestSavedCopy(FRESH)).toBe(false);
+      expect(twoHeld(STALE)).toEqual(theirWords);
+    });
+
+    it('each waits for its own mark: one set aside, the other not', () => {
+      notSetAside(STALE, OLD());
+      localStorage.setItem('gb-goal-dates-held-' + STALE, '{}');
+      _purgeStaleSavedCopies();
+      expect(plainLeft(STALE)).toEqual(['gb-core-self-']);
+    });
+
+    it('after: both purges may remove them, and what was set aside stays', () => {
+      const THIRD = '33333333-3333-4333-8333-333333333333';
+      fill(STALE, OLD());
+      fill(THIRD, Date.now() - 1000);
+      MARKS.forEach(start => localStorage.setItem(start + THIRD, '{}')); // set aside, with nothing the server lacked
+      _purgeStaleSavedCopies();
+      expect(plainLeft(STALE)).toEqual([]);
+      MARKS.forEach(start => expect(localStorage.getItem(start + STALE), start).toBe(ONLY_HERE[start]));
+      expect(_evictOldestSavedCopy(FRESH)).toBe(true);
+      expect(plainLeft(THIRD)).toEqual([]);
+      MARKS.forEach(start => expect(localStorage.getItem(start + THIRD), start).toBe('{}'));
+    });
+  });
+
   it('a class still being made (a local id) is never evicted: its copies are its only record', () => {
     fill('c1abc', 1);
     expect(_evictOldestSavedCopy(null)).toBe(false);
