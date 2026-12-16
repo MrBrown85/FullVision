@@ -500,6 +500,7 @@ export function _swapProfCaches(caches) {
     _countedScoresCache,
   ];
   const next = caches || was.map(() => ({}));
+  if (!caches) _cachesAtVersion = _gradeDataVersion; // empty caches are current
   _tagScoresCache = next[0];
   _criterionIndexCache = next[1];
   _tagProfCache = next[2];
@@ -530,13 +531,11 @@ export function bumpGradeData() {
 /** Throw the caches away when the grade data has changed since they were filled. Runs at the head of every cache key. */
 function _freshCaches() {
   if (_cachesAtVersion === _gradeDataVersion) return;
-  _cachesAtVersion = _gradeDataVersion;
   _swapProfCaches();
 }
 
 /** Clear all proficiency caches now. The data layer's writes do this by version; kept for tests and the few callers outside it. */
 export function clearProfCache() {
-  _cachesAtVersion = _gradeDataVersion;
   _swapProfCaches();
 }
 
