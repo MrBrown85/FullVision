@@ -4,7 +4,7 @@
    with no usable cache").
 
    A class with no usable copy whose load failed shows one plain sentence and draws nothing else, never an empty class.
-   Nothing can be edited, because nothing is open. The sentence goes when a load of the class works. */
+   The sentence goes when a load of the class works. */
 import { ClassCopies } from './class-copies.js';
 import { CACHED_CLASS_COPIES } from './storage-kinds.js';
 
@@ -21,24 +21,17 @@ export function _classStateText(cid) {
     : 'This class could not be loaded. It will try again in a moment.';
 }
 
-/** The class on screen: its sentence is on the page, or no sentence is. The body's data-class-state holds it (the
- * stylesheet draws it), and #main cannot be reached while it shows. */
+/** The class on screen: its sentence is the page's data-class-state (teacher/styles.css draws it in #main, in place of
+ * the class), or none is. The dock and the class switcher stay as they are. */
 export function _showClassState() {
-  const body = globalThis.document ? document.body : null;
-  if (!body || !body.classList) return;
+  const main = globalThis.document && document.getElementById('main');
+  if (!main) return;
   const text = _classStateText(getActiveCourse());
   if (text === shown) return;
   shown = text;
-  if (text) body.setAttribute('data-class-state', text);
-  else body.removeAttribute('data-class-state');
-  body.classList.toggle('fv-class-unavailable', !!text);
-  const main = document.getElementById && document.getElementById('main');
-  const locked = body.classList.contains('fv-switching-course') || body.classList.contains('fv-checking-class');
-  if (main) main.inert = locked || !!text;
+  if (text) main.setAttribute('data-class-state', text);
+  else main.removeAttribute('data-class-state');
 }
-
-/** A sentence is on the page. */
-export const _classStateOn = () => !!shown;
 
 /** @param {string} cid */
 export function _clearClassUnavailable(cid) {
@@ -51,7 +44,8 @@ export function _clearClassUnavailable(cid) {
    True when that is so (the old keys are never read for it). */
 /** @param {string} cid */
 export function _noCopyToOpen(cid) {
-  if (!ClassCopies.cached(cid) || ClassCopies.usable(cid, _teacherId)) return false;
+  // A record that names a store is the cache's, whatever the switch says now: the old keys under it are stale.
+  if (ClassCopies.cached(cid) ? ClassCopies.usable(cid, _teacherId) : !ClassCopies.namesStore(cid)) return false;
   if (_cache.students[cid] === undefined) {
     _classUnavailable[cid] = navigator.onLine === false ? 'offline' : 'failed';
     _showClassState();
@@ -85,5 +79,15 @@ export function _downloadIntoCache(cid, bundle) {
     _bundleToCache(cid, bundle);
   } finally {
     ClassCopies.abortDownload(cid); // a no-op once committed
+  }
+}
+
+/** A signed-in page turns the saved class copies in IndexedDB on (the classCopiesIdb switch says `on`). The engine loads
+ * here, on the teacher's pages only; if it will not, the copies stay in localStorage. @param {boolean} on */
+export async function enableClassCopies(on) {
+  try {
+    ClassCopies.enable(on ? (await import('./class-copies-idb.js')).ClassCache : null);
+  } catch (e) {
+    ClassCopies.enable(null);
   }
 }

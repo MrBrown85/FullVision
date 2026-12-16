@@ -51,7 +51,8 @@ const _hasPlainCopy = (cid, orCached) =>
 /** @param {string} cid @param {boolean} [dropCache] */
 function _removePlainCopies(cid, dropCache) {
   _removable(cid).forEach(part => ClassCopies.removeLocal(part, cid));
-  if (dropCache) ClassCopies.dropClass(cid);
+  if (dropCache)
+    ClassCopies.remove('students', cid); // a cached part's removal drops the class's whole cache
   else if (ClassCopies.namesStore(cid)) return; // the cache still backs the class: it stays openable
   delete _classVersion[cid];
   _makeClassUnopenable(cid);

@@ -139,10 +139,8 @@ export const COPIES = [
    (shared/saved-copy-cleanup.js). A copy with `has` keeps something the server does not have, so it stays. */
 export const PLAIN_CLASS_COPIES = COPIES.filter(row => row.of === 'class' && !row.has).map(row => row.part);
 
-/* The 14 parts a class download writes whole and that carry nothing a download does not bring back: the ones the saved
-   class copies keep in IndexedDB (shared/class-copies-idb.js) instead of localStorage, when the classCopiesIdb build
-   switch is on. Written out, not computed from PLAIN_CLASS_COPIES: tests/class-copies-idb.test.js fails if one of
-   them has a `has` note, or if a class download does not write it. */
+/* The 14 parts a class download writes whole, with nothing a download does not bring back: the saved class copies keep
+   them in IndexedDB when the classCopiesIdb switch is on. Written out, not computed: a test checks each. */
 export const CACHED_CLASS_COPIES = [
   'students',
   'categories',

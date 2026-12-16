@@ -9,7 +9,7 @@
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
 import { ClassCopies } from './class-copies.js';
-import { _classStateOn, _clearClassUnavailable, commitClassCopy } from './class-state.js';
+import { _clearClassUnavailable, commitClassCopy } from './class-state.js';
 import { _bundleScoreOf } from './score-own-total.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
 import { noteDeviceOnlyLoad } from './device-only-count.js';
@@ -234,7 +234,6 @@ export function _bundleToCache(cid, bundle) {
   // until then the cache isn't the server's version, so don't claim it is.
   var st = _refreshState[cid];
   if (!(st && st.skipped) && bundle.version != null) _recordClassSaved(cid, bundle.version);
-  else ClassCopies.abortDownload(cid);
 }
 
 /* A class downloaded from the server is saved: its version, owner and age go in its record, and the classCopiesIdb
@@ -497,7 +496,7 @@ export function setPageLock(kind, on) {
     else body.removeAttribute('aria-busy');
   }
   var main = document.getElementById && document.getElementById('main');
-  if (main) main.inert = locked || _classStateOn();
+  if (main) main.inert = locked;
 }
 
 /* Term ratings from the server, merged into this device's copy. The server's

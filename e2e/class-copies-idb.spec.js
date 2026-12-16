@@ -15,11 +15,12 @@ import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const CID = 'c1a55e00-0000-4000-8000-0000000c0b1e';
+const CID2 = 'c1a55e00-0000-4000-8000-0000000c0b2e';
 const SIDS = Array.from({ length: 4 }, (_, i) => 'e0000000-0000-4000-8000-' + String(i + 201).padStart(12, '0'));
 
 async function seedClass(page) {
   await page.addInitScript(
-    ({ cid, sids, learningMap }) => {
+    ({ cid, cid2, sids, learningMap }) => {
       localStorage.setItem('fv-build-classCopiesIdb', '1');
       if (localStorage.getItem('e2e-class-copies-seeded')) return;
       localStorage.setItem('e2e-class-copies-seeded', '1');
@@ -40,16 +41,18 @@ async function seedClass(page) {
           sortName: last + ' Pat',
         };
       });
-      const course = { id: cid, name: 'Grade 9 Science', gradingSystem: 'proficiency', calcMethod: 'mostRecent' };
-      localStorage.setItem('gb-courses', JSON.stringify({ [cid]: course }));
+      const course = id => ({ id, name: 'Grade 9 Science', gradingSystem: 'proficiency', calcMethod: 'mostRecent' });
+      localStorage.setItem('gb-courses', JSON.stringify({ [cid]: course(cid), [cid2]: course(cid2) }));
       localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
-      localStorage.setItem('gb-learningMaps-' + cid, JSON.stringify(learningMap));
-      localStorage.setItem('gb-students-' + cid, JSON.stringify(students));
-      localStorage.setItem('gb-assessments-' + cid, JSON.stringify([]));
-      localStorage.setItem('gb-scores-' + cid, JSON.stringify({}));
-      localStorage.setItem('gb-modules-' + cid, JSON.stringify([]));
+      [cid, cid2].forEach(c => {
+        localStorage.setItem('gb-learningMaps-' + c, JSON.stringify(learningMap));
+        localStorage.setItem('gb-students-' + c, JSON.stringify(students));
+        localStorage.setItem('gb-assessments-' + c, JSON.stringify([]));
+        localStorage.setItem('gb-scores-' + c, JSON.stringify({}));
+        localStorage.setItem('gb-modules-' + c, JSON.stringify([]));
+      });
     },
-    { cid: CID, sids: SIDS, learningMap: TEST_LEARNING_MAP },
+    { cid: CID, cid2: CID2, sids: SIDS, learningMap: TEST_LEARNING_MAP },
   );
 }
 
@@ -104,8 +107,12 @@ const held = page =>
   );
 
 const bundleCalls = page =>
-  page.evaluate(() =>
-    window.__e2eRpcLog.filter(r => r.name === 'get_class_bundle').map(r => (r.params || {}).p_if_version ?? null),
+  page.evaluate(
+    cid =>
+      window.__e2eRpcLog
+        .filter(r => r.name === 'get_class_bundle' && r.params.p_course_id === cid)
+        .map(r => r.params.p_if_version ?? null),
+    CID,
   );
 
 test('a class past what localStorage holds opens after a reload from IndexedDB, with the dot green', async ({
@@ -127,7 +134,7 @@ test('a class past what localStorage holds opens after a reload from IndexedDB, 
   // The copy opened, and the server was asked only whether it changed: no second download.
   await expect.poll(() => bundleCalls(page)).toEqual([1]);
   await expect(page.locator('#sync-indicator-dot')).not.toHaveClass(/error/);
-  await expect(page.locator('body')).not.toHaveClass(/fv-class-unavailable/);
+  await expect(page.locator('#main')).not.toHaveAttribute('data-class-state', /.*/);
 });
 
 test('with no usable copy and no connection a class shows one sentence, draws nothing, and opens when the server answers', async ({
@@ -141,10 +148,8 @@ test('with no usable copy and no connection a class shows one sentence, draws no
   });
   await openClass(page);
   const message = 'This class needs a connection to open the first time after the update.';
-  await expect(page.locator('body')).toHaveClass(/fv-class-unavailable/);
-  await expect(page.locator('body')).toHaveAttribute('data-class-state', message);
+  await expect(page.locator('#main')).toHaveAttribute('data-class-state', message);
   expect(await page.evaluate(() => getStudents(window.getActiveCourse()).length)).toBe(0);
-  await expect(page.locator('#main')).toHaveJSProperty('inert', true);
   await expect(page.locator('.gb-scores-cell')).toHaveCount(0);
 
   await page.evaluate(() => {
@@ -153,6 +158,25 @@ test('with no usable copy and no connection a class shows one sentence, draws no
     window.retryActiveCourseLoad();
   });
   await page.waitForFunction(cid => getStudents(cid).length === 4, CID, { timeout: 15_000 });
-  await expect(page.locator('body')).not.toHaveClass(/fv-class-unavailable/);
-  await expect(page.locator('#main')).toHaveJSProperty('inert', false);
+  await expect(page.locator('#main')).not.toHaveAttribute('data-class-state', /.*/);
+});
+
+test('the class switcher still works from the sentence: another class with a copy opens, offline', async ({ page }) => {
+  await mockAuth(page);
+  await seedClass(page);
+  await page.addInitScript(cid2 => {
+    window.__e2eFailReads = [cid2]; // the second class has never been loaded
+  }, CID2);
+  await openClass(page);
+  await page.waitForFunction(cid => getStudents(cid).length === 4, CID, { timeout: 15_000 });
+  await expect.poll(() => held(page).then(h => h && h.parts)).toBe(14);
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
+
+  await page.evaluate(id => window.Router.navigate('/gradebook?course=' + id), CID2);
+  await expect(page.locator('#main')).toHaveAttribute('data-class-state', /needs a connection/);
+  await expect(page.locator('.gb-scores-cell')).toHaveCount(0);
+
+  await page.evaluate(id => window.Router.navigate('/gradebook?course=' + id), CID);
+  await expect(page.locator('#main')).not.toHaveAttribute('data-class-state', /.*/);
+  expect(await page.evaluate(() => getStudents(window.getActiveCourse()).length)).toBe(4);
 });

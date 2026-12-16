@@ -1479,7 +1479,7 @@ export function _hasLocalCopy(cid) {
   if (_cache.students[cid] !== undefined) return true;
   // A class kept in the cache never opens from a copy that is not proven (_savedCopyUsable): a start with unsent
   // edits applies the server's answer instead (docs/plans/class-copies-indexeddb-plan.md, "No commit while unsent").
-  if (ClassCopies.cached(cid)) return false;
+  if (ClassCopies.cached(cid) || ClassCopies.namesStore(cid)) return false;
   try {
     return ClassCopies.has('students', cid);
   } catch (e) {

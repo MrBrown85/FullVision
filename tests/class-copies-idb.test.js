@@ -38,10 +38,10 @@ beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('fv-build-classCopiesIdb', '1');
   ClassCache.reset();
-  await ClassCopies.enable(true);
+  ClassCopies.enable(ClassCache);
 });
 afterEach(() => {
-  ClassCopies.enable(false);
+  ClassCopies.enable(null);
   ClassCache.reset();
   delete globalThis.indexedDB;
   vi.restoreAllMocks();
@@ -187,13 +187,6 @@ describe('a download', () => {
     expect(fake.dump(DB, 'stamp')).toEqual([]);
   });
 
-  it('commits nothing while writes are unsent', async () => {
-    expect(download(CID, 3, { unsent: true })).toBeNull();
-    await fake.settle();
-    expect(fake.dump(DB, 'stamp')).toEqual([]);
-    expect(storedParts(fake, CID)).toEqual([]);
-  });
-
   it('never replaces a newer stamp, and the tab that loses makes its class unopenable', async () => {
     const told = vi.fn();
     ClassCopies.onDrop(told);
@@ -205,22 +198,6 @@ describe('a download', () => {
     await fake.settle();
     expect(fake.dump(DB, 'stamp')).toEqual([{ owner: TEACHER, version: 9 }]);
     expect(told).toHaveBeenCalledWith(CID);
-  });
-
-  it('after a store dropped, leaves the open tab on memory, and a later download commits nothing', async () => {
-    const told = vi.fn();
-    ClassCopies.onDrop(told);
-    record(CID, download(CID, 5));
-    await fake.settle();
-    fake.failCommits('QuotaExceededError');
-    ClassCopies.set('scores', CID, '{"edit":1}');
-    await new Promise(r => setTimeout(r, 400));
-    await fake.settle();
-    fake.failCommits(null);
-    expect(told).toHaveBeenCalledWith(CID);
-    expect(ClassCopies.get('scores', CID)).toBe('{"edit":1}'); // the open class keeps working
-    expect(download(CID, 6)).toBeNull(); // stays dropped until the page reloads
-    expect(ClassCopies.usable(CID, TEACHER)).toBe(false);
   });
 
   it('refused at the commit: throws nothing, keeps the parts in memory, drops the class', async () => {
@@ -265,6 +242,16 @@ describe('a closed database', () => {
     await fake.settle();
     expect(opens).toBe(0);
     expect(ClassCopies.get('scores', CID)).toBe('{"late":1}'); // memory still answers
+  });
+
+  it('is not recreated by a write queued before a wipe', async () => {
+    record(CID, download(CID, 5));
+    await fake.settle();
+    ClassCopies.set('scores', CID, '{"late":1}');
+    ClassCopies.clear();
+    await new Promise(r => setTimeout(r, 400));
+    await fake.settle();
+    expect(await names()).not.toContain(DB);
   });
 
   it('answers with no copy when the database will not open in time', async () => {

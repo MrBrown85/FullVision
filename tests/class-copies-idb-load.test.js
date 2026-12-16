@@ -8,9 +8,10 @@ import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassCopies } from '../shared/class-copies.js';
 import { ClassCache } from '../shared/class-copies-idb.js';
-import { CACHED_CLASS_COPIES } from '../shared/storage-kinds.js';
+import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME } from '../shared/storage-kinds.js';
 import { _classStateText, _classUnavailable } from '../shared/class-state.js';
 import { _saveClassMeta, _makeClassUnopenable } from '../shared/data-class-bundle.js';
+import { _hasLocalCopy } from '../shared/data.js';
 import { _evictOldestSavedCopy, _purgeStaleSavedCopies } from '../shared/saved-copy-cleanup.js';
 
 const DB = 'fv-class-copies';
@@ -81,7 +82,7 @@ describe('a class downloaded into the saved copies in IndexedDB', () => {
     _useSupabase = true;
     _teacherId = TEACHER;
     ClassCache.reset();
-    await ClassCopies.enable(true);
+    ClassCopies.enable(ClassCache);
     saveCourses({ [CID]: { id: CID, name: 'Science 8', gradingSystem: 'proficiency', calcMethod: 'mostRecent' } });
     reload();
   });
@@ -90,7 +91,7 @@ describe('a class downloaded into the saved copies in IndexedDB', () => {
     _useSupabase = was.use;
     _teacherId = was.teacher;
     globalThis.__FV_CLASS_BUNDLE = false;
-    ClassCopies.enable(false);
+    ClassCopies.enable(null);
     ClassCache.reset();
     delete globalThis.indexedDB;
     delete window.v2Queue;
@@ -111,7 +112,7 @@ describe('a class downloaded into the saved copies in IndexedDB', () => {
     expect(fake.dumpKeys(DB, 'part').filter(k => k[0] === CID)).toHaveLength(14);
     expect(fake.dump(DB, 'stamp')).toEqual([{ owner: TEACHER, version: 7 }]);
     const m = meta(CID);
-    expect(m.store).toEqual({ parts: ClassCopies.PARTS_NAME, owner: TEACHER, version: 7 });
+    expect(m.store).toEqual({ parts: CACHED_PARTS_NAME, owner: TEACHER, version: 7 });
     expect(m.owner).toBeUndefined();
     expect(m.version).toBeUndefined();
     expect(
@@ -227,14 +228,27 @@ describe('a class downloaded into the saved copies in IndexedDB', () => {
     expect(fake.dumpKeys(DB, 'part').filter(k => k[0] === CID)).toHaveLength(0);
   });
 
-  it('keeps the database at the next start-up once a record names a store', async () => {
+  it('with the switch off, a record that names a store is no local copy: stale old keys are never opened', async () => {
     await initData(CID);
     await fake.settle();
-    const { sweepDatabase } = await import('../shared/class-copies.js');
-    await sweepDatabase();
-    expect((await fake.indexedDB.databases()).map(d => d.name)).toContain(DB);
-    _makeClassUnopenable(CID);
-    await sweepDatabase();
-    expect((await fake.indexedDB.databases()).map(d => d.name)).not.toContain(DB);
+    ClassCopies.enable(null); // the switch turned off after a session that cached the class
+    reload();
+    localStorage.setItem('gb-students-' + CID, JSON.stringify([{ id: 'old', firstName: 'Stale' }]));
+    expect(_hasLocalCopy(CID)).toBe(false);
+    answer = () => ({ error: { message: 'boom' }, data: null });
+    await initData(CID);
+    expect(_classUnavailable[CID]).toBe('failed');
+    expect(_cache.students[CID]).toBeUndefined();
+  });
+
+  it('with the switch off, a download replaces the record and the class opens from the new copy', async () => {
+    await initData(CID);
+    await fake.settle();
+    ClassCopies.enable(null);
+    reload();
+    await initData(CID);
+    expect(meta(CID).store).toBeUndefined();
+    expect(meta(CID).version).toBe(7);
+    expect(getStudents(CID).map(s => s.firstName)).toEqual(['Ada']);
   });
 });
