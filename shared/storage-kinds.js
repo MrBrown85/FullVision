@@ -139,6 +139,30 @@ export const COPIES = [
    (shared/saved-copy-cleanup.js). A copy with `has` keeps something the server does not have, so it stays. */
 export const PLAIN_CLASS_COPIES = COPIES.filter(row => row.of === 'class' && !row.has).map(row => row.part);
 
+/* The 14 parts a class download writes whole and that carry nothing a download does not bring back: the ones the saved
+   class copies keep in IndexedDB (shared/class-copies-idb.js) instead of localStorage, when the classCopiesIdb build
+   switch is on. Written out, not computed from PLAIN_CLASS_COPIES: tests/class-copies-idb.test.js fails if one of
+   them has a `has` note, or if a class download does not write it. */
+export const CACHED_CLASS_COPIES = [
+  'students',
+  'categories',
+  'assessments',
+  'scores',
+  'statuses',
+  'rubrics',
+  'rubric-checks',
+  'rubric-prints',
+  'overrides',
+  'flags',
+  'goals',
+  'reflections',
+  'quick-obs',
+  'student-profile-summaries',
+];
+
+/** What a class's `store` names: a different list makes every older copy unusable. */
+export const CACHED_PARTS_NAME = CACHED_CLASS_COPIES.join(',');
+
 /* A key that ends in - _ or : is how the key starts: a class id, a student, a code or a name follows. */
 const ONLY_HERE = [
   // Signed in: work on its way to the server, or that the server never gets.

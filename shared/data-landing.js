@@ -442,6 +442,7 @@ export async function initAllCourses(opts) {
   if (uid) {
     _useSupabase = true;
     _teacherId = uid;
+    await ClassCopies.enable(true); // the saved class copies in IndexedDB, when the classCopiesIdb switch is on
     _scopeLocalDataToTeacher(uid);
   }
 

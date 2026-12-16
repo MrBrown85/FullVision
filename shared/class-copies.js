@@ -12,7 +12,8 @@
 
    `set` throws when the copy cannot be kept, as localStorage.setItem does. The data layer saves through _saveCopy
    (shared/data.js), which makes room, keeps the sync dot right and never opens a class from half a copy. */
-import { COPIES, storageRowOf } from './storage-kinds.js';
+import { BuildFlags } from './build-flags.js';
+import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME, COPIES, storageRowOf } from './storage-kinds.js';
 
 /** What a backend answers. `cid` is the class's id; a teacher's part ('courses') has none.
  * @typedef {{
@@ -120,7 +121,85 @@ const inLocalStorage = {
   ready: () => Promise.resolve(),
 };
 
-const backend = inLocalStorage;
+/* The cache (slice B). With the classCopiesIdb build switch on, signed in for real (not Demo Mode), the 14 parts of a
+   class that has a server id are kept in IndexedDB (shared/class-copies-idb.js) and never in localStorage: `get`,
+   `set`, `remove` and `has` answer from memory, once `ready(cid)` has read the class. A class with no `store` in its
+   bundle-meta has no copy. The old keys for the 14 parts are never read, written or removed through this route
+   (`hasLocal`, `removeLocal` reach them, for the 14-day purge and quota eviction). The switch is read when the page
+   starts signed in; off, every part is in localStorage as before. */
+const CACHED = new Set(CACHED_CLASS_COPIES);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let cacheOn = false;
+/** The cache's code is loaded when it is first needed (enable), not with every page that has this doorway: the login page
+ * and the student page never use it. @type {typeof import('./class-copies-idb.js').ClassCache} */
+let ClassCache = /** @type {any} */ (null);
+/** @type {(cid: string) => void} */
+let dropHeard = () => {};
+
+/** @param {string | null | undefined} cid */
+const cachedClass = cid => cacheOn && !!cid && UUID.test(cid);
+/** @param {string} part @param {string | null | undefined} cid */
+const routed = (part, cid) => cachedClass(cid) && CACHED.has(part);
+
+/** The class's record in localStorage, which stays there: it answers at once, before IndexedDB opens. @param {string} cid
+ * @returns {any} */
+function metaOf(cid) {
+  try {
+    return JSON.parse(inLocalStorage.get('bundle-meta', cid) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+/** @param {string} cid */
+const namesStore = cid => !!(metaOf(cid) || {}).store;
+
+/** The class's state exists, and reads the cache if its record names a store. @param {string} cid */
+const ensure = cid => ClassCache.ready(cid, namesStore(cid));
+
+/** @param {string} part @param {string} cid @returns {string | null} */
+function cacheGet(part, cid) {
+  const known = ClassCache.state(cid);
+  if (!known && !namesStore(cid)) return null; // no copy yet: the class downloads
+  const text = known ? ClassCache.get(part, cid) : undefined;
+  if (text !== undefined) return text;
+  // Cached, and not read yet: never the old key's stale value, and never an empty class.
+  if (/** @type {any} */ (globalThis).__FV_COPIES_STRICT)
+    throw new Error('The saved ' + part + ' is read before ready()');
+  return null;
+}
+
+const backend = {
+  /** @type {CopiesBackend['get']} */
+  get: (part, cid) => (routed(part, cid) ? cacheGet(part, /** @type {string} */ (cid)) : inLocalStorage.get(part, cid)),
+  /** @type {CopiesBackend['set']} */
+  set: (part, cid, text) => {
+    if (!routed(part, cid)) return inLocalStorage.set(part, cid, text);
+    ensure(/** @type {string} */ (cid));
+    ClassCache.set(part, /** @type {string} */ (cid), text); // never throws: a failed write drops the class's cache
+  },
+  /** The class's cache goes whole: a part alone is never left out of it. @type {CopiesBackend['remove']} */
+  remove: (part, cid) => {
+    if (!routed(part, cid)) return inLocalStorage.remove(part, cid);
+    ClassCache.forget(/** @type {string} */ (cid));
+  },
+  /** The old keys are never read for a cached part. @type {CopiesBackend['classes']} */
+  classes: part => (cacheOn && CACHED.has(part) ? [] : inLocalStorage.classes(part)),
+  /** @type {CopiesBackend['removeClasses']} */
+  removeClasses: test => {
+    const held = cacheOn ? new Set([...ClassCache.classes(), ...inLocalStorage.classes('bundle-meta')]) : new Set();
+    inLocalStorage.removeClasses(test);
+    held.forEach(cid => {
+      if (UUID.test(cid) && test(cid)) ClassCache.forget(cid);
+    });
+  },
+  /** @type {CopiesBackend['clear']} */
+  clear: () => {
+    if (ClassCache) ClassCache.reset();
+    inLocalStorage.clear();
+  },
+  /** @type {CopiesBackend['ready']} */
+  ready: cid => (cachedClass(cid) ? ensure(cid) : Promise.resolve()),
+};
 
 export const ClassCopies = {
   key,
@@ -160,6 +239,51 @@ export const ClassCopies = {
   /** Another tab changed this browser's storage: `heard` gets its storage event.
    * @param {(e: StorageEvent) => void} heard */
   onOtherTab: heard => window.addEventListener('storage', heard),
+
+  /** Signed in for real (not Demo Mode): the 14 parts go to the cache when the build switch is on and the browser has
+   * IndexedDB. Read once a page: a page that started off stays off. @param {boolean} signedIn */
+  enable: async signedIn => {
+    cacheOn = false;
+    if (!signedIn || !globalThis.indexedDB || !BuildFlags.on('classCopiesIdb')) return false;
+    ClassCache = (await import('./class-copies-idb.js')).ClassCache;
+    ClassCache.wire(namesStore, cid => dropHeard(cid));
+    cacheOn = true;
+    return true;
+  },
+  /** This class's 14 parts are kept in the cache. @param {string | null | undefined} cid */
+  cached: cid => cachedClass(cid),
+  /** The class's record in localStorage names a store, so there may be a copy to read. */
+  namesStore,
+  /** The old localStorage key of a part, read or removed only for the 14-day purge and quota eviction.
+   * @param {string} part @param {string | null} [cid] */
+  hasLocal: (part, cid) => inLocalStorage.get(part, cid) !== null,
+  /** @param {string} part @param {string | null} [cid] */
+  removeLocal: (part, cid) => inLocalStorage.remove(part, cid),
+  /** The class's copy is whole and is the one its record names, for `owner`. @param {string} cid @param {string | null | undefined} owner */
+  usable: (cid, owner) => {
+    const meta = metaOf(cid);
+    // A top-level owner or version is an older build's: its old keys may be newer than the cache.
+    if (!cachedClass(cid) || !meta || meta.owner != null || meta.version != null) return false;
+    return ClassCache.usable(cid, meta.store, owner);
+  },
+  /** The class's cache is thrown away: deleted, unlisted, or unused for 14 days. @param {string} cid */
+  dropClass: cid => cacheOn && UUID.test(cid) && ClassCache.forget(cid),
+  /** A download of the class begins, and ends in commit or abort (shared/data.js, _doInitData). @param {string} cid */
+  beginDownload: cid => {
+    if (!cachedClass(cid)) return;
+    ensure(cid);
+    ClassCache.begin(cid);
+  },
+  /** @param {string} cid */
+  abortDownload: cid => ClassCache && ClassCache.abort(cid),
+  /** The download finished: all 14 parts from `texts`, and `store` for the class's record; null when nothing was
+   * committed, and then the record must hold no owner, version or store. @param {string} cid
+   * @param {{ owner: string, version: number, texts: Record<string, string | undefined>, unsent: boolean }} what */
+  commit: (cid, what) => (cachedClass(cid) ? ClassCache.commit(cid, what) : null),
+  /** The class's cache was dropped (a write refused, the database gone): `heard` makes it unopenable.
+   * @param {(cid: string) => void} heard */
+  onDrop: heard => (dropHeard = heard),
+  PARTS_NAME: CACHED_PARTS_NAME,
 };
 
 window.ClassCopies = ClassCopies;

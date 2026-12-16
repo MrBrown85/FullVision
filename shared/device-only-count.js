@@ -133,6 +133,35 @@ export function noteDeviceOnlyLayout(cid) {
 
 /** @typedef {Record<string, number>} Counts */
 
+/* The size of what this device keeps, on the daily line only when it is high: localStorage past 2.5 million
+   characters, or the origin's storage (the saved class copies in IndexedDB too) past half its quota (plan "Room").
+   The browser's estimate answers late, so it is read ahead of each look. Sizes by kind, in MB; no ids. */
+/** @type {{ use: number, quota: number }} */
+let estimated = { use: 0, quota: 0 };
+/** Reads the origin's storage use, for the next look. */
+export function lookAtStorage() {
+  try {
+    const estimate = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : null;
+    if (!estimate) return;
+    estimate.then(
+      e => (estimated = { use: Number(e.usage) || 0, quota: Number(e.quota) || 0 }),
+      () => {},
+    );
+  } catch (e) {
+    /* the size line is best effort */
+  }
+}
+
+/** @param {Counts} size characters by kind @returns {string} */
+function storageLine(size) {
+  const chars = Object.keys(size).reduce((sum, k) => sum + (Number(size[k]) || 0), 0);
+  if (!(chars > 2.5e6 || (estimated.quota > 0 && estimated.use > estimated.quota / 2))) return '';
+  const mb = (/** @type {number} */ n) => capped(Math.ceil(n / 1e6));
+  return (
+    ' Storage MB: localStorage ' + mb(chars) + ', origin ' + mb(estimated.use) + ', quota ' + mb(estimated.quota) + '.'
+  );
+}
+
 /** The one line Sentry gets. @param {{ held: Counts, size: Counts }} counts @param {Record<string, unknown>} since */
 export function deviceOnlyReport(counts, since) {
   /** @param {Counts} list @param {(n: number) => number} as */
@@ -150,7 +179,8 @@ export function deviceOnlyReport(counts, since) {
     line(loads, capped) +
     '. KB: ' +
     line(counts.size, kb) +
-    '.'
+    '.' +
+    storageLine(counts.size)
   );
 }
 
@@ -228,8 +258,12 @@ export function reportDeviceOnlyCounts(now = Date.now()) {
 
 /** Looks a minute after the page opens, then hourly. Answers a function that stops it. */
 export function startDeviceOnlyCount() {
+  lookAtStorage();
   const first = setTimeout(() => reportDeviceOnlyCounts(), FIRST_LOOK_MS);
-  const hourly = setInterval(() => reportDeviceOnlyCounts(), LOOK_EVERY_MS);
+  const hourly = setInterval(() => {
+    lookAtStorage(); // for the next look: the browser answers late
+    reportDeviceOnlyCounts();
+  }, LOOK_EVERY_MS);
   return () => {
     clearTimeout(first);
     clearInterval(hourly);

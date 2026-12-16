@@ -188,6 +188,9 @@ globalThis.showSyncToast = () => {};
 // Tests mock the separate reads; tests/data-class-bundle.test.js turns the
 // single get_class_bundle request on.
 globalThis.__FV_CLASS_BUNDLE = false;
+// A saved class copy read before ClassCopies.ready() has read it throws here, and answers null in the app, so a reader
+// that runs too early fails a test instead of drawing an empty class (docs/plans/class-copies-indexeddb-plan.md).
+globalThis.__FV_COPIES_STRICT = true;
 // Override setTimeout to prevent teacher/ui.js _populateDockUser from firing
 const _realSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms) => {

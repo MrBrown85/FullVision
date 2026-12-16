@@ -3796,3 +3796,20 @@ img[data-work-pic]:not([src]) {
   color: transparent;
   font-size: 0;
 }
+
+/* A class with no saved copy that could not be loaded: one plain sentence, nothing else drawn (shared/data-class-bundle.js
+   _showClassState). The sentence is the body's data-class-state. */
+body.fv-class-unavailable::after {
+  content: attr(data-class-state);
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-popover) + 6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg, #fff);
+  color: var(--text-2, #444);
+  font-size: var(--text-md);
+}

@@ -72,7 +72,6 @@ import {
 import {
   _applyBundleCourseConfig,
   _applyBundleCourseRow,
-  _bundleToCache,
   _cacheFirstEnabled,
   _classBundleEnabled,
   _classMeta,
@@ -85,6 +84,13 @@ import {
   _startClassCheck,
   _unsentCourseChangesByClass,
 } from './data-class-bundle.js';
+import {
+  _classUnavailable,
+  _clearClassUnavailable,
+  _downloadIntoCache,
+  _noCopyToOpen,
+  _showClassState,
+} from './class-state.js';
 import { _evictOldestSavedCopy } from './saved-copy-cleanup.js';
 import { _builtInLearningMap, _dropWaitingOn, _hydrateLearningMap, _mapIdParams } from './data-map-helpers.js';
 import { _dateOnly, _idempotencyKey, _isUuid, _plainObject, _warnWriteRefused, uid } from './data-utilities.js';
@@ -500,6 +506,7 @@ export function _workUploadDotState() {
 
 export function _updateSyncIndicator() {
   if (typeof document === 'undefined' || !document.getElementById) return;
+  _showClassState(); // the class on screen has no copy to open from: one plain sentence (data-class-bundle.js)
   // The phone keeps one dot per open screen (the Grade list stays mounted,
   // hidden, under the grading screen), so every copy is kept current.
   const first = document.getElementById('sync-indicator-dot');
@@ -1383,6 +1390,7 @@ export function preloadClasses() {
 export async function initData(cid) {
   if (!cid) return;
   if (window.v2Queue && window.v2Queue.ready) await window.v2Queue.ready(); // the load reads the outbox
+  if (ClassCopies.cached(cid)) await ClassCopies.ready(cid); // its saved copy is in memory (IndexedDB answers late)
   try {
     return await _initClassData(cid);
   } finally {
@@ -1469,6 +1477,9 @@ export function _hasUnsentWrites() {
 /** @param {string} cid */
 export function _hasLocalCopy(cid) {
   if (_cache.students[cid] !== undefined) return true;
+  // A class kept in the cache never opens from a copy that is not proven (_savedCopyUsable): a start with unsent
+  // edits applies the server's answer instead (docs/plans/class-copies-indexeddb-plan.md, "No commit while unsent").
+  if (ClassCopies.cached(cid)) return false;
   try {
     return ClassCopies.has('students', cid);
   } catch (e) {
@@ -3810,7 +3821,7 @@ export async function _doInitData(cid) {
         }
         var rowsToo = false;
         try {
-          _bundleToCache(cid, bundle);
+          _downloadIntoCache(cid, bundle);
           rowsToo = _serverKeepsRows(cid);
           if (!rowsToo) {
             // Its work, student page off: a teacher adds work in any class.
@@ -3928,6 +3939,7 @@ export function _scheduleLoadRetry(cid) {
 
 /** @param {string} cid */
 export function _clearLoadError(cid) {
+  _clearClassUnavailable(cid);
   if (!_loadError[cid]) return;
   delete _loadError[cid];
   if (cid === getActiveCourse()) {
@@ -3944,6 +3956,7 @@ export function _clearLoadError(cid) {
 export function _loadProblem() {
   var cid = getActiveCourse();
   if (!cid || !_loadError[cid]) return null;
+  if (_classUnavailable[cid]) return "Couldn't load this class.";
   var text = "Couldn't load the latest data for this class. " + _savedCopyDescription(cid);
   return window.__MOBILE ? text + ' Pull down to try again.' : text + ' Click the dot to try again.';
 }
@@ -3974,6 +3987,7 @@ export function courseLoadFailed(cid) {
 
 /** @param {string} cid */
 export function _loadCourseFromLS(cid) {
+  if (_noCopyToOpen(cid)) return; // kept in the cache with no usable copy: not drawn (data-class-bundle.js)
   _cache.students[cid] = _readCopy('students', cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
   _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, []));
