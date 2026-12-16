@@ -76,13 +76,19 @@ function countStarters(held) {
   });
 }
 
-/** Values only here, by how their key starts: the item they are, and what each one adds to the counts. */
+/** Has this device made its first send of a part (shared/server-copy.js)? What it has sent is no longer only here.
+ * @param {string} part `<class>:<part>` */
+const sentUp = part => !!localStorage.getItem('fv-sent-up:' + part);
+
+/** Values only here, by how their key starts: the item they are, and what each one adds to the counts. D and G are
+ * copies now (shared/storage-kinds.js), and E is sent up: each counts what this device has not sent yet. */
 const ONLY_HERE_ITEMS = [
   {
     start: 'gb-assign-cal-noschool-',
     item: 'D',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) =>
+    /** @param {any} v @param {Counts} held @param {string} cid */
+    add: (v, held, cid) =>
+      sentUp(cid + ':noschool') ||
       keysOf(v).forEach(day => {
         held['D days']++;
         held['D moves'] += Array.isArray(v[day]) ? v[day].length : 0;
@@ -91,15 +97,20 @@ const ONLY_HERE_ITEMS = [
   {
     start: 'gb-bank-suggest:',
     item: 'E',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) => {
-      if (!isObj(v)) return;
+    /** @param {any} v @param {Counts} held @param {string} rest the class, a colon, the report */
+    add: (v, held, rest) => {
+      // Once sent up, only what is under a student with no server id is still only here.
+      const sent = sentUp(rest.replace(':', ':bank:'));
+      const here = (/** @type {string} */ sid) => !sent || !UUID.test(sid);
+      const by = keysOf(isObj(v) && v.by).filter(here);
+      const decided = keysOf(isObj(v) && v.decided).filter(k => here(k.slice(0, k.lastIndexOf(':'))));
+      if (!isObj(v) || (sent && !by.length && !decided.length)) return;
       held['E reports']++;
-      keysOf(v.by).forEach(sid => {
+      by.forEach(sid => {
         const items = isObj(v.by[sid]) ? v.by[sid].items : null;
         held['E offered'] += Array.isArray(items) ? items.length : 0;
       });
-      held['E answers'] += keysOf(v.decided).length;
+      held['E answers'] += decided.length;
     },
   },
   {
@@ -117,9 +128,10 @@ const ONLY_HERE_ITEMS = [
   {
     start: 'gb-quiz-written-',
     item: 'G',
-    /** @param {any} v @param {Counts} held */
-    add: (v, held) =>
+    /** @param {any} v @param {Counts} held @param {string} cid */
+    add: (v, held, cid) =>
       keysOf(v).forEach(aid => {
+        if (sentUp(cid + ':quiz-written:' + aid)) return;
         held['G quizzes']++;
         held['G cells'] += keysOf(v[aid]).length;
       }),
@@ -163,13 +175,13 @@ function countStorage(held, size) {
     const row = storageRowOf(name);
     const kind = row ? (row.kind === 'only-here' ? 'only here' : row.kind === 'copy' ? 'copies' : 'view') : 'unknown';
     size[kind] += text.length;
-    const only = copy ? null : ONLY_HERE_ITEMS.find(o => name.startsWith(o.start));
+    const only = ONLY_HERE_ITEMS.find(o => name.startsWith(o.start));
     if (!only) continue;
     size[only.item] += text.length;
     const largest = only.item + ' largest';
     if (largest in size) size[largest] = Math.max(size[largest], text.length);
     try {
-      only.add(JSON.parse(text), held);
+      only.add(JSON.parse(text), held, name.slice(only.start.length));
     } catch (e) {
       /* unreadable: its size still counts */
     }

@@ -30,6 +30,7 @@
    idempotency key). In Demo Mode everything stays on this computer. A
    failed list (no table yet, offline, signed out) leaves the device copy,
    which is empty until something is kept. */
+import { BankReview } from '../shared/data-bank-review.js';
 import { ClassCopies } from '../shared/class-copies.js';
 
 export const PersonalBank = (function () {
@@ -47,14 +48,6 @@ export const PersonalBank = (function () {
      the row is deleted once the server has it. */
   function _removedKey() {
     return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
-  }
-  /**
-   * @param {string} cid
-   * @param {string} termId
-   * @returns {string}
-   */
-  function _suggestKey(cid, termId) {
-    return 'gb-bank-suggest' + (_demo() ? '-demo' : '') + ':' + cid + ':' + termId;
   }
   /**
    * @param {string} key
@@ -1841,30 +1834,18 @@ export const PersonalBank = (function () {
 
   /* ── Suggestions per class and report ──────────────────────────────── */
 
+  /* The sheet's state and its sends are in shared/data-bank-review.js. */
   /**
    * @param {string} cid
    * @param {string} termId
    * @returns {CpState}
    */
   function _state(cid, termId) {
-    var st = _read(_suggestKey(cid, termId), null);
-    if (!st || typeof st !== 'object') st = {};
-    st.by = st.by || {};
-    st.decided = st.decided || {};
-    return st;
-  }
-  /**
-   * @param {string} cid
-   * @param {string} termId
-   * @param {CpState} st
-   * @returns {void}
-   */
-  function _saveState(cid, termId, st) {
-    _write(_suggestKey(cid, termId), st);
+    return BankReview.state(cid, termId);
   }
 
   /* After a comment is approved: its sentences as suggestions, kept on this
-     device until the class's last comment is approved. name: the
+     device and on the server until the class's last comment is approved. name: the
      student's name for "From Gabriel Wong’s comment". */
   /**
    * @param {string} cid
@@ -1875,9 +1856,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function noteApproved(cid, termId, sid, name, items) {
-    var st = _state(cid, termId);
-    st.by[String(sid)] = { name: String(name || ''), items: items || [] };
-    _saveState(cid, termId, st);
+    BankReview.offer(cid, termId, String(sid), String(name || ''), items || []);
   }
   /**
    * @param {string} cid
@@ -1961,9 +1940,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function decide(cid, termId, key, what) {
-    var st = _state(cid, termId);
-    st.decided[key] = what;
-    _saveState(cid, termId, st);
+    BankReview.answer(cid, termId, key, what);
   }
   /**
    * @param {string} cid
@@ -1972,10 +1949,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function setStatus(cid, termId, status) {
-    var st = _state(cid, termId);
-    st.status = status;
-    if (status === 'done') st.done = true;
-    _saveState(cid, termId, st);
+    BankReview.status(cid, termId, status);
   }
 
   /* ── The sheet ─────────────────────────────────────────────────────── */
@@ -2195,6 +2169,7 @@ export const PersonalBank = (function () {
     decide: decide,
     setStatus: setStatus,
     shouldOffer: shouldOffer,
+    whenRead: BankReview.whenRead,
     open: open,
     close: close,
     sheetHtml: sheetHtml,

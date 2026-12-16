@@ -1247,7 +1247,8 @@ export const TB_PAGES = [
    Read by shared/data.js (direct online writes) and shared/offline-queue.js
    (queued writes replayed on reconnect). save_term_rating, save_report_config,
    update_course, upsert_goal, upsert_core_self_assessment, upsert_reflection and
-   save_term_attendance took theirs in migrations/2026121501_idempotency_keys_seven.sql. */
+   save_term_attendance took theirs in migrations/2026121501_idempotency_keys_seven.sql; set_no_school_day,
+   note_quiz_written and the three set_bank_ functions were made with theirs (2026121602 to 2026121604). */
 export const FV_IDEMPOTENT_RPCS = {
   move_rubric_scores: true,
   add_criterion_comment: true,
@@ -1273,6 +1274,7 @@ export const FV_IDEMPOTENT_RPCS = {
   import_json_restore: true,
   import_roster_csv: true,
   note_course_opened: true,
+  note_quiz_written: true,
   patch_teacher_preferences: true,
   reenrol_student: true,
   remove_section: true,
@@ -1287,6 +1289,10 @@ export const FV_IDEMPOTENT_RPCS = {
   save_term_attendance: true,
   save_term_rating: true,
   set_assessment_recording: true,
+  set_bank_answer: true,
+  set_bank_offer: true,
+  set_bank_review_status: true,
+  set_no_school_day: true,
   set_questionnaire_on: true,
   set_rubric_printed: true,
   submit_support_report: true,

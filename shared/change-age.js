@@ -16,6 +16,12 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   save_report_config: true,
   save_term_rating: true,
   save_term_attendance: true,
+  // Step 2 (migrations/2026121602 to 2026121604): each new function took the age from its first day.
+  set_no_school_day: true,
+  note_quiz_written: true,
+  set_bank_offer: true,
+  set_bank_answer: true,
+  set_bank_review_status: true,
 });
 
 export const ChangeAge = {

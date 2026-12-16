@@ -100,6 +100,8 @@ import '../shared/data-quiz-kinds.js';
 import '../shared/data-quiz-passages.js';
 import '../shared/data-quiz-read.js';
 import '../shared/data-quizzes.js';
+import '../shared/server-copy.js';
+import '../shared/data-quiz-written.js';
 import '../shared/data-quiz-tries.js';
 import '../shared/data-quiz-overrides.js';
 import '../teacher/quiz-results-same.js';

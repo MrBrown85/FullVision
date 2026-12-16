@@ -2228,13 +2228,13 @@ export function _isSendableId(id) {
   return _isUuid(id) || _isPendingLocalId(id);
 }
 
-/* Which record kind each id-bearing RPC parameter names. p_id depends on
-   the endpoint (_P_ID_KINDS). p_course_id is left out on purpose. */
+/* The record kind each id parameter names. p_id goes by endpoint (_P_ID_KINDS). p_course_id is left out on purpose. */
 /** @type {Record<string, string>} */
 export var _ID_PARAM_KINDS = {
   p_enrollment_id: 'student',
   p_enrollment_ids: 'student',
   p_assessment_id: 'assessment',
+  p_assessment_ids: 'assessment',
   p_tag_id: 'tag',
   p_tag_ids: 'tag',
   p_section_id: 'section',

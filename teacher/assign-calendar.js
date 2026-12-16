@@ -21,6 +21,8 @@
    Bulk Edit keeps fv-assign-view) and the modules hidden in each class
    (gb-assign-cal-hidden-<class>). Nothing about either goes to the
    server. */
+import { NoSchoolDays } from '../shared/data-no-school.js';
+
 export const AssignCalendar = (function () {
   'use strict';
 
@@ -300,6 +302,9 @@ export const AssignCalendar = (function () {
   // html-safe: each part builds its own (see above and assign-calendar-draw.js)
   /** @param {string} cid @param {any[]} assessments @param {string} formHtml */
   function html(cid, assessments, formHtml) {
+    NoSchoolDays.read(cid, cid !== _cid, function () {
+      if (cid === _cid && document.querySelector('.acal-page')) G.AssignCalendarEvents.redraw('', true);
+    });
     if (cid !== _cid) G.AssignCalendarEdit.reset();
     _forClass(cid);
     var L = G.AssignCalendarLayout;

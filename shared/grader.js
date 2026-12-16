@@ -25,7 +25,7 @@
  * when any other file calls one of the score writers in data.js.
  */
 import { GradeState } from './grade-state.js';
-import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.js';
+import { _quizCellNow, _quizSame, _quizSuggMoved, _quizWant } from './score-own-total.js';
 
 export const Grader = (function () {
   'use strict';
@@ -549,25 +549,6 @@ export const Grader = (function () {
      score), the record, and the marking each student had before. */
   var _QUIZ_POINTS_KEY = 'points';
 
-  // What a cell holds now: { score, mod } (and a points score's own total), or null with no score.
-  function _quizCellNow(
-    /** @type {string} */ cid,
-    /** @type {FvAssessment} */ a,
-    /** @type {string} */ sid,
-    /** @type {string} */ key,
-  ) {
-    if (isPointsScored(a)) {
-      var p = getPointsScore(cid, sid, a.id);
-      return p == null ? null : _quizWithOwn({ score: Number(p), mod: 0 }, _ownTotalOf(cid, sid, a.id));
-    }
-    var e = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ x) {
-      return x && x.assessmentId === a.id && x.tagId === key;
-    });
-    return isScoreEntered(a, e) ? { score: Number(e.score), mod: normalizeScoreMod(e.score, e.mod) } : null;
-  }
-  function _quizSame(/** @type {QuizWant | null | undefined} */ x, /** @type {QuizWant | null | undefined} */ y) {
-    return !!x && !!y && Number(x.score) === Number(y.score) && _modAndOwnTotal(x) === _modAndOwnTotal(y);
-  }
   function _quizWritten(/** @type {string} */ cid, /** @type {string} */ aid) {
     return typeof QuizTries !== 'undefined' && QuizTries.written ? QuizTries.written(cid, aid) : {};
   }

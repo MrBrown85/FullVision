@@ -68,6 +68,18 @@ export const COPIES = [
   },
   { part: 'report-config', of: 'class', load: BUNDLE, has: 'a report layout saved only on this device' },
   {
+    part: 'assign-cal-noschool',
+    of: 'class',
+    load: 'list_no_school_days, when the Assignments calendar opens',
+    has: 'a No School day marked in a class still being made, or before the server kept them: sent at that read',
+  },
+  {
+    part: 'quiz-written',
+    of: 'class',
+    load: 'list_quiz_written, with a quiz’s tries',
+    has: 'what Confirm wrote in Demo Mode, or before the server kept it: sent when the quiz’s tries are next read',
+  },
+  {
     part: 'withdrawn',
     of: 'class',
     load: BUNDLE,
@@ -133,7 +145,6 @@ const ONLY_HERE = [
   'gb-category-draft-', // categories changed and not yet saved
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
-  'gb-quiz-written-', // what Confirm wrote, so a later Confirm keeps the teacher's own marks
   'gb-bulletins-pending-', // a post waiting to be sent
   'gb-bulletins-returned-', // a post the server sent back, to try again
   'gb-handout-uploads', // handouts waiting to upload
@@ -142,9 +153,10 @@ const ONLY_HERE = [
   'gb-cards-printed-here', // which cards this device printed
   'gb-comment-templates-removed', // kept sentences removed before their save landed
   'gb-comment-templates-removed-demo',
-  'gb-bank-suggest:', // sentences suggested from approved comments, and the teacher's answers
+  // Sentences suggested from approved comments, and the teacher's answers: sent to the server and read back
+  // (shared/data-bank-review.js), but named by class and report, which the copies' doorway cannot say.
+  'gb-bank-suggest:',
   'gb-bank-suggest-demo:',
-  'gb-assign-cal-noschool-', // what Make It No School moved, to put it back
   'gb_rowStatus_', // what Mark Row changed, to undo it
   'gb_bulkStatus_', // what a bulk mark changed, to undo it
   'gb-mig-bak-', // a part as it was before a change of shape
@@ -242,7 +254,7 @@ const VIEW = [
   'sp-a2hs-dismissed',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
-  'fv-sent-up:', // a first send this device has made for a class, by part (shared/student-records-sync.js)
+  'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)
   'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first
   'gb-data-wiped',
@@ -291,8 +303,6 @@ export const CLASS_ONLY_HERE = [
   'gb-quiz-unsent-',
   // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
   'gb-quiz-tries-',
-  // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
-  'gb-quiz-written-',
 ];
 
 /** Every row, longest key first, so gb-bulletins-pending- is found before gb-bulletins-. @type {StorageRow[]} */

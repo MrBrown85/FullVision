@@ -7369,7 +7369,7 @@ export const ReportQuestionnaire = (function () {
     // suggestions again after Later.
     if (window.PersonalBank) {
       PersonalBank.load();
-      _offerBank(false);
+      PersonalBank.whenRead(pageState._activeCourse, getTermId(), () => _offerBank(false));
     }
   }
 
