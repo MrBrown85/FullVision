@@ -166,6 +166,7 @@ export function _autoUpdateInit() {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _autoUpdate });
+// _autoUpdateSafeNow stays: e2e/sw-upgrade.spec.js reads it to check a waiting write holds the reload.
+Object.assign(window, { _autoUpdate, _autoUpdateSafeNow });
 
 _autoUpdateInit();
