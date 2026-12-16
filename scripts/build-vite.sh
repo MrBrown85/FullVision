@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds dist-vite/ with Vite, beside scripts/build.sh's dist/ (docs/plans/vite-plan.md, slice 1). Nothing deploys it:
-# Netlify still runs scripts/build.sh. The five pages and their bundles come from vite.config.mjs; the rest is copied
-# here as written. tests/vite-build.test.js runs this into a folder of its own (the one argument) and fails if a page,
-# or an address the app loads by text, is missing.
+# The Vite build (docs/plans/vite-plan.md), into dist-vite/ or the folder named. scripts/build.sh, which Netlify runs,
+# calls this for dist/ and then adds what only a deploy needs. The five pages and their bundles come from
+# vite.config.mjs; the rest is copied here as written. tests/vite-build.test.js runs this into a folder of its own and
+# fails if a page, or an address the app loads by text, is missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-dist-vite}"
@@ -50,3 +50,9 @@ node scripts/sw-precache.mjs "$OUT"
 node scripts/sw-fingerprints.mjs "$OUT"
 node scripts/sw-release-pages.mjs "$OUT"
 grep -q '"/bundle/' "$OUT/sw.js"
+# As the old build checked its own: the cache's name, the fingerprints, and that name in each page the worker saves.
+grep -q "const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';" "$OUT/sw.js"
+grep -q "^const PRECACHE_FINGERPRINTS = {" "$OUT/sw.js"
+for page in login.html launch.html teacher/app.html teacher-mobile/index.html; do
+  grep -q "<meta name=\"fv-release\" content=\"fullvision-${CACHE_ID:0:12}\"" "$OUT/$page"
+done

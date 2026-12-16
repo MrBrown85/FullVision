@@ -18,8 +18,8 @@ import { edgeDeclarations, edgeFunctionRuns } from './edge-function-paths.mjs';
 import { distFolder } from './e2e-build.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
-// FV_BUILD=vite serves the Vite build, dist-vite/ (scripts/build-e2e.sh builds it under the same switch;
-// docs/plans/vite-plan.md). FV_DIST names any other folder.
+// dist/, the build Netlify deploys; FV_BUILD=old serves the old build, dist-old/ (scripts/build-e2e.sh builds either
+// under the same switch; docs/plans/vite-plan.md). FV_DIST names any other folder.
 const DIST = join(ROOT, distFolder());
 const PORT = Number(process.env.PORT) || 8347;
 

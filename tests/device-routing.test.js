@@ -66,7 +66,7 @@ describe('home-screen launcher', () => {
   });
 
   it('is part of the deploy', () => {
-    expect(readFileSync(resolve(root, 'scripts/build.sh'), 'utf-8')).toMatch(/cp [^\n]*launch\.html/);
+    expect(readFileSync(resolve(root, 'scripts/build-vite.sh'), 'utf-8')).toMatch(/copy [^\n]*launch\.html/);
   });
 });
 

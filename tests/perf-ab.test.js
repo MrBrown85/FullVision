@@ -31,6 +31,8 @@ describe('wanted', () => {
       'teacher-mobile/index.html',
       's/index.html',
       'scripts/build.sh',
+      'scripts/build-vite.sh',
+      'vite.config.mjs',
       'scripts/sw-precache.mjs',
       'scripts/modules/convert.mjs',
       '.github/workflows/perf-ab.yml',
@@ -182,20 +184,20 @@ describe('run: the rounds it times', () => {
     expect(() => runOptions(['--fast', '1'])).toThrow(/unknown option/);
   });
 
-  it('--builds dist,vite names each side’s build, so one checkout given twice times its two builds', () => {
-    const o = runOptions(['--builds', 'dist,vite', '--rounds', '1']);
+  it('--builds old,vite names each side’s build, so one checkout given twice times its two builds', () => {
+    const o = runOptions(['--builds', 'old,vite', '--rounds', '1']);
     expect(plannedRuns(o).map(r => `${r.dir} ${JSON.stringify(r.env)}`)).toEqual([
-      'a-1 {"PERF_CPU":"4","FV_BUILD":""}',
-      'b-1 {"PERF_CPU":"4","FV_BUILD":"vite"}',
-      'a-net-1 {"PERF_NET":"fast3g","FV_BUILD":""}',
-      'b-net-1 {"PERF_NET":"fast3g","FV_BUILD":"vite"}',
+      'a-1 {"PERF_CPU":"4","FV_BUILD":"old"}',
+      'b-1 {"PERF_CPU":"4","FV_BUILD":""}',
+      'a-net-1 {"PERF_NET":"fast3g","FV_BUILD":"old"}',
+      'b-net-1 {"PERF_NET":"fast3g","FV_BUILD":""}',
     ]);
     // Either order, and the same build twice (a run against itself, for the noise).
-    expect(runOptions(['--builds', 'vite,dist']).builds).toEqual({ a: 'vite', b: '' });
-    expect(runOptions(['--builds', 'vite,vite']).builds).toEqual({ a: 'vite', b: 'vite' });
-    for (const bad of ['vite', 'dist,vite,dist', 'dist,rollup', ','])
-      expect(() => runOptions(['--builds', bad]), bad).toThrow('--builds takes two builds, each dist or vite');
-    // Without the flag no run names a build: each side builds what the environment says, dist/ unless told.
+    expect(runOptions(['--builds', 'vite,old']).builds).toEqual({ a: '', b: 'old' });
+    expect(runOptions(['--builds', 'vite,vite']).builds).toEqual({ a: '', b: '' });
+    for (const bad of ['vite', 'old,vite,old', 'old,rollup', 'dist,vite', ','])
+      expect(() => runOptions(['--builds', bad]), bad).toThrow('--builds takes two builds, each old or vite');
+    // Without the flag no run names a build: each side builds what the environment says, the Vite build unless told.
     expect(plannedRuns(runOptions(['--rounds', '1'])).every(r => !('FV_BUILD' in r.env))).toBe(true);
   });
 
