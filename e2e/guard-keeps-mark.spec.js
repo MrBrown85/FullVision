@@ -37,6 +37,9 @@ const BIG = 'a5500000-0000-4000-8000-0000000000c1';
 const SMALL = 'a5500000-0000-4000-8000-0000000000c2';
 const NEW = 'a5500000-0000-4000-8000-0000000000c3';
 const LEVEL = 'a5500000-0000-4000-8000-0000000000c4';
+// Level Check's competency, with a server id so a write on it is sent as it is live.
+const TAG = 'a5500000-0000-4000-8000-0000000000c5';
+const MAP = JSON.parse(JSON.stringify(TEST_LEARNING_MAP).replaceAll('"id":"QAP"', '"id":"' + TAG + '"'));
 
 function classData(withBig) {
   const students = SIDS.map((id, i) => {
@@ -59,7 +62,7 @@ function classData(withBig) {
   const quiz = (id, title) => ({ id, title, type: 'summative', scoreMode: 'points', maxPoints: 10, tagIds: [] });
   const assessments = [quiz(SMALL, 'Small Quiz'), quiz(NEW, 'New Quiz')];
   if (withBig) assessments.unshift(quiz(BIG, 'Big Test'));
-  else assessments.push({ id: LEVEL, title: 'Level Check', type: 'summative', scoreMode: '', tagIds: ['QAP'] });
+  else assessments.push({ id: LEVEL, title: 'Level Check', type: 'summative', scoreMode: '', tagIds: [TAG] });
   const scores = {};
   SIDS.forEach((sid, i) => {
     scores[sid] = [];
@@ -67,7 +70,7 @@ function classData(withBig) {
       scores[sid].push({ id: 'big-' + i, assessmentId: BIG, tagId: null, score: 5 + (i % 5), type: 'summative' });
     if (i < 4) scores[sid].push({ id: 'small-' + i, assessmentId: SMALL, tagId: null, score: 6, type: 'summative' });
   });
-  return { cid: CID, students, assessments, scores, learningMap: TEST_LEARNING_MAP };
+  return { cid: CID, students, assessments, scores, learningMap: MAP };
 }
 
 async function seedClass(page, data, demo) {
@@ -231,9 +234,11 @@ test('two tabs, copies in IndexedDB: a mark typed in a tab not yet reloaded afte
   await openScores(b);
   await typeInCell(b, NEW, SIDS[5], '7');
 
-  // Tab A: the fill, 30 marks on the page and in its copy.
+  // Tab A: the fill, 30 marks on the page, in its copy and sent.
   await fillLevelCheck(page);
   await expect.poll(async () => (await marks(page, LEVEL)).saved.length).toBe(30);
+  await expect.poll(async () => (await writesOn([page, b], LEVEL)).length).toBe(30);
+  const fill = await writesOn([page, b], LEVEL);
   await expectNoBlock(page, guardA);
 
   // Tab B, still without the fill, types a second mark: it is kept and sent, as the first was.
@@ -245,10 +250,10 @@ test('two tabs, copies in IndexedDB: a mark typed in a tab not yet reloaded afte
     .poll(async () => (await writesOn([page, b], NEW)).filter(w => w[1] === SIDS[6]))
     .toEqual([['upsert_score', SIDS[6], 8]]);
   await expectNoBlock(b, guardB);
-  // Neither tab sent anything that clears or changes the fill (its level has no server id here, so the fill itself
-  // is not sent either): the server keeps what it has, and tab A still shows its 30 marks.
+  // Neither tab sent anything on the fill since: nothing clears or changes it on the server, and tab A still shows it.
   await b.waitForTimeout(500);
-  expect(await writesOn([page, b], LEVEL)).toEqual([]);
+  expect(fill.every(w => w[2] === 3)).toBe(true);
+  expect(await writesOn([page, b], LEVEL)).toEqual(fill);
   expect((await marks(page, LEVEL)).cache).toHaveLength(30);
 });
 
