@@ -248,6 +248,91 @@ export const SMOKE_WELCOME_LEARNING_MAP = {
   ],
 };
 
+// ── Where the app keeps a class's saved copy ─────────────────
+
+/* With the saved class copies in IndexedDB on (shared/class-copies-idb.js, the classCopiesIdb build switch), a
+   signed-in class whose gb-bundle-meta names a `store` keeps these 14 parts in the database fv-class-copies, and the
+   app never reads or writes their gb-<part>-<class> keys again. Every other part, Demo Mode, a class with a local id
+   and a device that turned the switch off keep them in localStorage, as before. Tests only. */
+const CACHED_PARTS = [
+  'students',
+  'categories',
+  'assessments',
+  'scores',
+  'statuses',
+  'rubrics',
+  'rubric-checks',
+  'rubric-prints',
+  'overrides',
+  'flags',
+  'goals',
+  'reflections',
+  'quick-obs',
+  'student-profile-summaries',
+];
+
+/* In the page: what fv-class-copies holds for class `cid`, { parts: { part: text }, stamp }, or null when there is no
+   database. Opens it without making one. Shared, as text, by mockAuth's fake server and savedCopy. */
+function readClassCopies(cid) {
+  return new Promise(resolve => {
+    let req;
+    try {
+      req = indexedDB.open('fv-class-copies');
+    } catch (e) {
+      return resolve(null);
+    }
+    let none = false;
+    req.onupgradeneeded = () => {
+      none = true; // there is none: never make one
+      req.transaction.abort();
+    };
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const d = req.result;
+      if (none || !d.objectStoreNames.contains('part')) return (d.close(), resolve(null));
+      const t = d.transaction(['part', 'stamp'], 'readonly');
+      const range = IDBKeyRange.bound([cid, ''], [cid, '\uffff']);
+      const keys = t.objectStore('part').getAllKeys(range);
+      const texts = t.objectStore('part').getAll(range);
+      const stamp = t.objectStore('stamp').get(cid);
+      t.oncomplete = () => {
+        d.close();
+        const parts = {};
+        keys.result.forEach((k, i) => (parts[k[1]] = texts.result[i]));
+        resolve({ parts, stamp: stamp.result || null });
+      };
+      t.onerror = t.onabort = () => (d.close(), resolve(null));
+    };
+  });
+}
+const READ_CLASS_COPIES = 'window.__e2eReadClassCopies = ' + readClassCopies.toString() + ';';
+
+/* The copy the app saved of one part of a class, parsed, where it keeps it: fv-class-copies for a class kept in the
+   cache (null when it holds none), else localStorage. What a reload, or another tab, reads back. The cache writes a
+   change at the next idle moment, so read it with expect.poll. */
+export function savedCopy(page, part, cid) {
+  return page.evaluate(
+    `(async ([part, cid, cachedParts]) => {
+      const copies = window.ClassCopies;
+      if (copies && copies.cached(cid) && cachedParts.includes(part)) {
+        const held = await (${readClassCopies.toString()})(cid);
+        const text = held && held.parts[part];
+        return text == null ? null : JSON.parse(text);
+      }
+      const text = localStorage.getItem('gb-' + part + '-' + cid);
+      return text == null ? null : JSON.parse(text);
+    })(${JSON.stringify([part, cid, CACHED_PARTS])})`,
+  );
+}
+
+/* What fv-class-copies holds for a class: the names of its parts, and whether it has a stamp; null when there is no
+   database. A wipe leaves nothing. */
+export function classCopiesHeld(page, cid) {
+  return page.evaluate(
+    `(${readClassCopies.toString()})(${JSON.stringify(cid)}).then(held => held && { parts: Object.keys(held.parts).sort(), stamp: !!held.stamp })`,
+  );
+}
+
 // ── Mock auth ─────────────────────────────────────────────────
 
 /**
@@ -263,8 +348,34 @@ export const SMOKE_WELCOME_LEARNING_MAP = {
  * app first talks to Supabase. Seeds are written in the app's own cache
  * shape; the server converts them to the bundle shape, so the app runs its
  * real load path (_bundleToCache) on them.
+ *
+ * A reload reads back what the page saved: the server takes each part from
+ * the app's saved copy, where the app keeps it. For a class kept in the saved
+ * class copies in IndexedDB that is fv-class-copies, unless the test wrote the
+ * part's localStorage key since this server last read it (a seed, a spec's
+ * own change): the app never writes those keys for such a class, so the
+ * test's value is the newer one.
  */
 export async function mockAuth(page) {
+  // Which of the 14 keys a test wrote, in every page of the context and before any of its own scripts run.
+  await page.context().addInitScript(parts => {
+    if (window.__e2eCopyKeySpy) return;
+    window.__e2eCopyKeySpy = true;
+    const WRITTEN = 'e2e-copy-keys-written';
+    const set = Storage.prototype.setItem;
+    const of = new RegExp('^gb-(' + parts.join('|') + ')-');
+    Storage.prototype.setItem = function (key, value) {
+      set.call(this, key, value);
+      if (this !== localStorage || !of.test(String(key))) return;
+      try {
+        const written = JSON.parse(localStorage.getItem(WRITTEN) || '[]');
+        if (!written.includes(key)) set.call(this, WRITTEN, JSON.stringify(written.concat([key])));
+      } catch (e) {
+        /* storage full: the key is read from the app's copy */
+      }
+    };
+  }, CACHED_PARTS);
+  await page.addInitScript(READ_CLASS_COPIES);
   await page.addInitScript(teacher => {
     const fakeSession = {
       access_token: 'e2e-test-token',
@@ -289,6 +400,7 @@ export async function mockAuth(page) {
     // then, and the app hasn't yet replaced the seeded keys with what the
     // server sends.
     let db = null;
+    let dbRead = null;
     function readLS(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -297,13 +409,43 @@ export async function mockAuth(page) {
         return fallback;
       }
     }
-    function serverDb() {
-      if (db) return db;
+    // A class kept in the saved class copies in IndexedDB: its parts, as the app last saved them.
+    const kept = cid => !!(readLS('gb-bundle-meta-' + cid, null) || {}).store;
+    function readCopy(text, fallback) {
+      try {
+        return text == null ? fallback : JSON.parse(text);
+      } catch (e) {
+        return fallback;
+      }
+    }
+    // Read once, on the first call (see above).
+    function loadServerDb() {
+      if (dbRead) return dbRead;
       const courses = readLS('gb-courses', {}) || {};
+      const written = readLS('e2e-copy-keys-written', []) || [];
+      const held = {};
+      dbRead = Promise.all(
+        Object.keys(courses)
+          .filter(kept)
+          .map(cid => window.__e2eReadClassCopies(cid).then(h => (held[cid] = (h && h.parts) || {}))),
+      ).then(() => {
+        try {
+          localStorage.removeItem('e2e-copy-keys-written');
+        } catch (e) {}
+        serverDb(courses, (cid, field, fallback) => {
+          const key = 'gb-' + field + '-' + cid;
+          const mine = held[cid] && held[cid][field];
+          return mine == null || written.includes(key) ? readLS(key, fallback) : readCopy(mine, fallback);
+        });
+      });
+      return dbRead;
+    }
+    function serverDb(courses, read) {
+      if (db) return db;
       const config = readLS('gb-config', {}) || {};
       const perCourse = {};
       Object.keys(courses).forEach(cid => {
-        const get = (field, fallback) => readLS('gb-' + field + '-' + cid, fallback);
+        const get = (field, fallback) => read(cid, field, fallback);
         perCourse[cid] = {
           students: get('students', []) || [],
           assessments: get('assessments', []) || [],
@@ -350,6 +492,9 @@ export async function mockAuth(page) {
           timezone: c.timezone || null,
           late_work_policy: c.lateWorkPolicy || null,
           block: c.block || null,
+          // The server holds the class's curriculum link, as it does once a device has sent it up: without it every
+          // load would send it again (_sendUpCurriculumTags), and a load with a write unsent saves no copy.
+          ...(Array.isArray(c.curriculumTags) ? { curriculum_tags: c.curriculumTags } : {}),
           created_at: '2026-09-01T00:00:00Z',
           updated_at: '2026-09-01T00:00:00Z',
         };
@@ -692,6 +837,9 @@ export async function mockAuth(page) {
 
     function fakeRpc(name, params) {
       window.__e2eRpcLog.push({ name, params: params || null, at: Date.now() });
+      return loadServerDb().then(() => answer(name, params));
+    }
+    function answer(name, params) {
       let res;
       // The server keeps dashboard_prefs across reloads, even though the seed
       // scripts rewrite gb-config on every page load. It merges a patch into
@@ -761,16 +909,20 @@ export async function mockAuth(page) {
       } else if (name === 'list_rubric_copies') {
         // Every rubric in the teacher's classes sharing the copy group, as
         // the live RPC lists them (20261018_rubric_copy_group.sql).
+        // The rubrics as the app holds them now.
         const group = params && params.p_copy_group;
         const courses = readLS('gb-courses', {}) || {};
-        const rows = [];
-        Object.keys(courses).forEach(cid => {
-          (readLS('gb-rubrics-' + cid, []) || []).forEach(r => {
-            if (r && group && r.copyGroup === group)
-              rows.push({ course_id: cid, rubric_id: r.id, course_name: courses[cid].name || '' });
-          });
-        });
-        res = { data: rows };
+        return Promise.all(
+          Object.keys(courses).map(cid =>
+            (kept(cid) ? window.__e2eReadClassCopies(cid) : Promise.resolve(null)).then(h => {
+              const mine = h && h.parts.rubrics;
+              const list = mine != null ? readCopy(mine, []) : readLS('gb-rubrics-' + cid, []);
+              return (list || [])
+                .filter(r => r && group && r.copyGroup === group)
+                .map(r => ({ course_id: cid, rubric_id: r.id, course_name: courses[cid].name || '' }));
+            }),
+          ),
+        ).then(rows => ({ data: rows.flat(), error: null }));
       } else if (/^(get|list)_/.test(name)) {
         // Reads the bundle replaced: nothing.
         res = { data: null };

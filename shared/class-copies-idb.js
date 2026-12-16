@@ -45,10 +45,7 @@ function closeForGood() {
   closedForGood = true;
   if (db) quiet(() => /** @type {IDBDatabase} */ (db).close());
   db = dbP = null;
-  states.forEach(s => {
-    s.queued.clear();
-    clearTimeout(s.timer);
-  });
+  states.forEach(s => (s.queued.clear(), clearTimeout(s.timer)));
 }
 
 /** @returns {Promise<IDBDatabase>} */
@@ -218,6 +215,7 @@ function putQueued(t, cid, s) {
     if (typeof text === 'string') t.objectStore('part').put(text, [cid, part]);
   });
   s.queued.clear();
+  quiet(() => t.commit?.()); // now: Chromium never writes one left to commit itself after the page went (pagehide)
 }
 
 /** @param {ClassState} s */
