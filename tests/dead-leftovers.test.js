@@ -32,6 +32,11 @@ function fillDevice() {
   delete _cache.observationTemplates.teacher;
   _rememberServerState('observationTemplates', 'teacher', TEACHER_LIST); // as a class load leaves it
 }
+/** The end of a class load that downloaded `list` as the teacher's starters. */
+function loadEnds(list) {
+  DeadLeftovers.fromServer(list);
+  DeadLeftovers.classStarters(CID);
+}
 const device = () =>
   Object.fromEntries(
     Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).map(k => [k, localStorage.getItem(k)]),
@@ -70,17 +75,32 @@ describe('on a device that holds every key the app keeps', () => {
     expect(deviceOnlyCounts().held['I backups']).toBe(0);
   });
 
-  it('J: a starter the teacher’s list lacks is added to it, then each class’s own list is removed', async () => {
+  it('J: a starter the teacher’s list lacks is added, and the class lists go once the server holds it', async () => {
     fillDevice();
     const before = device();
-    DeadLeftovers.classStarters();
-    expect(changes(before, device())).toEqual({
-      gone: ['gb-obs-templates-' + CID, 'gb-obs-templates-' + CID2],
-      changed: ['gb-obs-templates-teacher'],
-    });
+    loadEnds(TEACHER_LIST);
+    // Added and on its way; the class lists stay until the server shows it.
+    expect(changes(before, device())).toEqual({ gone: [], changed: ['gb-obs-templates-teacher'] });
     expect(starters('gb-obs-templates-teacher')).toEqual(['Shows effort', 'Asks questions']);
     await s.sendAll();
     expect(s.callsTo('upsert_observation_template').map(p => p.p_body)).toEqual(['Asks questions']);
+
+    // A load whose list still lacks it (the add was refused) removes nothing and does not add it twice.
+    loadEnds(TEACHER_LIST);
+    expect(changes(before, device()).gone).toEqual([]);
+    expect(starters('gb-obs-templates-teacher')).toEqual(['Shows effort', 'Asks questions']);
+    await s.sendAll();
+
+    // A load that failed, or that downloaded no list, removes nothing.
+    _loadError[CID] = true;
+    loadEnds([...TEACHER_LIST, { id: 'e0000000-0000-4000-8000-0000000000a2', text: 'Asks questions' }]);
+    delete _loadError[CID];
+    DeadLeftovers.fromServer(null);
+    DeadLeftovers.classStarters(CID);
+    expect(changes(before, device()).gone).toEqual([]);
+
+    loadEnds([...TEACHER_LIST, { id: 'e0000000-0000-4000-8000-0000000000a2', text: 'Asks questions' }]);
+    expect(changes(before, device()).gone).toEqual(['gb-obs-templates-' + CID, 'gb-obs-templates-' + CID2]);
     const counts = deviceOnlyCounts().held;
     expect([counts['J lists'], counts['J starters']]).toEqual([0, 0]);
   });
@@ -103,7 +123,7 @@ describe('on a device that holds every key the app keeps', () => {
     expect(window.v2Queue.stats().queued).toBeGreaterThan(0);
     const before = device();
     DeadLeftovers.backups();
-    DeadLeftovers.classStarters();
+    loadEnds([...TEACHER_LIST, { id: 'a2', text: 'Asks questions' }]);
     const ratings = { [ENR]: { 'term-1': structuredClone(RATING) } };
     expect(DeadLeftovers.withoutOldRatings(ratings)[ENR]['term-1']).toEqual(RATING);
     expect(changes(before, device())).toEqual({ gone: [], changed: [] });
@@ -113,7 +133,7 @@ describe('on a device that holds every key the app keeps', () => {
     fillDevice();
     localStorage.setItem('gb-demo-mode', '1');
     const before = device();
-    DeadLeftovers.classStarters();
+    loadEnds([...TEACHER_LIST, { id: 'a2', text: 'Asks questions' }]);
     expect(changes(before, device())).toEqual({ gone: [], changed: [] });
     DeadLeftovers.backups();
     expect(changes(before, device()).gone).toHaveLength(4);

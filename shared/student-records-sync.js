@@ -75,7 +75,7 @@ export const StudentRecordsSync = {
    * reads, while the load's snapshot still protects an edit made meanwhile. The older load reads them itself
    * (shared/data-profile-summaries.js). @param {string} cid @returns {Promise<unknown> | undefined} */
   afterLoad(cid) {
-    DeadLeftovers.classStarters(); // the teacher's starters are the server's now: a class's own old list can go
+    DeadLeftovers.classStarters(cid); // a class's own old starters go once the server's list holds them
     return _classBundleEnabled() && !_loadError[cid] ? StudentRecordsSync.reads(cid) : undefined;
   },
 

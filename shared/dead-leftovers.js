@@ -8,14 +8,16 @@
    - I: the backups taken before old changes of shape (gb-mig-bak-…). Nothing reads them and nothing writes them
      any more. Removed at each start, in Demo Mode too.
    - J: each class's own sentence starters from before Oct 22 2026 (gb-obs-templates-<class>; never the teacher's
-     list, gb-obs-templates-teacher). A starter the teacher's list lacks is added to it first, then the class's
-     lists are removed. Signed in only: in Demo Mode those lists are the only source of an old demo's starters.
+     list, gb-obs-templates-teacher). A starter the teacher's list lacks is added to it first; the class's lists
+     are removed by a later class load, once the server's own list holds every one. Signed in only: in Demo Mode those lists are the only source of an old demo's starters.
 
    A plain script's worth of code in a module: it reads shared/data.js and its neighbours through their globals. */
 import { ClassCopies } from './class-copies.js';
 
 const BACKUPS = 'gb-mig-bak-';
 const TEACHER = 'teacher';
+/** @type {FvObsTemplate[] | null} the teacher's starters a class download brought, until that load ends */
+let downloaded = null;
 
 /** @param {{ text?: string } | null | undefined} t */
 const wording = t =>
@@ -58,19 +60,32 @@ export const DeadLeftovers = {
     else remove();
   },
 
-  /** J: called when a class load has brought the teacher's list from the server. */
-  classStarters() {
-    if (!_writesEnabled() || _hasUnsentWrites() || !_hasServerState('observationTemplates', TEACHER)) return;
-    const classes = ClassCopies.classes('obs-templates').filter(cid => cid !== TEACHER);
+  /** J, first half: a class download's list of the teacher's starters, as the server sent it. Returns it.
+   * @param {FvObsTemplate[]} list */
+  fromServer(list) {
+    downloaded = list;
+    return list;
+  },
+
+  /** J: at the end of a class load. Only a load that downloaded the teacher's list acts, and only when it worked.
+   * The class lists go once the server's own list holds every wording in them. Until then the missing ones are
+   * added to the teacher's list and the class lists stay: a later load removes them, once the server shows them.
+   * @param {string} cid the class that loaded */
+  classStarters(cid) {
+    if (_loadError[cid] || !downloaded) return;
+    const server = downloaded;
+    downloaded = null;
+    if (!_writesEnabled() || _hasUnsentWrites()) return;
+    const classes = ClassCopies.classes('obs-templates').filter(c => c !== TEACHER);
     if (!classes.length) return;
+    const has = new Set(server.map(wording));
+    const lacking = _foldClassStarters().filter(t => !has.has(wording(t)));
+    if (!lacking.length) return classes.forEach(c => ClassCopies.remove('obs-templates', c));
     const mine = getObservationTemplates();
-    const have = new Set(mine.map(wording));
+    const held = new Set(mine.map(wording));
     // A new id each: the row a class's starter had on the server went when the lists were merged.
-    const lacking = _foldClassStarters()
-      .filter(t => !have.has(wording(t)))
-      .map(t => Object.assign({}, t, { id: uid() }));
-    if (lacking.length && !saveObservationTemplates(null, mine.concat(lacking))) return; // not kept: try again later
-    classes.forEach(cid => ClassCopies.remove('obs-templates', cid));
+    const add = lacking.filter(t => !held.has(wording(t))).map(t => Object.assign({}, t, { id: uid() }));
+    if (add.length) saveObservationTemplates(null, mine.concat(add));
   },
 };
 

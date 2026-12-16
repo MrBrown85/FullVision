@@ -213,7 +213,7 @@ export function _bundleToCache(cid, bundle) {
     _persistLoadedField(
       _STARTER_SCOPE,
       'observationTemplates',
-      _observationTemplatesFromServer(bundle.observation_templates),
+      DeadLeftovers.fromServer(_observationTemplatesFromServer(bundle.observation_templates)),
     );
   }
   _applyBundleCourseConfig(
