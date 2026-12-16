@@ -10,6 +10,7 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "build": "bash scripts/build.sh",
     "build:e2e": "bash scripts/build-e2e.sh",
+    "build:vite": "bash scripts/build-vite.sh",
     "dev": "npx serve -l 8347",
     "dev:local": "node scripts/dev-local.mjs",
     "test": "vitest run",
@@ -42,6 +43,7 @@
     "linkedom": "^0.18.15",
     "prettier": "^3.10.1",
     "typescript": "7.0.2",
+    "vite": "8.3.8",
     "vitest": "^5.1.1",
     "web-push": "3.6.7"
   },
