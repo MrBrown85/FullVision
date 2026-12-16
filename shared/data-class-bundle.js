@@ -416,7 +416,7 @@ export function _loadSavedCopy(cid) {
 
 /** @param {string} cid */
 export function _markSavedCopyDirty(cid) {
-  if (_dirtyMarked[cid]) return;
+  if (_dirtyMarked[cid] && (_classMeta(cid) || { dirty: true }).dirty) return; // or another tab's download cleared it
   _dirtyMarked[cid] = true;
   if (_classMeta(cid)) _saveClassMeta(cid, { dirty: true });
 }

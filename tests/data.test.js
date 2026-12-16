@@ -692,6 +692,14 @@ describe('data-cache-first', () => {
       expect(_classMeta(CID).dirty).toBe(true);
     });
 
+    it("flags it again after another tab's download cleared the mark", async () => {
+      await saveCopy(5, 'Ada');
+      _markLocalWrite('scores', CID);
+      _saveClassMeta(CID, { dirty: false }); // another tab downloaded the class: its record is clean
+      _markLocalWrite('scores', CID);
+      expect(_classMeta(CID).dirty).toBe(true);
+    });
+
     it('removes saved copies unopened for 14 days', () => {
       const restore = emptyOutbox(); // a loaded outbox with nothing waiting
       try {

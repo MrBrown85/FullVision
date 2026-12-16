@@ -12,7 +12,7 @@ import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME } from './storage-kinds.js';
 
 const DB = 'fv-class-copies';
 const LIMIT_MS = 4000;
-const IDLE_MS = 150;
+const IDLE_MS = 0; // parts set in the same tick go in one write
 
 /** @typedef {{ owner: string, version: number }} Stamp */
 /** @typedef {{ owner: string, version: number, parts: string }} Store */
