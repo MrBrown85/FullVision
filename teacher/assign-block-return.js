@@ -81,7 +81,7 @@ export function blockReturnShow(el, cid, a) {
  * take a Return back, so the toast closes first, as it does when its time is up.
  * @param {string} cid @param {string} aid @param {string | string[]} ids */
 export function returnEndsUndo(cid, aid, ids) {
-  if (typeof dismissUndoToast === 'function') dismissUndoToast();
+  dismissUndoToast();
   return Grader.returnGrades(cid, aid, ids);
 }
 
