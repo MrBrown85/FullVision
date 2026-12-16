@@ -26,6 +26,7 @@ const BY_HAND = {
   // Wipes: the copies go through the doorway first, then everything else by how its key starts.
   'shared/data-landing.js: _removeLocalKeys': [3, 'a class gone, a copy evicted or purged, another teacher'],
   'shared/data-demo.js: leaveDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  'shared/dead-leftovers.js: remove': [3, 'gb-mig-bak-: old backups nothing reads, removed at start-up'],
   'shared/sign-in.js: startDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
   // Sign-out and leaving Demo Mode from the sign-in code remove every gb- key, the copies with them, as before. A
   // backend other than localStorage needs ClassCopies.clear() here first (slice 2).

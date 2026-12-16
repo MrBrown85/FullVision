@@ -55,7 +55,7 @@ export const COPIES = [
     of: 'class',
     load: BUNDLE,
     has:
-      'the nine old dims; a reporting basis or IE deadline the answer leaves out; absences and lates, from their own ' +
+      'a reporting basis or IE deadline the answer leaves out; absences and lates, from their own ' +
       'read; a rating the server never got, sent up at the next load',
   },
   {
@@ -77,7 +77,7 @@ export const COPIES = [
     part: 'obs-templates', // gb-obs-templates-teacher: the teacher's, not a class's
     of: 'class',
     load: BUNDLE,
-    has: 'a class’s own list from before starters belonged to the teacher, folded in once (_foldClassStarters)',
+    has: 'in Demo Mode, a class’s own list from before starters belonged to the teacher (_foldClassStarters)',
   },
   {
     part: 'bundle-meta',
@@ -147,7 +147,7 @@ const ONLY_HERE = [
   'gb-assign-cal-noschool-', // what Make It No School moved, to put it back
   'gb_rowStatus_', // what Mark Row changed, to undo it
   'gb_bulkStatus_', // what a bulk mark changed, to undo it
-  'gb-mig-bak-', // a part as it was before a change of shape
+  'gb-mig-bak-', // an old backup before a change of shape: no longer written, removed at start-up
   // Self-assessments and goal dates this device held that the server's first answer lacked, set aside unsent
   // (shared/student-records-sync.js, _setAsideServerLacks). Shown nowhere; counted each day.
   'gb-core-self-held-',
