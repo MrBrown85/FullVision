@@ -95,7 +95,8 @@
 --       rows dated in the future, which would refuse every change until that date. Expected 0.
 --   select count(*) from term_rating;
 --       the rows the new check reads once.
--- Not yet run on gradebook-prod: the numbers go here when they are.
+-- Read on gradebook-prod 2026-12-16 06:50 MST: emptied self-assessments 0; goals with no words 22; dated in the
+-- future 0; term_rating rows 320. The fingerprint and catalog pre-checks returned no rows.
 --
 -- == Locks ==
 -- Adding a nullable column, or one with a constant default, takes each table's lock for an instant and rewrites
