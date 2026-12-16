@@ -40,3 +40,13 @@ fi
 node scripts/build-help.mjs --out "$OUT/help"
 cp -R help/img "$OUT/help/"
 if [ -d help/video ]; then cp -R help/video "$OUT/help/"; fi
+
+# The service worker, as scripts/build.sh finishes it: a cache named for the commit, the install list (here from
+# Vite's manifest, scripts/sw-precache.mjs), each file's fingerprint, and the release's name in each saved page.
+CACHE_ID="${COMMIT_REF:-$(date +%s)}"
+sed -i.bak "s/const CACHE_NAME = '[^']*';/const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';/" "$OUT/sw.js"
+rm -f "$OUT/sw.js.bak"
+node scripts/sw-precache.mjs "$OUT"
+node scripts/sw-fingerprints.mjs "$OUT"
+node scripts/sw-release-pages.mjs "$OUT"
+grep -q '"/bundle/' "$OUT/sw.js"

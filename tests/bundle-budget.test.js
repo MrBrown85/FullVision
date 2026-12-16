@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { lowered, overBudget, pageFiles, run } from '../scripts/bundle-budget.mjs';
+import { lowered, overBudget, pageFiles, run, withHeadroom } from '../scripts/bundle-budget.mjs';
 
 const manifest = {
   'a.html': {
@@ -54,8 +54,22 @@ describe('bundle budget', () => {
     expect(overBudget('a.html', now, { bytes: 900, files: 3 })).toEqual([]);
   });
 
-  it('--update lowers a budget and never raises one', () => {
-    expect(lowered({ bytes: 80, files: 9 }, { bytes: 100, files: 5 })).toEqual({ bytes: 80, files: 5 });
+  it('a byte budget is the measured number plus 2%, rounded up to the next 1,000', () => {
+    expect(withHeadroom(17448)).toBe(18000);
+    expect(withHeadroom(1156113)).toBe(1180000);
+    expect(withHeadroom(49000)).toBe(50000);
+    expect(withHeadroom(49020)).toBe(51000);
+  });
+
+  it('--update lowers a budget only when the page is more than 4% under it, and never raises one', () => {
+    // 10% under: lowered, with headroom. The file count is exact and never rises.
+    expect(lowered({ bytes: 90000, files: 9 }, { bytes: 100000, files: 5 })).toEqual({ bytes: 92000, files: 5 });
+    expect(lowered({ bytes: 90000, files: 4 }, { bytes: 100000, files: 5 })).toEqual({ bytes: 92000, files: 4 });
+    // 3% under, at it, or over: left alone.
+    for (const bytes of [97000, 100000, 120000])
+      expect(lowered({ bytes, files: 5 }, { bytes: 100000, files: 5 }).bytes).toBe(100000);
+    // The headroom never takes a budget up.
+    expect(lowered({ bytes: 950, files: 1 }, { bytes: 1000, files: 1 }).bytes).toBe(1000);
     const { dist, budgetDir } = made({ bytes: 1, files: 1 });
     expect(run({ dist, budgetDir, update: true }).code).toBe(1); // over: left alone
     expect(JSON.parse(fs.readFileSync(path.join(budgetDir, 'a.json'), 'utf8'))).toEqual({ bytes: 1, files: 1 });

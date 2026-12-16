@@ -76,6 +76,7 @@ import '../shared/outbox-mirror.js';
 import '../shared/offline-queue.js';
 import '../shared/overwrite-count.js';
 import '../shared/auto-update.js';
+import '../shared/stale-release.js';
 import '../shared/quiz-try-rules.js';
 import '../shared/calc.js';
 import './calc-scale.js';

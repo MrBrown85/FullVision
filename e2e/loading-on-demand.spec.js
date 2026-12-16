@@ -19,7 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
-import { builtFile, needsServiceWorker, needsSourceFiles } from '../scripts/e2e-build.mjs';
+import { builtFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -72,7 +72,10 @@ function watchScripts(page) {
   });
   return asked;
 }
-const reportsAsked = asked => asked.filter(p => REPORTS.includes(p));
+/* Where the build under test serves these source files, each address once. A file the Vite build has inside a bigger
+   chunk came with the page and is left out. Called in a test: the tests are listed before any build exists. */
+const built = files => [...new Set(files.map(f => builtFile(f)).filter(Boolean))];
+const reportsAsked = asked => asked.filter(p => built(REPORTS).includes(p));
 
 async function demo(page) {
   await page.goto('/login.html?demo=1');
@@ -179,6 +182,35 @@ test.describe('Reports loads its scripts when opened', () => {
     await expectQuestionnaire(page);
   });
 
+  /* A tab left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.js). Vite's loader fires
+     vite:preloadError when an import() fails. Nothing fires it on dist/, so the test does, on both builds. */
+  test('a failed import reloads the page only when the site now serves another release', async ({ page }) => {
+    await demo(page);
+    let loads = 0;
+    page.on('load', () => loads++);
+    const importFails = () => page.evaluate(() => void window.dispatchEvent(new Event('vite:preloadError')));
+    const asksForPage = () =>
+      page.waitForResponse(r => r.request().resourceType() === 'fetch' && /\/dashboard/.test(r.url()));
+    // The site still serves this tab's release (a failed connection): the page stays, for the screen's own message.
+    let asked = asksForPage();
+    await importFails();
+    expect((await asked).request().headers().accept).toBe('text/html');
+    await page.waitForTimeout(300);
+    expect(loads).toBe(0);
+    // The site's page now names another entry file: this tab's release is gone.
+    await page.route('**/dashboard*', route =>
+      route.request().resourceType() === 'fetch'
+        ? route.fulfill({ contentType: 'text/html', body: '<script data-fv-entry src="/bundle/another.js"></script>' })
+        : route.continue(),
+    );
+    asked = asksForPage();
+    await importFails();
+    await asked;
+    await expect.poll(() => loads).toBe(1);
+    await expect(page.locator('#app-loading')).toHaveCount(0);
+    await expect(page.locator('#main')).not.toBeEmpty();
+  });
+
   test('a page left while Reports loads stays the page shown', async ({ page }) => {
     await demo(page);
     let release;
@@ -202,7 +234,6 @@ test('offline after a first visit that never opened Reports, Reports opens from 
   page,
   context,
 }) => {
-  needsServiceWorker(test);
   const asked = watchScripts(page);
   await demo(page);
   // The service worker has installed (its precache filled) and runs the page.
@@ -218,8 +249,8 @@ test('offline after a first visit that never opened Reports, Reports opens from 
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, REPORTS);
-  expect(cached).toEqual(REPORTS);
+  }, built(REPORTS));
+  expect(cached).toEqual(built(REPORTS));
 
   await context.setOffline(true);
   await page.evaluate(r => window.Router.navigate(r), '/reports?tab=progress');
@@ -236,7 +267,6 @@ test('offline after the worker installed, the Dashboard opens with its modules f
   page,
   context,
 }) => {
-  needsServiceWorker(test);
   await demo(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -249,8 +279,8 @@ test('offline after the worker installed, the Dashboard opens with its modules f
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, MODULES);
-  expect(cached).toEqual(MODULES);
+  }, built(MODULES));
+  expect(cached).toEqual(built(MODULES));
 
   await context.setOffline(true);
   await page.reload();
@@ -273,7 +303,7 @@ const GRADES_PRINT = '/teacher/grades-print.js';
 const SETUP_COPY = ['/teacher/grading-setup-copy.js', '/teacher/grading-setup-copy-dialog.js'];
 const QR = '/vendor/qrcode.js';
 const PRINT_QR_RUBRIC = [...RUBRIC, GRADES_PRINT, ...SETUP_COPY, QR];
-const printAsked = asked => asked.filter(p => PRINT_QR_RUBRIC.includes(p));
+const printAsked = asked => asked.filter(p => built(PRINT_QR_RUBRIC).includes(p));
 
 // Demo Mode with its sample class seeded.
 async function demoClass(page) {
@@ -570,7 +600,6 @@ test('offline after a first visit that never used them, print, QR and the Rubric
   page,
   context,
 }) => {
-  needsServiceWorker(test);
   test.setTimeout(60_000);
   const asked = watchScripts(page);
   await demoClass(page);
@@ -587,8 +616,8 @@ test('offline after a first visit that never used them, print, QR and the Rubric
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
     return out;
-  }, PRINT_QR_RUBRIC);
-  expect(cached).toEqual(PRINT_QR_RUBRIC);
+  }, built(PRINT_QR_RUBRIC));
+  expect(cached).toEqual(built(PRINT_QR_RUBRIC));
 
   await context.setOffline(true);
   await page.evaluate(r => window.Router.navigate(r), '/assignments');

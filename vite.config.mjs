@@ -25,7 +25,11 @@ const STYLES = '<!--fv-styles-->';
      modulepreload hint for a source address, which a build does not have.
    After: Vite writes the entry's tag and the stylesheet's link at the end of <head>. They go back where the page had
    them, so the entry still runs after the deferred classic scripts before it and the sheets keep their place among
-   the page's other styles; the entry's tag gets data-fv-entry back, which the guard looks for. */
+   the page's other styles; the entry's tag gets data-fv-entry back, which the guard looks for. The student page's
+   <html> also gets data-fv-grade-files: the built file each of the two grade files it fetches after sign-in is in,
+   by the path s/app.js imports it by (GRADE_FILES), so the page can warm them on Is This You? and ask for one again
+   at a fresh address. */
+const GRADE_FILES = ['../shared/constants.js', '../shared/calc.js'];
 const pages = {
   name: 'fv-pages',
   transformIndexHtml: {
@@ -51,8 +55,15 @@ const pagesAfter = {
   name: 'fv-pages-after',
   transformIndexHtml: {
     order: /** @type {const} */ ('post'),
-    /** @param {string} html */
-    handler(html) {
+    /** @param {string} html @param {{ path: string, bundle?: Record<string, any> }} ctx */
+    handler(html, ctx) {
+      if (ctx.path === '/s/index.html') {
+        const chunks = Object.values(ctx.bundle || {}).filter(c => c.type === 'chunk');
+        const fileOf = (/** @type {string} */ path) =>
+          '/' + chunks.find(c => c.moduleIds.some((/** @type {string} */ id) => id.endsWith(path.slice(2)))).fileName;
+        const files = JSON.stringify(Object.fromEntries(GRADE_FILES.map(path => [path, fileOf(path)])));
+        html = html.replace('<html data-fv-built', `<html data-fv-built data-fv-grade-files='${files}'`);
+      }
       const cut = (/** @type {RegExp} */ re) => {
         const tag = /** @type {RegExpMatchArray} */ (html.match(re))[0];
         html = html.replace(tag, '');

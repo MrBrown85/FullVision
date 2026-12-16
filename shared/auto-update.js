@@ -122,7 +122,18 @@ export function _autoUpdateCheck() {
     .catch(function () {});
 }
 
+/* An import() failed because this page's release is gone (shared/stale-release.js): the teacher has just asked for a
+   screen that cannot open. The page reloads now, in view, when nothing unsaved is lost; otherwise at the next safe
+   moment, like any update. */
+function _autoUpdateReleaseGone(/** @type {Event} */ e) {
+  e.preventDefault(); // this file's check, not the plain reload
+  if (_autoUpdate.reloading) return;
+  if (_autoUpdateOutboxBusy() || _autoUpdateEditing()) _autoUpdateMarkPending();
+  else _autoUpdateReload();
+}
+
 export function _autoUpdateInit() {
+  if (typeof window.addEventListener === 'function') window.addEventListener('fv:release-gone', _autoUpdateReleaseGone);
   var sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
   if (!sw || typeof sw.addEventListener !== 'function') return;
 

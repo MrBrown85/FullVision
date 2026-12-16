@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
-import { needsServiceWorker } from '../scripts/e2e-build.mjs';
-
-needsServiceWorker(test);
 
 /* An offline reload of Progress Reports in Demo Mode. The sample class
    lives in shared/seed-data.js, not in the device's saved classes, so an

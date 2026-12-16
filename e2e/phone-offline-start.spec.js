@@ -20,9 +20,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents } from './helpers.js';
-import { needsServiceWorker } from '../scripts/e2e-build.mjs';
-
-needsServiceWorker(test);
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -225,7 +223,13 @@ test.describe('Desktop app offline after one visit (guard)', () => {
     await page.reload();
     await expectDesktopClass(page, /\/dashboard/, 'Science 8');
 
-    const loaded = await page.evaluate(async () => {
+    // Where the build under test serves each module. A chunk of the Vite build runs only through the file that
+    // imports it, so there the proof is that its saved copy answers with the network off.
+    const SOURCES = 'bank-sets bank-core-competencies writing-paste-lines writing-paste word-writing word-equations';
+    const at = Object.fromEntries(
+      SOURCES.split(' ').map(name => [`/shared/${name}.js`, builtFile(`/shared/${name}.js`)]),
+    );
+    const loaded = await page.evaluate(async at => {
       function load(src, ready) {
         return new Promise(resolve => {
           const s = document.createElement('script');
@@ -235,7 +239,11 @@ test.describe('Desktop app offline after one visit (guard)', () => {
           document.head.appendChild(s);
         });
       }
-      const imported = (src, ready) => import(src).then(ready, () => false);
+      const saved = file =>
+        fetch(file)
+          .then(r => r.ok)
+          .catch(() => false);
+      const imported = (src, ready) => (at[src] === src ? import(src).then(ready, () => false) : saved(at[src]));
       return {
         sets: await imported('/shared/bank-sets.js', () => !!window.BANK_SETS),
         proficiency: await RubricPrint.loadBankLevels(),
@@ -247,7 +255,7 @@ test.describe('Desktop app offline after one visit (guard)', () => {
         equations: await imported('/shared/word-equations.js', () => !!window.WordEquations),
         excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
       };
-    });
+    }, at);
     expect(loaded).toEqual({
       sets: true,
       proficiency: true,

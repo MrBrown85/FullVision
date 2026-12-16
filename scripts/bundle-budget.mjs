@@ -5,8 +5,14 @@
 // maps are never fetched by a page and are not counted. The limits are tests/bundle-budget/<page>.json
 // ({ "bytes": N, "files": N }), one file per page so two pull requests never edit one line.
 //
+// A byte budget has headroom: the measured number plus 2%, rounded up to the next 1,000. An exact budget made every
+// pull request that added a line to a page edit that page's number, and two such pull requests then conflicted. The
+// file count is exact.
+//
 //   npm run build:vite && npm run budget:vite     report, and exit 1 when a page is over
-//   node scripts/bundle-budget.mjs --update       lower a budget to the current number; never raises one
+//   node scripts/bundle-budget.mjs --update       lower a byte budget (to the measured number with its headroom)
+//                                                 once the page is more than 4% under it, and a file count to the
+//                                                 measured count; never raises one
 //
 // Raising a budget is by hand in that page's file, with the reason in the pull request, as for scripts/size-limits.mjs.
 import fs from 'node:fs';
@@ -54,9 +60,13 @@ export function overBudget(page, now, budget) {
     .map(k => `${page} downloads ${now[k]} ${k} to open; its budget is ${budget[k]}. Biggest files: ${top}.`);
 }
 
-/** The budget after --update: each number only ever falls. */
+/** A byte budget for a page that measures `bytes`: 2% more, rounded up to the next 1,000. */
+export const withHeadroom = bytes => Math.ceil((bytes * 1.02) / 1000) * 1000;
+
+/** The budget after --update: each number only ever falls, and the bytes only once the page is more than 4% under
+    them, so a small change to a page rewrites no budget. */
 export const lowered = (now, budget) => ({
-  bytes: Math.min(now.bytes, budget.bytes),
+  bytes: now.bytes < budget.bytes * 0.96 ? Math.min(withHeadroom(now.bytes), budget.bytes) : budget.bytes,
   files: Math.min(now.files, budget.files),
 });
 

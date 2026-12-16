@@ -256,4 +256,42 @@ describe('quiet reload after a deploy', () => {
     vi.advanceTimersByTime(60 * 1000);
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
+
+  // A screen would not open because this page's release is gone: shared/stale-release.js says so on window
+  // (docs/plans/vite-plan.md, slice 3). The tab's own listener is called as the event would call it.
+  let releaseGone;
+  function openTabListening() {
+    const listen = vi.spyOn(window, 'addEventListener');
+    openTab(true);
+    const handler = listen.mock.calls.filter(call => call[0] === 'fv:release-gone').map(call => call[1]);
+    listen.mockRestore();
+    expect(handler).toHaveLength(1);
+    releaseGone = () => {
+      const event = { preventDefault: vi.fn() };
+      handler[0](event);
+      return event;
+    };
+  }
+
+  it('with its release gone, reloads at once in a tab in use, once, and takes the event from the plain reload', () => {
+    openTabListening();
+    _autoUpdate.inputAt = Date.now(); // the teacher has just clicked
+    expect(releaseGone().preventDefault).toHaveBeenCalledTimes(1);
+    expect(location.reload).toHaveBeenCalledTimes(1);
+    releaseGone();
+    expect(location.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('with its release gone, still waits for the outbox and for typed text, then reloads at the next safe moment', () => {
+    openTabListening();
+    queueStats.queued = 1;
+    releaseGone();
+    field('TEXTAREA', { value: 'Maya explained her reasoning', defaultValue: '' });
+    queueStats.queued = 0;
+    releaseGone();
+    expect(location.reload).not.toHaveBeenCalled();
+    fields.length = 0;
+    setVisibility('hidden');
+    expect(location.reload).toHaveBeenCalledTimes(1);
+  });
 });
