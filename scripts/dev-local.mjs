@@ -110,7 +110,7 @@ function cspHeader(nonce) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self'${supabaseSources(SUPABASE_URL)} https://ingesteer.services-prod.nsvcs.net https://o4511109636685824.ingest.de.sentry.io`,
+    `connect-src 'self'${supabaseSources(SUPABASE_URL)} https://o4511109636685824.ingest.de.sentry.io`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
