@@ -14,6 +14,8 @@
 // Hashed files: every file in bundle/ a page loads by a tag (the Vite build,
 // docs/plans/vite-plan.md) must answer 200 and be kept for a year, immutable.
 //
+// A missing address in bundle/ must answer 404 and not carry the year.
+//
 // Safe to run any time: GET only, a generic User-Agent, no cookies, no
 // sign-in. It never prints page content or the injected Supabase values.
 // Exit code 0, unless --expect-304 (every file must answer 304) or
@@ -80,6 +82,18 @@ export function hashedProblems(f) {
   if (f.status !== 200) problems.push('status ' + f.status);
   if ((f.cacheControl || '').replace(/\s/g, '') !== IMMUTABLE)
     problems.push('cache-control ' + (f.cacheControl || 'not set'));
+  return problems;
+}
+
+/** An address in bundle/ no release has: it must be refused, and a browser must not keep the refusal for a year. */
+export const MISSING_BUNDLE = '/bundle/none-00000000.js';
+
+/** What is wrong with a missing bundle/ file's answer (empty when fine). */
+export function missingProblems(f) {
+  const problems = [];
+  if (f.status !== 404) problems.push('status ' + f.status);
+  if (/max-age=31536000|immutable/.test((f.cacheControl || '').replace(/\s/g, '')))
+    problems.push('kept for a year: ' + f.cacheControl);
   return problems;
 }
 
@@ -298,9 +312,20 @@ async function main() {
           : badHashed.map(f => f.path + ' (' + f.problems.join('; ') + ')').join(', ')),
   );
 
+  const miss = await get(opts.base + MISSING_BUNDLE);
+  const missing = { status: miss.status, cacheControl: miss.headers.get('cache-control') };
+  const missingBad = missingProblems(missing);
+  console.log(
+    '  ' + MISSING_BUNDLE.padEnd(40) + ' ' + missing.status + '  cache-control: ' + (missing.cacheControl || '(none)'),
+  );
+  console.log(
+    'Missing file verdict: ' +
+      (missingBad.length ? missingBad.join('; ') : 'a file that is not there is refused and not kept for a year.'),
+  );
+
   let code = 0;
   if (opts.expect304 && !filesOk) code = 1;
-  if (opts.expectPagesOk && !(pagesOk && hashedOk)) code = 1;
+  if (opts.expectPagesOk && !(pagesOk && hashedOk && !missingBad.length)) code = 1;
   process.exitCode = code;
 }
 

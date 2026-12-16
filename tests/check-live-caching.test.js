@@ -10,6 +10,7 @@ import {
   cspNonce,
   hashedFiles,
   hashedProblems,
+  missingProblems,
   releaseNamed,
   pageAddresses,
   pageProblems,
@@ -103,6 +104,13 @@ describe('check-live-caching', () => {
     expect(hashedProblems({ ...ok, cacheControl: joined })).toEqual(['cache-control ' + joined]);
     expect(hashedProblems({ ...ok, cacheControl: 'public,max-age=0,must-revalidate' })).toHaveLength(1);
     expect(hashedProblems({ status: 404, cacheControl: null })).toEqual(['status 404', 'cache-control not set']);
+  });
+
+  it('a missing bundle file must be refused and not kept for a year', () => {
+    expect(missingProblems({ status: 404, cacheControl: 'no-store' })).toEqual([]);
+    expect(missingProblems({ status: 404, cacheControl: 'public,max-age=0,must-revalidate' })).toEqual([]);
+    expect(missingProblems({ status: 404, cacheControl: 'public,max-age=31536000,immutable' })).toHaveLength(1);
+    expect(missingProblems({ status: 200, cacheControl: null })).toEqual(['status 200']);
   });
 
   it('takes a base address and the two expect flags', () => {
