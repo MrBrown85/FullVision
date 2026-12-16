@@ -67,6 +67,7 @@ import '../shared/data-bulletin-files.js';
 import '../shared/data-revisions.js';
 import '../shared/data-roster.js';
 import '../shared/data-withdrawn.js';
+import '../shared/withdrawn-never-sent.js';
 import '../shared/data-overrides.js';
 import '../shared/data-profile-summaries.js';
 import '../shared/data-courses-terms.js';

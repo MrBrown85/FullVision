@@ -96,8 +96,10 @@ export function _takeStudentRecords(cid, sid) {
 
 /* Put records back. A value the class already has (a refresh brought it
    from the server) wins over the saved copy. The server has these rows,
-   so the baselines get them too. */
-export function _putStudentRecords(cid, sid, records) {
+   so the baselines get them too; not those of a student it never had
+   (neverSent), or the saves that follow would find nothing to send. */
+/** @param {string} cid @param {string} sid @param {Record<string, any>} [records] @param {boolean} [neverSent] */
+export function _putStudentRecords(cid, sid, records, neverSent) {
   records = records || {};
   var fields = _withdrawnRecordFields();
   Object.keys(fields).forEach(function (field) {
@@ -114,6 +116,7 @@ export function _putStudentRecords(cid, sid, records) {
     });
     _saveCourseField('statuses', cid, statuses);
   }
+  if (neverSent) return;
   var baseScores = _serverStateOr('scores', cid, null);
   if (baseScores && records.scores && records.scores.length && !baseScores[sid]) {
     baseScores[sid] = _cloneValue(records.scores);
@@ -189,10 +192,10 @@ export function reenrolStudent(cid, sid) {
   });
   var at = entry.index >= 0 && entry.index <= students.length ? entry.index : students.length;
   students.splice(at, 0, student);
-  _putStudentRecords(cid, sid, entry.records);
-
   var live = _writesEnabled() && _isUuid(cid);
   var writeId = live ? _studentWriteId(cid, sid) : null;
+  _putStudentRecords(cid, sid, entry.records, live && !writeId);
+
   if (live && !writeId) {
     // Never reached the server: the roster save enrols them now.
     saveStudents(cid, students);
