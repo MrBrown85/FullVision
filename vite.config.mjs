@@ -21,6 +21,8 @@ const STYLES = '<!--fv-styles-->';
      own (data-fv-guard-styles, linked after the page's inline styles) and the print-only one (media).
    - The early list goes (data-fv-early, which shared/entry-guard.js starts with import()): it names source files,
      and a bundle's first files are already in the entry.
+   - <html> gets data-fv-built, how the app knows it is a build: teacher/router.js and s/app.js then add no
+     modulepreload hint for a source address, which a build does not have.
    After: Vite writes the entry's tag and the stylesheet's link at the end of <head>. They go back where the page had
    them, so the entry still runs after the deferred classic scripts before it and the sheets keep their place among
    the page's other styles; the entry's tag gets data-fv-entry back, which the guard looks for. */
@@ -40,6 +42,7 @@ const pages = {
           return mark + tag.replace(/href="([^"?]+)[^"]*"/, `href="$1?page=${ctx.path.replace(/\.html$|\W/g, '')}"`);
         })
         .replace(/ data-fv-early="[^"]*"/, '')
+        .replace('<html', '<html data-fv-built')
         .replace(/<script type="module"[^>]*data-fv-entry[^>]*><\/script>/, tag => tag + ENTRY);
     },
   },

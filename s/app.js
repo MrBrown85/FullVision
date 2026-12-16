@@ -2185,7 +2185,8 @@ import { esc } from '../shared/html.js';
   }
 
   function preload(/** @type {string} */ href) {
-    if (document.querySelector('link[rel="modulepreload"][href="' + href + '"]')) return;
+    // Once each; never on a built page (<html data-fv-built>, vite.config.mjs), which has no source addresses.
+    if (document.querySelector('html[data-fv-built], link[rel="modulepreload"][href="' + href + '"]')) return;
     var link = document.createElement('link');
     link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');
@@ -2193,10 +2194,9 @@ import { esc } from '../shared/html.js';
     document.head.appendChild(link);
   }
 
-  /* `page` would not open. A session that has ended goes back to the card's
-     first screen; a card or class that can no longer open says why, and the
-     session is dropped; a call that never arrived keeps the session and
-     offers Try Again. */
+  /* `page` would not open. A session that has ended goes back to the card's first screen; a card or class that can
+     no longer open says why, and the session is dropped; a call that never arrived keeps the session and offers
+     Try Again. */
   /** @type {Record<string, string>} */
   var PAGE_WORDS = {
     not_found: 'card_gone',

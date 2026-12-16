@@ -229,10 +229,10 @@ export var Router = (function () {
     );
   }
 
-  /* Fetches every script a page or feature still needs side by side
-     (preload), then runs them one at a time in order, so one that fails
-     stops the rest. A failed load is forgotten, so Try Again starts from
-     the file that failed. */
+  /* Fetches every script a page or feature still needs side by side (preload), then runs them one at a time in
+     order, so one that fails stops the rest. A failed load is forgotten, so Try Again starts from the file that
+     failed. A built page (the Vite page hook marks it <html data-fv-built>) hints no module: a build has no source
+     addresses, and its own loader preloads a chunk's files when the import() runs. */
   /** @param {string} path */
   function _loadPage(path) {
     if (_pageLoads[path]) return _pageLoads[path];
@@ -245,7 +245,7 @@ export var Router = (function () {
       link.rel = window.RouterImports && RouterImports[src] ? 'modulepreload' : 'preload';
       link.as = 'script';
       link.href = src;
-      document.head.appendChild(link);
+      if (link.rel === 'preload' || !document.querySelector('html[data-fv-built]')) document.head.appendChild(link);
       return link;
     });
     var load = todo

@@ -1,12 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { whichBuild } from './e2e/which-build.js';
+import { whichBuild } from './scripts/e2e-build.mjs';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
 // FV_BUILD=vite runs the specs against the Vite build, dist-vite/: the web server's two scripts below read it from
-// the environment (e2e/which-build.js; any other value stops here).
+// the environment (scripts/e2e-build.mjs; any other value stops here).
 const BUILD = whichBuild();
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
