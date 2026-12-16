@@ -11,6 +11,7 @@ import '../shared/build-flags.js';
 // The outbox opens IndexedDB as early as it can (shared/outbox-store.js): offline-queue.js loads late.
 import '../shared/outbox-store.js';
 import '../shared/loading-screen.js';
+import '../shared/app-level.js';
 import '../shared/supabase.js';
 import '../shared/sign-in.js';
 import '../shared/constants.js';
@@ -84,6 +85,7 @@ import '../shared/photo-shrink.js';
 import '../shared/photo-queue.js';
 import '../shared/photo-readers.js';
 import '../shared/auto-update.js';
+import '../shared/app-old.js';
 import '../shared/stale-release.js';
 import '../shared/quiz-try-rules.js';
 import '../shared/calc.js';

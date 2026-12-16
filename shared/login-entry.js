@@ -8,6 +8,7 @@
 import './html.js';
 import './link-nav.js';
 import './class-copies.js';
+import './app-level.js';
 import './supabase.js';
 import './sign-in.js';
 import './login-auth.js';
