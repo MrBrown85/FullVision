@@ -1,6 +1,6 @@
 # Course-Set Comment Wording
 
-Every curricular competency's comment wording comes from its **course set**: the courses whose Ministry wording asks for the same thing. The 697 skill groups are split into 1,553 sets. Each set has, per grade band (`all`, or `8-9` and `10-12`), a phrase, next steps at four levels, two strength sentences, three next-step sentences and an at-home line: 10,240 sentences in all. Generate drafts from the student's own competency's set first; Browse offers the set sentences under the student's competencies.
+Every curricular competency's comment wording comes from its **course set**: the courses whose Ministry wording asks for the same thing. The 773 skill groups are split into 1,777 sets (French Immersion's 76 groups and 156 sets joined on Dec 15 2026). Each set has, per grade band (`all`, or `8-9` and `10-12`), a phrase, next steps at four levels, two strength sentences, three next-step sentences and an at-home line: 11,159 sentences in all, as `scripts/check-course-sets.mjs` counts them. Generate drafts from the student's own competency's set first; Browse offers the set sentences under the student's competencies.
 
 ## Where It Lives
 

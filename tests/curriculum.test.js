@@ -35,7 +35,7 @@ describe('curriculum-bank-build', () => {
     it('ships the comment phrases as a fresh build of data/bc-curriculum-comment.json', () => {
       const shipped = shippedBank('shared/bank-comment.js');
       expect(shipped).toEqual(buildComment());
-      expect(Object.keys(shipped.ids)).toHaveLength(5029);
+      expect(Object.keys(shipped.ids)).toHaveLength(5243);
     });
 
     it('ships the Core Competencies as a fresh build of data/bc-core-competencies.json', () => {
@@ -51,7 +51,7 @@ describe('curriculum-bank-build', () => {
     it('ships the level descriptors as a fresh build of data/bc-curriculum-proficiency.json', () => {
       const shipped = shippedBank('shared/bank-proficiency.js');
       expect(shipped).toEqual(buildProficiency());
-      expect(Object.keys(shipped.ids)).toHaveLength(5029);
+      expect(Object.keys(shipped.ids)).toHaveLength(5243);
       // Each set is Emerging, Developing, Proficient, Extending, in that order.
       const prof = JSON.parse(readFileSync('data/bc-curriculum-proficiency.json', 'utf-8'));
       const id = 'bc.ss10.cc.1';
@@ -65,7 +65,7 @@ describe('curriculum-bank-build', () => {
 
     it('holds every Ministry course for grades 8–12 and no dropped one', () => {
       const bank = JSON.parse(readFileSync('curriculum_by_course.json', 'utf-8'));
-      expect(Object.keys(bank)).toHaveLength(226);
+      expect(Object.keys(bank)).toHaveLength(238);
       ['HUM8', 'ELA10', 'BIO12', 'PHE11', 'PHE12', 'CLE11', 'BCFP11', 'INDS11', 'PHYG11', 'WPM12'].forEach(k =>
         expect(bank[k], k).toBeUndefined(),
       );
