@@ -444,12 +444,15 @@ describe('the report and the gradebook read the reporting basis (calc.js)', () =
 });
 
 describe('saving the reporting basis (shared/data.js)', () => {
-  it('sends the basis and the deadline together, and keeps an IE without a deadline on this device', () => {
+  it('sends the basis and the deadline together, an IE without a deadline too (Step 1b)', () => {
     expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: '2026-12-18' })).toEqual({
       reportingBasis: 'ie',
       ieDeadline: '2026-12-18',
     });
-    expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: null })).toEqual({});
+    expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: null })).toEqual({
+      reportingBasis: 'ie',
+      ieDeadline: null,
+    });
     expect(_termRatingPatch({ reportingBasis: 'language_goals', ieDeadline: null })).toEqual({
       reportingBasis: 'language_goals',
       ieDeadline: null,

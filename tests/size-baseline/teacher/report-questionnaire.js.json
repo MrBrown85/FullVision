@@ -1,5 +1,5 @@
 {
-  "lines": 7808,
+  "lines": 7794,
   "functions": {
     "_browseRowsHtml": 125,
     "_obsDrawerHtml": 70,
@@ -18,7 +18,7 @@
     "tqClaim": 73,
     "tqGenerate": 95,
     "tqLine": 131,
-    "tqPickDeadline": 82,
+    "tqPickDeadline": 64,
     "tqSentences": 198,
     "tqStale": 74
   }

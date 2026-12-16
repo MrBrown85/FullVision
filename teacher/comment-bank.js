@@ -2747,9 +2747,9 @@ export const CommentBank = (function () {
         termPieces: termPieces,
         basis: typeof reportingBasis === 'function' ? reportingBasis(cid, sid, termId) : 'grade',
         ieDeadline: String(rating.ieDeadline || '').slice(0, 10),
-        // false once the saved date has passed or falls after the school
-        // year: the comment then says no deadline until a new one is picked.
-        ieDeadlineOk: !rating.ieDeadline || deadlineOk(cid, rating.ieDeadline),
+        // false while no date is picked or the saved one has passed or falls
+        // after the school year: the comment says no deadline until one is.
+        ieDeadlineOk: deadlineOk(cid, rating.ieDeadline),
         ieAllowed: ieAllowed(cid),
         marked: marked,
         ell: des.indexOf('ELL') >= 0,
