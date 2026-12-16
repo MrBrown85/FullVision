@@ -29,7 +29,7 @@ test.beforeAll(async () => {
   NEW = build('scripts/build.sh', 'new-release');
   server = await startServer();
 });
-test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server.close()));
+test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server?.close()));
 
 const swOf = dir => readFileSync(join(dir, 'sw.js'), 'utf-8');
 const releaseOf = dir => /const CACHE_NAME = '([^']*)'/.exec(swOf(dir))[1];

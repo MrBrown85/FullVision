@@ -17,7 +17,7 @@ fi
 # The old source tree at its old addresses, for the switch release only: a tab still open on the release before it
 # may ask for a file it has not loaded yet (a screen loaded on demand), and that address must still answer. Every
 # file of the four app folders the Vite build does not already have is copied as written, after the worker's install
-# list is final, so none is on it; the last line fails the build if one is. .vite/carried.txt lists them
+# list is final, so none is on it; the build fails if one is. .vite/carried.txt lists them
 # (scripts/e2e-build.mjs reads it). Slice 6 removes this block a week after the release.
 find teacher teacher-mobile shared s login.css -type f | sort | while read -r file; do
   if [ ! -e "$OUT/$file" ]; then
@@ -26,4 +26,7 @@ find teacher teacher-mobile shared s login.css -type f | sort | while read -r fi
     echo "$file"
   fi
 done > "$OUT/.vite/carried.txt"
-! grep -q -F -f <(sed 's|.*|"/&"|' "$OUT/.vite/carried.txt") "$OUT/sw.js"
+if grep -F -f <(sed 's|.*|"/&"|' "$OUT/.vite/carried.txt") "$OUT/sw.js"; then
+  echo "build.sh: the worker's install list names a carried source file (above)." >&2
+  exit 1
+fi
