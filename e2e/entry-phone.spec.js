@@ -42,6 +42,9 @@ const MODULES = new Set(ORDER);
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher-mobile/index.html').slice(1));
+/* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
+   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.js. */
+const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.js'));
 
 test.use({ serviceWorkers: 'block' });
 
@@ -57,12 +60,11 @@ async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
     const rel = new URL(route.request().url()).pathname.slice(1);
     if (!MODULES.has(rel)) return route.continue();
-    /* Read from the build the server serves, not fetched through the server: about 190 files fetched at once reset
-       CI's connections (ECONNRESET, "socket hang up"), and the file's text is what the server would send. */
+    /* Read from the source tree, which the old build serves as written (every test here needs source files), not
+       fetched through the server: about 190 files fetched at once reset CI's connections (ECONNRESET, "socket hang
+       up"), and the file's text is what the server would send. */
     const body =
-      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` +
-      readFileSync('dist/' + rel, 'utf-8') +
-      (after[rel] || '');
+      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + readFileSync(rel, 'utf-8') + (after[rel] || '');
     await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
   });
 }
@@ -275,13 +277,12 @@ test('a file that does not download: Could Not Open, one report, Try Again opens
 test('a file that throws as it runs: Could Not Open, not blaming the network, and no second report', async ({
   page,
 }) => {
-  needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   // What sentry-init.js's own listener hears (it reports this one event in production).
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
   // The real file, with a throw after it: it loads and links, then stops as it runs.
-  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+  await page.route('**/' + part('teacher-mobile/tab-bar.js'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -429,21 +430,21 @@ test('a file that never arrives: Could Not Open after 45 s with nothing, and the
   page,
   browserName,
 }) => {
-  needsSourceFiles(test, 'it holds one module file back');
   await watchSentry(page);
-  const release = await openHolding(page, ['teacher-mobile/tab-bar.js']);
+  const late = part('teacher-mobile/tab-bar.js');
+  const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
   await page.clock.runFor(20_000);
   /* It names the files that had not arrived. WebKit queues some files behind the test's held request, so there
      the first it names may be those, in page order. */
-  const named = browserName === 'webkit' ? '\\/[^)]+\\.js[^)]*' : '\\/teacher-mobile\\/tab-bar\\.js';
+  const named = browserName === 'webkit' ? '\\/[^)]+\\.js[^)]*' : '/' + late.replace(/\./g, '\\.');
   await expectCouldNotOpen(
     page,
     new RegExp(`^error: FullVision could not open: nothing arrived for 45 s while it was on screen \\(${named}\\)$`),
   );
 
-  release['teacher-mobile/tab-bar.js']();
+  release[late]();
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);
   await expect(page.locator('#m-loading .app-loading-title')).toHaveText('FullVision');
   await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);

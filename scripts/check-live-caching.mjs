@@ -9,12 +9,16 @@
 // answer's ETag. A server that honours it answers 304 with no body.
 // Pages: two GETs each, to see the Content-Security-Policy nonce, whether it
 // changes per request, whether the HTML's script tags carry it, whether the
-// Supabase placeholders were replaced, and the four security headers.
+// Supabase placeholders were replaced, and the four security headers. A page
+// the worker saves must also name the release /sw.js names.
+// Hashed files: every file in bundle/ a page loads by a tag (the Vite build,
+// docs/plans/vite-plan.md) must answer 200 and be kept for a year, immutable.
 //
 // Safe to run any time: GET only, a generic User-Agent, no cookies, no
 // sign-in. It never prints page content or the injected Supabase values.
 // Exit code 0, unless --expect-304 (every file must answer 304) or
-// --expect-pages-ok (every page must have its policy, nonce and address)
+// --expect-pages-ok (every page must have its policy, nonce, address and
+// release, and every hashed file its year; a site with no hashed file fails)
 // is passed and that check fails.
 import { readFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -22,9 +26,10 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const USER_AGENT = 'Mozilla/5.0 (compatible; cache-check/1.0)';
 
+// Files served under their own names, which a browser must ask about each time.
 export const FILES = [
-  '/shared/calc.js',
-  '/shared/data.js',
+  '/shared/device.js',
+  '/shared/sentry-init.js',
   '/teacher/styles.css',
   '/sw.js',
   '/manifest.json',
@@ -58,6 +63,26 @@ export function pageAddresses(routerSource, hasFile) {
   return pages;
 }
 
+/** Pages the worker does not save: they name no release (scripts/sw-release-pages.mjs). */
+export const NO_RELEASE = ['/s/', '/privacy.html', '/help/'];
+/** A hashed file's Cache-Control, as Netlify sends it (no spaces). */
+export const IMMUTABLE = 'public,max-age=31536000,immutable';
+
+/** The release a page names, or null. */
+export const releaseNamed = html => (html.match(/<meta name="fv-release" content="([^"]*)"/) || [])[1] || null;
+
+/** The files in bundle/ a page loads by a tag. */
+export const hashedFiles = html => [...new Set([...html.matchAll(/(?:src|href)="(\/bundle\/[^"]+)"/g)].map(m => m[1]))];
+
+/** What is wrong with a hashed file's answer (empty when fine). */
+export function hashedProblems(f) {
+  const problems = [];
+  if (f.status !== 200) problems.push('status ' + f.status);
+  if ((f.cacheControl || '').replace(/\s/g, '') !== IMMUTABLE)
+    problems.push('cache-control ' + (f.cacheControl || 'not set'));
+  return problems;
+}
+
 /** The nonce in a Content-Security-Policy's script-src, or null. */
 export function cspNonce(csp) {
   if (!csp) return null;
@@ -88,6 +113,8 @@ export function pageProblems(p) {
   if (!p.placeholdersGone) problems.push('Supabase address not injected');
   const missing = SECURITY_HEADERS.filter(h => !p.security[h]);
   if (missing.length) problems.push('missing ' + missing.join(', '));
+  // wantRelease: what /sw.js names, on a page the worker saves.
+  if (p.wantRelease && p.release !== p.wantRelease) problems.push('names release ' + (p.release || '(none)'));
   return problems;
 }
 
@@ -130,7 +157,7 @@ async function checkFile(base, path) {
   };
 }
 
-async function checkPage(base, path) {
+async function checkPage(base, path, wantRelease) {
   const a = await get(base + path);
   const b = await get(base + path);
   const csp = a.headers.get('content-security-policy');
@@ -150,6 +177,9 @@ async function checkPage(base, path) {
     withNonce,
     placeholdersGone: placeholdersGone(html),
     security,
+    release: releaseNamed(html),
+    wantRelease,
+    hashed: hashedFiles(html),
   };
 }
 
@@ -202,10 +232,12 @@ async function main() {
   );
 
   console.log('');
-  console.log('Pages: two GETs each');
+  const sw = (await get(opts.base + '/sw.js')).body.toString('utf8');
+  const release = (sw.match(/const CACHE_NAME = '([^']*)'/) || [])[1] || null;
+  console.log('Pages: two GETs each (the worker names release ' + release + ')');
   const results = [];
   for (const path of pages) {
-    const p = await checkPage(opts.base, path);
+    const p = await checkPage(opts.base, path, NO_RELEASE.includes(path) ? undefined : release || 'none in /sw.js');
     results.push(p);
     const sec = SECURITY_HEADERS.map(h => h + '=' + yn(p.security[h])).join(' ');
     console.log(
@@ -225,6 +257,8 @@ async function main() {
         p.scripts +
         '  placeholders gone ' +
         yn(p.placeholdersGone) +
+        '  release ' +
+        (p.release || '(none)') +
         '  ' +
         sec,
     );
@@ -234,7 +268,9 @@ async function main() {
   console.log(
     'Pages verdict: ' +
       (pagesOk
-        ? 'all ' + results.length + ' pages have their policy, a fresh nonce on every script and the Supabase address.'
+        ? 'all ' +
+          results.length +
+          ' pages have their policy, a fresh nonce on every script, the Supabase address and the release.'
         : bad.length +
           ' of ' +
           results.length +
@@ -242,9 +278,29 @@ async function main() {
           bad.map(p => p.path + ' (' + p.problems.join('; ') + ')').join(', ')),
   );
 
+  console.log('');
+  console.log('Hashed files: each file in bundle/ a page loads by a tag');
+  const hashed = [];
+  for (const path of [...new Set(results.flatMap(p => p.hashed))]) {
+    const f = await get(opts.base + path);
+    const one = { path, status: f.status, cacheControl: f.headers.get('cache-control') };
+    hashed.push({ ...one, problems: hashedProblems(one) });
+    console.log('  ' + path.padEnd(40) + ' ' + one.status + '  cache-control: ' + (one.cacheControl || '(none)'));
+  }
+  const badHashed = hashed.filter(f => f.problems.length);
+  const hashedOk = hashed.length > 0 && !badHashed.length;
+  console.log(
+    'Hashed files verdict: ' +
+      (hashedOk
+        ? 'all ' + hashed.length + ' are kept for a year, immutable.'
+        : !hashed.length
+          ? 'no page loads a file from bundle/: this is not the Vite build.'
+          : badHashed.map(f => f.path + ' (' + f.problems.join('; ') + ')').join(', ')),
+  );
+
   let code = 0;
   if (opts.expect304 && !filesOk) code = 1;
-  if (opts.expectPagesOk && !pagesOk) code = 1;
+  if (opts.expectPagesOk && !(pagesOk && hashedOk)) code = 1;
   process.exitCode = code;
 }
 

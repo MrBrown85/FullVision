@@ -96,10 +96,10 @@ for (const { name, page: PAGE, path, entry, early, moreThan, prefix = '../' } of
       expect(listed.length).toBeGreaterThan(moreThan);
     });
 
-    it.skipIf(!existsSync(new URL('../dist/' + PAGE, import.meta.url)))(
-      'as written into dist/ by the build',
+    it.skipIf(!existsSync(new URL('../dist-old/' + PAGE, import.meta.url)))(
+      'as written into dist-old/ by the old build',
       async () => {
-        const html = await check(readRoot('dist/' + PAGE), path, entry, prefix);
+        const html = await check(readRoot('dist-old/' + PAGE), path, entry, prefix);
         expect(html).toContain(`<link rel="modulepreload" href="/${entry}" />`);
         if (early) expect(html).toContain(`<link rel="modulepreload" href="/${early}" />`);
       },

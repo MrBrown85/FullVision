@@ -2,7 +2,8 @@
  * The Vite build (npm run build:vite; docs/plans/vite-plan.md, slice 1; docs/decisions/2026-12-11-vite.md).
  *
  * scripts/build-vite.sh is run once, into a folder of its own, and the result is read: the five pages and their
- * bundles from vite.config.mjs, and the files the script copies as written. Nothing deploys this build yet; these
+ * bundles from vite.config.mjs, and the files the script copies as written. Netlify deploys this build
+ * (scripts/build.sh runs the same script); FV_BUILT=dist reads the folder it publishes instead, once built. These
  * tests are what say it is whole:
  *
  *   - the start condition: every app file is a module, or is on the list of files kept classic on purpose;
@@ -90,6 +91,7 @@ const built = rel => readFileSync(join(OUT, rel), 'utf-8');
 const inBuild = address => existsSync(join(OUT, address));
 
 beforeAll(() => {
+  if (process.env.FV_BUILT) return void (OUT = resolve(root, process.env.FV_BUILT));
   OUT = mkdtempSync(join(tmpdir(), 'fv-vite-build-'));
   // As `npm run build:vite` runs it, but for the folder; not as a test (vitest sets NODE_ENV=test for its workers).
   execFileSync('bash', ['scripts/build-vite.sh', OUT], {
@@ -99,7 +101,7 @@ beforeAll(() => {
   });
 }, 120000);
 afterAll(() => {
-  if (OUT) rmSync(OUT, { recursive: true, force: true });
+  if (OUT && !process.env.FV_BUILT) rmSync(OUT, { recursive: true, force: true });
 });
 
 describe('the start condition (docs/decisions/2026-12-11-vite.md, point 3)', () => {

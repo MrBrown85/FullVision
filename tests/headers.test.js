@@ -57,7 +57,7 @@ const valuesFor = path => Object.fromEntries(rulesFor(path).flatMap(r => r.value
 describe('one place sets headers', () => {
   it('there is no _headers file, and the build does not copy one', () => {
     expect(existsSync(resolve(ROOT, '_headers'))).toBe(false);
-    expect(read('scripts/build.sh')).not.toContain('_headers');
+    for (const script of ['build.sh', 'build-vite.sh']) expect(read('scripts/' + script)).not.toContain('_headers');
   });
 
   it('no path has two rules, so no header is ever sent twice', () => {
@@ -109,14 +109,36 @@ describe('cache rules', () => {
     expect(valuesFor('/curriculum_data.js')['Cache-Control']).toBe('public, max-age=86400');
   });
 
-  it('scripts and styles are checked on every load; fonts and model weights keep a year', () => {
-    expect(valuesFor('/**/*.js')['Cache-Control']).toBe('public, max-age=0, must-revalidate');
-    expect(valuesFor('/**/*.css')['Cache-Control']).toBe('public, max-age=0, must-revalidate');
+  it('fonts, model weights and the Vite build’s files keep a year; pages are never kept', () => {
     expect(valuesFor('/assets/fonts/*.woff2')['Cache-Control']).toBe('public, max-age=31536000, immutable');
     expect(valuesFor('/models/transcribe/*/onnx/*')['Cache-Control']).toBe('public, max-age=31536000, immutable');
-    // The Vite build's files are named after their contents (docs/plans/vite-plan.md); nothing serves them yet.
+    // The Vite build's files are named after their contents (docs/plans/vite-plan.md).
     expect(valuesFor('/bundle/*')['Cache-Control']).toBe('public, max-age=31536000, immutable');
     expect(valuesFor('/**/*.html')['Cache-Control']).toBe('no-cache');
+  });
+
+  // Netlify's documentation does not say what two matching rules that set one header send, and the *.js and *.css
+  // rules match bundle/ too. So those two set no Cache-Control: a file outside bundle/ gets Netlify's own, "public,
+  // max-age=0, must-revalidate" (checked on every load, as before), and a file in bundle/ gets the one value.
+  it('no script or stylesheet gets a Cache-Control from two rules: bundle/ a year, the rest Netlify’s own', () => {
+    // A path pattern as this file writes them: "*" is any run of characters, "/**/" at least one folder.
+    const matches = (pattern, path) =>
+      new RegExp(
+        '^' +
+          pattern
+            .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+            .replace('/**/', '/(?:[^/]+/)+')
+            .replace(/\*/g, '.*') +
+          '$',
+      ).test(path);
+    const cacheRules = path =>
+      rules.filter(r => matches(r.for, path) && r.values.some(([n]) => n === 'Cache-Control')).map(r => r.for);
+    for (const file of ['/bundle/app-C4OANh9S.js', '/bundle/app-BzIvW1ab.css', '/bundle/app-C4OANh9S.js.map'])
+      expect(cacheRules(file), file).toEqual(['/bundle/*']);
+    for (const file of ['/shared/device.js', '/teacher/styles.css', '/vendor/pdfjs/pdf.min.js', '/sw.js'])
+      expect(cacheRules(file), file).toEqual([]);
+    expect(cacheRules('/curriculum_data.js')).toEqual(['/curriculum_data.js']);
+    expect(cacheRules('/assets/fonts/InterVariable-4.1.woff2')).toEqual(['/assets/fonts/*.woff2']);
   });
 });
 
