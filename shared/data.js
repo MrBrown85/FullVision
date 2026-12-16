@@ -91,6 +91,7 @@ import {
   _noCopyToOpen,
   _showClassState,
 } from './class-state.js';
+import { bumpGradeData } from './calc.js';
 import { _evictOldestSavedCopy } from './saved-copy-cleanup.js';
 import { _builtInLearningMap, _dropWaitingOn, _hydrateLearningMap, _mapIdParams } from './data-map-helpers.js';
 import { _dateOnly, _idempotencyKey, _isUuid, _plainObject, _warnWriteRefused, uid } from './data-utilities.js';
@@ -194,6 +195,25 @@ export const _DATA_KEYS = {
   withdrawn: 'withdrawn',
 };
 
+/* What a grade is worked out from: a write to any of these raises calc.js's grade-data version (bumpGradeData), which
+   throws its caches away. Keyed by field name and by saved-copy part, the two ways a write names them. */
+const _GRADE_FIELDS = new Set([
+  'courses',
+  'students',
+  'categories',
+  'assessments',
+  'scores',
+  'learningMaps',
+  'courseConfigs',
+  'rubrics',
+  'rubricChecks',
+  'gradeReturns',
+  'overrides',
+  'statuses',
+  'withdrawn',
+]);
+const _GRADE_PARTS = new Set([...[..._GRADE_FIELDS].map(f => _DATA_KEYS[f] || f)]);
+
 export let _useSupabase = false;
 /** @type {string | null | undefined} */
 export let _teacherId = null;
@@ -258,6 +278,7 @@ export var _REFRESH_QUIET_MS = 2000;
  * @param {string} cid
  */
 export function _markLocalWrite(field, cid) {
+  if (_GRADE_FIELDS.has(field)) bumpGradeData();
   if (!cid) return;
   var w = _localWrites[cid] || (_localWrites[cid] = { at: 0, fields: {} });
   w.at = Date.now();
@@ -1240,7 +1261,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 /** Shared cache invalidation + re-render for both Realtime and visibility refresh */
 export function _invalidateAndRerender() {
-  if (typeof clearProfCache === 'function') clearProfCache();
+  bumpGradeData();
   _allTagsCache = {};
   _tagToSectionCache = {};
   // Wait until the teacher leaves the field, and check again a tick later:
@@ -1582,6 +1603,7 @@ export function _noteSettingsRead(cid) {
  */
 export function _persistLoadedField(cid, field, value) {
   if (_refreshMustSkip(cid, field)) return;
+  if (_GRADE_FIELDS.has(field)) bumpGradeData();
   _cache[field][cid] = value;
   if (field === 'scores') _gradeScoresLoaded(cid); // Draft and Returned: the rows are from before this load
   if (field === 'rubrics') _noteRubricsSet(cid);
@@ -2410,6 +2432,7 @@ export function _rekeyField(field, cid, transform) {
   var dataKey = _DATA_KEYS[field];
   var wrote = false;
   if (value !== undefined && transform(value)) {
+    if (_GRADE_FIELDS.has(field)) bumpGradeData();
     _cache[field][cid] = value;
     if (field === 'rubrics') _noteRubricsSet(cid);
     if (field === 'assessments') _assessmentsRekeyed++; // an id changed in place: _assessmentInClass
@@ -4091,6 +4114,7 @@ export function _readCopy(part, cid, fallback, keep) {
 }
 /** And saved as above. @param {string} part @param {any} cid @param {string} text @param {any} [kind] */
 export function _saveCopy(part, cid, text, kind) {
+  if (_GRADE_PARTS.has(part)) bumpGradeData();
   return _safeLSSet(ClassCopies.key(part, cid), text, kind, () => ClassCopies.set(part, cid, text));
 }
 
@@ -4134,8 +4158,8 @@ export const _PROF_FIELDS = [
  */
 export function _saveCourseField(field, cid, value) {
   _cache[field][cid] = value;
+  if (_GRADE_FIELDS.has(field)) bumpGradeData();
   if (field === 'rubrics') _noteRubricsSet(cid);
-  if (_PROF_FIELDS.includes(field) && typeof clearProfCache === 'function') clearProfCache();
   delete _returnedSets[cid]; // Draft and Returned: the returned set is built again
   _markLocalWrite(field, cid);
   // Persist to localStorage (primary store in v2; remote writes happen through
@@ -4251,11 +4275,11 @@ export function loadCourses() {
 }
 /** @param {Record<string, any>} obj */
 export function saveCourses(obj) {
+  bumpGradeData();
   _cache.courses = obj;
   COURSES = obj;
   _saveCopy('courses', null, JSON.stringify(obj)); // each save site sends its own change (updateCourse, createCourse)
   // The grade level sets the course %'s rounding, and the method and grading style are read from the class too.
-  if (typeof clearProfCache === 'function') clearProfCache();
 }
 
 /** @type {Record<string, any>} */
@@ -5426,7 +5450,14 @@ Object.assign(window, {
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
 Object.defineProperties(window, {
-  _cache: { get: () => _cache, set: value => (_cache = value), configurable: true },
+  _cache: {
+    get: () => _cache,
+    set: value => {
+      bumpGradeData(); // every class's data is replaced at once (sign-out wipe, a test's fresh cache)
+      _cache = value;
+    },
+    configurable: true,
+  },
   _useSupabase: { get: () => _useSupabase, set: value => (_useSupabase = value) },
   _teacherId: { get: () => _teacherId, set: value => (_teacherId = value) },
   _initPromise: { get: () => _initPromise, set: value => (_initPromise = value) },

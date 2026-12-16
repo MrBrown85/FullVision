@@ -1052,7 +1052,6 @@ export const PageGradebook = (function () {
     var waiting = GraderWork.draftsIn(cid, aid, _rowIds());
     if (!waiting.length) return false;
     Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
-    clearProfCache();
     render();
     return true;
   }
@@ -2693,7 +2692,6 @@ export const PageGradebook = (function () {
     (undo.checkIds || []).forEach(function (/** @type {string} */ id) {
       Grader.setTick(undo.cid, undo.sid, undo.aid, id, true);
     });
-    clearProfCache();
     if (state._mounted && state.activeCourse === undo.cid) render();
   }
 
@@ -3280,7 +3278,6 @@ export const PageGradebook = (function () {
           var hadScore = _undoHadScore(undo) || checkIds.length > 0;
           Grader.clearScore(cid, scores, sid, assess, clearIds);
           _undoSaved(undo);
-          clearProfCache();
           render();
           Grader.clearScoreOnServer(cid, sid, aid);
           if (hadScore) _showClearToast(undo);
@@ -3290,7 +3287,6 @@ export const PageGradebook = (function () {
         // the cell's current status again takes it off.
         var next = action === 'markMissing' ? 'NS' : action === 'excuseCell' ? 'EXC' : 'LATE';
         Grader.setStatus(state.activeCourse, sid, aid, status === next ? null : next);
-        clearProfCache();
         render();
       }
       _dismissContextMenu();
@@ -3377,7 +3373,6 @@ export const PageGradebook = (function () {
       state._bulkToast = null;
       if (typeof dismissUndoToast === 'function') dismissUndoToast();
     }
-    clearProfCache();
     if (state._mounted && state.activeCourse === undo.cid) render();
   }
   state._bulkToast = null; // the use the Undo toast on screen is for
@@ -3405,7 +3400,6 @@ export const PageGradebook = (function () {
     if (!marked.length) return;
     Grader.markBlankCells(state.activeCourse, aid, statuses);
     _saveBulkStatusUndo(state.activeCourse, aid, undo);
-    clearProfCache();
     render();
     // Undo from the toast or Cmd+Z takes off just these.
     var use = /** @type {GradebookBulkUndo} */ ({ cid: state.activeCourse, aid: aid, statuses: marked });
@@ -3530,7 +3524,6 @@ export const PageGradebook = (function () {
         });
         Grader.undoMarkBlankCells(state.activeCourse, aid, st);
         _saveBulkStatusUndo(state.activeCourse, aid, []);
-        clearProfCache();
         render();
       } else if (action === 'deleteAssess') {
         // P7.8: replace native confirm with the in-app dialog so the dialog

@@ -124,7 +124,6 @@ export const GradebookStudentMenu = (function () {
       _toast = null;
       if (typeof G.dismissUndoToast === 'function') G.dismissUndoToast();
     }
-    clearProfCache();
     h.redraw(use.cid);
   }
 
@@ -145,7 +144,6 @@ export const GradebookStudentMenu = (function () {
     if (!changes.length) return;
     G.Grader.markStudentCells(cid, sid, statuses);
     _store(cid, sid, changes);
-    clearProfCache();
     h.redraw(cid);
     var use = {
       cid: cid,

@@ -2,6 +2,7 @@
 /* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
+import { bumpGradeData } from './calc.js';
 import { ClassCopies } from './class-copies.js';
 import { enableClassCopies } from './class-state.js';
 import { DeadLeftovers } from './dead-leftovers.js';
@@ -204,6 +205,7 @@ export function _scopeLocalDataToTeacher(uid) {
     Object.keys(_DATA_KEYS).forEach(function (field) {
       _cache[field] = {};
     });
+    bumpGradeData();
   }
   _safeLSSet('gb-owner', uid);
 }

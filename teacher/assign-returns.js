@@ -544,7 +544,6 @@ export const AssignReturns = (function () {
     var waiting = GraderWork.draftsIn(cid, aid, sids);
     if (!waiting.length) return false;
     returnEndsUndo(cid, aid, GradeState.returnTogether(cid, aid, waiting));
-    clearProfCache();
     QuizCardGrade.redraw(aid);
     return true;
   }

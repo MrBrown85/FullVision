@@ -950,7 +950,6 @@ export const FVBackupRestore = (function () {
     Object.keys(plan.cache).forEach(function (field) {
       _persistLoadedField(cid, field, plan.cache[field]);
     });
-    if (typeof clearProfCache === 'function') clearProfCache();
     var local = (typeof _isDemoSession === 'function' && _isDemoSession()) || !_writesEnabled();
     var sent = local
       ? Promise.resolve(null)

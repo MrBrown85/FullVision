@@ -2,6 +2,7 @@
 /* data-draft-returned.js — Draft and Returned (S0-F2). Moved from shared/data.js
    on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
+import { bumpGradeData } from './calc.js';
 import { ClassCopies } from './class-copies.js';
 /* Whether the server has said this class's student page is on. Kept apart
    from the class's settings object, which backups, Duplicate Class and any
@@ -467,7 +468,6 @@ export function getGradeReturn(cid, sid, aid) {
 export function _saveGradeReturns(cid, rows) {
   _saveCourseField('gradeReturns', cid, rows);
   // Returned-only numbers follow the rows.
-  if (typeof clearProfCache === 'function') clearProfCache();
   // Revisions (S11, Demo Mode): a Return closes a request, or ends a hide, for good.
   _revisionsAfterRowSave(cid);
 }
@@ -480,7 +480,6 @@ export function _loadGradeReturns(cid, rows) {
   _gradeReturnsLoadedFor[cid] = true;
   _saveCopy('grade-returns', cid, JSON.stringify(_cache.gradeReturns[cid]));
   delete _returnedSets[cid];
-  if (typeof clearProfCache === 'function') clearProfCache();
 }
 /* A signed-in class's student page was just turned on: the rows this
    device kept from an earlier time it was on are dropped, and the class's
@@ -495,7 +494,7 @@ export function _forgetGradeReturns(cid) {
   } catch (e) {
     /* nothing kept is nothing to remove */
   }
-  if (typeof clearProfCache === 'function') clearProfCache();
+  bumpGradeData();
 }
 
 // The bridge: the classic files read these as globals until each imports them.
