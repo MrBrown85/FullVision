@@ -42,11 +42,13 @@
 # unchanged). With an hour of caching, a browser could run a new page script
 # against an old shared/constants.js after a deploy and break. That is
 # Netlify's own Cache-Control for every file, "public, max-age=0,
-# must-revalidate", so these two rules no longer set one: they match bundle/
-# too, and Netlify's documentation does not say what two matching rules that
-# set one header send (docs.netlify.com/manage/routing/headers; a path cannot
-# be left out of a rule). The /bundle/* rule below is now the only rule that
-# gives a script or a stylesheet a Cache-Control (tests/headers.test.js).
+# must-revalidate" (what /sw.js and /login.html, which no rule here covers,
+# answer with: read live, Dec 15 2026), so these two rules no longer set one:
+# they match bundle/ too, and Netlify's documentation does not say what two
+# matching rules that set one header send (docs.netlify.com/manage/routing/
+# headers; a path cannot be left out of a rule). The /bundle/* rule below is
+# now the only rule that gives a script or a stylesheet a Cache-Control
+# (tests/headers.test.js).
 #
 # Vary: Accept-Encoding (2026-11-13). Since files stopped going through the
 # edge function, the live site answered with no Vary header, and Netlify's
