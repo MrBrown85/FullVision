@@ -10916,6 +10916,30 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_bank_review(p_course_id uuid, p_term_key text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+    -- Row security gives another teacher nothing. A row an answer made before its offer arrived (items_changed_at
+    -- -infinity) is not in "by": the device then still notes that student's sentences itself.
+    with mine as (
+        select o.enrollment_id, o.student_name, o.items, o.items_changed_at, o.answers
+          from bank_offer o
+          join enrollment e on e.id = o.enrollment_id
+         where e.course_id = p_course_id and o.term_key = p_term_key
+    )
+    select jsonb_build_object(
+        'by', coalesce((select jsonb_object_agg(m.enrollment_id::text,
+                                   jsonb_build_object('name', m.student_name, 'items', m.items))
+                          from mine m where m.items_changed_at > '-infinity'::timestamptz), '{}'::jsonb),
+        'decided', coalesce((select jsonb_object_agg(m.enrollment_id::text || ':' || a.key, a.value -> 'a')
+                               from mine m, jsonb_each(m.answers) a), '{}'::jsonb),
+        'status', (select r.status from bank_review r where r.course_id = p_course_id and r.term_key = p_term_key),
+        'done', coalesce((select r.done from bank_review r where r.course_id = p_course_id and r.term_key = p_term_key), false));
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_bulletin_seen(p_bulletin_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -11448,6 +11472,18 @@ AS $function$
     ) x;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_no_school_days(p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+    -- A day School Is On again (is_off false) is left out. Row security gives another teacher nothing.
+    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), d.moves), '{}'::jsonb)
+      from no_school_day d
+     where d.course_id = p_course_id and d.is_off;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_questionnaire_templates()
  RETURNS jsonb
  LANGUAGE sql
@@ -11537,6 +11573,18 @@ begin
           join enrollment e on e.course_id = x.course_id
          where x.id = p_assessment_id and e.withdrawn_at is null), '[]'::jsonb));
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.list_quiz_written(p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+    -- A cell undone (mark null) is left out. Row security gives another teacher nothing.
+    select coalesce(jsonb_object_agg(w.enrollment_id::text || '|' || w.target, w.mark), '{}'::jsonb)
+      from quiz_written_mark w
+     where w.assessment_id = p_assessment_id and w.mark is not null;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.list_removed_sections(p_course_id uuid)
@@ -12023,6 +12071,60 @@ begin
     return _out;
 end;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.note_quiz_written(p_assessment_id uuid, p_cells jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _course uuid;
+    _in     jsonb := coalesce(p_cells, '[]'::jsonb);
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'note_quiz_written');
+    if _cached is not null then
+        return;
+    end if;
+    if p_assessment_id is null or not fv_owns_assessment(p_assessment_id) then
+        raise exception 'not your quiz' using errcode = '42501';
+    end if;
+    if jsonb_typeof(_in) <> 'array' then
+        raise exception 'p_cells must be a list' using errcode = '22023';
+    end if;
+    if jsonb_array_length(_in) > 2000 then
+        raise exception 'at most 2000 cells in one note' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_array_elements(_in) as c(cell)
+                where jsonb_typeof(c.cell) is distinct from 'object'
+                   or jsonb_typeof(c.cell->'enrollment_id') is distinct from 'string'
+                   or jsonb_typeof(c.cell->'target') is distinct from 'string'
+                   or char_length(c.cell->>'target') not between 1 and 64
+                   or coalesce(jsonb_typeof(c.cell->'mark'), 'null') not in ('object', 'null')) then
+        raise exception 'each cell needs a student, a target of 1 to 64 characters, and a mark that is an object or null' using errcode = '22023';
+    end if;
+    select a.course_id into _course from assessment a where a.id = p_assessment_id;
+    -- Each cell settles alone: the newer note wins. A cell named twice counts once, its last. A cell whose student
+    -- is not in the quiz's class is left out. The rows are taken in one order, so two notes never wait on each other.
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into quiz_written_mark (assessment_id, enrollment_id, target, mark, changed_at)
+    select p_assessment_id, x.enrollment_id, x.target, x.mark, _at
+      from (select distinct on (c.enrollment_id, c.target) c.enrollment_id, c.target, c.mark
+              from (select (e.cell->>'enrollment_id')::uuid as enrollment_id,
+                           (e.cell->>'target') collate "C" as target,
+                           nullif(e.cell->'mark', 'null'::jsonb) as mark,
+                           e.n
+                      from jsonb_array_elements(_in) with ordinality as e(cell, n)) c
+             order by c.enrollment_id, c.target, c.n desc) x
+      join enrollment en on en.id = x.enrollment_id and en.course_id = _course
+     order by x.enrollment_id, x.target
+    on conflict (assessment_id, enrollment_id, target) do update
+       set mark = excluded.mark, changed_at = excluded.changed_at
+     where excluded.changed_at >= quiz_written_mark.changed_at;
+    perform fv_idem_store(p_idempotency_key, 'note_quiz_written', jsonb_build_object('assessment_id', p_assessment_id));
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS void
@@ -14540,6 +14642,118 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.set_bank_answer(p_enrollment_id uuid, p_term_key text, p_item integer, p_answer text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _one    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_bank_answer');
+    if _cached is not null then
+        return;
+    end if;
+    if p_enrollment_id is null or not fv_owns_enrollment(p_enrollment_id) then
+        raise exception 'not your student' using errcode = '42501';
+    end if;
+    if p_term_key is null or char_length(p_term_key) not between 1 and 64 then
+        raise exception 'a report id of 1 to 64 characters is required' using errcode = '22023';
+    end if;
+    if p_item is null or p_item < 0 or p_item > 59 or p_answer is null or p_answer not in ('kept', 'skipped') then
+        raise exception 'an item from 0 to 59 and an answer of kept or skipped are required' using errcode = '22023';
+    end if;
+    -- One answer, by its own time, under the row's lock (the insert or the update holds it): answers to other
+    -- sentences are kept whichever device sent them. With no row yet the answer makes one with no sentences, older
+    -- than any offer, so the offer still lands when it arrives.
+    _at := fv_private.change_time(p_made_ms_ago);
+    _one := jsonb_build_object(p_item::text, jsonb_build_object(
+                'a', p_answer, 'at', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')));
+    insert into bank_offer (enrollment_id, term_key, items_changed_at, answers)
+    values (p_enrollment_id, p_term_key, '-infinity'::timestamptz, _one)
+    on conflict (enrollment_id, term_key) do update
+       set answers = bank_offer.answers || excluded.answers, updated_at = now()
+     where _at >= coalesce((bank_offer.answers -> (p_item::text) ->> 'at')::timestamptz, '-infinity'::timestamptz);
+    perform fv_idem_store(p_idempotency_key, 'set_bank_answer', jsonb_build_object('enrollment_id', p_enrollment_id));
+end; $function$;
+
+CREATE OR REPLACE FUNCTION public.set_bank_offer(p_enrollment_id uuid, p_term_key text, p_student_name text, p_items jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _items  jsonb := coalesce(p_items, '[]'::jsonb);
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_bank_offer');
+    if _cached is not null then
+        return;
+    end if;
+    if p_enrollment_id is null or not fv_owns_enrollment(p_enrollment_id) then
+        raise exception 'not your student' using errcode = '42501';
+    end if;
+    if p_term_key is null or char_length(p_term_key) not between 1 and 64 then
+        raise exception 'a report id of 1 to 64 characters is required' using errcode = '22023';
+    end if;
+    if jsonb_typeof(_items) <> 'array' then
+        raise exception 'p_items must be a list' using errcode = '22023';
+    end if;
+    if jsonb_array_length(_items) > 60 then
+        raise exception 'at most 60 suggestions for one comment' using errcode = '22023';
+    end if;
+    -- The newer approval's sentences win. The answers stay as they are, as on the device.
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into bank_offer (enrollment_id, term_key, student_name, items, items_changed_at)
+    values (p_enrollment_id, p_term_key, coalesce(p_student_name, ''), _items, _at)
+    on conflict (enrollment_id, term_key) do update
+       set student_name = excluded.student_name, items = excluded.items,
+           items_changed_at = excluded.items_changed_at, updated_at = now()
+     where _at >= bank_offer.items_changed_at;
+    perform fv_idem_store(p_idempotency_key, 'set_bank_offer', jsonb_build_object('enrollment_id', p_enrollment_id));
+end; $function$;
+
+CREATE OR REPLACE FUNCTION public.set_bank_review_status(p_course_id uuid, p_term_key text, p_status text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_bank_review_status');
+    if _cached is not null then
+        return;
+    end if;
+    if p_course_id is null or not fv_owns_course(p_course_id) then
+        raise exception 'not your class' using errcode = '42501';
+    end if;
+    if p_term_key is null or char_length(p_term_key) not between 1 and 64 then
+        raise exception 'a report id of 1 to 64 characters is required' using errcode = '22023';
+    end if;
+    if p_status is not null and p_status not in ('later', 'done') then
+        raise exception 'a status of later or done, or none' using errcode = '22023';
+    end if;
+    -- The newer status wins. Done is never undone: an older Done arriving late still sets it, and a newer Later
+    -- leaves it set.
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into bank_review (course_id, term_key, status, done, changed_at)
+    values (p_course_id, p_term_key, p_status, coalesce(p_status = 'done', false), _at)
+    on conflict (course_id, term_key) do update
+       set status = case when _at >= bank_review.changed_at then excluded.status else bank_review.status end,
+           done = bank_review.done or excluded.done,
+           changed_at = greatest(bank_review.changed_at, _at)
+     where _at >= bank_review.changed_at or (excluded.done and not bank_review.done);
+    perform fv_idem_store(p_idempotency_key, 'set_bank_review_status', jsonb_build_object('course_id', p_course_id));
+end; $function$;
+
 CREATE OR REPLACE FUNCTION public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -14648,6 +14862,57 @@ begin
     return _cached;
 end;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.set_no_school_day(p_course_id uuid, p_day date, p_is_off boolean, p_assessment_ids uuid[], p_moves jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _ids    uuid[] := coalesce(p_assessment_ids, '{}'::uuid[]);
+    _in     jsonb := coalesce(p_moves, '[]'::jsonb);
+    _moves  jsonb := '[]'::jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_no_school_day');
+    if _cached is not null then
+        return;
+    end if;
+    if p_course_id is null or p_day is null or p_is_off is null then
+        raise exception 'a class, a day and on or off are required' using errcode = '22023';
+    end if;
+    if not fv_owns_course(p_course_id) then
+        raise exception 'not your class' using errcode = '42501';
+    end if;
+    if jsonb_typeof(_in) <> 'array' then
+        raise exception 'p_moves must be a list' using errcode = '22023';
+    end if;
+    if jsonb_array_length(_in) <> cardinality(_ids) or cardinality(_ids) > 500 then
+        raise exception 'p_assessment_ids and p_moves must be the same length, at most 500' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_array_elements(_in) as m(move) where jsonb_typeof(m.move) <> 'object') then
+        raise exception 'each move must be an object' using errcode = '22023';
+    end if;
+    -- Each move takes its piece's id from p_assessment_ids. A piece that is not in this class, or was deleted, is
+    -- left out; the rest of the day's record is saved.
+    if p_is_off then
+        select coalesce(jsonb_agg(m.move || jsonb_build_object('aid', i.id) order by m.n), '[]'::jsonb)
+          into _moves
+          from jsonb_array_elements(_in) with ordinality as m(move, n)
+          join unnest(_ids) with ordinality as i(id, n) on i.n = m.n
+         where exists (select 1 from assessment a where a.id = i.id and a.course_id = p_course_id);
+    end if;
+    -- The newer change to a day wins: an older one than the row holds changes nothing.
+    _at := fv_private.change_time(p_made_ms_ago);
+    insert into no_school_day (course_id, day, is_off, moves, changed_at)
+    values (p_course_id, p_day, p_is_off, _moves, _at)
+    on conflict (course_id, day) do update
+       set is_off = excluded.is_off, moves = excluded.moves, changed_at = excluded.changed_at, updated_at = now()
+     where _at >= no_school_day.changed_at;
+    perform fv_idem_store(p_idempotency_key, 'set_no_school_day', jsonb_build_object('course_id', p_course_id));
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb

@@ -115,8 +115,7 @@ create table if not exists public.no_school_day (
     updated_at  timestamptz not null default now(),
     constraint no_school_day_pkey primary key (course_id, day),
     constraint no_school_day_course_id_fkey foreign key (course_id) references public.course(id) on delete cascade,
-    constraint no_school_day_moves_list
-        check (case when jsonb_typeof(moves) = 'array' then jsonb_array_length(moves) <= 500 else false end)
+    constraint no_school_day_moves_list check (jsonb_typeof(moves) = 'array' and jsonb_array_length(moves) <= 500)
 );
 alter table public.no_school_day enable row level security;
 revoke all on table public.no_school_day from public, anon, authenticated, service_role;

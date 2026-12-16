@@ -130,8 +130,7 @@ create table if not exists public.bank_offer (
     constraint bank_offer_pkey primary key (enrollment_id, term_key),
     constraint bank_offer_enrollment_id_fkey foreign key (enrollment_id) references public.enrollment(id) on delete cascade,
     constraint bank_offer_term_key_length check (char_length(term_key) >= 1 and char_length(term_key) <= 64),
-    constraint bank_offer_items_list
-        check (case when jsonb_typeof(items) = 'array' then jsonb_array_length(items) <= 60 else false end),
+    constraint bank_offer_items_list check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 60),
     constraint bank_offer_answers_object check (jsonb_typeof(answers) = 'object')
 );
 create table if not exists public.bank_review (

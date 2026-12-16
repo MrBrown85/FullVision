@@ -201,6 +201,33 @@ table public.attendance (rls on)
   CREATE UNIQUE INDEX attendance_pkey ON public.attendance USING btree (id)
   CREATE TRIGGER course_sync_cursor_attendance_student_records AFTER INSERT OR DELETE OR UPDATE ON public.attendance FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('student-records', 'enrollment')
   policy attendance_via_enrollment for all to public using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
+table public.bank_offer (rls on)
+  enrollment_id uuid not null
+  term_key text not null
+  student_name text not null default ''::text
+  items jsonb not null default '[]'::jsonb
+  items_changed_at timestamp with time zone not null
+  answers jsonb not null default '{}'::jsonb
+  updated_at timestamp with time zone not null default now()
+  constraint bank_offer_answers_object CHECK ((jsonb_typeof(answers) = 'object'::text))
+  constraint bank_offer_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
+  constraint bank_offer_items_list CHECK (((jsonb_typeof(items) = 'array'::text) AND (jsonb_array_length(items) <= 60)))
+  constraint bank_offer_pkey PRIMARY KEY (enrollment_id, term_key)
+  constraint bank_offer_term_key_length CHECK (((char_length(term_key) >= 1) AND (char_length(term_key) <= 64)))
+  CREATE UNIQUE INDEX bank_offer_pkey ON public.bank_offer USING btree (enrollment_id, term_key)
+  policy bank_offer_via_enrollment for all to authenticated using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
+table public.bank_review (rls on)
+  course_id uuid not null
+  term_key text not null
+  status text
+  done boolean not null default false
+  changed_at timestamp with time zone not null
+  constraint bank_review_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
+  constraint bank_review_pkey PRIMARY KEY (course_id, term_key)
+  constraint bank_review_status_known CHECK (((status = 'later'::text) OR (status = 'done'::text)))
+  constraint bank_review_term_key_length CHECK (((char_length(term_key) >= 1) AND (char_length(term_key) <= 64)))
+  CREATE UNIQUE INDEX bank_review_pkey ON public.bank_review USING btree (course_id, term_key)
+  policy bank_review_via_course for all to authenticated using (public.fv_owns_course(course_id)) with check (public.fv_owns_course(course_id))
 table public.bulletin (rls on)
   id uuid not null default gen_random_uuid()
   course_id uuid not null
@@ -829,6 +856,19 @@ table public.module (rls on)
   CREATE UNIQUE INDEX module_pkey ON public.module USING btree (id)
   CREATE TRIGGER course_sync_cursor_module_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.module FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
   policy module_via_course for all to public using (public.fv_owns_course(course_id)) with check (public.fv_owns_course(course_id))
+table public.no_school_day (rls on)
+  course_id uuid not null
+  day date not null
+  is_off boolean not null
+  moves jsonb not null default '[]'::jsonb
+  changed_at timestamp with time zone not null
+  updated_at timestamp with time zone not null default now()
+  constraint no_school_day_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
+  constraint no_school_day_moves_list CHECK (((jsonb_typeof(moves) = 'array'::text) AND (jsonb_array_length(moves) <= 500)))
+  constraint no_school_day_pkey PRIMARY KEY (course_id, day)
+  CREATE UNIQUE INDEX no_school_day_pkey ON public.no_school_day USING btree (course_id, day)
+  CREATE TRIGGER course_sync_cursor_no_school_day_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.no_school_day FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
+  policy no_school_day_via_course for all to authenticated using (public.fv_owns_course(course_id)) with check (public.fv_owns_course(course_id))
 table public.note (rls on)
   id uuid not null default gen_random_uuid()
   enrollment_id uuid not null
@@ -1282,6 +1322,18 @@ table public.quiz_write_later (rls on)
   CREATE INDEX quiz_write_later_course_idx ON public.quiz_write_later USING btree (course_id)
   CREATE INDEX quiz_write_later_enrollment_idx ON public.quiz_write_later USING btree (enrollment_id)
   CREATE UNIQUE INDEX quiz_write_later_pkey ON public.quiz_write_later USING btree (assessment_id, enrollment_id)
+table public.quiz_written_mark (rls on)
+  assessment_id uuid not null
+  enrollment_id uuid not null
+  target text not null
+  mark jsonb
+  changed_at timestamp with time zone not null
+  constraint quiz_written_mark_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
+  constraint quiz_written_mark_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
+  constraint quiz_written_mark_pkey PRIMARY KEY (assessment_id, enrollment_id, target)
+  CREATE INDEX quiz_written_mark_enrollment_id_idx ON public.quiz_written_mark USING btree (enrollment_id)
+  CREATE UNIQUE INDEX quiz_written_mark_pkey ON public.quiz_written_mark USING btree (assessment_id, enrollment_id, target)
+  policy quiz_written_mark_via_assessment for all to authenticated using (public.fv_owns_assessment(assessment_id)) with check (public.fv_owns_assessment(assessment_id))
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb
@@ -2523,6 +2575,7 @@ function public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) retu
 function public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid) returns jsonb security definer
 function public.list_assessment_copies(p_copy_group uuid) returns TABLE(assessment_id uuid, course_id uuid, course_name text, title text)
 function public.list_assessment_markup(p_assessment_id uuid) returns jsonb security definer
+function public.list_bank_review(p_course_id uuid, p_term_key text) returns jsonb
 function public.list_bulletin_seen(p_bulletin_id uuid) returns jsonb security definer
 function public.list_bulletins(p_course_id uuid) returns jsonb security definer
 function public.list_categories(p_course_id uuid) returns TABLE(id uuid, course_id uuid, name text, weight numeric, display_order integer, calc_mode text, created_at timestamp with time zone, updated_at timestamp with time zone)
@@ -2543,10 +2596,12 @@ function public.list_course_student_profiles(p_course_id uuid) returns TABLE(stu
 function public.list_course_submissions(p_course_id uuid) returns jsonb security definer
 function public.list_course_submissions_since(p_course_id uuid, p_version text) returns jsonb
 function public.list_course_term_attendance(p_course_id uuid) returns jsonb
+function public.list_no_school_days(p_course_id uuid) returns jsonb
 function public.list_questionnaire_templates() returns jsonb
 function public.list_quiz(p_assessment_id uuid) returns jsonb security definer
 function public.list_quiz_pictures(p_assessment_id uuid) returns jsonb security definer
 function public.list_quiz_tries(p_assessment_id uuid) returns jsonb security definer
+function public.list_quiz_written(p_assessment_id uuid) returns jsonb
 function public.list_removed_sections(p_course_id uuid) returns jsonb
 function public.list_report_issues(p_course_id uuid, p_term integer) returns jsonb
 function public.list_report_templates() returns jsonb
@@ -2562,6 +2617,7 @@ function public.mark_student_cards_printed(p_card_ids uuid[], p_idempotency_key 
 function public.move_rubric_scores(p_assessment_id uuid, p_rubric_id uuid, p_criterion_map jsonb, p_check_map jsonb, p_idempotency_key uuid) returns jsonb
 function public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) returns boolean security definer
 function public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) returns jsonb security definer
+function public.note_quiz_written(p_assessment_id uuid, p_cells jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) returns void
 procedure public.photo_lifecycle_nightly()
 function public.photo_removal_call() returns bigint
@@ -2609,9 +2665,13 @@ function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload
 function public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
+function public.set_bank_answer(p_enrollment_id uuid, p_term_key text, p_item integer, p_answer text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
+function public.set_bank_offer(p_enrollment_id uuid, p_term_key text, p_student_name text, p_items jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
+function public.set_bank_review_status(p_course_id uuid, p_term_key text, p_status text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotency_key uuid) returns jsonb security definer
 function public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
+function public.set_no_school_day(p_course_id uuid, p_day date, p_is_off boolean, p_assessment_ids uuid[], p_moves jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) returns jsonb
 function public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid) returns jsonb security definer
