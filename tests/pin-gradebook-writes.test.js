@@ -526,14 +526,16 @@ describe('pin: the gradebook’s writes', () => {
       expect(storedMatchesCache('statuses', CID)).toBe(true);
     });
 
-    it('Mark Missing and Excuse are off on work with a score, and write nothing', () => {
+    // Colin, 2026-12-16: Missing and Excuse go on scored work too, and the score stays.
+    it('Mark Missing and Excuse are on for work with a score, and keep the score', () => {
       open({ scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 3)] } });
       rightClick(scoresCell(ESSAY, AVA), 0);
-      expect(menuItem('markMissing').classList.contains('is-disabled')).toBe(true);
-      expect(menuItem('excuseCell').classList.contains('is-disabled')).toBe(true);
-      click(menuItem('markMissing'));
-      expect(writers.calls()).toEqual([]);
-      expect(getAssignmentStatuses(CID)).toEqual({});
+      expect(menuItem('markMissing').classList.contains('is-disabled')).toBe(false);
+      expect(menuItem('excuseCell').classList.contains('is-disabled')).toBe(false);
+      click(menuItem('excuseCell'));
+      expect(writers.calls()).toEqual([['applyAssignmentStatus', CID, AVA, ESSAY, 'EXC']]);
+      expect(getAssignmentStatuses(CID)).toEqual({ [AVA + ':' + ESSAY]: 'EXC' });
+      expect(getScores(CID)[AVA].map(e => e.score)).toEqual([3]);
     });
   });
 

@@ -77,13 +77,7 @@ export function saveAssignmentStatuses(cid, obj) {
 export function getAssignmentStatus(cid, sid, aid) {
   return getAssignmentStatuses(cid)[sid + ':' + aid] || null;
 }
-/* Missing and Excused are for work that wasn't handed in. Neither is ever
-   set on work that has a score or feedback: a level, points, a Complete or
-   Incomplete mark, a DIBELS number, a criterion note or the Overall
-   Comment. An observation linked to the work is not feedback on it
-   (Assignment feedback, DECISIONS). Late is for work that was handed in, so
-   it is always allowed, and a status already on a cell can always be taken
-   off. */
+/* A level, points, Complete/Incomplete, a DIBELS number, a criterion note or the Overall Comment. */
 /**
  * @param {string} cid
  * @param {string} sid
@@ -102,6 +96,8 @@ export function hasScoreOrFeedback(cid, sid, aid) {
   var dibels = getDibelsScores(cid)[sid + ':' + aid];
   return !!dibels && Object.keys(dibels).length > 0;
 }
+/* Missing, Excused and Late can go on any work, scored or not; a score stays and counts as the status
+   says (docs/decisions/2026-12-16-status-on-scored-work.md). One place every button asks. */
 /**
  * @param {string} cid
  * @param {string} sid
@@ -109,20 +105,13 @@ export function hasScoreOrFeedback(cid, sid, aid) {
  * @param {string | null | undefined} status
  */
 export function canSetAssignmentStatus(cid, sid, aid, status) {
-  if (status !== 'NS' && status !== 'EXC') return true;
-  if (getAssignmentStatus(cid, sid, aid) === status) return true;
-  // A linked group member's score is the group's copy; Missing or Excused
-  // sets it aside (setAssignmentStatus, Group grading). A grade of their own
-  // is held to the rule like anyone's.
-  if (isLinkedGroupMember(cid, aid, sid) && _holdsGroupCopy(cid, aid, sid) && !_ownGroupRowsHeld(cid, aid, sid))
-    return true;
-  return !hasScoreOrFeedback(cid, sid, aid);
+  return true;
 }
-/* The other half of the rule: Missing or Excused work takes no score. A
-   level, points or a Complete/Incomplete mark on it is refused by the score
-   writers (upsertScore, setPointsScore, setCompletionMark), so a key, a
-   typed number and a click all obey it; clearing a score always works.
-   Taking the status off is how the work is scored. */
+/* While Missing or Excused is on, the score can't change. A score already
+   there stays; a new level, points or Complete/Incomplete mark is refused
+   by the score writers (upsertScore, setPointsScore, setCompletionMark), so
+   a key, a typed number and a click all obey it; clearing a score always
+   works. Taking the status off is how the work is scored again. */
 /**
  * @param {string} cid
  * @param {string} sid
@@ -147,12 +136,9 @@ export function setAssignmentStatus(cid, sid, aid, status) {
   // saveAssignmentStatuses' diff sends the one set_score_status for this cell.
   return saveAssignmentStatuses(cid, st);
 }
-// Sets a cell's status the way a teacher means it: NS also clears the
-// proficiency levels (0 deletes a tag score). On points and
-// Complete/Incomplete work 0 is a real score that would outlive the NS, and
-// calc.js already counts NS as 0, so the score is left alone. Returns true
-// when the NS cleared scores, so callers can reset their score controls.
-// Missing or Excused on work with a score or feedback is refused (false).
+// Sets a cell's status the way a teacher means it. On work with no score Missing also writes a 0 for each
+// competency or criterion (0 deletes a tag score); a score already there is kept (Colin, 2026-12-16). On points
+// and Complete/Incomplete work 0 is a real score, so nothing is written. True when the 0s were written.
 /**
  * @param {string} cid
  * @param {string} sid
@@ -161,11 +147,12 @@ export function setAssignmentStatus(cid, sid, aid, status) {
  */
 export function applyAssignmentStatus(cid, sid, aid, status) {
   if (!canSetAssignmentStatus(cid, sid, aid, status)) return false;
+  var scored = hasScoreOrFeedback(cid, sid, aid);
   setAssignmentStatus(cid, sid, aid, status);
   var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
     return a.id === aid;
   });
-  if (status !== 'NS' || !assess || isPointsScored(assess)) return false;
+  if (status !== 'NS' || scored || !assess || isPointsScored(assess)) return false;
   scoreTagIds(assess, cid).forEach(function (/** @type {string} */ tagId) {
     upsertScore(cid, sid, aid, tagId, 0, /** @type {FvAssessment} */ (assess).date || '', scoreTypeFor(assess), '');
   });

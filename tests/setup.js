@@ -261,6 +261,8 @@ for (const file of desktopTestFiles()) {
 // test reads them here, and so does a file a test runs as text, whose imports are taken out (helpers/app-source.js).
 for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
+// The same for teacher/held-score.js (a score kept under Missing or Excused), which the grader imports.
+Object.assign(globalThis, await loadModule('teacher/held-score.js'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

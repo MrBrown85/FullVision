@@ -585,11 +585,12 @@ describe('the Assignments list on group work whose rows split', () => {
       expect(all(LAB)).toEqual([{}, { [SAFETY]: 3 }, {}, {}, {}, {}]);
     });
 
-    it('Missing on a member changes no one else, and is held for a member with a mark of their own', () => {
+    it('Missing on a member changes no one else, and is open for a member with a mark of their own', () => {
       open(LAB, { scores: { [AVA]: [entry(AVA, LAB, SAFETY, 3)] } });
       const status = (sid, which) =>
         inCard(LAB, '[data-action="toggleStudentStatus"][data-sid="' + sid + '"][data-status="' + which + '"]');
-      expect(status(AVA, 'NS').disabled).toBe(true);
+      // Colin, 2026-12-16: Missing and Excused can go on scored work; the mark stays.
+      expect(status(AVA, 'NS').disabled).toBe(false);
       click(status(BEN, 'NS'));
       expect(getAssignmentStatus(CID, BEN, LAB)).toBe('NS');
       // Missing clears Ben's own levels (as it does a student's), and no one else's.

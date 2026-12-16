@@ -120,9 +120,9 @@ test('a rubric level with +, a criterion comment and Missing on another student 
   await expect(page.locator('#crit-comment-input')).toHaveCount(0);
   await expect(comment).toHaveClass(/has-comment/);
 
-  // Noor: Missing is off while she has levels; Clear from her row menu, then Missing.
+  // Noor: Clear from her row menu, then Missing (Missing is open with levels too, Colin 2026-12-16).
   const noor = student(card, NOOR);
-  await expect(status(noor, 'NS')).toBeDisabled();
+  await expect(status(noor, 'NS')).toBeEnabled();
   await noor.locator('[data-action="toggleScoreMenu"]').click();
   await noor.locator('[data-action="fillRubricScoresAndClose"][data-score="0"]').click();
   await expect(noor.locator('.rsg-level.active')).toHaveCount(0);

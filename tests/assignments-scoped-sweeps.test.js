@@ -128,8 +128,8 @@ describe('Assignments: an event brings up to date only what it touched', () => {
     expect(new Set(checks)).toEqual(new Set([ESSAY + ':' + BEN]));
     expect(checks.length).toBe(3);
     expect(cardCounts).toEqual([ESSAY]);
-    // And what the teacher sees is as before: Missing locked, the Draft mark, the count.
-    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(true);
+    // And what the teacher sees: Missing open on scored work (Colin, 2026-12-16), the Draft mark, the count.
+    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(false);
     expect(mark(ESSAY, BEN)).toBe('Draft');
     expect(pill()).toBe('1 to return');
   });
@@ -191,7 +191,7 @@ describe('Assignments: an event brings up to date only what it touched', () => {
     expect(checks.length).toBeGreaterThan(0);
   });
 
-  it('a comment saved off its timer locks that student’s Missing, as the next key used to', async () => {
+  it('a comment saved off its timer rechecks that student’s Missing, as the next key used to', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       openAssignments(seed, CID, { open: ESSAY });
@@ -201,7 +201,7 @@ describe('Assignments: an event brings up to date only what it touched', () => {
       box.value = 'Check question 4.';
       fire(box, 'input');
       await vi.advanceTimersByTimeAsync(900);
-      expect(statusButton(ESSAY, CARA, 'NS').disabled).toBe(true);
+      expect(statusButton(ESSAY, CARA, 'NS').disabled).toBe(false);
       expect(mark(ESSAY, CARA)).toBe('Draft');
     } finally {
       vi.useRealTimers();
@@ -314,7 +314,7 @@ describe('Assignments: a key brings up to date the row it wrote to', () => {
     press('4');
     await settled();
     expect(mark(ESSAY, BEN)).toBe('Draft');
-    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(true);
+    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(false);
     // The digit moved down to Cara: 2 changes her returned 3.
     expect(card(ESSAY).querySelector('.kb-focus').dataset.student).toBe(CARA);
     press('2');
@@ -331,7 +331,7 @@ describe('Assignments: a key brings up to date the row it wrote to', () => {
     press('ArrowDown');
     press('3');
     await settled();
-    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(true);
+    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(false);
     press('ArrowUp');
     expect(card(ESSAY).querySelector('.kb-focus').dataset.student).toBe(BEN);
     press(clear);
@@ -416,7 +416,7 @@ describe('Assignments: a key brings up to date the row it wrote to', () => {
      the Work Wall is written under the page, where no event's scope
      reaches it. The page is drawn again as the wall closes, so the mark,
      the count and the lock are right before anything else is clicked. */
-  it('grading through the Work Wall: Draft, the count and the Missing lock are right as the wall closes', async () => {
+  it('grading through the Work Wall: Draft, the count and the Missing button are right as the wall closes', async () => {
     const withWork = () => {
       seed();
       saveDemoStudentWork(CID, {
@@ -453,7 +453,7 @@ describe('Assignments: a key brings up to date the row it wrote to', () => {
     click(dialog.querySelector('[data-grader="close"]'));
     click(document.querySelector('#work-wall-overlay [data-ww="close"]'));
     expect(mark(ESSAY, BEN)).toBe('Draft');
-    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(true);
+    expect(statusButton(ESSAY, BEN, 'NS').disabled).toBe(false);
     expect(pill()).toBe('1 to return');
     await settled();
     sameAsRedraw();

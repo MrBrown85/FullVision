@@ -70,9 +70,9 @@ test('the whole-class rubric grid scores, fine-tunes and sets a status', async (
   await expect(hyp.locator('.rsg-mod[data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(hyp.locator('.rsg-level.l3')).toHaveClass(/active/);
 
-  // Scored work can't be Missing or Excused; Late still applies.
-  await expect(alice.locator('.grader-status-btn[data-status="EXC"]')).toBeDisabled();
-  await expect(alice.locator('.grader-status-btn[data-status="NS"]')).toBeDisabled();
+  // Scored work can be Missing, Excused or Late (Colin, 2026-12-16).
+  await expect(alice.locator('.grader-status-btn[data-status="EXC"]')).toBeEnabled();
+  await expect(alice.locator('.grader-status-btn[data-status="NS"]')).toBeEnabled();
   await alice.locator('.grader-status-btn[data-status="LATE"]').click();
   await expect(alice).toHaveClass(/has-late/);
   await expect(alice.locator('.grader-status-btn[data-status="LATE"]')).toHaveAttribute('aria-pressed', 'true');

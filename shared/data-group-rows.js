@@ -196,7 +196,7 @@ export function _syncGroupChecks(cid, a, sid, targets, split) {
 }
 
 /* True when `sid` has a mark or comment on one of their own rows of `aid` (on any row, when the rows cannot be worked
-   out): then Missing and Excused are held to the rule for individual work (canSetAssignmentStatus). */
+   out): then a fill (Mark Blank Cells) passes them by, as it does any scored student (isBlankForStatus). */
 export function _ownGroupRowsHeld(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   var split = _groupRowSplit(cid, a);

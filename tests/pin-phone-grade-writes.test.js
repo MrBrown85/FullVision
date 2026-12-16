@@ -825,16 +825,23 @@ describe('pin: the phone Grade tab’s writes', () => {
       expect(session.sent()).toEqual([status(BEN, ESSAY, null)]);
     });
 
-    it('Missing and Excused are disabled on work with a level; Late is not, and keeps the level', () => {
+    // Colin, 2026-12-16: Missing and Excused go on scored work too, and the level stays.
+    it('Missing, Excused and Late are open on work with a level, and keep the level', () => {
       open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 3)] } });
-      expect(tap(pill(AVA, 'NS'))).toBe('disabled');
-      expect(tap(pill(AVA, 'EXC'))).toBe('disabled');
+      expect(tap(pill(AVA, 'EXC'))).not.toBe('disabled');
+      expect(writers.since()).toEqual([['applyAssignmentStatus', CID, AVA, ESSAY, 'EXC']]);
+      expect(statusOf(AVA, ESSAY)).toBe('EXC');
+      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 3 });
+      session.since();
+      tap(pill(AVA, 'EXC'));
+      writers.since();
+      session.since();
       tap(pill(AVA, 'LATE'));
 
       expect(writers.since()).toEqual([['applyAssignmentStatus', CID, AVA, ESSAY, 'LATE']]);
       expect(statusOf(AVA, ESSAY)).toBe('LATE');
       expect(levels(CID, AVA)).toEqual({ [QUESTION]: 3 });
-      expect(session.sent()).toEqual([status(AVA, ESSAY, 'LATE')]);
+      expect(session.since()).toEqual([status(AVA, ESSAY, 'LATE')]);
     });
 
     it('Excused sends the status alone; changing it to Missing sends the new status and the 0s', () => {

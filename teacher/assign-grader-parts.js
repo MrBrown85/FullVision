@@ -246,11 +246,10 @@ export const AssignGraderParts = (function () {
 
   /** @type {Record<string, string>} */
   var _GRADER_STATUS_LABELS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
-  // Missing and Excused are greyed out on work with a score or feedback
-  // (canSetAssignmentStatus, shared/data.js).
+  // Missing, Excused and Late can go on any work (canSetAssignmentStatus,
+  // shared/data-scoring.js); a button is greyed out only if that says no.
   // It says why, and what to do (Nov 3 sweep).
-  var _STATUS_LOCKED_TITLE =
-    'This student has a score or feedback on this work. Clear it first to mark Missing or Excused.';
+  var _STATUS_LOCKED_TITLE = "This status can't be set on this work.";
   /** @param {string} aid @param {string} sid @param {string} key @returns {string} */
   function _statusLockAttrs(aid, sid, key) {
     return canSetAssignmentStatus(pageState.activeCourse, sid, aid, key)

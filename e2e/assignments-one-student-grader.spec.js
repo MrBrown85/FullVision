@@ -72,13 +72,11 @@ test('one student is graded with the grader inside the card', async ({ page }) =
   await page.keyboard.press('4');
   await expect(card.locator('.grdl-level.is-on')).toHaveText(/Extending/);
 
-  // Scored work can't be Excused; clearing the level frees it.
-  await expect(card.locator('.grader-status [data-status="EXC"]')).toBeDisabled();
-  await card.locator('.grdl-level.is-on').click();
-  await expect(card.locator('.grdl-level.is-on')).toHaveCount(0);
+  // Scored work can be Excused, and the level stays (Colin, 2026-12-16).
   await card.locator('.grader-status [data-status="EXC"]').click();
   await expect(card.locator('.grader-inline')).toHaveClass(/is-locked/);
-  await expect(card.locator('.grader-grade')).toHaveText('Excused');
+  await expect(card.locator('.grdl-level.is-on')).toHaveText(/Extending/);
+  await expect(card.locator('.grader-grade')).toContainText('Excused \u00b7 Extending');
 
   await page.locator('[data-action="clearFocusStudent"]').click();
   await expect(page.locator('.grader-inline')).toHaveCount(0);

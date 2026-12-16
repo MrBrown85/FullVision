@@ -76,7 +76,7 @@ test('a level, then +, then the same level again clears it', async ({ page }) =>
   await expect(row(card, 'PC4').locator('.m-score-btn.m-score-active')).toHaveText('PRF');
 });
 
-test('Missing, Excused and Late on one student, and when Missing and Excused are greyed out', async ({ page }) => {
+test('Missing, Excused and Late on one student, on scored and unscored work', async ({ page }) => {
   await enterDemo(page);
   const card = await openWork(page, LAB_SKILLS);
   const sid = await card.getAttribute('data-sid');
@@ -100,10 +100,10 @@ test('Missing, Excused and Late on one student, and when Missing and Excused are
     await expect(more).toHaveCount(0);
   };
 
-  // Scored work: Missing and Excused are greyed out, with no grey sentence (Colin, Dec 6 2026).
+  // Scored work: Missing and Excused are open too (Colin, 2026-12-16), with no grey sentence (Dec 6 2026).
   await openMore();
-  await expect(pill('NS')).toBeDisabled();
-  await expect(pill('EXC')).toBeDisabled();
+  await expect(pill('NS')).toBeEnabled();
+  await expect(pill('EXC')).toBeEnabled();
   await expect(pill('LATE')).toBeEnabled();
   await expect(more.locator('.m-more-hint')).toHaveCount(0);
   await closeMore();
@@ -118,11 +118,8 @@ test('Missing, Excused and Late on one student, and when Missing and Excused are
   await expect(chip).toHaveCount(0);
   expect(await status(page, sid, LAB_SKILLS)).toBe(null);
 
-  // Clearing both levels frees Missing and Excused.
+  // With both levels cleared, Missing and Excused are still open.
   await row(card, 'PC3').locator('.m-score-btn.m-score-active').click();
-  await openMore();
-  await expect(pill('NS')).toBeDisabled();
-  await closeMore();
   await row(card, 'PC4').locator('.m-score-btn.m-score-active').click();
   await openMore();
   await expect(pill('NS')).toBeEnabled();

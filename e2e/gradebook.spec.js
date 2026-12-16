@@ -34,15 +34,13 @@ test.describe('Gradebook — Spreadsheet View', () => {
       await page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: label }).click();
     };
 
-    // A scored cell can't be Missing or Excused.
+    // A scored cell can be Missing or Excused too (Colin, 2026-12-16); the cell shows only the status.
     const scored = page.locator('.gb-scores-cell[data-sid="stu-002"][data-aid="assess-001"]');
     await scored.click({ button: 'right' });
-    await expect(page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: 'Mark Missing' })).toHaveClass(/is-disabled/);
-    await expect(page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: 'Excuse' })).toHaveClass(/is-disabled/);
-    // A disabled menu item (aria-disabled) does nothing when clicked.
-    await page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: 'Mark Missing' }).click({ force: true });
-    expect((await statuses())['stu-002:assess-001']).toBeUndefined();
-    await page.keyboard.press('Escape');
+    await expect(page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: 'Mark Missing' })).not.toHaveClass(/is-disabled/);
+    await page.locator('.gb-ctx-menu .gb-ctx-item', { hasText: 'Excuse' }).click();
+    expect((await statuses())['stu-002:assess-001']).toBe('EXC');
+    await expect(scored).toHaveText('EXC');
 
     await pick('Mark Missing');
     expect((await statuses())['stu-001:assess-001']).toBe('NS');
@@ -56,7 +54,7 @@ test.describe('Gradebook — Spreadsheet View', () => {
     expect((await statuses())['stu-001:assess-001']).toBeUndefined();
     await expect(cell).not.toContainText('EXC');
     // The other student's cell is untouched.
-    expect((await statuses())['stu-002:assess-001']).toBeUndefined();
+    expect((await statuses())['stu-002:assess-001']).toBe('EXC');
   });
 
   test('a Late score keeps its score and shows an L in both views', async ({ page }) => {
