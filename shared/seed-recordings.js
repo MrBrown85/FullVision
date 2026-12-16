@@ -354,26 +354,4 @@ export function seedDemoWaitingRecordings(cid) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  DEMO_RECORDING_PIECE,
-  DEMO_RECORDING_PARTS,
-  _demoMember,
-  _demoRecordingOf,
-  _demoRecordingParts,
-  _demoRecordingSettings,
-  seedDemoRecordings,
-  _demoSeedSample,
-  DEMO_REC_SOLO,
-  DEMO_REC_GROUP,
-  DEMO_REC_SOLO_ROWS,
-  DEMO_REC_GROUP_FIRST,
-  DEMO_REC_GROUP_PARTS,
-  _demoRecDay,
-  _demoWaitingPiece,
-  _demoAddWaitingPieces,
-  _demoWaitingSubmission,
-  _demoAddWaitingWork,
-  _demoWaitingParts,
-  _demoWaitingItems,
-  seedDemoWaitingRecordings,
-});
+Object.assign(window, { seedDemoRecordings });
