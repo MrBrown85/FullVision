@@ -5375,6 +5375,766 @@
     },
     "exemplar": "bc.ela9.cc.16"
   },
+  "fral-abstract-concrete": {
+    "phrase": "tell abstract ideas from concrete ones in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a concrete idea in a text",
+      "developing": "identify an abstract idea in a text",
+      "proficient": "explain how a text uses concrete examples for an abstract idea"
+    },
+    "exemplar": "bc.fral10.cc.4"
+  },
+  "fral-active-listening": {
+    "phrase": "listen actively and show it",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "listen without interrupting and note a speaker's main point",
+      "developing": "ask a question that follows from what a speaker said",
+      "proficient": "restate a speaker's point before responding to it"
+    },
+    "exemplar": "bc.fralco11.cc.18"
+  },
+  "fral-argumentation": {
+    "phrase": "present arguments and counter-arguments to support a viewpoint",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "state a viewpoint and give one argument for it",
+      "developing": "prepare a counter-argument to another person's viewpoint",
+      "proficient": "present arguments and counter-arguments that answer other viewpoints"
+    },
+    "exemplar": "bc.fral8.cc.11"
+  },
+  "fral-author-comparison": {
+    "phrase": "compare different authors' messages, viewpoints and intentions",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify the message of one author's text",
+      "developing": "compare the points of view of two authors",
+      "proficient": "compare what two authors intend and how each text shows it"
+    },
+    "exemplar": "bc.fral9.cc.5"
+  },
+  "fral-character-elements": {
+    "phrase": "identify what reveals a character's personality",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "name one trait of a character",
+      "developing": "point to a detail that shows a character's personality",
+      "proficient": "explain how words, actions and choices together define a character"
+    },
+    "exemplar": "bc.fral9.cc.8"
+  },
+  "fral-character-profile": {
+    "phrase": "build a character profile from details in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "list what a text states directly about a character",
+      "developing": "add what a text implies about a character to a profile",
+      "proficient": "support each part of a character profile with details from the text"
+    },
+    "exemplar": "bc.fral8.cc.10"
+  },
+  "fral-character-roles": {
+    "phrase": "explain the role each character plays in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe what each main character does in a text",
+      "developing": "describe the role one character plays in a text",
+      "proficient": "explain how characters' roles shape the text as a whole"
+    },
+    "exemplar": "bc.fralcl11.cc.12"
+  },
+  "fral-common-threads": {
+    "phrase": "trace a theme across texts from different cultures",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a theme two texts share",
+      "developing": "explain how two texts treat the same theme differently",
+      "proficient": "use a shared theme across texts to explain something about society"
+    },
+    "exemplar": "bc.fral12.cc.6"
+  },
+  "fral-context-adaptation": {
+    "phrase": "adjust communication style to the social and cultural setting",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "notice the social setting before choosing how to speak",
+      "developing": "adjust communication style for a different audience",
+      "proficient": "adjust style mid-conversation when the social or cultural setting shifts"
+    },
+    "exemplar": "bc.fralco12.cc.19"
+  },
+  "fral-context-of-a-play": {
+    "phrase": "explain how the time and place shape a play",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe when and where a play was written",
+      "developing": "connect one event in a play to the time it was written",
+      "proficient": "use a play's social and historical context to explain its finer points"
+    },
+    "exemplar": "bc.fral8.cc.4"
+  },
+  "fral-context-of-a-work": {
+    "phrase": "explain how the author's world shapes a work",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify when and where a work was written",
+      "developing": "describe the social or cultural context of a work",
+      "proficient": "explain how a work's context shapes its meaning"
+    },
+    "exemplar": "bc.fral10.cc.5"
+  },
+  "fral-contexts-of-texts": {
+    "phrase": "explain how social and historical context shapes a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe the society a text was written in",
+      "developing": "explain how a text's historical or cultural context affects its meaning",
+      "proficient": "analyze how context shapes several texts in different ways"
+    },
+    "exemplar": "bc.fral12.cc.2"
+  },
+  "fral-critical-mind": {
+    "phrase": "respond to texts critically, clearly and coherently",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "respond to a text with a clear main point",
+      "developing": "organize a response so each idea builds on the last",
+      "proficient": "question a text's ideas in a clear, coherent response"
+    },
+    "exemplar": "bc.fralcl11.cc.10"
+  },
+  "fral-critical-response": {
+    "phrase": "give a reasoned response to different types of texts",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "share an opinion about a text with one reason",
+      "developing": "question an idea in a text and explain why",
+      "proficient": "respond critically to several types of texts with supporting reasons"
+    },
+    "exemplar": "bc.fral8.cc.8"
+  },
+  "fral-cultural-variety": {
+    "phrase": "describe how French and its cultures vary worldwide",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "notice a regional word or accent in a French message",
+      "developing": "describe one way French differs from one region to another",
+      "proficient": "explain how messages reflect the culture of the place they come from"
+    },
+    "exemplar": "bc.fral9.cc.1"
+  },
+  "fral-digital-citizenship": {
+    "phrase": "put the principles of digital citizenship into practice",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "name one principle of digital citizenship",
+      "developing": "follow the principles of digital citizenship in online work",
+      "proficient": "explain how a principle of digital citizenship applies to a hard case"
+    },
+    "exemplar": "bc.fralmc11.cc.12"
+  },
+  "fral-elocution-styles": {
+    "phrase": "vary speaking style to create an effect",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "speak clearly at a steady pace",
+      "developing": "change tone and pace to suit the message",
+      "proficient": "choose a speaking style that creates a planned effect"
+    },
+    "exemplar": "bc.fralco11.cc.17"
+  },
+  "fral-evoking-emotions": {
+    "phrase": "write a text that stirs feelings in a reader",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "decide which feeling a new piece of writing should stir",
+      "developing": "choose words and details that evoke a feeling",
+      "proficient": "shape a whole text so it builds toward an emotion"
+    },
+    "exemplar": "bc.fral9.cc.10"
+  },
+  "fral-fantasy-in-legends": {
+    "phrase": "explain how fantasy elements carry a legend's message",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "point out the fantasy elements in a legend",
+      "developing": "explain what one fantasy element adds to a legend's message",
+      "proficient": "compare how fantasy elements carry the message in two legends"
+    },
+    "exemplar": "bc.fral8.cc.2"
+  },
+  "fral-figurative-meaning": {
+    "phrase": "tell literal meaning from figurative meaning",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a phrase that is not meant literally",
+      "developing": "explain the figurative meaning of a phrase",
+      "proficient": "explain why a writer chose a figurative phrase over a literal one"
+    },
+    "exemplar": "bc.fral9.cc.7"
+  },
+  "fral-film-interpretation": {
+    "phrase": "interpret sound and images in a film for meaning",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe what the music or sound adds to a film scene",
+      "developing": "explain what sound and images together suggest in a film scene",
+      "proficient": "explain a film's implied message using its sound, music and images"
+    },
+    "exemplar": "bc.fralcl11.cc.6"
+  },
+  "fral-francophone-contact": {
+    "phrase": "interact with French speakers in real situations",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "start a conversation in French with someone outside class",
+      "developing": "keep a conversation going with a French speaker outside class",
+      "proficient": "seek out and take part in French-language events or experiences"
+    },
+    "exemplar": "bc.fralcl11.cc.3"
+  },
+  "fral-francophone-identity": {
+    "phrase": "reflect on personal identity within the French-speaking world",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "describe one way French is part of daily life",
+      "developing": "explain how speaking French shapes a sense of identity",
+      "proficient": "reflect on a personal role within the French-speaking world"
+    },
+    "exemplar": "bc.fralco11.cc.1"
+  },
+  "fral-idea-organization": {
+    "phrase": "organize ideas into a clear, structured text",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "put ideas in a logical order before writing",
+      "developing": "link ideas so a text flows from one to the next",
+      "proficient": "write a coherent text that follows a required structure throughout"
+    },
+    "exemplar": "bc.fral8.cc.13"
+  },
+  "fral-idea-summary": {
+    "phrase": "sum up the ideas and information in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify the key ideas in a text",
+      "developing": "summarize a text's ideas in a few sentences",
+      "proficient": "summarize a text's ideas and information without losing key points"
+    },
+    "exemplar": "bc.fralco12.cc.15"
+  },
+  "fral-idea-synthesis": {
+    "phrase": "bring together ideas and information from texts",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "list the key ideas taken from a text",
+      "developing": "group related ideas and information from a text",
+      "proficient": "combine ideas and information from texts into one clear explanation"
+    },
+    "exemplar": "bc.fralcl12.cc.13"
+  },
+  "fral-implicit-meaning": {
+    "phrase": "tell what a text says from what it suggests",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify what a text states directly",
+      "developing": "explain one thing a text suggests without saying it",
+      "proficient": "support an implied meaning with details from the text"
+    },
+    "exemplar": "bc.fral8.cc.6"
+  },
+  "fral-implicit-messages": {
+    "phrase": "find the stated and unstated messages in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a message a text states directly",
+      "developing": "explain how a text hints at a message without stating it",
+      "proficient": "weigh a text's stated message against what the text implies"
+    },
+    "exemplar": "bc.fralco11.cc.2"
+  },
+  "fral-knowledge-evaluation": {
+    "phrase": "evaluate what was gained from working with a text",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "name one new thing gained from a text",
+      "developing": "explain how a text added to earlier knowledge",
+      "proficient": "judge what was learned from a text and what remains unclear"
+    },
+    "exemplar": "bc.fralcl11.cc.11"
+  },
+  "fral-media-interpretation": {
+    "phrase": "interpret sound and images in media for meaning",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe what the music or sound adds to a media clip",
+      "developing": "explain what sound and images together suggest in a media clip",
+      "proficient": "explain a media text's implied message using its sound and images"
+    },
+    "exemplar": "bc.fralmc11.cc.5"
+  },
+  "fral-message-refinement": {
+    "phrase": "sharpen a message using strategies taught in class",
+    "skill_key": "revising",
+    "next_steps": {
+      "emerging": "use one strategy from class to make a draft clearer",
+      "developing": "use several strategies from class to make a message more precise",
+      "proficient": "refine a message until it says exactly what is meant"
+    },
+    "exemplar": "bc.fral10.cc.12"
+  },
+  "fral-message-support": {
+    "phrase": "back up a message with support from several sources",
+    "skill_key": "information",
+    "next_steps": {
+      "emerging": "support a message with one example or fact",
+      "developing": "support a message with a quotation or fact from a source",
+      "proficient": "combine quotations, facts and examples from several sources to strengthen a message"
+    },
+    "exemplar": "bc.fralcl11.cc.15"
+  },
+  "fral-message-synthesis": {
+    "phrase": "analyze a message and sum up its main points",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "identify the main point of a message",
+      "developing": "break a message into its ideas",
+      "proficient": "combine the ideas of a message into a short overview"
+    },
+    "exemplar": "bc.fral9.cc.3"
+  },
+  "fral-moderated-discussion": {
+    "phrase": "lead a discussion so everyone can take part",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "invite another person to speak in a discussion",
+      "developing": "keep a discussion on topic and moving",
+      "proficient": "moderate a discussion by linking speakers' ideas and managing disagreement"
+    },
+    "exemplar": "bc.fral12.cc.15"
+  },
+  "fral-non-verbal-elements": {
+    "phrase": "explain how gestures and staging support a play's words",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "point out one gesture or movement that adds meaning in a play",
+      "developing": "explain how a gesture or tone supports what a character says",
+      "proficient": "explain how several non-verbal elements work together in a scene"
+    },
+    "exemplar": "bc.fral8.cc.5"
+  },
+  "fral-nuanced-opinions": {
+    "phrase": "express opinions with nuance suited to the situation",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "state an opinion and note one limit to it",
+      "developing": "soften or strengthen an opinion to suit the listener",
+      "proficient": "express a nuanced opinion that allows for other views"
+    },
+    "exemplar": "bc.fral12.cc.13"
+  },
+  "fral-oral-communication": {
+    "phrase": "speak spontaneously and effectively in a range of situations",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "answer a simple question aloud without notes",
+      "developing": "respond aloud to a new situation without preparing first",
+      "proficient": "keep a message clear when speaking spontaneously in real situations"
+    },
+    "exemplar": "bc.fral9.cc.9"
+  },
+  "fral-oral-contexts": {
+    "phrase": "explain why social and cultural context matters when speaking",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "notice who the listeners are before speaking",
+      "developing": "explain how a social setting changes what is said aloud",
+      "proficient": "explain how cultural context shapes a spoken exchange"
+    },
+    "exemplar": "bc.fralco11.cc.11"
+  },
+  "fral-oral-expression": {
+    "phrase": "use words, voice and gesture to enrich speaking",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "use tone of voice to stress a key word",
+      "developing": "add gestures and facial expression that match the words",
+      "proficient": "combine voice, word choice and gesture to hold an audience"
+    },
+    "exemplar": "bc.fralco11.cc.19"
+  },
+  "fral-oral-tradition": {
+    "phrase": "explain why stories and oral tradition matter in cultures",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "describe one role a story plays in a culture",
+      "developing": "explain the role of oral tradition in a First Peoples culture",
+      "proficient": "compare the roles of stories in Francophone and First Peoples cultures"
+    },
+    "exemplar": "bc.fral12.cc.3"
+  },
+  "fral-paraphrasing": {
+    "phrase": "restate a text's ideas and information in new words",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "restate one sentence from a text in new words",
+      "developing": "paraphrase a paragraph without copying its phrasing",
+      "proficient": "paraphrase a complex passage and keep its tone and emphasis"
+    },
+    "exemplar": "bc.fralcl11.cc.14"
+  },
+  "fral-persuasion": {
+    "phrase": "persuade an audience with fitting strategies",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "support a position with reasons chosen for the audience",
+      "developing": "choose a persuasive strategy that suits the audience",
+      "proficient": "combine persuasive strategies to convince a doubtful audience"
+    },
+    "exemplar": "bc.fralco11.cc.14"
+  },
+  "fral-plot-character": {
+    "phrase": "analyze a story's plot and how a character changes",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "retell the main events of a short story in order",
+      "developing": "describe the role a character plays in a short story",
+      "proficient": "explain how a character changes and what causes the change"
+    },
+    "exemplar": "bc.fral10.cc.7"
+  },
+  "fral-poetic-elements": {
+    "phrase": "use poetic elements to move an audience",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "use one poetic element in a short text",
+      "developing": "choose poetic elements that fit the feeling of a text",
+      "proficient": "combine poetic elements to draw a response from an audience"
+    },
+    "exemplar": "bc.fral10.cc.11"
+  },
+  "fral-points-of-view": {
+    "phrase": "examine points of view from different cultures",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "describe one point of view from a Francophone culture",
+      "developing": "explain what shapes a point of view from another culture",
+      "proficient": "compare points of view from two cultures on the same question"
+    },
+    "exemplar": "bc.fralcl11.cc.4"
+  },
+  "fral-presentation-formats": {
+    "phrase": "choose expressions and a format that suit the situation",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "use a set expression that fits the situation",
+      "developing": "choose a presentation format that fits the audience",
+      "proficient": "vary expressions and format to suit each new context"
+    },
+    "exemplar": "bc.fralcl11.cc.13"
+  },
+  "fral-problem-statement": {
+    "phrase": "explore the central problem a text raises",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify the problem a text sets out",
+      "developing": "explain the issues behind a text's central problem",
+      "proficient": "examine a text's central problem from more than one cultural perspective"
+    },
+    "exemplar": "bc.fralcl11.cc.8"
+  },
+  "fral-quotation-use": {
+    "phrase": "choose fitting quotations and work them into a text",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "choose a quotation that fits an argument",
+      "developing": "work a quotation into a sentence with correct punctuation",
+      "proficient": "introduce and explain each quotation used in a text"
+    },
+    "exemplar": "bc.fral8.cc.12"
+  },
+  "fral-register-adaptation": {
+    "phrase": "match formal or informal language to the situation",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "tell formal language from informal language",
+      "developing": "choose formal or informal language for a given situation",
+      "proficient": "shift between formal and informal language when the situation changes"
+    },
+    "exemplar": "bc.fral10.cc.10"
+  },
+  "fral-revision-strategies": {
+    "phrase": "choose and use revision strategies to improve a text",
+    "skill_key": "revising",
+    "next_steps": {
+      "emerging": "reread a draft and fix one unclear part",
+      "developing": "use a revision strategy that suits the draft",
+      "proficient": "choose among revision strategies and explain what each improved"
+    },
+    "exemplar": "bc.fral8.cc.14"
+  },
+  "fral-role-of-bilingualism": {
+    "phrase": "explain the part bilingualism plays in life and work",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "describe one way being bilingual is useful day to day",
+      "developing": "explain how being bilingual affects a personal choice",
+      "proficient": "evaluate the part bilingualism could play in future work"
+    },
+    "exemplar": "bc.frallc11.cc.2"
+  },
+  "fral-roles-of-stories": {
+    "phrase": "explain the roles stories play in different cultures",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "name one role a story plays in a culture",
+      "developing": "explain the role of a story in a Francophone culture",
+      "proficient": "compare the roles a story plays in two different cultures"
+    },
+    "exemplar": "bc.fral10.cc.2"
+  },
+  "fral-self-correction": {
+    "phrase": "notice and correct language errors while communicating",
+    "skill_key": "conventions",
+    "next_steps": {
+      "emerging": "correct an error after it is pointed out",
+      "developing": "notice and correct an error while speaking or writing",
+      "proficient": "correct errors while speaking without breaking the flow of the message"
+    },
+    "exemplar": "bc.fral12.cc.20"
+  },
+  "fral-self-questioning": {
+    "phrase": "question assumptions and adjust thinking when needed",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "name one assumption held about a topic",
+      "developing": "question an assumption and look for evidence about it",
+      "proficient": "adjust a point of view when new evidence challenges an assumption"
+    },
+    "exemplar": "bc.fral9.cc.4"
+  },
+  "fral-sender-strategies": {
+    "phrase": "explain how a speaker's or writer's strategies affect audiences",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "identify one strategy a speaker or writer uses",
+      "developing": "explain how a communication strategy affects the audience",
+      "proficient": "evaluate how well a speaker's or writer's strategies work on an audience"
+    },
+    "exemplar": "bc.fral10.cc.1"
+  },
+  "fral-source-reliability": {
+    "phrase": "check how reliable and accurate a text's information is",
+    "skill_key": "information",
+    "next_steps": {
+      "emerging": "find where the information in a text comes from",
+      "developing": "question a source to check whether its information is accurate",
+      "proficient": "compare sources to judge how reliable a text's information is"
+    },
+    "exemplar": "bc.fral8.cc.7"
+  },
+  "fral-stylistic-devices": {
+    "phrase": "explain how stylistic devices carry a message",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a stylistic device in a text",
+      "developing": "explain the effect of one stylistic device",
+      "proficient": "explain how several stylistic devices together convey a message"
+    },
+    "exemplar": "bc.fral12.cc.10"
+  },
+  "fral-sustained-discussion": {
+    "phrase": "keep a discussion going with relevant ideas",
+    "skill_key": "speaking",
+    "next_steps": {
+      "emerging": "add one relevant idea to a discussion",
+      "developing": "respond to others to keep a discussion going",
+      "proficient": "sustain an unplanned discussion by building on others' ideas"
+    },
+    "exemplar": "bc.fralco11.cc.13"
+  },
+  "fral-symbolism-analysis": {
+    "phrase": "explain what the symbols in a text mean",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a symbol in a text",
+      "developing": "explain what a symbol stands for in a text",
+      "proficient": "explain how a text's symbols add to its overall meaning"
+    },
+    "exemplar": "bc.fral12.cc.5"
+  },
+  "fral-tense-use": {
+    "phrase": "use verb tenses correctly to make meaning clear",
+    "skill_key": "conventions",
+    "next_steps": {
+      "emerging": "tell whether a verb shows a past, present or future action",
+      "developing": "choose the tense that fits when an action happens",
+      "proficient": "explain what a change of tense tells a reader"
+    },
+    "exemplar": "bc.fral9.cc.11"
+  },
+  "fral-text-characteristics": {
+    "phrase": "explain what a text's features show about a society",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify the features of a text studied in class",
+      "developing": "explain what one feature of a text shows about a society",
+      "proficient": "use the features of several texts to describe a society"
+    },
+    "exemplar": "bc.fral9.cc.6"
+  },
+  "fral-text-enrichment": {
+    "phrase": "enrich a text to improve how it reads",
+    "skill_key": "revising",
+    "next_steps": {
+      "emerging": "add a detail that makes one sentence clearer",
+      "developing": "vary vocabulary and sentence types to improve a text's flow",
+      "proficient": "enrich a text so it is more coherent from start to finish"
+    },
+    "exemplar": "bc.fral9.cc.13"
+  },
+  "fral-text-interpretations": {
+    "phrase": "explore different ways to interpret a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "explain one way to interpret a text",
+      "developing": "explain two different interpretations of the same text",
+      "proficient": "compare several interpretations of a text and support each with details"
+    },
+    "exemplar": "bc.fral8.cc.1"
+  },
+  "fral-text-perspectives": {
+    "phrase": "compare the perspectives and beliefs found in texts",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "point out one perspective or belief in a text",
+      "developing": "compare the viewpoints in two texts",
+      "proficient": "explain what shapes the different perspectives in First Peoples and other texts"
+    },
+    "exemplar": "bc.fral8.cc.3"
+  },
+  "fral-text-polishing": {
+    "phrase": "polish a text by adjusting its style and wording",
+    "skill_key": "revising",
+    "next_steps": {
+      "emerging": "replace plain words in a draft with more precise ones",
+      "developing": "vary sentence types and word choice to suit the draft",
+      "proficient": "polish a text so its style suits the message"
+    },
+    "exemplar": "bc.fral12.cc.19"
+  },
+  "fral-text-reliability": {
+    "phrase": "judge a text's reliability before taking a position",
+    "skill_key": "information",
+    "next_steps": {
+      "emerging": "check one fact in a text against another source",
+      "developing": "give reasons for how reliable a text is",
+      "proficient": "use a judgment of a text's reliability to reach a decision"
+    },
+    "exemplar": "bc.fralmc11.cc.9"
+  },
+  "fral-text-strategies": {
+    "phrase": "use fitting strategies to understand and create texts",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "use one strategy to make sense of a text",
+      "developing": "choose a strategy that fits the kind of text",
+      "proficient": "switch strategies when the context or the text changes"
+    },
+    "exemplar": "bc.fralcl11.cc.17"
+  },
+  "fral-text-structures": {
+    "phrase": "write texts that follow a studied structure",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "name the parts of a text structure studied in class",
+      "developing": "write a text with each part of the structure in place",
+      "proficient": "write in several studied structures and keep each one consistent"
+    },
+    "exemplar": "bc.fral9.cc.12"
+  },
+  "fral-text-summary": {
+    "phrase": "summarize a text's main and secondary ideas",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "restate the main idea of a text",
+      "developing": "restate the main and secondary ideas of a text",
+      "proficient": "summarize a longer text in a few clear sentences"
+    },
+    "exemplar": "bc.fral8.cc.9"
+  },
+  "fral-theme-identification": {
+    "phrase": "use themes and poetic elements to explain a message",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "identify a theme in a text",
+      "developing": "link a poetic element in a text to one of the themes",
+      "proficient": "explain a text's implied message using its themes and poetic elements"
+    },
+    "exemplar": "bc.fral10.cc.6"
+  },
+  "fral-type-intention": {
+    "phrase": "identify a text's type and aim",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "name the type of a text",
+      "developing": "explain what a text is meant to do",
+      "proficient": "explain how a text's type serves its aim"
+    },
+    "exemplar": "bc.fralco11.cc.8"
+  },
+  "fral-values-comparison": {
+    "phrase": "compare personal values with those in a text",
+    "skill_key": "thinking",
+    "next_steps": {
+      "emerging": "identify a value or viewpoint a text expresses",
+      "developing": "compare a personal viewpoint with the one in a text",
+      "proficient": "rethink an opinion after comparing it with a text's values"
+    },
+    "exemplar": "bc.fralcl11.cc.7"
+  },
+  "fral-values-symbols": {
+    "phrase": "explain the cultural values and symbols in a text",
+    "skill_key": "reading",
+    "next_steps": {
+      "emerging": "point out a cultural symbol in a text",
+      "developing": "explain what a cultural symbol means in a text",
+      "proficient": "analyze the cultural values a text presents and how it shows them"
+    },
+    "exemplar": "bc.fral9.cc.2"
+  },
+  "fral-writing-processes": {
+    "phrase": "plan and develop work for a purpose and audience",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "make a plan before starting a text or talk",
+      "developing": "develop a text or talk from a plan for a chosen audience",
+      "proficient": "choose a process that suits the purpose and audience"
+    },
+    "exemplar": "bc.fralcl11.cc.18"
+  },
+  "fral-writing-style": {
+    "phrase": "develop a personal style by writing formally and casually",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "tell formal, everyday and casual writing apart",
+      "developing": "choose a level of formality on purpose for a piece of writing",
+      "proficient": "show a recognizable personal style across several pieces"
+    },
+    "exemplar": "bc.fral10.cc.9"
+  },
+  "fral-writing-styles": {
+    "phrase": "use different writing styles to create an effect",
+    "skill_key": "writing",
+    "next_steps": {
+      "emerging": "write in one style on purpose",
+      "developing": "choose a writing style that suits the effect wanted",
+      "proficient": "vary writing style within a text to enrich it"
+    },
+    "exemplar": "bc.fralcl11.cc.16"
+  },
   "math-concept-development": {
     "phrase": "explain how and why a math idea works",
     "skill_key": "reasoning",

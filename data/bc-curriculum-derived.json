@@ -1,7 +1,7 @@
 {
   "_derived": {
     "description": "Folders, codes and names for data/bc-curriculum-source.json, made by scripts/bc_curriculum_derive.py from headings and curated lists. Keyed by course and competency id. Ministry text lives only in the source file.",
-    "source_sha256": "32af88481fff2ac6e581910f043160a8a40e2273e3c759b6ecc586652fcb3eac",
+    "source_sha256": "eb30146d36b7a600ce81b220037752367024e016d0285dac4ebe4e1145959ddb",
     "unplaced": [],
     "notes": [
       "EDT12: 1 competency printed under Applied Design itself, above the phases; coded DS, no folder",
@@ -57211,6 +57211,2838 @@
               "short_label": "rule:ela",
               "rule": "^Transform ideas and information",
               "raw_sha": "49fd30de89553fbb"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL8": {
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "folder": "Exploring and Reflecting",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.1",
+            "code": "ER1",
+            "short_label": "Text Interpretations",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze a text in order to explore its various interpretations",
+              "raw_sha": "34ae99ad3a8b177c"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.2",
+            "code": "ER2",
+            "short_label": "Fantasy in Legends",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze the fantasy elements",
+              "raw_sha": "f5dbad7e3e886994"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.3",
+            "code": "ER3",
+            "short_label": "Text Perspectives",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Highlight and compare different perspectives",
+              "raw_sha": "03269671fe0bd10f"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.4",
+            "code": "ER4",
+            "short_label": "Context of a Play",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Situate a play",
+              "raw_sha": "84cd30ddd72c3e7c"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.5",
+            "code": "ER5",
+            "short_label": "Non-Verbal Elements",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "non-verbal elements play",
+              "raw_sha": "a4d946862a59c877"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.6",
+            "code": "ER6",
+            "short_label": "Implicit Meaning",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "explicit and implicit meanings",
+              "raw_sha": "d591339a9a5b90e9"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.7",
+            "code": "ER7",
+            "short_label": "Source Reliability",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Assess the reliability and accuracy of information",
+              "raw_sha": "034c94115a9b5cd5"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "folder": "Creating and Communicating",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.8",
+            "code": "CR1",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Respond critically",
+              "raw_sha": "c8fe26f76582a1a1"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.9",
+            "code": "CR2",
+            "short_label": "Text Summary",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Summarize a text by reformulating",
+              "raw_sha": "e3113eb126c673b8"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.10",
+            "code": "CR3",
+            "short_label": "Character Profile",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Create a character profile",
+              "raw_sha": "5b81e95b6259bfd2"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.11",
+            "code": "CR4",
+            "short_label": "Argumentation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "arguments and counter-arguments",
+              "raw_sha": "110f6500f6366751"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.12",
+            "code": "CR5",
+            "short_label": "Quotation Use",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Select quotations",
+              "raw_sha": "ca923f6c539c6df2"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.13",
+            "code": "CR6",
+            "short_label": "Idea Organization",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Organize ideas logically",
+              "raw_sha": "180dfbbe409d7b96"
+            }
+          },
+          {
+            "id": "bc.fral8.cc.14",
+            "code": "CR7",
+            "short_label": "Revision Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "revision strategies",
+              "raw_sha": "73e66181ab351eba"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL9": {
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "folder": "Exploring and Reflecting",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.1",
+            "code": "ER1",
+            "short_label": "Cultural Variety",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "linguistic and cultural variety",
+              "raw_sha": "56fb44da48166e9f"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.2",
+            "code": "ER2",
+            "short_label": "Values & Symbols",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "cultural values and symbols",
+              "raw_sha": "950048733e00b8ef"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.3",
+            "code": "ER3",
+            "short_label": "Message Synthesis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze and synthesize a message",
+              "raw_sha": "2389c05c67b5d99d"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.4",
+            "code": "ER4",
+            "short_label": "Self-Questioning",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "questioning one.s knowledge and assumptions",
+              "raw_sha": "678740cc9abb9b6d"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.5",
+            "code": "ER5",
+            "short_label": "Author Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare the messages, points of view and intentions",
+              "raw_sha": "f9349016b9fac61f"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.6",
+            "code": "ER6",
+            "short_label": "Text Characteristics",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Identify the characteristics of the texts",
+              "raw_sha": "41710518bf096a24"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.7",
+            "code": "ER7",
+            "short_label": "Figurative Meaning",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "literal meaning and figurative meaning",
+              "raw_sha": "81940f8464d78954"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.8",
+            "code": "ER8",
+            "short_label": "Character Elements",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "define a character.s personality",
+              "raw_sha": "454be03cab9e5b7b"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "folder": "Creating and Communicating",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.9",
+            "code": "CR1",
+            "short_label": "Oral Communication",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Communicate orally in a spontaneous",
+              "raw_sha": "2df634075b9f5c6f"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.10",
+            "code": "CR2",
+            "short_label": "Evoking Emotions",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "evoking feelings or emotions",
+              "raw_sha": "f4daeea3554bf8f0"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.11",
+            "code": "CR3",
+            "short_label": "Tense Use",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "value of tenses",
+              "raw_sha": "35c432fbaf6e90a7"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.12",
+            "code": "CR4",
+            "short_label": "Text Structures",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Write texts that follow the specific structures",
+              "raw_sha": "3cf284fa95f188d5"
+            }
+          },
+          {
+            "id": "bc.fral9.cc.13",
+            "code": "CR5",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply strategies for enriching a text",
+              "raw_sha": "fb304edaccbd5cc2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL10": {
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "folder": "Exploring and Reflecting",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.1",
+            "code": "ER1",
+            "short_label": "Sender Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze the communication strategies used by the sender",
+              "raw_sha": "eab1d0d9b87c3f3a"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.2",
+            "code": "ER2",
+            "short_label": "Roles of Stories",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Examine the roles of stories",
+              "raw_sha": "6f7adf6d3d322862"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.3",
+            "code": "ER3",
+            "short_label": "Cultural Variety",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "linguistic and cultural variety",
+              "raw_sha": "561ba065ff57fdc4"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.4",
+            "code": "ER4",
+            "short_label": "Abstract & Concrete",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "abstract notions and concrete notions",
+              "raw_sha": "43fbcbcbce69600b"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.5",
+            "code": "ER5",
+            "short_label": "Context of a Work",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "context of a work and its author",
+              "raw_sha": "97468b1a8c58a8b2"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.6",
+            "code": "ER6",
+            "short_label": "Theme Identification",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "themes and poetic elements",
+              "raw_sha": "602df57700b0903e"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.7",
+            "code": "ER7",
+            "short_label": "Plot & Character",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze the plot",
+              "raw_sha": "42d22e90fa5ac6ff"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "folder": "Creating and Communicating",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.8",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "fd61e2cc025c6172"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.9",
+            "code": "CR2",
+            "short_label": "Writing Style",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Develop own writing style",
+              "raw_sha": "f06de57768eec9fd"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.10",
+            "code": "CR3",
+            "short_label": "Register Adaptation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Adapt the register",
+              "raw_sha": "e760a75321a23ba2"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.11",
+            "code": "CR4",
+            "short_label": "Poetic Elements",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use poetic elements",
+              "raw_sha": "96287b60604f60dd"
+            }
+          },
+          {
+            "id": "bc.fral10.cc.12",
+            "code": "CR5",
+            "short_label": "Message Refinement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Further refine the message",
+              "raw_sha": "a75a82d436679d31"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL11": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "a538fbc576201a73"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.2",
+            "code": "ER2",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "c165cf04452fdd87"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.3",
+            "code": "ER3",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.4",
+            "code": "ER4",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "c00d1d99e56b0a37"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.5",
+            "code": "ER5",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "8ab51896abdcd9bc"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.6",
+            "code": "ER6",
+            "short_label": "Film Interpretation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "images in cinematographic works",
+              "raw_sha": "6226908c82ae2778"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.7",
+            "code": "ER7",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "7d465d0761543f7f"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.8",
+            "code": "ER8",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "616298ec6784e65f"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.9",
+            "code": "ER9",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "7c6c0147eb6a5a3d"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.10",
+            "code": "ER10",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "4832c61b7f1adf75"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.11",
+            "code": "ER11",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.12",
+            "code": "ER12",
+            "short_label": "Character Roles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "role of characters in a text",
+              "raw_sha": "d66bae238e56b305"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.13",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.14",
+            "code": "CR2",
+            "short_label": "Paraphrasing",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Paraphrase ideas",
+              "raw_sha": "38ecf8e1434ae03c"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.15",
+            "code": "CR3",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "c3e289a3b3a09446"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.16",
+            "code": "CR4",
+            "short_label": "Writing Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing styles",
+              "raw_sha": "f36cbebf3a595356"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.17",
+            "code": "CR5",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "cecb4fadb0823b2c"
+            }
+          },
+          {
+            "id": "bc.fralcl11.cc.18",
+            "code": "CR6",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "0285b6b7cf449453"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO11": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "626c2628823666e3"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.2",
+            "code": "ER2",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "e66d5db4b9d9244d"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.3",
+            "code": "ER3",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "c165cf04452fdd87"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.4",
+            "code": "ER4",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.5",
+            "code": "ER5",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "c00d1d99e56b0a37"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.6",
+            "code": "ER6",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "8ab51896abdcd9bc"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.7",
+            "code": "ER7",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "7d465d0761543f7f"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.8",
+            "code": "ER8",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.9",
+            "code": "ER9",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "4832c61b7f1adf75"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.10",
+            "code": "ER10",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.11",
+            "code": "ER11",
+            "short_label": "Oral Contexts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "contexts in oral communication",
+              "raw_sha": "43439fe1ef257cdd"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.12",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.13",
+            "code": "CR2",
+            "short_label": "Sustained Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Sustain a (spontaneous )?discussion",
+              "raw_sha": "64bbd30b048aa560"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.14",
+            "code": "CR3",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.15",
+            "code": "CR4",
+            "short_label": "Paraphrasing",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Paraphrase ideas",
+              "raw_sha": "38ecf8e1434ae03c"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.16",
+            "code": "CR5",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "417e642f8853dc22"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.17",
+            "code": "CR6",
+            "short_label": "Elocution Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "styles of elocution|elocution styles",
+              "raw_sha": "d6597e9ea9d644ed"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.18",
+            "code": "CR7",
+            "short_label": "Active Listening",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply active listening",
+              "raw_sha": "7bff4d4269fd37b6"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.19",
+            "code": "CR8",
+            "short_label": "Oral Expression",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "enrich oral expression",
+              "raw_sha": "9a0ca241dac49f95"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.20",
+            "code": "CR9",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "cecb4fadb0823b2c"
+            }
+          },
+          {
+            "id": "bc.fralco11.cc.21",
+            "code": "CR10",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "25058bf4a519fe10"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC11": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "571a6a199c0706af"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.2",
+            "code": "ER2",
+            "short_label": "Role of Bilingualism",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "role (that )?bilingualism plays",
+              "raw_sha": "e4e8081d7f54795f"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.3",
+            "code": "ER3",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "9a629cb3aeb93493"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.4",
+            "code": "ER4",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "bc78b8d18f21fa3d"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.5",
+            "code": "ER5",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.6",
+            "code": "ER6",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "c00d1d99e56b0a37"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.7",
+            "code": "ER7",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "8ab51896abdcd9bc"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.8",
+            "code": "ER8",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "37e5c425f7aa6786"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.9",
+            "code": "ER9",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "c5eaa364128ef1cd"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.10",
+            "code": "ER10",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "cecb4fadb0823b2c"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.11",
+            "code": "ER11",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "4832c61b7f1adf75"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.12",
+            "code": "ER12",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.13",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.14",
+            "code": "CR2",
+            "short_label": "Sustained Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Sustain a (spontaneous )?discussion",
+              "raw_sha": "64bbd30b048aa560"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.15",
+            "code": "CR3",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.16",
+            "code": "CR4",
+            "short_label": "Paraphrasing",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Paraphrase ideas",
+              "raw_sha": "38ecf8e1434ae03c"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.17",
+            "code": "CR5",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "c3e289a3b3a09446"
+            }
+          },
+          {
+            "id": "bc.frallc11.cc.18",
+            "code": "CR6",
+            "short_label": "Writing Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing styles",
+              "raw_sha": "f36cbebf3a595356"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC11": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.1",
+            "code": "ER1",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "e66d5db4b9d9244d"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.2",
+            "code": "ER2",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "bc78b8d18f21fa3d"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.3",
+            "code": "ER3",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.4",
+            "code": "ER4",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "c00d1d99e56b0a37"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.5",
+            "code": "ER5",
+            "short_label": "Media Interpretation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "images in the media",
+              "raw_sha": "f1834b6756377fc4"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.6",
+            "code": "ER6",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "7d465d0761543f7f"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.7",
+            "code": "ER7",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "616298ec6784e65f"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.8",
+            "code": "ER8",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "c5eaa364128ef1cd"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.9",
+            "code": "ER9",
+            "short_label": "Text Reliability",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "relevance, accuracy, and reliability of texts",
+              "raw_sha": "032c84ea65e2a441"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.10",
+            "code": "ER10",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "cecb4fadb0823b2c"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.11",
+            "code": "ER11",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "4832c61b7f1adf75"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.12",
+            "code": "ER12",
+            "short_label": "Digital Citizenship",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "principles of digital citizenship",
+              "raw_sha": "4ba6606e34948ae5"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.13",
+            "code": "ER13",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.14",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.15",
+            "code": "CR2",
+            "short_label": "Sustained Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Sustain a (spontaneous )?discussion",
+              "raw_sha": "64bbd30b048aa560"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.16",
+            "code": "CR3",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.17",
+            "code": "CR4",
+            "short_label": "Paraphrasing",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Paraphrase ideas",
+              "raw_sha": "38ecf8e1434ae03c"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.18",
+            "code": "CR5",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "c3e289a3b3a09446"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.19",
+            "code": "CR6",
+            "short_label": "Writing Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing styles",
+              "raw_sha": "f36cbebf3a595356"
+            }
+          },
+          {
+            "id": "bc.fralmc11.cc.20",
+            "code": "CR7",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "0285b6b7cf449453"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL12": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "cd01f7c58b4c0246"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.2",
+            "code": "ER2",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "71f79ac4c1aa224d"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.3",
+            "code": "ER3",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "7c03d3409a1ea5f5"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.4",
+            "code": "ER4",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.5",
+            "code": "ER5",
+            "short_label": "Symbolism Analysis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze the symbolism",
+              "raw_sha": "3019a2d038fc2fed"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.6",
+            "code": "ER6",
+            "short_label": "Common Threads",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "common threads and diverging elements",
+              "raw_sha": "e3e43f47c4ce7c89"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.7",
+            "code": "ER7",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.8",
+            "code": "ER8",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "a1f0c48f70472db6"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.9",
+            "code": "ER9",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.10",
+            "code": "ER10",
+            "short_label": "Stylistic Devices",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Analyze the stylistic devices",
+              "raw_sha": "bac99eee0a7b5132"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.11",
+            "code": "ER11",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "3b2fc79a9e378796"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.12",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.13",
+            "code": "CR2",
+            "short_label": "Nuanced Opinions",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Nuance their opinions",
+              "raw_sha": "08a5ac59b57d6561"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.14",
+            "code": "CR3",
+            "short_label": "Idea Synthesis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Synthesize ideas and information",
+              "raw_sha": "63e57c22308c63dd"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.15",
+            "code": "CR4",
+            "short_label": "Moderated Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Moderate a discussion",
+              "raw_sha": "2d6a0de109a9e088"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.16",
+            "code": "CR5",
+            "short_label": "Elocution Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "styles of elocution|elocution styles",
+              "raw_sha": "36d1067809cabb65"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.17",
+            "code": "CR6",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "97d1caa4b8aa3693"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.18",
+            "code": "CR7",
+            "short_label": "Writing Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing styles",
+              "raw_sha": "bf084337fbef3f9a"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.19",
+            "code": "CR8",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "applying enrichment strategies",
+              "raw_sha": "069c36b0d1372b29"
+            }
+          },
+          {
+            "id": "bc.fral12.cc.20",
+            "code": "CR9",
+            "short_label": "Self-Correction",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Correct themselves spontaneously",
+              "raw_sha": "6c289033ede17d3e"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL12": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "e29ae38e1e8d59a5"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.2",
+            "code": "ER2",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "e42355e58516dd9f"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.3",
+            "code": "ER3",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.4",
+            "code": "ER4",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "7c03d3409a1ea5f5"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.5",
+            "code": "ER5",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "13bcba0e029d9548"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.6",
+            "code": "ER6",
+            "short_label": "Film Interpretation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "images in cinematographic works",
+              "raw_sha": "47245cd5605c39cb"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.7",
+            "code": "ER7",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "a3d1ab18b9f602fe"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.8",
+            "code": "ER8",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.9",
+            "code": "ER9",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "26ba732df7ef97ab"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.10",
+            "code": "ER10",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "9de82782830f90e3"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.11",
+            "code": "ER11",
+            "short_label": "Character Roles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "role of characters in a text",
+              "raw_sha": "86607a06f65a5d3c"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.12",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.13",
+            "code": "CR2",
+            "short_label": "Idea Synthesis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Synthesize ideas and information",
+              "raw_sha": "9b26c779da2acc28"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.14",
+            "code": "CR3",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "c7be483015299f7f"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.15",
+            "code": "CR4",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "applying enrichment strategies",
+              "raw_sha": "a54007c436426f0d"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.16",
+            "code": "CR5",
+            "short_label": "Self-Correction",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Correct themselves spontaneously",
+              "raw_sha": "6c289033ede17d3e"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.17",
+            "code": "CR6",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "5ea36edb87e37309"
+            }
+          },
+          {
+            "id": "bc.fralcl12.cc.18",
+            "code": "CR7",
+            "short_label": "Elocution Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "styles of elocution|elocution styles",
+              "raw_sha": "e0e0ba2aeb4a9c92"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO12": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "626c2628823666e3"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.2",
+            "code": "ER2",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "e66d5db4b9d9244d"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.3",
+            "code": "ER3",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "71f79ac4c1aa224d"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.4",
+            "code": "ER4",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.5",
+            "code": "ER5",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "76d3dccd47f66cd9"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.6",
+            "code": "ER6",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "7c03d3409a1ea5f5"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.7",
+            "code": "ER7",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "7d465d0761543f7f"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.8",
+            "code": "ER8",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.9",
+            "code": "ER9",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "26ba732df7ef97ab"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.10",
+            "code": "ER10",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.11",
+            "code": "ER11",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "9de82782830f90e3"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.12",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.13",
+            "code": "CR2",
+            "short_label": "Sustained Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Sustain a (spontaneous )?discussion",
+              "raw_sha": "64bbd30b048aa560"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.14",
+            "code": "CR3",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.15",
+            "code": "CR4",
+            "short_label": "Idea Summary",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Summarize ideas and information",
+              "raw_sha": "21f048419ee3ba08"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.16",
+            "code": "CR5",
+            "short_label": "Nuanced Opinions",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Nuance their opinions",
+              "raw_sha": "08a5ac59b57d6561"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.17",
+            "code": "CR6",
+            "short_label": "Oral Expression",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "enrich oral expression",
+              "raw_sha": "9a0ca241dac49f95"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.18",
+            "code": "CR7",
+            "short_label": "Active Listening",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply active listening",
+              "raw_sha": "7bff4d4269fd37b6"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.19",
+            "code": "CR8",
+            "short_label": "Context Adaptation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "contexts and adapt their communication style",
+              "raw_sha": "69866ab259afa2c6"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.20",
+            "code": "CR9",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "applying enrichment strategies",
+              "raw_sha": "fc8c3ea5eec1a4bf"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.21",
+            "code": "CR10",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "e7f6e35deb402607"
+            }
+          },
+          {
+            "id": "bc.fralco12.cc.22",
+            "code": "CR11",
+            "short_label": "Elocution Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "styles of elocution|elocution styles",
+              "raw_sha": "d6597e9ea9d644ed"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC12": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.1",
+            "code": "ER1",
+            "short_label": "Francophone Identity",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Use (their )?language and cultural knowledge",
+              "raw_sha": "17e41a465d08421b"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.2",
+            "code": "ER2",
+            "short_label": "Role of Bilingualism",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "role (that )?bilingualism plays",
+              "raw_sha": "1ea95581ad4c2a56"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.3",
+            "code": "ER3",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "9a629cb3aeb93493"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.4",
+            "code": "ER4",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "71f79ac4c1aa224d"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.5",
+            "code": "ER5",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.6",
+            "code": "ER6",
+            "short_label": "Oral Tradition",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "roles that stories and the oral tradition play",
+              "raw_sha": "7c03d3409a1ea5f5"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.7",
+            "code": "ER7",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "6253a3b0907dd9ab"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.8",
+            "code": "ER8",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "37e5c425f7aa6786"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.9",
+            "code": "ER9",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.10",
+            "code": "ER10",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "9de82782830f90e3"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.11",
+            "code": "ER11",
+            "short_label": "Critical Response",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "critical (mind|thinking), clarity, and coherence",
+              "raw_sha": "26ba732df7ef97ab"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.12",
+            "code": "ER12",
+            "short_label": "Knowledge Evaluation",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "acquisition of new knowledge",
+              "raw_sha": "75ff54af7acecaa2"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.13",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.14",
+            "code": "CR2",
+            "short_label": "Sustained Discussion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Sustain a (spontaneous )?discussion",
+              "raw_sha": "7a28215720d19b47"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.15",
+            "code": "CR3",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.16",
+            "code": "CR4",
+            "short_label": "Idea Synthesis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Synthesize ideas and information",
+              "raw_sha": "9b26c779da2acc28"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.17",
+            "code": "CR5",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "applying enrichment strategies",
+              "raw_sha": "a7585b3017eaa053"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.18",
+            "code": "CR6",
+            "short_label": "Self-Correction",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Correct themselves spontaneously",
+              "raw_sha": "6c289033ede17d3e"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.19",
+            "code": "CR7",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "b51ee4da044c71ce"
+            }
+          },
+          {
+            "id": "bc.frallc12.cc.20",
+            "code": "CR8",
+            "short_label": "Elocution Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "styles of elocution|elocution styles",
+              "raw_sha": "e0e0ba2aeb4a9c92"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC12": {
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "folder": "Explore and Reflect",
+        "stem": "ER",
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.1",
+            "code": "ER1",
+            "short_label": "Contexts of Texts",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "social, historical, and cultural contexts",
+              "raw_sha": "71f79ac4c1aa224d"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.2",
+            "code": "ER2",
+            "short_label": "Francophone Contact",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interact with Francophones",
+              "raw_sha": "208150c8aa2e2c0f"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.3",
+            "code": "ER3",
+            "short_label": "Points of View",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Examine|Comment on) (diverse|various) points of view",
+              "raw_sha": "26a824d9a56c6c39"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.4",
+            "code": "ER4",
+            "short_label": "Implicit Messages",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Interpret a text to identify",
+              "raw_sha": "e66d5db4b9d9244d"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.5",
+            "code": "ER5",
+            "short_label": "Values Comparison",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Compare their personal values",
+              "raw_sha": "37e5c425f7aa6786"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.6",
+            "code": "ER6",
+            "short_label": "Problem Statement",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "problem statement",
+              "raw_sha": "631d56ce6085fad0"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.7",
+            "code": "ER7",
+            "short_label": "Type & Intention",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "type and intention of (a text|texts)",
+              "raw_sha": "e32146830ca2fdd0"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.8",
+            "code": "ER8",
+            "short_label": "Text Reliability",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "relevance, accuracy, and reliability of texts",
+              "raw_sha": "032c84ea65e2a441"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.9",
+            "code": "ER9",
+            "short_label": "Text Strategies",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Apply appropriate strategies in a variety of contexts",
+              "raw_sha": "9de82782830f90e3"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.10",
+            "code": "ER10",
+            "short_label": "Digital Citizenship",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "principles of digital citizenship",
+              "raw_sha": "ebc4d9c3c8a4e72a"
+            }
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and communicate"
+        ],
+        "folder": "Create and Communicate",
+        "stem": "CR",
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.11",
+            "code": "CR1",
+            "short_label": "Presentation Formats",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "variety of expressions and (the )?presentation formats",
+              "raw_sha": "d8342fb0499719f1"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.12",
+            "code": "CR2",
+            "short_label": "Persuasion",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Persuade or convince",
+              "raw_sha": "32270a59c0fe7966"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.13",
+            "code": "CR3",
+            "short_label": "Idea Synthesis",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Synthesize ideas and information",
+              "raw_sha": "9b26c779da2acc28"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.14",
+            "code": "CR4",
+            "short_label": "Message Support",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^(Substantiate|Support) (their|a) message",
+              "raw_sha": "7bdb3ea83591bc18"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.15",
+            "code": "CR5",
+            "short_label": "Writing Styles",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing styles",
+              "raw_sha": "f36cbebf3a595356"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.16",
+            "code": "CR6",
+            "short_label": "Text Enrichment",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "applying enrichment strategies",
+              "raw_sha": "72356d637cd7e858"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.17",
+            "code": "CR7",
+            "short_label": "Self-Correction",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "^Correct themselves spontaneously",
+              "raw_sha": "6c289033ede17d3e"
+            }
+          },
+          {
+            "id": "bc.fralmc12.cc.18",
+            "code": "CR8",
+            "short_label": "Writing Processes",
+            "prov": {
+              "folder": "heading",
+              "code": "stem+position",
+              "short_label": "rule:fral",
+              "rule": "writing processes and design (methods|processes)",
+              "raw_sha": "5ea36edb87e37309"
             }
           }
         ]

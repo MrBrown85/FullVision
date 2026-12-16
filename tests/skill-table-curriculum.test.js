@@ -24,6 +24,7 @@ const FAMILY = {
   'Arts Education': 'arts',
   'Career Education': 'career',
   'English Language Arts': 'ela',
+  'Français langue seconde - immersion': 'ela',
   Mathematics: 'math',
   'Physical and Health Education': 'pe',
   Science: 'science',
@@ -61,8 +62,8 @@ const keyOf = (family, label) => {
 
 describe('the skill table against curriculum_by_course.json', () => {
   it('reads every course and competency, in a known kind of class', () => {
-    // The rebuilt bank (stage 6): 226 courses, 5,029 competencies.
-    expect(competencies.length).toBe(5029);
+    // The rebuilt bank (stage 6): 238 courses, 5,243 competencies (French Immersion joined on Dec 15 2026).
+    expect(competencies.length).toBe(5243);
     competencies.forEach(c => expect(c.family, c.code).toBeTruthy());
     Object.keys(ORIGINAL).forEach(fam =>
       ORIGINAL[fam].forEach(key =>

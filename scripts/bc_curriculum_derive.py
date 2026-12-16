@@ -96,6 +96,10 @@ STEMS = {
     # English Language Arts
     "comprehend and connect": "CP",
     "create and communicate": "CR",
+    # Français langue seconde - immersion (grades 8-10 and 11-12 forms)
+    "exploring and reflecting": "ER",
+    "explore and reflect": "ER",
+    "creating and communicating": "CR",
     # Mathematics
     "reasoning and modelling": "RM",
     "reasoning and analyzing": "RA",

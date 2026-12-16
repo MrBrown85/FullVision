@@ -226,6 +226,7 @@ export const CommentBank = (function () {
     'Arts Education': 'arts',
     'Career Education': 'career',
     'English Language Arts': 'ela',
+    'Français langue seconde - immersion': 'ela',
     Languages: 'languages',
     'Second Languages': 'languages',
     Mathematics: 'math',
@@ -237,10 +238,9 @@ export const CommentBank = (function () {
     [/^(PHE|AL|FC|ODED)\d/, 'pe'],
     [/^(SCI|ANAT|BIO|CHEM|EARTH|ENVSCI|GEO|LS\d+SCI|PHYS|SFC)/, 'science'],
     [/^(MATH|APPM|CALC|CS\d|FOM|FPC|HOM|PC\d|STAT|WPM)/, 'math'],
-    // Second languages; FRAL and FRSL (Français langue première / seconde,
-    // immersion) are language arts for fluent students and fall to ela.
+    // Second languages. French Immersion (FRAL) is language arts taught in French and falls to ela.
     [/^(FR|SPAN|SPN|PUNJ|PUN|JAPN|JPN|MAND|MAN|KOR|KORN|GERM|GER|ITAL|ITL|ASL|HIND|ARAB)\d/, 'languages'],
-    [/^(ELA|COMP\d|CW|EFP|ES12|LS\d|NM|NMED|SL|SPKN|HUM)/, 'ela'],
+    [/^(ELA|COMP\d|CW|EFP|ES12|FRAL|LS\d|NM|NMED|SL|SPKN|HUM)/, 'ela'],
     [/^(SS|ASIA|BCFP|CC12|CIS12|ECON|ESS|GEN|HGEO|HIST|INDS|LAW|PGEO|PHIL|PHYG|POL|REL|SJ|URB)/, 'socials'],
     [/^(CAREE|CLC|CLE)/, 'career'],
     [

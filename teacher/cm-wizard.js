@@ -2,6 +2,7 @@
 /* cm-wizard.js — The New Class wizard. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
+import { CmBlockPicker } from './cm-block-picker.js';
 import { CmTermsStart } from './cm-terms-start.js';
 import { esc } from '../shared/html.js';
 
@@ -126,8 +127,8 @@ export const CmWizard = (function () {
         String(a.course_name).localeCompare(String(b.course_name), undefined, { numeric: true })
       );
     });
-    // A long grade (10 to 12 hold 45 to 96 courses) gets a find box and a heading a subject.
-    var long = courses.length > 12;
+    // A long grade (10 to 12 hold 46 to 101 courses; 8 and 9 hold 9 and 13) gets a find box and a heading a subject.
+    var long = courses.length > 20;
     var html =
       '<div class="cm-section cw-courses"><h2 class="cw-title">What Do You Teach in This Class?</h2>' +
       '<div class="cw-grade-line"><span class="cw-label" id="cw-grade-label">Grade</span>' +
@@ -160,7 +161,7 @@ export const CmWizard = (function () {
 
     if (state.cwSelectedGrade === null) html += '<p class="cw-lead">Pick a grade to see its courses.</p>';
     else {
-      var q = long ? state.cwFindText.trim().toLowerCase() : '';
+      var q = long ? CmBlockPicker.wizardFold(state.cwFindText.trim()) : '';
       var presets = _cwPresetsFor(state.cwSelectedGrade, courses);
       var preset = _cwActivePreset();
       var list = '';
@@ -182,9 +183,7 @@ export const CmWizard = (function () {
       });
       if (presets.length) list += '<div class="cw-course-sep" role="presentation"' + (q ? ' hidden' : '') + '></div>';
       // What the find box leaves showing: in each subject, and in all.
-      var shows = function (name) {
-        return !q || String(name).toLowerCase().indexOf(q) >= 0;
-      };
+      var shows = name => !q || CmBlockPicker.wizardFold(name).indexOf(q) >= 0;
       var anyShown = presets.some(function (p) {
         return shows(p.name);
       });
@@ -219,12 +218,13 @@ export const CmWizard = (function () {
           shut();
           group = c.subject;
         }
-        if (shows(c.course_name)) groupShown = anyShown = true;
+        if (shows(CmBlockPicker.wizardFindText(c.course_name, c.subject))) groupShown = anyShown = true;
         rows += _cwCourseRow({
           action: 'cwToggleCourse',
           key: c.short_tag,
           on: state.cwSelectedTags.indexOf(c.short_tag) >= 0,
           name: c.course_name,
+          subject: c.subject,
           counts: _cwCourseCounts([c.short_tag]),
           q: q,
         });
@@ -659,7 +659,7 @@ export const CmWizard = (function () {
   // The find box hides the courses whose names don't hold what is typed.
   function cwFindInput(value) {
     state.cwFindText = value || '';
-    var q = state.cwFindText.trim().toLowerCase();
+    var q = CmBlockPicker.wizardFold(state.cwFindText.trim());
     var list = document.querySelector('.cw-course-list');
     if (!list) return;
     list.querySelectorAll('[data-find]').forEach(function (row) {
