@@ -265,17 +265,13 @@ export function startCheckInbox(opts) {
 Object.assign(window, {
   resetPasswordRedirect,
   getPortal,
-  _demoToken,
   startDemoMode,
-  formatDeletionDeadline,
   showRestoreAccountPrompt,
   ensureDisplayName,
   ACCOUNT_OPEN_FAILED,
-  accountOpenError,
   promptRestoreAccount,
   signUpOutcome,
   isEmailNotConfirmed,
-  RESEND_WAIT_SECONDS,
   startCheckInbox,
 });
 

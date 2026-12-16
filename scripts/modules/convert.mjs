@@ -328,7 +328,7 @@ function importPlan(S, info, pages, from) {
 /* ── The new text ───────────────────────────────────────────── */
 
 /** Splices: [{ at, end, text, rank }], applied in order of position, then rank. */
-function splice(src, edits) {
+export function splice(src, edits) {
   let out = '';
   let cursor = 0;
   for (const e of [...edits].sort((a, b) => a.at - b.at || (a.rank ?? 1) - (b.rank ?? 1))) {
@@ -339,11 +339,11 @@ function splice(src, edits) {
   return out + src.slice(cursor);
 }
 
-const lineStart = (src, pos) => src.lastIndexOf('\n', pos - 1) + 1;
-const lineEnd = (src, pos) => (src.indexOf('\n', pos) < 0 ? src.length : src.indexOf('\n', pos));
+export const lineStart = (src, pos) => src.lastIndexOf('\n', pos - 1) + 1;
+export const lineEnd = (src, pos) => (src.indexOf('\n', pos) < 0 ? src.length : src.indexOf('\n', pos));
 
 /** Where the import lines go: before the first statement, or before the doc comment right above it. */
-function importAt(info) {
+export function importAt(info) {
   const first = info.ast.body.find(st => !st.directive);
   const doc = info.comments.find(
     c =>

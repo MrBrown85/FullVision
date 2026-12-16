@@ -12,6 +12,7 @@ import {
   hashedProblems,
   missingProblems,
   releaseNamed,
+  NO_RELEASE,
   pageAddresses,
   pageProblems,
   parseArgs,
@@ -87,6 +88,12 @@ describe('check-live-caching', () => {
     expect(pageProblems({ ...page, release: null })).toEqual(['names release (none)']);
     // A page the worker does not save (the student page) is asked for none.
     expect(pageProblems({ ...goodPage, release: null, wantRelease: undefined })).toEqual([]);
+  });
+
+  it('asks no release of "/", which the build leaves untagged (scripts/sw-release-pages.mjs)', () => {
+    const build = appSource(resolve(root, 'scripts/sw-release-pages.mjs'));
+    expect(build).toContain("url !== '/'");
+    expect(NO_RELEASE).toContain('/');
   });
 
   it('finds the hashed files a page loads, and wants each kept for a year under exactly one value', () => {

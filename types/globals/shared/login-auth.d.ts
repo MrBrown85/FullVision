@@ -1,30 +1,4 @@
 // What shared/login-auth.js sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var portalRedirect: typeof import('../../../shared/login-auth.js').portalRedirect;
 declare var maybePromptRestoreAccount: typeof import('../../../shared/login-auth.js').maybePromptRestoreAccount;
-declare var RESET_EXPIRED: typeof import('../../../shared/login-auth.js').RESET_EXPIRED;
-declare var isResetLink: typeof import('../../../shared/login-auth.js').isResetLink;
-declare var linkError: typeof import('../../../shared/login-auth.js').linkError;
-declare var showResetForm: typeof import('../../../shared/login-auth.js').showResetForm;
-declare var resetLinkFailed: typeof import('../../../shared/login-auth.js').resetLinkFailed;
-declare var startPasswordReset: typeof import('../../../shared/login-auth.js').startPasswordReset;
-declare var handleResetSubmit: typeof import('../../../shared/login-auth.js').handleResetSubmit;
-declare var CONFIRM_EXPIRED: typeof import('../../../shared/login-auth.js').CONFIRM_EXPIRED;
-declare var isConfirmLink: typeof import('../../../shared/login-auth.js').isConfirmLink;
-declare var GOOGLE_FAILED: typeof import('../../../shared/login-auth.js').GOOGLE_FAILED;
-declare var isGoogleReturn: typeof import('../../../shared/login-auth.js').isGoogleReturn;
-declare var setFormsHidden: typeof import('../../../shared/login-auth.js').setFormsHidden;
-declare var showOpening: typeof import('../../../shared/login-auth.js').showOpening;
-declare var confirmLinkFailed: typeof import('../../../shared/login-auth.js').confirmLinkFailed;
-declare var showInbox: typeof import('../../../shared/login-auth.js').showInbox;
-declare var leaveInbox: typeof import('../../../shared/login-auth.js').leaveInbox;
-declare var goIn: typeof import('../../../shared/login-auth.js').goIn;
 declare var switchTab: typeof import('../../../shared/login-auth.js').switchTab;
-declare var hideMessages: typeof import('../../../shared/login-auth.js').hideMessages;
-declare var showError: typeof import('../../../shared/login-auth.js').showError;
-declare var showSuccess: typeof import('../../../shared/login-auth.js').showSuccess;
-declare var handleSignIn: typeof import('../../../shared/login-auth.js').handleSignIn;
-declare var handleSignUp: typeof import('../../../shared/login-auth.js').handleSignUp;
-declare var handleGoogle: typeof import('../../../shared/login-auth.js').handleGoogle;
-declare var enterDemoMode: typeof import('../../../shared/login-auth.js').enterDemoMode;
-declare var handleForgot: typeof import('../../../shared/login-auth.js').handleForgot;

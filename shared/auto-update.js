@@ -166,21 +166,7 @@ export function _autoUpdateInit() {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  AUTO_UPDATE_CHECK_EVERY_MS,
-  AUTO_UPDATE_SHOWN_GRACE_MS,
-  AUTO_UPDATE_RETRY_MS,
-  _autoUpdate,
-  _autoUpdateOutboxBusy,
-  _autoUpdateIsField,
-  _autoUpdateIsDirtyField,
-  _autoUpdateEditing,
-  _autoUpdateSafeNow,
-  _autoUpdateReload,
-  _autoUpdateTry,
-  _autoUpdateMarkPending,
-  _autoUpdateCheck,
-  _autoUpdateInit,
-});
+// _autoUpdateSafeNow stays: e2e/sw-upgrade.spec.js reads it to check a waiting write holds the reload.
+Object.assign(window, { _autoUpdate, _autoUpdateSafeNow });
 
 _autoUpdateInit();

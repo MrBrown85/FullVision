@@ -45,10 +45,20 @@ function enclosing(node, up) {
   return null;
 }
 
+/* Calls that keep the function they are handed for later: a listener, a timer, a promise. */
+const LATER =
+  /^(addEventListener|setTimeout|setInterval|then|catch|finally|requestAnimationFrame|requestIdleCallback)$/;
+
 /** What a file does as it loads: `{ reads, imported, dynamic }`. `reads` holds the globals it reads then (a bare name
     with no binding in the file, `window.X`, `typeof X`); `imported` the local names of its imports it uses then;
-    `dynamic` whether it calls import() then. */
-export function loadTimeUse(src) {
+    `dynamic` whether it calls import() then.
+
+    `{ called: true }` is the narrower reading unbridge.mjs --load-time adds imports by: a function the file declares
+    (`function f` or `var f = function`) counts only when load-time code calls it, not when it merely names it (a
+    closure's `return { html: html }` names every function of the file), and a function handed to a listener, a timer
+    or a promise does not count. It can miss a function reached some other way (a method called through an object),
+    so it says what to import, never what is safe: the refusals below keep the wide reading. */
+export function loadTimeUse(src, { called = false } = {}) {
   const { ast } = parse(src);
   const up = parents(ast);
   const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
@@ -57,6 +67,8 @@ export function loadTimeUse(src) {
     for (const v of scope.variables)
       for (const d of v.defs)
         if (d.type === 'FunctionName' && d.node.type === 'FunctionDeclaration') declaredAt.set(v, d.node);
+        else if (called && d.type === 'Variable' && d.node.init && FUNCTION.test(d.node.init.type))
+          declaredAt.set(v, d.node.init);
 
   const atLoad = new Set([null]); // functions that run as the file loads; null is the top level
   const runs = node => atLoad.has(enclosing(node, up));
@@ -81,9 +93,14 @@ export function loadTimeUse(src) {
         up.get(parent)?.type === 'CallExpression' &&
         up.get(parent).callee === parent;
       const argument = parent && parent.type === 'CallExpression' && parent.arguments.includes(fn);
-      if ((callee || viaCall || argument) && runs(parent)) add(fn);
+      const to = argument && parent.callee;
+      const kept = called && to && LATER.test(to.type === 'MemberExpression' ? to.property.name : to.name);
+      if ((callee || viaCall || (argument && !kept)) && runs(parent)) add(fn);
     }
-    for (const [v, fn] of declaredAt) if (!atLoad.has(fn) && v.references.some(r => runs(r.identifier))) add(fn);
+    const uses = r =>
+      runs(r.identifier) &&
+      (!called || (up.get(r.identifier).type === 'CallExpression' && up.get(r.identifier).callee === r.identifier));
+    for (const [v, fn] of declaredAt) if (!atLoad.has(fn) && v.references.some(uses)) add(fn);
   }
 
   const reads = new Set();
