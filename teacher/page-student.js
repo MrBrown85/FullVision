@@ -298,12 +298,12 @@ export const PageStudent = (function () {
     if (!reflections[state.studentId]) reflections[state.studentId] = {};
     reflections[state.studentId][secId] = { confidence: conf, text: text, date: new Date().toISOString() };
     saveReflections(cid, reflections);
+    render(); // before the send, as a goal is: offline the send's answer may be a long way off
     if (window.v2) {
       await /** @type {(sid: string, secId: string, text: string, conf: number | null) => Promise<unknown>} */ (
         window.v2.saveReflection
       )(state.studentId, secId, text, conf || null);
     }
-    render();
   }
 
   /* ── Edit Student: the dialog is teacher/student-edit-dialog.js ── */
