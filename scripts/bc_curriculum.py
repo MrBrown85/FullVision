@@ -34,7 +34,10 @@ from datetime import date
 from html.parser import HTMLParser
 
 BASE = "https://curriculum.gov.bc.ca"
-UA = "Mozilla/5.0 (FullVision curriculum sync; contact colin.brown04@gmail.com)"
+# The contact a site sees is set by whoever runs the script, never stored here:
+#   FV_BC_CONTACT="name@example.com" python3 scripts/bc_curriculum.py fetch
+_CONTACT = os.environ.get("FV_BC_CONTACT", "").strip()
+UA = "Mozilla/5.0 (curriculum sync script" + (f"; contact {_CONTACT}" if _CONTACT else "") + ")"
 THROTTLE_SECONDS = 1.5
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,12 +51,15 @@ OUT_FLAGS = os.path.join(REPO, "data", "bc-curriculum-flags.json")
 # data/ by scripts/build-curriculum-bank.mjs, so it can't be the key source.
 BANK = os.path.join(REPO, "data", "bc-curriculum-old-keys.json")
 
-# Subject areas in scope. Second-language areas (languages, fral,
-# francais-langue-premiere) are left out by the owner's decision 2.
+# Subject areas in scope. Second languages (languages) and Français langue
+# première are left out by the owner's decision 2. French Immersion (fral) came
+# in on 2026-12-15, from the Ministry's English files like every other area
+# (docs/decisions/2026-12-15-french-immersion-in-the-bank.md).
 LISTING_SUBJECTS = [
     "adst",
     "arts-education",
     "english-language-arts",
+    "fral",
     "mathematics",
     "physical-health-education",
     "science",
@@ -70,14 +76,15 @@ EXTRA_PAGES = [
     ("additional-offerings/12A/work-experience", "Work Experience 12A", "12"),
     ("additional-offerings/12B/work-experience", "Work Experience 12B", "12"),
 ]
-EXCLUDED_AREAS = ["languages", "fral", "francais-langue-premiere"]
+EXCLUDED_AREAS = ["languages", "francais-langue-premiere"]
 
-# The bank's eight family strings, by site subject slug.
+# The bank's nine family strings, by site subject slug.
 FAMILY = {
     "adst": "Applied Design, Skills and Technologies",
     "arts-education": "Arts Education",
     "career-education": "Career Education",
     "english-language-arts": "English Language Arts",
+    "fral": "Français langue seconde - immersion",
     "mathematics": "Mathematics",
     "physical-health-education": "Physical and Health Education",
     "science": "Science",
@@ -89,6 +96,7 @@ CORE_NAME = {
     "arts-education": "Arts Education",
     "career-education": "Career Education",
     "english-language-arts": "English Language Arts",
+    "fral": "Français langue seconde - immersion",
     "mathematics": "Mathematics",
     "physical-health-education": "Physical and Health Education",
     "science": "Science",
@@ -119,6 +127,18 @@ NEW_KEYS = {
     "additional-offerings/12/youth-work-in-trades": "YWT12",
     "additional-offerings/12A/work-experience": "WEX12A",
     "additional-offerings/12B/work-experience": "WEX12B",
+    "fral/8/core": "FRAL8",
+    "fral/9/core": "FRAL9",
+    "fral/10/core": "FRAL10",
+    "fral/11/communication-orale": "FRALCO11",
+    "fral/11/etudes-du-cinema-et-de-la-litterature-francophones": "FRALCL11",
+    "fral/11/langue-et-culture-de-la-francophonie": "FRALLC11",
+    "fral/11/medias-et-communication-numerique": "FRALMC11",
+    "fral/12/core": "FRAL12",
+    "fral/12/communication-orale": "FRALCO12",
+    "fral/12/etudes-du-cinema-et-de-la-litterature-francophones": "FRALCL12",
+    "fral/12/langue-et-culture-de-la-francophonie": "FRALLC12",
+    "fral/12/medias-et-communication-numerique": "FRALMC12",
 }
 
 

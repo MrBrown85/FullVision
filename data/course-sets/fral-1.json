@@ -1,0 +1,1281 @@
+{
+  "fral-text-interpretations": {
+    "old": {
+      "phrase": "explore different ways to interpret a text",
+      "next_steps": {
+        "emerging": "explain one way to interpret a text",
+        "developing": "explain two different interpretations of the same text",
+        "proficient": "compare several interpretations of a text and support each with details"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-text-interpretations--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.1"
+        ],
+        "ministry": "Analyze a text in order to explore its various interpretations",
+        "bands": {
+          "all": {
+            "phrase": "analyze a text to explore the different ways it can be understood",
+            "next_steps": {
+              "emerging": "explain one way a text can be understood, using a detail from it",
+              "developing": "try explaining a second way to understand the same text",
+              "proficient": "compare two interpretations of a text and support each with details",
+              "extending": "weigh several interpretations of a text and judge which one the details support most"
+            },
+            "strength": [
+              "{He} [finds|find] more than one meaning in the same text.",
+              "{He} [supports|support] each interpretation with words and details from the text itself."
+            ],
+            "next": {
+              "developing": "{His} next step is to practise asking what else a passage could mean after a first look.",
+              "proficient": "Next, {he} can practise explaining why two readers might understand one story differently.",
+              "extending": "To go further, {he} can try judging which interpretation the evidence supports most."
+            },
+            "home": "At home, pick a show you both know and compare what each of you thinks it means."
+          }
+        }
+      }
+    ]
+  },
+  "fral-fantasy-in-legends": {
+    "old": {
+      "phrase": "explain how fantasy elements carry a legend's message",
+      "next_steps": {
+        "emerging": "point out the fantasy elements in a legend",
+        "developing": "explain what one fantasy element adds to a legend's message",
+        "proficient": "compare how fantasy elements carry the message in two legends"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-fantasy-in-legends--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.2"
+        ],
+        "ministry": "Analyze the fantasy elements in Aboriginal nation and other legends, in order to understand their message",
+        "bands": {
+          "all": {
+            "phrase": "explain how extraordinary events in First Peoples and other legends carry their message",
+            "next_steps": {
+              "emerging": "name the extraordinary beings and events in a legend",
+              "developing": "explain what one extraordinary being or event adds to the message of a legend",
+              "proficient": "explain how a legend's extraordinary beings and events work together to teach its message",
+              "extending": "compare how a First Peoples legend and another legend carry a message through extraordinary events"
+            },
+            "strength": [
+              "{He} [identifies|identify] the extraordinary beings and events in First Peoples and other legends.",
+              "{He} [explains|explain] the lesson of a legend and the part its unusual beings play in teaching it."
+            ],
+            "next": {
+              "developing": "One habit to build is pausing at each surprising moment in a legend to ask what it shows.",
+              "proficient": "{He} [is|are] ready to explain how one extraordinary being or event shapes what a legend teaches.",
+              "extending": "A good next step is to compare the lessons two legends teach through similar extraordinary beings."
+            },
+            "home": "At home, tell {him} a legend or old story you know, and ask what {he} [thinks|think] it teaches."
+          }
+        }
+      }
+    ]
+  },
+  "fral-text-perspectives": {
+    "old": {
+      "phrase": "compare the perspectives and beliefs found in texts",
+      "next_steps": {
+        "emerging": "point out one perspective or belief in a text",
+        "developing": "compare the viewpoints in two texts",
+        "proficient": "compare perspectives and beliefs across First Peoples and other texts"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-text-perspectives--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.3"
+        ],
+        "ministry": "Highlight and compare different perspectives, beliefs and viewpoints in Aboriginal and other texts",
+        "bands": {
+          "all": {
+            "phrase": "identify and compare the perspectives and beliefs in First Peoples and other texts",
+            "next_steps": {
+              "emerging": "name one perspective or belief that a text presents",
+              "developing": "practise comparing the viewpoints in two texts on the same subject",
+              "proficient": "compare the perspectives and beliefs in a First Peoples text and another text",
+              "extending": "explain what might lead two texts to see the same subject differently"
+            },
+            "strength": [
+              "{He} [names|name] whose point of view a text shows and what that person believes.",
+              "{He} [compares|compare] the beliefs in a First Peoples text with those in another text."
+            ],
+            "next": {
+              "developing": "Next, {he} can practise finding the exact words that show what a writer values.",
+              "proficient": "{His} next step is to make a habit of noting where two viewpoints agree before listing differences.",
+              "extending": "To go further, {he} can try explaining why two writers might see one subject differently."
+            },
+            "home": "At home, share an opinion you hold and ask {him} how someone else might see it differently."
+          }
+        }
+      }
+    ]
+  },
+  "fral-context-of-a-play": {
+    "old": {
+      "phrase": "explain how the time and place shape a play",
+      "next_steps": {
+        "emerging": "describe when and where a play is set",
+        "developing": "connect one event in a play to the time it was written",
+        "proficient": "explain how a play's social and historical setting shapes small details"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-context-of-a-play--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.4"
+        ],
+        "ministry": "Situate a play in its socio-historical context to gain a better understanding of its subtleties",
+        "bands": {
+          "all": {
+            "phrase": "connect a play to its time and society to understand its finer details",
+            "next_steps": {
+              "emerging": "describe the time and place a play belongs to",
+              "developing": "connect one event or line in a play to the society of its time",
+              "proficient": "practise explaining how a play's time and society shape its small details",
+              "extending": "explain what the play's first audience would have noticed that we might miss"
+            },
+            "strength": [
+              "{He} [describes|describe] the time and society a play belongs to.",
+              "{He} [uses|use] what {he} [knows|know] about a play's period to explain a line that seems puzzling today."
+            ],
+            "next": {
+              "developing": "A next step for {him} is to practise asking how people lived when a play was written.",
+              "proficient": "{He} can now practise linking a character's choices to the rules of that character's society.",
+              "extending": "From here, {he} can try explaining what people of that period would have understood without being told."
+            },
+            "home": "At home, ask {him} how a play {he} [knows|know] would change if it were set today."
+          }
+        }
+      }
+    ]
+  },
+  "fral-non-verbal-elements": {
+    "old": {
+      "phrase": "explain how gestures and staging support a play's words",
+      "next_steps": {
+        "emerging": "point out one non-verbal element in a dramatic work",
+        "developing": "explain how a gesture or tone supports what a character says",
+        "proficient": "explain how several non-verbal elements work together in a scene"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-non-verbal-elements--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.5"
+        ],
+        "ministry": "Identify the role that non-verbal elements play in supporting verbal meaning in a dramatic work",
+        "bands": {
+          "all": {
+            "phrase": "explain how gestures and other non-verbal elements support the words in a play",
+            "next_steps": {
+              "emerging": "name one non-verbal element in a scene, such as a gesture or a pause",
+              "developing": "explain how a gesture or facial expression supports what a character says",
+              "proficient": "describe how several non-verbal elements work together in a scene",
+              "extending": "explain how a non-verbal choice can change the meaning of the same line"
+            },
+            "strength": [
+              "{He} [notices|notice] the gestures, movements and pauses that go with a character's words.",
+              "{He} [explains|explain] how a facial expression helps an audience understand a line."
+            ],
+            "next": {
+              "developing": "One thing to practise is asking what a gesture adds that the words alone do not say.",
+              "proficient": "{He} [is|are] ready to describe how a line's meaning shifts when the actor moves differently.",
+              "extending": "A useful habit would be to note moments when a character's body and words disagree."
+            },
+            "home": "At home, say one sentence in two different tones and ask {him} how the meaning changed."
+          }
+        }
+      }
+    ]
+  },
+  "fral-implicit-meaning": {
+    "old": {
+      "phrase": "tell what a text says from what it suggests",
+      "next_steps": {
+        "emerging": "identify what a text states directly",
+        "developing": "explain one thing a text suggests without saying it",
+        "proficient": "support an implied meaning with details from the text"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-implicit-meaning--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.6"
+        ],
+        "ministry": "Distinguish between the explicit and implicit meanings of a text",
+        "bands": {
+          "all": {
+            "phrase": "tell what a text states directly from what it suggests",
+            "next_steps": {
+              "emerging": "identify what a text states directly",
+              "developing": "explain one thing a text suggests without saying it",
+              "proficient": "support an implied meaning with details from the text",
+              "extending": "practise explaining why a writer chose to suggest an idea instead of stating it"
+            },
+            "strength": [
+              "{He} [separates|separate] what a text says outright from what a reader must infer.",
+              "{He} [uses|use] clues in a story to explain an idea the writer never states."
+            ],
+            "next": {
+              "developing": "{His} next step is to practise asking what a writer wants readers to understand without being told.",
+              "proficient": "Next, {he} can make a habit of marking the clue behind each idea {he} [infers|infer].",
+              "extending": "To go further, {he} can try explaining why an author left an important point unsaid."
+            },
+            "home": "At home, ask {him} what a character in a show really meant by something they said."
+          }
+        }
+      }
+    ]
+  },
+  "fral-source-reliability": {
+    "old": {
+      "phrase": "check how reliable and accurate a text's information is",
+      "next_steps": {
+        "emerging": "find where the information in a text comes from",
+        "developing": "question a source to check whether its information is accurate",
+        "proficient": "compare sources to judge how reliable a text's information is"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-source-reliability--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.7"
+        ],
+        "ministry": "Assess the reliability and accuracy of information in a text by examining and questioning the sources of this information",
+        "bands": {
+          "all": {
+            "phrase": "check how reliable and correct a text's information is by questioning its sources",
+            "next_steps": {
+              "emerging": "identify the source of the information in a text",
+              "developing": "question a source by asking who made it and why",
+              "proficient": "practise checking a text's information against a second source",
+              "extending": "explain how far a text's information can be trusted, with reasons about its sources"
+            },
+            "strength": [
+              "{He} [checks|check] who wrote or published a text's information before trusting it.",
+              "{He} [asks|ask] whether a source knows the subject and has a reason to shape the facts."
+            ],
+            "next": {
+              "developing": "A good next step is to make a habit of asking how the writer knows each fact.",
+              "proficient": "{He} can now practise comparing what two sources say about the same event.",
+              "extending": "From here, {he} can practise explaining why one source deserves more trust than another."
+            },
+            "home": "At home, ask {him} how {he} would check whether a surprising claim online is true."
+          }
+        }
+      }
+    ]
+  },
+  "fral-critical-response": {
+    "old": {
+      "phrase": "give a reasoned response to different types of texts",
+      "next_steps": {
+        "emerging": "share an opinion about a text with one reason",
+        "developing": "question an idea in a text and explain why",
+        "proficient": "respond critically to several types of texts with supporting reasons"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-critical-response--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.8"
+        ],
+        "ministry": "Respond critically to different types of texts",
+        "bands": {
+          "all": {
+            "phrase": "respond to different types of texts with opinions backed by reasons",
+            "next_steps": {
+              "emerging": "share an opinion about a text and give one reason for it",
+              "developing": "question an idea in a text and explain why",
+              "proficient": "practise supporting a response with examples from the text itself",
+              "extending": "judge how well a text achieves its purpose, with reasons"
+            },
+            "strength": [
+              "{He} [gives|give] reasons for what {he} [thinks|think] about a text, not just a reaction.",
+              "{He} [questions|question] the ideas in stories, articles and other types of texts."
+            ],
+            "next": {
+              "developing": "One habit to build is giving an example from the text for every opinion {he} [shares|share].",
+              "proficient": "{He} [is|are] ready to practise asking what a writer leaves out and whether that matters.",
+              "extending": "A next step for {him} is to try judging how well a piece achieves its purpose."
+            },
+            "home": "At home, ask {him} what {he} disagreed with in something {he} saw or heard this week."
+          }
+        }
+      }
+    ]
+  },
+  "fral-critical-mind": {
+    "old": {
+      "phrase": "respond to texts critically, clearly and coherently",
+      "next_steps": {
+        "emerging": "respond to a text with a clear main point",
+        "developing": "organize a response to a text so each idea follows",
+        "proficient": "question a text's ideas in a clear, coherent response"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-critical-mind--film-and-literature",
+        "courses": [
+          "Études du cinéma et de la littérature francophones 11",
+          "Études du cinéma et de la littérature francophones 12"
+        ],
+        "competency_ids": [
+          "bc.fralcl11.cc.10",
+          "bc.fralcl12.cc.9"
+        ],
+        "ministry": "Develop a critical mind (11), or exercise critical thinking (12), clarity, and coherence in responding to texts",
+        "bands": {
+          "all": {
+            "phrase": "respond to films and literary works with critical thinking, clarity and coherence",
+            "next_steps": {
+              "emerging": "state one clear main point in a response to a film or literary work",
+              "developing": "organize a response so each idea leads to the next",
+              "proficient": "question a work's ideas and support the response with scenes or passages",
+              "extending": "sustain one line of thinking through a whole response and answer a likely objection"
+            },
+            "strength": [
+              "{He} [questions|question] what a film or literary work says instead of accepting it as given.",
+              "{His} responses to films and books stay with one main idea from start to finish."
+            ],
+            "next": {
+              "developing": "{His} next step is to practise stating {his} main point in one sentence before {he} [develops|develop] it.",
+              "proficient": "Next, {he} can try supporting each judgment about a film or book with a scene or passage that shows it.",
+              "extending": "To go further, {he} can practise answering the strongest objection to {his} own reading of a work."
+            },
+            "home": "At home, ask {him} what a film you have both seen was really trying to say."
+          }
+        }
+      },
+      {
+        "id": "fral-critical-mind--spoken-communication",
+        "courses": [
+          "Communication orale 11",
+          "Communication orale 12"
+        ],
+        "competency_ids": [
+          "bc.fralco11.cc.9",
+          "bc.fralco12.cc.9"
+        ],
+        "ministry": "Develop a critical mind (11), or exercise critical thinking (12), clarity, and coherence in responding to texts",
+        "bands": {
+          "all": {
+            "phrase": "respond to texts aloud with critical thinking, clarity and coherence",
+            "next_steps": {
+              "emerging": "state one clear main point when responding to a text aloud",
+              "developing": "practise linking spoken ideas so a listener can follow the response",
+              "proficient": "question a text's ideas aloud and give a reason for each point",
+              "extending": "keep a spoken response coherent while answering other people's questions about it"
+            },
+            "strength": [
+              "{He} [questions|question] the ideas in a text when {he} [speaks|speak] about it.",
+              "Listeners can follow {his} spoken responses because each point connects to the one before."
+            ],
+            "next": {
+              "developing": "One thing to practise is saying the main point first, then the reasons for it.",
+              "proficient": "{He} [is|are] ready to practise pausing to check that each spoken idea links to the last.",
+              "extending": "A good next step is to keep {his} thinking clear when a listener challenges it."
+            },
+            "home": "At home, ask {him} to explain {his} opinion of a news story in under a minute."
+          }
+        }
+      },
+      {
+        "id": "fral-critical-mind--language-and-culture",
+        "courses": [
+          "Langue et culture de la francophonie 11",
+          "Langue et culture de la francophonie 12"
+        ],
+        "competency_ids": [
+          "bc.frallc11.cc.11",
+          "bc.frallc12.cc.11"
+        ],
+        "ministry": "Develop a critical mind (11), or exercise critical thinking (12), clarity, and coherence in responding to texts",
+        "bands": {
+          "all": {
+            "phrase": "respond to texts from Francophone cultures with critical thinking, clarity and coherence",
+            "next_steps": {
+              "emerging": "state one clear main point about a text from a Francophone culture",
+              "developing": "make a habit of explaining each idea fully before starting the next",
+              "proficient": "question the ideas in a text and connect the response to the culture behind it",
+              "extending": "build a coherent response that weighs a text's ideas against another cultural point of view"
+            },
+            "strength": [
+              "{He} [thinks|think] critically about what a text shows of the culture it belongs to.",
+              "{He} [explains|explain] {his} response step by step, so a reader does not have to guess."
+            ],
+            "next": {
+              "developing": "A next step for {him} is to practise ending each paragraph by linking it to {his} argument.",
+              "proficient": "{He} can now practise asking whose experience a text speaks for before {he} [responds|respond].",
+              "extending": "From here, {he} can try testing {his} view of a text against a view from another culture."
+            },
+            "home": "At home, ask {him} about something from another culture that changed how {he} [sees|see] {his} own."
+          }
+        }
+      },
+      {
+        "id": "fral-critical-mind--media-and-digital-communication",
+        "courses": [
+          "Médias et communication numérique 11"
+        ],
+        "competency_ids": [
+          "bc.fralmc11.cc.11"
+        ],
+        "ministry": "Develop a critical mind, clarity, and coherence in responding to texts",
+        "bands": {
+          "all": {
+            "phrase": "respond to media and digital texts with critical thinking, clarity and coherence",
+            "next_steps": {
+              "emerging": "state one clear main point about a media text",
+              "developing": "organize a response to a media text so the ideas follow in order",
+              "proficient": "make a habit of asking who made a media text and for whom",
+              "extending": "build a coherent response that weighs a media text's message against how it is delivered"
+            },
+            "strength": [
+              "{He} [asks|ask] who made a media text and what it wants its audience to believe.",
+              "{His} responses to posts, videos and articles are organized around one clear point."
+            ],
+            "next": {
+              "developing": "One habit to build is noting {his} first reaction to a media text, then testing it.",
+              "proficient": "{He} [is|are] ready to practise separating what an article or video shows from what it claims.",
+              "extending": "To go further, {he} can try explaining how a platform shapes the message {he} [is|are] responding to."
+            },
+            "home": "At home, ask {him} what an advertisement or post you both saw wanted people to do."
+          }
+        }
+      },
+      {
+        "id": "fral-critical-mind--french-immersion-12",
+        "courses": [
+          "Français langue seconde - immersion 12"
+        ],
+        "competency_ids": [
+          "bc.fral12.cc.11"
+        ],
+        "ministry": "Develop a critical mind, clarity, and coherence in responding to texts to better know and understand the issues of society",
+        "bands": {
+          "all": {
+            "phrase": "respond to texts critically and coherently to understand issues in society",
+            "next_steps": {
+              "emerging": "state a clear main point about the issue a text raises",
+              "developing": "organize a response so each idea about the issue leads to the next",
+              "proficient": "practise questioning how a text presents a social issue and whose view it leaves aside",
+              "extending": "explain a social issue from more than one side, drawing on several texts"
+            },
+            "strength": [
+              "{He} [uses|use] {his} responses to texts to explain issues that matter in society.",
+              "{He} [weighs|weigh] what a writer claims about an issue before {he} [takes|take] a side."
+            ],
+            "next": {
+              "developing": "{His} next step is to make a habit of naming the issue a text raises before responding.",
+              "proficient": "Next, {he} can practise checking that every paragraph of a response serves one argument.",
+              "extending": "A useful habit would be to ask how a text's view of a social problem fits what is happening today."
+            },
+            "home": "At home, ask {him} about an issue in the news and what {he} [thinks|think] should be done."
+          }
+        }
+      }
+    ]
+  },
+  "fral-text-summary": {
+    "old": {
+      "phrase": "summarize a text's main and secondary ideas",
+      "next_steps": {
+        "emerging": "restate the main idea of a text",
+        "developing": "restate the main and secondary ideas of a text",
+        "proficient": "summarize a longer text in a few clear sentences"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-text-summary--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.9"
+        ],
+        "ministry": "Summarize a text by reformulating the main and secondary ideas",
+        "bands": {
+          "all": {
+            "phrase": "summarize a text by restating its main and secondary ideas in new words",
+            "next_steps": {
+              "emerging": "restate the main idea of a text in new words",
+              "developing": "restate a text's main idea and the secondary ideas that support it",
+              "proficient": "summarize a longer text in a few sentences without copying its wording",
+              "extending": "summarize a text so the link between its main and secondary ideas is clear"
+            },
+            "strength": [
+              "{He} [restates|restate] the main idea of a text in {his} own words.",
+              "{His} summaries include the secondary ideas that support the main one and leave small details aside."
+            ],
+            "next": {
+              "developing": "A good next step is to practise sorting a text's ideas into main and secondary before summarizing.",
+              "proficient": "{He} can now practise closing the book or page and summarizing it from memory.",
+              "extending": "From here, {he} can try cutting a summary in half while keeping every key point."
+            },
+            "home": "At home, ask {him} to tell you about a show or article in three sentences."
+          }
+        }
+      }
+    ]
+  },
+  "fral-character-profile": {
+    "old": {
+      "phrase": "build a character profile from details in a text",
+      "next_steps": {
+        "emerging": "list what a text states directly about a character",
+        "developing": "add what a text implies about a character to a profile",
+        "proficient": "support each part of a character profile with details from the text"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-character-profile--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.10"
+        ],
+        "ministry": "Create a character profile based on explicit and implicit elements",
+        "bands": {
+          "all": {
+            "phrase": "build a character profile from what a text states and what it implies",
+            "next_steps": {
+              "emerging": "list what a text states directly about a character",
+              "developing": "add to a profile what a character's words and actions imply",
+              "proficient": "support each part of a character profile with a detail from the text",
+              "extending": "explain how stated and implied details together give a full description of a character"
+            },
+            "strength": [
+              "{He} [gathers|gather] what a text says directly about a character into a profile.",
+              "{He} [adds|add] traits the writer implies through a character's words and actions."
+            ],
+            "next": {
+              "developing": "One thing to practise is asking what the actions of a character show that the text never states.",
+              "proficient": "{He} [is|are] ready to note the page or line behind each trait in a profile.",
+              "extending": "A next step for {him} is to try explaining what to conclude when stated and implied details disagree."
+            },
+            "home": "At home, ask {him} to describe someone from a book or show and how {he} [knows|know] each trait."
+          }
+        }
+      }
+    ]
+  },
+  "fral-argumentation": {
+    "old": {
+      "phrase": "present arguments and counter-arguments to support a viewpoint",
+      "next_steps": {
+        "emerging": "state a viewpoint and give one argument for it",
+        "developing": "prepare a counter-argument to another person's viewpoint",
+        "proficient": "present arguments and counter-arguments that answer other viewpoints"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-argumentation--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.11"
+        ],
+        "ministry": "Prepare and present arguments and counter-arguments to justify one’s own viewpoint and to understand the viewpoints of others",
+        "bands": {
+          "all": {
+            "phrase": "present arguments and counter-arguments to support a viewpoint and understand other views",
+            "next_steps": {
+              "emerging": "state a viewpoint and give one argument for it",
+              "developing": "prepare an answer to an argument from the other side",
+              "proficient": "practise presenting arguments and counter-arguments that respond to other viewpoints",
+              "extending": "build the habit of explaining an opposing viewpoint fairly before answering it"
+            },
+            "strength": [
+              "{He} [prepares|prepare] reasons for {his} viewpoint before {he} [presents|present] it.",
+              "{He} [listens|listen] to an opposing view and can explain it in {his} own words."
+            ],
+            "next": {
+              "developing": "{His} next step is to practise predicting what someone who disagrees will say.",
+              "proficient": "Next, {he} can try answering an opposing argument directly instead of repeating {his} own.",
+              "extending": "To go further, {he} can practise arguing the side {he} [disagrees|disagree] with, to understand it."
+            },
+            "home": "At home, choose a friendly topic, such as the best pet, and have {him} argue both sides."
+          }
+        }
+      }
+    ]
+  },
+  "fral-quotation-use": {
+    "old": {
+      "phrase": "choose fitting quotations and work them into a text",
+      "next_steps": {
+        "emerging": "choose a quotation that fits an argument",
+        "developing": "work a quotation into a sentence with correct punctuation",
+        "proficient": "introduce and explain each quotation used in a text"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-quotation-use--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.12"
+        ],
+        "ministry": "Select quotations that are relevant to one’s arguments and incorporate them in a text according to style conventions",
+        "bands": {
+          "all": {
+            "phrase": "choose quotations that fit an argument and work them into a text correctly",
+            "next_steps": {
+              "emerging": "choose a quotation that supports an argument",
+              "developing": "try working a quotation into a sentence with correct punctuation",
+              "proficient": "introduce each quotation and explain how it supports the argument",
+              "extending": "trim a quotation to the words that matter while keeping its meaning"
+            },
+            "strength": [
+              "{He} [chooses|choose] quotations that support the argument {he} [is|are] making.",
+              "{He} [uses|use] quotation marks and [names|name] the speaker or writer when {he} [quotes|quote]."
+            ],
+            "next": {
+              "developing": "A useful habit would be to ask whether each quotation proves the point beside it.",
+              "proficient": "{He} can now practise following every quoted line with a sentence that explains it.",
+              "extending": "One habit to build is placing a few key quoted words inside {his} own sentence."
+            },
+            "home": "At home, ask {him} to find one line in a book or song that sums up its message."
+          }
+        }
+      }
+    ]
+  },
+  "fral-idea-organization": {
+    "old": {
+      "phrase": "organize ideas into a clear, structured text",
+      "next_steps": {
+        "emerging": "put ideas in a logical order before writing",
+        "developing": "link ideas so a text flows from one to the next",
+        "proficient": "write a coherent text that follows a required structure throughout"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-idea-organization--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.13"
+        ],
+        "ministry": "Organize ideas logically and fluently in order to write coherent texts that follow a specific structure",
+        "bands": {
+          "all": {
+            "phrase": "organize ideas logically to write a coherent text that follows a set structure",
+            "next_steps": {
+              "emerging": "put ideas in a logical order before writing",
+              "developing": "practise linking ideas with connecting words so a text flows",
+              "proficient": "write a coherent text that follows its required structure from start to finish",
+              "extending": "choose the order of ideas that serves a text's purpose and explain the choice"
+            },
+            "strength": [
+              "{He} [sorts|sort] {his} ideas into a logical sequence before {he} [begins|begin] a draft.",
+              "{His} texts follow the required structure, and each part leads to the next."
+            ],
+            "next": {
+              "developing": "{He} [is|are] ready to practise starting each paragraph with a sentence that links to the last one.",
+              "proficient": "A good next step is to check a finished draft against the structure the task requires.",
+              "extending": "From here, {he} can try moving a paragraph and judging whether the writing reads more smoothly."
+            },
+            "home": "At home, ask {him} to explain the steps of something {he} [does|do] often, in order."
+          }
+        }
+      }
+    ]
+  },
+  "fral-revision-strategies": {
+    "old": {
+      "phrase": "choose and use revision strategies to improve a text",
+      "next_steps": {
+        "emerging": "reread a draft and fix one unclear part",
+        "developing": "use a revision strategy that suits the draft",
+        "proficient": "choose among revision strategies and explain what each improved"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-revision-strategies--grade-8",
+        "courses": [
+          "Français langue seconde - immersion 8"
+        ],
+        "competency_ids": [
+          "bc.fral8.cc.14"
+        ],
+        "ministry": "Use the most appropriate revision strategies to improve one’s work",
+        "bands": {
+          "all": {
+            "phrase": "choose the revision strategies that suit a draft and use them to improve it",
+            "next_steps": {
+              "emerging": "reread a draft and fix one part that is unclear",
+              "developing": "practise using a revision strategy that suits the draft",
+              "proficient": "choose among revision strategies and explain what each one improved",
+              "extending": "match a revision strategy to each problem in a draft and judge the result"
+            },
+            "strength": [
+              "{He} [rereads|reread] {his} drafts and [changes|change] parts that are unclear.",
+              "{He} [chooses|choose] a way to revise that suits what the writing needs most."
+            ],
+            "next": {
+              "developing": "One thing to practise is revising for one thing at a time, such as word choice.",
+              "proficient": "{His} next step is to build the habit of reading a draft aloud to hear what needs changing.",
+              "extending": "To go further, {he} can practise explaining which strategy helped a piece most, and why."
+            },
+            "home": "At home, ask {him} to show you one sentence {he} changed in a draft and why."
+          }
+        }
+      }
+    ]
+  },
+  "fral-cultural-variety": {
+    "old": {
+      "phrase": "describe the variety of French and its cultures worldwide",
+      "next_steps": {
+        "emerging": "name places where French is spoken around the world",
+        "developing": "describe one way French differs from one region to another",
+        "proficient": "explain how messages reflect the culture of the place they come from"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-cultural-variety--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.1"
+        ],
+        "ministry": "Interpret messages to gain an awareness of the linguistic and cultural variety found in the French-speaking world",
+        "bands": {
+          "all": {
+            "phrase": "interpret messages to notice how French and its cultures vary around the world",
+            "next_steps": {
+              "emerging": "name places around the world where French is spoken",
+              "developing": "describe one way French differs from one region to another",
+              "proficient": "practise explaining what a message shows about the culture of the place it was made",
+              "extending": "compare messages from two French-speaking regions and explain what each shows about its culture"
+            },
+            "strength": [
+              "{He} [notices|notice] words and expressions that differ from one French-speaking region to another.",
+              "{He} [explains|explain] what a message shows about daily life and culture where it was made."
+            ],
+            "next": {
+              "developing": "Next, {he} can practise asking where a message was made before deciding what it means.",
+              "proficient": "A next step for {him} is to make a habit of noting expressions that belong to one region.",
+              "extending": "{He} [is|are] ready to compare how two French-speaking communities talk about the same subject."
+            },
+            "home": "At home, ask {him} where in the world people speak French and what {he} [knows|know] about life there."
+          }
+        }
+      },
+      {
+        "id": "fral-cultural-variety--grade-10",
+        "courses": [
+          "Français langue seconde - immersion 10"
+        ],
+        "competency_ids": [
+          "bc.fral10.cc.3"
+        ],
+        "ministry": "Grasp the linguistic and cultural variety found in the French-speaking world",
+        "bands": {
+          "all": {
+            "phrase": "explain the variety of language and culture across the French-speaking world",
+            "next_steps": {
+              "emerging": "describe one way French is spoken differently in another part of the world",
+              "developing": "describe differences in both language and culture between two French-speaking regions",
+              "proficient": "connect the French spoken in a region to that region's culture",
+              "extending": "explain what Francophone communities share and what makes each one distinct"
+            },
+            "strength": [
+              "{He} [describes|describe] how accents, words and expressions vary across the French-speaking world.",
+              "{He} [recognizes|recognize] that each Francophone community has its own customs and ways of life."
+            ],
+            "next": {
+              "developing": "One habit to build is noticing which region a speaker or writer belongs to, and how it shows.",
+              "proficient": "{He} can now practise explaining a cultural difference without judging one way as more correct.",
+              "extending": "To go further, {he} can try explaining what unites French speakers around the globe despite their differences."
+            },
+            "home": "At home, ask {him} how French in Quebec, Europe or Africa differs from what {he} [hears|hear] at school."
+          }
+        }
+      }
+    ]
+  },
+  "fral-values-symbols": {
+    "old": {
+      "phrase": "explain the cultural values and symbols in a text",
+      "next_steps": {
+        "emerging": "point out a cultural symbol in a text",
+        "developing": "explain what a cultural symbol means in a text",
+        "proficient": "analyze the cultural values a text presents and how it shows them"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-values-symbols--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.2"
+        ],
+        "ministry": "Identify and analyze cultural values and symbols in Aboriginal and other texts",
+        "bands": {
+          "all": {
+            "phrase": "identify and analyze cultural values and symbols in First Peoples and other texts",
+            "next_steps": {
+              "emerging": "identify a cultural symbol in a text",
+              "developing": "explain what a cultural symbol means in a text",
+              "proficient": "practise analyzing the cultural values a text presents and how it shows them",
+              "extending": "compare how a First Peoples text and another text express a shared value"
+            },
+            "strength": [
+              "{He} [identifies|identify] symbols in a text and [explains|explain] what they mean to the culture.",
+              "{He} [names|name] the values a First Peoples or other text treats as important."
+            ],
+            "next": {
+              "developing": "{His} next step is to practise asking what an object or image in a story stands for.",
+              "proficient": "A good next step is to link each symbol {he} [finds|find] to a value the culture holds.",
+              "extending": "From here, {he} can try comparing how two cultures express the same value in their stories."
+            },
+            "home": "At home, tell {him} about an object or tradition that matters in your family and why."
+          }
+        }
+      }
+    ]
+  },
+  "fral-message-synthesis": {
+    "old": {
+      "phrase": "analyze a message and sum up its main points",
+      "next_steps": {
+        "emerging": "identify the main point of a message",
+        "developing": "break a message into its ideas",
+        "proficient": "combine the ideas of a message into a short synthesis"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-message-synthesis--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.3"
+        ],
+        "ministry": "Analyze and synthesize a message",
+        "bands": {
+          "all": {
+            "phrase": "break a message into its ideas and sum up its main points",
+            "next_steps": {
+              "emerging": "identify the main point of a message",
+              "developing": "break a message into its separate ideas",
+              "proficient": "practise combining the ideas of a message into a short summary of what matters",
+              "extending": "sum up a long or complex message and show how its ideas connect"
+            },
+            "strength": [
+              "{He} [breaks|break] a message into its ideas and [sees|see] how they connect.",
+              "{He} [sums|sum] up the main points of what {he} [hears|hear] or [reads|read] in a few sentences."
+            ],
+            "next": {
+              "developing": "One thing to practise is listing every idea in a message before deciding which ones matter most.",
+              "proficient": "{He} [is|are] ready to practise grouping related ideas so a summary holds together as one whole.",
+              "extending": "Next, {he} can try summing up two messages on one subject in a single short text."
+            },
+            "home": "At home, after a phone call or announcement, ask {him} what the main points were."
+          }
+        }
+      }
+    ]
+  },
+  "fral-self-questioning": {
+    "old": {
+      "phrase": "question assumptions and adjust thinking when needed",
+      "next_steps": {
+        "emerging": "name one assumption held about a topic",
+        "developing": "question an assumption and look for evidence about it",
+        "proficient": "adjust a point of view when new evidence challenges an assumption"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-self-questioning--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.4"
+        ],
+        "ministry": "Develop one’s critical thinking skills by questioning one’s knowledge and assumptions and modifying them accordingly",
+        "bands": {
+          "all": {
+            "phrase": "question what is known or assumed about a topic and rethink it when needed",
+            "next_steps": {
+              "emerging": "name one thing assumed about a topic without checking",
+              "developing": "question an assumption and check it against evidence",
+              "proficient": "change a point of view when evidence shows an assumption was wrong",
+              "extending": "make a habit of testing a firm belief and explaining how the thinking changed"
+            },
+            "strength": [
+              "{He} [asks|ask] {himself} how {he} [knows|know] something before treating it as fact.",
+              "{He} [changes|change] {his} mind when new evidence shows an assumption was wrong."
+            ],
+            "next": {
+              "developing": "A next step for {him} is to practise separating what {he} [knows|know] from what {he} [assumes|assume].",
+              "proficient": "{He} can now make a habit of asking what proof would lead {him} to think differently.",
+              "extending": "To go further, {he} can practise explaining how and why {his} thinking on a topic has shifted."
+            },
+            "home": "At home, tell {him} about something you once believed and what led you to rethink it."
+          }
+        }
+      }
+    ]
+  },
+  "fral-author-comparison": {
+    "old": {
+      "phrase": "compare different authors' messages, viewpoints and intentions",
+      "next_steps": {
+        "emerging": "identify the message of one author's text",
+        "developing": "compare the points of view of two authors",
+        "proficient": "compare what two authors intend and how each text shows it"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-author-comparison--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.5"
+        ],
+        "ministry": "Compare the messages, points of view and intentions of different authors in their texts",
+        "bands": {
+          "all": {
+            "phrase": "compare the messages, points of view and intentions of different authors",
+            "next_steps": {
+              "emerging": "identify the message of one author's text",
+              "developing": "compare the points of view of two authors on a similar subject",
+              "proficient": "practise comparing what two authors intend and how each text shows it",
+              "extending": "explain how an author's intention shapes the message and point of view of a text"
+            },
+            "strength": [
+              "{He} [explains|explain] where two authors agree and where their messages differ.",
+              "{He} [identifies|identify] what an author wants a text to do, such as inform, persuade or entertain."
+            ],
+            "next": {
+              "developing": "{His} next step is to try stating each writer's message in one sentence before comparing them.",
+              "proficient": "One habit to build is asking why a text was written, not just what it says.",
+              "extending": "A useful habit would be to support each comparison with a passage from both texts."
+            },
+            "home": "At home, ask {him} how two people telling the same family story might tell it differently."
+          }
+        }
+      }
+    ]
+  },
+  "fral-text-characteristics": {
+    "old": {
+      "phrase": "explain what a text's features show about a society",
+      "next_steps": {
+        "emerging": "identify the characteristics of a text studied in class",
+        "developing": "explain what one feature of a text shows about a society",
+        "proficient": "use several texts' characteristics to describe a society"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-text-characteristics--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.6"
+        ],
+        "ministry": "Identify the characteristics of the texts under study to deepen one’s understanding of a society",
+        "bands": {
+          "all": {
+            "phrase": "explain what the features of a text show about a society",
+            "next_steps": {
+              "emerging": "identify the characteristics of a text studied in class",
+              "developing": "explain what one feature of a text shows about the society it belongs to",
+              "proficient": "practise using several features of a text to describe the society behind it",
+              "extending": "compare what the features of two texts show about their societies"
+            },
+            "strength": [
+              "{He} [identifies|identify] the features that make a text what it is, such as its form and language.",
+              "{He} [uses|use] details of a text to explain how people in a society lived and thought."
+            ],
+            "next": {
+              "developing": "Next, {he} can practise asking what a text's subject tells us about what people valued.",
+              "proficient": "{He} [is|are] ready to link the way a piece is written to the audience it was written for.",
+              "extending": "From here, {he} can try comparing what two works from one society show about it."
+            },
+            "home": "At home, ask {him} what a favourite song or story shows about the time and place where it began."
+          }
+        }
+      }
+    ]
+  },
+  "fral-figurative-meaning": {
+    "old": {
+      "phrase": "tell literal meaning from figurative meaning",
+      "next_steps": {
+        "emerging": "identify a phrase that is not meant literally",
+        "developing": "explain the figurative meaning of a phrase",
+        "proficient": "explain why a writer chose a figurative phrase over a literal one"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-figurative-meaning--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.7"
+        ],
+        "ministry": "Distinguish between literal meaning and figurative meaning",
+        "bands": {
+          "all": {
+            "phrase": "tell the literal meaning of words from their figurative meaning",
+            "next_steps": {
+              "emerging": "identify a word or phrase that is not meant literally",
+              "developing": "explain the figurative meaning of a word or phrase",
+              "proficient": "practise explaining what a figurative phrase adds that a literal one would not",
+              "extending": "explain how the same word can be literal in one place and figurative in another"
+            },
+            "strength": [
+              "{He} [notices|notice] when a word or phrase means something other than what it says.",
+              "{He} [explains|explain] the idea behind an expression instead of translating it word for word."
+            ],
+            "next": {
+              "developing": "A next step for {him} is to practise using the sentences around a phrase to decide whether it is literal.",
+              "proficient": "{His} next step is to make a habit of asking why a writer chose an image over plain words.",
+              "extending": "To go further, {he} can try using a figurative expression of {his} own where it suits."
+            },
+            "home": "At home, share a saying your family uses and ask {him} what it really means."
+          }
+        }
+      }
+    ]
+  },
+  "fral-character-elements": {
+    "old": {
+      "phrase": "identify what reveals a character's personality",
+      "next_steps": {
+        "emerging": "name one trait of a character",
+        "developing": "point to a detail that shows a character's personality",
+        "proficient": "explain how words, actions and choices together define a character"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-character-elements--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.8"
+        ],
+        "ministry": "Identify the elements that help to define a character’s personality",
+        "bands": {
+          "all": {
+            "phrase": "identify the words, actions and choices that reveal a character's personality",
+            "next_steps": {
+              "emerging": "name one trait of a character",
+              "developing": "identify a detail in a text that shows a character's personality",
+              "proficient": "practise explaining how a character's words, actions and choices together show who they are",
+              "extending": "explain how what others say about a character changes a reader's view of them"
+            },
+            "strength": [
+              "{He} [identifies|identify] what a character says and does that shows their personality.",
+              "{He} [supports|support] each trait {he} [names|name] with a moment from the text."
+            ],
+            "next": {
+              "developing": "One thing to practise is asking what a character's choice under pressure shows about them.",
+              "proficient": "{He} can now practise noticing how others in a story react to someone and what that reveals.",
+              "extending": "Next, {he} can try explaining how a character's nature changes from the start of a story to its end."
+            },
+            "home": "At home, ask {him} to describe a character from a show using three words, with a reason for each."
+          }
+        }
+      }
+    ]
+  },
+  "fral-oral-communication": {
+    "old": {
+      "phrase": "speak spontaneously and effectively in a range of situations",
+      "next_steps": {
+        "emerging": "answer a simple question aloud without notes",
+        "developing": "respond aloud to a new situation without preparing first",
+        "proficient": "keep a message clear when speaking spontaneously in real situations"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-oral-communication--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.9"
+        ],
+        "ministry": "Communicate orally in a spontaneous and effective way in response to proposed and actual situations",
+        "bands": {
+          "all": {
+            "phrase": "speak French without preparation and be understood in practice and real situations",
+            "next_steps": {
+              "emerging": "answer a simple question aloud without notes",
+              "developing": "try responding aloud to a new situation without preparing first",
+              "proficient": "keep a message clear when speaking without preparation in real situations",
+              "extending": "adjust words and tone on the spot to suit the listener and the situation"
+            },
+            "strength": [
+              "{He} [answers|answer] in French without notes when a situation calls for it.",
+              "{He} [gets|get] {his} message across when {he} [speaks|speak], even when a word escapes {him}."
+            ],
+            "next": {
+              "developing": "{He} [is|are] ready to practise describing a word {he} cannot recall instead of stopping.",
+              "proficient": "A good next step is to keep speaking after a mistake and correct it in the next sentence.",
+              "extending": "{His} next step is to try joining conversations on subjects {he} [has|have] not prepared."
+            },
+            "home": "At home, ask {him} to describe {his} day in French for one minute, whether or not you understand."
+          }
+        }
+      }
+    ]
+  },
+  "fral-evoking-emotions": {
+    "old": {
+      "phrase": "write a text that stirs feelings in a reader",
+      "next_steps": {
+        "emerging": "choose a feeling a text is meant to evoke",
+        "developing": "choose words and details that evoke a feeling",
+        "proficient": "shape a whole text so it builds toward an emotion"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-evoking-emotions--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.10"
+        ],
+        "ministry": "Create a text with the aim of evoking feelings or emotions",
+        "bands": {
+          "all": {
+            "phrase": "write a text meant to make a reader feel something",
+            "next_steps": {
+              "emerging": "choose the feeling a text is meant to create",
+              "developing": "choose words and details that create a feeling",
+              "proficient": "shape a whole text so it builds toward an emotion",
+              "extending": "try creating a feeling in a reader without naming it"
+            },
+            "strength": [
+              "{He} [decides|decide] what {he} [wants|want] a reader to feel before {he} [writes|write].",
+              "{He} [chooses|choose] words and details that set the mood of a text."
+            ],
+            "next": {
+              "developing": "One habit to build is asking a reader what they felt, then comparing it with {his} aim.",
+              "proficient": "Next, {he} can practise showing an emotion through actions and details instead of naming it.",
+              "extending": "To go further, {he} can try changing the rhythm of {his} sentences to match the emotion."
+            },
+            "home": "At home, ask {him} which song, show or story last moved {him}, and how it did that."
+          }
+        }
+      }
+    ]
+  },
+  "fral-tense-use": {
+    "old": {
+      "phrase": "use verb tenses correctly to make meaning clear",
+      "next_steps": {
+        "emerging": "use the present and one past tense correctly",
+        "developing": "choose the tense that fits when an action happens",
+        "proficient": "explain what a change of tense tells a reader"
+      }
+    },
+    "sets": [
+      {
+        "id": "fral-tense-use--grade-9",
+        "courses": [
+          "Français langue seconde - immersion 9"
+        ],
+        "competency_ids": [
+          "bc.fral9.cc.11"
+        ],
+        "ministry": "Understand the value of tenses in order to use them appropriately in communication",
+        "bands": {
+          "all": {
+            "phrase": "explain what each verb tense tells a reader and use tenses correctly",
+            "next_steps": {
+              "emerging": "use the present and one past tense correctly",
+              "developing": "choose the tense that fits when an action happens",
+              "proficient": "practise explaining what a change of tense tells a reader or listener",
+              "extending": "keep tenses correct through a longer text and vary them for effect"
+            },
+            "strength": [
+              "{He} [chooses|choose] the verb tense that shows when an action happens.",
+              "{He} [explains|explain] why a writer moves from one tense to another."
+            ],
+            "next": {
+              "developing": "A next step for {him} is to practise checking each verb when {he} [rereads|reread] a draft.",
+              "proficient": "One thing to practise is keeping one main tense through a paragraph unless the time changes.",
+              "extending": "From here, {he} can try explaining how a different tense would change what a sentence means."
+            },
+            "home": "At home, ask {him} to explain how French verbs show whether something happened yesterday or will happen tomorrow."
+          }
+        }
+      }
+    ]
+  }
+}

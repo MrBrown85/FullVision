@@ -69,7 +69,7 @@ test('Choose Courses: every course of the grade in one list, a find box for a lo
   await rail.getByRole('button', { name: 'Take Out Social Studies 8' }).click();
   await expect(course(page, 'Social Studies 8')).toHaveAttribute('aria-checked', 'false');
   await expect(rail.locator('#cw-rail-name')).toHaveText('English Language Arts 8');
-  // Grade 12 holds 96 courses: a heading a subject, and a find box.
+  // Grade 12 holds 101 courses: a heading a subject, and a find box.
   await page.getByRole('radio', { name: 'Grade 12' }).click();
   await expect(page.getByRole('group', { name: 'Social Studies' })).toBeVisible();
   await page.getByLabel('Find a course').fill('philo');
@@ -161,4 +161,51 @@ test('Screen readers hear each wizard field by its label, and which Grade is cho
   await expect(page.getByRole('radiogroup', { name: 'Block' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Description' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Change Calculation' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('A French Immersion course is in its grade and brings its competencies in, in English', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await enterDemo(page);
+  await openWizard(page);
+  // Grade 9 holds 13 courses with it and stays one plain list.
+  await page.getByRole('radio', { name: 'Grade 9' }).click();
+  await expect(page.getByLabel('Find a course')).toHaveCount(0);
+  await expect(page.locator('.cw-course-item')).toHaveCount(13);
+  // In a long grade the find box finds its courses by "french", by "immersion" and without the accent.
+  await page.getByRole('radio', { name: 'Grade 11' }).click();
+  for (const typed of ['french', 'Immersion', 'francais langue']) {
+    await page.getByLabel('Find a course').fill(typed);
+    await expect(page.locator('.cw-course-item:visible')).toHaveCount(4);
+    await expect(page.getByRole('group', { name: 'Français langue seconde - immersion' })).toBeVisible();
+  }
+  await expect(course(page, 'Communication orale 11')).toBeVisible();
+  await page.getByLabel('Find a course').fill('etudes du cinema');
+  await expect(page.locator('.cw-course-item:visible')).toHaveCount(1);
+  await page.getByRole('radio', { name: 'Grade 9' }).click();
+  await toNameYourClass(page, 9, 'Français langue seconde - immersion 9');
+  await expect(page.locator('#cw-rail-name')).toHaveText('Français langue seconde - immersion 9');
+  await expect(page.locator('.cw-set-row', { hasText: 'Competencies' }).locator('.cw-set-value')).toContainText('13');
+  await page.getByRole('button', { name: 'Change Competencies' }).click();
+  const panel = page.locator('.cw-set-panel');
+  await expect(panel).toContainText('Exploring and Reflecting');
+  await expect(panel).toContainText('Creating and Communicating');
+  await expect(panel.locator('.cw-cc-check')).toHaveCount(13);
+  await info.attach('french-immersion-9-competencies', { body: await page.screenshot(), contentType: 'image/png' });
+  await page.getByRole('button', { name: 'Done With Competencies' }).click();
+  await page.locator('[data-action="cwFinishCreate"]').click();
+  // The class's learning map: 13 competencies, codes ER and CR, I Can statements on each.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const cid = getActiveCourse();
+        const map = getLearningMap(cid);
+        const tags = (map.sections || []).flatMap(s => s.tags || []);
+        return {
+          tags: tags.length,
+          codes: [...new Set(tags.map(t => String(t.code || t.id).replace(/\d+$/, '')))].sort().join(','),
+          ican: tags.every(t => (t.i_can_statements || []).length >= 2),
+        };
+      }),
+    )
+    .toEqual({ tags: 13, codes: 'CR,ER', ican: true });
 });
