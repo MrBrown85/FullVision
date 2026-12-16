@@ -1925,7 +1925,7 @@ export const ReportQuestionnaire = (function () {
   function _basisHtmlBare(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {QnFacts} */ f) {
     var c = basisChoices(f);
     var pending = c.ie && _iePending(student);
-    var cal = pending && !!pageState._cal && !!pageState._cal.basis;
+    const cal = pending && !!pageState._cal && !!pageState._cal.basis;
     var opts = ['grade'];
     if (c.ie) opts.push('ie');
     opts = opts.concat(c.goals);
@@ -1966,7 +1966,7 @@ export const ReportQuestionnaire = (function () {
   var IE_PENDING_TIP = 'IE is chosen. Pick the deadline before you approve.';
   var IE_PENDING_LINE = 'IE is chosen. Pick the deadline before you approve this comment.';
   function _iePending(/** @type {FvStudent} */ st) {
-    var r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
+    const r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
     return r.reportingBasis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, r.ieDeadline, _today());
   }
   function _cancelIePending() {
@@ -1988,16 +1988,16 @@ export const ReportQuestionnaire = (function () {
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
     var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
-    var same = (rating.reportingBasis || 'grade') === basis;
+    const same = (rating.reportingBasis || 'grade') === basis;
     // A saved date that has passed or falls after the school year counts
     // as none.
-    var noDate = basis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today());
+    const noDate = basis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today());
     if (same && !noDate) return;
     var text = plainComment(rating.narrative || '').trim();
     var last = _lastDraft[pageState._activeCourse + '|' + st.id + '|' + termId];
     var redraft = !same && !!text && !!last && text === last.text.trim();
     if (!same) {
-      var data = /** @type {Record<string, unknown>} */ ({
+      const data = /** @type {Record<string, unknown>} */ ({
         reportingBasis: basis,
         ieDeadline: rating.ieDeadline || null,
       });
