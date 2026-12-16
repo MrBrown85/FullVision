@@ -11,6 +11,7 @@
     "build": "bash scripts/build.sh",
     "build:e2e": "bash scripts/build-e2e.sh",
     "build:vite": "bash scripts/build-vite.sh",
+    "budget:vite": "node scripts/bundle-budget.mjs",
     "dev": "npx serve -l 8347",
     "dev:local": "node scripts/dev-local.mjs",
     "test": "vitest run",

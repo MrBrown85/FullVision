@@ -19,6 +19,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import * as acorn from 'acorn';
+import { budgetName, measurePage } from '../scripts/bundle-budget.mjs';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
@@ -125,6 +126,29 @@ describe('the start condition (docs/decisions/2026-12-11-vite.md, point 3)', () 
     expect(APP_FILES.filter(f => sourceTypeOf(read(f)) === 'module' && !parses(f, target))).toEqual([]);
     // And one file does need it (`30_000`, a numeric separator). When it no longer does, measure again and lower it.
     expect(parses('shared/data-profile-summaries.js', target - 1)).toBe(false);
+  });
+});
+
+describe("the build's size and maps (slice 4)", () => {
+  const bundle = () => readdirSync(join(OUT, 'bundle')).filter(f => f.endsWith('.js'));
+  // Rolldown writes no map for a file with no source of its own (the runtime helper, a one-line entry): under 1 KB.
+  it('each file in bundle/ has its .map beside it, named in its last line, unless it is a stub under 1 KB', () => {
+    const bad = bundle().filter(f => {
+      const text = built('bundle/' + f).trimEnd();
+      if (!text.includes('sourceMappingURL')) return text.length >= 1024;
+      return !text.endsWith('//# sourceMappingURL=' + f + '.map') || !inBuild('bundle/' + f + '.map');
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it.each(PAGES)('%s downloads no more than its budget (tests/bundle-budget; npm run budget:vite)', page => {
+    const manifest = JSON.parse(built('.vite/manifest.json'));
+    const budget = JSON.parse(read('tests/bundle-budget/' + budgetName(page) + '.json'));
+    const now = measurePage(manifest, page, OUT);
+    expect({ bytes: now.bytes <= budget.bytes, files: now.files <= budget.files }).toEqual({
+      bytes: true,
+      files: true,
+    });
   });
 });
 
@@ -294,7 +318,7 @@ describe('the check on stylesheet order itself', () => {
 
 describe('what the build holds', () => {
   it('bundle/ holds only scripts and stylesheets: no icon, launch image, font or manifest was renamed into it', () => {
-    const others = readdirSync(join(OUT, 'bundle')).filter(f => !/\.(js|css)$/.test(f));
+    const others = readdirSync(join(OUT, 'bundle')).filter(f => !/\.(js|css|js\.map)$/.test(f));
     expect(others).toEqual([]);
   });
 

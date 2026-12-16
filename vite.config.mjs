@@ -68,6 +68,7 @@ export default defineConfig({
   build: {
     outDir: 'dist-vite',
     assetsDir: 'bundle', // not Vite's `assets`: the repo has an assets/ folder
+    sourcemap: true, // a .map beside each file in bundle/, for Sentry (source code only; the repository is public)
     manifest: true, // dist-vite/.vite/manifest.json: what each page loads (the worker's list and the budgets read it)
     // The newest syntax the source uses, so the minifier writes nothing newer: `30_000` in
     // shared/data-profile-summaries.js is ES2021 (measured Dec 15 2026; tests/vite-build.test.js holds it). The
