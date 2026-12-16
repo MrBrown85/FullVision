@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { classCopiesHeld, mockAuth, savedCopy, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
 import { appBooted } from './app-booted.js';
 
@@ -15,6 +15,15 @@ import { appBooted } from './app-booted.js';
    marks, in the saved copy). Tab B, which saved something a moment ago and
    so has not reloaded the class, types one mark. The guard refuses it with
    the red message, so tab A's 30 marks are never overwritten.
+
+   Both are about the copy in localStorage, which every tab shares: Demo Mode,
+   and a signed-in device that turned the saved class copies in IndexedDB off
+   (classCopiesIdb '0'). With them on, each tab's copy is what that tab saw and
+   the server is the record (docs/plans/class-copies-indexeddb-plan.md, "Two
+   tabs and two devices"; a refused write drops the class's copy, "Room"):
+   tab B's mark is not blocked and is sent, the fill is never cleared on the
+   server, and a write the database refuses keeps every mark in the page and
+   on its way to the server, and the class downloads at its next opening.
 
    Signed in (helpers.js mockAuth): each page has its own fake server, read
    from the saved copy at its first call, so a reload reads back what the
@@ -115,18 +124,16 @@ async function typeInCell(page, aid, sid, digit) {
   await expect(page.locator('.gb-scores-input')).toHaveCount(0);
 }
 
-const marks = (page, aid) =>
-  page.evaluate(
-    ([cid, a]) => {
-      const of = blob =>
-        Object.values(blob || {})
-          .flat()
-          .filter(e => e && e.assessmentId === a && e.score != null)
-          .map(e => e.score);
-      return { cache: of(getScores(cid)), saved: of(JSON.parse(localStorage.getItem('gb-scores-' + cid))) };
-    },
-    [CID, aid],
-  );
+// A piece's marks in the page and in the saved copy, where the app keeps it (helpers.js savedCopy).
+const marks = async (page, aid) => {
+  const of = blob =>
+    Object.values(blob || {})
+      .flat()
+      .filter(e => e && e.assessmentId === aid && e.score != null)
+      .map(e => e.score);
+  const cache = await page.evaluate(cid => getScores(cid), CID);
+  return { cache: of(cache), saved: of(await savedCopy(page, 'scores', CID)) };
+};
 
 // The outbox is shared: either tab may be the one that sends a write.
 const writesOn = (pages, aid) =>
@@ -147,12 +154,29 @@ async function expectNoBlock(page, guard) {
   await expect(page.locator('#sync-toast')).toHaveCount(0);
 }
 
-test('two tabs: a mark typed in a tab not yet reloaded after a fill in the other is blocked, and the fill stays', async ({
+// Set Everyone To Proficient on Level Check, 30 marks.
+async function fillLevelCheck(page) {
+  await page.bringToFront();
+  await go(page, '/assignments?course=' + CID);
+  const card = page.locator('#ac-' + LEVEL);
+  await expect(card).toBeVisible();
+  await card.locator('.assess-title').click();
+  await expect(card).toHaveClass(/\bopen\b/);
+  await (await cardMenuItem(card, 'confirmFillAll', '[data-score="3"]')).click();
+  const ok = page.locator('.confirm-overlay #confirm-ok-btn');
+  if (await ok.isVisible().catch(() => false)) await ok.click();
+}
+
+// A device that turned the saved class copies in IndexedDB off keeps them in localStorage, as before.
+const copiesInLocalStorage = page => page.addInitScript(() => localStorage.setItem('fv-build-classCopiesIdb', '0'));
+
+test('two tabs, copies in localStorage: a mark typed in a tab not yet reloaded after a fill in the other is blocked, and the fill stays', async ({
   page,
   context,
 }) => {
   test.slow();
   const guardA = guardLines(page);
+  await copiesInLocalStorage(page);
   await mockAuth(page);
   await seedClass(page, classData(false), false);
   await page.goto('/dashboard');
@@ -160,6 +184,7 @@ test('two tabs: a mark typed in a tab not yet reloaded after a fill in the other
 
   const b = await context.newPage();
   const guardB = guardLines(b);
+  await copiesInLocalStorage(b);
   await mockAuth(b);
   await b.goto('/gradebook?course=' + CID);
   await waitForClass(b, 3);
@@ -170,15 +195,7 @@ test('two tabs: a mark typed in a tab not yet reloaded after a fill in the other
   await typeInCell(b, NEW, SIDS[5], '7');
 
   // Tab A: Set Everyone To Proficient on Level Check, 30 marks.
-  await page.bringToFront();
-  await go(page, '/assignments?course=' + CID);
-  const card = page.locator('#ac-' + LEVEL);
-  await expect(card).toBeVisible();
-  await card.locator('.assess-title').click();
-  await expect(card).toHaveClass(/\bopen\b/);
-  await (await cardMenuItem(card, 'confirmFillAll', '[data-score="3"]')).click();
-  const ok = page.locator('.confirm-overlay #confirm-ok-btn');
-  if (await ok.isVisible().catch(() => false)) await ok.click();
+  await fillLevelCheck(page);
   await expect.poll(async () => (await marks(page, LEVEL)).saved.length).toBe(30);
   await expectNoBlock(page, guardA);
 
@@ -194,7 +211,48 @@ test('two tabs: a mark typed in a tab not yet reloaded after a fill in the other
   expect((await writesOn([page, b], NEW)).filter(w => w[1] === SIDS[6])).toEqual([]);
 });
 
-for (const mode of ['Demo Mode', 'signed in'])
+test('two tabs, copies in IndexedDB: a mark typed in a tab not yet reloaded after a fill in the other is sent, and nothing clears the fill', async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  const guardA = guardLines(page);
+  await mockAuth(page);
+  await seedClass(page, classData(false), false);
+  await page.goto('/dashboard');
+  await waitForClass(page, 3);
+
+  const b = await context.newPage();
+  const guardB = guardLines(b);
+  await mockAuth(b);
+  await b.goto('/gradebook?course=' + CID);
+  await waitForClass(b, 3);
+  await b.evaluate(() => (_REFRESH_QUIET_MS = 10 * 60 * 1000));
+  await openScores(b);
+  await typeInCell(b, NEW, SIDS[5], '7');
+
+  // Tab A: the fill, 30 marks on the page and in its copy.
+  await fillLevelCheck(page);
+  await expect.poll(async () => (await marks(page, LEVEL)).saved.length).toBe(30);
+  await expectNoBlock(page, guardA);
+
+  // Tab B, still without the fill, types a second mark: it is kept and sent, as the first was.
+  await b.bringToFront();
+  expect((await marks(b, LEVEL)).cache).toEqual([]);
+  await typeInCell(b, NEW, SIDS[6], '8');
+  await expect(cell(b, NEW, SIDS[6]).locator('.gb-scores-val')).toHaveText('8');
+  await expect
+    .poll(async () => (await writesOn([page, b], NEW)).filter(w => w[1] === SIDS[6]))
+    .toEqual([['upsert_score', SIDS[6], 8]]);
+  await expectNoBlock(b, guardB);
+  // Neither tab sent anything that clears or changes the fill (its level has no server id here, so the fill itself
+  // is not sent either): the server keeps what it has, and tab A still shows its 30 marks.
+  await b.waitForTimeout(500);
+  expect(await writesOn([page, b], LEVEL)).toEqual([]);
+  expect((await marks(page, LEVEL)).cache).toHaveLength(30);
+});
+
+for (const mode of ['Demo Mode', 'signed in, copies in localStorage'])
   test(`${mode}: storage full during Delete Assessment, then a new mark saves and outlasts a reload`, async ({
     page,
   }) => {
@@ -210,7 +268,8 @@ for (const mode of ['Demo Mode', 'signed in'])
         return set.call(this, k, v);
       };
     }, CID);
-    if (mode === 'signed in') {
+    if (mode !== 'Demo Mode') {
+      await copiesInLocalStorage(page);
       await mockAuth(page);
       await seedClass(page, classData(true), false);
       await page.goto('/dashboard');
@@ -251,3 +310,72 @@ for (const mode of ['Demo Mode', 'signed in'])
     expect(await marks(page, SMALL)).toEqual({ cache: [6, 6, 6, 6], saved: [6, 6, 6, 6] });
     await expectNoBlock(page, guard);
   });
+
+test('signed in, copies in IndexedDB: the database refuses a write during Delete Assessment; the new mark is kept and sent, and the class downloads at its next opening', async ({
+  page,
+}) => {
+  const guard = guardLines(page);
+  // The cache's next write of the class's scores is refused, as when the device's storage is full.
+  await page.addInitScript(cid => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const req = put.call(this, value, key);
+      if (window.__failScoresOnce && Array.isArray(key) && key[0] === cid && key[1] === 'scores') {
+        window.__failScoresOnce = false;
+        this.transaction.abort();
+      }
+      return req;
+    };
+  }, CID);
+  await mockAuth(page);
+  await seedClass(page, classData(true), false);
+  await page.goto('/dashboard');
+  await waitForClass(page, 3);
+  await expect.poll(() => classCopiesHeld(page, CID)).toMatchObject({ stamp: true });
+
+  await go(page, '/assignments?course=' + CID);
+  const card = page.locator('#ac-' + BIG);
+  await expect(card).toBeVisible();
+  await card.locator('.assess-title').click();
+  await expect(card).toHaveClass(/\bopen\b/);
+  await page.evaluate(() => (window.__failScoresOnce = true));
+  await (await cardMenuItem(card, 'deleteAssess')).click();
+  await page.locator('.confirm-overlay #confirm-ok-btn').click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__failScoresOnce)).toBe(false);
+  // The class's copy is dropped: nothing of it is left in the database, and its record opens nothing. No red dot.
+  await expect.poll(() => classCopiesHeld(page, CID)).toEqual({ parts: [], stamp: false });
+  expect(await page.evaluate(cid => _savedCopyUsable(cid), CID)).toBe(false);
+  await expect(page.locator('#sync-indicator-dot')).not.toHaveClass(/error/);
+
+  // The new mark is kept on the page and sent; the deleted work's marks are gone and not counted.
+  await openScores(page);
+  await typeInCell(page, NEW, SIDS[5], '7');
+  await expect(cell(page, NEW, SIDS[5]).locator('.gb-scores-val')).toHaveText('7');
+  expect((await marks(page, NEW)).cache).toEqual([7]);
+  expect((await marks(page, BIG)).cache).toEqual([]);
+  await expectNoBlock(page, guard);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__e2eRpcLog.filter(c => c.name === 'delete_assessment').map(c => c.params.p_id)),
+    )
+    .toEqual([BIG]);
+  await expect.poll(() => writesOn([page], NEW)).toEqual([['upsert_score', SIDS[5], 7]]);
+  await expect(page.locator('#sync-indicator-dot')).not.toHaveClass(/error/);
+
+  // The next opening downloads the class in full: nothing is opened from the dropped copy. (This fake server keeps
+  // no writes, so what the class then shows is its seed; the server proper has the delete and the mark, sent above.)
+  await page.reload();
+  await page.waitForSelector('#dock-mount nav', { timeout: 10_000 });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        cid =>
+          window.__e2eRpcLog
+            .filter(c => c.name === 'get_class_bundle' && c.params.p_course_id === cid)
+            .map(c => c.params.p_if_version ?? null),
+        CID,
+      ),
+    )
+    .toEqual([null]);
+});

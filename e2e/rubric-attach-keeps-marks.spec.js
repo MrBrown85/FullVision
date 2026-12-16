@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { mockAuth, savedCopy, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
 import { appBooted } from './app-booted.js';
 
@@ -186,24 +186,21 @@ const essayZeros = page =>
       .map(c => c.params);
   }, ESSAY);
 
-// Essay's levels for every student, on the page and in the saved copy.
-const essayLevels = page =>
-  page.evaluate(
-    ([cid, aid]) => {
-      const of = blob =>
-        Object.keys(blob || {})
+// Essay's levels for every student, on the page and in the saved copy (where the app keeps it, helpers.js savedCopy).
+const essayLevels = async page => {
+  const of = blob =>
+    Object.keys(blob || {})
+      .sort()
+      .map(sid =>
+        (blob[sid] || [])
+          .filter(e => e && e.assessmentId === ESSAY)
+          .map(e => e.tagId + '=' + e.score)
           .sort()
-          .map(sid =>
-            (blob[sid] || [])
-              .filter(e => e && e.assessmentId === aid)
-              .map(e => e.tagId + '=' + e.score)
-              .sort()
-              .join(' '),
-          );
-      return { cache: of(getScores(cid)), saved: of(JSON.parse(localStorage.getItem('gb-scores-' + cid))) };
-    },
-    [CID, ESSAY],
-  );
+          .join(' '),
+      );
+  const cache = await page.evaluate(cid => getScores(cid), CID);
+  return { cache: of(cache), saved: of(await savedCopy(page, 'scores', CID)) };
+};
 const LEVELS_BY_CRITERION = SIDS.map((sid, i) => [QUESTIONS + '=' + qap(i), METHOD + '=' + pi(i)].sort().join(' '));
 
 const LEVEL_NAMES = { 1: 'Emerging', 2: 'Developing', 3: 'Proficient', 4: 'Extending' };
@@ -261,7 +258,10 @@ for (const mode of ['Demo Mode', 'signed in'])
     // No grade on Essay became a Draft, no level changed, and nothing set
     // Essay's score to 0 on the server.
     expect.soft(await essayDrafts(page)).toBe(0);
-    expect.soft(await essayLevels(page)).toEqual({ cache: LEVELS_BY_CRITERION, saved: LEVELS_BY_CRITERION });
+    await expect
+      .configure({ soft: true })
+      .poll(() => essayLevels(page))
+      .toEqual({ cache: LEVELS_BY_CRITERION, saved: LEVELS_BY_CRITERION });
     await page.waitForTimeout(500);
     expect.soft(await essayZeros(page)).toEqual([]);
     for (const i of [0, 7, 29]) {

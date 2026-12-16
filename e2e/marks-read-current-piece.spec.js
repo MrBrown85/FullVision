@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAuth } from './helpers.js';
+import { mockAuth, savedCopy } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
 /* Signed in, the score writers read a piece of work as the page holds it,
@@ -163,21 +163,17 @@ const scoreCalls = (page, from) =>
     from,
   );
 const logLength = page => page.evaluate(() => (window.__e2eRpcLog || []).length);
-// Each student's entries on a piece in the saved copy: "key=level".
-const saved = (page, aid) =>
-  page.evaluate(
-    ([cid, a, ids]) => {
-      const sc = JSON.parse(localStorage.getItem('gb-scores-' + cid) || '{}');
-      return ids.map(sid =>
-        (sc[sid] || [])
-          .filter(e => e.assessmentId === a)
-          .map(e => e.tagId + '=' + e.score)
-          .sort()
-          .join(' '),
-      );
-    },
-    [CID, aid, S],
+// Each student's entries on a piece in the saved copy, where the app keeps it (helpers.js savedCopy): "key=level".
+const saved = async (page, aid) => {
+  const sc = (await savedCopy(page, 'scores', CID)) || {};
+  return S.map(sid =>
+    (sc[sid] || [])
+      .filter(e => e.assessmentId === aid)
+      .map(e => e.tagId + '=' + e.score)
+      .sort()
+      .join(' '),
   );
+};
 // An edit as the assessment form saves it.
 const edit = (page, aid, change) =>
   page.evaluate(
@@ -220,7 +216,7 @@ for (const mode of ['signed in', 'Demo Mode']) {
     await expect(dialog).toBeHidden();
     for (const sid of [ann, ben, cal]) await expect(cell(page, GROUP, sid)).toContainText('3');
     await expect(cell(page, GROUP, dee)).not.toContainText('3');
-    expect(await saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=3', T1 + '=3', '', '']);
+    await expect.poll(() => saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=3', T1 + '=3', '', '']);
     if (mode === 'signed in')
       expect(await scoreCalls(page, from)).toEqual(
         [ann, ben, cal].map(sid => [
@@ -235,7 +231,7 @@ for (const mode of ['signed in', 'Demo Mode']) {
     const from2 = await logLength(page);
     await grade(page, ben, GROUP, T1, 2);
     await settle(page);
-    expect(await saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=2', T1 + '=3', '', '']);
+    await expect.poll(() => saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=2', T1 + '=3', '', '']);
     if (mode === 'signed in')
       expect(await scoreCalls(page, from2)).toEqual([
         ['upsert_tag_score', expect.objectContaining({ p_enrollment_id: ben, p_assessment_id: GROUP, p_value: 2 })],
@@ -246,8 +242,8 @@ for (const mode of ['signed in', 'Demo Mode']) {
     await grade(page, dee, GROUP, T1, 4);
     await grade(page, eve, NO_GROUPS, T1, 1);
     await settle(page);
-    expect(await saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=2', T1 + '=3', T1 + '=4', '']);
-    expect(await saved(page, NO_GROUPS)).toEqual(['', '', '', '', T1 + '=1']);
+    await expect.poll(() => saved(page, GROUP)).toEqual([T1 + '=3', T1 + '=2', T1 + '=3', T1 + '=4', '']);
+    await expect.poll(() => saved(page, NO_GROUPS)).toEqual(['', '', '', '', T1 + '=1']);
     if (mode === 'signed in')
       expect(await scoreCalls(page, from3)).toEqual([
         ['upsert_tag_score', expect.objectContaining({ p_enrollment_id: dee, p_assessment_id: GROUP, p_value: 4 })],
@@ -326,9 +322,9 @@ for (const mode of ['signed in', 'Demo Mode']) {
     // After a reload every level is where it was given.
     await page.reload();
     await waitForClass(page);
-    expect(await saved(page, ADD)).toEqual([T2 + '=3', '', '', '', '']);
-    expect(await saved(page, POINTS)).toEqual(['', [T1 + '=3', T2 + '=2'].sort().join(' '), '', '', '']);
-    expect(await saved(page, POINTS_RUBRIC)).toEqual([CRIT + '=4', '', '', '', '']);
-    expect(await saved(page, PLAIN)).toEqual([T1 + '=2', '', '', '', '']);
+    await expect.poll(() => saved(page, ADD)).toEqual([T2 + '=3', '', '', '', '']);
+    await expect.poll(() => saved(page, POINTS)).toEqual(['', [T1 + '=3', T2 + '=2'].sort().join(' '), '', '', '']);
+    await expect.poll(() => saved(page, POINTS_RUBRIC)).toEqual([CRIT + '=4', '', '', '', '']);
+    await expect.poll(() => saved(page, PLAIN)).toEqual([T1 + '=2', '', '', '', '']);
   });
 }
