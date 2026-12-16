@@ -24,105 +24,109 @@ Every localStorage key the app writes is one of these. Slice 1 lists them all, i
 
 ## What still lives only on a device (checked in `shared/` on main, Dec 16)
 
-The move is live, but its clean-up (`device-only-to-server-plan.md`, slice 12) is 30 days away, so `shared/storage-kinds.js` still carries 18 `has` notes and the load-time sends still run. Today a device holds only these that the server lacks:
+The move is live, but its clean-up (`device-only-to-server-plan.md`, slice 12) is 30 days away, so `shared/storage-kinds.js` still carries 18 `has` notes. Today a device holds only these that the server lacks:
 
 1. **The outbox**: `fv-outbox` in IndexedDB, or `fv-sync-queue-v1`, `fv-sync-dead-letter-v1`, `fv-oq-j:` and `fv-idmap-v1` in localStorage. Its own store, never touched here.
-2. **Waiting or refused work, in localStorage**: `gb-category-draft-`, `gb-quiz-unsent-`, `gb-quiz-pictures-`, `gb-bulletins-pending-`, `gb-bulletins-returned-`, `gb-handout-uploads`, `gb-work-uploads`, `gb-work-dropped`, `gb-cards-printed-here`, `gb-comment-templates-removed`, and the set-aside `gb-core-self-held-` and `gb-goal-dates-held-`. None is a copy; none moves.
+2. **Waiting or refused work in localStorage**: `gb-category-draft-`, `gb-quiz-unsent-`, `gb-quiz-pictures-`, `gb-bulletins-pending-`, `gb-bulletins-returned-`, `gb-handout-uploads`, `gb-work-uploads`, `gb-work-dropped`, `gb-cards-printed-here`, `gb-comment-templates-removed`, `gb-core-self-held-`, `gb-goal-dates-held-`. None is a copy; none moves.
 3. **Locks and marks in `gb-bundle-meta`**: `dirty`, `noSendUp`, `lastOpenedAt`. No teacher content.
-4. **Copies on a device that has not loaded the class since the move.** Its `has` parts (term ratings, class settings, report layout, notes, modules, withdrawn students and the rest), and `core-self` and `goal-dates` before their set-aside has run, can still hold something the server lacks. The first load on the new build sends it. This is the one case that needs care (below).
+4. **The `has` parts** (term ratings, class settings, report layout, notes, modules, custom tags, learning map, withdrawn students and the rest) on a device that has not loaded the class since the move: the first load sends what they hold.
 5. **Demo Mode**: every key. No server, by design (rule 4).
 
-A row or a student made on this device whose create waits in the outbox is in a copy and in the outbox. The outbox keeps the create; the copy is a cache of it.
+A row or student made on this device whose create waits in the outbox is in a copy and in the outbox. The outbox keeps the create; the copy is a cache of it.
 
-## What changes
+## What moves
 
-- **Moves to IndexedDB: the plain class copies only.** `CACHED_CLASS_COPIES` in `shared/storage-kinds.js` is `PLAIN_CLASS_COPIES` less `bundle-meta`: students, categories, assessments, scores, statuses, rubrics, rubric checks, prints, overrides, flags, goals, reflections, quick observations, summaries, grade returns, DIBELS, goal dates, core self-assessments, removed sections. Scores are the 1.1 million characters that filled Safari. When slice 12 deletes the `has` notes, the list grows by itself, and the other parts follow without a new design.
-- **Stays in localStorage:** every `has` part (small, and the only place their extra data is), `bundle-meta` (the class's record: owner, version, savedAt, `dirty`, `noSendUp`; it answers at once, at start, before IndexedDB opens), the teacher's lists (`courses` is read before anything can wait), only-here values, view settings and Demo Mode.
-- **Why nothing that exists only on the device enters the cache.** The cache may be thrown away at any time (full, refused, closed by Safari, another tab, a doubt). So it holds only what a download brings back whole. The rule that keeps this true is one already in the code: **a class enters the cache exactly when today's stale purge may remove its plain copies** (`saved-copy-cleanup.js`: the outbox holds nothing and its set-aside has run, `_removable`). A class that fails the test stays in localStorage as today until a later load passes it.
+**Exactly the 14 parts a class download writes and that have no `has` note:** students, categories, assessments, scores, statuses, rubrics, rubric-checks, rubric-prints, overrides, flags, goals, reflections, quick-obs, student-profile-summaries. They are `CACHED_CLASS_COPIES`, a list written out in `shared/storage-kinds.js` (not computed from `PLAIN_CLASS_COPIES`), with a test that each is a copy with no `has` note and that `_persistLoadedField` (the download's write, `shared/data.js:1572`) writes each. Scores are the 1.1 million characters that filled Safari.
+
+**Everything else stays where it is:** the other plain parts a download does not write (grade-returns, dibels, goal-dates, core-self, removed-sections: each is read again when asked for), every `has` part, `bundle-meta` (the class's record; it answers at once, before IndexedDB opens), the teacher's lists (`courses` is read before anything can wait), only-here values, view settings and Demo Mode.
+
+**Why nothing that exists only on the device enters the cache.** The 14 parts hold only what a download brings back whole, and a change waiting in the outbox is in the outbox. So the cache may be thrown away at any time. This is why the first design's entry test (the purge's `_removable`, `_setAsideDone`, the dead-letter gate) is gone: no part the cache holds carries device-only data. Builder: check by reading `_bundleToCache` and `StudentRecordsSync.afterLoad` that goals and reflections are written from the server's answer and nothing reads their old localStorage value after the first download.
 
 ## The shape
 
-One new file, `shared/class-copies-idb.js`, behind `ClassCopies` as a second backend. The doorway's `get`, `set`, `remove`, `has` stay synchronous.
+One new file, `shared/class-copies-idb.js`, a second backend behind `ClassCopies`. `get`, `set`, `remove`, `has` stay synchronous.
 
-- **Database `fv-class-copies`, version 1, two stores.** `part`: key `[class, part]`, value the text as today (no per-student records: one write is asynchronous and one change in 1.1 million characters costs nothing a teacher feels; the Dec 15 plan's per-student records are dropped). `stamp`: key `class`, value `{ owner, version, savedAt, store }`.
-- **Memory.** `ready(cid)` reads the class's parts and stamp into a `Map` once. `get` answers from memory. `set` changes memory at once and queues one write for that part; writes for the same part join, and go out at the next idle moment and on `pagehide`. A failed write never throws to the caller (it is a cache; see Room).
-- **Which backend answers a class** is written in `bundle-meta` (localStorage): `store: '<the cached parts, joined>'`, set in the same write as `version`. No `store`, or one that names a different list of parts, means localStorage, as today. Another list of parts makes the cache unusable, so the class is downloaded again.
-- **A download is one transaction**: its parts and its stamp. During a download, `set` for a cached part goes to memory only; the class's `bundle-meta` write (`version`, `store`) is the download's last step, and the transaction is committed with it. The old localStorage parts stay untouched until the commit lands, then are removed (see Old copies).
-- **A copy is usable only if three things agree.** `bundle-meta` says `store` is this list; the stamp's `version` and `owner` equal `bundle-meta`'s and `_teacherId`; every cached part parses. Anything else: `_savedCopyUsable` says no, and the class is downloaded. This one check replaces the whole fresh-or-stale machinery of the first part 2: if the tab closes before a commit, the stamp is behind `bundle-meta`, and the copy is simply not used.
-- **`dirty` stays in localStorage, written first**, as today (`_markSavedCopyDirty`, before an edit's first `set`). It is cleared only by a download, never by a write's commit. A tab closed before an edit reached IndexedDB leaves a dirty class, which is checked against the server in full. This is why no second mark is needed.
-- **Build switch `classCopiesIdb`**, as `outboxIdb` is; a device can turn it off (`fv-build-classCopiesIdb` is `'0'`), and classes then go back to localStorage by the same rule: `store` is dropped and the next load downloads.
+- **Database `fv-class-copies`, version 1, two stores.** `part`: key `[class, part]`, the text as today (no per-student records: a write is asynchronous, and one change in 1.1 million characters costs nothing a teacher feels). `stamp`: key `class`, value `{ owner, version }`.
+- **Memory.** `ready(cid)` reads the class's parts and stamp into a `Map` once. `get` answers from memory. `set` changes memory at once and queues one write for that part; writes for the same part join and go out at the next idle moment and on `pagehide`.
+- **Which backend a class uses is in `bundle-meta`** (localStorage): `store: { parts: '<the 14, joined>', owner, version }`. For such a class the meta has **no top-level `owner` or `version`**, as `_makeClassUnopenable` leaves it, so an older build's `_savedCopyUsable` says no and downloads, instead of trusting old keys that are out of date. One accessor reads owner and version from either place. A different `parts` list means the cache is unusable: the class downloads.
+- **A copy is usable only if** `store.parts` is this list, the stamp's `owner` and `version` equal `store`'s and `_teacherId`, and every part parses. Anything else: the class downloads. If the tab closes before a download's commit, the stamp is behind `store`, and the copy is simply not used.
+- **Old keys are left alone.** A download into the cache never removes the class's old `gb-<part>-<class>` keys. A tab on the older build still reads them (removing them makes it read scores as `{}`: `shared/data-server-rows.js:357-363`, then `GradeState.afterWrite`, `shared/grade-state.js:261-310`, un-returns or re-returns grades; `saveRubricChecks`, `shared/data-rubrics.js:648`, reads the same way). They go by the 14-day purge, by quota eviction (as today) and at part 3. Until then they are stale and are read only by the offline fallback below.
+- **Build switch `classCopiesIdb`**, as `outboxIdb`. Off: `store` is dropped, the class is made unopenable, and the next load downloads and writes the old keys again, so a class never opens from keys that are older than its record.
+
+### A download: begin, commit, abort
+
+- **Begin** at a download's first write of a cached part (`_persistLoadedField` for one of the 14). From then `set` for those parts goes to memory and to a staged list; nothing reaches IndexedDB.
+- **Commit** where `_applyBundle` writes the version (`shared/data-class-bundle.js:232-249`, the branch with no `st.skipped`): one transaction writes the staged parts and the stamp, and `bundle-meta` gets `store` with the same version, in the same step. The transaction writes the stamp only if the stored `version` is not newer than its own.
+- **Abort** when the download is skipped (`st.skipped`: the version is not written) or throws: the staged list is dropped. Memory holds the new values; the stored parts and the stamp are the old, consistent pair, and `bundle-meta` is untouched, so the next open checks the server. A part an edit writes later in the same session goes alone (it is an edit, below) and the class is dirty, so that check is in full.
+- **An edit's write** puts one part, no stamp, no version check. Only a download has a stamp check. Its safety is the dirty mark, below.
+
+### Dirty, and a tab closed early: the behaviour, stated
+
+`dirty` stays in localStorage, written first (`_markSavedCopyDirty`, before the edit's first `set`), and is cleared only by a download. `_savedCopyUsable` ignores `dirty` (`shared/data-class-bundle.js:362-371`) and `_initClassData` opens the copy (`shared/data.js:1419-1424`), then checks the server. So a tab closed after an edit but before the IndexedDB write reopens **showing the old value of that part until the outbox drains**, then the server's. The change is in the outbox, which is its own store; nothing is lost. Today the same tab shows the edit, because localStorage writes at once. It is a real regression, of seconds at most, in one rare case. **Test:** change a score, close before the write commits, reopen: it shows the old value, the outbox holds the change, and after it drains the new value is shown.
 
 ## Start-up
 
 - `initData` already waits for `v2Queue.ready()`. It also waits for `ClassCopies.ready(cid)` before `_savedCopyUsable`, `_hasLocalCopy`, `_loadSavedCopy` or any draw. The open class first; other classes as they load.
-- **A reader before `ready` answers "no copy", never an empty class.** For a class whose `bundle-meta` says `store`, `get` before `ready` returns `null`; it never falls back to the old localStorage value, which is older. The builder lists the readers that can run before `initData` and says for each why it waits or need not: `_hasLocalCopy`, `_savedCopyUsable`, `_loadCourseFromLS`, `ClassCopies.classes`, the 14-day purge, `device-only-held.js`, the dashboard and class-list readers. The class list (`courses`) and the records they key off stay in localStorage, so the first draw is as fast as today. The counts in `device-only-held.js` read memory; they understate for classes not yet read, and they count device-only data, which the cache never holds.
-- **Offline start.** `ready` reads IndexedDB, so a cached class opens offline as before. A class with no `store` still opens from localStorage.
-- **Safari loses or closes the database.** Use the outbox's handling (`outbox-idb-store.js`: the same 4-second limit `OutboxIdb.LIMIT_MS`, close on `onversionchange`, a database that will not open). The answer is the same for a cache: `ready` resolves with nothing, the class is not usable, the class downloads. Offline, with the database gone, that class does not open until the device is online. Nothing is lost (the server has it, and the outbox is a separate database whose own handling is already built). It is the one case worse than today.
-
-## Old copies: not moved
-
-**Not moved: a class's old localStorage copy is thrown away after its first download into the cache, never converted.** A move reads and rewrites a copy that may be wrong, which is what the first part 2 spent 2,100 lines protecting. A cache has no such duty.
-
-- A class is on localStorage until a load on the new build passes the entry test above. Its download then writes the cache (one transaction), and **after the commit** removes its old cached-part keys with the purge's own `_removePlainCopies` path. Never while the outbox holds a save; the same gate.
-- **Offline on the evening of the release.** A class not opened online since still has its old copy and opens from it, as today. Nothing needs a conversion to work offline. The first online open of each class pays one full download: a few hundred milliseconds to a second for a big class.
-- A tab of the old build can still write old keys. Each load looks again and removes a class's old plain keys once the cache is in place. Part 3 sweeps the rest.
-- A copy with `has` data, or whose set-aside has not run, fails the entry test and keeps today's behaviour. That is the whole reason it is safe on a device that has not yet loaded since the move: its extra data is still where the load-time send reads it.
+- **`get` on a cached class that is not ready returns `null` in the app, and throws in tests** (a flag the test setup sets), never the old key's stale value and never an empty class. Readers can run at any time (`shared/data-roster.js:10-14`, `shared/data-shape-upgrades.js:213-216`), and two memoize an empty answer (`shared/data-dibels.js:11-15`, `shared/data-draft-returned.js:446-455`). Dibels is not cached, so it is unchanged; the builder runs the suite with the throw on, fixes each reader it finds (wait for `ready`, or not memoize), and lists the rest in the pull request.
+- The class list (`courses`) and `bundle-meta` stay in localStorage, so the first draw is as fast as today.
+- **Offline start.** `ready` reads IndexedDB, so a cached class opens offline as before. A class with no `store` opens from its old keys.
+- **Safari closes or loses the database.** A transaction that fails because the connection was closed (`InvalidStateError`) reopens it **once** before the class's cache is dropped (the outbox handles only `onversionchange`, `shared/outbox-idb-store.js:88`). A database that will not open within `OutboxIdb.LIMIT_MS` (4 s) is treated as gone. After `versionchange` or a signed-out message the store is closed for good: **the `pagehide` flush never reopens it**.
+- **Offline, and the cache is unusable** (database gone, version mismatch, corrupt). `_courseLoadFailed` then calls `_loadCourseFromLS` (`shared/data.js:3893-3900, 3976-4019`), which would draw an **empty** class. Fix: in that one path only, `_loadCourseFromLS` reads the class's old keys if they exist (stale, but not empty, as an old copy is today); with no old keys it draws empty, as a device with no copy at all does today. Regressions, listed whole: (a) a device whose database Safari lost, with its old keys gone, shows an empty class offline until it is online; (b) a class opened offline from old keys shows data older than the cache held; (c) the tab-closed-early case above.
 
 ## Room
 
-- **IndexedDB full or refused** (`QuotaExceededError`, a write error, a transaction aborted): the class's cache is dropped (its stamp removed in memory and, if it can be, in the store; `bundle-meta` is made unopenable with `_makeClassUnopenable`). The page keeps working from memory this session; the class downloads at its next opening. No red dot, no message.
-- **Making room.** One try: remove the stamps and parts of the classes opened longest ago, one at a time, never the open class and never while the outbox holds saves; retry the write once; then give up as above. Only `fv-class-copies` is touched. **Never the outbox**, which is another database, and never a localStorage only-here value.
-- If localStorage is full, only `has` parts, `bundle-meta` and the outbox's fallback are affected, as today; `bundle-meta` and `has` parts are small, and a failed one still marks the class unopenable (`_copyKeyUnsaved`). The false red dot of Dec 14 (a failed `gb-bundle-meta` or `gb-config` write) goes with it: a failed copy write never turns the dot red; only an only-here write does.
-- `navigator.storage.persist()` is asked once after sign-in; the answer changes nothing on screen. Once a day a device past half its quota reports sizes by kind to Sentry (`device-only-count.js`'s report), no ids.
+IndexedDB full or refused: the class's cache is dropped (the write fails quietly, the stamp is not written, `bundle-meta` loses `store` through `_makeClassUnopenable`), **and the parts stay in memory** so the open class keeps working this session; it downloads at its next opening. No red dot, no message, no other class touched, never the outbox. A failed copy write never turns the dot red; only an only-here write does, which fixes Dec 14's false red from `gb-bundle-meta` and `gb-config` writes. A localStorage-full device still has the old keys and `has` parts, which fail as today. **Cut from the first design: making room by removing other classes, `navigator.storage.persist()`, and the daily Sentry size report.** The decision's item 4 promised the report, so whether it comes later is Colin's call, not this build's.
 
 ## Two tabs and two devices
 
-- **Another device changed the class:** `_startClassCheck` sends the stamp's `version`; the server answers `not_modified` or the new class. A new class replaces the cache whole (one transaction).
-- **Two tabs.** The transaction writes a stamp only if the stored `version` is not newer than its own; an older download never replaces a newer one, and the tab that lost marks its `bundle-meta` unusable, so it downloads at its next opening. Edits in two tabs go to the server through the outbox as today; the cache is a copy of what each tab saw, and a dirty class is checked against the server in full. A tab does not read another tab's cache while open: memory is its own. A `BroadcastChannel` is not needed.
-- A copy never wins over the server: a version or owner that does not match, or a dirty mark, means the server answers.
+- **Another device changed the class:** `_startClassCheck` sends the stored `version`; the server answers `not_modified` or the new class. A new class replaces the cache whole in one transaction.
+- **Two tabs.** A download's transaction never replaces a stamp with an older version; the tab that loses sets its `bundle-meta` unusable and downloads at its next opening. Edit writes have no such check: two tabs editing the same part overwrite each other's copy of it, as they do in localStorage today. The cache is a copy of what each tab saw; the server is the record, and a dirty class is checked against it in full. No `BroadcastChannel`.
 
 ## Sign-out and shared computers
 
-The copies are student data. Every place that clears `gb-` keys also clears this database: sign-out (here, and in another tab), an expired session, another teacher signing in (`_scopeLocalDataToTeacher`), leaving Demo Mode, a class deleted (`_clearCourseLocalState`), the 14-day purge. Sign-out in `shared/supabase.js` deletes `fv-class-copies` beside `fv-outbox` with its existing `_deleteDatabase`; a tab holding it open closes on `onversionchange` and empties first. A stamp's `owner` is checked on every read, so a copy of another teacher is never shown even if a wipe failed.
+The copies are student data. **Slice A ships first, one release before the cache:** sign-out in `shared/supabase.js` deletes `fv-class-copies` beside `fv-outbox` (`:512`, with `_deleteDatabase`), and `_scopeLocalDataToTeacher` (another teacher signing in) does too; a tab holding it open closes on `versionchange`. Reason: a device that returned to an older build after the cache shipped would otherwise sign out and leave it (`:512-525`). A start-up sweep deletes the database if no `gb-bundle-meta` names a store, and, once open, deletes records of classes whose meta is gone or whose `store` does not name them (`_dropClassMeta` leaves such records). Slice A has nothing in the database to delete; it is dead code that is tested with a database a test creates.
+
+Once the cache ships: a class deleted (`_clearCourseLocalState`), `_purgeUnlistedCourseData` (`shared/data-landing.js:212-214`, kept as it is, and its `removeClasses` also drops each unlisted class's cache), leaving Demo Mode, an expired session, and the 14-day purge all drop the class's cache. **Every removal of old keys touches localStorage only** (`ClassCopies.removeLocal`); `_removePlainCopies` (`shared/saved-copy-cleanup.js:52-56`) calls `ClassCopies.remove` and `_makeClassUnopenable`, and `ClassCopies.remove` would hit the cache, so it is changed to the local-only call. The purge's `has()` check (`_hasPlainCopy`) runs before `ready`, so for a class with `store` it asks `bundle-meta`, not the cache. A stamp's `owner` is checked on every read.
 
 ## What could be lost
 
-Case by case; the answer is nothing the server lacks, with one thing to check.
+The answer is nothing the server lacks.
 
-- **Cache missing, wrong, corrupt, full, refused, closed, wiped by Safari:** the class downloads. Nothing lost: the server has it.
-- **A tab closed before a write reached IndexedDB:** the class is dirty (written first in localStorage), so the next open checks the server in full; the edit is in the outbox (its own store) or on the server. A part older than the edit is never shown as current.
-- **A change waiting in the outbox:** no copy is removed while the outbox holds anything. If Safari loses the outbox and the cache together, the loss is the outbox's, which is already handled; the cache adds none.
-- **A device that has not loaded since the move:** its old copy stays and its first load sends what it holds; the entry test is the purge's, which Colin approved in #2720. **For the reviewer to check, because the whole design leans on it:** that for every cached part, nothing reads the old localStorage value after the first download has replaced it, in particular `StudentRecordsSync.afterLoad` (self-assessments, goal dates, goals, reflections), and `_setAsideDone` covers every plain part that held device-only data before the move.
-- **Downgrade to the old build** after release: it finds no copies of a cached class and downloads. Slower once; nothing lost.
+- **Cache missing, wrong, corrupt, refused, closed, wiped:** the class downloads; offline it shows old keys or an empty class (the regressions above). The server has everything.
+- **A tab closed before a write reached IndexedDB:** the old value shows until the outbox drains (above); the change is in the outbox.
+- **A change waiting in the outbox:** nothing here touches the outbox. If Safari loses the outbox and the cache together, the loss is the outbox's, already handled.
+- **A device that has not loaded since the move:** its old keys and its `has` parts are untouched, and the first load sends what they hold, as built.
+- **Downgrade to the older build:** `store` classes carry no top-level owner or version, so it downloads each class and writes the old keys again. Slower once.
 
 ## What is deleted, and when
 
-- At a class's first download into the cache: its old localStorage cached-part keys (copies the download just replaced), after the commit.
-- By the cache itself: any class's cache, any time (room, a doubt, sign-out, 14 days unused).
-- Part 3, 30 days after part 2 is released (and after slice 12 of the server move, so both lines meet): the localStorage backend for cached parts, the fallback read, and a one-time sweep of old keys. Slice 12's `has` removal then adds the other parts to the cache by the same rule.
+- By this build: nothing in localStorage. The cache is the only thing it removes (a class's cache, at room trouble, a doubt, sign-out, deletion or 14 days unused).
+- Old keys: by the 14-day purge and quota eviction as they run today; part 3 sweeps the rest.
+- **Part 3, 30 days after the cache is released and after slice 12 of the server move:** the localStorage backend for the 14 parts, the offline fallback, and one sweep of old keys. Slice 12's removal of the `has` notes then lets the other parts join the list by a pull request of their own.
 
 ## Slices
 
 1. **Done: the doorway** (#2719, #2720).
-2. **The cache, one pull request** (about 650 lines with tests; see size). `shared/class-copies-idb.js`; `CACHED_CLASS_COPIES`; `store` in `bundle-meta`; the check in `_savedCopyUsable`; `ready` in `initData`; the download's one transaction; Room; sign-out; the build switch. **It removes copies from teachers' devices, so Colin reviews it before it merges** (CLAUDE.md rule 2), with the design above reviewed before it starts.
-3. **Part 3, 30 days after release.** Remove the fallback and the old keys.
+2. **A. Sign-out deletes `fv-class-copies`** (and `_scopeLocalDataToTeacher`, and the start-up sweep). About 60 lines with its test. Released before B.
+3. **B. The cache**, one pull request, after A is released. `class-copies-idb.js`, the list, `store`, the usable check, `ready` in `initData`, begin/commit/abort, the offline fallback, local-only removals, the switch. **It stops writing the class's parts to localStorage and removes copies, so Colin reviews it before it merges** (CLAUDE.md rule 2); the design is reviewed again after this revision before a builder starts.
+4. **Part 3**, as above.
 
-### The tests (few, each proving one thing)
+### The tests, few, each proving one thing
 
-- **Unit, on the fake IndexedDB** (`tests/helpers/fake-indexeddb.js`, as `tests/outbox-idb.test.js` uses it): a read before `ready` gets no copy, never an empty class; a stamp behind `bundle-meta` is not usable; an older download never replaces a newer stamp; a refused write drops the class and throws nothing; a write while the outbox holds a save removes nothing; sign-out leaves no database; a different list of parts is unusable. A test that names every cached part and fails on a key that is read outside the doorway already exists (`tests/storage-kinds.test.js`).
-- **Browser, Chromium and WebKit** (one spec): a class whose copies pass 5 MB opens after a reload with the dot green and no download (`not_modified`); localStorage filled to its limit, the dot stays green moving between pages; an only-here value that cannot be kept turns the dot red; offline start from the cache; an old copy goes to the cache at the first online load and not while a save waits; a tab closed right after an edit opens dirty; sign-out leaves nothing; Demo Mode is unchanged. `perf-ab`: start-up no more than 5% slower.
+- **Unit, on the fake IndexedDB** (`tests/helpers/fake-indexeddb.js`, as `tests/outbox-idb.test.js`): `get` on a not-ready cached class throws in the test setup and is `null` in the app; a stamp behind `store` is not usable; an older download never replaces a newer stamp; a skipped or throwing download writes nothing; a refused write drops the class, throws nothing and the parts stay in memory; a closed connection reopens once; after `versionchange` the flush never reopens; the removal functions leave the cache alone and touch localStorage only; a database no `bundle-meta` names is deleted at start-up.
+- **Browser, Chromium and WebKit, one spec:** a class over 5 MB opens after a reload with the dot green and no download (`not_modified`); localStorage full, the dot stays green moving between pages; an only-here value that cannot be kept turns the dot red; offline start from the cache; offline with the database deleted shows the old keys; a tab closed right after an edit (the test above); sign-out leaves nothing; Demo Mode unchanged. `perf-ab`: start-up no more than 5% slower.
 
 ## Size
 
-About 330 lines of app code: `class-copies-idb.js` ~220, doorway ~40, data-class-bundle and purge ~50, sign-out and `storage-kinds` ~20. About 320 lines of tests. One pull request. Size limits: a new `tests/size-baseline/shared/class-copies-idb.js.json`; no existing file raised.
+Slice A about 60 lines with its test. Slice B about 300 lines of app code (`class-copies-idb.js` ~200, doorway ~40, `data-class-bundle`, `data.js` and purge ~50, list and switch ~10) and about 300 lines of tests. New size limit `tests/size-baseline/shared/class-copies-idb.js.json`; none raised.
 
 ## Risks
 
-- **A reader that runs before `ready`** could draw an empty class. Held by the reader list and a test whose database answers late.
-- **Offline, with the database gone** (the case worse than today, above).
-- **A cached part read from the old key after the download** by code that does not go through the doorway. The existing test that fails on a direct key read holds it.
-- **Slice 12 landing between** the part 2 release and part 3 changes the cached list; the `store` name makes the old caches unusable, so they download again.
+- A reader that runs before `ready`, held by the throw in tests and the reader list.
+- The tab-closed-early window (stated above).
+- A cached part read from its old key by code outside the doorway, held by the test that fails on a direct key read.
+- The cached list changing at slice 12: the `parts` name makes older stamps unusable, so those classes download again.
 
 ## Out of scope
 
-Which classes load at sign-in. A smaller format for scores. Per-student records (dropped; one part is one record). A version on each score. Moving the `has` parts, until slice 12 removes the notes. Moving `bundle-meta` or the teacher's lists (small, and read at once).
+Which classes load at sign-in. A smaller format for scores. Per-student records. A version on each score. Moving the `has` parts, `bundle-meta` or the teacher's lists. Making room, `persist()` and the size report (cut).
