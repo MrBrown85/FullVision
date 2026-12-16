@@ -11,8 +11,10 @@
 import { ClassCopies } from './class-copies.js';
 import { _bundleScoreOf } from './score-own-total.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
-import { noteDeviceOnlyLayout, noteDeviceOnlyLoad } from './device-only-count.js';
+import { noteDeviceOnlyLoad } from './device-only-count.js';
+import { StudentRecordsSync } from './student-records-sync.js';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.js';
+import { DeadLeftovers } from './dead-leftovers.js';
 
 export var _classBundleMissing = false;
 /** @type {Record<string, any>} */
@@ -205,14 +207,14 @@ export function _bundleToCache(cid, bundle) {
       'reportConfig',
       Object.assign({}, rc.blocks_config, rc.preset ? { _preset: rc.preset } : {}),
     );
-  } else if (_writesEnabled()) noteDeviceOnlyLayout(cid); // counted only (device-only plan, slice 1)
+  } else if (_writesEnabled()) StudentRecordsSync.sendLayout(cid); // counted, and sent once if only this device has it
   if (Array.isArray(bundle.custom_tags)) _persistLoadedField(cid, 'customTags', bundle.custom_tags.slice());
   // A server without the starters bank sends no list; keep this device's.
   if (Array.isArray(bundle.observation_templates)) {
     _persistLoadedField(
       _STARTER_SCOPE,
       'observationTemplates',
-      _observationTemplatesFromServer(bundle.observation_templates),
+      DeadLeftovers.fromServer(_observationTemplatesFromServer(bundle.observation_templates)),
     );
   }
   _applyBundleCourseConfig(
@@ -253,18 +255,15 @@ export function _bundleToCache(cid, bundle) {
    changed class is downloaded. gb-bundle-meta-<cid> records the copy's
    version, owner and age. FV_CACHE_FIRST (constants.js) or
    window.__FV_CACHE_FIRST = false turns this off. */
-// 4 (2026-10-29): rubric scores are keyed by criterion. A schema 3 copy is
-// still used unless it keeps rubric scores under competencies
-// (_savedCopyUsable), so only those classes are downloaded again in full.
-// 5 (2026-11-03): rubrics carry tagIds, the competencies the whole rubric
-// scores. A schema 4 copy is still used: none existed before.
-// 6 (2026-11-10): assessments carry created_at, when the piece was made,
-// which orders same-date work (calc.js _sameDatePieceOrder). No older copy
-// is used as it is: the server answers "not modified" for a class that has
-// not changed, so an older copy would never get the times, and its
-// same-date work would sit in another order than on a device that fetched
-// the class fresh. Each class is downloaded in full once instead.
-export var _BUNDLE_SCHEMA = 6;
+// 4 (2026-10-29): rubric scores are keyed by criterion. A schema 3 copy is still used unless it keeps rubric scores
+// under competencies (_savedCopyUsable), so only those classes are downloaded again in full.
+// 5 (2026-11-03): rubrics carry tagIds, the competencies the whole rubric scores. A schema 4 copy is still used.
+// 6 (2026-11-10): assessments carry created_at, when the piece was made, which orders same-date work (calc.js
+// _sameDatePieceOrder). No older copy is used as it is: the server answers "not modified" for a class that has
+// not changed, so an older copy would never get the times. Each class is downloaded in full once instead.
+// 7 (2026-12-16): nothing new in the copy. Each class is downloaded in full once, so the load reaches the sends of
+// a report layout and term ratings only this device has (shared/student-records-sync.js; "not modified" skips them).
+export var _BUNDLE_SCHEMA = 7;
 /* Whose settings a saved copy holds. 1 (2026-11-10): every class setting in
    it was taken from the server when it was saved, the calculation method
    and decay weight included. A copy saved before that kept this device's
@@ -474,7 +473,7 @@ export function setPageLock(kind, on) {
 
 /* Term ratings from the server, merged into this device's copy. The server's
    fields win; the nine "dims" the old questionnaire rated were never stored
-   on the server, so this device keeps its own (read by old reports only).
+   on the server and nothing reads them: they are dropped (dead-leftovers.js).
    The six habits and the approval are on the server since Oct 28 2026; the
    reporting basis and the IE deadline since Oct 31 2026, and what an
    approved comment was built from (draft_meta) after it (a server without
@@ -524,7 +523,7 @@ export function _applyBundleTermRatings(cid, rows) {
       modified: r.updated_at || prev.modified,
     });
   });
-  _persistLoadedField(cid, 'termRatings', local);
+  _persistLoadedField(cid, 'termRatings', DeadLeftovers.withoutOldRatings(local));
 
   if (!_writesEnabled() || !window.v2 || typeof window.v2.saveTermRating !== 'function') return;
   _sendTermRatingsServerLacks(local, onServer);

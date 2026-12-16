@@ -3,6 +3,7 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 import { ClassCopies } from './class-copies.js';
+import { DeadLeftovers } from './dead-leftovers.js';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
@@ -145,10 +146,12 @@ export function _exitDegradedMode(bootstrapData) {
  * migration rewrites teachers' historical LS data so their existing
  * statuses start counting correctly.
  *
- * Idempotent: only touches values that need rewriting, backs up the raw
- * pre-migration JSON to `gb-mig-bak-statuses-<cid>` on the first rewrite,
- * safe to run every boot. */
+ * Idempotent: only touches values that need rewriting, safe to run every
+ * boot. It no longer keeps a backup (gb-mig-bak-statuses-<cid>): nothing
+ * read one, and those an older build left, here and before other changes
+ * of shape, are removed (shared/dead-leftovers.js). */
 export function _migrateAssignmentStatusFormat() {
+  DeadLeftovers.backups();
   var MAP = { notSubmitted: 'NS', excused: 'EXC', late: 'LATE' };
   ClassCopies.classes('statuses').forEach(function (cid) {
     var raw = ClassCopies.get('statuses', cid);
@@ -168,12 +171,6 @@ export function _migrateAssignmentStatusFormat() {
       }
     }
     if (changed) {
-      // Back up the raw pre-migration JSON (not the migrated form) so
-      // anything goes wrong we can hand-restore. Mirrors the
-      // _backupBeforeMigration pattern used by the student-schema
-      // migrations above, but reads from LS rather than the in-memory
-      // cache (which hasn't been populated yet at this boot stage).
-      _safeLSSet('gb-mig-bak-statuses-' + cid, JSON.stringify({ data: raw, ts: Date.now() }));
       try {
         ClassCopies.set('statuses', cid, JSON.stringify(obj));
       } catch (e) {

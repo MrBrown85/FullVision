@@ -6,21 +6,28 @@ import { openAssignmentForCourse, openNewAssessmentForm } from '../helpers/ui.js
 
 /**
  * Categories — production write path is Class Settings' Save Categories:
- * saveCategoriesNow (shared/data-categories.js), which sends the whole list
- * through save_categories. A class's weights must total 100 or it has no
+ * saveCategories (shared/data-categories.js), which puts the whole list in the
+ * outbox, and the outbox sends it through save_categories. A class's weights must total 100 or it has no
  * categories (migrations/20261016_category_weights_exactly_100.sql), so a
  * row-at-a-time upsert_category is refused and these tests save lists.
  * Then they assert against Supabase and the assignment-form dropdown (the
  * read-side surface where the original bug manifested).
  */
 
-// The class manager's save: the list, and the list the form was opened with.
-async function saveCategoryList(page, courseId, rows, opened) {
-  const res = await page.evaluate(({ cid, rows, opened }) => window.saveCategoriesNow(cid, rows, opened), {
-    cid: courseId,
-    rows,
-    opened: opened || [],
-  });
+// The class manager's save: the whole list goes into the outbox, and the page waits until the outbox has sent it.
+// A new row has a local id until the server's lands; the ids returned are the server's.
+async function saveCategoryList(page, courseId, rows) {
+  const res = await page.evaluate(
+    async ({ cid, rows }) => {
+      window.saveCategories(
+        cid,
+        rows.map((r, i) => ({ ...r, displayOrder: i })),
+      );
+      await window.waitForPendingSyncs(15_000);
+      return { ok: true, ids: window.getCategories(cid).map(c => c.id) };
+    },
+    { cid: courseId, rows },
+  );
   expect(res, 'Save Categories answer').toMatchObject({ ok: true });
   return res.ids;
 }
@@ -58,18 +65,12 @@ test.describe('Categories — persistence across sign-out', () => {
     const ids = await saveCategoryList(page, courseId, first);
     expect(ids, 'category ids returned').toHaveLength(2);
     const catId = ids[0];
-    const opened = first.map((r, i) => ({ ...r, id: ids[i], displayOrder: i }));
 
     // Rename one and move the weights, the way Save Categories sends it.
-    await saveCategoryList(
-      page,
-      courseId,
-      [
-        { id: ids[0], name: 'Edited', weight: 75 },
-        { id: ids[1], name: 'Other', weight: 25 },
-      ],
-      opened,
-    );
+    await saveCategoryList(page, courseId, [
+      { id: ids[0], name: 'Edited', weight: 75 },
+      { id: ids[1], name: 'Other', weight: 25 },
+    ]);
 
     await recycleSession(page);
     const row = await queryRow(page, 'category', 'name, weight', { id: catId });
@@ -84,14 +85,14 @@ test.describe('Categories — persistence across sign-out', () => {
     expect(ids, 'category id returned').toHaveLength(1);
 
     // Saving the list without it deletes it.
-    await saveCategoryList(page, courseId, [], [{ id: ids[0], name: 'Doomed', weight: 100, displayOrder: 0 }]);
+    await saveCategoryList(page, courseId, []);
 
     await recycleSession(page);
     const counts = await readCourseRowCounts(page, { courseId });
     expect(counts.categories, 'category must be gone after delete + sign-out').toBe(0);
   });
 
-  test('race-immediate-signOut — saveCategoriesNow must land before localStorage clears', async ({ page }) => {
+  test('race-immediate-signOut — saveCategories must land before localStorage clears', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-race'));
     // Fire the save and IMMEDIATELY recycle (no manual wait). window.signOut
     // calls waitForPendingSyncs() before clearing local data; this
@@ -100,7 +101,7 @@ test.describe('Categories — persistence across sign-out', () => {
       // Intentionally no `await` — fire and immediately fall through to
       // the recycleSession call, mirroring the real "click Save then click
       // Sign Out" race.
-      window.saveCategoriesNow(cid, [{ name: 'Race Cat', weight: 100 }], []);
+      window.saveCategories(cid, [{ name: 'Race Cat', weight: 100, displayOrder: 0 }]);
     }, courseId);
     await recycleSession(page);
 

@@ -147,11 +147,8 @@ export function getNotes(cid) {
     return {};
   }
 }
-/* Per-course note ids: enrollmentId → [note uuid, …]. The client keeps one
-   note body per student, but the server stores note rows (schema-immutable;
-   "edit" = delete + insert). Ids come from get_student_profile at load time
-   and from upsert_note responses, so editing a note loaded in an earlier
-   session replaces its rows instead of adding another. */
+/* Per-course note ids: enrollmentId → [note uuid, …], from get_student_profile at load time. A note is saved
+   whole by set_student_note, which replaces every row of the student, so the ids are no longer sent. */
 export var _noteIds = {};
 export var _noteSaveQueue = {};
 
@@ -165,25 +162,12 @@ export function saveNotes(cid, obj) {
 
 export function _persistNotesToCanonical(cid, prev, obj) {
   var sb = getSupabase();
-  if (!sb || !window.v2 || !window.v2.addNote) return;
+  if (!sb || !window.v2 || !window.v2.setStudentNote) return;
   var tail = _noteSaveQueue[cid] || Promise.resolve();
   var next = tail.then(function () {
     var before = _serverStateOr('notes', cid, prev) || {};
     var after = _cache.notes[cid] || obj;
     _rememberServerState('notes', cid, after);
-    if (!_noteIds[cid]) _noteIds[cid] = {};
-    var ids = _noteIds[cid];
-
-    function removeExisting(eid) {
-      var existing = (ids[eid] || []).filter(_isUuid);
-      delete ids[eid];
-      return Promise.all(
-        existing.map(function (id) {
-          return window.v2.deleteNote(id);
-        }),
-      );
-    }
-
     var ops = [];
     var eids = {};
     Object.keys(before).forEach(function (eid) {
@@ -197,18 +181,8 @@ export function _persistNotesToCanonical(cid, prev, obj) {
       if (!_isSendableId(eid)) return;
       var body = (after || {})[eid];
       if (body === before[eid]) return; // unchanged
-      // The delete and the insert touch different rows, so both are pushed
-      // now; awaiting the delete first left the insert out of the outbox.
-      var op = removeExisting(eid);
-      if (body && body.trim()) {
-        op = Promise.all([
-          op,
-          window.v2.addNote(eid, body).then(function (res) {
-            var id = res && res.data;
-            if (id) ids[eid] = [id];
-          }),
-        ]);
-      }
+      // One call replaces the student's whole note, or clears it; the server keeps the newer change.
+      var op = window.v2.setStudentNote(eid, body && body.trim() ? body : '');
       ops.push(
         op.catch(function (err) {
           console.warn('Note sync failed for enrollment', eid, ':', err);
@@ -282,26 +256,12 @@ export function getGoalDates(cid) {
   return _readCopy('goal-dates', cid, {}) || {};
 }
 export function setGoalDate(cid, sid, sectionId, date) {
-  var all = Object.assign({}, getGoalDates(cid));
-  var mine = Object.assign({}, all[sid] || {});
+  const all = Object.assign({}, getGoalDates(cid));
+  const mine = Object.assign({}, all[sid] || {});
   if (date) mine[sectionId] = date;
   else delete mine[sectionId];
   all[sid] = mine;
-  _cache.goalDates[cid] = all;
-  _saveCopy('goal-dates', cid, JSON.stringify(all));
-}
-export async function _loadGoalDates(cid) {
-  if (!_useSupabase || !window.v2 || !window.v2.listCourseGoalDates) return;
-  try {
-    var res = await window.v2.listCourseGoalDates(cid);
-    // A server without the read: the dates stay as this device saved them.
-    if (!res || res.error) return;
-    var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
-    _cache.goalDates[cid] = data;
-    _saveCopy('goal-dates', cid, JSON.stringify(data));
-  } catch (e) {
-    console.warn('list_course_goal_dates failed for ' + cid + ':', e);
-  }
+  _saveCourseField('goalDates', cid, all);
 }
 
 /* Students' self-assessments of the Core Competencies, by reporting term:
@@ -312,35 +272,22 @@ export function getCoreSelf(cid) {
   if (_cache.coreSelf[cid] !== undefined) return _cache.coreSelf[cid];
   return _readCopy('core-self', cid, {}) || {};
 }
-/* Saves one self-assessment (entry null, or with nothing in it, removes it). */
+/* Saves one self-assessment (entry null, or with nothing in it, removes it). window.v2.saveCoreSelfAssessment
+   decides whether it is sent: for a student the server has, or one whose own save waits. */
 export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
-  var level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
-  var text = entry && entry.text ? String(entry.text).trim() : '';
-  var goal = entry && entry.goal ? String(entry.goal).trim() : '';
-  var all = Object.assign({}, getCoreSelf(cid));
-  var mine = Object.assign({}, all[sid] || {});
-  var term = Object.assign({}, mine[termKey || ''] || {});
+  const level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
+  const text = entry && entry.text ? String(entry.text).trim() : '';
+  const goal = entry && entry.goal ? String(entry.goal).trim() : '';
+  const all = Object.assign({}, getCoreSelf(cid));
+  const mine = Object.assign({}, all[sid] || {});
+  const term = Object.assign({}, mine[termKey || ''] || {});
   if (level || text || goal) term[coreId] = { level: level, text: text, goal: goal, date: new Date().toISOString() };
   else delete term[coreId];
   mine[termKey || ''] = term;
   all[sid] = mine;
-  _cache.coreSelf[cid] = all;
-  _saveCopy('core-self', cid, JSON.stringify(all));
-  if (_writesEnabled() && _isUuid(sid) && window.v2 && window.v2.saveCoreSelfAssessment) {
+  _saveCourseField('coreSelf', cid, all);
+  if (_writesEnabled() && window.v2 && window.v2.saveCoreSelfAssessment) {
     window.v2.saveCoreSelfAssessment(sid, coreId, termKey || '', level, text, goal);
-  }
-}
-export async function _loadCoreSelf(cid) {
-  if (!_useSupabase || !window.v2 || !window.v2.listCourseCoreSelfAssessments) return;
-  try {
-    var res = await window.v2.listCourseCoreSelfAssessments(cid);
-    // A server without the read: what this device saved stays.
-    if (!res || res.error) return;
-    var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
-    _cache.coreSelf[cid] = data;
-    _saveCopy('core-self', cid, JSON.stringify(data));
-  } catch (e) {
-    console.warn('list_course_core_self_assessments failed for ' + cid + ':', e);
   }
 }
 
@@ -370,9 +317,7 @@ Object.assign(window, {
   saveGoals,
   getGoalDates,
   setGoalDate,
-  _loadGoalDates,
   saveCoreSelfAssessment,
-  _loadCoreSelf,
   getReflections,
   saveReflections,
 });

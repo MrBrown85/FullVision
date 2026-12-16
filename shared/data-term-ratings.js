@@ -198,15 +198,6 @@ export function _termRatingPatch(data) {
     if (key === 'approvedAt') value = !!value;
     payload[wireKey] = value;
   });
-  // The reporting basis and the IE deadline go together. The server refuses
-  // an IE without a deadline, so until the teacher picks a date the choice
-  // stays on this device (term_rating_ie_needs_deadline).
-  if ('reportingBasis' in payload || 'ieDeadline' in payload) {
-    if (payload.reportingBasis === 'ie' && !payload.ieDeadline) {
-      delete payload.reportingBasis;
-      delete payload.ieDeadline;
-    }
-  }
   return payload;
 }
 

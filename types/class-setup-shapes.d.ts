@@ -96,8 +96,6 @@ interface CgCatPlan {
   uncategorized: number;
   lines: string[];
   same: boolean;
-  /** The target's list this plan was worked out from. */
-  opened: { id: string; name?: string; weight: unknown; displayOrder: number; calcMode: string }[];
 }
 
 /** One ticked group of the copy and the lines it would show. */
@@ -119,7 +117,6 @@ interface CgPlan {
   scale?: CalcScale;
   scaleBefore?: CalcScale;
   endedNote?: string;
-  categoriesNotCopied?: string;
 }
 
 /** What a plan step calls to record a group's lines (none means already the same). */
@@ -178,20 +175,17 @@ interface CeCatState {
   rows: CeCatRow[];
   loaded: boolean;
   loading: Promise<unknown> | null;
-  /** The list as the server gave it or last took it. */
+  /** The list as the form was filled with or last saved. */
   opened?: CeCatRow[];
   dirty?: boolean;
   keeping?: boolean;
   notice?: CeNotice | null;
   /** What the teacher had typed when the list turned out to have changed elsewhere. */
   typed?: CeCatRow[] | null;
-  /** A list sent whose answer never came. */
-  tried?: { rows: CeCatRow[]; snap: CeCatRow[] } | null;
   moving?: { idx: number } | null;
   /** Assessment id → the category it moves to when Save is pressed. */
   moves?: Record<string, string>;
   saving?: Promise<unknown>;
-  followServer?: boolean;
 }
 
 /** What this device keeps for a class's categories while a save has not been made (getCategoryDraft). */
@@ -201,6 +195,8 @@ interface CeDraft {
   tried?: CeCatRow[];
   typed?: CeCatRow[];
   note?: { why: string; from?: string; rest?: boolean };
+  /** The class's categories_version as this device counts it. */
+  version?: number | null;
 }
 
 /** What a grading change would do to the class, as the confirm says it (previewCalcMethodChange and its kin). */

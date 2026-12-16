@@ -295,6 +295,7 @@ interface V2Api {
   removeSection(id: string): Promise<RpcResult<'remove_section'>>;
   restoreSection(id: string): Promise<RpcResult<'restore_section'>>;
   addNote(enrollmentId: string, body: string): Promise<RpcResult<'upsert_note'>>;
+  setStudentNote(enrollmentId: string, body: string): Promise<RpcResult<'set_student_note'>>;
   deleteNote(noteId: string): Promise<RpcResult<'delete_note'>>;
   listCourseGoalDates(courseId: string): Promise<RpcResult<'list_course_goal_dates'>>;
   listCourseTermAttendance(courseId: string): Promise<RpcResult<'list_course_term_attendance'>>;
@@ -308,7 +309,7 @@ interface V2Api {
     text: string | null,
     goal: string | null,
   ): unknown;
-  saveTermRating(enrollmentId: string, term: number, payload: unknown): unknown;
+  saveTermRating(enrollmentId: string, term: number, payload: unknown, opts?: { madeAt?: string | null }): unknown;
   saveTeacherPreferences(patch: import('../../database').Json): unknown;
   deleteRubric(id: string): Promise<RpcResult<'delete_rubric'>>;
   // Read by shared/data.js.

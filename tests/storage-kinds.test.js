@@ -26,6 +26,7 @@ const BY_HAND = {
   // Wipes: the copies go through the doorway first, then everything else by how its key starts.
   'shared/data-landing.js: _removeLocalKeys': [3, 'a class gone, a copy evicted or purged, another teacher'],
   'shared/data-demo.js: leaveDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  'shared/dead-leftovers.js: remove': [3, 'gb-mig-bak-: old backups nothing reads, removed at start-up'],
   'shared/sign-in.js: startDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
   // Sign-out and leaving Demo Mode from the sign-in code remove every gb- key, the copies with them, as before. A
   // backend other than localStorage needs ClassCopies.clear() here first (slice 2).
@@ -39,6 +40,10 @@ const BY_HAND = {
   'shared/data-scan-labels.js: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
   'shared/data-student-cards.js: _dropOldCardCodes': [2, 'gb-student-cards-'],
   // Counts what is only on this device, and the size of every key by its kind; a copy is read through the doorway.
+  // Suggested for Your Bank: one report's sheet is written under the key its reader worked out, and a student's new
+  // id is put into every report of the class (the keys that start gb-bank-suggest:<class>:).
+  'shared/data-bank-review.js: _keepSheet': [1, 'gb-bank-suggest: and gb-bank-suggest-demo:'],
+  'shared/data-bank-review.js: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
   'shared/device-only-held.js: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
   'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],
@@ -57,8 +62,6 @@ const BY_HAND = {
   'teacher/ui.js: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
   'index.html: (top)': [1, 'is anyone signed in: sb-…-auth-token or gb-demo-mode'],
   // View settings.
-  'teacher/comment-personal.js: _read': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
-  'teacher/comment-personal.js: _write': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
   'teacher/report-one-zoom.js: readChoice': [1, 'gb-report-zoom-'],
   'teacher/report-one-zoom.js: saveChoice': [1, 'gb-report-zoom-'],
   'teacher-mobile/sweep.js: readSkipped': [1, 'gb-sweep-skipped-'],
@@ -128,6 +131,26 @@ describe('the table of what the app keeps in localStorage', () => {
     expect(kind('gb-mig-bak-statuses-sci8')).toBe('only-here');
     expect(kind('gb-config')).toBe('view');
     expect(kind('gb-configs')).toBeUndefined();
+  });
+
+  // The server move, step 1: self-assessments and goal dates are sent and read back with every class load.
+  it('self-assessments and goal dates are plain copies; what the first read set aside is only here', () => {
+    const row = key => storageRowOf(key) || {};
+    const CLASS = 'e0000000-0000-4000-8000-000000000001';
+    ['core-self', 'goal-dates'].forEach(part => {
+      const copy = COPIES.find(c => c.part === part);
+      expect(copy.load, part).toMatch(/^list_course_.*with every class load$/);
+      expect(copy.has, part + ' holds nothing the server lacks').toBeUndefined();
+      expect(row('gb-' + part + '-' + CLASS).kind, part).toBe('copy');
+    });
+    // The longer key wins: a set-aside is not taken for the copy it came from.
+    expect(row('gb-core-self-held-' + CLASS).kind).toBe('only-here');
+    expect(row('gb-goal-dates-held-' + CLASS).kind).toBe('only-here');
+    // Deleting a class leaves them (nothing is deleted from a device in this step).
+    expect(CLASS_ONLY_HERE).not.toContain('gb-core-self-held-');
+    expect(CLASS_ONLY_HERE).not.toContain('gb-goal-dates-held-');
+    // The note that a first send was made holds no teacher work.
+    expect(row('fv-sent-up:' + CLASS + ':report-config').kind).toBe('view');
   });
 
   it('names, for every copy, the load that brings it back', () => {

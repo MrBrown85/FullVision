@@ -2,7 +2,7 @@
 /* assign-returns.js — Draft and Returned, and what is waiting to return. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-import { blockReturnPressed, blockReturnShow } from './assign-block-return.js';
+import { blockReturnPressed, blockReturnShow, returnEndsUndo } from './assign-block-return.js';
 import { AssignShow } from './assign-show.js';
 import { GraderTop } from './grader-top.js';
 import { QuizCardGrade } from './quiz-card-grade.js';
@@ -182,7 +182,7 @@ export const AssignReturns = (function () {
       return x.id === pageState._grader.aid;
     });
     if (!a) return;
-    Grader.returnGrades(
+    returnEndsUndo(
       cid,
       a.id,
       _graderReturnIds(pageState.focusStudentId, _graderGroupView(cid, a, pageState.focusStudentId)),
@@ -543,7 +543,7 @@ export const AssignReturns = (function () {
     if (!_holdsGrades(cid)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, sids);
     if (!waiting.length) return false;
-    Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
+    returnEndsUndo(cid, aid, GradeState.returnTogether(cid, aid, waiting));
     clearProfCache();
     QuizCardGrade.redraw(aid);
     return true;

@@ -155,8 +155,6 @@ export function _nextVisibleCourseId() {
 /** @param {string} id */
 export function _clearCourseLocalState(id) {
   if (!id) return;
-
-  // Clear localStorage
   [
     'students',
     'assessments',
@@ -175,6 +173,8 @@ export function _clearCourseLocalState(id) {
     'notes',
     'flags',
     'goals',
+    'goal-dates',
+    'core-self',
     'reflections',
     'custom-tags',
     'obs-templates',

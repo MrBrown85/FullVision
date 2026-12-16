@@ -84,6 +84,8 @@ describe('write-path regressions (Phase 0)', () => {
     _teacherId = 'teacher-uuid';
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     window.v2Queue.clear();
+    // A class's categories carry a version (2026121607): a list goes over the one its load brought.
+    _setCategoriesVersion(CID, 1);
   });
 
   afterEach(() => {
@@ -153,7 +155,7 @@ describe('write-path regressions (Phase 0)', () => {
     expect(fake.committedCount('create_student_and_enroll', p => p.p_first_name === 'Xavier')).toBe(1);
   });
 
-  it('replaces an existing note instead of adding a second one', async () => {
+  it('replaces an existing note in one call, with no delete and no second row', async () => {
     // A note loaded from the server, as get_student_profile returns it.
     _applyStudentProfileSummaries(CID, [
       {
@@ -166,8 +168,11 @@ describe('write-path regressions (Phase 0)', () => {
     saveNotes(CID, { [ENR_Y]: 'Needs a seat near the front and large print.' });
     await settle();
 
-    expect(fake.committedCount('delete_note', p => p.p_id === NOTE)).toBe(1);
-    expect(fake.committedCount('upsert_note')).toBe(1);
+    expect(
+      fake.committedCount('set_student_note', p => p.p_body === 'Needs a seat near the front and large print.'),
+    ).toBe(1);
+    expect(fake.committedCount('delete_note')).toBe(0);
+    expect(fake.committedCount('upsert_note')).toBe(0);
   });
 
   it('creates a new assessment once when a second save starts before the first finishes', async () => {
@@ -505,6 +510,8 @@ describe('write-path regressions (Phase 0)', () => {
         { id: CAT1, name: 'Tests', weight: 70, calc_mode: 'points' },
         { id: CAT2, name: 'Labs', weight: 30, calc_mode: 'points' },
       ],
+      p_if_version: 1,
+      p_idempotency_key: expect.any(String),
     });
   });
 

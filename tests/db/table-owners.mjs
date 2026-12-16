@@ -22,6 +22,8 @@ export const OWNERS = {
   'public.assessment_team': 'rls_test.of_course(t.course_id)',
   'public.assessment_team_member': 'rls_test.of_course(t.course_id)',
   'public.attendance': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.bank_offer': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.bank_review': 'rls_test.of_course(t.course_id)',
   'public.bulletin': 'rls_test.of_course(t.course_id)',
   'public.bulletin_file': 'rls_test.of_course(t.course_id)',
   'public.bulletin_reaction': 'rls_test.of_enrollment(t.enrollment_id)',
@@ -51,7 +53,9 @@ export const OWNERS = {
   'public.markup': 'rls_test.of_course(t.course_id)',
   'public.markup_kept': 'rls_test.of_course(t.course_id)',
   'public.module': 'rls_test.of_course(t.course_id)',
+  'public.no_school_day': 'rls_test.of_course(t.course_id)',
   'public.note': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.note_state': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.observation': 'rls_test.of_course(t.course_id)',
   'public.observation_custom_tag': 'rls_test.of_observation(t.observation_id)',
   'public.observation_student': 'rls_test.of_observation(t.observation_id)',
@@ -71,6 +75,7 @@ export const OWNERS = {
   'public.quiz_fix': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_key':
     '(select rls_test.of_assessment(q.assessment_id) from public.quiz_question q where q.id = t.question_id)',
+  'public.quiz_written_mark': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_passage': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_picture': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_question': 'rls_test.of_assessment(t.assessment_id)',
@@ -135,6 +140,11 @@ export const NO_TEACHER = {
     read: 'none',
     reason:
       'The accounts allowed to read the site-wide counts on fullvision.ca/health (fv_owner_health). Only the database owner reads or changes it.',
+  },
+  'public.fv_newer_wins_marker': {
+    read: 'none',
+    reason:
+      'One row: when the newer-change-wins rule was first applied (2026121601). Only fv_private.newer_wins_since() reads it, as its owner; no teacher reads or changes it.',
   },
   'student_submit.card_key': {
     read: 'none',

@@ -55,7 +55,7 @@ export const COPIES = [
     of: 'class',
     load: BUNDLE,
     has:
-      'the nine old dims; a reporting basis or IE deadline the answer leaves out; absences and lates, from their own ' +
+      'a reporting basis or IE deadline the answer leaves out; absences and lates, from their own ' +
       'read; a rating the server never got, sent up at the next load',
   },
   {
@@ -68,6 +68,18 @@ export const COPIES = [
   },
   { part: 'report-config', of: 'class', load: BUNDLE, has: 'a report layout saved only on this device' },
   {
+    part: 'assign-cal-noschool',
+    of: 'class',
+    load: 'list_no_school_days, when the Assignments calendar opens',
+    has: 'a No School day marked in a class still being made, or before the server kept them: sent at that read',
+  },
+  {
+    part: 'quiz-written',
+    of: 'class',
+    load: 'list_quiz_written, with a quiz’s tries',
+    has: 'what Confirm wrote in Demo Mode, or before the server kept it: sent when the quiz’s tries are next read',
+  },
+  {
     part: 'withdrawn',
     of: 'class',
     load: BUNDLE,
@@ -77,7 +89,7 @@ export const COPIES = [
     part: 'obs-templates', // gb-obs-templates-teacher: the teacher's, not a class's
     of: 'class',
     load: BUNDLE,
-    has: 'a class’s own list from before starters belonged to the teacher, folded in once (_foldClassStarters)',
+    has: 'in Demo Mode, a class’s own list from before starters belonged to the teacher (_foldClassStarters)',
   },
   {
     part: 'bundle-meta',
@@ -87,23 +99,8 @@ export const COPIES = [
   },
   { part: 'grade-returns', of: 'class', load: 'list_course_grade_returns' },
   { part: 'dibels', of: 'class', load: 'list_course_dibels, when a page that shows them opens' },
-  {
-    part: 'goal-dates',
-    of: 'class',
-    load: 'list_course_goal_dates, in the older read only',
-    has:
-      'the date a goal was set on this device: setGoalDate never sends it, so it stays until the server read ' +
-      'replaces it; get_class_bundle does not bring it back',
-  },
-  {
-    part: 'core-self',
-    of: 'class',
-    load: 'list_course_core_self_assessments, in the older read only',
-    has:
-      'a self-assessment of a student not yet on the server: saveCoreSelfAssessment sends only for a server id, ' +
-      'and the entry is not re-keyed (coreSelf is not in _DATA_KEYS), so it is never sent; ' +
-      'get_class_bundle does not bring it back',
-  },
+  { part: 'goal-dates', of: 'class', load: 'list_course_goal_dates, with every class load' },
+  { part: 'core-self', of: 'class', load: 'list_course_core_self_assessments, with every class load' },
   { part: 'removed-sections', of: 'class', load: 'list_removed_sections, when Re-link opens' },
   {
     part: 'assessment-resources',
@@ -148,7 +145,6 @@ const ONLY_HERE = [
   'gb-category-draft-', // categories changed and not yet saved
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
-  'gb-quiz-written-', // what Confirm wrote, so a later Confirm keeps the teacher's own marks
   'gb-bulletins-pending-', // a post waiting to be sent
   'gb-bulletins-returned-', // a post the server sent back, to try again
   'gb-handout-uploads', // handouts waiting to upload
@@ -157,12 +153,17 @@ const ONLY_HERE = [
   'gb-cards-printed-here', // which cards this device printed
   'gb-comment-templates-removed', // kept sentences removed before their save landed
   'gb-comment-templates-removed-demo',
-  'gb-bank-suggest:', // sentences suggested from approved comments, and the teacher's answers
+  // Sentences suggested from approved comments, and the teacher's answers: sent to the server and read back
+  // (shared/data-bank-review.js), but named by class and report, which the copies' doorway cannot say.
+  'gb-bank-suggest:',
   'gb-bank-suggest-demo:',
-  'gb-assign-cal-noschool-', // what Make It No School moved, to put it back
   'gb_rowStatus_', // what Mark Row changed, to undo it
   'gb_bulkStatus_', // what a bulk mark changed, to undo it
-  'gb-mig-bak-', // a part as it was before a change of shape
+  'gb-mig-bak-', // an old backup before a change of shape: no longer written, removed at start-up
+  // Self-assessments and goal dates this device held that the server's first answer lacked, set aside unsent
+  // (shared/student-records-sync.js, _setAsideServerLacks). Shown nowhere; counted each day.
+  'gb-core-self-held-',
+  'gb-goal-dates-held-',
   'fv-idmap-v1', // local ids and the server ids they became
   'fv-sync-queue-v1', // the outbox, when IndexedDB is off
   'fv-sync-dead-letter-v1', // its refused saves
@@ -253,6 +254,7 @@ const VIEW = [
   'sp-a2hs-dismissed',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
+  'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)
   'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first
   'gb-data-wiped',
@@ -301,8 +303,6 @@ export const CLASS_ONLY_HERE = [
   'gb-quiz-unsent-',
   // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
   'gb-quiz-tries-',
-  // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
-  'gb-quiz-written-',
 ];
 
 /** Every row, longest key first, so gb-bulletins-pending- is found before gb-bulletins-. @type {StorageRow[]} */

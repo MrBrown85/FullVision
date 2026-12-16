@@ -19,6 +19,7 @@
 import { _quizGradeWrite } from './data-quiz-copy.js';
 import { _quizOnDevice, quizTrim } from './data-quizzes.js';
 import { _quizStoreRead } from './data-quiz-read.js';
+import { QuizWritten } from './data-quiz-written.js';
 
 export var _QT_QUIET = { suppressSessionExpiredModal: true };
 /** @type {Record<string, any>} */
@@ -114,7 +115,10 @@ export function loadQuizTries(cid, aid) {
       var data = _rpcObject(res && res.data);
       if (!data || !Array.isArray(data.students)) return null;
       _qtHeld[aid] = { students: data.students };
-      return JSON.parse(JSON.stringify(_qtHeld[aid]));
+      // What Confirm wrote comes with the tries, so a plan is made from the freshest record this device can get.
+      return QuizWritten.readRecord(cid, aid, id).then(function () {
+        return JSON.parse(JSON.stringify(_qtHeld[aid]));
+      });
     })
     .then(null, function (/** @type {any} */ e) {
       console.warn('list_quiz_tries failed:', e);
@@ -289,35 +293,6 @@ export function confirmQuizMarks(cid, aid, marks) {
   });
 }
 
-/* What Confirm wrote, cell by cell, so a later Confirm of the same quiz can
-   tell its own score (which it may replace) from one the teacher set or
-   changed by hand (which it never does). Kept on this device in
-   gb-quiz-written-<cid>: { aid: { "sid|competency id" or "sid|points":
-   { score, mod } } }. A device without the record treats every score as the
-   teacher's, so the worst it does is keep one. Signed in and in Demo Mode
-   alike; it holds no answer and no key. */
-/** @param {string} cid */
-export function _qwKey(cid) {
-  return 'gb-quiz-written-' + cid;
-}
-/** @param {string} cid @param {string} aid @returns {Record<string, { score: number, mod: number }>} */
-export function quizWritten(cid, aid) {
-  var all = _safeParseLS(_qwKey(cid), null);
-  var one = _plainObject(all) ? all[aid] : null;
-  return _plainObject(one) ? JSON.parse(JSON.stringify(one)) : {};
-}
-/** @param {string} cid @param {string} aid @param {Record<string, any>} cells */
-export function setQuizWritten(cid, aid, cells) {
-  var all = _safeParseLS(_qwKey(cid), null);
-  var next = _plainObject(all) ? all : {};
-  var some = !!cells && Object.keys(cells).length > 0;
-  // Nothing kept and nothing to keep: nothing is written (a class with no quiz gets no key).
-  if (!some && !(aid in next)) return;
-  if (some) next[aid] = cells;
-  else delete next[aid];
-  _safeLSSet(_qwKey(cid), JSON.stringify(next));
-}
-
 /**
  * Demo Mode's sample tries (shared/seed-data.js): written once, never over
  * tries already kept. tries: { sid: { tries: [...], open } }.
@@ -349,9 +324,6 @@ Object.assign(window, {
   levelQuizAnswer,
   reopenQuiz,
   confirmQuizMarks,
-  _qwKey,
-  quizWritten,
-  setQuizWritten,
   saveDemoQuizTriesSeed,
 });
 
@@ -373,7 +345,7 @@ if (typeof window !== 'undefined') {
     level: levelQuizAnswer,
     reopen: reopenQuiz,
     confirm: confirmQuizMarks,
-    written: quizWritten,
-    setWritten: setQuizWritten,
+    written: QuizWritten.record,
+    setWritten: QuizWritten.setRecord,
   };
 }

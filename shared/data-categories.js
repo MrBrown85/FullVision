@@ -2,7 +2,6 @@
 /* Categories: an assessment's category and its badge, getCategories and saveCategories, the save to the server (_persistCategoriesToCanonical),
    the category write guard and Class Settings' category draft. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.js';
-import { _isOffline, _unsentWritesGone } from './data-draft-returned.js';
 import { _isUuid, _plainObject } from './data-utilities.js';
 import { _listSaveHandedOver, _listSaveSettled, _runListSave } from './data-list-saves.js';
 import { _saveCategoriesParams } from './data-rpc-wrappers.js';
@@ -102,14 +101,12 @@ export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
     // wait, it is sent only over that list (_guardCategorySave).
     var guard = { expected: _categoryListKept(before) };
     if (_plainObject(copy)) guard.copy = { from: String(copy.from || ''), rest: !!copy.rest };
-    var options = {
-      entryId: entryId || undefined,
-      guard: guard,
-      categoriesMadeAt: Date.now(),
-    };
+    var version = _takeCategoriesVersion(cid);
+    var options = { entryId: entryId || undefined, guard: guard, ifVersion: version };
     return window.v2.saveCategories(cid, arr, options).then(function (res) {
       // Rejected or refused: the server still has the old list; the next save sends it whole (_listSaveSettled).
       const failed = !!(res && res.error && !res.error.cancelled);
+      if (failed) _setCategoriesVersion(cid, null); // not counted by the server: the class's next load brings it
       _listSaveSettled('categories', cid, turn, !failed, before, res && res.error ? undefined : arr);
       if (res && res.error) throw res.error;
       // Re-keys the rows and the assessments that point at them (already
@@ -143,7 +140,11 @@ export function getCategories(cid) {
    when next opened (noteCategoriesNotCopied). */
 export function saveCategories(cid, arr, options) {
   var prev = _loadPersistedCourseFieldSnapshot('categories', cid, (_cache.categories && _cache.categories[cid]) || []);
-  var next = arr || [];
+  // A row still named by the local id it was made with, after its create landed, takes its server id.
+  var next = (arr || []).map(function (c) {
+    var known = c && _resolveKnownId('category', c.id);
+    return known && known !== c.id ? Object.assign({}, c, { id: known }) : c;
+  });
   _saveCourseField('categories', cid, next);
   if (!_writesEnabled() || !_isUuid(cid)) return;
   _persistCategoriesToCanonical(cid, prev, next, options && options.copy);
@@ -244,191 +245,33 @@ export async function _readServerCategories(cid) {
   }
 }
 
-/* Before a whole list of categories is saved over a class the server has:
-   is the server's list still the one this screen was opened with?
-   save_categories replaces the class's list, so a list opened before a
-   change made on another device would delete a category added there and
-   put old weights back. Copy Grading Setup asks this before it copies;
-   Class Settings asks and saves in one step (saveCategoriesNow).
-
-   `opened` is the list the screen was filled from. Answers a promise of
-     { ok: true }                          the same list: save
-     { ok: true, local: true }             no server holds this class (Demo
-                                           Mode, a class not created yet)
-     { ok: false, why: 'changed', rows }   it changed on another device;
-                                           rows is the server's list now
-     { ok: false, why: 'offline' }         it could not be read: do not save
-   On 'changed' the cache takes the server's list, so grades follow it at
-   once. Never throws. */
-export function categoriesStillCurrent(cid, opened) {
-  if (!cid || !_writesEnabled() || !_isUuid(cid)) return Promise.resolve({ ok: true, local: true });
-  var check = (async function () {
-    try {
-      if (_isOffline()) return { ok: false, why: 'offline' };
-      // A list this device is still sending is part of what it opened with.
-      await _categorySaveQueue[cid];
-      if (_isOffline()) return { ok: false, why: 'offline' };
-      var rows = await _readServerCategories(cid);
-      if (!rows) return { ok: false, why: 'offline' };
-      if (_categoryListsMatch(rows, opened)) return { ok: true };
-      adoptCategoriesFromServer(cid, rows);
-      return { ok: false, why: 'changed', rows: rows };
-    } catch (e) {
-      console.warn('The categories could not be checked before saving:', e);
-      return { ok: false, why: 'offline' };
-    }
-  })();
-  // Part of a save: the sync dot and sign-out wait for it.
-  return _trackPendingSync(check);
-}
-
-export var CATEGORY_WRITE_WAIT_MS = 8000; // how long a category save waits for this device's other writes to go first
-export var CATEGORY_WRITE_ASK_MS = 15000; // how long it waits for the server's answer
-export var CATEGORY_SAME_MOMENT_MS = 10000; // a queued list sent within this of being made is sent as made
-
-/* Class Settings' Save Categories and its drag to reorder: the server's
-   list is read, compared with the list the form was opened with, and the
-   save sent, in one online moment or not at all. The save is asked of the
-   server directly, never left in the outbox: a list that waited there
-   would go out later over whatever another device had done meanwhile.
-
-   `tried` is a list this form sent before and never heard back about (the
-   connection went as it left). If that is what the server holds now, it
-   landed: nothing is sent again.
-
-   Answers a promise of
-     { ok: true, ids }                     saved; the rows' ids, in order
-     { ok: true, landed: true, rows }      the earlier try had landed
-     { ok: false, why: 'changed', rows }   changed on another device; rows
-                                           is the server's list (the cache
-                                           has taken it)
-     { ok: false, why: 'offline' }         not saved: no connection.
-                                           `unknown`: it was sent and no
-                                           answer came.
-     { ok: false, why: 'waiting' }         not saved: online, but this
-                                           device's other changes did not go
-                                           first. `waitingOn`: 'signIn' when
-                                           they wait for the teacher to sign
-                                           in again, 'otherTab' when another
-                                           tab holds the outbox and has not
-                                           sent them
-     { ok: false, why: 'refused', error }  the server said no
-   A class no server holds (Demo Mode, one not created yet) saves as it
-   always did. Never throws. */
-export function saveCategoriesNow(cid, rows, opened, tried) {
-  if (!cid || !_writesEnabled() || !_isUuid(cid)) {
-    return Promise.resolve(window.v2.saveCategories(cid, rows)).then(function (res) {
-      if (res && res.error) return { ok: false, why: 'refused', error: res.error };
-      return { ok: true, local: true, ids: (res && Array.isArray(res.data) && res.data) || [] };
-    });
-  }
-  return _categoryWriteNow(cid, 'save_categories', _saveCategoriesParams(cid, rows), opened, tried);
-}
-export function reorderCategoriesNow(cid, ids, opened) {
-  if (!cid || !_writesEnabled() || !_isUuid(cid)) {
-    return Promise.resolve(window.v2.reorderCategories(ids)).then(function (res) {
-      if (res && res.error) return { ok: false, why: 'refused', error: res.error };
-      return { ok: true, local: true };
-    });
-  }
-  return _categoryWriteNow(cid, 'reorder_categories', { p_ids: (ids || []).filter(_isUuid) }, opened, null);
-}
-/* Why this device's other writes did not go in time. Signed out comes
-   first: no tab sends while the sign-in has expired. */
-export function _waitingForOtherWrites() {
-  var res = { ok: false, why: 'waiting' };
-  var q = window.v2Queue;
-  try {
-    var stats = q && typeof q.stats === 'function' ? q.stats() : null;
-    if (stats && (stats.queued || 0) > 0) {
-      if (stats.signedOut) res.waitingOn = 'signIn';
-      else if (stats.owner === false) res.waitingOn = 'otherTab';
-    }
-  } catch (e) {
-    /* the plain answer */
-  }
-  return res;
-}
-export async function _categoryWriteNow(cid, name, params, opened, tried) {
-  var noAnswer = { ok: false, why: 'offline' };
-  try {
-    if (_isOffline()) return noAnswer;
-    // Work moved out of a category must reach the server before the list
-    // that deletes it, and nothing this device still has to send may land
-    // after the list it was made over.
-    var gone = await _unsentWritesGone(CATEGORY_WRITE_WAIT_MS);
-    if (_isOffline()) return noAnswer;
-    // Online, and this device's other writes are still waiting to go.
-    if (!gone) return _waitingForOtherWrites();
-  } catch (e) {
-    return noAnswer;
-  }
-  // From here it is a save: the sync dot and sign-out wait for it.
-  return _trackPendingSync(
-    (async function () {
-      try {
-        var rows = await _readServerCategories(cid);
-        if (!rows) return noAnswer;
-        if (!_categoryListsMatch(rows, opened)) {
-          adoptCategoriesFromServer(cid, rows);
-          if (tried && _categoryListsMatch(rows, tried)) return { ok: true, landed: true, rows: rows };
-          return { ok: false, why: 'changed', rows: rows };
-        }
-        // Not this page's own echo: the class is read when realtime says so.
-        _echoNeedsReload = true;
-        _applyKnownRekeys(name, params); // a row named while its create waited takes the id it was given
-        var res = await _withTimeout(
-          _callRpcWithAuthGuard(name, params, { suppressSessionExpiredModal: true }),
-          CATEGORY_WRITE_ASK_MS,
-          'the category save',
-        );
-        if (res && !res.error) {
-          if (name === 'save_categories') _clearCategoriesNotCopied(cid);
-          return { ok: true, ids: Array.isArray(res.data) ? res.data : [] };
-        }
-        if (_noAnswerFromServer(res)) return { ok: false, why: 'offline', unknown: true };
-        return { ok: false, why: 'refused', error: res.error };
-      } catch (e) {
-        console.warn('The category save failed:', e);
-        return { ok: false, why: 'offline', unknown: true };
-      }
-    })(),
-  );
-}
-// No answer, or none that says what the server did: a dropped connection, a
-// timeout, a server error, a session that ran out.
-export function _noAnswerFromServer(res) {
-  if (!res || !res.error) return !res;
-  var err = res.error;
-  var status = Number(res.status || err.status || err.statusCode || 0);
-  if (status >= 500 || status === 401 || status === 408 || status === 429 || err.handledSessionExpired) return true;
-  var text = [err.code, err.message, err.name, typeof err === 'string' ? err : ''].join(' ');
-  return /network|fetch|failed to connect|ECONNREFUSED|timed? ?out|load failed|no_supabase|jwt expired|PGRST301/i.test(
-    text,
-  );
-}
-
 export var OLD_CATEGORY_SAVE_NOT_SENT = 'An older category save that could not be checked was not sent';
 export var WAITED_CATEGORY_SAVE_NOT_SENT = 'A category save that waited was not sent: the list had changed';
+export var STALE_CATEGORY_SAVE_NOT_SENT = 'A category save was refused: the list had changed on another device';
 /* A save_categories the outbox is about to send. Null to send it as it is;
    else a promise of { answer }: what the outbox hears instead.
 
-   A list sent at once, in the page that made it, goes as made: its maker
-   had just checked (Copy Grading Setup) or the class is new. One that
-   waited (a retry, a later page, a connection that went) is never sent
-   blind. The server's list is read first:
+   A list made over a version (p_if_version, from the class's last load) is
+   checked by the server in the same transaction as the save: a list that
+   changed on another device since is refused (PT409) and nothing is
+   changed. Then this device takes the server's list, what was sent is kept
+   beside it for the teacher to copy from (the draft's `typed`), and the
+   save is never sent again (_discardWrite: the sync dot, nothing else).
+
+   A list with no version (the class has not been loaded since the server
+   learned versions, or an older build queued it) is never sent blind. The
+   server's list is read first:
    - it is already this list: there is nothing to send;
    - it is the list this save was made over (kept with the entry as its
      guard): send;
-   - anything else: never sent (_discardWrite). That is also every save an
-     older build left waiting: it kept no word of what its device had
-     loaded, so it goes only when the server already holds its list. */
+   - anything else: never sent. That is also every save an older build
+     left waiting with no guard: it goes only when the server already
+     holds its list. */
 export function _guardCategorySave(params, options) {
   if (!options.viaOutbox || !params || !_isUuid(params.p_course_id)) return null;
+  if (options.versionAsked) return null; // _sendVersionedCategories' own call
+  if (params.p_if_version != null) return _sendVersionedCategories(params, options);
   var guard = options.guard;
-  var made = Number(options.categoriesMadeAt) || 0;
-  var sameMoment = made > 0 && Date.now() - made < CATEGORY_SAME_MOMENT_MS && !options.attempts && !options.lastTry;
-  if (sameMoment) return null;
   var cid = params.p_course_id;
   return (async function () {
     var rows = await _readServerCategories(cid);
@@ -449,29 +292,91 @@ export function _guardCategorySave(params, options) {
       };
     }
     if (guard && Array.isArray(guard.expected) && _categoryListsMatch(rows, guard.expected)) return null;
-    adoptCategoriesFromServer(cid, rows);
-    // Copy Grading Setup's list: its message said "copied", so the class
-    // says it was not, above its categories, when next opened.
-    if (guard && _plainObject(guard.copy)) {
-      noteCategoriesNotCopied(cid, { why: 'changed', from: guard.copy.from, rest: guard.copy.rest });
-    }
-    return { answer: _discardWrite(cid, guard ? WAITED_CATEGORY_SAVE_NOT_SENT : OLD_CATEGORY_SAVE_NOT_SENT) };
+    var what = guard ? WAITED_CATEGORY_SAVE_NOT_SENT : OLD_CATEGORY_SAVE_NOT_SENT;
+    return { answer: _categorySaveRefused(cid, rows, guard, what) };
   })();
+}
+/* The save is not to be sent, or the server refused it: this device takes
+   the server's list. Copy Grading Setup's list: its message said "copied",
+   so the class says it was not, above its categories, when next opened. */
+function _categorySaveRefused(cid, rows, guard, what) {
+  adoptCategoriesFromServer(cid, rows);
+  _setCategoriesVersion(cid, null); // the class's next load brings it
+  if (guard && _plainObject(guard.copy)) {
+    noteCategoriesNotCopied(cid, { why: 'changed', from: guard.copy.from, rest: guard.copy.rest });
+  }
+  return _discardWrite(cid, what);
+}
+async function _sendVersionedCategories(params, options) {
+  var cid = params.p_course_id;
+  var asked = Object.assign({}, options, { versionAsked: true });
+  var res = await _callRpcWithAuthGuard('save_categories', params, asked);
+  var code = res && res.error && res.error.code;
+  if (code === 'PGRST202') {
+    // The server takes no version (the migration is not there, or was taken back): as a list with none.
+    delete params.p_if_version;
+    delete params.p_idempotency_key;
+    var checked = await _guardCategorySave(params, options);
+    return checked || { answer: await _callRpcWithAuthGuard('save_categories', params, asked) };
+  }
+  if (code !== 'PT409') return { answer: res };
+  var rows = await _readServerCategories(cid);
+  if (!rows) return { answer: { data: null, error: { message: 'network: the categories could not be read' } } };
+  var guard = options.guard;
+  if (!(guard && _plainObject(guard.copy))) {
+    var typed = (Array.isArray(params.p_categories) ? params.p_categories : []).map(function (c, i) {
+      return {
+        id: null,
+        name: c.name || '',
+        weight: Number(c.weight) || 0,
+        display_order: i,
+        calc_mode: categoryCalcMode(c),
+      };
+    });
+    saveCategoryDraft(cid, Object.assign({}, getCategoryDraft(cid), { typed: typed }));
+  }
+  return { answer: _categorySaveRefused(cid, rows, guard, STALE_CATEGORY_SAVE_NOT_SENT) };
+}
+
+/* The class's categories_version as this device counts it: the number its
+   last load brought, plus one for each list this device has saved since.
+   Null when not known (the server has none, or a save of this device's was
+   refused): the next list goes with no version. Kept with the draft, so
+   every tab reads the one count. */
+export function _categoriesVersion(cid) {
+  var draft = getCategoryDraft(cid);
+  return draft && Number.isInteger(draft.version) && draft.version >= 0 ? draft.version : null;
+}
+/* The version a list is made over; the server refuses it if the class's list has changed since (PT409). This device then counts it. */
+function _takeCategoriesVersion(cid) {
+  var version = _categoriesVersion(cid);
+  if (version != null) _setCategoriesVersion(cid, version + 1);
+  return version;
+}
+export function _setCategoriesVersion(cid, version) {
+  if (_categoriesVersion(cid) === version) return;
+  saveCategoryDraft(cid, Object.assign({}, getCategoryDraft(cid), { version: version }));
+}
+/* A class load has put the server's categories in the cache (or left this
+   device's, edited since the load began): the version follows the list. */
+export function _categoriesVersionLoaded(cid, course) {
+  if (!cid || !course || _refreshMustSkip(cid, 'categories')) return;
+  var version = Number(course.categories_version);
+  _setCategoriesVersion(cid, course.categories_version != null && Number.isInteger(version) ? version : null);
 }
 
 /* What Class Settings keeps on this device for a class's categories when a
    save was not made (gb-category-draft-<cid>), so nothing the teacher typed
    is lost with the tab:
-     rows, opened   the edits that could not be saved (no connection), and
-                    the list they were made over
-     typed          what the teacher had typed when the list turned out to
+     typed          what the teacher had saved when the list turned out to
                     have changed on another device: shown beside the
                     current list to copy from
-     tried          a list this computer sent whose answer never came: if
-                    the server holds it, it was this computer's own save
-                    that landed, not a change made on another device
      note           { why, from, rest }: Copy Grading Setup left this
                     class's categories alone, and why
+     version        the class's categories_version as this device counts it
+                    (_categoriesVersion); kept until set again
+     rows, opened, tried   what a build from before 2026-12-16 kept for a
+                    save that needed a connection: still read, never written
    Not class data: never sent, not in a backup, gone with the class. */
 export function getCategoryDraft(cid) {
   var draft = cid ? _safeParseLS('gb-category-draft-' + cid, null) : null;
@@ -480,6 +385,9 @@ export function getCategoryDraft(cid) {
 export function saveCategoryDraft(cid, draft) {
   if (!cid) return;
   var keep = {};
+  var held = getCategoryDraft(cid);
+  var version = _plainObject(draft) && 'version' in draft ? draft.version : held && held.version;
+  if (Number.isInteger(version)) keep.version = version;
   if (_plainObject(draft)) {
     ['rows', 'opened', 'typed', 'tried'].forEach(function (k) {
       if (Array.isArray(draft[k])) keep[k] = draft[k];
@@ -537,16 +445,12 @@ Object.assign(window, {
   _categoryListsMatch,
   _categoryListKept,
   _readServerCategories,
-  categoriesStillCurrent,
-  CATEGORY_WRITE_ASK_MS,
-  CATEGORY_SAME_MOMENT_MS,
-  saveCategoriesNow,
-  reorderCategoriesNow,
-  _waitingForOtherWrites,
-  _categoryWriteNow,
-  _noAnswerFromServer,
   OLD_CATEGORY_SAVE_NOT_SENT,
   WAITED_CATEGORY_SAVE_NOT_SENT,
+  STALE_CATEGORY_SAVE_NOT_SENT,
+  _categoriesVersion,
+  _setCategoriesVersion,
+  _categoriesVersionLoaded,
   _guardCategorySave,
   saveCategoryDraft,
   _clearCategoriesNotCopied,
@@ -561,11 +465,6 @@ Object.defineProperties(window, {
   getCategories: { get: () => getCategories, set: value => (getCategories = value), configurable: true },
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
   categoryCalcMode: { get: () => categoryCalcMode, set: value => (categoryCalcMode = value), configurable: true },
-  CATEGORY_WRITE_WAIT_MS: {
-    get: () => CATEGORY_WRITE_WAIT_MS,
-    set: value => (CATEGORY_WRITE_WAIT_MS = value),
-    configurable: true,
-  },
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
   getCategoryDraft: { get: () => getCategoryDraft, set: value => (getCategoryDraft = value), configurable: true },
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
