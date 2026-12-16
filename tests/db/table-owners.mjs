@@ -47,6 +47,7 @@ export const OWNERS = {
   'public.fv_idempotency': 't.teacher_id',
   'public.goal': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.grade_return': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.grade_return_take_back': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.grade_return_repair_log': 'rls_test.of_course(t.course_id)',
   'public.guardian': 'rls_test.of_student(t.student_id)',
   'public.mark_audit': 'rls_test.of_enrollment(t.enrollment_id)',

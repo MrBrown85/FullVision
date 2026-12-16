@@ -25,7 +25,6 @@ PGDATABASE is only a template: every scenario runs on its own copy, with teacher
 """
 import json, os, re, sys, threading, uuid
 from step3_common import *
-from step3_common import seeded as _seeded
 
 FILES = ['../2026121701_take_back_return.sql', '../2026121702_take_back_student_reads.sql']
 UNDOS = ['take-back-student-reads-undo.sql', 'take-back-return-undo.sql']     # in the order they run
@@ -60,6 +59,9 @@ SPEC = TB()
 def seeded_copy(tag, with_files=True):
     if md5_template() != 'absent': sys.exit('the template holds the files under test: rebuild it from before them')
     d = Copy(SPEC, tag)
+    # The edge function's login, as live has it, where this server has the role.
+    if d.one("select count(*) from pg_roles where rolname = 'fv_student_submit'"):
+        for s, _, _ in REPLACES[1]: d.run('grant execute on function %s to fv_student_submit' % s)
     if with_files:
         for f in FILES:
             r = d.file(f); ok('(setup %s) %s applies' % (tag, f[3:13]), r == 'ok', r)
@@ -308,9 +310,6 @@ def scen_order():
 def scen_reads():
     d = seeded_copy('reads'); w = World(d); e1, e2, e3 = w.e
     a = w.piece(); s, f = w.page(e1, a); s2, f2 = w.page(e2, a)
-    d.run("""with t as (insert into assessment_team (assessment_id, course_id, code, state, started_by) values (cast(:a as uuid), cast(:c as uuid), 'ABC234', 'in', cast(:e as uuid)) returning id)
-             insert into assessment_team_member (team_id, assessment_id, course_id, enrollment_id) select t.id, cast(:a as uuid), cast(:c as uuid), x from t, unnest(cast(:m as uuid[])) x""",
-          a=a, c=w.course, e=e1, m='{%s,%s}' % (e1, e2)) if False else None
     d.run("""insert into submission_writing (submission_id, body, plain, chars) values (cast(:s as uuid), '{"v": 1, "blocks": [{"t": "p", "c": [{"x": "Hello"}]}]}', 'Hello', 5)""", s=s)
     d.run("""insert into writing_comments (submission_id, working, working_rev, working_at) values (cast(:s as uuid), '{"comments": [{"id": "c1", "start": 0, "end": 5, "text": "Good"}]}', 1, now())""", s=s)
     w.score(e1, a, 7); w.work(a, [e1, e2])
@@ -330,12 +329,16 @@ def scen_reads():
     ok('reads: marks given to a student with no grade still show', len(w.student('markup', e2, a)['files']) == 1 and w.feedback(e2, a).get('marks') is not None)
     T = dict(t=w.token[e1], e=e1, a=a)
     r = json_of(d.service("student_submit.reply(:t, cast(:e as uuid), cast(:a as uuid), '{\"sense_now\": \"yes\"}', 'hash')::text", **T)); ok('reads: a reply is refused: not_returned', r.get('error') == 'not_returned', r)
-    r = json_of(d.service("student_submit.reflect(:t, cast(:e as uuid), cast(:a as uuid), '{\"makes_sense\": \"yes\"}', 'hash')::text", **T)); ok('reads: a new reflection is refused: not_returned', r.get('error') == 'not_returned', r)
+    r = json_of(d.service("student_submit.reflect(:t, cast(:e as uuid), cast(:a as uuid), '{\"makes_sense\": \"yes\", \"plan\": \"Label it\"}', 'hash')::text", **T)); ok('reads: a new reflection is refused: not_returned', r.get('error') == 'not_returned', r)
     pages = json.dumps([{'page': 1, 'width': 800, 'height': 600, 'bytes': 1000, 'thumb_bytes': 100, 'sha256': 'ab' * 32}])
     start = lambda: json_of(d.service("student_submit.revision_start(:t, cast(:e as uuid), cast(:a as uuid), cast(:p as jsonb), null, gen_random_uuid(), 'hash')::text", p=pages, **T))
     r = start(); ok('reads: revision_start is refused: not_returned', r.get('error') == 'not_returned', r)
     w.ret(a, [e1]) ; got = sees()
     ok('reads: the next Return shows it all again (the cancelled revision stays cancelled)', got == dict(had, revision=None), got)
+    # A pair: what a student sees of the group's marks follows their own row.
+    p = w.piece(); d.run("update assessment set group_work = 'group', collab_mode = 'pairs', collab_config = cast(:c as jsonb) where id = cast(:a as uuid)", a=p, c=json.dumps({'pairs': [[e1, e2]]}))
+    w.page(e1, p); w.page(e2, p); w.score(e1, p, 7); w.score(e2, p, 7); w.work(p, [e1, e2]); n = lambda e: len(w.student('markup', e, p)['files'])
+    both = (n(e1), n(e2)); w.take(p, [e1]); ok("reads: a pair: the one taken back sees no marks, the partner's included; the partner still sees both", both == (2, 2) and (n(e1), n(e2)) == (0, 2) and w.feedback(e1, p) == {}, (both, n(e1), n(e2)))
     # A finished revision: kept done, hidden, and shown again.
     w.revise(a, e1); d.run("update submission set sent_at = sent_at - interval '1 minute' where id = cast(:s as uuid)", s=s); w.page(e1, a, marks=False, version=2)
     w.score(e1, a, 9); w.work(a, [e1]); st = d.one("select state from revision_request where assessment_id = cast(:a as uuid) order by created_at desc limit 1", a=a)
@@ -371,7 +374,7 @@ def scen_race():
     runs = int(os.environ.get('FV_RACE_RUNS', '150')); d = seeded_copy('race'); w = World(d); e1, e2, _ = w.e; a = w.piece(); w.page(e1, a)
     for e in (e1, e2): w.score(e, a, 5)
     def session():
-        x = World.__new__(World); x.d = Db.__new__(Db); from card_codes_common import connect
+        x = World.__new__(World); x.d = Copy.__new__(Copy); from card_codes_common import connect
         x.d.name = d.name; x.d.c = connect(d.name); x.d.in_tx = False; x.d.run('set search_path = public'); x.d.run("set lock_timeout = '20s'"); x.course = w.course; return x
     s = [session() for _ in range(5)]; bad = []
     for i in range(runs):

@@ -574,7 +574,9 @@ begin
         select string_agg(w, ', ' order by w collate "C") into _got
           from (select distinct case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as w
                   from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-                 where p.oid = to_regprocedure(_f.fn) and a.grantee <> p.proowner) x;
+                 where p.oid = to_regprocedure(_f.fn) and a.grantee <> p.proowner
+                   -- the edge function's login has its grant on live, and CREATE OR REPLACE keeps it
+                   and a.grantee is distinct from to_regrole('fv_student_submit')) x;
         if coalesce(_got, '') is distinct from _f.may then
             _bad := _bad || format('grant: %s may be run by %s, not %s', _f.fn, coalesce(_got, 'its owner only'), _f.may);
         end if;

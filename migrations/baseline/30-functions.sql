@@ -515,6 +515,19 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.grade_return_take_back_gone()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+    -- As mark_audit_gone. A piece deleted for good keeps its history (2 years); a student's goes with them.
+    delete from public.grade_return_take_back h using old_rows o where h.enrollment_id = o.id;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.handout_file_path_parts(p_name text)
  RETURNS TABLE(course_id uuid, resource_id uuid, kind text)
  LANGUAGE sql
@@ -2331,6 +2344,19 @@ begin
        for update;
     _has := found;
 
+    if _has and _g.taken_back_at is not null then
+        -- 2026121701: taken back: whatever is saved, it stays taken back until a Return reaches it. The Before and
+        -- the Take Back's time are kept; only whether there is a grade now changes. (A class that does not hold
+        -- grades has returned every such row; one left over is returned by this save, as a draft is.)
+        if _grade_return_holds(p_enrollment_id) then
+            update grade_return set is_draft = _now is not null
+             where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+        elsif _changed then
+            perform _grade_return_one(p_enrollment_id, p_assessment_id, _at);
+        end if;
+        return;
+    end if;
+
     if _grade_return_holds(p_enrollment_id) then
         -- When I Return Them: a change waits as a draft.
         if not _has then
@@ -2364,41 +2390,43 @@ begin
         return;
     end if;
 
-    -- Any other class: a save that changes the grade is returned at once.
+    -- Any other class: a save that changes the grade is returned at once, and its time is the server's now
+    -- (return_changed_at, 2026121701).
     if not _changed then
         return;
     end if;
     if not _has then
         if _now is not null then
-            insert into grade_return (enrollment_id, assessment_id, is_draft, returned_at)
-            values (p_enrollment_id, p_assessment_id, false, _at)
+            insert into grade_return (enrollment_id, assessment_id, is_draft, returned_at, return_changed_at)
+            values (p_enrollment_id, p_assessment_id, false, _at, _at)
             on conflict (enrollment_id, assessment_id) do nothing;
         end if;
     elsif _now is null then
         update grade_return
-           set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null
+           set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null,
+               return_changed_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.is_draft then
         -- A draft left from When I Return Them: this save returns it.
         update grade_return
-           set is_draft = false, returned_at = _at, returned_copy = null,
+           set is_draft = false, returned_at = _at, returned_copy = null, return_changed_at = _at,
                previous_copy = case when _g.returned_copy is not null and _g.returned_copy <> _now
                                     then _g.returned_copy else previous_copy end,
                updated_at = case when _g.returned_copy is not null and _g.returned_copy <> _now
                                  then _at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.returned_at is null then
-        update grade_return set returned_at = _at
+        update grade_return set returned_at = _at, return_changed_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.seen_at is not null and _g.seen_at >= _g.returned_at and p_before is not null then
-        update grade_return set returned_at = _at, previous_copy = p_before, updated_at = _at
+        update grade_return set returned_at = _at, return_changed_at = _at, previous_copy = p_before, updated_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.previous_copy is not null and _g.previous_copy = _now then
-        update grade_return set returned_at = _at, previous_copy = null, updated_at = null
+        update grade_return set returned_at = _at, return_changed_at = _at, previous_copy = null, updated_at = null
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     else
         update grade_return
-           set returned_at = _at, updated_at = case when previous_copy is not null then _at else updated_at end
+           set returned_at = _at, return_changed_at = _at, updated_at = case when previous_copy is not null then _at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     end if;
 end;
@@ -2558,7 +2586,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public._grade_return_one(p_enrollment_id uuid, p_assessment_id uuid, p_at timestamp with time zone)
+CREATE OR REPLACE FUNCTION public._grade_return_one(p_enrollment_id uuid, p_assessment_id uuid, p_at timestamp with time zone, p_changed timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -2567,23 +2595,33 @@ AS $function$
 declare
     _g   grade_return%rowtype;
     _now jsonb;
+    _changed timestamptz := coalesce(p_changed, p_at);   -- 2026121701: when the Return was made
 begin
     select * into _g from grade_return
-     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and is_draft
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and (is_draft or taken_back_at is not null)
        for update;
     if not found then
         return false;
     end if;
     _now := _grade_copy(p_enrollment_id, p_assessment_id);
     if _now is null then
-        -- The teacher cleared a returned grade: returned, there is no grade.
+        -- The teacher cleared a returned grade (or one taken back): returned, there is no grade.
         update grade_return
            set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null,
-               working_copy = null
+               working_copy = null, taken_back_at = null, return_changed_at = _changed
+         where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+    elsif _g.taken_back_at is not null then
+        -- 2026121701: the next Return after a Take Back. The grade taken back is the Before and the student sees
+        -- Updated; the same grade again is plain New.
+        update grade_return
+           set is_draft = false, returned_at = p_at, returned_copy = null, working_copy = _now,
+               taken_back_at = null, return_changed_at = _changed,
+               previous_copy = case when _g.previous_copy is distinct from _now then _g.previous_copy end,
+               updated_at = case when _g.previous_copy is not null and _g.previous_copy is distinct from _now then p_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     else
         update grade_return
-           set is_draft = false, returned_at = p_at, returned_copy = null, working_copy = _now,
+           set is_draft = false, returned_at = p_at, return_changed_at = _changed, returned_copy = null, working_copy = _now,
                previous_copy = case when _g.returned_copy is not null then _g.returned_copy else previous_copy end,
                updated_at = case when _g.returned_copy is not null then p_at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
@@ -2604,7 +2642,7 @@ begin
     perform _grade_return_one(g.enrollment_id, g.assessment_id, clock_timestamp())
        from grade_return g
        join enrollment e on e.id = g.enrollment_id
-      where e.course_id = new.id and g.is_draft;
+      where e.course_id = new.id and (g.is_draft or g.taken_back_at is not null);
     return null;
 end;
 $function$;
@@ -6266,7 +6304,7 @@ AS $function$
       from grade_return g
       join enrollment e on e.id = g.enrollment_id
       join assessment a on a.id = g.assessment_id
-     where e.course_id = p_course_id and g.is_draft
+     where e.course_id = p_course_id and (g.is_draft or g.taken_back_at is not null)
        -- a DIBELS benchmark is not a grade that is returned (2026110905)
        and a.score_mode <> 'dibels';
 $function$;
@@ -8038,6 +8076,7 @@ declare
     _score_audit_purged int;
     _tr_audit_purged    int;
     _mark_audit_purged  int;
+    _take_back_purged   int;
 begin
     -- Hard-delete teachers whose soft-delete passed the 30-day grace window.
     -- Cascades: teacher -> student/enrollment/score/observation/term_rating/etc.
@@ -8076,6 +8115,9 @@ begin
     delete from mark_audit where changed_at < now() - interval '2 years';
     get diagnostics _mark_audit_purged = row_count;
 
+    delete from grade_return_take_back where created_at < now() - interval '2 years';
+    get diagnostics _take_back_purged = row_count;
+
     return jsonb_build_object(
         'teachers_purged',     _teachers_purged,
         'courses_purged',      _courses_purged,
@@ -8083,6 +8125,7 @@ begin
         'score_audit_purged',  _score_audit_purged,
         'term_rating_audit_purged', _tr_audit_purged,
         'mark_audit_purged',   _mark_audit_purged,
+        'take_back_purged',    _take_back_purged,
         'ran_at', now()
     );
 end; $function$;
@@ -11165,6 +11208,8 @@ AS $function$
       from (select g.assessment_id,
                    jsonb_object_agg(g.enrollment_id::text, jsonb_strip_nulls(jsonb_build_object(
                        'is_draft', g.is_draft, 'returned_at', g.returned_at, 'updated_at', g.updated_at,
+                       -- 2026121701: taken back and not returned since: To Return, grade or no grade
+                       'taken_back_at', g.taken_back_at,
                        'returned_copy', g.returned_copy, 'previous_copy', g.previous_copy,
                        -- E3: the Note for the Report the returned grade went out with, while a
                        -- regrade of it is open (sent only then; held_note null is an empty note)
@@ -11179,7 +11224,7 @@ AS $function$
                -- a row with nothing to say (a grade cleared, a save in flight) is left out.
                -- seen_at is the student's own and is not sent to the teacher, and a DIBELS
                -- benchmark is not a grade that is returned (2026110905).
-               and (g.is_draft or g.returned_at is not null)
+               and (g.is_draft or g.returned_at is not null or g.taken_back_at is not null)
                and a.score_mode <> 'dibels'
              group by g.assessment_id) x;
 $function$;
@@ -12917,7 +12962,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -12937,6 +12982,7 @@ declare
     _g       grade_return%rowtype;
     _ret     jsonb;
     _id      uuid;
+    _from    timestamptz := clock_timestamp();   -- 2026121701: this call's start, as in return_work
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -13012,7 +13058,14 @@ begin
     end if;
 
     -- The work is returned first, as Return would return it.
-    _ret := return_work(p_assessment_id, array[p_enrollment_id], null);
+    _ret := return_work(p_assessment_id, array[p_enrollment_id], null,
+                        (coalesce(greatest(p_made_ms_ago, 0), 0) + extract(epoch from clock_timestamp() - _from) * 1000)::bigint);
+    if _ret->'skipped' ? p_enrollment_id::text then
+        -- The piece was returned or taken back after this was asked for: nothing is returned and no request is made.
+        _cached := jsonb_build_object('result', 'skipped', 'returned', _ret);
+        perform fv_idem_store(p_idempotency_key, 'return_for_revision', _cached);
+        return _cached;
+    end if;
     _sub := _piece_latest(p_assessment_id, p_enrollment_id);
     select * into _g from grade_return where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     insert into revision_request (course_id, assessment_id, enrollment_id, what_to_fix, revise_by, criterion_ids, keep_grade,
@@ -13030,7 +13083,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -13042,6 +13095,10 @@ declare
     _e      uuid;
     _at     timestamptz := clock_timestamp();
     _done   uuid[] := '{}';
+    -- 2026121701: when the Return was made (the server's clock less the age the app measured; no age is now). Read
+    -- before this call waits for the class's lock.
+    _made   timestamptz := fv_private.change_time(p_made_ms_ago);
+    _older  uuid[] := '{}';
     _result jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
@@ -13054,18 +13111,28 @@ begin
     select a.course_id into _course from assessment a where a.id = p_assessment_id;
     -- Wait for any save to this class that is under way, then read.
     perform _grade_return_lock_first(_course);
+    -- The newer change wins: a student whose piece was returned or taken back after this Return was made is skipped,
+    -- and that is no error. Only a class that holds grades can take one back; in any other, a save returns the grade
+    -- at the server's time, which says nothing about which was made first.
+    select coalesce(array_agg(g.enrollment_id order by g.enrollment_id), '{}') into _older
+      from grade_return g
+      join enrollment e on e.id = g.enrollment_id and e.course_id = _course
+     where g.assessment_id = p_assessment_id and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
+       and _grade_return_holds(g.enrollment_id)
+       and _made < coalesce(g.return_changed_at, g.returned_at);
     for _e in
         select g.enrollment_id from grade_return g
           join enrollment e on e.id = g.enrollment_id
          where g.assessment_id = p_assessment_id
            and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
            and e.course_id = _course
-           and g.is_draft
+           and (g.is_draft or g.taken_back_at is not null)
+           and g.enrollment_id <> all (_older)
            -- a DIBELS benchmark is not a grade that is returned (2026110905)
            and not exists (select 1 from assessment a where a.id = g.assessment_id and a.score_mode = 'dibels')
          order by g.enrollment_id
     loop
-        if _grade_return_one(_e, p_assessment_id, _at) then
+        if _grade_return_one(_e, p_assessment_id, _at, _made) then
             _done := _done || _e;
         end if;
     end loop;
@@ -13075,13 +13142,14 @@ begin
         perform _touch_course_sync_cursor(_course, 'gradebook');
     end if;
 
-    _result := jsonb_build_object('returned', cardinality(_done), 'enrollment_ids', to_jsonb(_done), 'returned_at', _at);
+    _result := jsonb_build_object('returned', cardinality(_done), 'enrollment_ids', to_jsonb(_done), 'returned_at', _at,
+                                  'skipped', to_jsonb(_older));
     perform fv_idem_store(p_idempotency_key, 'return_grades', _result);
     return _result;
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -13095,6 +13163,11 @@ declare
     _pages   int := 0;
     _who     uuid[] := '{}';
     _waiting uuid[];
+    -- 2026121701: this call's start, so the age handed on counts the wait for the class's lock; and the students
+    -- whose piece was returned or taken back after this Return was made: they are given nothing here.
+    _from    timestamptz := clock_timestamp();
+    _made    timestamptz := fv_private.change_time(p_made_ms_ago);
+    _older   uuid[];
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -13119,19 +13192,27 @@ begin
      where m.assessment_id = p_assessment_id and e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
        and m.given_rev is distinct from m.working_rev
        and not (m.given is null and jsonb_array_length(coalesce(m.working->'marks', '[]'::jsonb)) = 0);
-    _r := return_grades(p_assessment_id, p_enrollment_ids, null);
+    _r := return_grades(p_assessment_id, p_enrollment_ids, null,
+                        (coalesce(greatest(p_made_ms_ago, 0), 0) + extract(epoch from clock_timestamp() - _from) * 1000)::bigint);
+    select coalesce(array_agg(x::uuid), '{}') into _older from jsonb_array_elements_text(_r->'skipped') x;
     -- Then Return ends each listed student's request whose revision is in,
     -- graded or left at the same grade.
     perform _revision_settle(e.id, p_assessment_id, true)
-       from enrollment e where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course;
+       from enrollment e where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
+                           and e.id <> all (_older);
     for _e in
         select e.id from enrollment e
-         where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
+         where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course and e.id <> all (_older)
            and not exists (select 1 from grade_return g
-                            where g.enrollment_id = e.id and g.assessment_id = p_assessment_id and g.is_draft)
+                            where g.enrollment_id = e.id and g.assessment_id = p_assessment_id
+                              and (g.is_draft or g.taken_back_at is not null))
          order by e.id
     loop
         perform _markup_give(_e, p_assessment_id);
+        -- Marks given on a grade already returned are a Return too: an older Take Back does not beat it.
+        update grade_return set return_changed_at = _made
+         where enrollment_id = _e and assessment_id = p_assessment_id and returned_at is not null
+           and _made > coalesce(return_changed_at, returned_at);
     end loop;
     select count(*)::int, coalesce(array_agg(distinct m.enrollment_id order by m.enrollment_id), '{}')
       into _pages, _who
@@ -15921,6 +16002,99 @@ begin
 
     perform fv_idem_store(p_idempotency_key, 'submit_support_report', jsonb_build_object('id', _id));
     return _id;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.take_back_return(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached  jsonb;
+    _course  uuid;
+    _c       course%rowtype;
+    _g       grade_return%rowtype;
+    _now     jsonb;
+    _had     jsonb;
+    -- When it was made: the server's clock less the age the app measured, read before this call waits for a lock.
+    _at      timestamptz := fv_private.change_time(p_made_ms_ago);
+    _floor   timestamptz;
+    _key     text;
+    _done    uuid[] := '{}';
+    _older   uuid[] := '{}';
+    _result  jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'assessment not found' using errcode = 'P0002';
+    end if;
+    select a.course_id into _course from assessment a where a.id = p_assessment_id;
+    -- update_course's order: the class's own row, then the class's lock. This call writes the row (setting_changed).
+    select * into _c from course where id = _course for no key update;
+    if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
+    perform _grade_return_lock_first(_course);
+    -- Asked under the lock: the same request twice at once waits above.
+    _cached := fv_idem_check(p_idempotency_key, 'take_back_return');
+    if _cached is not null then return _cached; end if;
+    if not (_c.student_page_enabled and _c.return_grades is not distinct from 'on_return') then
+        raise exception 'not_holding' using errcode = 'P0001',
+            detail = 'A grade can be taken back only in a class on When I Return Them with its Student Page on.';
+    end if;
+
+    for _g in
+        select g.* from grade_return g
+          join enrollment e on e.id = g.enrollment_id and e.course_id = _course
+          join assessment a on a.id = g.assessment_id and a.score_mode <> 'dibels'
+         where g.assessment_id = p_assessment_id and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
+         order by g.enrollment_id
+    loop
+        -- The newer change wins: returned or taken back after this was made. Not an error.
+        if _at < coalesce(_g.return_changed_at, _g.returned_at) then
+            _older := _older || _g.enrollment_id;
+            continue;
+        end if;
+        continue when _g.returned_at is null;      -- nothing the student has been given
+        _now := _grade_copy(_g.enrollment_id, p_assessment_id);
+        -- What the student had: the returned copy under a draft, else the grade as it is.
+        _had := case when _g.is_draft then _g.returned_copy else _now end;
+        -- A revision already returned is done; one still open is cancelled, as cancel_revision cancels.
+        perform _revision_settle(_g.enrollment_id, p_assessment_id, false);
+        update revision_request set state = 'cancelled', closed_at = now(), updated_at = now()
+         where assessment_id = p_assessment_id and enrollment_id = _g.enrollment_id and state = 'open';
+        insert into grade_return_take_back (enrollment_id, assessment_id, course_id, taken_back_by, made_ms_ago,
+                                            returned_at, copy, previous_copy, updated_at, seen_at)
+        values (_g.enrollment_id, p_assessment_id, _course, (select auth.uid()), p_made_ms_ago,
+                _g.returned_at, _had, _g.previous_copy, _g.updated_at, _g.seen_at);
+        update grade_return
+           set is_draft = _now is not null, returned_at = null, returned_copy = null, updated_at = null,
+               previous_copy = _had, return_changed_at = _at, taken_back_at = _at
+         where enrollment_id = _g.enrollment_id and assessment_id = p_assessment_id;
+        _done := _done || _g.enrollment_id;
+    end loop;
+
+    if cardinality(_done) > 0 then
+        -- A Take Back says the class holds grades: an older change of either setting that arrives later is left out
+        -- by update_course (2026121608), so no draft is left in a class with no Return button.
+        _floor := coalesce((_c.setting_changed->>'_floor')::timestamptz,
+                           least(_c.updated_at, fv_private.class_settings_newer_since()));
+        foreach _key in array array['student_page_enabled', 'return_grades'] loop
+            if _at > coalesce((_c.setting_changed->>_key)::timestamptz, _floor, '-infinity'::timestamptz) then
+                _c.setting_changed := _c.setting_changed
+                    || jsonb_build_object(_key, to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+            end if;
+        end loop;
+        update course set setting_changed = _c.setting_changed
+         where id = _course and setting_changed is distinct from _c.setting_changed;
+        -- Other devices reload the class, as after a Return.
+        perform _touch_course_sync_cursor(_course, 'gradebook');
+    end if;
+
+    _result := jsonb_build_object('taken_back', cardinality(_done), 'enrollment_ids', to_jsonb(_done),
+                                  'taken_back_at', _at, 'skipped', to_jsonb(_older));
+    perform fv_idem_store(p_idempotency_key, 'take_back_return', _result);
+    return _result;
 end;
 $function$;
 
@@ -19513,6 +19687,9 @@ begin
                                'reflection', rf.j) as j
                       from assessment a
                       left join score s on s.enrollment_id = p_enrollment_id and s.assessment_id = a.id
+                      -- 2026121702: a piece taken back (tb): its marks, revision and reflection are hidden with it
+                      left join grade_return tb on tb.enrollment_id = p_enrollment_id and tb.assessment_id = a.id
+                                               and tb.taken_back_at is not null
                       -- marks given on the student's own pages, and on their group's
                       left join lateral (
                           select case when count(*) = 0 then null else jsonb_build_object(
@@ -19534,6 +19711,7 @@ begin
                                   or not exists (select 1 from score gs where gs.enrollment_id = m.enrollment_id
                                                                        and gs.assessment_id = a.id and gs.status in ('NS', 'EXC')))
                              and jsonb_array_length(coalesce(m.given->'marks', '[]'::jsonb)) > 0
+                             and tb.assessment_id is null
                              and a.students_see_markup and coalesce(s.status, '') not in ('NS', 'EXC')
                              and exists (select 1 from submission_file f join submission x on x.id = f.submission_id
                                           where f.id = m.file_id and x.state = 'sent')) mk on true
@@ -19555,6 +19733,7 @@ begin
                             from revision_request r
                            cross join lateral (select public._revision_state(r.id) as st) z
                            where r.assessment_id = a.id and r.enrollment_id = p_enrollment_id and r.state <> 'cancelled'
+                             and tb.assessment_id is null
                            order by r.created_at desc limit 1) rv on true
                       left join lateral (
                           select jsonb_build_object(
@@ -19569,6 +19748,7 @@ begin
                                                    or (f.follow_up_answer is not null and f.follow_up_answer_seen_at is null)) as j
                             from feedback_reflection f
                            where f.assessment_id = a.id and f.enrollment_id = p_enrollment_id
+                             and tb.assessment_id is null
                              and _course.reflect_on_feedback) rf on true
                      where a.course_id = _course.id
                        and student_submit._listed(a, _today)
@@ -19577,6 +19757,9 @@ begin
                         from feedback_reflection f
                        where f.enrollment_id = p_enrollment_id and f.course_id = _course.id and f.plan is not null
                          and _course.reflect_on_feedback
+                         and not exists (select 1 from grade_return tb
+                                          where tb.enrollment_id = p_enrollment_id and tb.assessment_id = f.assessment_id
+                                            and tb.taken_back_at is not null)
                        order by f.plan_at desc, f.id limit 1));
 end;
 $function$;
@@ -20246,7 +20429,10 @@ begin
     if _a.id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
+    -- 2026121702: nothing given on a piece taken back, the group's marks included, until the next Return
     if not _a.students_see_markup
+       or exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null)
        or exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = _a.id and s.status in ('NS', 'EXC')) then
         return jsonb_build_object('ok', true, 'files', '[]'::jsonb);
     end if;
@@ -22290,6 +22476,11 @@ begin
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
+    -- 2026121702: the piece is taken back: the reflection and its answers are hidden with it
+    if exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = p_assessment_id
+                                               and tb.taken_back_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_returned');
+    end if;
     if _f.answer is null then
         return jsonb_build_object('ok', false, 'error', 'not_answered');
     end if;
@@ -22532,6 +22723,12 @@ begin
                                   'files', case when _sub.state = 'sending' then public._work_upload_json(_sub.id) else '[]'::jsonb end);
     end if;
 
+    -- 2026121702: the piece is taken back. (Not "not returned": a Return for Revision on marks with no grade leaves
+    -- no returned date, and that revision starts.)
+    if exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_returned');
+    end if;
     perform public._revision_settle(p_enrollment_id, _a.id, false);
     select * into _r from revision_request where assessment_id = _a.id and enrollment_id = p_enrollment_id and state = 'open';
     if _r.id is null then
@@ -23474,7 +23671,10 @@ begin
     end if;
     _shown := _a.students_see_markup
               and not exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = _a.id
-                                                     and s.status in ('NS', 'EXC'));
+                                                     and s.status in ('NS', 'EXC'))
+              -- 2026121702: no comments on a piece taken back, until the next Return
+              and not exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null);
     return jsonb_build_object(
         'ok', true,
         'draft', (select jsonb_build_object('body', d.body, 'rev', d.rev, 'chars', d.chars, 'saved_at', d.saved_at)

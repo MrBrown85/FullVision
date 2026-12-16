@@ -492,6 +492,17 @@ export async function testStudentRoutes(url, { fail, say }) {
   check('the teacher sees the reply', () => JSON.stringify(reflection()).includes('Add one'));
   await route('the pieces marked opened', { route: 'seen', ...me, assessment_ids: [ids.a_graded] });
 
+  // Take Back (2026121701, 2026121702): the piece, its revision and its reflection go; the next Return brings them back.
+  const pieceOf = r => (r.assessments || []).find(x => x.id === ids.a_graded) || null;
+  const before = pieceOf(await route('the feedback read', { route: 'feedback', ...me }));
+  asTeacher(`public.take_back_return('${ids.a_graded}', array['${S1.e}']::uuid[], gen_random_uuid())`);
+  const hidden = await route('the feedback read, the piece taken back', { route: 'feedback', ...me });
+  check('a piece taken back sends no feedback', () => before?.reflection && !pieceOf(hidden));
+  await route('the marks on a piece taken back read', { route: 'markup', ...me, ...graded });
+  asTeacher(`public.return_grades('${ids.a_graded}', array['${S1.e}']::uuid[], gen_random_uuid())`);
+  const again = await route('the feedback read, returned again', { route: 'feedback', ...me });
+  check('returned again, the reflection is back', () => pieceOf(again)?.reflection);
+
   // A quiz: listed, opened, its picture opened, answered (the True or False one wrongly), sent; the teacher marks
   // and returns it; the student reads the result and sends a fix.
   const quiz = { assessment_id: ids.a_quiz };
