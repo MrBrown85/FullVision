@@ -9,6 +9,7 @@
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
 import { ClassCopies } from './class-copies.js';
+import { _clearClassUnavailable, commitClassCopy } from './class-state.js';
 import { _bundleScoreOf } from './score-own-total.js';
 import { _setServerStudentPage } from './data-draft-returned.js';
 import { noteDeviceOnlyLoad } from './device-only-count.js';
@@ -146,6 +147,7 @@ export function _bundleRubricPrints(gb) {
  */
 export function _bundleToCache(cid, bundle) {
   var gb = bundle.gradebook || {};
+  _clearClassUnavailable(cid); // this load worked
 
   // Rubrics first: rubric scores are mapped to competencies through them.
   var rb = bundle.rubrics || {};
@@ -231,22 +233,37 @@ export function _bundleToCache(cid, bundle) {
   // A field skipped because the teacher edited it mid-load is fetched again;
   // until then the cache isn't the server's version, so don't claim it is.
   var st = _refreshState[cid];
-  if (!(st && st.skipped) && bundle.version != null) {
-    _classVersion[cid] = Number(bundle.version);
-    _classFresh[cid] = true;
-    _dirtyMarked[cid] = false;
-    var now = Date.now();
-    _saveClassMeta(cid, {
-      version: _classVersion[cid],
-      savedAt: now,
-      lastOpenedAt: cid === getActiveCourse() ? now : (_classMeta(cid) || {}).lastOpenedAt || 0,
-      owner: _teacherId,
-      schema: _BUNDLE_SCHEMA,
-      dirty: false,
-      settings: _SAVED_SETTINGS,
-    });
-    _classReadFromServer(cid);
+  if (!(st && st.skipped) && bundle.version != null) _recordClassSaved(cid, bundle.version);
+}
+
+/* A class downloaded from the server is saved: its version, owner and age go in its record, and the classCopiesIdb
+   cache (below) commits its 14 parts with them. */
+/** @param {string} cid @param {unknown} serverVersion */
+function _recordClassSaved(cid, serverVersion) {
+  _classVersion[cid] = Number(serverVersion);
+  _classFresh[cid] = true;
+  _dirtyMarked[cid] = false;
+  var now = Date.now();
+  const record = {
+    version: _classVersion[cid],
+    savedAt: now,
+    lastOpenedAt: cid === getActiveCourse() ? now : (_classMeta(cid) || {}).lastOpenedAt || 0,
+    owner: _teacherId,
+    schema: _BUNDLE_SCHEMA,
+    dirty: false,
+    settings: _SAVED_SETTINGS,
+  };
+  if (!ClassCopies.cached(cid))
+    _saveClassMeta(cid, Object.assign(record, { store: undefined })); // a cache no longer backs it
+  else {
+    // Committed: `store` holds owner and version, and the record has none at the top, so an older build downloads
+    // instead of trusting old keys. Not committed: none of the three, and the class downloads at its next opening.
+    const store = commitClassCopy(cid, record.version);
+    const rest = Object.assign({}, record, { owner: undefined, version: undefined, store: store || undefined });
+    if (store) _saveClassMeta(cid, rest);
+    else _makeClassUnopenable(cid, rest);
   }
+  _classReadFromServer(cid);
 }
 
 /* ── Saved copy first (docs/class-loading-plan.md, Phase 4) ───────────────
@@ -338,8 +355,13 @@ export function _makeClassUnopenable(cid, patch) {
   meta = Object.assign({}, meta, patch);
   delete meta.owner;
   delete meta.version;
+  delete meta.store; // the cache's copy of the class is then never opened from (its records are swept)
   if (!ClassCopies.trySet('bundle-meta', cid, JSON.stringify(meta))) _dropClassMeta(cid);
 }
+// The cache dropped a class (a write refused, the database lost, a newer copy in another tab): it downloads next time.
+ClassCopies.onDrop(function (cid) {
+  _makeClassUnopenable(cid);
+});
 
 /**
  * @param {string} cid
@@ -361,13 +383,18 @@ export function _saveClassMeta(cid, patch) {
 /** @param {string} cid */
 export function _savedCopyUsable(cid) {
   var meta = _classMeta(cid);
-  if (!meta || !meta.owner || meta.owner !== _teacherId) return false;
+  const cached = ClassCopies.cached(cid);
+  // A class kept in the cache is usable only if its stamp and every part are whole (ClassCopies.usable); its owner
+  // and version are inside `store`, and a record with a top-level one is an older build's, which the cache never trusts.
+  if (cached ? !meta || !ClassCopies.usable(cid, _teacherId) : !meta || !meta.owner || meta.owner !== _teacherId) {
+    return false;
+  }
   // Only a copy this code saved (see _BUNDLE_SCHEMA). An older one stays in
   // the browser: it is what shows if the download fails, and what is kept
   // while writes wait to be sent (_initClassData).
   if (meta.schema !== _BUNDLE_SCHEMA) return false;
   if (Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS) return false;
-  return _hasLocalCopy(cid);
+  return cached || _hasLocalCopy(cid);
 }
 
 /* The copy becomes the server baseline only when it holds no local edits:
@@ -383,7 +410,8 @@ export function _loadSavedCopy(cid) {
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
     if (_cache[field][cid] !== undefined) _rememberServerState(field, cid, _cache[field][cid]);
   });
-  if (meta.version != null) _classVersion[cid] = Number(meta.version);
+  const version = meta.store ? meta.store.version : meta.version;
+  if (version != null) _classVersion[cid] = Number(version);
 }
 
 /** @param {string} cid */

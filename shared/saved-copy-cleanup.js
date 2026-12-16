@@ -38,15 +38,22 @@ const _setAsideDone = (part, cid) =>
 /** @param {string} cid @returns {string[]} the class's copies a full or stale device may remove */
 const _removable = cid => PLAIN_CLASS_COPIES.filter(part => _setAsideDone(part, cid));
 
-/** A class with a server id whose removable copies are here: a class still being made keeps all of its own.
- * @param {string} cid */
-const _hasPlainCopy = cid => _isUuid(cid) && _removable(cid).some(part => ClassCopies.has(part, cid));
+/** A class with a server id whose removable copies are here: a class still being made keeps all of its own. The old
+ * localStorage keys count, and, for the purge, a class the cache holds (its record names a store).
+ * @param {string} cid @param {boolean} [orCached] */
+const _hasPlainCopy = (cid, orCached) =>
+  _isUuid(cid) &&
+  (_removable(cid).some(part => ClassCopies.hasLocal(part, cid)) || (!!orCached && ClassCopies.namesStore(cid)));
 
 /* The record stays, unopenable: the class is never opened from what is left, even with its roster still in memory,
-   and is downloaded whole when it next opens. */
-/** @param {string} cid */
-function _removePlainCopies(cid) {
-  _removable(cid).forEach(part => ClassCopies.remove(part, cid));
+   and is downloaded whole when it next opens. Only the old localStorage keys are removed here (ClassCopies.removeLocal):
+   the class's cache is dropped by the 14-day purge, which asks for it, and never to make room in localStorage. */
+/** @param {string} cid @param {boolean} [dropCache] */
+function _removePlainCopies(cid, dropCache) {
+  _removable(cid).forEach(part => ClassCopies.removeLocal(part, cid));
+  if (dropCache)
+    ClassCopies.remove('students', cid); // a cached part's removal drops the class's whole cache
+  else if (ClassCopies.namesStore(cid)) return; // the cache still backs the class: it stays openable
   delete _classVersion[cid];
   _makeClassUnopenable(cid);
 }
@@ -60,7 +67,7 @@ export function _purgeStaleSavedCopies() {
     ClassCopies.classes('bundle-meta').forEach(function (cid) {
       const meta = _classMeta(cid) || {};
       const stale = Date.now() - (meta.lastOpenedAt || meta.savedAt || 0) > _SAVED_COPY_MAX_AGE_MS;
-      if (stale && _hasPlainCopy(cid)) _removePlainCopies(cid);
+      if (stale && _hasPlainCopy(cid, true)) _removePlainCopies(cid, true);
     });
   } catch (e) {
     /* storage unreadable: nothing to purge */

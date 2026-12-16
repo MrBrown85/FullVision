@@ -12,6 +12,7 @@ import { MSweep } from './sweep.js';
 import { MTabBar } from './tab-bar.js';
 import { MTabSlide } from './tab-slide.js';
 import { courseLoadFailed } from '../shared/data.js';
+import { _classUnavailable, classStateScreen } from '../shared/class-state.js';
 import {
   isEmailNotConfirmed,
   promptRestoreAccount,
@@ -617,7 +618,10 @@ import {
 
     /** @type {any} */ // as it was while the tabs' files were globals; set by the tab below
     var html;
-    if (tab === 'students') {
+    const unavailable = !!_classUnavailable[_cid]; // no saved copy and the load failed: no tab draws the class
+    if (unavailable) {
+      html = classStateScreen(_cid, MC.tabBar(_cid, { id: 'class-state' }));
+    } else if (tab === 'students') {
       html = MStudents.renderList(_cid);
     } else if (tab === 'observe') {
       html = MObserve.renderFeed(_cid);
@@ -625,12 +629,12 @@ import {
       html = MGrade.renderPicker(_cid);
     }
     if (window.MBulletins) html = MBulletins.tab(tab, _cid, html); // the fourth tab (B1f), behind its build flag
-    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker or MBulletins.render, each checked to escape its text.
+    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker, MBulletins.render or classStateScreen, each checked to escape its text.
     stack.innerHTML = html;
     _navStacks[tab].push(tab);
 
     // The saved filters (renderPicker draws every cell; filterAssessments hides those that don't match).
-    if (tab === 'grade') /** @type {any} */ (MGrade).filterAssessments(_cid);
+    if (tab === 'grade' && !unavailable) /** @type {any} */ (MGrade).filterAssessments(_cid);
 
     // Setup scroll → large title collapse
     var screen = stack.querySelector('.m-screen');
@@ -642,7 +646,7 @@ import {
     }
 
     // Initialize card stack for students tab
-    if (tab === 'students' && MStudents.initCardStack) {
+    if (tab === 'students' && !unavailable && MStudents.initCardStack) {
       MStudents.initCardStack(_cid);
     }
     // The sync light is drawn fresh with each render; show the current state.

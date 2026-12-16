@@ -752,7 +752,12 @@ export async function mockAuth(page) {
       } else if (name === 'list_teacher_courses') {
         res = { data: courseRows() };
       } else if (name === 'get_class_bundle') {
-        res = classBundle(params && params.p_course_id, params && params.p_if_version);
+        // window.__e2eFailReads: true, or the ids of the classes the server cannot be reached for.
+        const failing = window.__e2eFailReads;
+        res =
+          failing === true || (Array.isArray(failing) && failing.includes(params && params.p_course_id))
+            ? { data: null, error: { message: 'simulated offline', code: '504' }, status: 504 }
+            : classBundle(params && params.p_course_id, params && params.p_if_version);
       } else if (name === 'list_rubric_copies') {
         // Every rubric in the teacher's classes sharing the copy group, as
         // the live RPC lists them (20261018_rubric_copy_group.sql).

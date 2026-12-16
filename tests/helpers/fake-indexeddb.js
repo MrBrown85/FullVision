@@ -1,8 +1,8 @@
 /**
  * An IndexedDB in memory, for unit tests of shared/outbox-idb-store.js. What the outbox uses, as browsers do it:
  *
- * - open() with an upgrade; object stores with a key path, auto-increment and unique indexes; get, getAll, put, add,
- *   delete, clear; index get; deleteDatabase, which asks every open connection to close (versionchange).
+ * - open() with an upgrade; object stores with a key path, auto-increment and unique indexes; get, getAll, getAllKeys,
+ *   put, add, delete, clear; array keys; index get; deleteDatabase, which asks every open connection to close (versionchange).
  * - Values are copied in and out (structuredClone), so nothing a caller changes reaches the store.
  * - Transactions run one at a time across every connection (the browser's own lock), each request's callback a task
  *   later, in order. A transaction commits when it has no request left after its last callback, and is all or nothing:
@@ -17,7 +17,7 @@
  *   hangOpen(on)         every open() from now on never answers (Safari's IndexedDB has done so); false ends it
  * A transaction can be ended with abort(), as in a browser, until it commits.
  *   settle()             resolves once nothing is queued, running or waiting to be told
- *   dump(db, store)      the values stored
+ *   dump(db, store)      the values stored; dumpKeys, their keys
  */
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -47,9 +47,14 @@ export function createFakeIndexedDB() {
     }, 0);
   }
 
+  /* An array key (a [class, part] pair) is one entry, found by what is in it, as a browser does. */
+  const ARR = '\u0000array:';
+  const nk = key => (Array.isArray(key) ? ARR + JSON.stringify(key) : key);
+  const unk = key => (typeof key === 'string' && key.startsWith(ARR) ? JSON.parse(key.slice(ARR.length)) : key);
+
   function keyOf(def, value, key) {
     if (def.keyPath) return value[def.keyPath];
-    return key;
+    return nk(key);
   }
 
   function compare(a, b) {
@@ -96,12 +101,13 @@ export function createFakeIndexedDB() {
       return k;
     };
     return {
-      get: key => op(def => structuredClone(def.records.get(key))),
+      get: key => op(def => structuredClone(def.records.get(nk(key)))),
+      getAllKeys: () => op(def => [...def.records.keys()].sort(compare).map(unk)),
       getAll: () =>
         op(def => [...def.records.entries()].sort((x, y) => compare(x[0], y[0])).map(([, v]) => structuredClone(v))),
       put: (value, key) => op(put(value, key, false), true),
       add: (value, key) => op(put(value, key, true), true),
-      delete: key => op(def => void def.records.delete(key), true),
+      delete: key => op(def => void def.records.delete(nk(key)), true),
       clear: () => op(def => void def.records.clear(), true),
       index: ixName => ({
         get: v =>
@@ -289,6 +295,11 @@ export function createFakeIndexedDB() {
         await tick();
         quiet = busy === 0 && !running && (paused || queue.length === 0) ? quiet + 1 : 0;
       }
+    },
+    dumpKeys(db, store) {
+      const d = dbs.get(db);
+      const def = d && d.stores.get(store);
+      return def ? [...def.records.keys()].sort(compare).map(unk) : [];
     },
     dump(db, store) {
       const d = dbs.get(db);

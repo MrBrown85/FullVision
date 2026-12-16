@@ -72,6 +72,9 @@
    pages keep the outbox in localStorage again, after moving back what
    IndexedDB holds (shared/outbox-store.js).
 
+   classCopiesIdb (the saved class copies in IndexedDB, docs/plans/class-copies-indexeddb-plan.md, slice B) is off until
+   its default turns true or 'fv-build-classCopiesIdb' is '1' on a browser. Read once, when a signed-in page starts.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -99,6 +102,7 @@ export const BuildFlags = (function () {
     quizTypes: true,
     quizBlocks: true,
     outboxIdb: true,
+    classCopiesIdb: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
