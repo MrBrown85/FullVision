@@ -1358,6 +1358,66 @@
       "page": "social-studies/11/francophone-history"
     },
     {
+      "key": "FRAL10",
+      "official": "Français langue seconde - immersion 10",
+      "page": "fral/10/core"
+    },
+    {
+      "key": "FRAL12",
+      "official": "Français langue seconde - immersion 12",
+      "page": "fral/12/core"
+    },
+    {
+      "key": "FRAL8",
+      "official": "Français langue seconde - immersion 8",
+      "page": "fral/8/core"
+    },
+    {
+      "key": "FRAL9",
+      "official": "Français langue seconde - immersion 9",
+      "page": "fral/9/core"
+    },
+    {
+      "key": "FRALCL11",
+      "official": "Études du cinéma et de la littérature francophones 11",
+      "page": "fral/11/etudes-du-cinema-et-de-la-litterature-francophones"
+    },
+    {
+      "key": "FRALCL12",
+      "official": "Études du cinéma et de la littérature francophones 12",
+      "page": "fral/12/etudes-du-cinema-et-de-la-litterature-francophones"
+    },
+    {
+      "key": "FRALCO11",
+      "official": "Communication orale 11",
+      "page": "fral/11/communication-orale"
+    },
+    {
+      "key": "FRALCO12",
+      "official": "Communication orale 12",
+      "page": "fral/12/communication-orale"
+    },
+    {
+      "key": "FRALLC11",
+      "official": "Langue et culture de la francophonie 11",
+      "page": "fral/11/langue-et-culture-de-la-francophonie"
+    },
+    {
+      "key": "FRALLC12",
+      "official": "Langue et culture de la francophonie 12",
+      "page": "fral/12/langue-et-culture-de-la-francophonie"
+    },
+    {
+      "key": "FRALMC11",
+      "official": "Médias et communication numérique 11",
+      "page": "fral/11/medias-et-communication-numerique"
+    },
+    {
+      "key": "FRALMC12",
+      "official": "Médias et communication numérique 12",
+      "page": "fral/12/medias-et-communication-numerique"
+    },
+    {
       "key": "GEOM12",
       "official": "Geometry 12",
       "page": "mathematics/12/geometry"

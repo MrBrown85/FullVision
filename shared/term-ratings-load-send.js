@@ -22,7 +22,8 @@ export function _sendTermRatingsServerLacks(local, onServer) {
         return !!v;
       });
       if (t >= 1 && t <= 6 && hasContent) {
-        window.v2.saveTermRating(sid, t, payload);
+        // The rating's own date goes with it, so it cannot beat a newer change on the server.
+        window.v2.saveTermRating(sid, t, payload, { madeAt: local[sid][termId].modified });
         noteDeviceOnlyLoad('A2');
       }
     });

@@ -176,7 +176,10 @@ window.v2.reorderCategories = function (ids) {
  * @param {unknown} [options]
  */
 window.v2.saveCategories = function (courseId, rows, options) {
-  return _rpcOrNoop('save_categories', _saveCategoriesParams(courseId, rows), options);
+  var params = _saveCategoriesParams(courseId, rows);
+  var version = options && /** @type {{ ifVersion?: number | null }} */ (options).ifVersion; // data-categories.js
+  if (version != null) Object.assign(params, { p_if_version: version, p_idempotency_key: _idempotencyKey() });
+  return _rpcOrNoop('save_categories', params, options);
 };
 /**
  * @param {string} courseId
@@ -299,17 +302,26 @@ window.v2.addNote = function (enrollmentId, body) {
     p_body: body || '',
   });
 };
+/* A student's whole note in one call: the server keeps one row, replaced by the newer change
+   (migrations/2026121606_student_note_newer_wins.sql). A blank body clears it. */
+/** @param {string} enrollmentId @param {string} [body] */
+window.v2.setStudentNote = function (enrollmentId, body) {
+  return _rpcOrNoop('set_student_note', { p_enrollment_id: enrollmentId, p_body: body || '' });
+};
 window.v2.deleteNote = function (noteId) {
   return _rpcOrNoop('delete_note', { p_id: noteId });
 };
 
+/* A goal, a reflection and a self-assessment are sent for a student (and a section) the server has, or one whose
+   own save waits (held behind it, then re-keyed). For another id nothing is sent: these wrappers alone decide. */
+/** @param {string} kind @param {string} id */
+const _canName = (kind, id) => _isSendableId(_resolveKnownId(kind, id));
+const _notSent = () => Promise.resolve({ data: null, error: null });
+
 /* Goal: one per (enrollment, section). Upsert replaces body. */
-/**
- * @param {string} enrollmentId
- * @param {string} sectionId
- * @param {string} [body]
- */
+/** @param {string} enrollmentId @param {string} sectionId @param {string} [body] */
 window.v2.saveGoal = function (enrollmentId, sectionId, body) {
+  if (!_canName('student', enrollmentId) || !_canName('section', sectionId)) return _notSent();
   return _rpcOrNoop('upsert_goal', {
     p_enrollment_id: enrollmentId,
     p_section_id: sectionId,
@@ -340,6 +352,7 @@ window.v2.listCourseCoreSelfAssessments = function (courseId) {
   return _rpcOrNoop('list_course_core_self_assessments', { p_course_id: courseId });
 };
 window.v2.saveCoreSelfAssessment = function (enrollmentId, coreId, termKey, level, text, goal) {
+  if (!_canName('student', enrollmentId)) return _notSent();
   return _rpcOrNoop('upsert_core_self_assessment', {
     p_enrollment_id: enrollmentId,
     p_core_id: coreId,
@@ -351,13 +364,9 @@ window.v2.saveCoreSelfAssessment = function (enrollmentId, coreId, termKey, leve
 };
 
 /* Reflection: one per (enrollment, section). confidence ∈ 1..5 or null. */
-/**
- * @param {string} enrollmentId
- * @param {string} sectionId
- * @param {string} [body]
- * @param {number | string | null} [confidence]
- */
+/** @param {string} enrollmentId @param {string} sectionId @param {string} [body] @param {number | string | null} [confidence] */
 window.v2.saveReflection = function (enrollmentId, sectionId, body, confidence) {
+  if (!_canName('student', enrollmentId) || !_canName('section', sectionId)) return _notSent();
   return _rpcOrNoop('upsert_reflection', {
     p_enrollment_id: enrollmentId,
     p_section_id: sectionId,

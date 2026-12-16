@@ -13,12 +13,15 @@
 #   because Netlify uses a shallow git clone (parent SHAs missing) AND we
 #   have no Sentry → GitHub repo integration configured.
 # - deployPreviews: skip the plugin entirely on PR previews — we only care
-#   about Sentry release tagging on production deploys, and there are no
-#   source maps to upload anyway (no bundler in this project).
+#   about Sentry release tagging on production deploys.
+# - skipSourceMaps: the Vite build puts a .map beside each file in bundle/,
+#   where Sentry fetches it (docs/plans/vite-plan.md). Without this the plugin
+#   would also upload every map it finds in dist/, which nothing asked for.
 [[plugins]]
   package = "@sentry/netlify-build-plugin"
   [plugins.inputs]
     skipSetCommits = true
+    skipSourceMaps = true
     deployPreviews = false
 
 # Every response, pages and files alike, carries the four security headers.
@@ -34,10 +37,18 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
 
-# Scripts and styles have no version in their names, so browsers must check
-# for a new copy on every load (a quick 304 when unchanged). With an hour of
-# caching, a browser could run a new page script against an old
-# shared/constants.js after a deploy and break.
+# Scripts and styles outside bundle/ have no version in their names, so
+# browsers must check for a new copy on every load (a quick 304 when
+# unchanged). With an hour of caching, a browser could run a new page script
+# against an old shared/constants.js after a deploy and break. That is
+# Netlify's own Cache-Control for every file, "public, max-age=0,
+# must-revalidate" (what /sw.js and /login.html, which no rule here covers,
+# answer with: read live, Dec 15 2026), so these two rules no longer set one:
+# they match bundle/ too, and Netlify's documentation does not say what two
+# matching rules that set one header send (docs.netlify.com/manage/routing/
+# headers; a path cannot be left out of a rule). The /bundle/* rule below is
+# now the only rule that gives a script or a stylesheet a Cache-Control
+# (tests/headers.test.js).
 #
 # Vary: Accept-Encoding (2026-11-13). Since files stopped going through the
 # edge function, the live site answered with no Vary header, and Netlify's
@@ -50,13 +61,11 @@
 [[headers]]
   for = "/**/*.js"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
     Vary = "Accept-Encoding"
 
 [[headers]]
   for = "/**/*.css"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
     Vary = "Accept-Encoding"
 
 # Font files carry their version in their names (assets/fonts/README.md), so
@@ -67,10 +76,7 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 # The Vite build's files (docs/plans/vite-plan.md): each is named after its
-# contents, so a browser keeps it for a year. Nothing serves /bundle/ until the
-# switch (slice 5). The *.js and *.css rules above match these files too, and
-# two rules that meet both send their Cache-Control: the switch settles that
-# before it ships.
+# contents, so a browser keeps it for a year and never asks again.
 [[headers]]
   for = "/bundle/*"
   [headers.values]
@@ -204,6 +210,15 @@
     "/help/video/*",
   ]
   function = "inject-env"
+
+# A missing file under /bundle/ must not be kept for a year: the header rule
+# above is sent with its 404 too, and Netlify's header rules cannot depend on
+# the status. This function replaces that Cache-Control with no-store on an
+# error, and passes every 200 through untouched. No file under /bundle/ is a
+# page, and inject-env (above) is excluded from .js, .css and .map there.
+[[edge_functions]]
+  path = "/bundle/*"
+  function = "bundle-not-found"
 
 # Root → login
 [[redirects]]

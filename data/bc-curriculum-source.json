@@ -4,7 +4,6 @@
     "licence_note": "© Province of British Columbia. Reproduced from curriculum.gov.bc.ca; permission requested.",
     "excluded_areas": [
       "languages",
-      "fral",
       "francais-langue-premiere"
     ]
   },
@@ -61027,6 +61026,4122 @@
             "status": "current",
             "replaced_by": [],
             "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL8": {
+    "course_name": "Français langue seconde - immersion 8",
+    "listing_group": null,
+    "grade": 8,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/8/core",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_k-9.docx",
+      "file": "en_fral_k-9.docx",
+      "format": "docx",
+      "doc_date": "June 2016",
+      "fetched": "2026-12-15",
+      "sha256": "e07b8020977d550df0cf99d92bbb181b03fb9cc8db491cc4c16e0aaded461cfa"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fral8.bi.1",
+        "raw": "The choice of verbal and non-verbal language conveys the speaker’s intentions.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral8.bi.2",
+        "raw": "Becoming aware of the values conveyed in texts helps us to better understand their cultural content.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral8.bi.3",
+        "raw": "Deepening our understanding of a text requires discovering the implicit and explicit information in it.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral8.bi.4",
+        "raw": "The communicator, by organizing his or her ideas and relying on various sources, defends his or her point of view and influences the audience.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral8.bi.5",
+        "raw": "Literature, when viewed in its context, helps to expand our perception of a society.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.1",
+            "raw": "Analyze a text in order to explore its various interpretations",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.2",
+            "raw": "Analyze the fantasy elements in Aboriginal nation and other legends, in order to understand their message",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.3",
+            "raw": "Highlight and compare different perspectives, beliefs and viewpoints in Aboriginal and other texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.4",
+            "raw": "Situate a play in its socio-historical context to gain a better understanding of ts subtleties",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.5",
+            "raw": "Identify the role that non-verbal elements play in supporting verbal meaning in a dramatic work",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.6",
+            "raw": "Distinguish between the explicit and implicit meanings of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.7",
+            "raw": "Assess the reliability and accuracy of information in a text by examining and questioning the sources of this information",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.8",
+            "raw": "Respond critically to different types of texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.9",
+            "raw": "Summarize a text by reformulating the main and secondary ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.10",
+            "raw": "Create a character profile based on explicit and implicit elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.11",
+            "raw": "Prepare and present arguments and counter-arguments to justify one’s own viewpoint and to understand the viewpoints of others",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.12",
+            "raw": "Select quotations that are relevant to one’s arguments and incorporate them in a text according to style conventions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.13",
+            "raw": "Organize ideas logically and fluently in order to write coherent texts that follow a specific structure",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.cc.14",
+            "raw": "Use the most appropriate revision strategies to improve one’s work",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fral8.ct.1",
+            "raw": "communication strategies:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral8.ct.1.1",
+                "raw": "verbal and non-verbal communication",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.1.2",
+                "raw": "registers of language",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.1.3",
+                "raw": "defending a position",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral8.ct.2",
+            "raw": "cultural and historical elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral8.ct.3",
+            "raw": "literary elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral8.ct.3.1",
+                "raw": "characteristics of the legend",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.3.2",
+                "raw": "characteristics of the play",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.3.3",
+                "raw": "elements of oral tradition in Aboriginal texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral8.ct.4",
+            "raw": "text organization:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral8.ct.4.1",
+                "raw": "narrative structure",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.4.2",
+                "raw": "structure of legends",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.4.3",
+                "raw": "structure of informational texts",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.4.4",
+                "raw": "structure of argumentative texts",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.4.5",
+                "raw": "punctuation",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral8.ct.5",
+            "raw": "language elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral8.ct.5.1",
+                "raw": "structure of relative subordinate clauses",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.5.2",
+                "raw": "subject/verb and direct object agreement with the verbs être and avoir in the present perfect (“passé compose”) tense",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.5.3",
+                "raw": "grammatical functions of complements",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral8.ct.5.4",
+                "raw": "verb moods and tenses associated with the genres being studied",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral8.ct.6",
+            "raw": "revision strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL9": {
+    "course_name": "Français langue seconde - immersion 9",
+    "listing_group": null,
+    "grade": 9,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/9/core",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_k-9.docx",
+      "file": "en_fral_k-9.docx",
+      "format": "docx",
+      "doc_date": "June 2016",
+      "fetched": "2026-12-15",
+      "sha256": "e07b8020977d550df0cf99d92bbb181b03fb9cc8db491cc4c16e0aaded461cfa"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fral9.bi.1",
+        "raw": "Improving communication skills in a language helps us define ourselves and affirm our ideas.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral9.bi.2",
+        "raw": "Language is a cultural tool, the common thread of knowledge and values.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral9.bi.3",
+        "raw": "Studying a text on different levels allows the various meanings to be brought to light.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral9.bi.4",
+        "raw": "Literature reflects the reality of society at the time and its questions and preoccupations.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.1",
+            "raw": "Interpret messages to gain an awareness of the linguistic and cultural variety found in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.2",
+            "raw": "Identify and analyze cultural values and symbols in Aboriginal and other texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.3",
+            "raw": "Analyze and synthesize a message",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.4",
+            "raw": "Develop one’s critical thinking skills by questioning one’s knowledge and assumptions and modifying them accordingly",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.5",
+            "raw": "Compare the messages, points of view and intentions of different authors in their texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.6",
+            "raw": "Identify the characteristics of the texts under study to deepen one’s understanding of a society",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.7",
+            "raw": "Distinguish between literal meaning and figurative meaning",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.8",
+            "raw": "Identify the elements that help to define a character’s personality",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.9",
+            "raw": "Communicate orally in a spontaneous and effective way in response to proposed and actual situations",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.10",
+            "raw": "Create a text with the aim of evoking feelings or emotions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.11",
+            "raw": "Understand the value of tenses in order to use them appropriately in communication",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.12",
+            "raw": "Write texts that follow the specific structures under study.",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.cc.13",
+            "raw": "Apply strategies for enriching a text to improve its coherence, flow and quality",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fral9.ct.1",
+            "raw": "communication strategies:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral9.ct.1.1",
+                "raw": "registers of language",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.1.2",
+                "raw": "speaking to an audience",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.1.3",
+                "raw": "clarification",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.1.4",
+                "raw": "explanation",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral9.ct.2",
+            "raw": "cultural and historical elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.ct.3",
+            "raw": "literary elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral9.ct.3.1",
+                "raw": "characteristics of the novel",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.3.2",
+                "raw": "characteristics of the fable",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.3.3",
+                "raw": "stylistic elements",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral9.ct.4",
+            "raw": "text organization:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral9.ct.4.1",
+                "raw": "narrative structure",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.4.2",
+                "raw": "portrait",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.4.3",
+                "raw": "descriptive sequences",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral9.ct.5",
+            "raw": "language elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral9.ct.5.1",
+                "raw": "agreement of past tenses",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.5.2",
+                "raw": "hypothetical sentences",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.5.3",
+                "raw": "pronouns used as direct and indirect object complements",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.5.4",
+                "raw": "verb moods and tenses associated with the genres being studied",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral9.ct.6",
+            "raw": "revision strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral9.ct.7",
+            "raw": "elements to enrich a text:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral9.ct.7.1",
+                "raw": "varied vocabulary",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral9.ct.7.2",
+                "raw": "types of sentences",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL10": {
+    "course_name": "Français langue seconde - immersion 10",
+    "listing_group": "Required",
+    "grade": 10,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/10/core",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_10_core.docx",
+      "file": "en_fral_10_core.docx",
+      "format": "docx",
+      "doc_date": "June 2018",
+      "fetched": "2026-12-15",
+      "sha256": "468ca65cdd7cadc6abaeac4dc929b2e23efccb3c4eecf960858d6316220b3e7c"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fral10.bi.1",
+        "raw": "Linguistic variations can serve as cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral10.bi.2",
+        "raw": "Analyzing texts leads to an understanding of how meaning is conveyed through language and text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral10.bi.3",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral10.bi.4",
+        "raw": "Poetic elements enrich writing, provoke a response and help create the desired effect.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.1",
+            "raw": "Analyze the communication strategies used by the sender to evaluate their impact on the recipient.",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.2",
+            "raw": "Examine the roles of stories in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.3",
+            "raw": "Grasp the linguistic and cultural variety found in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.4",
+            "raw": "Distinguish between abstract notions and concrete notions within a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.5",
+            "raw": "Identify and understand the social, historical, and cultural context of a work and its author",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.6",
+            "raw": "Identify the themes and poetic elements of a text in order to understand the implicit message",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.7",
+            "raw": "Analyze the plot and examine and understand the role and evolution of a character in a literary short story",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.8",
+            "raw": "Communicate according to the context using a variety of expressions and the presentation formats best suited to the sender’s and recipients’ skills and abilities",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.9",
+            "raw": "Develop own writing style by exploring registers of language",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.10",
+            "raw": "Adapt the register to the communication situation at hand",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.11",
+            "raw": "Use poetic elements to elicit a response from the recipient",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.cc.12",
+            "raw": "Further refine the message by applying the strategies for enriching a text that are presented in the course",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fral10.ct.1",
+            "raw": "communication strategies:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.1.1",
+                "raw": "registers of language",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.1.2",
+                "raw": "prosody",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.1.3",
+                "raw": "verbal and non-verbal components",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral10.ct.2",
+            "raw": "cultural and historical elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.2.1",
+                "raw": "protocols related to the use of First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral10.ct.3",
+            "raw": "literary elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.3.1",
+                "raw": "characteristics of a literary short story",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.3.2",
+                "raw": "poetic elements",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.3.3",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.3.4",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral10.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.4.1",
+                "raw": "structure of the literary short story",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral10.ct.5",
+            "raw": "language elements:",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.5.1",
+                "raw": "possessive and demonstrative adjectives and pronouns",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral10.ct.5.3",
+                "raw": "active voice and passive voice",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral10.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral10.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral10.ct.7.1",
+                "raw": "choice of words",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL11": {
+    "course_name": "Études du cinéma et de la littérature francophones 11",
+    "listing_group": "Optional",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/11/etudes-du-cinema-et-de-la-litterature-francophones",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_11_etudes-du-cinema-et-de-la-litterature-francophones.docx",
+      "file": "en_fral_11_etudes-du-cinema-et-de-la-litterature-francophones.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "7ea97b3cc72d99e27bcb01f6909c7db775fa78b4efcb5e75d23ded99e5ad671a"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralcl11.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl11.bi.2",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl11.bi.3",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl11.bi.4",
+        "raw": "The cinematographic and literary works of a society reflect its principles and values.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl11.bi.5",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.1",
+            "raw": "Use language and cultural knowledge to reflect on their identity and role within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.2",
+            "raw": "Grasp the influence and importance of social, historical, and cultural contexts in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.3",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.4",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.5",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.6",
+            "raw": "Interpret sound effects, music, and images in cinematographic works to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.7",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.8",
+            "raw": "Identify and explore the problem statement in a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.9",
+            "raw": "Recognize the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.10",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.11",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.12",
+            "raw": "Analyze the role of characters in a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.13",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.14",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.15",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.16",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.17",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.cc.18",
+            "raw": "Use writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralcl11.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.1.2",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.1.3",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.1.4",
+                "raw": "verbal and non-verbal",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl11.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl11.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.3.4",
+                "raw": "cinematographic techniques",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl11.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl11.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.5.1",
+                "raw": "structure of impersonal sentences",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl11.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl11.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl11.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl11.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO11": {
+    "course_name": "Communication orale 11",
+    "listing_group": "Optional",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/11/communication-orale",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_11_communication-orale.docx",
+      "file": "en_fral_11_communication-orale.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "422ddaf39cc7b9a62e212d705bed8187f20b1966874ba9f579546a931e6ffbbe"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralco11.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco11.bi.2",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco11.bi.3",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco11.bi.4",
+        "raw": "The message conveys the intentions of the writer.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco11.bi.5",
+        "raw": "The voice is powerful and evocative.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.1",
+            "raw": "Use language and cultural knowledge to discover their identity within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.2",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.3",
+            "raw": "Grasp the influence and importance of social, historical, and cultural contexts in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.4",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.5",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.6",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.7",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.8",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.9",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.10",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.11",
+            "raw": "Grasp the importance of social and cultural contexts in oral communication",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.12",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.13",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.14",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.15",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.16",
+            "raw": "Substantiate a message using techniques from various sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.17",
+            "raw": "Use various styles of elocution in their oral communications in order to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.18",
+            "raw": "Apply active listening techniques",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.19",
+            "raw": "Draw on verbal and non-verbal elements to enrich oral expression",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.20",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.cc.21",
+            "raw": "Use various writing processes and design processes to plan, develop, and create oral interactions for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralco11.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.1.2",
+                "raw": "argumentation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.1.3",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.1.4",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.1.5",
+                "raw": "verbal and non-verbal",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.1.6",
+                "raw": "active listening",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco11.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco11.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.3.4",
+                "raw": "elements of the oral tradition",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco11.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.4.2",
+                "raw": "argumentative essay",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco11.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.5.1",
+                "raw": "structure of an impersonal sentence",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco11.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco11.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco11.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco11.ct.7.2",
+                "raw": "persuasion",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC11": {
+    "course_name": "Langue et culture de la francophonie 11",
+    "listing_group": "Optional",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/11/langue-et-culture-de-la-francophonie",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_11_langue-et-culture-de-la-francophonie.docx",
+      "file": "en_fral_11_langue-et-culture-de-la-francophonie.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "c6f7ac39c45cbad6ce80ee3fe5489f23b9f5fa4ee44da6c2f521248f5ef052c8"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.frallc11.bi.1",
+        "raw": "Communicating and living in French fosters a sense of belonging to the Francophone community.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc11.bi.2",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc11.bi.3",
+        "raw": "Learning French helps students establish their place in the world and forge their identity by opening doors in their personal, social, and work life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc11.bi.4",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc11.bi.5",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc11.bi.6",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.1",
+            "raw": "Use their language and cultural knowledge to reflect on their identity within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.2",
+            "raw": "Understand the role bilingualism plays in their life in order to facilitate decision-making in their personal and working life",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.3",
+            "raw": "Interpret a text to identify explicit and implicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.4",
+            "raw": "Grasp the importance of social, historical, and cultural contexts in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.5",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.6",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.7",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.8",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.9",
+            "raw": "Recognize the type and intention of texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.10",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.11",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.12",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.13",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.14",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.15",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.16",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.17",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.cc.18",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.frallc11.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.1.2",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.1.3",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc11.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.2.1",
+                "raw": "traditions and customs",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.2.2",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc11.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc11.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc11.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.5.1",
+                "raw": "structure of impersonal sentences",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.5.3",
+                "raw": "dialects",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.5.4",
+                "raw": "idiomatic expressions",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc11.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc11.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc11.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc11.ct.7.2",
+                "raw": "persuasion",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC11": {
+    "course_name": "Médias et communication numérique 11",
+    "listing_group": "Optional",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/11/medias-et-communication-numerique",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_11_medias-et-communication-numerique.docx",
+      "file": "en_fral_11_medias-et-communication-numerique.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "588c44f971e0d8c628ae87da6f8cc2e73828516be9d43d5a9e70eeb7d53df8c1"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralmc11.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc11.bi.2",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc11.bi.3",
+        "raw": "The media plays a key role in social, civic, and cultural life, influencing the principles and values of a society.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc11.bi.4",
+        "raw": "Digital citizenship implies recognizing the impact that new media have on ourselves, others, and the world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc11.bi.5",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.1",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.2",
+            "raw": "Grasp the importance of social, historical, and cultural contexts in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.3",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.4",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.5",
+            "raw": "Interpret sound effects, music, and images in the media to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.6",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.7",
+            "raw": "Identify and explore the problem statement in a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.8",
+            "raw": "Recognize the type and intention of texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.9",
+            "raw": "Evaluate the relevance, accuracy, and reliability of texts in order to take a position or reach a decision",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.10",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.11",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.12",
+            "raw": "Identify and put into practice the principles of digital citizenship",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.13",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.14",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.15",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.16",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.17",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.18",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.19",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.cc.20",
+            "raw": "Use writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralmc11.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc11.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.1.2",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.1.3",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.1.4",
+                "raw": "citation techniques",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc11.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.ct.3",
+            "raw": "protocols for using First Peoples stories",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.ct.4",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc11.ct.4.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.4.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.4.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.4.4",
+                "raw": "multimedia",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.4.5",
+                "raw": "strategies of argumentation",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc11.ct.5",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc11.ct.5.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.5.2",
+                "raw": "forms and structure of a news article",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.5.3",
+                "raw": "structure of a blog",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc11.ct.6",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc11.ct.6.1",
+                "raw": "structure of an impersonal sentence",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.6.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.6.3",
+                "raw": "digital language",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc11.ct.7",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc11.ct.8",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc11.ct.8.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc11.ct.8.2",
+                "raw": "persuasion",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL12": {
+    "course_name": "Français langue seconde - immersion 12",
+    "listing_group": "Required",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/12/core",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_12_core.docx",
+      "file": "en_fral_12_core.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "d071caccc1acce9252c263c5f50335dde74aa750ea0ec5e2dcb2f8450527168a"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fral12.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral12.bi.2",
+        "raw": "Developing a mastery of French makes it possible to explore employment, travel, and personal growth opportunities as well as opportunities to study abroad.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral12.bi.3",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral12.bi.4",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral12.bi.5",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fral12.bi.6",
+        "raw": "Careful editing of a text leads students to develop a rich and polished style.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.1",
+            "raw": "Use their language and cultural knowledge to reflect on their identity and understand their role within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.2",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.3",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.4",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.5",
+            "raw": "Analyze the symbolism in a text in order to grasp its meaning",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.6",
+            "raw": "Expand on common threads and diverging elements within a theme in Francophone and First Peoples texts in order to deepen and expand knowledge of society",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.7",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.8",
+            "raw": "Analyze a problem statement in order to understand the issues at hand",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.9",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.10",
+            "raw": "Analyze the stylistic devices in order to identify a message",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.11",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts to better know and understand the issues of society",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.12",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.13",
+            "raw": "Nuance their opinions to adapt to communication situations",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.14",
+            "raw": "Synthesize ideas and information obtained from diverse texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.15",
+            "raw": "Moderate a discussion in order to optimize interactions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.16",
+            "raw": "Develop various elocution styles in their oral communications in order to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.17",
+            "raw": "Use writing processes and design methods to plan, develop, and create texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.18",
+            "raw": "Develop their writing styles using subtleties of the French language in their writing in order to enrich their text and create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.19",
+            "raw": "Modify their communication style by applying enrichment strategies in order to polish their text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.cc.20",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fral12.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.2",
+                "raw": "moderating a debate",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.3",
+                "raw": "moderation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.4",
+                "raw": "negotiation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.5",
+                "raw": "reformulation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.6",
+                "raw": "professional interaction",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.1.7",
+                "raw": "citation techniques",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral12.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral12.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.3.2",
+                "raw": "denotation and connotation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.3.3",
+                "raw": "symbolism",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral12.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.4.1",
+                "raw": "structure of an essay",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.4.2",
+                "raw": "structure of a blog",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.4.3",
+                "raw": "structure of an e-mail",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.4.4",
+                "raw": "structure of a letter",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.4.5",
+                "raw": "structure of a résumé",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral12.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.5.1",
+                "raw": "structure of relative subordinate clauses",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fral12.ct.5.3",
+                "raw": "digital language",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fral12.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fral12.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fral12.ct.7.1",
+                "raw": "language manipulation",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL12": {
+    "course_name": "Études du cinéma et de la littérature francophones 12",
+    "listing_group": "Optional",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/12/etudes-du-cinema-et-de-la-litterature-francophones",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_12_etudes-du-cinema-et-de-la-litterature-francophones.docx",
+      "file": "en_fral_12_etudes-du-cinema-et-de-la-litterature-francophones.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "e27fbb9244a9693b41a15f757412308beb337b0049cc5f7e4a4fa9bcf7a1539c"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralcl12.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl12.bi.2",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl12.bi.3",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl12.bi.4",
+        "raw": "The cinematographic and literary works of a society reflect its principles and values.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralcl12.bi.5",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.1",
+            "raw": "Use language and cultural knowledge to reveal their identity within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.2",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.3",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.4",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.5",
+            "raw": "Examine a problem statement from the perspective of Francophone and First Peoples cultures in order to understand the issues",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.6",
+            "raw": "Interpret the sound effects, music, and images in cinematographic works to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.7",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinion",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.8",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.9",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.10",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.11",
+            "raw": "Interpret the role of characters in a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.12",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.13",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.14",
+            "raw": "Support their message using techniques from various sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.15",
+            "raw": "Modify their communication by applying enrichment strategies in order to polish their text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.16",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.17",
+            "raw": "Select writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.cc.18",
+            "raw": "Select various styles of elocution in their oral communications in order to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralcl12.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.1.2",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.1.3",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.1.4",
+                "raw": "verbal and non-verbal",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl12.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl12.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.3.4",
+                "raw": "cinematographic techniques",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl12.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl12.ct.5",
+            "raw": "language tools",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.5.1",
+                "raw": "structure of relative subordinate",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralcl12.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralcl12.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralcl12.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralcl12.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO12": {
+    "course_name": "Communication orale 12",
+    "listing_group": "Optional",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/12/communication-orale",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_12_communication-orale.docx",
+      "file": "en_fral_12_communication-orale.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "3c69cb39cacfdd63b5787e2372df7948de225400a4fe6db22ee9ca1a20452c83"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralco12.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco12.bi.2",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco12.bi.3",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco12.bi.4",
+        "raw": "The message conveys the intentions of the writer.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralco12.bi.5",
+        "raw": "The voice is powerful and evocative.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.1",
+            "raw": "Use language and cultural knowledge to discover their identity within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.2",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.3",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.4",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.5",
+            "raw": "Comment on various points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.6",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.7",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.8",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.9",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.10",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.11",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.12",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.13",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.14",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.15",
+            "raw": "Summarize ideas and information gleaned from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.16",
+            "raw": "Nuance their opinions to adapt to communication situations",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.17",
+            "raw": "Draw on verbal and non-verbal elements to enrich oral expression",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.18",
+            "raw": "Apply active listening techniques",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.19",
+            "raw": "Evaluate the importance of social and cultural contexts and adapt their communication style accordingly",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.20",
+            "raw": "Revise their communications by applying enrichment strategies in order to polish their text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.21",
+            "raw": "Select appropriate writing processes and design methods to plan, develop, and create oral interactions for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.cc.22",
+            "raw": "Use various styles of elocution in their oral communications in order to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralco12.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.1.2",
+                "raw": "argumentation",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.1.3",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.1.4",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.1.5",
+                "raw": "verbal and non-verbal",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.1.6",
+                "raw": "active listening",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco12.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco12.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.3.4",
+                "raw": "elements of the oral tradition",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco12.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.4.2",
+                "raw": "argumentative essay",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco12.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.5.1",
+                "raw": "structure of relative subordinate clauses",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralco12.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralco12.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralco12.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralco12.ct.7.2",
+                "raw": "persuasion",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC12": {
+    "course_name": "Langue et culture de la francophonie 12",
+    "listing_group": "Optional",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/12/langue-et-culture-de-la-francophonie",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_12_langue-et-culture-de-la-francophonie.docx",
+      "file": "en_fral_12_langue-et-culture-de-la-francophonie.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "dd318050f88e4f5c970ff09546c4308727d8941995b56d10712c893abaf0f4e2"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.frallc12.bi.1",
+        "raw": "Communicating and living in French fosters a sense of belonging to the Francophone community.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc12.bi.2",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc12.bi.3",
+        "raw": "Learning French helps students establish their place in the world and forge their identity by opening doors in their personal, social, and work life.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc12.bi.4",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc12.bi.5",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.frallc12.bi.6",
+        "raw": "The exploration of texts reveals the depth and complexity of human life.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.1",
+            "raw": "Use their language and cultural knowledge to discover their identity within the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.2",
+            "raw": "Evaluate the role that bilingualism plays in their personal and work life",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.3",
+            "raw": "Interpret a text to identify explicit and implicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.4",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.5",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.6",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.7",
+            "raw": "Examine a problem statement from the perspective of Francophone and First Peoples cultures in order to understand the issues at hand",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.8",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.9",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.10",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.11",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.12",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.13",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.14",
+            "raw": "Sustain a discussion by sharing relevant ideas",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.15",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.16",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.17",
+            "raw": "Modify their communication by applying enrichment strategies in order to polish the text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.18",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.19",
+            "raw": "Select writing processes and design methods to plan, develop, and create texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.cc.20",
+            "raw": "Select various styles of elocution in their oral communications in order to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.frallc12.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.1.2",
+                "raw": "taking the floor",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.1.3",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc12.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.2.1",
+                "raw": "traditions and customs",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.2.2",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc12.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.3.2",
+                "raw": "semantic field",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.3.3",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc12.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.4.1",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc12.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.5.1",
+                "raw": "structure of impersonal sentences",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.5.3",
+                "raw": "dialects",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.frallc12.ct.5.4",
+                "raw": "idiomatic expressions",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.frallc12.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.frallc12.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.frallc12.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC12": {
+    "course_name": "Médias et communication numérique 12",
+    "listing_group": "Optional",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "source": {
+      "page": "https://curriculum.gov.bc.ca/curriculum/fral/12/medias-et-communication-numerique",
+      "url": "https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/fral/en_fral_12_medias-et-communication-numerique.docx",
+      "file": "en_fral_12_medias-et-communication-numerique.docx",
+      "format": "docx",
+      "doc_date": "August 2018",
+      "fetched": "2026-12-15",
+      "sha256": "1e1bab4fea5e45892f5358c758bb98c72055b0a21a8be9631cff9364a8de2f63"
+    },
+    "big_ideas": [
+      {
+        "id": "bc.fralmc12.bi.1",
+        "raw": "Linguistic variations offer cultural reference points within the French-speaking world.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc12.bi.2",
+        "raw": "Linguistic and cultural identities are shaped by what we hear, see, read, and write.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc12.bi.3",
+        "raw": "The life experience, culture, and current context of the audience influence the interpretation of a text.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc12.bi.4",
+        "raw": "The media plays a key role in social, civic, and cultural life, influencing the principles and values of a society.",
+        "status": "current",
+        "replaced_by": []
+      },
+      {
+        "id": "bc.fralmc12.bi.5",
+        "raw": "Digital citizenship implies recognizing the impact that new media have on ourselves, others, and the world.",
+        "status": "current",
+        "replaced_by": []
+      }
+    ],
+    "categories": [
+      {
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.1",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.2",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.3",
+            "raw": "Comment on diverse points of view in Francophone and First Peoples cultures",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.4",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.5",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.6",
+            "raw": "Examine a problem statement in order to understand the issues at hand",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.7",
+            "raw": "Identify the type and intention of a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.8",
+            "raw": "Evaluate the relevance, accuracy, and reliability of texts in order to take a position or reach a decision",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.9",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.10",
+            "raw": "Analyze and put into practice the principles of digital citizenship",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "path": [
+          "Create and communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.11",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.12",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.13",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.14",
+            "raw": "Support their message using techniques from diverse sources",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.15",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.16",
+            "raw": "Edit their communications by applying enrichment strategies in order to polish their text",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.17",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.cc.18",
+            "raw": "Select writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          }
+        ]
+      }
+    ],
+    "content": [
+      {
+        "name": null,
+        "items": [
+          {
+            "id": "bc.fralmc12.ct.1",
+            "raw": "communication strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.1.1",
+                "raw": "language registers",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.1.2",
+                "raw": "courtesy formulas",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.1.3",
+                "raw": "reformulations",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.1.4",
+                "raw": "citation techniques",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc12.ct.2",
+            "raw": "social, historical, and cultural elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.2.1",
+                "raw": "protocols for using First Peoples stories",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc12.ct.3",
+            "raw": "literary elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.3.1",
+                "raw": "stylistic devices",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.3.2",
+                "raw": "expressions",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.3.3",
+                "raw": "multimedia",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.3.4",
+                "raw": "strategies of argumentation",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc12.ct.4",
+            "raw": "text organization",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.4.1",
+                "raw": "forms and structures of a news article",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.4.2",
+                "raw": "structure of a blog",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.4.3",
+                "raw": "structure of texts",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc12.ct.5",
+            "raw": "language elements",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.5.1",
+                "raw": "structure of relative subordinate clauses",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.5.2",
+                "raw": "verb tenses and modes",
+                "status": "current",
+                "replaced_by": []
+              },
+              {
+                "id": "bc.fralmc12.ct.5.3",
+                "raw": "digital language",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
+          },
+          {
+            "id": "bc.fralmc12.ct.6",
+            "raw": "editing strategies",
+            "status": "current",
+            "replaced_by": [],
+            "children": []
+          },
+          {
+            "id": "bc.fralmc12.ct.7",
+            "raw": "elements to enrich a text",
+            "status": "current",
+            "replaced_by": [],
+            "children": [
+              {
+                "id": "bc.fralmc12.ct.7.1",
+                "raw": "clarity",
+                "status": "current",
+                "replaced_by": []
+              }
+            ]
           }
         ]
       }

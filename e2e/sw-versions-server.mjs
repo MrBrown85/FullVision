@@ -17,8 +17,8 @@ import { fingerprintsIn, withFingerprints } from '../scripts/sw-fingerprints.mjs
 import { releasePages, withRelease } from '../scripts/sw-release-pages.mjs';
 import { builtFile, distFolder, entryFile } from '../scripts/e2e-build.mjs';
 
-// Playwright runs from the repository root (playwright.config.js). The build under test: dist/, or dist-vite/ with
-// FV_BUILD=vite (scripts/e2e-build.mjs).
+// Playwright runs from the repository root (playwright.config.js). The build under test: dist/, or dist-old/ with
+// FV_BUILD=old (scripts/e2e-build.mjs).
 const ROOT = resolve(process.cwd());
 export const DIST = join(ROOT, distFolder());
 
@@ -77,6 +77,9 @@ export function versionSw(name, changed = {}, { fingerprints = true } = {}) {
 export async function startServer() {
   const injectEnv = await injectEnvReady;
   const state = {
+    root: DIST, // the folder served: a test may point it at another build (e2e/sw-upgrade.spec.js)
+    down: false, // true drops every new connection, as a device with no network sees
+    hold: new Set(), // '/path' not answered until a test calls state.letGo()
     files: {}, // '/path' -> Buffer, overriding dist/
     fail: new Set(), // '/path?query' answered with a 503
     log: [], // every request's path and query, in order
@@ -88,8 +91,8 @@ export async function startServer() {
     if (path.endsWith('/')) path += 'index.html';
     const type = MIME[extname(path).toLowerCase()] || 'application/octet-stream';
     if (state.files[path]) return new Response(state.files[path], { headers: { 'Content-Type': type } });
-    const file = join(DIST, path);
-    if (!file.startsWith(DIST)) return new Response('Forbidden', { status: 403 });
+    const file = join(state.root, path);
+    if (!file.startsWith(state.root)) return new Response('Forbidden', { status: 403 });
     try {
       return new Response(readFileSync(file), { headers: { 'Content-Type': type } });
     } catch {
@@ -101,6 +104,8 @@ export async function startServer() {
     try {
       const url = new URL(req.url, 'http://localhost');
       state.log.push(url.pathname + url.search);
+      if (state.down) return void req.socket.destroy();
+      if (state.hold.has(url.pathname)) await new Promise(r => (state.letGo = r));
       if (state.fail.has(url.pathname + url.search)) {
         res.writeHead(503, { 'Content-Type': 'text/plain' }).end('Unavailable');
         return;
@@ -134,6 +139,6 @@ export async function startServer() {
     takeLog() {
       return state.log.splice(0);
     },
-    close: () => new Promise(r => server.close(r)),
+    close: () => new Promise(r => (server.close(r), server.closeAllConnections())), // a held request too
   };
 }

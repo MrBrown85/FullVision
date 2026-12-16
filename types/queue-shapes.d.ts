@@ -47,6 +47,8 @@ interface QueueEntry {
   next_at?: string;
   /** Local ids the payload carries whose create is still queued. */
   blocked_on?: string[];
+  /** When the change was made, where that is earlier than created_at. */
+  made_at?: string;
   sent_at?: string;
   /** What the sender checks before a write that waited may go. */
   guard?: Record<string, unknown>;

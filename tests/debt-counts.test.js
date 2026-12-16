@@ -9,6 +9,7 @@ import {
   countLoadChecks,
   countVar,
   countImportant,
+  countBridged,
   compare,
   readRaises,
   COUNTS,
@@ -88,6 +89,19 @@ describe('debt counts', () => {
 
   it('counts !important outside CSS comments', () => {
     expect(countImportant('a { color: red !important; b: c ! important }\n/* x !important */')).toBe(2);
+  });
+
+  it('counts the names a module puts on window, and says what to do when one is added', () => {
+    const file = 'export const A = 1;\nexport const B = 2;\nexport function go() {\n  window.late = A;\n}\n';
+    const list = file + 'Object.assign(window, { A, go });\n';
+    expect(countBridged(parse(list))).toBe(2);
+    expect(countBridged(parse(list + 'window.B = B; // bridge\n'))).toBe(3); // one new bridge line
+    expect(countBridged(parse(file + 'Object.assign(window, { A });\n'))).toBe(1); // one taken off
+    expect(countBridged(parse(file))).toBe(0); // window.late, set inside a function, is not a bridge
+    expect(countBridged(parse(file + 'window.made = { A };\n'))).toBe(0); // nor is a value that is not the file's own name
+    expect(countBridged(parse('var C = 1;\nwindow.C = C;\n'))).toBe(0); // a classic file's var is a global already
+    const base = Object.fromEntries(COUNTS.map(c => [c.key, 10]));
+    expect(compare(base, { ...base, bridgedNames: 11 })[0]).toContain('Export the name and import it where it is used');
   });
 
   it('fails only when a count rises, and names its Board card', () => {

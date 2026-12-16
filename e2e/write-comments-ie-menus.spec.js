@@ -107,7 +107,8 @@ test('an IE with no comment shows + Problem Sentence and + Plan Sentence, and no
   await expect(wc.getByRole('button', { name: '+ Problem Sentence' })).toBeVisible();
   await expect(wc.getByRole('button', { name: '+ Plan Sentence' })).toBeVisible();
   await expect(wc).not.toContainText('Your gradebook');
-  await expect(wc.locator('.qn-req-source')).toHaveCount(0);
+  // The one line is the deadline's, while none is picked (Step 1b).
+  await expect(wc.locator('.qn-req-source')).toHaveText(['Pick the deadline before you approve this comment.']);
   await wc.getByRole('button', { name: '+ Problem Sentence' }).click();
   await page.locator('#tq-own-input').fill('Cece has handed in too little marked work for a grade.');
   await page.locator('#tq-own-save').click();

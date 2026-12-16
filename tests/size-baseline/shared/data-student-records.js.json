@@ -1,8 +1,6 @@
 {
   "functions": {
     "_persistModulesToCanonical": 58,
-    "_persistModulesToCanonical > _runListSave callback 1": 51,
-    "_persistNotesToCanonical": 58,
-    "_persistNotesToCanonical > then callback 1": 51
+    "_persistModulesToCanonical > _runListSave callback 1": 51
   }
 }

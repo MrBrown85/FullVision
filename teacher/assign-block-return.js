@@ -75,6 +75,16 @@ export function blockReturnShow(el, cid, a) {
   return (el._returnsHtml = says);
 }
 
+/** A Return on the page or in the dialog, through here so the Undo of an earlier change ends with it. 45 typed on a
+ * 10-point piece is saved as 20 with a toast and Undo; returned with the toast still up, Undo then cleared the score
+ * and made the grade a draft again while the student kept the 20 (the review of #2730, Dec 15 2026). An Undo cannot
+ * take a Return back, so the toast closes first, as it does when its time is up.
+ * @param {string} cid @param {string} aid @param {string | string[]} ids */
+export function returnEndsUndo(cid, aid, ids) {
+  dismissUndoToast();
+  return Grader.returnGrades(cid, aid, ids);
+}
+
 /** A press on Return. True when `button` is a block's, so the page's own Return under one student does nothing.
  * @param {string} cid @param {string} aid @param {string} sid @param {HTMLElement | null} button @returns {boolean} */
 export function blockReturnPressed(cid, aid, sid, button) {

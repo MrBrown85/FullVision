@@ -183,7 +183,7 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Script and module model
 
-The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime. How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
+The app is vanilla JavaScript with no framework runtime: browser-global IIFE modules being converted to ES modules, which Vite bundles for the deploy (Build and publish, below). How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
 Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (the classic tags in `teacher/app.html`, then the imports of `teacher/entry.js`; `tests/docs-sync.test.js` checks it):
 
@@ -233,6 +233,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-observations.js` (observations: quick observations, sentence starters, custom tags and the tag resolver)
 - `shared/data-term-ratings.js` (term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup, and the teacher's card, dashboard and view settings)
 - `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
+- `shared/student-records-sync.js` (what a class load adds for them: the two reads the class download does not carry, the one-time set-aside of what the server lacks, the sends for a class made on this device, and the first send of a report layout)
 - `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 - `shared/data-work-until.js` (when a piece stops taking late work: Until a day before the due date reads and saves as Yes, Marked Late; Until End of Term closes on the last day of the term that holds the due date; the choices of the form's late-work row)
 - `shared/data-work-kinds.js` (the five kinds of work a piece takes: Photos, Files, Text Editor, Recording and Link read from its Student Work answers as the server reads them; a save that would leave a piece taking work with no kind on is refused; `WorkKinds` for the form and the student page)
@@ -253,6 +254,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
 - `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
 - `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
+- `shared/withdrawn-never-sent.js` (a student withdrawn before they ever reached the server: one who holds work is re-enrolled, sent, and withdrawn again once their own save is in the outbox)
 - `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
 - `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
 - `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
@@ -260,6 +262,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
 - `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
 - `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference; `outbox-mirror-idb.js`, which it imports, is the copy of a store that answers late)
+- `shared/change-age.js` (how long ago a change was made, sent with six saves so the newer change wins; the list of those saves)
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
@@ -627,7 +630,11 @@ the Welcome Class bootstrap was removed on 2026-10-13 (`migrations/20261013_boot
 
 ### Build and publish
 
-- `scripts/build.sh` copies the public app into `dist/`
+- `scripts/build.sh` builds `dist/` with Vite (`scripts/build-vite.sh`, `vite.config.mjs`; `docs/plans/vite-plan.md`): each of the five pages (`login.html`, `health.html`, `teacher/app.html`, `teacher-mobile/index.html`, `s/index.html`) loads its code as a few files in `bundle/`, named after their contents and kept by browsers for a year, with a source map beside each.
+  Everything a page loads by address is copied as written: the help site, the curriculum bank, `vendor/`, the classic scripts, `sw.js`
+- for one release, `dist/` also carries the old source tree at its old addresses (`teacher/`, `teacher-mobile/`, `shared/`, `s/`, `login.css`; listed in `dist/.vite/carried.txt`), so a tab still open on the release before the switch can load a file it has not asked for yet.
+  No built page loads them and the worker does not install them; slice 6 removes them
+- `scripts/build-old.sh` is the old build, the source tree copied as written into `dist-old/`: tested nightly (`.github/workflows/old-build.yml`) and the way back until slice 6 removes it
 - Netlify publishes `dist/` from the `production` branch; a release is one pull request from `main` into `production`, and merging to `main` deploys nothing
 - `netlify/edge-functions/inject-env.js` injects `SUPABASE_URL` and `SUPABASE_KEY` into HTML responses
 - the same edge function sets a per-request CSP nonce
@@ -647,7 +654,7 @@ the Welcome Class bootstrap was removed on 2026-10-13 (`migrations/20261013_boot
 - each release gives `sw.js` a new cache name and, from `scripts/sw-fingerprints.mjs`, a SHA-256 for every precached file but the HTML pages;
   the new worker's install copies a file from the previous cache only when the old version recorded the same fingerprint and the stored bytes hash to it, and downloads the rest (`docs/plans/caching-plan.md`, step 3).
   The source `sw.js` has no fingerprints and downloads everything
-- a file the install saved is answered from that saved copy without asking the network, but only for a page that names the worker's own release: `scripts/build.sh` writes the cache name into `login.html`, `launch.html`, `teacher/app.html` and `teacher-mobile/index.html` as `<meta name="fv-release">` (`scripts/sw-release-pages.mjs`), and the worker reads it from each page it hands over.
+- a file the install saved is answered from that saved copy without asking the network, but only for a page that names the worker's own release: the build writes the cache name into `login.html`, `launch.html`, `teacher/app.html` and `teacher-mobile/index.html` as `<meta name="fv-release">` (`scripts/sw-release-pages.mjs`), and the worker reads it from each page it hands over.
   HTML is always asked of the network first.
   A page from another release, a page with no tag (the student page) and a page the worker has lost track of get their files from the network first (`docs/plans/caching-plan.md`, section 8)
 - the App Icon Count (`docs/plans/badge-push-plan.md`): `sw.js` also takes the teacher's push messages (`{count, kind: 'teacher'}` from the `badge-push` edge function), the tap on their notification and `pushsubscriptionchange`.

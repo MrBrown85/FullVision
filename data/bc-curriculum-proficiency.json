@@ -75440,5 +75440,3215 @@
       "raw_sha": "bc337076271892ff",
       "ican_sha": "a209401776f86842"
     }
+  },
+  "bc.fral8.cc.1": {
+    "cluster": "fral-text-interpretations",
+    "levels": {
+      "emerging": "The student is beginning to analyze a text's possible interpretations.",
+      "developing": "The student analyzes a text's possible interpretations, with growing consistency.",
+      "proficient": "The student consistently analyzes a text's possible interpretations.",
+      "extending": "The student analyzes a text's possible interpretations, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.1",
+      "raw_sha": "34ae99ad3a8b177c",
+      "ican_sha": "ded503deb71d1914"
+    }
+  },
+  "bc.fral8.cc.2": {
+    "cluster": "fral-fantasy-in-legends",
+    "levels": {
+      "emerging": "The student is beginning to analyze fantasy elements in legends.",
+      "developing": "The student analyzes fantasy elements in legends, with growing consistency.",
+      "proficient": "The student consistently analyzes fantasy elements in legends.",
+      "extending": "The student analyzes fantasy elements in legends, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.2",
+      "raw_sha": "f5dbad7e3e886994",
+      "ican_sha": "5fad97dae422ca1e"
+    }
+  },
+  "bc.fral8.cc.3": {
+    "cluster": "fral-text-perspectives",
+    "levels": {
+      "emerging": "The student is beginning to compare perspectives and beliefs in texts.",
+      "developing": "The student compares perspectives and beliefs in texts, with growing consistency.",
+      "proficient": "The student consistently compares perspectives and beliefs in texts.",
+      "extending": "The student compares perspectives and beliefs in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.3",
+      "raw_sha": "03269671fe0bd10f",
+      "ican_sha": "fb845dba036c8d60"
+    }
+  },
+  "bc.fral8.cc.4": {
+    "cluster": "fral-context-of-a-play",
+    "levels": {
+      "emerging": "The student is beginning to place a play in its context.",
+      "developing": "The student places a play in its context, with growing consistency.",
+      "proficient": "The student consistently places a play in its context.",
+      "extending": "The student places a play in its context, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.4",
+      "raw_sha": "84cd30ddd72c3e7c",
+      "ican_sha": "aa65e6de832b3e12"
+    }
+  },
+  "bc.fral8.cc.5": {
+    "cluster": "fral-non-verbal-elements",
+    "levels": {
+      "emerging": "The student is beginning to identify how non-verbal elements support meaning.",
+      "developing": "The student identifies how non-verbal elements support meaning, with growing consistency.",
+      "proficient": "The student consistently identifies how non-verbal elements support meaning.",
+      "extending": "The student identifies how non-verbal elements support meaning, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.5",
+      "raw_sha": "a4d946862a59c877",
+      "ican_sha": "1e036d03de076c18"
+    }
+  },
+  "bc.fral8.cc.6": {
+    "cluster": "fral-implicit-meaning",
+    "levels": {
+      "emerging": "The student is beginning to distinguish explicit from implicit meaning.",
+      "developing": "The student distinguishes explicit from implicit meaning, with growing consistency.",
+      "proficient": "The student consistently distinguishes explicit from implicit meaning.",
+      "extending": "The student distinguishes explicit from implicit meaning, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.6",
+      "raw_sha": "d591339a9a5b90e9",
+      "ican_sha": "c44f1ac53a2dccec"
+    }
+  },
+  "bc.fral8.cc.7": {
+    "cluster": "fral-source-reliability",
+    "levels": {
+      "emerging": "The student is beginning to assess the reliability of information.",
+      "developing": "The student assesses the reliability of information, with growing consistency.",
+      "proficient": "The student consistently assesses the reliability of information.",
+      "extending": "The student assesses the reliability of information, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.7",
+      "raw_sha": "034c94115a9b5cd5",
+      "ican_sha": "7b9283d116a9626a"
+    }
+  },
+  "bc.fral8.cc.8": {
+    "cluster": "fral-critical-response",
+    "levels": {
+      "emerging": "The student is beginning to respond critically to texts.",
+      "developing": "The student responds critically to texts, with growing consistency.",
+      "proficient": "The student consistently responds critically to texts.",
+      "extending": "The student responds critically to texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.8",
+      "raw_sha": "c8fe26f76582a1a1",
+      "ican_sha": "815e0627b8f288f3"
+    }
+  },
+  "bc.fralcl11.cc.10": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to respond to texts critically, clearly and coherently.",
+      "developing": "The student responds to texts critically, clearly and coherently, with growing consistency.",
+      "proficient": "The student consistently responds to texts critically, clearly and coherently.",
+      "extending": "The student responds to texts critically, clearly and coherently, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "4832c61b7f1adf75",
+      "ican_sha": "d010c72d6ee4a6ef"
+    }
+  },
+  "bc.fralco11.cc.9": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to respond to texts critically, clearly and coherently.",
+      "developing": "The student responds to texts critically, clearly and coherently, with growing consistency.",
+      "proficient": "The student consistently responds to texts critically, clearly and coherently.",
+      "extending": "The student responds to texts critically, clearly and coherently, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "4832c61b7f1adf75",
+      "ican_sha": "d010c72d6ee4a6ef"
+    }
+  },
+  "bc.frallc11.cc.11": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to respond to texts critically, clearly and coherently.",
+      "developing": "The student responds to texts critically, clearly and coherently, with growing consistency.",
+      "proficient": "The student consistently responds to texts critically, clearly and coherently.",
+      "extending": "The student responds to texts critically, clearly and coherently, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "4832c61b7f1adf75",
+      "ican_sha": "d010c72d6ee4a6ef"
+    }
+  },
+  "bc.fralmc11.cc.11": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to respond to texts critically, clearly and coherently.",
+      "developing": "The student responds to texts critically, clearly and coherently, with growing consistency.",
+      "proficient": "The student consistently responds to texts critically, clearly and coherently.",
+      "extending": "The student responds to texts critically, clearly and coherently, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "4832c61b7f1adf75",
+      "ican_sha": "d010c72d6ee4a6ef"
+    }
+  },
+  "bc.fralcl12.cc.9": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to use critical thinking, clarity and coherence in responding to texts.",
+      "developing": "The student uses critical thinking, clarity and coherence in responding to texts, with growing consistency.",
+      "proficient": "The student consistently uses critical thinking, clarity and coherence in responding to texts.",
+      "extending": "The student uses critical thinking, clarity and coherence in responding to texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "26ba732df7ef97ab",
+      "ican_sha": "6e23b759d26a82e9"
+    }
+  },
+  "bc.fralco12.cc.9": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to use critical thinking, clarity and coherence in responding to texts.",
+      "developing": "The student uses critical thinking, clarity and coherence in responding to texts, with growing consistency.",
+      "proficient": "The student consistently uses critical thinking, clarity and coherence in responding to texts.",
+      "extending": "The student uses critical thinking, clarity and coherence in responding to texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "26ba732df7ef97ab",
+      "ican_sha": "6e23b759d26a82e9"
+    }
+  },
+  "bc.frallc12.cc.11": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to use critical thinking, clarity and coherence in responding to texts.",
+      "developing": "The student uses critical thinking, clarity and coherence in responding to texts, with growing consistency.",
+      "proficient": "The student consistently uses critical thinking, clarity and coherence in responding to texts.",
+      "extending": "The student uses critical thinking, clarity and coherence in responding to texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "26ba732df7ef97ab",
+      "ican_sha": "6e23b759d26a82e9"
+    }
+  },
+  "bc.fral12.cc.11": {
+    "cluster": "fral-critical-mind",
+    "levels": {
+      "emerging": "The student is beginning to respond to texts critically, clearly and coherently to explain issues in society.",
+      "developing": "The student responds to texts critically, clearly and coherently to explain issues in society, with growing consistency.",
+      "proficient": "The student consistently responds to texts critically, clearly and coherently to explain issues in society.",
+      "extending": "The student responds to texts critically, clearly and coherently to explain issues in society, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.10",
+      "raw_sha": "3b2fc79a9e378796",
+      "ican_sha": "7026f170bacccb0f"
+    }
+  },
+  "bc.fral8.cc.9": {
+    "cluster": "fral-text-summary",
+    "levels": {
+      "emerging": "The student is beginning to summarize main and secondary ideas.",
+      "developing": "The student summarizes main and secondary ideas, with growing consistency.",
+      "proficient": "The student consistently summarizes main and secondary ideas.",
+      "extending": "The student summarizes main and secondary ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.9",
+      "raw_sha": "e3113eb126c673b8",
+      "ican_sha": "cc373580f6b84379"
+    }
+  },
+  "bc.fral8.cc.10": {
+    "cluster": "fral-character-profile",
+    "levels": {
+      "emerging": "The student is beginning to create character profiles from text details.",
+      "developing": "The student creates character profiles from text details, with growing consistency.",
+      "proficient": "The student consistently creates character profiles from text details.",
+      "extending": "The student creates character profiles from text details, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.10",
+      "raw_sha": "5b81e95b6259bfd2",
+      "ican_sha": "c5080cbc276cfb2e"
+    }
+  },
+  "bc.fral8.cc.11": {
+    "cluster": "fral-argumentation",
+    "levels": {
+      "emerging": "The student is beginning to present arguments and counter-arguments.",
+      "developing": "The student presents arguments and counter-arguments, with growing consistency.",
+      "proficient": "The student consistently presents arguments and counter-arguments.",
+      "extending": "The student presents arguments and counter-arguments, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.11",
+      "raw_sha": "110f6500f6366751",
+      "ican_sha": "4a435d2f0aa11d09"
+    }
+  },
+  "bc.fral8.cc.12": {
+    "cluster": "fral-quotation-use",
+    "levels": {
+      "emerging": "The student is beginning to select and incorporate relevant quotations.",
+      "developing": "The student selects and incorporates relevant quotations, with growing consistency.",
+      "proficient": "The student consistently selects and incorporates relevant quotations.",
+      "extending": "The student selects and incorporates relevant quotations, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.12",
+      "raw_sha": "ca923f6c539c6df2",
+      "ican_sha": "3f16821e931310aa"
+    }
+  },
+  "bc.fral8.cc.13": {
+    "cluster": "fral-idea-organization",
+    "levels": {
+      "emerging": "The student is beginning to organize ideas logically in structured texts.",
+      "developing": "The student organizes ideas logically in structured texts, with growing consistency.",
+      "proficient": "The student consistently organizes ideas logically in structured texts.",
+      "extending": "The student organizes ideas logically in structured texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.13",
+      "raw_sha": "180dfbbe409d7b96",
+      "ican_sha": "10a39efe1fc36a47"
+    }
+  },
+  "bc.fral8.cc.14": {
+    "cluster": "fral-revision-strategies",
+    "levels": {
+      "emerging": "The student is beginning to use suitable revision strategies.",
+      "developing": "The student uses suitable revision strategies, with growing consistency.",
+      "proficient": "The student consistently uses suitable revision strategies.",
+      "extending": "The student uses suitable revision strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral8.cc.14",
+      "raw_sha": "73e66181ab351eba",
+      "ican_sha": "63c70fdd4e4efa40"
+    }
+  },
+  "bc.fral9.cc.1": {
+    "cluster": "fral-cultural-variety",
+    "levels": {
+      "emerging": "The student is beginning to interpret messages showing variety in the French-speaking world.",
+      "developing": "The student interprets messages showing variety in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interprets messages showing variety in the French-speaking world.",
+      "extending": "The student interprets messages showing variety in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.1",
+      "raw_sha": "56fb44da48166e9f",
+      "ican_sha": "10fec68c365528d1"
+    }
+  },
+  "bc.fral10.cc.3": {
+    "cluster": "fral-cultural-variety",
+    "levels": {
+      "emerging": "The student is beginning to describe linguistic and cultural variety in the French-speaking world.",
+      "developing": "The student describes linguistic and cultural variety in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently describes linguistic and cultural variety in the French-speaking world.",
+      "extending": "The student describes linguistic and cultural variety in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral9.cc.1",
+      "raw_sha": "561ba065ff57fdc4",
+      "ican_sha": "3243f6b657a4b196"
+    }
+  },
+  "bc.fral9.cc.2": {
+    "cluster": "fral-values-symbols",
+    "levels": {
+      "emerging": "The student is beginning to identify and analyze cultural values and symbols in texts.",
+      "developing": "The student identifies and analyzes cultural values and symbols in texts, with growing consistency.",
+      "proficient": "The student consistently identifies and analyzes cultural values and symbols in texts.",
+      "extending": "The student identifies and analyzes cultural values and symbols in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.2",
+      "raw_sha": "950048733e00b8ef",
+      "ican_sha": "ac1a241d5e8de517"
+    }
+  },
+  "bc.fral9.cc.3": {
+    "cluster": "fral-message-synthesis",
+    "levels": {
+      "emerging": "The student is beginning to analyze and synthesize a message.",
+      "developing": "The student analyzes and synthesizes a message, with growing consistency.",
+      "proficient": "The student consistently analyzes and synthesizes a message.",
+      "extending": "The student analyzes and synthesizes a message, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.3",
+      "raw_sha": "2389c05c67b5d99d",
+      "ican_sha": "278168a6bd34533d"
+    }
+  },
+  "bc.fral9.cc.4": {
+    "cluster": "fral-self-questioning",
+    "levels": {
+      "emerging": "The student is beginning to question and adjust personal knowledge and assumptions.",
+      "developing": "The student questions and adjusts personal knowledge and assumptions, with growing consistency.",
+      "proficient": "The student consistently questions and adjusts personal knowledge and assumptions.",
+      "extending": "The student questions and adjusts personal knowledge and assumptions, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.4",
+      "raw_sha": "678740cc9abb9b6d",
+      "ican_sha": "a707c4d76316347b"
+    }
+  },
+  "bc.fral9.cc.5": {
+    "cluster": "fral-author-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare authors' messages, points of view and intentions.",
+      "developing": "The student compares authors' messages, points of view and intentions, with growing consistency.",
+      "proficient": "The student consistently compares authors' messages, points of view and intentions.",
+      "extending": "The student compares authors' messages, points of view and intentions, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.5",
+      "raw_sha": "f9349016b9fac61f",
+      "ican_sha": "740bf1641e045baa"
+    }
+  },
+  "bc.fral9.cc.6": {
+    "cluster": "fral-text-characteristics",
+    "levels": {
+      "emerging": "The student is beginning to identify what text characteristics show about a society.",
+      "developing": "The student identifies what text characteristics show about a society, with growing consistency.",
+      "proficient": "The student consistently identifies what text characteristics show about a society.",
+      "extending": "The student identifies what text characteristics show about a society, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.6",
+      "raw_sha": "41710518bf096a24",
+      "ican_sha": "2da2aa2f52c29315"
+    }
+  },
+  "bc.fral9.cc.7": {
+    "cluster": "fral-figurative-meaning",
+    "levels": {
+      "emerging": "The student is beginning to distinguish literal from figurative meaning.",
+      "developing": "The student distinguishes literal from figurative meaning, with growing consistency.",
+      "proficient": "The student consistently distinguishes literal from figurative meaning.",
+      "extending": "The student distinguishes literal from figurative meaning, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.7",
+      "raw_sha": "81940f8464d78954",
+      "ican_sha": "749896086b84cfdd"
+    }
+  },
+  "bc.fral9.cc.8": {
+    "cluster": "fral-character-elements",
+    "levels": {
+      "emerging": "The student is beginning to identify elements that define a character's personality.",
+      "developing": "The student identifies elements that define a character's personality, with growing consistency.",
+      "proficient": "The student consistently identifies elements that define a character's personality.",
+      "extending": "The student identifies elements that define a character's personality, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.8",
+      "raw_sha": "454be03cab9e5b7b",
+      "ican_sha": "ba08f5995152d6e7"
+    }
+  },
+  "bc.fral9.cc.9": {
+    "cluster": "fral-oral-communication",
+    "levels": {
+      "emerging": "The student is beginning to communicate orally in a spontaneous and effective way.",
+      "developing": "The student communicates orally in a spontaneous and effective way, with growing consistency.",
+      "proficient": "The student consistently communicates orally in a spontaneous and effective way.",
+      "extending": "The student communicates orally in a spontaneous and effective way, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.9",
+      "raw_sha": "2df634075b9f5c6f",
+      "ican_sha": "708994802e0e3cdc"
+    }
+  },
+  "bc.fral9.cc.10": {
+    "cluster": "fral-evoking-emotions",
+    "levels": {
+      "emerging": "The student is beginning to create texts that evoke feelings or emotions.",
+      "developing": "The student creates texts that evoke feelings or emotions, with growing consistency.",
+      "proficient": "The student consistently creates texts that evoke feelings or emotions.",
+      "extending": "The student creates texts that evoke feelings or emotions, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.10",
+      "raw_sha": "f4daeea3554bf8f0",
+      "ican_sha": "085841dd0fbd5152"
+    }
+  },
+  "bc.fral9.cc.11": {
+    "cluster": "fral-tense-use",
+    "levels": {
+      "emerging": "The student is beginning to use verb tenses appropriately in communication.",
+      "developing": "The student uses verb tenses appropriately in communication, with growing consistency.",
+      "proficient": "The student consistently uses verb tenses appropriately in communication.",
+      "extending": "The student uses verb tenses appropriately in communication, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.11",
+      "raw_sha": "35c432fbaf6e90a7",
+      "ican_sha": "2d3c3ed605ac8a9f"
+    }
+  },
+  "bc.fral9.cc.12": {
+    "cluster": "fral-text-structures",
+    "levels": {
+      "emerging": "The student is beginning to write texts that follow the structures studied.",
+      "developing": "The student writes texts that follow the structures studied, with growing consistency.",
+      "proficient": "The student consistently writes texts that follow the structures studied.",
+      "extending": "The student writes texts that follow the structures studied, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.12",
+      "raw_sha": "3cf284fa95f188d5",
+      "ican_sha": "22f90076b2f60837"
+    }
+  },
+  "bc.fral9.cc.13": {
+    "cluster": "fral-text-enrichment",
+    "levels": {
+      "emerging": "The student is beginning to apply strategies to enrich a text's coherence and flow.",
+      "developing": "The student applies strategies to enrich a text's coherence and flow, with growing consistency.",
+      "proficient": "The student consistently applies strategies to enrich a text's coherence and flow.",
+      "extending": "The student applies strategies to enrich a text's coherence and flow, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral9.cc.13",
+      "raw_sha": "fb304edaccbd5cc2",
+      "ican_sha": "a78affe758fa051c"
+    }
+  },
+  "bc.fral12.cc.19": {
+    "cluster": "fral-text-polishing",
+    "levels": {
+      "emerging": "The student is beginning to use enrichment strategies to modify communication style and polish a text.",
+      "developing": "The student uses enrichment strategies to modify communication style and polish a text, with growing consistency.",
+      "proficient": "The student consistently uses enrichment strategies to modify communication style and polish a text.",
+      "extending": "The student uses enrichment strategies to modify communication style and polish a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.19",
+      "raw_sha": "069c36b0d1372b29",
+      "ican_sha": "f035b552d49e96aa"
+    }
+  },
+  "bc.fralcl12.cc.15": {
+    "cluster": "fral-text-polishing",
+    "levels": {
+      "emerging": "The student is beginning to use enrichment strategies to modify and polish a text.",
+      "developing": "The student uses enrichment strategies to modify and polish a text, with growing consistency.",
+      "proficient": "The student consistently uses enrichment strategies to modify and polish a text.",
+      "extending": "The student uses enrichment strategies to modify and polish a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.19",
+      "raw_sha": "a54007c436426f0d",
+      "ican_sha": "119513144da69755"
+    }
+  },
+  "bc.fralco12.cc.20": {
+    "cluster": "fral-text-polishing",
+    "levels": {
+      "emerging": "The student is beginning to use enrichment strategies to revise and polish a text.",
+      "developing": "The student uses enrichment strategies to revise and polish a text, with growing consistency.",
+      "proficient": "The student consistently uses enrichment strategies to revise and polish a text.",
+      "extending": "The student uses enrichment strategies to revise and polish a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.19",
+      "raw_sha": "fc8c3ea5eec1a4bf",
+      "ican_sha": "39c48418855b4aec"
+    }
+  },
+  "bc.frallc12.cc.17": {
+    "cluster": "fral-text-polishing",
+    "levels": {
+      "emerging": "The student is beginning to use enrichment strategies to modify and polish a text.",
+      "developing": "The student uses enrichment strategies to modify and polish a text, with growing consistency.",
+      "proficient": "The student consistently uses enrichment strategies to modify and polish a text.",
+      "extending": "The student uses enrichment strategies to modify and polish a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.19",
+      "raw_sha": "a7585b3017eaa053",
+      "ican_sha": "119513144da69755"
+    }
+  },
+  "bc.fralmc12.cc.16": {
+    "cluster": "fral-text-polishing",
+    "levels": {
+      "emerging": "The student is beginning to use enrichment strategies to edit and polish a text.",
+      "developing": "The student uses enrichment strategies to edit and polish a text, with growing consistency.",
+      "proficient": "The student consistently uses enrichment strategies to edit and polish a text.",
+      "extending": "The student uses enrichment strategies to edit and polish a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.19",
+      "raw_sha": "72356d637cd7e858",
+      "ican_sha": "b22111851ff07186"
+    }
+  },
+  "bc.fral10.cc.1": {
+    "cluster": "fral-sender-strategies",
+    "levels": {
+      "emerging": "The student is beginning to analyze a sender's communication strategies and their impact.",
+      "developing": "The student analyzes a sender's communication strategies and their impact, with growing consistency.",
+      "proficient": "The student consistently analyzes a sender's communication strategies and their impact.",
+      "extending": "The student analyzes a sender's communication strategies and their impact, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.1",
+      "raw_sha": "eab1d0d9b87c3f3a",
+      "ican_sha": "68ff102c30eec06a"
+    }
+  },
+  "bc.fral10.cc.2": {
+    "cluster": "fral-roles-of-stories",
+    "levels": {
+      "emerging": "The student is beginning to examine stories' roles in Francophone and First Peoples cultures.",
+      "developing": "The student examines stories' roles in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines stories' roles in Francophone and First Peoples cultures.",
+      "extending": "The student examines stories' roles in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.2",
+      "raw_sha": "6f7adf6d3d322862",
+      "ican_sha": "3993f196dd6077ae"
+    }
+  },
+  "bc.fral10.cc.4": {
+    "cluster": "fral-abstract-concrete",
+    "levels": {
+      "emerging": "The student is beginning to distinguish abstract from concrete notions in a text.",
+      "developing": "The student distinguishes abstract from concrete notions in a text, with growing consistency.",
+      "proficient": "The student consistently distinguishes abstract from concrete notions in a text.",
+      "extending": "The student distinguishes abstract from concrete notions in a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.4",
+      "raw_sha": "43fbcbcbce69600b",
+      "ican_sha": "a3ff81643589989c"
+    }
+  },
+  "bc.fral10.cc.5": {
+    "cluster": "fral-context-of-a-work",
+    "levels": {
+      "emerging": "The student is beginning to identify the context of a work and its author.",
+      "developing": "The student identifies the context of a work and its author, with growing consistency.",
+      "proficient": "The student consistently identifies the context of a work and its author.",
+      "extending": "The student identifies the context of a work and its author, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.5",
+      "raw_sha": "97468b1a8c58a8b2",
+      "ican_sha": "baef95df83bfce49"
+    }
+  },
+  "bc.fral10.cc.6": {
+    "cluster": "fral-theme-identification",
+    "levels": {
+      "emerging": "The student is beginning to identify themes and poetic elements to explain implicit messages.",
+      "developing": "The student identifies themes and poetic elements to explain implicit messages, with growing consistency.",
+      "proficient": "The student consistently identifies themes and poetic elements to explain implicit messages.",
+      "extending": "The student identifies themes and poetic elements to explain implicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.6",
+      "raw_sha": "602df57700b0903e",
+      "ican_sha": "efa52fe251c7151f"
+    }
+  },
+  "bc.fral10.cc.7": {
+    "cluster": "fral-plot-character",
+    "levels": {
+      "emerging": "The student is beginning to analyze plot and a character's role and evolution.",
+      "developing": "The student analyzes plot and a character's role and evolution, with growing consistency.",
+      "proficient": "The student consistently analyzes plot and a character's role and evolution.",
+      "extending": "The student analyzes plot and a character's role and evolution, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.7",
+      "raw_sha": "42d22e90fa5ac6ff",
+      "ican_sha": "a5cff3d842472d0b"
+    }
+  },
+  "bc.fralcl11.cc.13": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fralco11.cc.12": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.frallc11.cc.13": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fralmc11.cc.14": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fral12.cc.12": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fralcl12.cc.12": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fralco12.cc.12": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.frallc12.cc.13": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fralmc12.cc.11": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate using varied expressions and presentation formats suited to the context.",
+      "developing": "The student communicates using varied expressions and presentation formats suited to the context, with growing consistency.",
+      "proficient": "The student consistently communicates using varied expressions and presentation formats suited to the context.",
+      "extending": "The student communicates using varied expressions and presentation formats suited to the context, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "d8342fb0499719f1",
+      "ican_sha": "d2c6aa2517591259"
+    }
+  },
+  "bc.fral10.cc.8": {
+    "cluster": "fral-presentation-formats",
+    "levels": {
+      "emerging": "The student is beginning to communicate with varied expressions and suitable presentation formats.",
+      "developing": "The student communicates with varied expressions and suitable presentation formats, with growing consistency.",
+      "proficient": "The student consistently communicates with varied expressions and suitable presentation formats.",
+      "extending": "The student communicates with varied expressions and suitable presentation formats, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.13",
+      "raw_sha": "fd61e2cc025c6172",
+      "ican_sha": "7846f5f747cca757"
+    }
+  },
+  "bc.fral10.cc.9": {
+    "cluster": "fral-writing-style",
+    "levels": {
+      "emerging": "The student is beginning to develop a writing style by exploring registers.",
+      "developing": "The student develops a writing style by exploring registers, with growing consistency.",
+      "proficient": "The student consistently develops a writing style by exploring registers.",
+      "extending": "The student develops a writing style by exploring registers, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.9",
+      "raw_sha": "f06de57768eec9fd",
+      "ican_sha": "81cf2ed07af088a5"
+    }
+  },
+  "bc.fral10.cc.10": {
+    "cluster": "fral-register-adaptation",
+    "levels": {
+      "emerging": "The student is beginning to adapt register to the communication situation.",
+      "developing": "The student adapts register to the communication situation, with growing consistency.",
+      "proficient": "The student consistently adapts register to the communication situation.",
+      "extending": "The student adapts register to the communication situation, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.10",
+      "raw_sha": "e760a75321a23ba2",
+      "ican_sha": "b95b205713791a6b"
+    }
+  },
+  "bc.fral10.cc.11": {
+    "cluster": "fral-poetic-elements",
+    "levels": {
+      "emerging": "The student is beginning to use poetic elements to elicit a response.",
+      "developing": "The student uses poetic elements to elicit a response, with growing consistency.",
+      "proficient": "The student consistently uses poetic elements to elicit a response.",
+      "extending": "The student uses poetic elements to elicit a response, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.11",
+      "raw_sha": "96287b60604f60dd",
+      "ican_sha": "1e74c1d2d3a35c0e"
+    }
+  },
+  "bc.fral10.cc.12": {
+    "cluster": "fral-message-refinement",
+    "levels": {
+      "emerging": "The student is beginning to refine a message by applying enrichment strategies.",
+      "developing": "The student refines a message by applying enrichment strategies, with growing consistency.",
+      "proficient": "The student consistently refines a message by applying enrichment strategies.",
+      "extending": "The student refines a message by applying enrichment strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral10.cc.12",
+      "raw_sha": "a75a82d436679d31",
+      "ican_sha": "e4e905cd8fcadca9"
+    }
+  },
+  "bc.fralco11.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to use language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "developing": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently uses language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "extending": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "626c2628823666e3",
+      "ican_sha": "bdff5147b5b58132"
+    }
+  },
+  "bc.fralco12.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to use language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "developing": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently uses language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "extending": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "626c2628823666e3",
+      "ican_sha": "bdff5147b5b58132"
+    }
+  },
+  "bc.fralcl11.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to reflect on personal identity and role in the French-speaking world through language and culture.",
+      "developing": "The student reflects on personal identity and role in the French-speaking world through language and culture, with growing consistency.",
+      "proficient": "The student consistently reflects on personal identity and role in the French-speaking world through language and culture.",
+      "extending": "The student reflects on personal identity and role in the French-speaking world through language and culture, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "a538fbc576201a73",
+      "ican_sha": "8cdd813f6c38f635"
+    }
+  },
+  "bc.frallc11.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to use language and cultural knowledge to reflect on personal identity within the French-speaking world.",
+      "developing": "The student uses language and cultural knowledge to reflect on personal identity within the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently uses language and cultural knowledge to reflect on personal identity within the French-speaking world.",
+      "extending": "The student uses language and cultural knowledge to reflect on personal identity within the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "571a6a199c0706af",
+      "ican_sha": "0a3b84389f5f5c3e"
+    }
+  },
+  "bc.fral12.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to reflect on personal identity and role in the French-speaking world through language and culture.",
+      "developing": "The student reflects on personal identity and role in the French-speaking world through language and culture, with growing consistency.",
+      "proficient": "The student consistently reflects on personal identity and role in the French-speaking world through language and culture.",
+      "extending": "The student reflects on personal identity and role in the French-speaking world through language and culture, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "cd01f7c58b4c0246",
+      "ican_sha": "89252b3aa1669157"
+    }
+  },
+  "bc.fralcl12.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to use language and cultural knowledge to reveal personal identity within the French-speaking world.",
+      "developing": "The student uses language and cultural knowledge to reveal personal identity within the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently uses language and cultural knowledge to reveal personal identity within the French-speaking world.",
+      "extending": "The student uses language and cultural knowledge to reveal personal identity within the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "e29ae38e1e8d59a5",
+      "ican_sha": "457f146ad7dfcd48"
+    }
+  },
+  "bc.frallc12.cc.1": {
+    "cluster": "fral-francophone-identity",
+    "levels": {
+      "emerging": "The student is beginning to use language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "developing": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently uses language and cultural knowledge to discover personal identity within the French-speaking world.",
+      "extending": "The student uses language and cultural knowledge to discover personal identity within the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.1",
+      "raw_sha": "17e41a465d08421b",
+      "ican_sha": "bdff5147b5b58132"
+    }
+  },
+  "bc.fral12.cc.2": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to analyze the influence of social, historical and cultural contexts and diversity on texts.",
+      "developing": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with growing consistency.",
+      "proficient": "The student consistently analyzes the influence of social, historical and cultural contexts and diversity on texts.",
+      "extending": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "71f79ac4c1aa224d",
+      "ican_sha": "4960650b8c140496"
+    }
+  },
+  "bc.fralco12.cc.3": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to analyze the influence of social, historical and cultural contexts and diversity on texts.",
+      "developing": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with growing consistency.",
+      "proficient": "The student consistently analyzes the influence of social, historical and cultural contexts and diversity on texts.",
+      "extending": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "71f79ac4c1aa224d",
+      "ican_sha": "4960650b8c140496"
+    }
+  },
+  "bc.frallc12.cc.4": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to analyze the influence of social, historical and cultural contexts and diversity on texts.",
+      "developing": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with growing consistency.",
+      "proficient": "The student consistently analyzes the influence of social, historical and cultural contexts and diversity on texts.",
+      "extending": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "71f79ac4c1aa224d",
+      "ican_sha": "4960650b8c140496"
+    }
+  },
+  "bc.fralmc12.cc.1": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to analyze the influence of social, historical and cultural contexts and diversity on texts.",
+      "developing": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with growing consistency.",
+      "proficient": "The student consistently analyzes the influence of social, historical and cultural contexts and diversity on texts.",
+      "extending": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "71f79ac4c1aa224d",
+      "ican_sha": "4960650b8c140496"
+    }
+  },
+  "bc.fralcl11.cc.2": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to explain the influence and importance of social, historical and cultural contexts in texts.",
+      "developing": "The student explains the influence and importance of social, historical and cultural contexts in texts, with growing consistency.",
+      "proficient": "The student consistently explains the influence and importance of social, historical and cultural contexts in texts.",
+      "extending": "The student explains the influence and importance of social, historical and cultural contexts in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "c165cf04452fdd87",
+      "ican_sha": "e8a10e9954ac8256"
+    }
+  },
+  "bc.fralco11.cc.3": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to explain the influence and importance of social, historical and cultural contexts in texts.",
+      "developing": "The student explains the influence and importance of social, historical and cultural contexts in texts, with growing consistency.",
+      "proficient": "The student consistently explains the influence and importance of social, historical and cultural contexts in texts.",
+      "extending": "The student explains the influence and importance of social, historical and cultural contexts in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "c165cf04452fdd87",
+      "ican_sha": "e8a10e9954ac8256"
+    }
+  },
+  "bc.frallc11.cc.4": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to explain the importance of social, historical and cultural contexts in texts.",
+      "developing": "The student explains the importance of social, historical and cultural contexts in texts, with growing consistency.",
+      "proficient": "The student consistently explains the importance of social, historical and cultural contexts in texts.",
+      "extending": "The student explains the importance of social, historical and cultural contexts in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "bc78b8d18f21fa3d",
+      "ican_sha": "ab47f462736b710b"
+    }
+  },
+  "bc.fralmc11.cc.2": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to explain the importance of social, historical and cultural contexts in texts.",
+      "developing": "The student explains the importance of social, historical and cultural contexts in texts, with growing consistency.",
+      "proficient": "The student consistently explains the importance of social, historical and cultural contexts in texts.",
+      "extending": "The student explains the importance of social, historical and cultural contexts in texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "bc78b8d18f21fa3d",
+      "ican_sha": "ab47f462736b710b"
+    }
+  },
+  "bc.fralcl12.cc.2": {
+    "cluster": "fral-contexts-of-texts",
+    "levels": {
+      "emerging": "The student is beginning to analyze the influence of social, historical and cultural contexts and diversity on texts.",
+      "developing": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with growing consistency.",
+      "proficient": "The student consistently analyzes the influence of social, historical and cultural contexts and diversity on texts.",
+      "extending": "The student analyzes the influence of social, historical and cultural contexts and diversity on texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.2",
+      "raw_sha": "e42355e58516dd9f",
+      "ican_sha": "f907b05839fe95e4"
+    }
+  },
+  "bc.fralcl11.cc.3": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralco11.cc.4": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.frallc11.cc.5": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralmc11.cc.3": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fral12.cc.4": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralcl12.cc.3": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralco12.cc.4": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.frallc12.cc.5": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralmc12.cc.2": {
+    "cluster": "fral-francophone-contact",
+    "levels": {
+      "emerging": "The student is beginning to interact with Francophones and take part in experiences in the French-speaking world.",
+      "developing": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with growing consistency.",
+      "proficient": "The student consistently interacts with Francophones and takes part in experiences in the French-speaking world.",
+      "extending": "The student interacts with Francophones and takes part in experiences in the French-speaking world, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.3",
+      "raw_sha": "208150c8aa2e2c0f",
+      "ican_sha": "dc459b4f98332743"
+    }
+  },
+  "bc.fralcl11.cc.4": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to examine diverse points of view in Francophone and First Peoples cultures.",
+      "developing": "The student examines diverse points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines diverse points of view in Francophone and First Peoples cultures.",
+      "extending": "The student examines diverse points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "c00d1d99e56b0a37",
+      "ican_sha": "48a49aa809a3ecfb"
+    }
+  },
+  "bc.fralco11.cc.5": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to examine diverse points of view in Francophone and First Peoples cultures.",
+      "developing": "The student examines diverse points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines diverse points of view in Francophone and First Peoples cultures.",
+      "extending": "The student examines diverse points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "c00d1d99e56b0a37",
+      "ican_sha": "48a49aa809a3ecfb"
+    }
+  },
+  "bc.frallc11.cc.6": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to examine diverse points of view in Francophone and First Peoples cultures.",
+      "developing": "The student examines diverse points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines diverse points of view in Francophone and First Peoples cultures.",
+      "extending": "The student examines diverse points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "c00d1d99e56b0a37",
+      "ican_sha": "48a49aa809a3ecfb"
+    }
+  },
+  "bc.fralmc11.cc.4": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to examine diverse points of view in Francophone and First Peoples cultures.",
+      "developing": "The student examines diverse points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines diverse points of view in Francophone and First Peoples cultures.",
+      "extending": "The student examines diverse points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "c00d1d99e56b0a37",
+      "ican_sha": "48a49aa809a3ecfb"
+    }
+  },
+  "bc.fralco12.cc.5": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to comment on various points of view in Francophone and First Peoples cultures.",
+      "developing": "The student comments on various points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently comments on various points of view in Francophone and First Peoples cultures.",
+      "extending": "The student comments on various points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "76d3dccd47f66cd9",
+      "ican_sha": "5bea122d24ba7efb"
+    }
+  },
+  "bc.fralmc12.cc.3": {
+    "cluster": "fral-points-of-view",
+    "levels": {
+      "emerging": "The student is beginning to comment on diverse points of view in Francophone and First Peoples cultures.",
+      "developing": "The student comments on diverse points of view in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently comments on diverse points of view in Francophone and First Peoples cultures.",
+      "extending": "The student comments on diverse points of view in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.4",
+      "raw_sha": "26a824d9a56c6c39",
+      "ican_sha": "c69bd627e6836ec5"
+    }
+  },
+  "bc.fral12.cc.3": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to compare the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently compares the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "7c03d3409a1ea5f5",
+      "ican_sha": "8d1eec2fc7b218c9"
+    }
+  },
+  "bc.fralcl12.cc.4": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to compare the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently compares the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "7c03d3409a1ea5f5",
+      "ican_sha": "8d1eec2fc7b218c9"
+    }
+  },
+  "bc.fralco12.cc.6": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to compare the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently compares the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "7c03d3409a1ea5f5",
+      "ican_sha": "8d1eec2fc7b218c9"
+    }
+  },
+  "bc.frallc12.cc.6": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to compare the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently compares the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student compares the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "7c03d3409a1ea5f5",
+      "ican_sha": "8d1eec2fc7b218c9"
+    }
+  },
+  "bc.fralcl11.cc.5": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to examine the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "8ab51896abdcd9bc",
+      "ican_sha": "178547e689a32308"
+    }
+  },
+  "bc.fralco11.cc.6": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to examine the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "8ab51896abdcd9bc",
+      "ican_sha": "178547e689a32308"
+    }
+  },
+  "bc.frallc11.cc.7": {
+    "cluster": "fral-oral-tradition",
+    "levels": {
+      "emerging": "The student is beginning to examine the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "developing": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with growing consistency.",
+      "proficient": "The student consistently examines the roles of stories and oral tradition in Francophone and First Peoples cultures.",
+      "extending": "The student examines the roles of stories and oral tradition in Francophone and First Peoples cultures, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fral12.cc.3",
+      "raw_sha": "8ab51896abdcd9bc",
+      "ican_sha": "178547e689a32308"
+    }
+  },
+  "bc.fralcl11.cc.6": {
+    "cluster": "fral-film-interpretation",
+    "levels": {
+      "emerging": "The student is beginning to interpret sound, music and images in films to identify implicit and explicit messages.",
+      "developing": "The student interprets sound, music and images in films to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets sound, music and images in films to identify implicit and explicit messages.",
+      "extending": "The student interprets sound, music and images in films to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.6",
+      "raw_sha": "6226908c82ae2778",
+      "ican_sha": "d9159214f51ac97d"
+    }
+  },
+  "bc.fralcl12.cc.6": {
+    "cluster": "fral-film-interpretation",
+    "levels": {
+      "emerging": "The student is beginning to interpret sound, music and images in films to identify implicit and explicit messages.",
+      "developing": "The student interprets sound, music and images in films to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets sound, music and images in films to identify implicit and explicit messages.",
+      "extending": "The student interprets sound, music and images in films to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.6",
+      "raw_sha": "47245cd5605c39cb",
+      "ican_sha": "d9159214f51ac97d"
+    }
+  },
+  "bc.fralcl11.cc.7": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "7d465d0761543f7f",
+      "ican_sha": "e68a895904a1440f"
+    }
+  },
+  "bc.fralco11.cc.7": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "7d465d0761543f7f",
+      "ican_sha": "e68a895904a1440f"
+    }
+  },
+  "bc.fralmc11.cc.6": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "7d465d0761543f7f",
+      "ican_sha": "e68a895904a1440f"
+    }
+  },
+  "bc.fralco12.cc.7": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "7d465d0761543f7f",
+      "ican_sha": "e68a895904a1440f"
+    }
+  },
+  "bc.frallc11.cc.8": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "37e5c425f7aa6786",
+      "ican_sha": "9af532b970d6d800"
+    }
+  },
+  "bc.frallc12.cc.8": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "37e5c425f7aa6786",
+      "ican_sha": "9af532b970d6d800"
+    }
+  },
+  "bc.fralmc12.cc.5": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "37e5c425f7aa6786",
+      "ican_sha": "9af532b970d6d800"
+    }
+  },
+  "bc.fralcl12.cc.7": {
+    "cluster": "fral-values-comparison",
+    "levels": {
+      "emerging": "The student is beginning to compare personal values and views with those in a text to question opinions.",
+      "developing": "The student compares personal values and views with those in a text to question opinions, with growing consistency.",
+      "proficient": "The student consistently compares personal values and views with those in a text to question opinions.",
+      "extending": "The student compares personal values and views with those in a text to question opinions, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.7",
+      "raw_sha": "a3d1ab18b9f602fe",
+      "ican_sha": "e7b2af9ee86c4e04"
+    }
+  },
+  "bc.fralcl11.cc.8": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to identify and explore the problem statement in a text.",
+      "developing": "The student identifies and explores the problem statement in a text, with growing consistency.",
+      "proficient": "The student consistently identifies and explores the problem statement in a text.",
+      "extending": "The student identifies and explores the problem statement in a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "616298ec6784e65f",
+      "ican_sha": "a540ffdf915cfa14"
+    }
+  },
+  "bc.fralmc11.cc.7": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to identify and explore the problem statement in a text.",
+      "developing": "The student identifies and explores the problem statement in a text, with growing consistency.",
+      "proficient": "The student consistently identifies and explores the problem statement in a text.",
+      "extending": "The student identifies and explores the problem statement in a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "616298ec6784e65f",
+      "ican_sha": "a540ffdf915cfa14"
+    }
+  },
+  "bc.fral12.cc.8": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to analyze a problem statement to explain the issues at hand.",
+      "developing": "The student analyzes a problem statement to explain the issues at hand, with growing consistency.",
+      "proficient": "The student consistently analyzes a problem statement to explain the issues at hand.",
+      "extending": "The student analyzes a problem statement to explain the issues at hand, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "a1f0c48f70472db6",
+      "ican_sha": "3c3f2953875e54c5"
+    }
+  },
+  "bc.fralcl12.cc.5": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to examine a problem statement from Francophone and First Peoples perspectives to explain the issues.",
+      "developing": "The student examines a problem statement from Francophone and First Peoples perspectives to explain the issues, with growing consistency.",
+      "proficient": "The student consistently examines a problem statement from Francophone and First Peoples perspectives to explain the issues.",
+      "extending": "The student examines a problem statement from Francophone and First Peoples perspectives to explain the issues, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "13bcba0e029d9548",
+      "ican_sha": "4ffcdcff20eb2621"
+    }
+  },
+  "bc.frallc12.cc.7": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to examine a problem statement from Francophone and First Peoples perspectives to explain the issues.",
+      "developing": "The student examines a problem statement from Francophone and First Peoples perspectives to explain the issues, with growing consistency.",
+      "proficient": "The student consistently examines a problem statement from Francophone and First Peoples perspectives to explain the issues.",
+      "extending": "The student examines a problem statement from Francophone and First Peoples perspectives to explain the issues, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "6253a3b0907dd9ab",
+      "ican_sha": "4ffcdcff20eb2621"
+    }
+  },
+  "bc.fralmc12.cc.6": {
+    "cluster": "fral-problem-statement",
+    "levels": {
+      "emerging": "The student is beginning to examine a problem statement to explain the issues at hand.",
+      "developing": "The student examines a problem statement to explain the issues at hand, with growing consistency.",
+      "proficient": "The student consistently examines a problem statement to explain the issues at hand.",
+      "extending": "The student examines a problem statement to explain the issues at hand, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.8",
+      "raw_sha": "631d56ce6085fad0",
+      "ican_sha": "04ba41a631aa82bc"
+    }
+  },
+  "bc.fralco11.cc.8": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.fral12.cc.7": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.fralcl12.cc.8": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.fralco12.cc.8": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.frallc12.cc.9": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.fralmc12.cc.7": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to identify the type and intention of a text.",
+      "developing": "The student identifies the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently identifies the type and intention of a text.",
+      "extending": "The student identifies the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "e32146830ca2fdd0",
+      "ican_sha": "e700e955d0eb62a5"
+    }
+  },
+  "bc.frallc11.cc.9": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to recognize the type and intention of texts.",
+      "developing": "The student recognizes the type and intention of texts, with growing consistency.",
+      "proficient": "The student consistently recognizes the type and intention of texts.",
+      "extending": "The student recognizes the type and intention of texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "c5eaa364128ef1cd",
+      "ican_sha": "767579e3c29d1b10"
+    }
+  },
+  "bc.fralmc11.cc.8": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to recognize the type and intention of texts.",
+      "developing": "The student recognizes the type and intention of texts, with growing consistency.",
+      "proficient": "The student consistently recognizes the type and intention of texts.",
+      "extending": "The student recognizes the type and intention of texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "c5eaa364128ef1cd",
+      "ican_sha": "767579e3c29d1b10"
+    }
+  },
+  "bc.fralcl11.cc.9": {
+    "cluster": "fral-type-intention",
+    "levels": {
+      "emerging": "The student is beginning to recognize the type and intention of a text.",
+      "developing": "The student recognizes the type and intention of a text, with growing consistency.",
+      "proficient": "The student consistently recognizes the type and intention of a text.",
+      "extending": "The student recognizes the type and intention of a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.8",
+      "raw_sha": "7c6c0147eb6a5a3d",
+      "ican_sha": "bade57f5ca44d2fa"
+    }
+  },
+  "bc.fralcl11.cc.11": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.fralco11.cc.10": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.frallc11.cc.12": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.fralmc11.cc.13": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.fral12.cc.9": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.fralco12.cc.10": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.frallc12.cc.12": {
+    "cluster": "fral-knowledge-evaluation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the acquisition of new knowledge about a text.",
+      "developing": "The student evaluates the acquisition of new knowledge about a text, with growing consistency.",
+      "proficient": "The student consistently evaluates the acquisition of new knowledge about a text.",
+      "extending": "The student evaluates the acquisition of new knowledge about a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.11",
+      "raw_sha": "75ff54af7acecaa2",
+      "ican_sha": "c78772c4ba47be6a"
+    }
+  },
+  "bc.fralcl11.cc.12": {
+    "cluster": "fral-character-roles",
+    "levels": {
+      "emerging": "The student is beginning to analyze the role of characters in a text.",
+      "developing": "The student analyzes the role of characters in a text, with growing consistency.",
+      "proficient": "The student consistently analyzes the role of characters in a text.",
+      "extending": "The student analyzes the role of characters in a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.12",
+      "raw_sha": "d66bae238e56b305",
+      "ican_sha": "814ef063672c5d79"
+    }
+  },
+  "bc.fralcl12.cc.11": {
+    "cluster": "fral-character-roles",
+    "levels": {
+      "emerging": "The student is beginning to interpret the role of characters in a text.",
+      "developing": "The student interprets the role of characters in a text, with growing consistency.",
+      "proficient": "The student consistently interprets the role of characters in a text.",
+      "extending": "The student interprets the role of characters in a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.12",
+      "raw_sha": "86607a06f65a5d3c",
+      "ican_sha": "916ae4529e81ad7d"
+    }
+  },
+  "bc.fralcl11.cc.14": {
+    "cluster": "fral-paraphrasing",
+    "levels": {
+      "emerging": "The student is beginning to paraphrase ideas and information from a text.",
+      "developing": "The student paraphrases ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently paraphrases ideas and information from a text.",
+      "extending": "The student paraphrases ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.14",
+      "raw_sha": "38ecf8e1434ae03c",
+      "ican_sha": "6248095cdad33eb0"
+    }
+  },
+  "bc.fralco11.cc.15": {
+    "cluster": "fral-paraphrasing",
+    "levels": {
+      "emerging": "The student is beginning to paraphrase ideas and information from a text.",
+      "developing": "The student paraphrases ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently paraphrases ideas and information from a text.",
+      "extending": "The student paraphrases ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.14",
+      "raw_sha": "38ecf8e1434ae03c",
+      "ican_sha": "6248095cdad33eb0"
+    }
+  },
+  "bc.frallc11.cc.16": {
+    "cluster": "fral-paraphrasing",
+    "levels": {
+      "emerging": "The student is beginning to paraphrase ideas and information from a text.",
+      "developing": "The student paraphrases ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently paraphrases ideas and information from a text.",
+      "extending": "The student paraphrases ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.14",
+      "raw_sha": "38ecf8e1434ae03c",
+      "ican_sha": "6248095cdad33eb0"
+    }
+  },
+  "bc.fralmc11.cc.17": {
+    "cluster": "fral-paraphrasing",
+    "levels": {
+      "emerging": "The student is beginning to paraphrase ideas and information from a text.",
+      "developing": "The student paraphrases ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently paraphrases ideas and information from a text.",
+      "extending": "The student paraphrases ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.14",
+      "raw_sha": "38ecf8e1434ae03c",
+      "ican_sha": "6248095cdad33eb0"
+    }
+  },
+  "bc.fralcl11.cc.15": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to substantiate a message using techniques from diverse sources.",
+      "developing": "The student substantiates a message using techniques from diverse sources, with growing consistency.",
+      "proficient": "The student consistently substantiates a message using techniques from diverse sources.",
+      "extending": "The student substantiates a message using techniques from diverse sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "c3e289a3b3a09446",
+      "ican_sha": "2dbc8e747a332389"
+    }
+  },
+  "bc.frallc11.cc.17": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to substantiate a message using techniques from diverse sources.",
+      "developing": "The student substantiates a message using techniques from diverse sources, with growing consistency.",
+      "proficient": "The student consistently substantiates a message using techniques from diverse sources.",
+      "extending": "The student substantiates a message using techniques from diverse sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "c3e289a3b3a09446",
+      "ican_sha": "2dbc8e747a332389"
+    }
+  },
+  "bc.fralmc11.cc.18": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to substantiate a message using techniques from diverse sources.",
+      "developing": "The student substantiates a message using techniques from diverse sources, with growing consistency.",
+      "proficient": "The student consistently substantiates a message using techniques from diverse sources.",
+      "extending": "The student substantiates a message using techniques from diverse sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "c3e289a3b3a09446",
+      "ican_sha": "2dbc8e747a332389"
+    }
+  },
+  "bc.fralco11.cc.16": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to substantiate a message using techniques from various sources.",
+      "developing": "The student substantiates a message using techniques from various sources, with growing consistency.",
+      "proficient": "The student consistently substantiates a message using techniques from various sources.",
+      "extending": "The student substantiates a message using techniques from various sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "417e642f8853dc22",
+      "ican_sha": "d99f502d4cc0b650"
+    }
+  },
+  "bc.fralcl12.cc.14": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to support a message using techniques from various sources.",
+      "developing": "The student supports a message using techniques from various sources, with growing consistency.",
+      "proficient": "The student consistently supports a message using techniques from various sources.",
+      "extending": "The student supports a message using techniques from various sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "c7be483015299f7f",
+      "ican_sha": "8ba2d89dec5cf829"
+    }
+  },
+  "bc.fralmc12.cc.14": {
+    "cluster": "fral-message-support",
+    "levels": {
+      "emerging": "The student is beginning to support a message using techniques from diverse sources.",
+      "developing": "The student supports a message using techniques from diverse sources, with growing consistency.",
+      "proficient": "The student consistently supports a message using techniques from diverse sources.",
+      "extending": "The student supports a message using techniques from diverse sources, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.15",
+      "raw_sha": "7bdb3ea83591bc18",
+      "ican_sha": "0f21c7953d3a0769"
+    }
+  },
+  "bc.fralcl11.cc.16": {
+    "cluster": "fral-writing-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various writing styles to enrich a text and create the desired effect.",
+      "developing": "The student uses various writing styles to enrich a text and create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various writing styles to enrich a text and create the desired effect.",
+      "extending": "The student uses various writing styles to enrich a text and create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.16",
+      "raw_sha": "f36cbebf3a595356",
+      "ican_sha": "562383b524ef8dbb"
+    }
+  },
+  "bc.frallc11.cc.18": {
+    "cluster": "fral-writing-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various writing styles to enrich a text and create the desired effect.",
+      "developing": "The student uses various writing styles to enrich a text and create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various writing styles to enrich a text and create the desired effect.",
+      "extending": "The student uses various writing styles to enrich a text and create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.16",
+      "raw_sha": "f36cbebf3a595356",
+      "ican_sha": "562383b524ef8dbb"
+    }
+  },
+  "bc.fralmc11.cc.19": {
+    "cluster": "fral-writing-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various writing styles to enrich a text and create the desired effect.",
+      "developing": "The student uses various writing styles to enrich a text and create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various writing styles to enrich a text and create the desired effect.",
+      "extending": "The student uses various writing styles to enrich a text and create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.16",
+      "raw_sha": "f36cbebf3a595356",
+      "ican_sha": "562383b524ef8dbb"
+    }
+  },
+  "bc.fralmc12.cc.15": {
+    "cluster": "fral-writing-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various writing styles to enrich a text and create the desired effect.",
+      "developing": "The student uses various writing styles to enrich a text and create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various writing styles to enrich a text and create the desired effect.",
+      "extending": "The student uses various writing styles to enrich a text and create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.16",
+      "raw_sha": "f36cbebf3a595356",
+      "ican_sha": "562383b524ef8dbb"
+    }
+  },
+  "bc.fral12.cc.18": {
+    "cluster": "fral-writing-styles",
+    "levels": {
+      "emerging": "The student is beginning to develop writing styles using subtleties of French to enrich a text and create effects.",
+      "developing": "The student develops writing styles using subtleties of French to enrich a text and create effects, with growing consistency.",
+      "proficient": "The student consistently develops writing styles using subtleties of French to enrich a text and create effects.",
+      "extending": "The student develops writing styles using subtleties of French to enrich a text and create effects, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.16",
+      "raw_sha": "bf084337fbef3f9a",
+      "ican_sha": "ef81748b318299e7"
+    }
+  },
+  "bc.fralcl11.cc.17": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend and produce a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend and produce a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "cecb4fadb0823b2c",
+      "ican_sha": "02c2aab6ee4ff3c3"
+    }
+  },
+  "bc.fralco11.cc.20": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend and produce a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend and produce a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "cecb4fadb0823b2c",
+      "ican_sha": "02c2aab6ee4ff3c3"
+    }
+  },
+  "bc.frallc11.cc.10": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend and produce a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend and produce a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "cecb4fadb0823b2c",
+      "ican_sha": "02c2aab6ee4ff3c3"
+    }
+  },
+  "bc.fralmc11.cc.10": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend and produce a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend and produce a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend and produce a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "cecb4fadb0823b2c",
+      "ican_sha": "02c2aab6ee4ff3c3"
+    }
+  },
+  "bc.fralcl12.cc.10": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "9de82782830f90e3",
+      "ican_sha": "4c4748ebcaaaa6f6"
+    }
+  },
+  "bc.fralco12.cc.11": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "9de82782830f90e3",
+      "ican_sha": "4c4748ebcaaaa6f6"
+    }
+  },
+  "bc.frallc12.cc.10": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "9de82782830f90e3",
+      "ican_sha": "4c4748ebcaaaa6f6"
+    }
+  },
+  "bc.fralmc12.cc.9": {
+    "cluster": "fral-text-strategies",
+    "levels": {
+      "emerging": "The student is beginning to apply appropriate strategies in varied contexts to comprehend a text.",
+      "developing": "The student applies appropriate strategies in varied contexts to comprehend a text, with growing consistency.",
+      "proficient": "The student consistently applies appropriate strategies in varied contexts to comprehend a text.",
+      "extending": "The student applies appropriate strategies in varied contexts to comprehend a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.17",
+      "raw_sha": "9de82782830f90e3",
+      "ican_sha": "4c4748ebcaaaa6f6"
+    }
+  },
+  "bc.fralcl11.cc.18": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to use writing and design processes suited to each text or interaction's purpose and audience.",
+      "developing": "The student uses writing and design processes suited to each text or interaction's purpose and audience, with growing consistency.",
+      "proficient": "The student consistently uses writing and design processes suited to each text or interaction's purpose and audience.",
+      "extending": "The student uses writing and design processes suited to each text or interaction's purpose and audience, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "0285b6b7cf449453",
+      "ican_sha": "76c901e2e1cd29fe"
+    }
+  },
+  "bc.fralmc11.cc.20": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to use writing and design processes suited to each text or interaction's purpose and audience.",
+      "developing": "The student uses writing and design processes suited to each text or interaction's purpose and audience, with growing consistency.",
+      "proficient": "The student consistently uses writing and design processes suited to each text or interaction's purpose and audience.",
+      "extending": "The student uses writing and design processes suited to each text or interaction's purpose and audience, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "0285b6b7cf449453",
+      "ican_sha": "76c901e2e1cd29fe"
+    }
+  },
+  "bc.fralcl12.cc.17": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to select writing and design processes suited to each text or interaction's purpose and audience.",
+      "developing": "The student selects writing and design processes suited to each text or interaction's purpose and audience, with growing consistency.",
+      "proficient": "The student consistently selects writing and design processes suited to each text or interaction's purpose and audience.",
+      "extending": "The student selects writing and design processes suited to each text or interaction's purpose and audience, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "5ea36edb87e37309",
+      "ican_sha": "e6f6d266a4d8916b"
+    }
+  },
+  "bc.fralmc12.cc.18": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to select writing and design processes suited to each text or interaction's purpose and audience.",
+      "developing": "The student selects writing and design processes suited to each text or interaction's purpose and audience, with growing consistency.",
+      "proficient": "The student consistently selects writing and design processes suited to each text or interaction's purpose and audience.",
+      "extending": "The student selects writing and design processes suited to each text or interaction's purpose and audience, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "5ea36edb87e37309",
+      "ican_sha": "e6f6d266a4d8916b"
+    }
+  },
+  "bc.fralco11.cc.21": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to use varied writing and design processes suited to each oral interaction's purpose and audience.",
+      "developing": "The student uses varied writing and design processes suited to each oral interaction's purpose and audience, with growing consistency.",
+      "proficient": "The student consistently uses varied writing and design processes suited to each oral interaction's purpose and audience.",
+      "extending": "The student uses varied writing and design processes suited to each oral interaction's purpose and audience, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "25058bf4a519fe10",
+      "ican_sha": "b8986a206213d396"
+    }
+  },
+  "bc.fral12.cc.17": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to use writing and design processes to create texts for different purposes and audiences.",
+      "developing": "The student uses writing and design processes to create texts for different purposes and audiences, with growing consistency.",
+      "proficient": "The student consistently uses writing and design processes to create texts for different purposes and audiences.",
+      "extending": "The student uses writing and design processes to create texts for different purposes and audiences, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "97d1caa4b8aa3693",
+      "ican_sha": "e836ce69f4c568a0"
+    }
+  },
+  "bc.fralco12.cc.21": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to select suitable writing and design processes for the purpose and audience of oral interactions.",
+      "developing": "The student selects suitable writing and design processes for the purpose and audience of oral interactions, with growing consistency.",
+      "proficient": "The student consistently selects suitable writing and design processes for the purpose and audience of oral interactions.",
+      "extending": "The student selects suitable writing and design processes for the purpose and audience of oral interactions, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "e7f6e35deb402607",
+      "ican_sha": "6d105a5edea38b72"
+    }
+  },
+  "bc.frallc12.cc.19": {
+    "cluster": "fral-writing-processes",
+    "levels": {
+      "emerging": "The student is beginning to select writing and design processes to create texts for different purposes and audiences.",
+      "developing": "The student selects writing and design processes to create texts for different purposes and audiences, with growing consistency.",
+      "proficient": "The student consistently selects writing and design processes to create texts for different purposes and audiences.",
+      "extending": "The student selects writing and design processes to create texts for different purposes and audiences, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl11.cc.18",
+      "raw_sha": "b51ee4da044c71ce",
+      "ican_sha": "198be18870cbc4e7"
+    }
+  },
+  "bc.fralco11.cc.2": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify implicit and explicit messages.",
+      "developing": "The student interprets a text to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify implicit and explicit messages.",
+      "extending": "The student interprets a text to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "e66d5db4b9d9244d",
+      "ican_sha": "495c4badab143159"
+    }
+  },
+  "bc.fralmc11.cc.1": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify implicit and explicit messages.",
+      "developing": "The student interprets a text to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify implicit and explicit messages.",
+      "extending": "The student interprets a text to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "e66d5db4b9d9244d",
+      "ican_sha": "495c4badab143159"
+    }
+  },
+  "bc.fralco12.cc.2": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify implicit and explicit messages.",
+      "developing": "The student interprets a text to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify implicit and explicit messages.",
+      "extending": "The student interprets a text to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "e66d5db4b9d9244d",
+      "ican_sha": "495c4badab143159"
+    }
+  },
+  "bc.fralmc12.cc.4": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify implicit and explicit messages.",
+      "developing": "The student interprets a text to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify implicit and explicit messages.",
+      "extending": "The student interprets a text to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "e66d5db4b9d9244d",
+      "ican_sha": "495c4badab143159"
+    }
+  },
+  "bc.frallc11.cc.3": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify explicit and implicit messages.",
+      "developing": "The student interprets a text to identify explicit and implicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify explicit and implicit messages.",
+      "extending": "The student interprets a text to identify explicit and implicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "9a629cb3aeb93493",
+      "ican_sha": "239c99845a7b995d"
+    }
+  },
+  "bc.frallc12.cc.3": {
+    "cluster": "fral-implicit-messages",
+    "levels": {
+      "emerging": "The student is beginning to interpret a text to identify explicit and implicit messages.",
+      "developing": "The student interprets a text to identify explicit and implicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets a text to identify explicit and implicit messages.",
+      "extending": "The student interprets a text to identify explicit and implicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.2",
+      "raw_sha": "9a629cb3aeb93493",
+      "ican_sha": "239c99845a7b995d"
+    }
+  },
+  "bc.fralco11.cc.11": {
+    "cluster": "fral-oral-contexts",
+    "levels": {
+      "emerging": "The student is beginning to explain the importance of social and cultural contexts in oral communication.",
+      "developing": "The student explains the importance of social and cultural contexts in oral communication, with growing consistency.",
+      "proficient": "The student consistently explains the importance of social and cultural contexts in oral communication.",
+      "extending": "The student explains the importance of social and cultural contexts in oral communication, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.11",
+      "raw_sha": "43439fe1ef257cdd",
+      "ican_sha": "4cf86870cf247110"
+    }
+  },
+  "bc.fralco11.cc.13": {
+    "cluster": "fral-sustained-discussion",
+    "levels": {
+      "emerging": "The student is beginning to sustain a spontaneous discussion by sharing relevant ideas.",
+      "developing": "The student sustains a spontaneous discussion by sharing relevant ideas, with growing consistency.",
+      "proficient": "The student consistently sustains a spontaneous discussion by sharing relevant ideas.",
+      "extending": "The student sustains a spontaneous discussion by sharing relevant ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.13",
+      "raw_sha": "64bbd30b048aa560",
+      "ican_sha": "ecb3c6256e340749"
+    }
+  },
+  "bc.frallc11.cc.14": {
+    "cluster": "fral-sustained-discussion",
+    "levels": {
+      "emerging": "The student is beginning to sustain a spontaneous discussion by sharing relevant ideas.",
+      "developing": "The student sustains a spontaneous discussion by sharing relevant ideas, with growing consistency.",
+      "proficient": "The student consistently sustains a spontaneous discussion by sharing relevant ideas.",
+      "extending": "The student sustains a spontaneous discussion by sharing relevant ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.13",
+      "raw_sha": "64bbd30b048aa560",
+      "ican_sha": "ecb3c6256e340749"
+    }
+  },
+  "bc.fralmc11.cc.15": {
+    "cluster": "fral-sustained-discussion",
+    "levels": {
+      "emerging": "The student is beginning to sustain a spontaneous discussion by sharing relevant ideas.",
+      "developing": "The student sustains a spontaneous discussion by sharing relevant ideas, with growing consistency.",
+      "proficient": "The student consistently sustains a spontaneous discussion by sharing relevant ideas.",
+      "extending": "The student sustains a spontaneous discussion by sharing relevant ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.13",
+      "raw_sha": "64bbd30b048aa560",
+      "ican_sha": "ecb3c6256e340749"
+    }
+  },
+  "bc.fralco12.cc.13": {
+    "cluster": "fral-sustained-discussion",
+    "levels": {
+      "emerging": "The student is beginning to sustain a spontaneous discussion by sharing relevant ideas.",
+      "developing": "The student sustains a spontaneous discussion by sharing relevant ideas, with growing consistency.",
+      "proficient": "The student consistently sustains a spontaneous discussion by sharing relevant ideas.",
+      "extending": "The student sustains a spontaneous discussion by sharing relevant ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.13",
+      "raw_sha": "64bbd30b048aa560",
+      "ican_sha": "ecb3c6256e340749"
+    }
+  },
+  "bc.frallc12.cc.14": {
+    "cluster": "fral-sustained-discussion",
+    "levels": {
+      "emerging": "The student is beginning to sustain a discussion by sharing relevant ideas.",
+      "developing": "The student sustains a discussion by sharing relevant ideas, with growing consistency.",
+      "proficient": "The student consistently sustains a discussion by sharing relevant ideas.",
+      "extending": "The student sustains a discussion by sharing relevant ideas, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.13",
+      "raw_sha": "7a28215720d19b47",
+      "ican_sha": "493d1f88b2152c27"
+    }
+  },
+  "bc.fralco11.cc.14": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.frallc11.cc.15": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.fralmc11.cc.16": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.fralco12.cc.14": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.frallc12.cc.15": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.fralmc12.cc.12": {
+    "cluster": "fral-persuasion",
+    "levels": {
+      "emerging": "The student is beginning to persuade or convince an audience using appropriate strategies.",
+      "developing": "The student persuades or convinces an audience using appropriate strategies, with growing consistency.",
+      "proficient": "The student consistently persuades or convinces an audience using appropriate strategies.",
+      "extending": "The student persuades or convinces an audience using appropriate strategies, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.14",
+      "raw_sha": "32270a59c0fe7966",
+      "ican_sha": "eac0cbcce58a0020"
+    }
+  },
+  "bc.fralco11.cc.17": {
+    "cluster": "fral-elocution-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various styles of elocution to create the desired effect.",
+      "developing": "The student uses various styles of elocution to create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various styles of elocution to create the desired effect.",
+      "extending": "The student uses various styles of elocution to create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.17",
+      "raw_sha": "d6597e9ea9d644ed",
+      "ican_sha": "176af135634d716c"
+    }
+  },
+  "bc.fralco12.cc.22": {
+    "cluster": "fral-elocution-styles",
+    "levels": {
+      "emerging": "The student is beginning to use various styles of elocution to create the desired effect.",
+      "developing": "The student uses various styles of elocution to create the desired effect, with growing consistency.",
+      "proficient": "The student consistently uses various styles of elocution to create the desired effect.",
+      "extending": "The student uses various styles of elocution to create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.17",
+      "raw_sha": "d6597e9ea9d644ed",
+      "ican_sha": "176af135634d716c"
+    }
+  },
+  "bc.fralcl12.cc.18": {
+    "cluster": "fral-elocution-styles",
+    "levels": {
+      "emerging": "The student is beginning to select various styles of elocution to create the desired effect.",
+      "developing": "The student selects various styles of elocution to create the desired effect, with growing consistency.",
+      "proficient": "The student consistently selects various styles of elocution to create the desired effect.",
+      "extending": "The student selects various styles of elocution to create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.17",
+      "raw_sha": "e0e0ba2aeb4a9c92",
+      "ican_sha": "82ac0698c0ae6126"
+    }
+  },
+  "bc.frallc12.cc.20": {
+    "cluster": "fral-elocution-styles",
+    "levels": {
+      "emerging": "The student is beginning to select various styles of elocution to create the desired effect.",
+      "developing": "The student selects various styles of elocution to create the desired effect, with growing consistency.",
+      "proficient": "The student consistently selects various styles of elocution to create the desired effect.",
+      "extending": "The student selects various styles of elocution to create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.17",
+      "raw_sha": "e0e0ba2aeb4a9c92",
+      "ican_sha": "82ac0698c0ae6126"
+    }
+  },
+  "bc.fral12.cc.16": {
+    "cluster": "fral-elocution-styles",
+    "levels": {
+      "emerging": "The student is beginning to develop various elocution styles to create the desired effect.",
+      "developing": "The student develops various elocution styles to create the desired effect, with growing consistency.",
+      "proficient": "The student consistently develops various elocution styles to create the desired effect.",
+      "extending": "The student develops various elocution styles to create the desired effect, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralco11.cc.17",
+      "raw_sha": "36d1067809cabb65",
+      "ican_sha": "13487cb40b12aec2"
+    }
+  },
+  "bc.fralco11.cc.18": {
+    "cluster": "fral-active-listening",
+    "levels": {
+      "emerging": "The student is beginning to apply active listening techniques.",
+      "developing": "The student applies active listening techniques, with growing consistency.",
+      "proficient": "The student consistently applies active listening techniques.",
+      "extending": "The student applies active listening techniques, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.18",
+      "raw_sha": "7bff4d4269fd37b6",
+      "ican_sha": "37e02ec0fe279e4f"
+    }
+  },
+  "bc.fralco12.cc.18": {
+    "cluster": "fral-active-listening",
+    "levels": {
+      "emerging": "The student is beginning to apply active listening techniques.",
+      "developing": "The student applies active listening techniques, with growing consistency.",
+      "proficient": "The student consistently applies active listening techniques.",
+      "extending": "The student applies active listening techniques, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.18",
+      "raw_sha": "7bff4d4269fd37b6",
+      "ican_sha": "37e02ec0fe279e4f"
+    }
+  },
+  "bc.fralco11.cc.19": {
+    "cluster": "fral-oral-expression",
+    "levels": {
+      "emerging": "The student is beginning to draw on verbal and non-verbal elements to enrich oral expression.",
+      "developing": "The student draws on verbal and non-verbal elements to enrich oral expression, with growing consistency.",
+      "proficient": "The student consistently draws on verbal and non-verbal elements to enrich oral expression.",
+      "extending": "The student draws on verbal and non-verbal elements to enrich oral expression, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco11.cc.19",
+      "raw_sha": "9a0ca241dac49f95",
+      "ican_sha": "0b872ccfe19b3d7b"
+    }
+  },
+  "bc.fralco12.cc.17": {
+    "cluster": "fral-oral-expression",
+    "levels": {
+      "emerging": "The student is beginning to draw on verbal and non-verbal elements to enrich oral expression.",
+      "developing": "The student draws on verbal and non-verbal elements to enrich oral expression, with growing consistency.",
+      "proficient": "The student consistently draws on verbal and non-verbal elements to enrich oral expression.",
+      "extending": "The student draws on verbal and non-verbal elements to enrich oral expression, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralco11.cc.19",
+      "raw_sha": "9a0ca241dac49f95",
+      "ican_sha": "0b872ccfe19b3d7b"
+    }
+  },
+  "bc.frallc11.cc.2": {
+    "cluster": "fral-role-of-bilingualism",
+    "levels": {
+      "emerging": "The student is beginning to explain how bilingualism informs decisions in personal and working life.",
+      "developing": "The student explains how bilingualism informs decisions in personal and working life, with growing consistency.",
+      "proficient": "The student consistently explains how bilingualism informs decisions in personal and working life.",
+      "extending": "The student explains how bilingualism informs decisions in personal and working life, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.frallc11.cc.2",
+      "raw_sha": "e4e8081d7f54795f",
+      "ican_sha": "f1ef538365184b29"
+    }
+  },
+  "bc.frallc12.cc.2": {
+    "cluster": "fral-role-of-bilingualism",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the role of bilingualism in personal and work life.",
+      "developing": "The student evaluates the role of bilingualism in personal and work life, with growing consistency.",
+      "proficient": "The student consistently evaluates the role of bilingualism in personal and work life.",
+      "extending": "The student evaluates the role of bilingualism in personal and work life, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.frallc11.cc.2",
+      "raw_sha": "1ea95581ad4c2a56",
+      "ican_sha": "15a134049534af28"
+    }
+  },
+  "bc.fralmc11.cc.5": {
+    "cluster": "fral-media-interpretation",
+    "levels": {
+      "emerging": "The student is beginning to interpret sound, music and images in the media to identify implicit and explicit messages.",
+      "developing": "The student interprets sound, music and images in the media to identify implicit and explicit messages, with growing consistency.",
+      "proficient": "The student consistently interprets sound, music and images in the media to identify implicit and explicit messages.",
+      "extending": "The student interprets sound, music and images in the media to identify implicit and explicit messages, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralmc11.cc.5",
+      "raw_sha": "f1834b6756377fc4",
+      "ican_sha": "d7045e2c819a3e25"
+    }
+  },
+  "bc.fralmc11.cc.9": {
+    "cluster": "fral-text-reliability",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the relevance, accuracy and reliability of texts to take a position.",
+      "developing": "The student evaluates the relevance, accuracy and reliability of texts to take a position, with growing consistency.",
+      "proficient": "The student consistently evaluates the relevance, accuracy and reliability of texts to take a position.",
+      "extending": "The student evaluates the relevance, accuracy and reliability of texts to take a position, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralmc11.cc.9",
+      "raw_sha": "032c84ea65e2a441",
+      "ican_sha": "3f39e44dcfc7ab82"
+    }
+  },
+  "bc.fralmc12.cc.8": {
+    "cluster": "fral-text-reliability",
+    "levels": {
+      "emerging": "The student is beginning to evaluate the relevance, accuracy and reliability of texts to take a position.",
+      "developing": "The student evaluates the relevance, accuracy and reliability of texts to take a position, with growing consistency.",
+      "proficient": "The student consistently evaluates the relevance, accuracy and reliability of texts to take a position.",
+      "extending": "The student evaluates the relevance, accuracy and reliability of texts to take a position, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralmc11.cc.9",
+      "raw_sha": "032c84ea65e2a441",
+      "ican_sha": "3f39e44dcfc7ab82"
+    }
+  },
+  "bc.fralmc11.cc.12": {
+    "cluster": "fral-digital-citizenship",
+    "levels": {
+      "emerging": "The student is beginning to identify and apply the principles of digital citizenship.",
+      "developing": "The student identifies and applies the principles of digital citizenship, with growing consistency.",
+      "proficient": "The student consistently identifies and applies the principles of digital citizenship.",
+      "extending": "The student identifies and applies the principles of digital citizenship, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralmc11.cc.12",
+      "raw_sha": "4ba6606e34948ae5",
+      "ican_sha": "df6da22536272d74"
+    }
+  },
+  "bc.fralmc12.cc.10": {
+    "cluster": "fral-digital-citizenship",
+    "levels": {
+      "emerging": "The student is beginning to analyze and apply the principles of digital citizenship.",
+      "developing": "The student analyzes and applies the principles of digital citizenship, with growing consistency.",
+      "proficient": "The student consistently analyzes and applies the principles of digital citizenship.",
+      "extending": "The student analyzes and applies the principles of digital citizenship, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralmc11.cc.12",
+      "raw_sha": "ebc4d9c3c8a4e72a",
+      "ican_sha": "d7c782a6ffb0cfc2"
+    }
+  },
+  "bc.fral12.cc.5": {
+    "cluster": "fral-symbolism-analysis",
+    "levels": {
+      "emerging": "The student is beginning to analyze the symbolism in a text to explain its meaning.",
+      "developing": "The student analyzes the symbolism in a text to explain its meaning, with growing consistency.",
+      "proficient": "The student consistently analyzes the symbolism in a text to explain its meaning.",
+      "extending": "The student analyzes the symbolism in a text to explain its meaning, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.5",
+      "raw_sha": "3019a2d038fc2fed",
+      "ican_sha": "1c48b66a48f0ba22"
+    }
+  },
+  "bc.fral12.cc.6": {
+    "cluster": "fral-common-threads",
+    "levels": {
+      "emerging": "The student is beginning to expand on common threads and diverging elements within a theme across texts.",
+      "developing": "The student expands on common threads and diverging elements within a theme across texts, with growing consistency.",
+      "proficient": "The student consistently expands on common threads and diverging elements within a theme across texts.",
+      "extending": "The student expands on common threads and diverging elements within a theme across texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.6",
+      "raw_sha": "e3e43f47c4ce7c89",
+      "ican_sha": "6ab29e5451ad371c"
+    }
+  },
+  "bc.fral12.cc.10": {
+    "cluster": "fral-stylistic-devices",
+    "levels": {
+      "emerging": "The student is beginning to analyze stylistic devices to identify a message.",
+      "developing": "The student analyzes stylistic devices to identify a message, with growing consistency.",
+      "proficient": "The student consistently analyzes stylistic devices to identify a message.",
+      "extending": "The student analyzes stylistic devices to identify a message, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.10",
+      "raw_sha": "bac99eee0a7b5132",
+      "ican_sha": "d31d82edf9ae3fff"
+    }
+  },
+  "bc.fral12.cc.13": {
+    "cluster": "fral-nuanced-opinions",
+    "levels": {
+      "emerging": "The student is beginning to add nuance to opinions to suit communication situations.",
+      "developing": "The student adds nuance to opinions to suit communication situations, with growing consistency.",
+      "proficient": "The student consistently adds nuance to opinions to suit communication situations.",
+      "extending": "The student adds nuance to opinions to suit communication situations, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.13",
+      "raw_sha": "08a5ac59b57d6561",
+      "ican_sha": "06837e0638114029"
+    }
+  },
+  "bc.fralco12.cc.16": {
+    "cluster": "fral-nuanced-opinions",
+    "levels": {
+      "emerging": "The student is beginning to add nuance to opinions to suit communication situations.",
+      "developing": "The student adds nuance to opinions to suit communication situations, with growing consistency.",
+      "proficient": "The student consistently adds nuance to opinions to suit communication situations.",
+      "extending": "The student adds nuance to opinions to suit communication situations, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.13",
+      "raw_sha": "08a5ac59b57d6561",
+      "ican_sha": "06837e0638114029"
+    }
+  },
+  "bc.fralcl12.cc.13": {
+    "cluster": "fral-idea-synthesis",
+    "levels": {
+      "emerging": "The student is beginning to synthesize ideas and information from a text.",
+      "developing": "The student synthesizes ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently synthesizes ideas and information from a text.",
+      "extending": "The student synthesizes ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralcl12.cc.13",
+      "raw_sha": "9b26c779da2acc28",
+      "ican_sha": "ee8365154ec4bed3"
+    }
+  },
+  "bc.frallc12.cc.16": {
+    "cluster": "fral-idea-synthesis",
+    "levels": {
+      "emerging": "The student is beginning to synthesize ideas and information from a text.",
+      "developing": "The student synthesizes ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently synthesizes ideas and information from a text.",
+      "extending": "The student synthesizes ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl12.cc.13",
+      "raw_sha": "9b26c779da2acc28",
+      "ican_sha": "ee8365154ec4bed3"
+    }
+  },
+  "bc.fralmc12.cc.13": {
+    "cluster": "fral-idea-synthesis",
+    "levels": {
+      "emerging": "The student is beginning to synthesize ideas and information from a text.",
+      "developing": "The student synthesizes ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently synthesizes ideas and information from a text.",
+      "extending": "The student synthesizes ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fralcl12.cc.13",
+      "raw_sha": "9b26c779da2acc28",
+      "ican_sha": "ee8365154ec4bed3"
+    }
+  },
+  "bc.fral12.cc.14": {
+    "cluster": "fral-idea-synthesis",
+    "levels": {
+      "emerging": "The student is beginning to synthesize ideas and information from diverse texts.",
+      "developing": "The student synthesizes ideas and information from diverse texts, with growing consistency.",
+      "proficient": "The student consistently synthesizes ideas and information from diverse texts.",
+      "extending": "The student synthesizes ideas and information from diverse texts, with depth and complexity."
+    },
+    "prov": {
+      "method": "adapted",
+      "exemplar": "bc.fralcl12.cc.13",
+      "raw_sha": "63e57c22308c63dd",
+      "ican_sha": "23d3524115a51ad3"
+    }
+  },
+  "bc.fral12.cc.15": {
+    "cluster": "fral-moderated-discussion",
+    "levels": {
+      "emerging": "The student is beginning to moderate a discussion to improve interactions.",
+      "developing": "The student moderates a discussion to improve interactions, with growing consistency.",
+      "proficient": "The student consistently moderates a discussion to improve interactions.",
+      "extending": "The student moderates a discussion to improve interactions, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.15",
+      "raw_sha": "2d6a0de109a9e088",
+      "ican_sha": "28a1f6fd4958d8de"
+    }
+  },
+  "bc.fral12.cc.20": {
+    "cluster": "fral-self-correction",
+    "levels": {
+      "emerging": "The student is beginning to self-correct spontaneously using linguistic knowledge.",
+      "developing": "The student self-corrects spontaneously using linguistic knowledge, with growing consistency.",
+      "proficient": "The student consistently self-corrects spontaneously using linguistic knowledge.",
+      "extending": "The student self-corrects spontaneously using linguistic knowledge, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fral12.cc.20",
+      "raw_sha": "6c289033ede17d3e",
+      "ican_sha": "f954ddcae9011ee4"
+    }
+  },
+  "bc.fralcl12.cc.16": {
+    "cluster": "fral-self-correction",
+    "levels": {
+      "emerging": "The student is beginning to self-correct spontaneously using linguistic knowledge.",
+      "developing": "The student self-corrects spontaneously using linguistic knowledge, with growing consistency.",
+      "proficient": "The student consistently self-corrects spontaneously using linguistic knowledge.",
+      "extending": "The student self-corrects spontaneously using linguistic knowledge, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.20",
+      "raw_sha": "6c289033ede17d3e",
+      "ican_sha": "f954ddcae9011ee4"
+    }
+  },
+  "bc.frallc12.cc.18": {
+    "cluster": "fral-self-correction",
+    "levels": {
+      "emerging": "The student is beginning to self-correct spontaneously using linguistic knowledge.",
+      "developing": "The student self-corrects spontaneously using linguistic knowledge, with growing consistency.",
+      "proficient": "The student consistently self-corrects spontaneously using linguistic knowledge.",
+      "extending": "The student self-corrects spontaneously using linguistic knowledge, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.20",
+      "raw_sha": "6c289033ede17d3e",
+      "ican_sha": "f954ddcae9011ee4"
+    }
+  },
+  "bc.fralmc12.cc.17": {
+    "cluster": "fral-self-correction",
+    "levels": {
+      "emerging": "The student is beginning to self-correct spontaneously using linguistic knowledge.",
+      "developing": "The student self-corrects spontaneously using linguistic knowledge, with growing consistency.",
+      "proficient": "The student consistently self-corrects spontaneously using linguistic knowledge.",
+      "extending": "The student self-corrects spontaneously using linguistic knowledge, with depth and complexity."
+    },
+    "prov": {
+      "method": "reused",
+      "exemplar": "bc.fral12.cc.20",
+      "raw_sha": "6c289033ede17d3e",
+      "ican_sha": "f954ddcae9011ee4"
+    }
+  },
+  "bc.fralco12.cc.15": {
+    "cluster": "fral-idea-summary",
+    "levels": {
+      "emerging": "The student is beginning to summarize ideas and information from a text.",
+      "developing": "The student summarizes ideas and information from a text, with growing consistency.",
+      "proficient": "The student consistently summarizes ideas and information from a text.",
+      "extending": "The student summarizes ideas and information from a text, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco12.cc.15",
+      "raw_sha": "21f048419ee3ba08",
+      "ican_sha": "550e39fba67d2859"
+    }
+  },
+  "bc.fralco12.cc.19": {
+    "cluster": "fral-context-adaptation",
+    "levels": {
+      "emerging": "The student is beginning to evaluate social and cultural contexts and adapt communication style accordingly.",
+      "developing": "The student evaluates social and cultural contexts and adapts communication style accordingly, with growing consistency.",
+      "proficient": "The student consistently evaluates social and cultural contexts and adapts communication style accordingly.",
+      "extending": "The student evaluates social and cultural contexts and adapts communication style accordingly, with depth and complexity."
+    },
+    "prov": {
+      "method": "exemplar",
+      "exemplar": "bc.fralco12.cc.19",
+      "raw_sha": "69866ab259afa2c6",
+      "ican_sha": "8a1b949133902075"
+    }
   }
 }

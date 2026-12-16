@@ -323,7 +323,14 @@ describe('a repeat visit, with this teacher’s class list saved on the device',
     await quiet();
     // Pin moved (Add Work for the Class, offered in every class): the class's
     // load reads its work too, once it is in (was: the four gated alone).
-    expect(answered.slice().sort()).toEqual(GATED.concat(['list_course_submissions_since']).sort());
+    // Pin moved (the server move, step 1): and its goal dates and self-assessments, inside the load.
+    expect(answered.slice().sort()).toEqual(
+      GATED.concat([
+        'list_course_submissions_since',
+        'list_course_goal_dates',
+        'list_course_core_self_assessments',
+      ]).sort(),
+    );
   });
 
   it('draws the saved class list and class before any of them answers, locked', async () => {

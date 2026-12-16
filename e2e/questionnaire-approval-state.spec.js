@@ -14,7 +14,9 @@ const saved = (page, sid) => page.evaluate(s => getStudentTermRating('sci8', s, 
 /* The rest of the bug hunt's cases (changed marks, Write Your Own, IE) are pinned
    in tests/questionnaire-approval-state.test.js. This keeps the Escape key on the
    deadline calendar, which that file calls through the function, not the key. */
-test('IE with no date: the calendar opens, nothing saves until a date; Escape keeps Letter Grade', async ({ page }) => {
+test('IE with no date: it saves at once and the calendar opens; Escape leaves IE chosen; Approve waits for a date', async ({
+  page,
+}) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);
@@ -35,18 +37,28 @@ test('IE with no date: the calendar opens, nothing saves until a date; Escape ke
   await ie.click();
   await expect(page.locator('#tq-cal')).toBeVisible();
   await expect(ie).toHaveClass(/\bpending\b/);
-  await expect(page.locator('#tq-basis')).toContainText('Pick the deadline to report IE.');
-  expect((await saved(page, 'st1')).reportingBasis || 'grade').toBe('grade');
+  // IE is saved at once, with no date (Step 1b): the report and the gradebook read it.
+  await expect(page.locator('#tq-basis')).toContainText(
+    'IE is chosen. Pick the deadline before you approve this comment.',
+  );
+  expect((await saved(page, 'st1')).reportingBasis).toBe('ie');
+  expect(await page.evaluate(() => reportingBasis('sci8', 'st1', 'term-2'))).toBe('ie');
+  // Closing the calendar leaves IE chosen and waiting, and Approve and Next does nothing.
   await page.keyboard.press('Escape');
   await expect(page.locator('#tq-cal')).toHaveCount(0);
-  await expect(page.locator('#tq-basis [data-basis="grade"]')).toHaveAttribute('aria-checked', 'true');
-  expect((await saved(page, 'st1')).reportingBasis || 'grade').toBe('grade');
-  // Again, and a date: IE and the deadline save together.
+  await expect(ie).toHaveAttribute('aria-checked', 'true');
+  await expect(ie).toHaveClass(/\bpending\b/);
+  await page.locator('#tq-approve-next').click();
+  const held = await saved(page, 'st1');
+  expect(held.reportingBasis).toBe('ie');
+  expect(held.approvedAt || null).toBeNull();
+  // IE again opens the calendar again; a date ends the wait.
   await ie.click();
   await page.locator('#tq-cal .qn-cal-day:not([disabled])').first().click();
   await expect(page.locator('#tq-cal')).toHaveCount(0);
   const r = await saved(page, 'st1');
   expect(r.reportingBasis).toBe('ie');
   expect(r.ieDeadline).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await expect(page.locator('#tq-basis [data-basis="ie"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(ie).toHaveAttribute('aria-checked', 'true');
+  await expect(ie).not.toHaveClass(/\bpending\b/);
 });

@@ -8,7 +8,17 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '..');
-const SKIP = new Set(['node_modules', 'dist', '.git', 'test-results', 'playwright-report', 'e2e', 'tests', 'docs']);
+const SKIP = new Set([
+  'node_modules',
+  'dist',
+  'dist-old',
+  '.git',
+  'test-results',
+  'playwright-report',
+  'e2e',
+  'tests',
+  'docs',
+]);
 
 function pages(dir = ROOT, out = []) {
   for (const name of readdirSync(dir)) {

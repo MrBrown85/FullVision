@@ -361,13 +361,13 @@ describe('5. A saved deadline that cannot stand', () => {
     expect(RQ.approveBlockers(student())).not.toContain('deadline');
   });
 
-  it('choosing IE with a stale date waits for a new one', () => {
+  it('choosing IE with a stale date saves IE and waits for a new date', () => {
     seed();
     rate({ reportingBasis: 'grade', ieDeadline: '2026-10-15' });
     open();
     RQ.tqSetBasis('ie');
     expect(RQ.iePending()).toBe(true);
-    expect(saved().reportingBasis).toBe('grade');
+    expect(saved().reportingBasis).toBe('ie');
     RQ.tqCloseDeadline();
   });
 

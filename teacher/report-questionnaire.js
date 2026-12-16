@@ -43,9 +43,8 @@ export const ReportQuestionnaire = (function () {
    * @property {Object<string, { sig: string, v: QnStale | null }>} _staleCache
    * @property {boolean} _hsWired
    * @property {number | null} _warnTimer
-   * @property {string | null} _iePending
    * @property {Object<string, { sig: string, v: QnClaim[] }>} _claimCache
-   * @property {{ month: string } | null} _cal
+   * @property {{ month: string, basis?: boolean } | null} _cal
    * @property {string | null} _calDay
    * @property {number | null} _alignTimer
    * @property {boolean} _strictAlign
@@ -1925,7 +1924,8 @@ export const ReportQuestionnaire = (function () {
      group when more than one is on offer). Letter Grade is the default. */
   function _basisHtmlBare(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {QnFacts} */ f) {
     var c = basisChoices(f);
-    var pending = c.ie && pageState._iePending === _rowKey(student);
+    var pending = c.ie && _iePending(student);
+    const cal = pending && !!pageState._cal && !!pageState._cal.basis;
     var opts = ['grade'];
     if (c.ie) opts.push('ie');
     opts = opts.concat(c.goals);
@@ -1938,9 +1938,9 @@ export const ReportQuestionnaire = (function () {
         : 'Report a letter grade, as for every other student.';
     var btns = opts
       .map(function (b) {
-        // IE waiting for its date: shown as picked, not yet saved.
+        // IE waiting for its date: chosen and saved, with its own look.
         var wait = pending && b === 'ie';
-        var on = !pending && c.basis === b;
+        var on = c.basis === b;
         return `<button type="button" role="radio" class="seg-btn${wait ? ' pending' : ''}" aria-checked="${on}" data-action="tqSetBasis" data-basis="${b}" title="${esc(wait ? IE_PENDING_TIP : b === 'grade' ? letterTip : BASIS_TIP[b])}">${esc(BASIS_LABEL[b])}</button>`;
       })
       .join('');
@@ -1953,20 +1953,24 @@ export const ReportQuestionnaire = (function () {
     return `<div class="qn-basis${pending ? ' has-cal' : ''}" id="tq-basis">
       <span class="qn-basis-text">${lines}</span>
       <div class="seg seg-sm qn-basis-seg" role="radiogroup" aria-label="${c.ie ? 'Report this term as' : 'Assess this student against'}">${btns}</div>
-      ${pending ? _calendarHtml('') : ''}
+      ${cal ? _calendarHtml('') : ''}
     </div>`;
   }
 
-  /* IE chosen with no deadline yet: nothing is saved until a date is
-     picked (an IE without its date would stay on this device only). The
-     calendar opens at once and the switch shows IE waiting; Escape, a click
-     outside or Letter Grade leaves Letter Grade. */
-  pageState._iePending = null; // the student's row key while IE waits for its date
-  var IE_PENDING_TIP = 'IE once you pick the deadline. Press Escape to keep Letter Grade.';
-  var IE_PENDING_LINE = 'Pick the deadline to report IE. Until then the report shows the letter grade.';
+  /* IE chosen with no deadline that can stand: the choice is saved at once,
+     on every device, and the comment cannot be approved until a date is
+     picked. Read from the saved rating, so any device that opens the student
+     shows IE waiting. The calendar opens under the switch at once; Escape or
+     a click outside closes it and leaves IE chosen. Letter Grade is the way
+     back. */
+  var IE_PENDING_TIP = 'IE is chosen. Pick the deadline before you approve.';
+  var IE_PENDING_LINE = 'IE is chosen. Pick the deadline before you approve this comment.';
+  function _iePending(/** @type {FvStudent} */ st) {
+    const r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
+    return r.reportingBasis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, r.ieDeadline, _today());
+  }
   function _cancelIePending() {
-    if (!pageState._iePending) return false;
-    pageState._iePending = null;
+    if (!pageState._cal || !pageState._cal.basis) return false;
     pageState._cal = null;
     rerender();
     _focusSel('#tq-basis [data-basis="ie"]');
@@ -1975,8 +1979,8 @@ export const ReportQuestionnaire = (function () {
 
   /* A choice on the switch: saved with the deadline for this report (the
      report and gradebook read it), then the screen redraws. IE with no
-     deadline yet waits for the date (_iePending): picking it saves both
-     together. A comment Generate wrote and the teacher has not edited is
+     deadline that can stand is saved too, and its calendar opens (again on
+     a second press). A comment Generate wrote and the teacher has not edited is
      written again for the new path; an edited one is left as it is. */
   function tqSetBasis(/** @type {string} */ basis) {
     var st = _current();
@@ -1984,29 +1988,30 @@ export const ReportQuestionnaire = (function () {
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
     var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
-    if (pageState._iePending && basis !== 'ie') _cancelIePending();
-    if ((rating.reportingBasis || 'grade') === basis) return;
+    const same = (rating.reportingBasis || 'grade') === basis;
     // A saved date that has passed or falls after the school year counts
     // as none.
-    if (basis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today())) {
-      pageState._iePending = _rowKey(st);
-      pageState._cal = { month: _deadlineRange().min.slice(0, 7) };
-      pageState._calDay = _deadlineRange().min;
-      rerender();
-      _focusAny(['#tq-cal .qn-cal-day:not([disabled])', '#tq-cal']);
-      return;
-    }
+    const noDate = basis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today());
+    if (same && !noDate) return;
     var text = plainComment(rating.narrative || '').trim();
     var last = _lastDraft[pageState._activeCourse + '|' + st.id + '|' + termId];
-    var redraft = !!text && !!last && text === last.text.trim();
-    upsertTermRating(pageState._activeCourse, st.id, termId, {
-      reportingBasis: basis,
-      ieDeadline: rating.ieDeadline || null,
-    });
-    pageState._cal = null;
-    _facts(st, true);
+    var redraft = !same && !!text && !!last && text === last.text.trim();
+    if (!same) {
+      const data = /** @type {Record<string, unknown>} */ ({
+        reportingBasis: basis,
+        ieDeadline: rating.ieDeadline || null,
+      });
+      // An IE with no deadline is never approved (the server refuses it):
+      // choosing it takes the approval off until the date is picked.
+      if (basis === 'ie' && !data.ieDeadline && rating.approvedAt) data.approvedAt = null;
+      upsertTermRating(pageState._activeCourse, st.id, termId, data);
+      _facts(st, true);
+    }
+    pageState._cal = noDate ? { month: _deadlineRange().min.slice(0, 7), basis: true } : null;
+    if (noDate) pageState._calDay = _deadlineRange().min;
     rerender();
     if (redraft) tqGenerate();
+    if (noDate) _focusAny(['#tq-cal .qn-cal-day:not([disabled])', '#tq-cal']);
   }
 
   /* ── Checks before approving ─────────────────────────────── */
@@ -2442,7 +2447,7 @@ export const ReportQuestionnaire = (function () {
       y++;
     }
     pageState._cal.month = y + '-' + _pad(m);
-    if (pageState._iePending) rerender();
+    if (pageState._cal.basis) rerender();
     else _syncRequired();
     // The focus stays in the calendar (the card was drawn again): on the
     // button pressed, else (at the end of the range) the same day number in
@@ -2574,29 +2579,11 @@ export const ReportQuestionnaire = (function () {
     var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     var was = CommentBank.deadlineText(rating.ieDeadline);
     var now = CommentBank.deadlineText(iso);
-    // IE waiting for this date: the choice and the date saved together. A
-    // comment Generate wrote and the teacher has not edited is written again
-    // for the IE path (tqSetBasis).
-    var pending = pageState._iePending === _rowKey(st);
-    var redraft = false;
-    if (pending) {
-      var t0 = plainComment(rating.narrative || '').trim();
-      var last0 = _lastDraft[_rowKey(st)];
-      redraft = !!t0 && !!last0 && t0 === last0.text.trim();
-      pageState._iePending = null;
-    }
     upsertTermRating(pageState._activeCourse, st.id, termId, {
-      reportingBasis: pending ? 'ie' : rating.reportingBasis || 'grade',
+      reportingBasis: rating.reportingBasis || 'grade',
       ieDeadline: iso,
     });
     var f = _facts(st, true);
-    if (redraft) {
-      pageState._cal = null;
-      rerender();
-      tqGenerate();
-      _focusSel('#tq-deadline-btn');
-      return;
-    }
     var text = _shownText(getStudentTermRating(pageState._activeCourse, st.id, termId));
     var key = _rowKey(st);
     var last = _lastDraft[key];
@@ -2708,7 +2695,7 @@ export const ReportQuestionnaire = (function () {
         ? 'The date you picked'
         : _staleDeadline(f)
           ? _rangeLine()
-          : 'Pick the date by which the IE must become a grade.';
+          : 'Pick the deadline before you approve this comment.';
     return 'Gives the student and family a chance to talk with you';
   }
 
@@ -2734,11 +2721,11 @@ export const ReportQuestionnaire = (function () {
     var flag = date && !picked;
     var source = p.source || /** @type {any} */ (_requiredSource)(cid, student, f, p.key);
     // The source reads as the box's tooltip. A part with no sentence shows
-    // one button in its place, never grey text; only a date that cannot
-    // stand says in a line what to pick.
+    // one button in its place, never grey text; only the deadline, while
+    // none is picked that can stand, says in a line what to pick.
     var empty = !p.text && !date && path === 'ie';
     var gap = i == null || i < 0 ? _emptyGap : i;
-    var sourceHtml = date && _staleDeadline(f) ? `<span class="qn-req-source">${esc(source)}</span>` : '';
+    var sourceHtml = flag ? `<span class="qn-req-source">${esc(source)}</span>` : '';
     var own =
       empty && pageState._own && pageState._own.where === 'gap' && pageState._own.step === p.key
         ? _ownBoxHtml(student)
@@ -2754,7 +2741,7 @@ export const ReportQuestionnaire = (function () {
           ${handle || ''}<div class="qn-req-part"><span class="qn-req-label">${esc(p.label)}</span></div>
           <div class="qn-req-body">${p.text ? `<span class="qn-req-text" title="${esc(source)}">${esc(p.text)}</span>` : ''}${sourceHtml}${emptyHtml}</div>
           ${ctrl}
-          ${date ? _calendarHtml(picked) : ''}
+          ${date && !(pageState._cal && pageState._cal.basis) ? _calendarHtml(picked) : ''}
         </div>`;
   }
 
@@ -7320,8 +7307,7 @@ export const ReportQuestionnaire = (function () {
 
   /* A new student, report or class on screen: nothing left open from the
      one before follows (the Write Your Own box, a menu, a gap's menu, the
-     calendar, an IE choice waiting for its date, Browse Sentences and the
-     gap it inserts at). */
+     calendar, Browse Sentences and the gap it inserts at). */
   pageState._screen = null;
   function _enterScreen(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
     var key = cid + '|' + student.id + '|' + getTermId();
@@ -7330,7 +7316,6 @@ export const ReportQuestionnaire = (function () {
     pageState._drawer = null;
     pageState._own = null;
     pageState._cal = null;
-    pageState._iePending = null;
     pageState._supportMenu = false;
     pageState._langMenu = false;
     if (pageState._lineEdit === 'own' || pageState._lineEdit === 'ownLang') pageState._lineEdit = null;
@@ -7369,7 +7354,7 @@ export const ReportQuestionnaire = (function () {
     // suggestions again after Later.
     if (window.PersonalBank) {
       PersonalBank.load();
-      _offerBank(false);
+      PersonalBank.whenRead(pageState._activeCourse, getTermId(), () => _offerBank(false));
     }
   }
 
@@ -7687,7 +7672,8 @@ export const ReportQuestionnaire = (function () {
       return !!pageState._cal;
     },
     iePending: function () {
-      return !!pageState._iePending;
+      var st = _current();
+      return !!st && _iePending(st);
     },
     tqDeadlineMonth: tqDeadlineMonth,
     tqPickDeadline: tqPickDeadline,
