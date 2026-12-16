@@ -175,10 +175,7 @@ export function quizKeepPassages(list) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   quizAnswerText,
-  _MD5_S,
-  _MD5_K,
   _quizMd5,
-  _JSONB_ESC,
   _quizJsonbText,
   quizTrySeed,
   quizItemOrder,

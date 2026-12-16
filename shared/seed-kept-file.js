@@ -69,4 +69,4 @@ export function seedDemoKeptFile(cid) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { DEMO_KEPT_PIECE, DEMO_KEPT_STUDENT, seedDemoKeptFile, KeptFileDemo });
+Object.assign(window, { seedDemoKeptFile, KeptFileDemo });

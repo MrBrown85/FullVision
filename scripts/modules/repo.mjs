@@ -64,16 +64,42 @@ export function importPath(from, to) {
   return p.startsWith('.') ? p : './' + p;
 }
 
-/** `window.X` (or globalThis.X, self.X) as a name, else null. */
-export function windowName(n) {
-  return n &&
-    n.type === 'MemberExpression' &&
-    !n.computed &&
-    n.object.type === 'Identifier' &&
-    WINDOW.has(n.object.name) &&
-    n.property.type === 'Identifier'
-    ? n.property.name
-    : null;
+/** `window.X` (or globalThis.X, self.X) as a name, else null. With `aliases` (windowAliases), `W.X` too, and a
+    lookup by a string, `window['X']`. */
+export function windowName(n, aliases) {
+  if (!n || n.type !== 'MemberExpression' || n.object.type !== 'Identifier') return null;
+  if (!WINDOW.has(n.object.name) && !(aliases && aliases.has(n.object.name))) return null;
+  if (!n.computed) return n.property.type === 'Identifier' ? n.property.name : null;
+  return aliases && n.property.type === 'Literal' && typeof n.property.value === 'string' ? n.property.value : null;
+}
+
+/** The names that stand for window in a file: `var W = window` (a cast or a `typeof window` choice between them
+    allowed), `W = window`, and the parameter of a closure that is handed one, `(function (w) { … })(window)`. Any
+    binding of that name anywhere in the file counts, so a same-named variable elsewhere adds reads, never hides one
+    (unbridge.mjs must see every read before it calls a name unread: 123 files read 271 names this way, Dec 15 2026). */
+export function windowAliases(ast) {
+  const names = new Set();
+  const isWindow = n =>
+    !!n &&
+    (n.type === 'Identifier'
+      ? WINDOW.has(n.name) || names.has(n.name)
+      : n.type === 'ConditionalExpression'
+        ? isWindow(n.consequent) || isWindow(n.alternate)
+        : n.type === 'LogicalExpression' && (isWindow(n.left) || isWindow(n.right)));
+  for (let size = -1; size !== names.size;) {
+    size = names.size;
+    walk.full(ast, n => {
+      if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && isWindow(n.init)) names.add(n.id.name);
+      if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier' && isWindow(n.right))
+        names.add(n.left.name);
+      if (n.type === 'CallExpression' && /Function/.test(n.callee.type))
+        n.arguments.forEach((a, i) => {
+          const param = n.callee.params[i];
+          if (isWindow(a) && param && param.type === 'Identifier') names.add(param.name);
+        });
+    });
+  }
+  return names;
 }
 
 /** One app file: what it offers, reads and writes as globals. */
@@ -93,6 +119,11 @@ export function readAppFile(rel, src) {
      would make the file fail whenever X's file fails to load (convert.mjs importPlan keeps it a global). */
   const optional = new Set();
   const windowSets = [];
+  /* Window by another name, a lookup whose key is worked out (`window[name]`: its position), and every whole string:
+     a name one of those lookups could be handed (unbridge.mjs holds each). */
+  const aliases = windowAliases(ast);
+  const computed = [];
+  const strings = new Set();
   const top = new Set(ast.body);
   const guarded = new Set(
     ast.body.filter(st => guardedBridgeOf(st)).flatMap(st => guardedLines(st).map(line => line.expression)),
@@ -106,12 +137,24 @@ export function readAppFile(rel, src) {
       windowSets.push({ name, node: n, statement: whole ? st : null, guarded: guarded.has(n) });
     },
     MemberExpression(n, _s, anc) {
-      const name = windowName(n);
+      const name = windowName(n, aliases);
       const parent = anc[anc.length - 2];
-      if (name && !(parent && parent.type === 'AssignmentExpression' && parent.left === n)) {
+      if (parent && parent.type === 'AssignmentExpression' && parent.left === n) return;
+      if (name) {
         reads.add(name);
         optional.add(name);
-      }
+      } else if (
+        n.computed &&
+        n.object.type === 'Identifier' &&
+        (WINDOW.has(n.object.name) || aliases.has(n.object.name))
+      )
+        computed.push(n.start);
+    },
+    Literal(n) {
+      if (typeof n.value === 'string') strings.add(n.value);
+    },
+    TemplateElement(n) {
+      strings.add(n.value.cooked);
     },
     /* `typeof X`: the file checks that X is there before it uses it. */
     UnaryExpression(n) {
@@ -138,6 +181,8 @@ export function readAppFile(rel, src) {
     optional,
     writes,
     reassigned,
+    computed,
+    strings,
   };
 }
 

@@ -127,13 +127,11 @@ export function _quizSuggMoved(rec, sugg, suggOutOf) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _ownTotal,
   _modAndOwnTotal,
   _ownTotalOf,
   _ownTotalPass,
   _withOwnTotal,
   _bundleScoreOf,
-  _sentOwnTotal,
   _addScoreParams,
   _backupOwnTotal,
   _quizWithOwn,

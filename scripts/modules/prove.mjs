@@ -123,7 +123,7 @@ function asWindowConst(was, d) {
   );
 }
 
-function isBridge(st) {
+export function isBridge(st) {
   const e = st.type === 'ExpressionStatement' && st.expression;
   if (!e) return false;
   if (isAssignBridge(e) || sharedBridgeNames(e)) return true;

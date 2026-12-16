@@ -481,35 +481,7 @@ export async function handleForgot() {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  portalRedirect,
-  RESET_EXPIRED,
-  isResetLink,
-  linkError,
-  showResetForm,
-  resetLinkFailed,
-  startPasswordReset,
-  handleResetSubmit,
-  CONFIRM_EXPIRED,
-  isConfirmLink,
-  GOOGLE_FAILED,
-  isGoogleReturn,
-  setFormsHidden,
-  showOpening,
-  confirmLinkFailed,
-  showInbox,
-  leaveInbox,
-  goIn,
-  switchTab,
-  hideMessages,
-  showError,
-  showSuccess,
-  handleSignIn,
-  handleSignUp,
-  handleGoogle,
-  enterDemoMode,
-  handleForgot,
-});
+Object.assign(window, { switchTab });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
