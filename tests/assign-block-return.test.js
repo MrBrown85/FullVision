@@ -5,7 +5,7 @@
  * rubric to that group or student ... include an undo button there if the teacher changes their mind."
  *
  * Held here: where the place is drawn and that a class that holds no grades draws what it drew before; when Return
- * shows (a draft, by the page's sweep, and the first key in a box); that a press sends nothing until the Undo toast
+ * shows (a draft, by the page's sweep: a level at once, a comment when it saves); that a press sends nothing until the Undo toast
  * closes, Undo sends nothing, and a second press while it waits does nothing; that it returns exactly the students
  * the grader dialog's Return returns for that block and no other block; and the cases that went wrong before (a
  * member graded separately, a row Graded Individually, a member apart on a row, Missing, work out for revision, To
@@ -220,20 +220,21 @@ describe('Return shows while the block has something to return', () => {
     expect(place(ESSAY, AVA).innerHTML).toBe('');
   });
 
-  it('the first key in one of the block’s boxes, before anything is saved', async () => {
+  it('a typed comment brings Return when it saves: 0.8 s after the last key, or on leaving the box', async () => {
     await openList(SLIDES);
-    const box = overall(SLIDES, CARA);
-    type(box, 'C');
+    type(overall(SLIDES, CARA), 'Clear slides.');
     await settled();
+    // Not at the key: nothing is saved yet, so nothing could be returned.
+    expect(place(SLIDES, CARA).innerHTML).toBe('');
+    await vi.advanceTimersByTimeAsync(900);
+    expect(state(CARA, SLIDES)).toBe('draft');
     expect(text(button(SLIDES, CARA))).toBe('Return');
-    expect(state(CARA, SLIDES)).not.toBe('draft');
     expect(place(SLIDES, AVA).innerHTML).toBe('');
-    // More keys leave the same button.
-    const same = button(SLIDES, CARA);
-    box.value = 'Clear slides.';
-    fire(box, 'input');
+    // Left before the 0.8 s are up, it saves as it is left.
+    type(overall(SLIDES, AVA), 'Good pictures.');
+    leave(overall(SLIDES, AVA));
     await settled();
-    expect(button(SLIDES, CARA)).toBe(same);
+    expect(text(button(SLIDES, AVA))).toBe('Return');
   });
 });
 
@@ -334,9 +335,11 @@ describe('a press, and the Undo toast', () => {
 
   it('a box still in use is left first, so its own save runs and what was typed goes with the grade', async () => {
     await openList(SLIDES);
-    const box = overall(SLIDES, CARA);
-    type(box, 'Clear slides.');
+    click(level(critRow(SLIDES, CARA, SIGNIFICANCE), 2));
     await settled();
+    if (typeof dismissUndoToast === 'function') dismissUndoToast();
+    // Typed, and Return pressed inside the comment's 0.8 s: the teacher is still in the box.
+    type(overall(SLIDES, CARA), 'Clear slides.');
     expect(getScoreComment(CID, CARA, SLIDES)).toBe('');
     click(button(SLIDES, CARA));
     await settled();
@@ -346,21 +349,6 @@ describe('a press, and the Undo toast', () => {
     await vi.advanceTimersByTimeAsync(UNDO_MS);
     expect(returns.mock.calls).toEqual([[CID, SLIDES, [CARA, DEV]]]);
     expect(state(CARA, SLIDES)).toBe('returned');
-  });
-
-  it('typed and deleted again: the press finds nothing to return, sends nothing and shows no toast; the button goes', async () => {
-    await openList(SLIDES);
-    const box = overall(SLIDES, CARA);
-    type(box, 'C');
-    box.value = '';
-    fire(box, 'input');
-    await settled();
-    click(button(SLIDES, CARA));
-    await settled();
-    expect(toast()).toBe(null);
-    expect(place(SLIDES, CARA).innerHTML).toBe('');
-    await vi.advanceTimersByTimeAsync(UNDO_MS);
-    expect(returns).not.toHaveBeenCalled();
   });
 });
 
@@ -427,45 +415,43 @@ describe('who is returned is who the grader dialog’s Return returns', () => {
     expect([AVA, BEN, ELI].map(sid => state(sid, SLIDES))).not.toContain('returned');
   });
 
-  it('work out for revision: a level there brings no Return, and a press after typing sends nothing', async () => {
+  it('work out for revision: a level or a comment there brings no Return', async () => {
     await openList(ESSAY);
     const real = globalThis.revisionWorkState;
     globalThis.revisionWorkState = (cid, sid, aid) => (sid === BEN && aid === ESSAY ? 'revising' : null);
     try {
       expect(GraderWork.heldForRevision(CID, BEN, ESSAY)).toBe(true);
       click(level(tagRow(ESSAY, BEN, QUESTION), 3));
-      await settled();
+      type(overall(ESSAY, BEN), 'Fix the labels.');
+      await vi.advanceTimersByTimeAsync(900);
       expect(place(ESSAY, BEN).innerHTML).toBe('');
-      const box = overall(ESSAY, BEN);
-      type(box, 'Fix the labels.');
-      await settled();
-      click(button(ESSAY, BEN));
-      await vi.advanceTimersByTimeAsync(UNDO_MS + 10);
       expect(returns).not.toHaveBeenCalled();
-      expect(place(ESSAY, BEN).innerHTML).toBe('');
     } finally {
       globalThis.revisionWorkState = real;
     }
   });
 
-  it('with To Return pressed the teacher keeps their place: the card stays and nothing is drawn again', async () => {
+  it('with To Return pressed: the card stays while it has a draft, and leaves the list when its last one is returned', async () => {
     await openList(SLIDES);
     click(level(critRow(SLIDES, AVA, SIGNIFICANCE), 3));
-    // A draft on another piece, so To Return still has something to list.
+    click(level(critRow(SLIDES, CARA, SIGNIFICANCE), 2));
+    // A draft on another piece, so To Return still has something to list at the end.
     Grader.setLevel(CID, ELI, ESSAY, QUESTION, 3, 0);
     window.PageAssignments.render();
     await settled();
     click(document.querySelector('.atb-show [data-show="toreturn"]'));
     await settled();
     expect(document.querySelector('.atb-show [data-show="toreturn"]').getAttribute('aria-pressed')).toBe('true');
-    const drawn = vi.spyOn(window.PageAssignments, 'render');
-    const seen = block(SLIDES, AVA);
     await send(SLIDES, AVA);
+    // Group 2 still waits: the card is listed, open, with its Return.
     expect(state(AVA, SLIDES)).toBe('returned');
-    // The card's last draft is returned, and the card is still under the teacher: the same block, not drawn again.
-    expect(block(SLIDES, AVA)).toBe(seen);
-    expect(drawn).not.toHaveBeenCalled();
     expect(mark(SLIDES, AVA)).toBe('Returned ' + today());
-    drawn.mockRestore();
+    expect(text(button(SLIDES, CARA))).toBe('Return');
+    await send(SLIDES, CARA);
+    // The card's last draft: as after the page's other Returns, it leaves the list, and the Essay stays.
+    expect(state(CARA, SLIDES)).toBe('returned');
+    expect(card(SLIDES)).toBe(null);
+    expect(card(ESSAY)).not.toBe(null);
+    expect(returns).toHaveBeenCalledTimes(2);
   });
 });

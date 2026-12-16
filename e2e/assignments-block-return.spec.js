@@ -10,9 +10,9 @@ import { appBooted } from './app-booted.js';
    on the Advanced lab rubric: groups of four, so the card is far taller than the window. What needs a real browser
    is here: after grading the last group its Return is in the window with no scrolling; the comment's box is as
    wide before the button shows as after; a press shows the Undo toast and sends nothing; Undo leaves the group a
-   draft; left alone, only that group is returned and the other graded group is still a draft; the page does not
-   move on a press, with a criterion's comment open too; ordinary Tab reaches Return after the comment bank; and it
-   all fits at 1280 and 820 px in a wide font. Who is returned and when Return shows: tests/assign-block-return.test.js. */
+   draft; left alone, only that group is returned and the other graded group is still a draft; nothing on the page
+   moves on a press; a typed comment brings Return when it saves; ordinary Tab reaches Return after the comment
+   bank; and it all fits at 1280 and 820 px in a wide font. Who is returned and when Return shows: tests/assign-block-return.test.js. */
 
 const AID = 'e2e-block-return';
 // A wide face as a Chromebook, Windows or CI's Linux draws it, forced on every element (docs/testing.md).
@@ -145,7 +145,7 @@ test('the last group of a tall card: Return is in the window; Undo leaves it a d
   await expect(mark(first)).toHaveText('Draft');
 });
 
-test('the first key in the Overall Comment shows Return, and what is typed goes with the grade', async ({
+test('a typed Overall Comment brings Return when it saves, and what is typed goes with the grade', async ({
   page,
   browserName,
 }) => {
@@ -154,10 +154,11 @@ test('the first key in the Overall Comment shows Return, and what is typed goes 
   const comment = g2.locator('.rsg-overall-comment');
   await comment.click();
   const wide = (await box(comment)).width;
-  await page.keyboard.type('C');
+  await page.keyboard.type('Clear slides.');
+  // Nothing is saved at the key, so there is nothing to return yet; the comment saves 0.8 s after the last one.
+  await expect(button(g2)).toHaveCount(0);
   await expect(button(g2)).toHaveText('Return');
   expect((await box(comment)).width).toBe(wide);
-  await page.keyboard.type('lear slides.');
   if (browserName === 'chromium') {
     // Ordinary Tab goes through the comment bank under the box, then to Return, and Enter presses it. (Safari's
     // Tab skips every button unless the Mac's Keyboard Navigation is on, so there the button is clicked.)
@@ -186,24 +187,6 @@ test('the first key in the Overall Comment shows Return, and what is typed goes 
     'Clear slides.',
   );
   expect(await states(page, groups[0])).not.toContain('returned');
-});
-
-test('with a criterion’s comment open in the block, a press does not move the page or the button', async ({ page }) => {
-  await openCard(page);
-  const g2 = group(page, 2);
-  await g2.locator('.rsg-criterion-row').last().locator('.rsg-crit-comment').click();
-  await page.locator('#crit-comment-input').fill('Label the axes.');
-  // The first key in the criterion's box showed Return.
-  await expect(button(g2)).toHaveText('Return');
-  await button(g2).scrollIntoViewIfNeeded();
-  const at = (await box(button(g2))).top;
-  await button(g2).click();
-  await expect(toast(page)).toContainText('Returning to Group 2');
-  await page.waitForTimeout(300);
-  expect(Math.abs((await box(button(g2))).top - at)).toBeLessThanOrEqual(1);
-  // Still in the window (to the pixel the page's scroll can be set to).
-  await expect(button(g2)).toBeInViewport({ ratio: 0.9 });
-  await expect(page.locator('.rsg-crit-edit')).toHaveCount(0);
 });
 
 for (const width of [1280, 820]) {
