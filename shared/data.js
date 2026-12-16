@@ -4077,7 +4077,7 @@ export function _safeLSSet(key, value, kind, write) {
     if (key.indexOf('gb-scores-') === 0) _scoresApart[key] = true;
     _copyKeyUnsaved(key);
     // Every other quota failure counts until that key saves again (getSaveProblem, the sync dot).
-    if (full && !kind && !_storageFullKeys.has(key)) {
+    if (full && !kind && !_storageFullKeys.has(key) && ClassCopies.turnsDotRed(key)) {
       _storageFullKeys.add(key);
       _saveProblemChanged();
     }

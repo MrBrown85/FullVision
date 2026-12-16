@@ -254,6 +254,12 @@ export const ClassCopies = {
   cached: cid => cachedClass(cid),
   /** The class's record in localStorage names a store, so there may be a copy to read. */
   namesStore,
+  /** A write that fails for lack of room turns the sync dot red only for a value kept only here (or one this app does
+   * not know); a copy or a view setting is never red once the copies are in IndexedDB. @param {string} key */
+  turnsDotRed: key => {
+    const row = storageRowOf(key);
+    return !cacheOn || !row || row.kind === 'only-here';
+  },
   /** The old localStorage key of a part, read or removed only for the 14-day purge and quota eviction.
    * @param {string} part @param {string | null} [cid] */
   hasLocal: (part, cid) => inLocalStorage.get(part, cid) !== null,
