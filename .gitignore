@@ -10,6 +10,8 @@ node_modules/
 
 # Build artifacts
 dist/
+# The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
+dist-vite/
 *.map
 
 # Project-specific excludes

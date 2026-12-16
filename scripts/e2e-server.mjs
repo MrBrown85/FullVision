@@ -17,7 +17,8 @@ import { extname, join, resolve } from 'node:path';
 import { edgeDeclarations, edgeFunctionRuns } from './edge-function-paths.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
-const DIST = join(ROOT, 'dist');
+// FV_DIST=dist-vite serves the Vite build (scripts/build-vite.sh; docs/plans/vite-plan.md).
+const DIST = join(ROOT, process.env.FV_DIST || 'dist');
 const PORT = Number(process.env.PORT) || 8347;
 
 // The edge function reads its credentials from Netlify.env.

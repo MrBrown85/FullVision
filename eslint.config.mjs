@@ -59,6 +59,7 @@ export default [
       'node_modules/**',
       '.claude/**',
       'dist/**',
+      'dist-vite/**',
       'vendor/**',
       '**/*.min.js',
       'curriculum_data.js',
