@@ -57,12 +57,11 @@ async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
     const rel = new URL(route.request().url()).pathname.slice(1);
     if (!MODULES.has(rel)) return route.continue();
-    /* Read from the build the server serves, not fetched through the server: about 190 files fetched at once reset
-       CI's connections (ECONNRESET, "socket hang up"), and the file's text is what the server would send. */
+    /* Read from the source tree, which the old build serves as written (every test here needs source files), not
+       fetched through the server: about 190 files fetched at once reset CI's connections (ECONNRESET, "socket hang
+       up"), and the file's text is what the server would send. */
     const body =
-      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` +
-      readFileSync('dist/' + rel, 'utf-8') +
-      (after[rel] || '');
+      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + readFileSync(rel, 'utf-8') + (after[rel] || '');
     await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
   });
 }
