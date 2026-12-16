@@ -42,7 +42,7 @@ const BY_HAND = {
   // Suggested for Your Bank: one report's sheet is written under the key its reader worked out, and a student's new
   // id is put into every report of the class (the keys that start gb-bank-suggest:<class>:).
   'shared/data-bank-review.js: _keepSheet': [1, 'gb-bank-suggest: and gb-bank-suggest-demo:'],
-  'shared/data-bank-review.js: (top)': [2, 'gb-bank-suggest:<class>:'],
+  'shared/data-bank-review.js: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
   'shared/device-only-held.js: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
   'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],

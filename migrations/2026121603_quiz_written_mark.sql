@@ -5,7 +5,7 @@
 -- THIS FILE CHANGES NO EXISTING ROW, TABLE, POLICY OR FUNCTION. It adds one empty table and two functions. It works
 -- out no grade and writes no score.
 --
--- == Colin's review (CLAUDE.md rule 2): which marks a later Confirm replaces ==
+-- == What broke, and Colin's review (CLAUDE.md rule 2): which marks a later Confirm replaces ==
 -- No grade math changes. What changes, once the app that uses this is released: Confirm on a quiz writes each
 -- student's mark and keeps a record of each mark it wrote. A later Confirm of the same quiz replaces a mark only when
 -- the cell still holds exactly what the record says Confirm wrote; anything else is the teacher's own mark and is
