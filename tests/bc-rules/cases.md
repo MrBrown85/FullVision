@@ -187,6 +187,7 @@ Missing is 0 in the % ("Grade calculation" D7) and no evidence in a level: the B
 | M19 | Letter, Grade 11     | Tests 60%: Test Excused/20 <br> Labs 40%: Lab 7/10               | **C+ 70%**       | Tests is empty, so Labs is the whole grade             |
 | M20 | Letter, Grade 11     | Tests 100%: Test 10/10; Final Missing/40                         | **IE 20%**       | Total Points: 10 of 50                                 |
 | M21 | Letter, Grade 11     | Tests 100%, average of percentages: Test 10/10; Final Missing/40 | **C- 50%**       | (100 + 0) ÷ 2                                          |
+| M22 | Letter, Grade 11     | Homework Complete                                                | **A 100%**       | 1 of 1, even alone                                     |
 
 ## 8. Year to date, as of a report's end
 
@@ -235,6 +236,7 @@ The course % is each category's % times its weight. A category with no marks is 
 | W17 | Letter, Grade 11                  | Work 100%: Essay rubric 2 & 2 & 2 & 2 & 2; Speech rubric 4 & 4                         | **C 64%**       | Total Points: 10 of 20 and 8 of 8 = 18 of 28 = 64.3%                    |
 | W18 | Letter, Grade 11                  | Work 100%, average of percentages: Essay rubric 2 & 2 & 2 & 2 & 2; Speech rubric 4 & 4 | **B 75%**       | (50 + 100) ÷ 2: the longer rubric no longer counts for more             |
 | W19 | Both, Grade 11                    | Lab 4 (×3); Report 2                                                                   | **3.5 · A 88%** | The lab counts three times: (4 + 4 + 4 + 2) ÷ 4 = 3.5; 14 of 16 = 87.5% |
+| W20 | Letter, Grade 11                  | Labs 100%, average of percentages: Lab 7/10                                            | **C+ 70%**      | One piece: its own %                                                    |
 
 ## 10. The three grading styles
 
@@ -275,21 +277,25 @@ Points become a level by the class's Points to Proficiency table ("Points work's
 
 How one competency's marks become its level (the help glossary's Calculation Methods). A class with no method chosen uses Mean.
 
-| #   | Class                                      | Work                                | Grade           | How it is worked out                                          |
-| --- | ------------------------------------------ | ----------------------------------- | --------------- | ------------------------------------------------------------- |
-| C1  | Proficiency, Grade 8                       | Lab 4; Quiz 2; Essay 1              | **2.3**         | Mean: 7 ÷ 3                                                   |
-| C2  | Proficiency, Grade 8, Most Recent Score    | Lab 4; Quiz 2; Essay 1              | **1.0**         | The last mark                                                 |
-| C3  | Proficiency, Grade 8, Highest Score        | Lab 1; Quiz 4−; Essay 2             | **3.7**         | The best mark, its − kept                                     |
-| C4  | Proficiency, Grade 8, Median               | Lab 4; Quiz 1; Essay 2              | **2.0**         | The middle of 1, 2, 4                                         |
-| C5  | Proficiency, Grade 8, Median               | Lab 4; Quiz 1; Essay 2; Speech 3    | **2.5**         | Halfway between the two in the middle, 2 and 3                |
-| C6  | Proficiency, Grade 8, Mode                 | Lab 3; Quiz 3+; Essay 2             | **3.3**         | Two marks at level 3; the later one is 3+                     |
-| C7  | Proficiency, Grade 8, Mode                 | Lab 4; Quiz 2; Essay 4; Speech 2    | **2.0**         | Tied, two each: the most recent wins                          |
-| C8  | Proficiency, Grade 8, Decaying Average 65% | Lab 2; Quiz 4                       | **3.3**         | 2 × 35% + 4 × 65%                                             |
-| C9  | Proficiency, Grade 8, Decaying Average 65% | Lab 4; Quiz 2                       | **2.7**         | 4 × 35% + 2 × 65%                                             |
-| C10 | Proficiency, Grade 8, Decaying Average 65% | Lab 2; Quiz 3; Essay 4              | **3.5**         | 2 and 3 give 2.65; 2.65 × 35% + 4 × 65% = 3.53                |
-| C11 | Proficiency, Grade 8, Decaying Average 40% | Lab 1; Quiz 4                       | **2.2**         | 1 × 60% + 4 × 40%                                             |
-| C12 | Proficiency, Grade 8                       | Lab 1; Quiz 4−; Essay 4−; Speech 2− | **2.5**         | 1 + 3.67 + 3.67 + 1.67 = 10, ÷ 4                              |
-| C13 | Both, Grade 11, Most Recent Score          | Lab 1; Quiz 4                       | **4.0 · C 63%** | The method sets the level only. The % is still 5 of 8 = 62.5% |
+| #   | Class                                      | Work                                | Grade           | How it is worked out                                            |
+| --- | ------------------------------------------ | ----------------------------------- | --------------- | --------------------------------------------------------------- |
+| C1  | Proficiency, Grade 8                       | Lab 4; Quiz 2; Essay 1              | **2.3**         | Mean: 7 ÷ 3                                                     |
+| C2  | Proficiency, Grade 8, Most Recent Score    | Lab 4; Quiz 2; Essay 1              | **1.0**         | The last mark                                                   |
+| C3  | Proficiency, Grade 8, Highest Score        | Lab 1; Quiz 4−; Essay 2             | **3.7**         | The best mark, its − kept                                       |
+| C4  | Proficiency, Grade 8, Median               | Lab 4; Quiz 1; Essay 2              | **2.0**         | The middle of 1, 2, 4                                           |
+| C5  | Proficiency, Grade 8, Median               | Lab 4; Quiz 1; Essay 2; Speech 3    | **2.5**         | Halfway between the two in the middle, 2 and 3                  |
+| C6  | Proficiency, Grade 8, Mode                 | Lab 3; Quiz 3+; Essay 2             | **3.3**         | Two marks at level 3; the later one is 3+                       |
+| C7  | Proficiency, Grade 8, Mode                 | Lab 4; Quiz 2; Essay 4; Speech 2    | **2.0**         | Tied, two each: the most recent wins                            |
+| C8  | Proficiency, Grade 8, Decaying Average 65% | Lab 2; Quiz 4                       | **3.3**         | 2 × 35% + 4 × 65%                                               |
+| C9  | Proficiency, Grade 8, Decaying Average 65% | Lab 4; Quiz 2                       | **2.7**         | 4 × 35% + 2 × 65%                                               |
+| C10 | Proficiency, Grade 8, Decaying Average 65% | Lab 2; Quiz 3; Essay 4              | **3.5**         | 2 and 3 give 2.65; 2.65 × 35% + 4 × 65% = 3.53                  |
+| C11 | Proficiency, Grade 8, Decaying Average 40% | Lab 1; Quiz 4                       | **2.2**         | 1 × 60% + 4 × 40%                                               |
+| C12 | Proficiency, Grade 8                       | Lab 1; Quiz 4−; Essay 4−; Speech 2− | **2.5**         | 1 + 3.67 + 3.67 + 1.67 = 10, ÷ 4                                |
+| C13 | Both, Grade 11, Most Recent Score          | Lab 1; Quiz 4                       | **4.0 · C 63%** | The method sets the level only. The % is still 5 of 8 = 62.5%   |
+| C14 | Proficiency, Grade 8, Decaying Average     | Lab 2; Quiz 4                       | **3.3**         | The Decay Weight is 65% until you change it                     |
+| C15 | Proficiency, Grade 8, Mode                 | Lab 3+                              | **3.3**         | One mark keeps its +                                            |
+| C16 | Proficiency, Grade 8, last 3 scores        | Lab 1; Quiz 2; Essay 3; Speech 4    | **3.0**         | Mean of 2, 3 and 4                                              |
+| C17 | Both, Grade 11, last 3 scores              | Lab 1; Quiz 2; Essay 3; Speech 4    | **3.0 · C 63%** | The level counts the last 3; the % counts all: 10 of 16 = 62.5% |
 
 ## Where the Ministry says something FullVision doesn't do
 

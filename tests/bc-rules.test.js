@@ -31,6 +31,7 @@ const METHODS = {
   'Highest Score': 'highest',
   Median: 'median',
   Mode: 'mode',
+  'Decaying Average': 'decayingAvg',
 };
 
 /* ── Reading the table ───────────────────────────────────────── */
@@ -163,12 +164,14 @@ function readClass(text) {
   const config = {};
   settings.forEach(s => {
     const decay = s.match(/^Decaying Average (\d+)%$/);
+    const last = s.match(/^last (\d+) scores$/);
     const start = s.match(/^Proficient starts at (\d+)%$/);
     if (s === 'BC Letter Bands') config.gradingScale = { ...DEFAULT_GRADING_SCALE, percents: BC_LETTER_BAND_PERCENTS };
     else if (s === 'one decimal') config.roundPercent = false;
     else if (s === 'whole %') config.roundPercent = true;
     else if (METHODS[s]) config.calcMethod = METHODS[s];
     else if (decay) Object.assign(config, { calcMethod: 'decayingAvg', decayWeight: Number(decay[1]) / 100 });
+    else if (last) config.recentScoreLimit = Number(last[1]);
     else if (start)
       config.gradingScale = {
         ...DEFAULT_GRADING_SCALE,
