@@ -21,29 +21,33 @@ function _holdsWork(records) {
 }
 
 /* Step 1. In a class with no server id yet this only puts them back, and
-   the class's move sends them with everyone else. Returns their ids. */
-/** @param {string} cid @returns {string[]} */
+   the class's move sends them with everyone else. Returns their entries. */
+/** @param {string} cid @returns {any[]} */
 function _reenrolNeverSent(cid) {
-  const ids = getWithdrawnStudents(cid)
-    .filter(
-      (/** @type {any} */ w) =>
-        w && w.student && w.student.id && !_studentWriteId(cid, w.student.id) && _holdsWork(w.records),
-    )
-    .map((/** @type {any} */ w) => w.student.id);
-  ids.forEach((/** @type {string} */ sid) => reenrolStudent(cid, sid));
-  return ids;
+  const back = getWithdrawnStudents(cid).filter(
+    (/** @type {any} */ w) =>
+      w && w.student && w.student.id && !_studentWriteId(cid, w.student.id) && _holdsWork(w.records),
+  );
+  back.forEach((/** @type {any} */ w) => reenrolStudent(cid, w.student.id));
+  return back;
 }
 
 /* Steps 2 and 3. A student whose create is not in the outbox (it was
-   refused) stays re-enrolled: withdrawn, nothing would ever send them. */
-/** @param {string} cid @param {string[]} ids */
-async function _withdrawOnceQueued(cid, ids) {
-  if (!ids.length) return;
+   refused) goes back in the Withdrawn list as they were, with nothing
+   sent or left waiting, so the next class load tries again. */
+/** @param {string} cid @param {any[]} back */
+async function _withdrawOnceQueued(cid, back) {
+  if (!back.length) return;
   await /** @type {Record<string, Promise<unknown>>} */ (_studentDispatchQueue)[cid];
-  ids.forEach(function (sid) {
+  back.forEach(function (was) {
+    const sid = was.student.id;
     const rec = _pendingCreateFor('student', sid);
-    if (rec && rec.queued) withdrawStudent(cid, sid);
-    else console.warn('A withdrawn student could not be sent and stays on the roster:', sid);
+    if (rec && rec.queued) return void withdrawStudent(cid, sid);
+    if (rec) _onCreateAbandoned(rec.entryId, false);
+    const entry = withdrawStudent(cid, sid);
+    if (!entry) return;
+    entry.withdrawnAt = was.withdrawnAt;
+    _saveWithdrawn(cid, getWithdrawnStudents(cid));
   });
 }
 
@@ -61,8 +65,9 @@ export function _moveWithNeverSent(localId, canonicalId, move) {
 /** @param {string} cid */
 export function _sendWithdrawnNeverSent(cid) {
   if (!_writesEnabled() || !_isUuid(cid) || _hasUnsentWrites() || !_hasServerState('students', cid)) return;
-  const ids = _reenrolNeverSent(cid);
-  if (!ids.length) return;
+  const back = _reenrolNeverSent(cid);
+  if (!back.length) return;
+  const ids = back.map(w => w.student.id);
   const of = function (/** @type {Record<string, any>} */ all) {
     /** @type {Record<string, any>} */
     const mine = {};
@@ -78,5 +83,5 @@ export function _sendWithdrawnNeverSent(cid) {
     flags: of(getFlags(cid)),
     termRatings: of(getTermRatings(cid)),
   });
-  return _withdrawOnceQueued(cid, ids).catch(e => console.warn('Sending a withdrawn student failed:', e));
+  return _withdrawOnceQueued(cid, back).catch(e => console.warn('Sending a withdrawn student failed:', e));
 }

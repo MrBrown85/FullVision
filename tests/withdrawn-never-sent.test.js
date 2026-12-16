@@ -125,4 +125,44 @@ describe('a student withdrawn before reaching the server', () => {
         .sort(),
     ).toEqual([sid, BO].sort());
   });
+
+  it('when the outbox refuses the create: back in the Withdrawn list as before, nothing sent or left waiting', async () => {
+    const quiz = getAssessments(CID)[0];
+    const was = {
+      student: person(ANN, 'Ann'),
+      withdrawnAt: '2026-12-01T00:00:00.000Z',
+      index: 0,
+      records: { scores: [{ id: 'sc1', assessmentId: quiz.id, tagId: quiz.tagIds[0], score: 3, type: 'summative' }] },
+    };
+    _saveWithdrawn(CID, [structuredClone(was)]);
+    const roster = getStudents(CID).map(st => st.id);
+    const push = window.v2Queue.push;
+    window.v2Queue.push = function (name) {
+      if (name !== 'create_student_and_enroll') return push.apply(this, arguments);
+      return Object.assign(Promise.resolve({ data: null, error: { message: 'full', refused: 'full' } }), {
+        refused: 'full',
+      });
+    };
+    try {
+      await initData(CID);
+      await settle();
+    } finally {
+      window.v2Queue.push = push;
+    }
+    await sendAll();
+
+    expect(getStudents(CID).map(st => st.id)).toEqual(roster);
+    expect(getWithdrawnStudents(CID)).toEqual([was]);
+    expect(getScores(CID)[ANN]).toBeUndefined();
+    expect(s.fake.calls.filter(c => c.params.p_enrollment_id === ANN || c.name === 'withdraw_student')).toEqual([]);
+    expect(s.callsTo('create_student_and_enroll')).toEqual([]);
+    expect(window.v2Queue.stats()).toMatchObject({ queued: 0, deadLettered: 0 });
+
+    // The next class load, with the outbox taking writes again, sends her.
+    await initData(CID);
+    await settle();
+    await sendAll();
+    expect(s.callsTo('create_student_and_enroll').map(p => p.p_first_name)).toEqual(['Ann']);
+    expect(s.callsTo('withdraw_student').length).toBe(1);
+  });
 });
