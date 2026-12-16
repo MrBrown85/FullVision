@@ -3,13 +3,14 @@ name: Browser tests, Vite build
 # Every Chromium browser spec against the Vite build, dist-vite/ (FV_BUILD=vite; docs/plans/vite-plan.md, slice 2).
 # Netlify still deploys scripts/build.sh's dist/, and CI's required checks (ci.yml) test that build only: this run
 # never gates a merge. It says whether the Vite build still behaves as dist/ does, which the switch (slice 5) waits
-# on. The specs that need the service worker skip themselves here until slice 3 (scripts/e2e-build.mjs).
+# on. A spec that needs the service worker, or a source file the build does not have, skips itself here
+# (needsServiceWorker and needsSourceFiles in scripts/e2e-build.mjs).
 #
 # Nightly at 12:00 UTC, by hand (Actions › Browser tests, Vite build › Run workflow), and on a pull request that
 # changes the build's own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
 # shards, not 32: a second run of 32 would wait behind the account's 40 jobs at once, and nothing waits on this one.
-# No report, trace or recording is kept (the repository is public): a failure is read in its shard's log. A failing
-# nightly run opens or updates one issue labelled vite-build-failing; a passing one closes it.
+# No report, trace or recording is kept (the repository is public): a failure is read in its shard's log. A failed
+# nightly run emails, as any scheduled run does; it opens no issue.
 on:
   schedule:
     - cron: '0 12 * * *'
@@ -104,31 +105,3 @@ jobs:
 
       - name: Run Playwright against the Vite build
         run: npx playwright test --reporter=list $(cat shard-locations.txt)
-
-  report:
-    needs: e2e-vite
-    if: always() && github.event_name == 'schedule' && (needs.e2e-vite.result == 'success' || needs.e2e-vite.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Open, update or close the issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # No checkout in this job, so gh is told the repository.
-          GH_REPO: ${{ github.repository }}
-          RESULT: ${{ needs.e2e-vite.result }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          label=vite-build-failing
-          gh label create "$label" --color B60205 --description "The nightly browser tests against the Vite build failed" 2>/dev/null || true
-          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
-          if [ "$RESULT" = failure ]; then
-            body="The nightly browser tests against the Vite build failed: $RUN"
-            if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "The browser tests are failing against the Vite build" --label "$label" --body "$body"; fi
-          elif [ -n "$open" ]; then
-            gh issue close "$open" --comment "Passed: $RUN"
-          fi

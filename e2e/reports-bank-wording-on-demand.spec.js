@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 /* The curriculum bank's level wording (shared/bank-proficiency.js, about
    858 KB) is printed only on Feedback Pages' Tag Rubrics (speed assessment
@@ -29,7 +30,7 @@ test('Progress Reports fetches the bank wording only when its Feedback Pages pri
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => m.type() === 'error' && errors.push('console: ' + m.text()));
   let fetched = 0;
-  page.on('request', r => r.url().includes('/shared/bank-proficiency.js') && fetched++);
+  page.on('request', r => r.url().includes(builtFile('/shared/bank-proficiency.js')) && fetched++);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);
@@ -73,7 +74,7 @@ test.describe('the bank wording held back', () => {
   test('the fit counts the class again when the bank wording arrives after it', async ({ page }) => {
     let release;
     const held = new Promise(r => (release = r));
-    await page.route('**/shared/bank-proficiency.js', async route => {
+    await page.route('**/' + builtFile('shared/bank-proficiency.js'), async route => {
       await held;
       await route.continue();
     });

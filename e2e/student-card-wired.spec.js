@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { CECE, OMAR, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 import {
   TODAY,
   KEY,
@@ -494,6 +495,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
   test('when calc.js can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
     page,
   }) => {
+    needsSourceFiles(test, 'Try Again’s fetch by built address: Vite slice 3');
     // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.js).
     const fn = school();
     const posts = await serve(page, fn);

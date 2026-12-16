@@ -3,8 +3,10 @@
  * instead of a blank grey page. Boot removes it once the page is drawn.
  */
 import { test, expect } from '@playwright/test';
+import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
 test('the phone and the student page use the same loading screen', async ({ page }) => {
+  needsSourceFiles(test, 'it reads each page’s entry module, entry.js');
   const phone = await (await page.request.get('/teacher-mobile/index.html')).text();
   expect(phone).toContain('id="m-loading"');
   expect(phone).toContain('data-fv-loading="teacher"');

@@ -20,6 +20,9 @@ import { join } from 'node:path';
 import { DIST, distSw, startServer } from './sw-versions-server.mjs';
 import { fingerprintsIn, isPage, precacheUrls } from '../scripts/sw-fingerprints.mjs';
 import { cacheName, releaseIn, releasePages } from '../scripts/sw-release-pages.mjs';
+import { needsServiceWorker } from '../scripts/e2e-build.mjs';
+
+needsServiceWorker(test);
 
 test.use({ viewport: { width: 1440, height: 900 } });
 

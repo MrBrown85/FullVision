@@ -18,6 +18,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { entryImports } from '../scripts/modules/entry-list.mjs';
+import { builtFile, entryFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
@@ -40,6 +41,10 @@ function runOrder(roots) {
 }
 const ORDER = runOrder(FILES);
 const MODULES = new Set(ORDER);
+
+/* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
+   the entry's file is the one that fails, read from the built page's tag. */
+const gone = rel => '**/' + (builtFile(rel) || entryFile('s/index.html').slice(1));
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -78,6 +83,7 @@ async function oldPage(page) {
 const cardOpen = page => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible({ timeout: 15000 });
 
 test('the entry runs the same files in the same order as the tags did', async ({ page }) => {
+  needsSourceFiles(test, 'it marks each module file as it runs');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await markModules(page);
@@ -162,7 +168,7 @@ test('a file that does not download: This Page Could Not Open, and Try Again ope
 }) => {
   const urls = watchRequests(page);
   let blocked = true;
-  await page.route('**/s/rec-data.js', route => (blocked ? route.abort() : route.continue()));
+  await page.route(gone('s/rec-data.js'), route => (blocked ? route.abort() : route.continue()));
   await page.goto('/s/#demo-card');
   await expectCouldNotOpen(page, WAIT, urls, browserName);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
@@ -178,6 +184,7 @@ test('a file after student.js that throws as it runs: the screen stays on top wh
   page,
   browserName,
 }) => {
+  needsSourceFiles(test, 'it adds a throw to one module file');
   const urls = watchRequests(page);
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
@@ -236,6 +243,7 @@ async function arrives(page, release, rel) {
 test('a load slower than two minutes that keeps arriving: the logo the whole way, and the page opens', async ({
   page,
 }) => {
+  needsSourceFiles(test, 'it holds module files back one at a time');
   const files = ['s/rec-data.js', 's/student.js', 'shared/student-view.js', 's/app.js'];
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
@@ -252,6 +260,7 @@ test('a file that never arrives: the screen after 45 s with nothing, and the pag
   page,
   browserName,
 }) => {
+  needsSourceFiles(test, 'it holds one module file back');
   const urls = watchRequests(page);
   const release = await openHolding(page, ['s/rec-data.js']);
   await page.clock.runFor(30_000);

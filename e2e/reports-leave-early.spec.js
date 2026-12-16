@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 /* Leaving Reports before the sentence bank (shared/comment-bank.js) has
    loaded. The bank arrives after the teacher is on another page; Reports
@@ -14,7 +15,7 @@ test('leaving Reports before the sentence bank loads throws no error', async ({ 
   let release;
   const held = new Promise(r => (release = r));
   let asked = false;
-  await page.route('**/shared/comment-bank.js*', async route => {
+  await page.route('**/' + builtFile('shared/comment-bank.js') + '*', async route => {
     asked = true;
     await held;
     await route.continue();
@@ -50,7 +51,7 @@ test('staying on Reports still draws the questionnaire once the bank loads', asy
 
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/shared/comment-bank.js*', async route => {
+  await page.route('**/' + builtFile('shared/comment-bank.js') + '*', async route => {
     await held;
     await route.continue();
   });

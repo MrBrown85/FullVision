@@ -5,8 +5,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { distFolder, needsServiceWorker, NO_WORKER_YET, whichBuild } from '../scripts/e2e-build.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  builtFile,
+  distFolder,
+  entryFile,
+  needsServiceWorker,
+  needsSourceFiles,
+  NO_WORKER_YET,
+  whichBuild,
+} from '../scripts/e2e-build.mjs';
 
 const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 
@@ -81,8 +91,90 @@ describe('needsServiceWorker, for the specs that cannot pass on the Vite build u
     expect(calls('')).toEqual([[false, NO_WORKER_YET]]);
   });
 
-  it('is the only way a spec tells the builds apart: no spec reads FV_BUILD itself', () => {
+  it('with the three below, is the only way a spec tells the builds apart: no spec reads FV_BUILD itself', () => {
     const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
     expect(specs.filter(f => /FV_BUILD|whichBuild|distFolder/.test(read('e2e/' + f)))).toEqual([]);
+  });
+});
+
+describe('needsSourceFiles, for a test of something only source files have', () => {
+  const calls = build => {
+    const seen = [];
+    needsSourceFiles({ skip: (...args) => seen.push(args) }, 'it marks each module file as it runs', build);
+    return seen;
+  };
+
+  it('skips on the Vite build and says why; skips nothing on dist/', () => {
+    expect(calls('vite')).toEqual([[true, 'Not on the Vite build: it marks each module file as it runs.']]);
+    expect(calls('')).toEqual([[false, 'Not on the Vite build: it marks each module file as it runs.']]);
+  });
+
+  it('every spec that calls it gives a reason', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    const calls = specs.flatMap(f => read('e2e/' + f).match(/needsSourceFiles\(test[^\n]*/g) || []);
+    expect(calls.length).toBeGreaterThan(20);
+    expect(calls.filter(c => !/^needsSourceFiles\(test, (['"])[^'"]{12,}\1\);$/.test(c))).toEqual([]);
+  });
+});
+
+describe('builtFile and entryFile: where a build serves a source file', () => {
+  // A Vite build in small: one file loaded on demand, one shared chunk named for its file, one file copied as written.
+  const dir = mkdtempSync(join(tmpdir(), 'fv-built-'));
+  mkdirSync(join(dir, '.vite'));
+  mkdirSync(join(dir, 'vendor'));
+  mkdirSync(join(dir, 'teacher'));
+  writeFileSync(join(dir, 'vendor/qrcode.js'), '');
+  writeFileSync(
+    join(dir, 'teacher/app.html'),
+    '<script src="/shared/entry-guard.js"></script>\n<script data-fv-entry type="module" crossorigin src="/bundle/app-C4.js"></script>',
+  );
+  writeFileSync(
+    join(dir, '.vite/manifest.json'),
+    JSON.stringify({
+      'teacher/app.html': { file: 'bundle/app-C4.js', name: 'app', src: 'teacher/app.html', isEntry: true },
+      '_app-CZ.js': { file: 'bundle/app-CZ.js', name: 'app' },
+      '_app-NR.css': { file: 'bundle/app-NR.css', name: 'app' },
+      'teacher/rubric-bank.js': {
+        file: 'bundle/rubric-bank-Cs.js',
+        name: 'rubric-bank',
+        src: 'teacher/rubric-bank.js',
+      },
+      '_calc-Db.js': { file: 'bundle/calc-Db.js', name: 'calc' },
+    }),
+  );
+
+  it('on dist/ every file is at its own address', () => {
+    expect(builtFile('teacher/rubric-bank.js', '', dir)).toBe('teacher/rubric-bank.js');
+    expect(builtFile('/teacher/dash-overview.js', '', dir)).toBe('/teacher/dash-overview.js');
+  });
+
+  it('on the Vite build: its own chunk, the chunk named for it, or itself when copied as written', () => {
+    expect(builtFile('teacher/rubric-bank.js', 'vite', dir)).toBe('bundle/rubric-bank-Cs.js');
+    expect(builtFile('shared/calc.js', 'vite', dir)).toBe('bundle/calc-Db.js');
+    expect(builtFile('/shared/calc.js', 'vite', dir)).toBe('/bundle/calc-Db.js');
+    expect(builtFile('/vendor/qrcode.js', 'vite', dir)).toBe('/vendor/qrcode.js');
+  });
+
+  it('on the Vite build a file inside a bigger chunk has no address', () => {
+    expect(builtFile('teacher/dash-overview.js', 'vite', dir)).toBe(null);
+    // The chunk named for a file is a script with no source of its own: never a page's entry or a stylesheet.
+    expect(builtFile('shared/app.js', 'vite', dir)).toBe('bundle/app-CZ.js');
+    expect(builtFile('teacher/page-gradebook.js', 'vite', dir)).toBe(null);
+  });
+
+  it("entryFile reads the page's one entry from its own tag", () => {
+    expect(entryFile('teacher/app.html', dir)).toBe('/bundle/app-C4.js');
+    expect(entryFile('vendor/qrcode.js', dir)).toBe('');
+  });
+
+  it('no spec asks for either as its file loads: the list of tests is read before any build exists', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    const atLoad = specs.flatMap(f =>
+      read('e2e/' + f)
+        .split('\n')
+        .filter(line => /^(const|let|var) [^=]*=(?![^=]*=>).*\b(builtFile|entryFile)\(/.test(line))
+        .map(line => f + ': ' + line),
+    );
+    expect(atLoad).toEqual([]);
   });
 });

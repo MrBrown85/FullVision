@@ -178,7 +178,14 @@ test('the Overall Comment glides in 180 ms, ease-out; under reduced motion it do
       const i = props.indexOf('height');
       return i < 0 ? null : { d: parts(cs.transitionDuration)[i], f: parts(cs.transitionTimingFunction)[i] };
     });
-  const ease = await dialog.evaluate(d => getComputedStyle(d).getPropertyValue('--ease-out').trim());
+  // The token as the browser resolves it: a build's stylesheet may write the same curve another way (.25 for 0.25).
+  const ease = await dialog.evaluate(d => {
+    const probe = d.appendChild(document.createElement('i'));
+    probe.style.transitionTimingFunction = 'var(--ease-out)';
+    const curve = getComputedStyle(probe).transitionTimingFunction;
+    probe.remove();
+    return curve;
+  });
   expect(await transition()).toEqual({ d: '0.18s', f: ease });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const reduced = await transition();

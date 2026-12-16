@@ -20,6 +20,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents } from './helpers.js';
+import { needsServiceWorker } from '../scripts/e2e-build.mjs';
+
+needsServiceWorker(test);
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };

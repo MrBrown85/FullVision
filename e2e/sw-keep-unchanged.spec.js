@@ -17,6 +17,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DIST, distSw, startServer } from './sw-versions-server.mjs';
 import { isPage, precacheUrls } from '../scripts/sw-fingerprints.mjs';
+import { needsServiceWorker } from '../scripts/e2e-build.mjs';
+
+needsServiceWorker(test);
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
