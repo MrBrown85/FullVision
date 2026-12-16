@@ -1,0 +1,18 @@
+# An IE Saves Without Its Deadline (2026121602, 2026-12-16)
+
+`ie_date_to_approve.py` proves `../2026121602_term_rating_ie_date_to_approve.sql`, migration M10 of the move of device-only teacher work to the server (step 1b). Its template is a database rebuilt from the repo and proved equal to the baseline (`scripts/db-rebuild.mjs --check`), seeded once per run with teacher A by `tests/db/seed.sql`; every scenario runs on its own copy, made and dropped by the script. The repo's baseline already holds the file, so the script first takes its template back to before it with `ie-date-to-approve-undo.sql`. Never against `gradebook-prod`.
+
+```bash
+DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database, ICU en-US
+DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db_c> node ../../scripts/db-rebuild.mjs --check   # and one in C
+PGHOST=127.0.0.1 PGPORT=<port> PGUSER=postgres PGDATABASE=<db> PG8000_PATH=<dir> FV_C_DB=<db_c> python3 ie_date_to_approve.py
+FV_NONSUPER=<role> ... python3 ie_date_to_approve.py                                                   # as a role that is not a superuser
+```
+
+What it changes: the check `term_rating_ie_needs_deadline` becomes `term_rating_ie_date_to_approve` (`reporting_basis <> 'ie' or ie_deadline is not null or approved_at is null`), and one line of `save_term_rating` raises "an IE needs a deadline" only when the row it is about to write is approved. No existing row changes.
+
+What it checks, in three scenarios (the module's docstring says each in full): `rule` (the released app's saves answer and write the same with and without the file; an IE with no date saves; approving it is refused and changes nothing; with the date it approves; choosing IE with no date on an approved comment is refused unless the same save takes the approval off; the table's check refuses an approved IE with no date whatever writes it; approving and choosing IE with no date at once, 30 times, never leaves an approved IE with no date and never deadlocks); `apply` (the pre-checks return no rows, each guard stops with nothing changed, only the function and the check change, no existing row changes, a second run changes nothing, the post-check, the same md5 under C); `undo` (with an IE with no date saved the function goes back and the looser check and every row stay; once the row has its date the old check goes back and the catalog is as before the file; the file applies again).
+
+Result on 2026-12-16, PostgreSQL 17.12 (Postgres.app), on databases rebuilt from this branch's baseline before the file (`--check`: all three match): 56 of 56 ok in ICU `en-US` with C beside it, and 63 of 63 as a role that is not a superuser (`FV_NONSUPER`). The whole file run with `psql -v ON_ERROR_STOP=1` twice: ok, and the post-check's 6 rows all ok. The baseline then printed from that database (`scripts/db-baseline.sql`, `--import`; `checks.txt` kept) and the one changed line of `docs/schema.generated.sql` rebuild a fresh database that passes `--check`; the suite passes again with that database as the template (54 of 54; no C beside it).
+
+Not yet run on `gradebook-prod`: `ie-date-to-approve-live-fingerprints.sql` and `ie-date-to-approve-live-precheck.sql` (both read-only, both expected to return no rows; the pre-check reads one count from `term_rating`) go first, then the file on Colin's OK, after 2026121601, then `ie-date-to-approve-live-postcheck.sql` (every row `ok`). `ie-date-to-approve-undo.sql` puts `save_term_rating` back as 2026121601 left it, and the old check back once no row is an IE with no deadline; it rewrites no row.
