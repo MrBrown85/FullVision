@@ -176,7 +176,10 @@ window.v2.reorderCategories = function (ids) {
  * @param {unknown} [options]
  */
 window.v2.saveCategories = function (courseId, rows, options) {
-  return _rpcOrNoop('save_categories', _saveCategoriesParams(courseId, rows), options);
+  var params = _saveCategoriesParams(courseId, rows);
+  var version = options && /** @type {{ ifVersion?: number | null }} */ (options).ifVersion; // data-categories.js
+  if (version != null) Object.assign(params, { p_if_version: version, p_idempotency_key: _idempotencyKey() });
+  return _rpcOrNoop('save_categories', params, options);
 };
 /**
  * @param {string} courseId
@@ -298,6 +301,12 @@ window.v2.addNote = function (enrollmentId, body) {
     p_enrollment_id: enrollmentId,
     p_body: body || '',
   });
+};
+/* A student's whole note in one call: the server keeps one row, replaced by the newer change
+   (migrations/2026121606_student_note_newer_wins.sql). A blank body clears it. */
+/** @param {string} enrollmentId @param {string} [body] */
+window.v2.setStudentNote = function (enrollmentId, body) {
+  return _rpcOrNoop('set_student_note', { p_enrollment_id: enrollmentId, p_body: body || '' });
 };
 window.v2.deleteNote = function (noteId) {
   return _rpcOrNoop('delete_note', { p_id: noteId });

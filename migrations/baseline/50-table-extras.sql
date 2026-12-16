@@ -18,6 +18,12 @@ create policy assessment_tag_via_assessment on public.assessment_tag as permissi
 create policy attendance_via_enrollment on public.attendance as permissive for all to public
   using (public.fv_owns_enrollment(enrollment_id))
   with check (public.fv_owns_enrollment(enrollment_id));
+create policy bank_offer_via_enrollment on public.bank_offer as permissive for all to authenticated
+  using (public.fv_owns_enrollment(enrollment_id))
+  with check (public.fv_owns_enrollment(enrollment_id));
+create policy bank_review_via_course on public.bank_review as permissive for all to authenticated
+  using (public.fv_owns_course(course_id))
+  with check (public.fv_owns_course(course_id));
 create policy category_via_course on public.category as permissive for all to public
   using (public.fv_owns_course(course_id))
   with check (public.fv_owns_course(course_id));
@@ -91,7 +97,13 @@ create policy mark_audit_read on public.mark_audit as permissive for select to a
 create policy module_via_course on public.module as permissive for all to public
   using (public.fv_owns_course(course_id))
   with check (public.fv_owns_course(course_id));
+create policy no_school_day_via_course on public.no_school_day as permissive for all to authenticated
+  using (public.fv_owns_course(course_id))
+  with check (public.fv_owns_course(course_id));
 create policy note_via_enrollment on public.note as permissive for all to public
+  using (public.fv_owns_enrollment(enrollment_id))
+  with check (public.fv_owns_enrollment(enrollment_id));
+create policy note_state_via_enrollment on public.note_state as permissive for all to public
   using (public.fv_owns_enrollment(enrollment_id))
   with check (public.fv_owns_enrollment(enrollment_id));
 create policy observation_via_course on public.observation as permissive for all to public
@@ -133,6 +145,9 @@ create policy questionnaire_via_course on public.questionnaire as permissive for
   with check (public.fv_owns_course(course_id));
 create policy questionnaire_template_read on public.questionnaire_template as permissive for select to public
   using ((( SELECT auth.uid() AS uid) IS NOT NULL));
+create policy quiz_written_mark_via_assessment on public.quiz_written_mark as permissive for all to authenticated
+  using (public.fv_owns_assessment(assessment_id))
+  with check (public.fv_owns_assessment(assessment_id));
 create policy reflection_via_enrollment on public.reflection as permissive for all to public
   using (public.fv_owns_enrollment(enrollment_id))
   with check (public.fv_owns_enrollment(enrollment_id));

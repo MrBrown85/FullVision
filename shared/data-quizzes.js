@@ -912,8 +912,8 @@ export function forgetQuiz(cid, aid) {
   if (!cid || !aid) return;
   quizDropUnsent(cid, aid);
   _quizPics().forget(cid, aid);
-  // What Confirm wrote on it (shared/data-quiz-tries.js), on any device.
-  if (typeof setQuizWritten === 'function') setQuizWritten(cid, aid, {});
+  // What Confirm wrote on it, on this device only: the server removed its rows with the assessment.
+  if (typeof QuizTries !== 'undefined') QuizTries.setWritten(cid, aid, {}, true);
   if (!_isDemoSession()) return;
   // Demo Mode's sent tries of it (shared/data-quiz-tries.js) go too.
   var tries = _safeParseLS('gb-quiz-tries-' + cid, null);

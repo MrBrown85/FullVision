@@ -414,6 +414,76 @@ export type Database = {
           },
         ]
       }
+      bank_offer: {
+        Row: {
+          answers: NonNullable<Json>
+          enrollment_id: string
+          items: NonNullable<Json>
+          items_changed_at: string
+          student_name: string
+          term_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          enrollment_id: string
+          items?: NonNullable<Json>
+          items_changed_at: string
+          student_name?: string
+          term_key: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          enrollment_id?: string
+          items?: NonNullable<Json>
+          items_changed_at?: string
+          student_name?: string
+          term_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_offer_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_review: {
+        Row: {
+          changed_at: string
+          course_id: string
+          done: boolean
+          status: string | null
+          term_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at: string
+          course_id: string
+          done?: boolean
+          status?: string | null
+          term_key: string
+        }
+        Update: {
+          changed_at?: string
+          course_id?: string
+          done?: boolean
+          status?: string | null
+          term_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_review_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bulletin: {
         Row: {
           assessment_id: string | null
@@ -844,6 +914,8 @@ export type Database = {
           block: string | null
           calc_method: string
           cards_work_until: string | null
+          categories_version: number
+          categories_version_xact: unknown
           category_weights: Json | null
           color: string | null
           courses_count_equally: boolean
@@ -869,6 +941,7 @@ export type Database = {
           return_grades: string | null
           round_percent: boolean | null
           send_work: boolean
+          setting_changed: NonNullable<Json>
           show_my_learning: boolean
           student_page_enabled: boolean
           teacher_id: string
@@ -880,6 +953,8 @@ export type Database = {
           block?: string | null
           calc_method?: string
           cards_work_until?: string | null
+          categories_version?: number
+          categories_version_xact?: unknown
           category_weights?: Json | null
           color?: string | null
           courses_count_equally?: boolean
@@ -905,6 +980,7 @@ export type Database = {
           return_grades?: string | null
           round_percent?: boolean | null
           send_work?: boolean
+          setting_changed?: NonNullable<Json>
           show_my_learning?: boolean
           student_page_enabled?: boolean
           teacher_id: string
@@ -915,6 +991,8 @@ export type Database = {
           block?: string | null
           calc_method?: string
           cards_work_until?: string | null
+          categories_version?: number
+          categories_version_xact?: unknown
           category_weights?: Json | null
           color?: string | null
           courses_count_equally?: boolean
@@ -940,6 +1018,7 @@ export type Database = {
           return_grades?: string | null
           round_percent?: boolean | null
           send_work?: boolean
+          setting_changed?: NonNullable<Json>
           show_my_learning?: boolean
           student_page_enabled?: boolean
           teacher_id?: string
@@ -1812,6 +1891,41 @@ export type Database = {
           },
         ]
       }
+      no_school_day: {
+        Row: {
+          changed_at: string
+          course_id: string
+          day: string
+          is_off: boolean
+          moves: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at: string
+          course_id: string
+          day: string
+          is_off: boolean
+          moves?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          changed_at?: string
+          course_id?: string
+          day?: string
+          is_off?: boolean
+          moves?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "no_school_day_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       note: {
         Row: {
           body: string
@@ -1836,6 +1950,30 @@ export type Database = {
           {
             foreignKeyName: "note_enrollment_id_fkey"
             columns: ["enrollment_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_state: {
+        Row: {
+          changed_at: string
+          enrollment_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at: string
+          enrollment_id: string
+        }
+        Update: {
+          changed_at?: string
+          enrollment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_state_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
             referencedRelation: "enrollment"
             referencedColumns: ["id"]
           },
@@ -2813,6 +2951,44 @@ export type Database = {
             columns: ["assessment_id"]
             referencedRelation: "quiz"
             referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
+      quiz_written_mark: {
+        Row: {
+          assessment_id: string
+          changed_at: string
+          enrollment_id: string
+          mark: Json | null
+          target: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          changed_at: string
+          enrollment_id: string
+          mark?: Json | null
+          target: string
+        }
+        Update: {
+          assessment_id?: string
+          changed_at?: string
+          enrollment_id?: string
+          mark?: Json | null
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_written_mark_assessment_id_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_written_mark_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5734,6 +5910,10 @@ export type Database = {
         Args: { p_assessment_id: string }
         Returns: Json
       }
+      list_bank_review: {
+        Args: { p_course_id: string; p_term_key: string }
+        Returns: Json
+      }
       list_bulletin_seen: { Args: { p_bulletin_id: string }; Returns: Json }
       list_bulletins: { Args: { p_course_id: string }; Returns: Json }
       list_categories: {
@@ -5813,6 +5993,7 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: Json
       }
+      list_no_school_days: { Args: { p_course_id: string }; Returns: Json }
       list_questionnaire_templates: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -5820,6 +6001,7 @@ export type Database = {
       list_quiz: { Args: { p_assessment_id: string }; Returns: Json }
       list_quiz_pictures: { Args: { p_assessment_id: string }; Returns: Json }
       list_quiz_tries: { Args: { p_assessment_id: string }; Returns: Json }
+      list_quiz_written: { Args: { p_assessment_id: string }; Returns: Json }
       list_removed_sections: { Args: { p_course_id: string }; Returns: Json }
       list_report_issues: {
         Args: { p_course_id: string; p_term?: number }
@@ -5909,6 +6091,15 @@ export type Database = {
         }
         Returns: Json
       }
+      note_quiz_written: {
+        Args: {
+          p_assessment_id: string
+          p_cells: Json
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: undefined
+      }
       patch_teacher_preferences: {
         Args: { p_idempotency_key?: string; p_patch: Json }
         Returns: undefined
@@ -5956,7 +6147,14 @@ export type Database = {
         }
         Returns: Json
       }
-      reorder_categories: { Args: { p_ids: string[] }; Returns: undefined }
+      reorder_categories: {
+        Args: {
+          p_idempotency_key?: string
+          p_ids: string[]
+          p_if_version?: number
+        }
+        Returns: undefined
+      }
       reorder_competency_groups: {
         Args: { p_ids: string[] }
         Returns: undefined
@@ -6019,7 +6217,12 @@ export type Database = {
         Returns: undefined
       }
       save_categories: {
-        Args: { p_categories: Json; p_course_id: string }
+        Args: {
+          p_categories: Json
+          p_course_id: string
+          p_idempotency_key?: string
+          p_if_version?: number
+        }
         Returns: string[]
       }
       save_collab: {
@@ -6167,6 +6370,38 @@ export type Database = {
         }
         Returns: Json
       }
+      set_bank_answer: {
+        Args: {
+          p_answer: string
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_item: number
+          p_made_ms_ago?: number
+          p_term_key: string
+        }
+        Returns: undefined
+      }
+      set_bank_offer: {
+        Args: {
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_items: Json
+          p_made_ms_ago?: number
+          p_student_name: string
+          p_term_key: string
+        }
+        Returns: undefined
+      }
+      set_bank_review_status: {
+        Args: {
+          p_course_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+          p_status: string
+          p_term_key: string
+        }
+        Returns: undefined
+      }
       set_cards_work_until: {
         Args: {
           p_course_id: string
@@ -6182,6 +6417,18 @@ export type Database = {
       set_course_send_work: {
         Args: { p_course_id: string; p_idempotency_key?: string; p_patch: Json }
         Returns: Json
+      }
+      set_no_school_day: {
+        Args: {
+          p_assessment_ids: string[]
+          p_course_id: string
+          p_day: string
+          p_idempotency_key?: string
+          p_is_off: boolean
+          p_made_ms_ago?: number
+          p_moves: Json
+        }
+        Returns: undefined
       }
       set_questionnaire_on: {
         Args: { p_id: string; p_idempotency_key?: string; p_is_on: boolean }
@@ -6255,6 +6502,15 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      set_student_note: {
+        Args: {
+          p_body: string
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: undefined
       }
       set_student_page_options: {
         Args: {
@@ -6353,7 +6609,12 @@ export type Database = {
         Returns: undefined
       }
       update_course: {
-        Args: { p_course_id: string; p_idempotency_key?: string; p_patch: Json }
+        Args: {
+          p_course_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+          p_patch: Json
+        }
         Returns: undefined
       }
       update_enrollment: {

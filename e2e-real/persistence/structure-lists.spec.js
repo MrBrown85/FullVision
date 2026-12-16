@@ -7,10 +7,9 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from 
  * module.
  *
  * Production write path:
- *   Class Settings' drag to reorder → reorderCategoriesNow
- *     (shared/data-categories.js) → reorder_categories. It checks that the
- *     server's list is the one the screen opened with, so each test hands it
- *     the rows the save answered with, as the screen holds them.
+ *   Class Settings' drag to reorder → saveCategories with the list in its new
+ *     order (shared/data-categories.js), sent through the outbox; the page waits
+ *     until the outbox has sent it.
  *   Assignments' Delete Module → saveModules without the module
  *     (shared/data-student-records.js) → delete_module, then saveAssessments
  *     for the work that sat in it.
@@ -53,23 +52,33 @@ test.describe('Class structure: categories and modules — persistence across si
       { name: 'Quizzes', weight: 35 },
       { name: 'Projects', weight: 25 },
     ];
-    const res = await page.evaluate(({ cid, rows }) => window.saveCategoriesNow(cid, rows, []), {
-      cid: courseId,
-      rows,
-    });
-    expect(res, 'Save Categories answer').toMatchObject({ ok: true });
-    const opened = rows.map((r, i) => ({ ...r, id: res.ids[i], displayOrder: i }));
+    const ids = await page.evaluate(
+      async ({ cid, rows }) => {
+        window.saveCategories(
+          cid,
+          rows.map((r, i) => ({ ...r, displayOrder: i })),
+        );
+        await window.waitForPendingSyncs(15_000);
+        return window.getCategories(cid).map(c => c.id);
+      },
+      { cid: courseId, rows },
+    );
+    expect(ids, 'category ids as the server gave them').toHaveLength(3);
+    const opened = rows.map((r, i) => ({ ...r, id: ids[i], displayOrder: i }));
     return { courseId, opened };
   }
 
-  /** A drag to a new place: the whole list's ids in the new order. */
-  function dragTo(page, ctx, order) {
-    const ids = order.map(name => ctx.opened.find(r => r.name === name).id);
-    return page.evaluate(({ cid, ids, opened }) => window.reorderCategoriesNow(cid, ids, opened), {
-      cid: ctx.courseId,
-      ids,
-      opened: ctx.opened,
-    });
+  /** A drag to a new place: the whole list, in the new order, saved and sent. */
+  function dragTo(page, ctx, order, wait = true) {
+    const rows = order.map((name, i) => ({ ...ctx.opened.find(r => r.name === name), displayOrder: i }));
+    return page.evaluate(
+      async ({ cid, rows, wait }) => {
+        window.saveCategories(cid, rows);
+        if (wait) await window.waitForPendingSyncs(15_000);
+        return { ok: true };
+      },
+      { cid: ctx.courseId, rows, wait },
+    );
   }
 
   async function categoryOrder(page, courseId) {
@@ -113,17 +122,8 @@ test.describe('Class structure: categories and modules — persistence across si
 
   test('race-immediate-signOut — a drag to a new place must land', async ({ page }) => {
     const ctx = await seedCategories(page, 'race');
-    await page.evaluate(
-      ({ cid, ids, opened }) => {
-        // No await: the drag, then Sign Out at once.
-        window.reorderCategoriesNow(cid, ids, opened);
-      },
-      {
-        cid: ctx.courseId,
-        ids: ['Quizzes', 'Projects', 'Labs'].map(n => ctx.opened.find(r => r.name === n).id),
-        opened: ctx.opened,
-      },
-    );
+    // No wait: the drag, then Sign Out at once.
+    await dragTo(page, ctx, ['Quizzes', 'Projects', 'Labs'], false);
     await recycleSession(page);
     expect((await categoryOrder(page, ctx.courseId)).map(c => c.name)).toEqual(['Quizzes', 'Projects', 'Labs']);
   });

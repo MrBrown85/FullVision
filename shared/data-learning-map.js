@@ -11,17 +11,6 @@ import { _isUuid, uid } from './data-utilities.js';
 import { _listSaveSent, _runListSave } from './data-list-saves.js';
 
 /**
- * @param {string} cid
- * @param {string} field
- */
-export function _backupBeforeMigration(cid, field) {
-  var current = _cache[field] && _cache[field][cid];
-  if (current) {
-    _safeLSSet('gb-mig-bak-' + field + '-' + cid, JSON.stringify({ data: current, ts: Date.now() }));
-  }
-}
-
-/**
  * @param {FvLearningMap | null | undefined} map
  * @returns {any}
  */
@@ -138,7 +127,6 @@ export function getLearningMap(cid) {
         if (sec.tags && sec.tags.length > 0) sectionToTag[sec.id] = sec.tags[0].id;
       });
     }
-    if (!map._flatVersion || map._flatVersion < 2) _backupBeforeMigration(cid, 'learningMaps');
     migrateLearningMap(map);
     _cache.learningMaps[cid] = map;
     if (map._customized) saveLearningMap(cid, map);
@@ -1019,7 +1007,6 @@ export function getSectionForTag(cid, tagId) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _backupBeforeMigration,
   saveLearningMap,
   withFreshLearningMapIds,
   resetLearningMap,

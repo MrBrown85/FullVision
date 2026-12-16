@@ -190,7 +190,7 @@ describe('category-integrity', () => {
    * that has no category so it can be given one.
    */
 
-  const CID = 'course-cats';
+  const CID = '3c3c3c3c-3c3c-4c3c-8c3c-3c3c3c3c3c01'; // a real id: only those are sent
 
   describe('category integrity', () => {
     var originalV2;
@@ -209,6 +209,12 @@ describe('category-integrity', () => {
       ];
       saved = [];
       moveTarget = 'k2';
+      // The form is filled from this device's copy of the class, over the version its load brought.
+      _persistLoadedField(CID, 'categories', [
+        { id: 'k1', name: 'Tests', weight: 60, displayOrder: 0, calcMode: 'points' },
+        { id: 'k2', name: 'Homework', weight: 40, displayOrder: 1, calcMode: 'points' },
+      ]);
+      _setCategoriesVersion(CID, 1);
       originalV2 = { list: window.v2.listCategories, save: window.v2.saveCategories };
       window.v2.listCategories = () =>
         Promise.resolve({
@@ -230,12 +236,13 @@ describe('category-integrity', () => {
       _useSupabase = true;
       DashClassManager.openClassManager();
       await new Promise(r => setTimeout(r, 20));
-      _useSupabase = false;
+      // Writes stay on: a save goes into the outbox over window.v2.saveCategories, as it does online.
     });
 
     afterEach(() => {
       window.v2.listCategories = originalV2.list;
       window.v2.saveCategories = originalV2.save;
+      _useSupabase = false;
       document.getElementById = originalGetById;
       DashClassManager.resetState();
     });
@@ -474,7 +481,7 @@ describe('category-weights-total', () => {
    * 90 on the way from 50/50 to 60/40.
    */
 
-  const CID = 'course-weights';
+  const CID = '3c3c3c3c-3c3c-4c3c-8c3c-3c3c3c3c3c02'; // a real id: only those are sent
 
   describe('category weights must total 100', () => {
     var originalV2;
@@ -499,6 +506,12 @@ describe('category-weights-total', () => {
       saves = [];
       modes = [];
       toasts = [];
+      // The form is filled from this device's copy of the class, over the version its load brought.
+      _persistLoadedField(CID, 'categories', [
+        { id: 'k1', name: 'Tests', weight: 60, displayOrder: 0, calcMode: 'points' },
+        { id: 'k2', name: 'Labs', weight: 40, displayOrder: 1, calcMode: 'points' },
+      ]);
+      _setCategoriesVersion(CID, 1);
       originalToast = globalThis.showSyncToast;
       globalThis.showSyncToast = message => toasts.push(message);
       originalV2 = { list: window.v2.listCategories, save: window.v2.saveCategories };
@@ -512,7 +525,8 @@ describe('category-weights-total', () => {
       window.v2.saveCategories = (cid, rows) => {
         modes.push(rows.map(r => categoryCalcMode(r)));
         saves.push(rows.map(r => ({ id: r.id, name: r.name, weight: r.weight })));
-        return Promise.resolve({ data: rows.map((r, i) => r.id || 'new-' + i), error: null });
+        // A new row goes up under the local id it was made with; the server answers with its own.
+        return Promise.resolve({ data: rows.map((r, i) => (/^k\d$/.test(r.id) ? r.id : 'new-' + i)), error: null });
       };
 
       DashClassManager.resetState();
@@ -520,12 +534,13 @@ describe('category-weights-total', () => {
       _useSupabase = true;
       DashClassManager.openClassManager();
       await new Promise(r => setTimeout(r, 20));
-      _useSupabase = false;
+      // Writes stay on: a save goes into the outbox over window.v2.saveCategories, as it does online.
     });
 
     afterEach(() => {
       window.v2.listCategories = originalV2.list;
       window.v2.saveCategories = originalV2.save;
+      _useSupabase = false;
       globalThis.showSyncToast = originalToast;
       DashClassManager.resetState();
     });
@@ -565,7 +580,7 @@ describe('category-weights-total', () => {
       await save();
 
       expect(saves[0].map(r => r.name)).toEqual(['Tests', 'Labs', 'Homework']);
-      expect(saves[0][2].id).toBe(null);
+      expect(saves[0][2].id).toMatch(/^s/); // the local id until the server's lands
       expect(getCategories(CID).map(c => c.id)).toEqual(['k1', 'k2', 'new-2']);
     });
 

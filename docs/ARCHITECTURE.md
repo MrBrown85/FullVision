@@ -254,6 +254,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
 - `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
 - `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
+- `shared/withdrawn-never-sent.js` (a student withdrawn before they ever reached the server: one who holds work is re-enrolled, sent, and withdrawn again once their own save is in the outbox)
 - `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
 - `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
 - `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)

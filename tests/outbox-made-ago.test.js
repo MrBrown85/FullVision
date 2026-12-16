@@ -2,7 +2,7 @@
  * The outbox says how long ago a change was made (the server move, step 1; the server's side is
  * migrations/2026121601_newer_change_wins.sql).
  *
- * Six saves are in FV_AGED_RPCS (shared/change-age.js). Each attempt of one sends p_made_ms_ago: this device's
+ * Seven saves are in FV_AGED_RPCS (shared/change-age.js). Each attempt of one sends p_made_ms_ago: this device's
  * clock now, less its clock when the change was made. The age is worked out at the send and never stored, so a
  * retry says more, and the stored payload stays as it was queued. A server without the migration answers "no such
  * function"; the save is sent again without the age, and the page stops adding it.
@@ -20,6 +20,8 @@ const SIX = [
   'save_report_config',
   'save_term_rating',
   'save_term_attendance',
+  'update_course', // 2026121608: a class's settings
+  'set_student_note',
 ];
 const SAVES = {
   upsert_goal: () => window.v2.saveGoal(ENR, SEC, 'Read every day'),
@@ -28,6 +30,8 @@ const SAVES = {
   save_report_config: () => window.v2.saveReportConfig(CID, { header: { enabled: true } }, null),
   save_term_rating: () => window.v2.saveTermRating(ENR, 1, { narrativeHtml: '<p>A strong term</p>' }),
   save_term_attendance: () => window.v2.saveTermAttendance(ENR, 1, 2, 0),
+  update_course: () => saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 })),
+  set_student_note: () => window.v2.setStudentNote(ENR, 'Needs large print'),
 };
 const T0 = new Date('2026-12-16T17:00:00Z').getTime();
 
@@ -43,10 +47,18 @@ afterEach(() => {
   s.signOut();
 });
 
-describe('the six saves that take an age', () => {
+describe('the saves that take an age', () => {
   it('are the list, and no other', () => {
-    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.slice().sort());
-    SIX.forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
+    // Step 2's five took the age from the day they were made (tests/server-move-step-2.test.js holds them to the SQL).
+    const STEP_2 = [
+      'set_no_school_day',
+      'note_quiz_written',
+      'set_bank_offer',
+      'set_bank_answer',
+      'set_bank_review_status',
+    ];
+    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.concat(STEP_2).sort());
+    SIX.concat(STEP_2).forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
   });
 
   it.each(SIX)('%s: sent with how long ago it was made, and stored without it', async name => {
@@ -80,7 +92,7 @@ describe('the six saves that take an age', () => {
   });
 
   it('a save not in the list carries none', async () => {
-    saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { decayWeight: 0.2 }));
+    _writeRpc('upsert_category', { p_id: null, p_course_id: CID, p_name: 'Tests', p_weight: 100, p_display_order: 0 });
     window.v2.saveSectionOverride(ENR, SEC, 3, 'Seen in class');
     await settle();
     await s.sendAll();

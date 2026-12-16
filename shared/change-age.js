@@ -16,7 +16,19 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   save_report_config: true,
   save_term_rating: true,
   save_term_attendance: true,
+  // Step 2 (migrations/2026121602 to 2026121604): each new function took the age from its first day (BORN_AGED).
+  set_no_school_day: true,
+  note_quiz_written: true,
+  set_bank_offer: true,
+  set_bank_answer: true,
+  set_bank_review_status: true,
+  update_course: true, // 2026121608: a class's settings, setting by setting
+  set_student_note: true,
 });
+
+/* Step 2's functions never had a form without the age, so they always go with it: a first send that went without
+   one would land as made now and beat every newer row. */
+const BORN_AGED = /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status))$/;
 
 export const ChangeAge = {
   /** The server answered that it has no function taking the age (2026121601 stopped, or not there): for the rest
@@ -41,11 +53,16 @@ export const ChangeAge = {
    * @param {(endpoint: string, payload: any, options: any) => Promise<R>} send
    * @returns {Promise<R>} */
   async send(entry, payload, options, send) {
-    if (ChangeAge.refused || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
+    const born = BORN_AGED.test(entry.endpoint);
+    if ((ChangeAge.refused && !born) || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
     const age = Math.max(0, Date.now() - Date.parse(entry.made_at || entry.created_at)) || 0;
     const res = await send(entry.endpoint, Object.assign({}, payload, { p_made_ms_ago: age }), options);
     const error = /** @type {{ error?: { code?: string, message?: string } | null } | null} */ (res)?.error;
-    if (!error || !/PGRST202|could not find the function/i.test((error.code || '') + ' ' + (error.message || ''))) {
+    if (
+      !error ||
+      born ||
+      !/PGRST202|could not find the function/i.test((error.code || '') + ' ' + (error.message || ''))
+    ) {
       return res;
     }
     ChangeAge.refused = true;

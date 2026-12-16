@@ -93,9 +93,15 @@ begin
     perform public.upsert_goal(e1, sec, p_mark || ' Goal');
     perform public.upsert_reflection(e1, sec, p_mark || ' Reflection', 3);
     perform public.upsert_note(e1, p_mark || ' Note', gen_random_uuid());
+    perform public.set_student_note(e1, p_mark || ' Note', gen_random_uuid()); -- one row, and its time in note_state
     select id into nt from public.note where enrollment_id = e1;
     perform public.upsert_section_override(e1, sec, 3, p_mark || ' Reason');
     perform public.upsert_core_self_assessment(e1, 'CT', 'T1', 3, p_mark || ' Core body', p_mark || ' Core goal');
+    perform public.set_no_school_day(c, date '2026-12-18', true, array[a_pts], jsonb_build_array(jsonb_build_object('note', p_mark || ' Day'))); -- server-move-2:no_school_day
+    perform public.note_quiz_written(a_pts, jsonb_build_array(jsonb_build_object('enrollment_id', e1, 'target', 'points', 'mark', jsonb_build_object('note', p_mark || ' Mark')))); -- server-move-2:quiz_written_mark
+    perform public.set_bank_offer(e1, 'term-1', p_mark || ' Student', jsonb_build_array(jsonb_build_object('text', p_mark || ' Sentence.'))); -- server-move-2:bank_offer_and_review
+    perform public.set_bank_answer(e1, 'term-1', 0, 'kept'); -- server-move-2:bank_offer_and_review
+    perform public.set_bank_review_status(c, 'term-1', 'later'); -- server-move-2:bank_offer_and_review
     perform public.bulk_attendance(array[e1], current_date, 'absent');
     gu := (public.upsert_guardian(st1, p_mark || ' Parent', 'parent', 'parent@example.test', null, 'en',
             null, null, null, gen_random_uuid()))->>'id';
@@ -323,6 +329,7 @@ as $$
     values ('rls-test-template', 'about_me', 'Shared Template', '[]');
     insert into student_submit.card_key (one, key_id) values (true, '0000000a');
     insert into public.fv_newer_wins_marker (name, applied_at) values ('term_rating', now() - interval '1 day') on conflict do nothing;
+    insert into public.fv_newer_wins_marker (name, applied_at) values ('course_settings', now() - interval '1 day') on conflict do nothing;
 $$;
 
 -- Rows of a shared table that name a teacher, added once both teachers exist.

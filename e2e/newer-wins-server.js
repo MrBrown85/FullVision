@@ -250,6 +250,10 @@ export async function serveTo(page, server) {
       data.term_ratings = b.term_ratings;
       data.report_config = b.report_config;
       data.version = b.version;
+      // Step 2's server (e2e/step-2-server.js) also keeps each piece's dates, so a date moved on one device reaches the
+      // other, and can turn the class's student page on (a class with quizzes has it on).
+      if (b.pieces) data.gradebook.assessments.forEach(a => Object.assign(a, b.pieces[a.id] || {}));
+      if (b.course) Object.assign(data.gradebook.course, b.course);
       return res;
     };
   });

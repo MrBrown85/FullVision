@@ -838,6 +838,8 @@ describe('dash-class-manager-duplicate-course', () => {
     it('signed in, sends the categories with the new class id once it lands, and no terms', async () => {
       fake = makeFakeSupabase();
       fake.on('create_course', () => ({ data: NEW_CID, error: null }));
+      // A list with no version is sent only once the server is read and holds the list it was made over: a new class holds none.
+      fake.on('list_categories', () => ({ data: [], error: null }));
       globalThis.getSupabase = () => fake;
       _useSupabase = true;
       _supabaseDegraded = false;

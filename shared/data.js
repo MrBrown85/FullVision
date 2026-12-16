@@ -114,6 +114,7 @@ import { _scoreEntryKey, _scoreEntryRemoteChanged } from './data-report-notes.js
 import { _withOwnTotal } from './score-own-total.js';
 import { migrateStudent } from './data-shape-upgrades.js';
 import { retrySupabaseRecovery } from './data-landing.js';
+import { _moveWithNeverSent, _sendWithdrawnNeverSent } from './withdrawn-never-sent.js';
 import { scoreTypeFor } from './data-write-scores.js';
 
 /** @type {DataCache} let, not const: a test names it, so its module bridge is a getter and setter (TEST_SEAMS) */
@@ -557,7 +558,7 @@ export function _migrateCourseDataLocalToCanonical(localId, canonicalId) {
   // moving, not grading. The rule stands aside; the rows move as they are.
   _movingClass = true;
   try {
-    _moveCourseDataLocalToCanonical(localId, canonicalId);
+    _moveWithNeverSent(localId, canonicalId, _moveCourseDataLocalToCanonical); // and its withdrawn students
   } finally {
     _movingClass = false;
   }
@@ -1386,6 +1387,7 @@ export async function initData(cid) {
     return await _initClassData(cid);
   } finally {
     _classLoads[cid] = true;
+    _sendWithdrawnNeverSent(cid); // a student withdrawn before reaching the server (shared/withdrawn-never-sent.js)
     if (typeof noteClassOpenedSoon === 'function') noteClassOpenedSoon(cid); // the class on screen only (photos stay a year)
     if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // the class counts on the home-screen icon now (shared/app-badge-teacher.js)
   }
@@ -2228,13 +2230,13 @@ export function _isSendableId(id) {
   return _isUuid(id) || _isPendingLocalId(id);
 }
 
-/* Which record kind each id-bearing RPC parameter names. p_id depends on
-   the endpoint (_P_ID_KINDS). p_course_id is left out on purpose. */
+/* The record kind each id parameter names. p_id goes by endpoint (_P_ID_KINDS). p_course_id is left out on purpose. */
 /** @type {Record<string, string>} */
 export var _ID_PARAM_KINDS = {
   p_enrollment_id: 'student',
   p_enrollment_ids: 'student',
   p_assessment_id: 'assessment',
+  p_assessment_ids: 'assessment',
   p_tag_id: 'tag',
   p_tag_ids: 'tag',
   p_section_id: 'section',
@@ -3696,6 +3698,7 @@ export function _v2GradebookToCache(cid, payload) {
   });
 
   _persistLoadedField(cid, 'categories', categories);
+  _categoriesVersionLoaded(cid, payload.course);
   _persistLoadedField(cid, 'students', students);
   _persistLoadedField(cid, 'assessments', assessments);
 

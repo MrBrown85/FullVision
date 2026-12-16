@@ -522,10 +522,13 @@ test('starting to hold grades needs a connection; stopping asks the server how m
     .click();
   await expect(theSwitch).not.toBeChecked();
   await expect.poll(async () => (await calls(page, 'update_course')).length).toBe(2);
+  // Stopping goes through the outbox, which says how long ago the change was made
+  // (migrations/2026121608_class_settings_newer_wins.sql); starting is asked of the server directly, so it has no age.
   expect((await calls(page, 'update_course'))[1]).toEqual({
     p_course_id: CID,
     p_patch: { student_page_enabled: false },
     p_idempotency_key: KEY,
+    p_made_ms_ago: expect.any(Number),
   });
   // The server returned it itself; no return was sent.
   expect(await calls(page, 'return_grades')).toEqual([]);

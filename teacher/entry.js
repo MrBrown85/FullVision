@@ -67,6 +67,7 @@ import '../shared/data-bulletin-files.js';
 import '../shared/data-revisions.js';
 import '../shared/data-roster.js';
 import '../shared/data-withdrawn.js';
+import '../shared/withdrawn-never-sent.js';
 import '../shared/data-overrides.js';
 import '../shared/data-profile-summaries.js';
 import '../shared/data-courses-terms.js';
@@ -193,6 +194,8 @@ import './comment-lint.js';
 import '../shared/bank-comment.js';
 import './comment-bank-habits.js';
 import './comment-bank.js';
+import '../shared/server-copy.js';
+import '../shared/data-bank-review.js';
 import './comment-personal.js';
 // vendor/qrcode.js loads the first time slips or cards are printed:
 // QrSlips.printSheet waits for it (withScripts in router.js).
@@ -228,6 +231,7 @@ import './quiz-creator-draw.js';
 import './quiz-glide.js';
 import './quiz-builder.js';
 // Quizzes (Q4): a quiz's results and Confirm, behind the quizzes build switch
+import '../shared/data-quiz-written.js';
 import '../shared/data-quiz-tries.js';
 import '../shared/data-quiz-overrides.js';
 import '../shared/data-quiz-later.js';
@@ -407,6 +411,7 @@ import './assign-calendar-edit.js';
 import './assign-calendar-selbar.js';
 import './assign-calendar-drag.js';
 import './assign-calendar-events.js';
+import '../shared/data-no-school.js';
 import './assign-calendar-keep.js';
 import './assign-calendar-menu.js';
 import './assign-calendar-actions.js';
