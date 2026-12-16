@@ -629,7 +629,7 @@ import {
       html = MGrade.renderPicker(_cid);
     }
     if (window.MBulletins) html = MBulletins.tab(tab, _cid, html); // the fourth tab (B1f), behind its build flag
-    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker or MBulletins.render, each checked to escape its text.
+    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker, MBulletins.render or classStateScreen, each checked to escape its text.
     stack.innerHTML = html;
     _navStacks[tab].push(tab);
 
