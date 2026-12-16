@@ -10,6 +10,7 @@
 
    A plain script's worth of code in a module: it reads shared/data.js and its neighbours through their globals, as
    they do each other, and gives the page one name. */
+import { DeadLeftovers } from './dead-leftovers.js';
 import { noteDeviceOnlyLayout } from './device-only-count.js';
 
 /** @typedef {'goalDates' | 'coreSelf'} RecordField */
@@ -74,6 +75,7 @@ export const StudentRecordsSync = {
    * reads, while the load's snapshot still protects an edit made meanwhile. The older load reads them itself
    * (shared/data-profile-summaries.js). @param {string} cid @returns {Promise<unknown> | undefined} */
   afterLoad(cid) {
+    DeadLeftovers.classStarters(cid); // a class's own old starters go once the server's list holds them
     return _classBundleEnabled() && !_loadError[cid] ? StudentRecordsSync.reads(cid) : undefined;
   },
 

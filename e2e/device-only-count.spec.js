@@ -23,13 +23,15 @@ async function sentryStandIn(page) {
   });
 }
 
-// Values only this device holds, put there once (a reload keeps what the app left).
+// Values only this device holds, put there once (a reload keeps what the app left). The last two are dead
+// leftovers an older build left: start-up and the class load remove them (shared/dead-leftovers.js).
 async function onlyHere(page, cid) {
   await page.addInitScript(id => {
     if (sessionStorage.getItem('e2e-only-here')) return;
     sessionStorage.setItem('e2e-only-here', '1');
     localStorage.setItem('gb-category-draft-' + id, JSON.stringify({ rows: [{ name: 'Tests', weight: 40 }] }));
     localStorage.setItem('gb-mig-bak-statuses-' + id, JSON.stringify({ data: '{}', ts: 1 }));
+    localStorage.setItem('gb-term-ratings-' + id, JSON.stringify({ s1: { 'term-1': { dims: { engagement: 3 } } } }));
   }, cid);
 }
 
@@ -52,7 +54,7 @@ test('signed in: one report a minute after the page opens, kinds and counts only
   const sent = await reports(page);
   expect(sent).toHaveLength(1);
   expect(sent[0].context).toEqual({ level: 'info', fingerprint: ['device-only-count'] });
-  expect(sent[0].text).toMatch(/^Device-only count\. Held: A1 \d+, .*H drafts 1, I backups 1, .*\. KB: .*\.$/);
+  expect(sent[0].text).toMatch(/^Device-only count\. Held: A1 0, .*H drafts 1, I backups 0, .*\. KB: .*\.$/);
   expect(sent[0].text).not.toContain(CID);
   expect(sent[0].text).not.toContain('Tests');
 
