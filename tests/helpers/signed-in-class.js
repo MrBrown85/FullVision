@@ -44,6 +44,7 @@ export function signIn() {
   _supabaseDegraded = false;
   _teacherId = 'teacher-a';
   ChangeAge.refused = false;
+  ChangeAge.placed.clear();
   globalThis.__FV_CLASS_BUNDLE = true;
   localStorage.clear();
   forgetMemory();

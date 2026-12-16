@@ -172,3 +172,104 @@ describe('a server that does not take the age (the migration stopped, or not app
     expect('p_made_ms_ago' in s.callsTo('upsert_reflection')[0]).toBe(true);
   });
 });
+
+/* Issue 2772: the nightly live run saved a report layout twice in a row and the server kept the first. The server
+   places a change at its clock when the request arrives, less the age; a first request slow to arrive is placed late,
+   and a second made a moment after it could be placed before it and dropped as older. */
+describe('two saves of one record from this device, the first slow to reach the server', () => {
+  /** A server that places each change at its clock less the age and keeps only the newer (2026121601). The first
+   * request takes `slowFirstMs` to arrive, the rest 10 ms; each answer takes 10 ms back. */
+  function placingServer(name, slowFirstMs) {
+    const held = { at: null, value: null };
+    const place = p => {
+      const at = Date.now() - p.p_made_ms_ago;
+      if (held.at === null || at >= held.at) Object.assign(held, { at, value: p });
+    };
+    s.fake.on(name, (p, n) => {
+      vi.setSystemTime(Date.now() + (n === 1 ? slowFirstMs : 10));
+      place(p);
+      vi.setSystemTime(Date.now() + 10);
+      return { data: null, error: null };
+    });
+    return held;
+  }
+
+  it('the later one is kept when both waited for the connection', async () => {
+    const held = placingServer('save_report_config', 400);
+    setOnline(false);
+    window.v2.saveReportConfig(CID, { showComment: true, showAttendance: false }, null);
+    vi.setSystemTime(T0 + 5);
+    window.v2.saveReportConfig(CID, { showComment: false, showHabits: true }, null);
+    await settle();
+    await s.sendAll();
+    await s.sendAll();
+    expect(s.callsTo('save_report_config')).toHaveLength(2);
+    expect(held.value.p_blocks_config).toEqual({ showComment: false, showHabits: true });
+  });
+
+  it('the later one is kept when it was made while the first was on its way', async () => {
+    const held = { at: null, value: null };
+    /** @type {() => void} */
+    let answerFirst = () => {};
+    s.fake.on('save_report_config', (p, n) => {
+      const place = () => {
+        const at = Date.now() - p.p_made_ms_ago;
+        if (held.at === null || at >= held.at) Object.assign(held, { at, value: p });
+      };
+      if (n === 1) return new Promise(resolve => (answerFirst = () => resolve({ data: null, error: null })));
+      vi.setSystemTime(Date.now() + 10);
+      place();
+      vi.setSystemTime(Date.now() + 10);
+      return { data: null, error: null };
+    });
+    window.v2.saveReportConfig(CID, { showComment: true, showAttendance: false }, null);
+    await settle();
+    const first = s.callsTo('save_report_config')[0];
+    vi.setSystemTime(T0 + 5);
+    window.v2.saveReportConfig(CID, { showComment: false, showHabits: true }, null);
+    await settle();
+    // The first arrives 400 ms after it left, and is placed then; its answer is back 10 ms later.
+    vi.setSystemTime(T0 + 400);
+    Object.assign(held, { at: Date.now() - first.p_made_ms_ago, value: first });
+    vi.setSystemTime(T0 + 410);
+    answerFirst();
+    await settle();
+    await s.sendAll();
+    expect(s.callsTo('save_report_config')).toHaveLength(2);
+    expect(held.value.p_blocks_config).toEqual({ showComment: false, showHabits: true });
+  });
+
+  it('a clear made just after a slow save is kept', async () => {
+    const held = placingServer('upsert_core_self_assessment', 1_500);
+    setOnline(false);
+    window.v2.saveCoreSelfAssessment(ENR, 'COM', 'T1', 3, 'I explain my thinking', null);
+    vi.setSystemTime(T0 + 200);
+    window.v2.saveCoreSelfAssessment(ENR, 'COM', 'T1', null, null, null);
+    await settle();
+    await s.sendAll();
+    await s.sendAll();
+    expect(s.callsTo('upsert_core_self_assessment')).toHaveLength(2);
+    expect(held.value).toMatchObject({ p_level: null, p_body: null, p_goal: null });
+  });
+
+  it('an older change sent after a newer one is not moved forward past it', async () => {
+    // A change held on this device since last week, sent after this morning's save of the same record: it stays
+    // a week old, and the server keeps the newer one.
+    const held = placingServer('save_term_rating', 400);
+    window.v2.saveTermRating(ENR, 1, { narrativeHtml: '<p>This morning</p>' });
+    await settle();
+    await s.sendAll();
+    window.v2.saveTermRating(
+      ENR,
+      1,
+      { narrativeHtml: '<p>Typed last week</p>' },
+      { madeAt: new Date(T0 - 7 * 86_400_000).toISOString() },
+    );
+    await settle();
+    await s.sendAll();
+    const ages = s.callsTo('save_term_rating').map(p => p.p_made_ms_ago);
+    expect(ages).toHaveLength(2);
+    expect(ages[1]).toBeGreaterThanOrEqual(7 * 86_400_000);
+    expect(held.value.p_payload.narrative_html).toBe('<p>This morning</p>');
+  });
+});
