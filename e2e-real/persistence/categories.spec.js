@@ -15,20 +15,22 @@ import { openAssignmentForCourse, openNewAssessmentForm } from '../helpers/ui.js
  */
 
 // The class manager's save: the whole list goes into the outbox, and the page waits until the outbox has sent it.
-// A new row has a local id until the server's lands; the ids returned are the server's.
+// A new row gets a local id (uid(), as teacher/cm-edit-actions.js _cmCatSaveNow gives one) until the server's lands;
+// the ids returned are the server's. A row with no id at all is one the server can't re-key or delete.
 async function saveCategoryList(page, courseId, rows) {
   const res = await page.evaluate(
     async ({ cid, rows }) => {
       window.saveCategories(
         cid,
-        rows.map((r, i) => ({ ...r, displayOrder: i })),
+        rows.map((r, i) => ({ ...r, id: r.id || window.uid(), displayOrder: i })),
       );
       await window.waitForPendingSyncs(15_000);
-      return { ok: true, ids: window.getCategories(cid).map(c => c.id) };
+      const ids = window.getCategories(cid).map(c => c.id);
+      return { ok: true, ids, rekeyed: ids.every(id => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id || '')) };
     },
     { cid: courseId, rows },
   );
-  expect(res, 'Save Categories answer').toMatchObject({ ok: true });
+  expect(res, 'Save Categories answer, every row on its server id').toMatchObject({ ok: true, rekeyed: true });
   return res.ids;
 }
 

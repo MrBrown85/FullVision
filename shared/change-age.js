@@ -5,7 +5,14 @@
    An age, not a date: the device's clock at the send less its clock at the change, so a clock that is wrong by a
    fixed amount cancels out, and the server's own clock is the only one that orders changes. The age is worked out
    at each attempt and never stored, so a retry an hour later says an hour more. shared/offline-queue.js calls both
-   functions; nothing else does. */
+   functions; nothing else does.
+
+   The server places a change at its own clock when the request reaches it, less the age. So a request that is slow to
+   arrive (a token refresh, a new connection, a slow network) is placed later than it was made, by the time it took.
+   Two saves of one record from this device go one after the other (the outbox's key); if the first was slow, the
+   second, made a moment later, could be placed before it and the server would keep the first (issue 2772). So each
+   send is placed no earlier than the latest time the server can have placed this device's last send of the same
+   record, when the change was made after that one: the age sent is never more than the time since then. */
 
 /* Save functions that take `p_made_ms_ago`. Add one only after the migration that gives it the parameter is live:
    PostgREST finds a function by its argument names, so a name the server lacks is "no such function". */
@@ -35,6 +42,12 @@ export const ChangeAge = {
    * of this page the saves go without it, and are settled by arrival as before. */
   refused: false,
 
+  /** For each record this page has sent an aged save of (the function and the outbox's key): when the change sent
+   * last was made, and the latest time the server can have placed it, both by this device's clock. The server places
+   * a send before it answers, so that is the answer's time less the age the send carried.
+   * @type {Map<string, { made: number, by: number }>} */
+  placed: new Map(),
+
   /** What an entry keeps as made_at: the caller's date for the change, when it is a readable date not later than
    * now (a first send of something this device has held for weeks). Otherwise nothing, and created_at stands in.
    * @param {{ sendOptions?: { madeAt?: string | null } } | null | undefined} opts */
@@ -47,7 +60,7 @@ export const ChangeAge = {
   /** Sends one entry, with its age when its function takes one. The age goes on a copy: the stored payload stays as
    * it was queued, so the same write asked again still compares like with like.
    * @template R
-   * @param {{ endpoint: string, created_at: string, made_at?: string }} entry
+   * @param {{ endpoint: string, created_at: string, made_at?: string, key?: string | null }} entry
    * @param {Record<string, unknown>} payload what would be sent without an age
    * @param {unknown} options
    * @param {(endpoint: string, payload: any, options: any) => Promise<R>} send
@@ -55,8 +68,26 @@ export const ChangeAge = {
   async send(entry, payload, options, send) {
     const born = BORN_AGED.test(entry.endpoint);
     if ((ChangeAge.refused && !born) || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
-    const age = Math.max(0, Date.now() - Date.parse(entry.made_at || entry.created_at)) || 0;
-    const res = await send(entry.endpoint, Object.assign({}, payload, { p_made_ms_ago: age }), options);
+    const made = Date.parse(entry.made_at || entry.created_at);
+    const slot = entry.key ? entry.endpoint + ' ' + entry.key : null;
+    const last = slot ? ChangeAge.placed.get(slot) : undefined;
+    const sentAt = Date.now();
+    let age = Math.max(0, sentAt - made) || 0;
+    // Made after the last send of this record: placed no earlier than that one can have been.
+    if (last && made >= last.made) age = Math.max(0, Math.min(age, sentAt - last.by));
+    let res;
+    try {
+      res = await send(entry.endpoint, Object.assign({}, payload, { p_made_ms_ago: age }), options);
+    } finally {
+      // Kept whatever the answer: a send whose answer was lost may still have landed.
+      if (slot && isFinite(made)) {
+        const by = Date.now() - age;
+        ChangeAge.placed.set(slot, {
+          made: Math.max(made, last ? last.made : made),
+          by: Math.max(by, last ? last.by : by),
+        });
+      }
+    }
     const error = /** @type {{ error?: { code?: string, message?: string } | null } | null} */ (res)?.error;
     if (
       !error ||

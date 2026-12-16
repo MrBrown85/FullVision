@@ -24,7 +24,9 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * the functions came from): term 1 to 6, totals not negative, both null
  * kept as a row; DIBELS only on a piece whose score_mode is dibels, the
  * four numbers all null deleting the window; a self-assessment level 1 to
- * 4, and no level, text or goal deleting it; a reflection needs Reflect on
+ * 4, and no level, text or goal emptying it (the row stays, emptied, so an
+ * older edit can't bring it back, and the class's read leaves it out:
+ * migrations/2026121601_newer_change_wins.sql, 5 and 8); a reflection needs Reflect on
  * Feedback on and the grade returned, not_sure needs a question.
  */
 
@@ -201,7 +203,18 @@ test.describe('Attendance, DIBELS, self-assessment and answers — persistence a
 
     await save(null);
     await cycle(page, ctx.courseId);
-    expect(await read(), 'Clear removes it').toEqual([]);
+    expect(await read(), 'Clear empties it').toEqual([
+      { core_id: 'COM', term_key: 'T1', level: null, body: null, goal: null },
+    ]);
+    const shown = await page.evaluate(
+      async ({ cid, sid }) => {
+        const res = await window.v2.listCourseCoreSelfAssessments(cid);
+        if (res.error) throw new Error('list_course_core_self_assessments: ' + res.error.message);
+        return { server: (res.data || {})[sid] || null, app: (window.getCoreSelf(cid)[sid] || {}).T1?.COM || null };
+      },
+      { cid: ctx.courseId, sid: ctx.enrollmentId },
+    );
+    expect(shown, 'Clear removes it from what the class reads and shows').toEqual({ server: null, app: null });
   });
 
   test('Bulk attendance — one status for several students, then changed', async ({ page }) => {
