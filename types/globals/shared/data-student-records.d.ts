@@ -20,9 +20,7 @@ declare var getGoals: typeof import('../../../shared/data-student-records.js').g
 declare var saveGoals: typeof import('../../../shared/data-student-records.js').saveGoals;
 declare var getGoalDates: typeof import('../../../shared/data-student-records.js').getGoalDates;
 declare var setGoalDate: typeof import('../../../shared/data-student-records.js').setGoalDate;
-declare var _loadGoalDates: typeof import('../../../shared/data-student-records.js')._loadGoalDates;
 declare var getCoreSelf: typeof import('../../../shared/data-student-records.js').getCoreSelf;
 declare var saveCoreSelfAssessment: typeof import('../../../shared/data-student-records.js').saveCoreSelfAssessment;
-declare var _loadCoreSelf: typeof import('../../../shared/data-student-records.js')._loadCoreSelf;
 declare var getReflections: typeof import('../../../shared/data-student-records.js').getReflections;
 declare var saveReflections: typeof import('../../../shared/data-student-records.js').saveReflections;

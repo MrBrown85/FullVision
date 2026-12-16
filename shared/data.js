@@ -172,6 +172,8 @@ export const _DATA_KEYS = {
   dibels: 'dibels',
   flags: 'flags',
   goals: 'goals',
+  goalDates: 'goal-dates',
+  coreSelf: 'core-self',
   reflections: 'reflections',
   overrides: 'overrides',
   statuses: 'statuses',
@@ -690,13 +692,12 @@ export function _moveCourseDataLocalToCanonical(localId, canonicalId) {
       console.warn('Pending-cid replay saveCustomTags failed', e);
     }
   }
-  // Goals/reflections/observations/flags currently have LS-only bulk saves
-  // (per audit P6.6/P6.7). Their per-action UI paths fire RPCs directly, so
-  // anything written via the bulk save during the pending window stays local
-  // until P6.6 wires those bulk fallbacks. Migrate cache+LS for parity even
-  // though no canonical dispatch fires today.
+  // These have no bulk save: each is copied across, and what StudentRecordsSync.replay names is then sent one by one,
+  // after the students and the map above. Level overrides and observations saved here are not sent yet.
   [
     'goals',
+    'goalDates',
+    'coreSelf',
     'reflections',
     'observations',
     'flags',
@@ -712,6 +713,7 @@ export function _moveCourseDataLocalToCanonical(localId, canonicalId) {
       if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify(userEdits[field]));
     }
   });
+  StudentRecordsSync.replay(canonicalId, userEdits);
   // 4. gb-config's active-course pointer is keyed by course id as well. If it
   //    still holds the placeholder, move it across — otherwise it survives the
   //    re-key permanently and every later saveConfig re-sends a non-uuid to
@@ -1419,8 +1421,7 @@ export async function _initClassData(cid) {
     return;
   }
 
-  // Every load, not only realtime refreshes, must leave alone a field the
-  // teacher edits while it is fetching (see _refreshMustSkip).
+  // Every load, not only a realtime refresh, leaves alone a field the teacher edits while it fetches (_refreshMustSkip).
   var st = _refreshState[cid] || (_refreshState[cid] = {});
   var ownSnapshot = !st.snapshot;
   if (ownSnapshot) {
@@ -1428,7 +1429,8 @@ export async function _initClassData(cid) {
     st.skipped = false;
   }
 
-  const p = /** @type {Promise<void> & { _cid?: string }} */ (_doInitData(cid));
+  const load = _doInitData(cid).then(() => StudentRecordsSync.afterLoad(cid)); // and the two reads it does not carry
+  const p = /** @type {Promise<void> & { _cid?: string }} */ (load);
   p._cid = cid;
   _initPromise = p;
   try {
@@ -2539,13 +2541,12 @@ export function _rekeyInnerKeys(obj, localId, serverId) {
  * @param {string} serverId
  */
 export function _rekeyStudentRefs(cid, localId, serverId) {
-  ['scores', 'observations', 'notes', 'flags', 'termRatings', 'goals', 'reflections', 'overrides'].forEach(
-    function (field) {
-      _rekeyField(field, cid, function (/** @type {Record<string, any>} */ obj) {
-        return _rekeyObjectKey(obj, localId, serverId);
-      });
-    },
-  );
+  const fields = 'scores observations notes flags termRatings goals goalDates coreSelf reflections overrides';
+  fields.split(' ').forEach(function (field) {
+    _rekeyField(field, cid, function (/** @type {Record<string, any>} */ obj) {
+      return _rekeyObjectKey(obj, localId, serverId);
+    });
+  });
   _rekeyField('studentProfileSummaries', cid, function (/** @type {Record<string, any>} */ obj) {
     if (!_rekeyObjectKey(obj, localId, serverId)) return false;
     var row = obj[serverId];
@@ -2696,7 +2697,7 @@ export function _rekey(cid, kind, localId, serverId, extra) {
     delete _allTagsCache[cid];
     delete _tagToSectionCache[cid];
     if (kind === 'section') {
-      ['goals', 'reflections', 'overrides'].forEach(function (field) {
+      ['goals', 'goalDates', 'reflections', 'overrides'].forEach(function (field) {
         _rekeyField(field, cid, function (/** @type {Record<string, any>} */ obj) {
           return _rekeyInnerKeys(obj, localId, serverId);
         });
@@ -4942,8 +4943,8 @@ export function _rpcOrNoop(name, params, options) {
 
 /* ── v2 write RPCs from Phase 5.5 ─────────────────────────────────────── */
 
-/** @param {Record<string, any>} [payload] */
-window.v2.saveTermRating = function (enrollmentId, term, payload) {
+/** @param {Record<string, any>} [payload] @param {{ madeAt?: string | null }} [opts] when the change was made */
+window.v2.saveTermRating = function (enrollmentId, term, payload, opts) {
   payload = payload || {};
   var wire = {};
   if ('narrativeHtml' in payload) wire.narrative_html = payload.narrativeHtml;
@@ -4963,9 +4964,10 @@ window.v2.saveTermRating = function (enrollmentId, term, payload) {
     wire.draft_meta = payload.draftMeta && typeof payload.draftMeta === 'object' ? payload.draftMeta : null;
   }
   if (Array.isArray(payload.dimensions)) {
-    wire.dimensions = payload.dimensions.map(function (d) {
-      return { section_id: d.sectionId, rating: Number(d.rating) };
-    });
+    // A section goes by its server id; one whose own save waits holds this send (_rowParamIds); another is left out.
+    wire.dimensions = payload.dimensions
+      .map(d => ({ section_id: _resolveKnownId('section', d.sectionId), rating: Number(d.rating) }))
+      .filter(d => _isSendableId(d.section_id));
   }
   if (Array.isArray(payload.strengthTagIds)) {
     wire.strength_tags = payload.strengthTagIds.filter(_isUuid);
@@ -4987,9 +4989,7 @@ window.v2.saveTermRating = function (enrollmentId, term, payload) {
         p_term: Number(term),
         p_payload: wire,
       },
-      {
-        retryKey: 'save_term_rating:' + enrollmentId + ':' + Number(term),
-      },
+      { retryKey: 'save_term_rating:' + enrollmentId + ':' + Number(term), madeAt: opts && opts.madeAt },
     ).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error && !res.error.handledSessionExpired) console.warn('save_term_rating failed:', res.error);
       return res;

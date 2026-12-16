@@ -308,7 +308,7 @@ interface V2Api {
     text: string | null,
     goal: string | null,
   ): unknown;
-  saveTermRating(enrollmentId: string, term: number, payload: unknown): unknown;
+  saveTermRating(enrollmentId: string, term: number, payload: unknown, opts?: { madeAt?: string | null }): unknown;
   saveTeacherPreferences(patch: import('../../database').Json): unknown;
   deleteRubric(id: string): Promise<RpcResult<'delete_rubric'>>;
   // Read by shared/data.js.

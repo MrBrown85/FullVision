@@ -261,7 +261,7 @@ export const PageStudent = (function () {
     goals[sid][secId] = text;
     saveGoals(cid, goals);
     if (typeof setGoalDate === 'function') setGoalDate(cid, sid, secId, text ? date : null);
-    if (window.v2 && _isUuid && _isUuid(sid))
+    if (window.v2)
       return /** @type {(sid: string, secId: string, text: string) => Promise<unknown>} */ (window.v2.saveGoal)(
         sid,
         secId,
@@ -298,7 +298,7 @@ export const PageStudent = (function () {
     if (!reflections[state.studentId]) reflections[state.studentId] = {};
     reflections[state.studentId][secId] = { confidence: conf, text: text, date: new Date().toISOString() };
     saveReflections(cid, reflections);
-    if (window.v2 && _isUuid && _isUuid(state.studentId)) {
+    if (window.v2) {
       await /** @type {(sid: string, secId: string, text: string, conf: number | null) => Promise<unknown>} */ (
         window.v2.saveReflection
       )(state.studentId, secId, text, conf || null);
