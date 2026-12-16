@@ -72,14 +72,15 @@
    pages keep the outbox in localStorage again, after moving back what
    IndexedDB holds (shared/outbox-store.js).
 
-   classCopiesIdb (the saved class copies in IndexedDB, docs/plans/class-copies-indexeddb-plan.md, slice B) is off until
-   its default turns true or 'fv-build-classCopiesIdb' is '1' on a browser. Read once, when a signed-in page starts.
+   classCopiesIdb (the saved class copies in IndexedDB, docs/plans/class-copies-indexeddb-plan.md, slice B) is on since
+   Dec 16 2026. Like outboxIdb, a device can turn it OFF ('fv-build-classCopiesIdb' is '0'): its pages keep the class
+   copies in localStorage and download each class that only the cache held. Read once, when a signed-in page starts.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for those eight it sets the key to '0', and '0' wins over their
+   key; for those nine it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 export const BuildFlags = (function () {
@@ -102,7 +103,7 @@ export const BuildFlags = (function () {
     quizTypes: true,
     quizBlocks: true,
     outboxIdb: true,
-    classCopiesIdb: false,
+    classCopiesIdb: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
@@ -116,6 +117,7 @@ export const BuildFlags = (function () {
     quizTypes: true,
     quizBlocks: true,
     outboxIdb: true,
+    classCopiesIdb: true,
   };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
