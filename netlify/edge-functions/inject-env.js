@@ -37,7 +37,6 @@ const HANDOUT_FRAME_CSP = [
   'sandbox allow-scripts allow-forms allow-modals',
 ].join('; ');
 
-const NETLIFY_RUM = 'https://ingesteer.services-prod.nsvcs.net';
 const SENTRY_INGEST = 'https://o4511109636685824.ingest.de.sentry.io';
 
 /** " https://<host> wss://<host>" for an https SUPABASE_URL, else "". */
@@ -106,7 +105,7 @@ export default async function handler(request, context) {
     // Recordings play only object URLs the page fetched itself (shared/audio-player.js).
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self'${supabaseSources(supabaseUrl)} ${NETLIFY_RUM} ${SENTRY_INGEST}${github}`,
+    `connect-src 'self'${supabaseSources(supabaseUrl)} ${SENTRY_INGEST}${github}`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
