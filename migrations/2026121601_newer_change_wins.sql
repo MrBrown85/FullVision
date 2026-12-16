@@ -1,4 +1,4 @@
--- 2026121601_newer_change_wins.sql: the newer change wins, whichever device connects last (2026-12-16). NOT APPLIED.
+-- 2026121601_newer_change_wins.sql: the newer change wins, whichever device connects last (2026-12-16). Applied Dec 16, 2026.
 -- Step 1 of the move of teacher work kept only on a device to the server (docs/status/device-only-to-server.md), its
 -- migration M9. Colin's call, Dec 15 and 16: a laptop edited offline at 9, the school PC at 10, the laptop back online
 -- at 11 keeps the 10 o'clock change.

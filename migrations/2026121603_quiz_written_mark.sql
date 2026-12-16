@@ -1,4 +1,4 @@
--- 2026121603_quiz_written_mark.sql: what Quiz Confirm wrote is kept on the server (2026-12-16). NOT APPLIED.
+-- 2026121603_quiz_written_mark.sql: what Quiz Confirm wrote is kept on the server (2026-12-16). Applied Dec 16, 2026.
 -- Step 2 of the move of teacher work kept only on a device to the server (docs/status/device-only-to-server.md), its
 -- migration M13. Apply after 2026121601_newer_change_wins.sql (M9): this file uses its clock, fv_private.change_time.
 --
