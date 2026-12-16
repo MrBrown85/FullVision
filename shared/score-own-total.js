@@ -125,23 +125,6 @@ export function _quizSuggMoved(rec, sugg, suggOutOf) {
   return Number(rec.sugg) !== Number(sugg) || _ownTotal(rec.suggOutOf) !== _ownTotal(suggOutOf);
 }
 
-/** What a cell holds now: { score, mod } (and a points score's own total), or null with no score.
-   @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} key a competency's id, or 'points' */
-export function _quizCellNow(cid, a, sid, key) {
-  if (isPointsScored(a)) {
-    var p = getPointsScore(cid, sid, a.id);
-    return p == null ? null : _quizWithOwn({ score: Number(p), mod: 0 }, _ownTotalOf(cid, sid, a.id));
-  }
-  var e = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ x) {
-    return x && x.assessmentId === a.id && x.tagId === key;
-  });
-  return isScoreEntered(a, e) ? { score: Number(e.score), mod: normalizeScoreMod(e.score, e.mod) } : null;
-}
-/** The same score, modifier and own total. @param {QuizWant | null | undefined} x @param {QuizWant | null | undefined} y */
-export function _quizSame(x, y) {
-  return !!x && !!y && Number(x.score) === Number(y.score) && _modAndOwnTotal(x) === _modAndOwnTotal(y);
-}
-
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   _ownTotal,

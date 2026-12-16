@@ -352,7 +352,7 @@ public.mark_student_cards_printed(p_card_ids uuid[], p_idempotency_key uuid) 2ee
 public.move_rubric_scores(p_assessment_id uuid, p_rubric_id uuid, p_criterion_map jsonb, p_check_map jsonb, p_idempotency_key uuid) 50092881d6cb45481c4858a781ec5a73 4595
 public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) 0c9431bb6ff130f8de2715f8315838f1 1125
 public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) 73b473a7f17623ea414865efb339c461 3457
-public.note_quiz_written(p_assessment_id uuid, p_cells jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) c0f0ec77a5fff97becc46b3a2876d5b9 3143
+public.note_quiz_written(p_assessment_id uuid, p_cells jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) fed8d58b1ac1e28ae5338ebeb9a6541a 3335
 public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) 54963eeb8f241b3c902137f8fe02ac51 3067
 public.photo_lifecycle_nightly() 651c0e6ddae2e8309d1e069a62a23f24 4321
 public.photo_removal_call() 08b22d449cc3312b31b975ee057fbc08 2010
@@ -401,12 +401,12 @@ public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev 
 public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 714d1b7a1d560919a4c380b069ab0a66 5211
 public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 9d07419f815babbcfe493a98ceda5686 5787
 public.set_bank_answer(p_enrollment_id uuid, p_term_key text, p_item integer, p_answer text, p_idempotency_key uuid, p_made_ms_ago bigint) fa1aa9627f67381d650728e055cd7894 2235
-public.set_bank_offer(p_enrollment_id uuid, p_term_key text, p_student_name text, p_items jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 8597d5026732447a848779d89f2de174 1954
+public.set_bank_offer(p_enrollment_id uuid, p_term_key text, p_student_name text, p_items jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) cda8402c00ffa7f83d0bfccd37f9df23 2270
 public.set_bank_review_status(p_course_id uuid, p_term_key text, p_status text, p_idempotency_key uuid, p_made_ms_ago bigint) d31ea7b43b92787d197b4ed2c96f6ee2 1914
 public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotency_key uuid) 758a28f8ee6a9286323bd5aaed006145 1107
 public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) 1954af2eef430d63baa91d38e74106d2 1871
 public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) 694863746b03f4be25263a5107f5b02e 2236
-public.set_no_school_day(p_course_id uuid, p_day date, p_is_off boolean, p_assessment_ids uuid[], p_moves jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 40c0ca982ebffc9579aac3d44726927f 2754
+public.set_no_school_day(p_course_id uuid, p_day date, p_is_off boolean, p_assessment_ids uuid[], p_moves jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 2e04e42d8c3b92b037ec94f333cee0b6 2941
 public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) e8d10588388877ce26611e863ca12c4b 937
 public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) cd248a5baed76c86c268ff175f083533 4882
 public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid) e230bc5df2b04a64876d573d1835b238 1689

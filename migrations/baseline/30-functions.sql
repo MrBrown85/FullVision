@@ -12108,6 +12108,8 @@ begin
     select a.course_id into _course from assessment a where a.id = p_assessment_id;
     -- Each cell settles alone: the newer note wins. A cell named twice counts once, its last. A cell whose student
     -- is not in the quiz's class is left out. The rows are taken in one order, so two notes never wait on each other.
+    -- A note at the oldest age the clock counts (180 days: a device's first send of what it held) only ever makes a
+    -- row, and changes none.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into quiz_written_mark (assessment_id, enrollment_id, target, mark, changed_at)
     select p_assessment_id, x.enrollment_id, x.target, x.mark, _at
@@ -12122,7 +12124,7 @@ begin
      order by x.enrollment_id, x.target
     on conflict (assessment_id, enrollment_id, target) do update
        set mark = excluded.mark, changed_at = excluded.changed_at
-     where excluded.changed_at >= quiz_written_mark.changed_at;
+     where excluded.changed_at >= quiz_written_mark.changed_at and coalesce(p_made_ms_ago, 0) < 15552000000;
     perform fv_idem_store(p_idempotency_key, 'note_quiz_written', jsonb_build_object('assessment_id', p_assessment_id));
 end; $function$;
 
@@ -14720,14 +14722,17 @@ begin
     if jsonb_array_length(_items) > 60 then
         raise exception 'at most 60 suggestions for one comment' using errcode = '22023';
     end if;
-    -- The newer approval's sentences win. The answers stay as they are, as on the device.
+    -- The newer approval's sentences win. The answers stay as they are, as on the device. An offer at the oldest age
+    -- the clock counts (180 days: a device's first send of what it held) only ever makes a row or fills one that an
+    -- answer made, and changes no sentences already there.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into bank_offer (enrollment_id, term_key, student_name, items, items_changed_at)
     values (p_enrollment_id, p_term_key, coalesce(p_student_name, ''), _items, _at)
     on conflict (enrollment_id, term_key) do update
        set student_name = excluded.student_name, items = excluded.items,
            items_changed_at = excluded.items_changed_at, updated_at = now()
-     where _at >= bank_offer.items_changed_at;
+     where _at >= bank_offer.items_changed_at
+       and (coalesce(p_made_ms_ago, 0) < 15552000000 or bank_offer.items_changed_at = '-infinity'::timestamptz);
     perform fv_idem_store(p_idempotency_key, 'set_bank_offer', jsonb_build_object('enrollment_id', p_enrollment_id));
 end; $function$;
 
@@ -14917,13 +14922,14 @@ begin
           join unnest(_ids) with ordinality as i(id, n) on i.n = m.n
          where exists (select 1 from assessment a where a.id = i.id and a.course_id = p_course_id);
     end if;
-    -- The newer change to a day wins: an older one than the row holds changes nothing.
+    -- The newer change to a day wins: an older one than the row holds changes nothing. A change at the oldest age
+    -- the clock counts (180 days: a device's first send of what it held) only ever makes a row, and changes none.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into no_school_day (course_id, day, is_off, moves, changed_at)
     values (p_course_id, p_day, p_is_off, _moves, _at)
     on conflict (course_id, day) do update
        set is_off = excluded.is_off, moves = excluded.moves, changed_at = excluded.changed_at, updated_at = now()
-     where _at >= no_school_day.changed_at;
+     where _at >= no_school_day.changed_at and coalesce(p_made_ms_ago, 0) < 15552000000;
     perform fv_idem_store(p_idempotency_key, 'set_no_school_day', jsonb_build_object('course_id', p_course_id));
 end; $function$;
 

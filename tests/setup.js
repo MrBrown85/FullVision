@@ -259,7 +259,7 @@ for (const file of desktopTestFiles()) {
 
 // Step 2 of the server move exports its names and puts none on window (the count of bridged names only falls). A
 // test reads them here, and so does a file a test runs as text, whose imports are taken out (helpers/app-source.js).
-for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review', 'score-own-total'])
+for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.

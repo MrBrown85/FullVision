@@ -165,6 +165,8 @@ begin
     select a.course_id into _course from assessment a where a.id = p_assessment_id;
     -- Each cell settles alone: the newer note wins. A cell named twice counts once, its last. A cell whose student
     -- is not in the quiz's class is left out. The rows are taken in one order, so two notes never wait on each other.
+    -- A note at the oldest age the clock counts (180 days: a device's first send of what it held) only ever makes a
+    -- row, and changes none.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into quiz_written_mark (assessment_id, enrollment_id, target, mark, changed_at)
     select p_assessment_id, x.enrollment_id, x.target, x.mark, _at
@@ -179,7 +181,7 @@ begin
      order by x.enrollment_id, x.target
     on conflict (assessment_id, enrollment_id, target) do update
        set mark = excluded.mark, changed_at = excluded.changed_at
-     where excluded.changed_at >= quiz_written_mark.changed_at;
+     where excluded.changed_at >= quiz_written_mark.changed_at and coalesce(p_made_ms_ago, 0) < 15552000000;
     perform fv_idem_store(p_idempotency_key, 'note_quiz_written', jsonb_build_object('assessment_id', p_assessment_id));
 end; $function$;
 revoke all on function public.note_quiz_written(uuid, jsonb, uuid, bigint) from public, anon, authenticated, service_role;
@@ -211,7 +213,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('public.note_quiz_written(uuid,jsonb,uuid,bigint)', 'c0f0ec77a5fff97becc46b3a2876d5b9'),
+            ('public.note_quiz_written(uuid,jsonb,uuid,bigint)', 'fed8d58b1ac1e28ae5338ebeb9a6541a'),
             ('public.list_quiz_written(uuid)', '13cfdf585e9a343d8a6e416481bdc195')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)

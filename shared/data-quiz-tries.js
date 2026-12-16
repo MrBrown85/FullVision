@@ -293,19 +293,6 @@ export function confirmQuizMarks(cid, aid, marks) {
   });
 }
 
-/* What Confirm wrote, cell by cell, so a later Confirm of the same quiz can
-   tell its own score (which it may replace) from one the teacher set or
-   changed by hand (which it never does). The record is kept, and sent to the
-   server, by shared/data-quiz-written.js. */
-/** @param {string} cid @param {string} aid @returns {Record<string, { score: number, mod: number }>} */
-export function quizWritten(cid, aid) {
-  return QuizWritten.record(cid, aid);
-}
-/** @param {string} cid @param {string} aid @param {Record<string, any>} cells @param {boolean} [here] this device only */
-export function setQuizWritten(cid, aid, cells, here) {
-  QuizWritten.setRecord(cid, aid, cells, here);
-}
-
 /**
  * Demo Mode's sample tries (shared/seed-data.js): written once, never over
  * tries already kept. tries: { sid: { tries: [...], open } }.
@@ -337,8 +324,6 @@ Object.assign(window, {
   levelQuizAnswer,
   reopenQuiz,
   confirmQuizMarks,
-  quizWritten,
-  setQuizWritten,
   saveDemoQuizTriesSeed,
 });
 
@@ -360,7 +345,7 @@ if (typeof window !== 'undefined') {
     level: levelQuizAnswer,
     reopen: reopenQuiz,
     confirm: confirmQuizMarks,
-    written: quizWritten,
-    setWritten: setQuizWritten,
+    written: QuizWritten.record,
+    setWritten: QuizWritten.setRecord,
   };
 }

@@ -10,7 +10,7 @@ select v.fn as what,
             else 'ok' end as result
   from (values
     -- FINGERPRINTS-BEGIN after
-    ('public.set_no_school_day(uuid,date,boolean,uuid[],jsonb,uuid,bigint)', '40c0ca982ebffc9579aac3d44726927f'),
+    ('public.set_no_school_day(uuid,date,boolean,uuid[],jsonb,uuid,bigint)', '2e04e42d8c3b92b037ec94f333cee0b6'),
     ('public.list_no_school_days(uuid)', 'f3457a0747b2896284dcede6ad0bbe44')
     -- FINGERPRINTS-END
   ) as v(fn, md5)

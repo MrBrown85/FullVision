@@ -37,6 +37,7 @@ import quizzes_student as qs
 A = '00000000-0000-4000-8000-00000000000a'; B = '00000000-0000-4000-8000-00000000000b'
 SEED = os.path.join(HERE, '..', '..', 'tests', 'db')
 HOUR = 3600 * 1000
+CAP = 180 * 24 * HOUR  # the oldest age the clock counts: what a device's first send goes with
 MAY = 'authenticated, service_role'
 COMMON = ['public.fv_idem_check(uuid,text)', 'public.fv_idem_store(uuid,text,jsonb)', 'fv_private.change_time(bigint)']
 FILES = {
@@ -189,6 +190,10 @@ def rule_no_school_day(d):
     ok('rule: an older mark arriving late does not bring the day back', nsd_row(d, '2026-12-18')[0] is False)
     k = u4(); nsd(d, '2026-12-23', True, [a1], key=k, ago=0); nsd(d, '2026-12-23', False, [], key=k, ago=0)
     ok('rule: the same key with other words writes nothing more', nsd_row(d, '2026-12-23')[0] is True)
+    d.run("update no_school_day set changed_at = now() - interval '200 days' where day = date '2026-12-23'")
+    nsd(d, '2026-12-23', False, [], ago=CAP); nsd(d, '2026-12-26', True, [a1], ago=CAP)
+    ok('rule: a first send (the oldest age) changes no row, even one older than 180 days, and makes a day the server lacks',
+       nsd_row(d, '2026-12-23')[0] is True and nsd_row(d, '2026-12-26')[0] is True)
     d.run('delete from assessment where id = :a', a=a2); nsd(d, '2026-12-24', True, [a2, a1], ago=0)
     ok('rule: a piece deleted since is left out and the rest of the day is saved', [x['aid'] for x in nsd_list(d)['2026-12-24']] == [a1])
     r = refused(lambda: nsd(d, '2026-12-25', True, [a1] * 501))
@@ -255,6 +260,10 @@ def rule_quiz_written_mark(d):
     ok('rule: an older note arriving late does not bring the cell back', e1 + '|points' not in qw_list(d))
     k = u4(); nqw(d, [cell(e2, 'points', {'score': 2})], key=k, ago=0); nqw(d, [cell(e2, 'points', {'score': 5})], key=k, ago=0)
     ok('rule: the same key with other words writes nothing more', qw_list(d)[e2 + '|points'] == {'score': 2})
+    d.run("update quiz_written_mark set changed_at = now() - interval '200 days' where enrollment_id = :e", e=e2)
+    nqw(d, [cell(e2, 'points', {'score': 6}), cell(e2, 'first', {'score': 4})], ago=CAP)
+    ok('rule: a first send (the oldest age) changes no cell, even one older than 180 days, and makes a cell the server lacks',
+       qw_list(d)[e2 + '|points'] == {'score': 2} and qw_list(d)[e2 + '|first'] == {'score': 4}, qw_list(d))
     d.run('delete from enrollment where id = :e', e=e2)
     ok('rule: removing the student removes their cells', d.one('select count(*) from quiz_written_mark where enrollment_id = :e', e=e2) == 0)
     d.run('delete from assessment where id = :a', a=d.a['assessment'])
@@ -334,6 +343,11 @@ def rule_bank_offer_and_review(d):
     ok('rule: an older Done arriving after a newer Later still sets done, and the status stays Later', got['status'] == 'later' and got['done'] is True, got)
     k = u4(); answer(d, 5, 'kept', key=k, ago=0); answer(d, 5, 'skipped', key=k, ago=0)
     ok('rule: the same key with other words writes nothing more', review(d)['decided'][e1 + ':5'] == 'kept')
+    d.run("update bank_offer set items_changed_at = now() - interval '200 days' where enrollment_id = :e", e=e2)
+    offer(d, [{'text': 'First send.'}], e=e2, name='Old', ago=CAP); answer(d, 2, 'kept', term='term-4', ago=0)
+    offer(d, [{'text': 'First send.'}], term='term-4', ago=CAP); got = review(d, term='term-4')
+    ok('rule: a first send (the oldest age) changes no sentences, even ones older than 180 days, and fills a row an answer made',
+       review(d)['by'][e2] == {'name': 'Two', 'items': []} and got['by'][e1]['items'] == [{'text': 'First send.'}] and got['decided'] == {e1 + ':2': 'kept'}, got)
     d.run('delete from enrollment where id = :e', e=e2)
     ok('rule: removing the student removes their offer', d.one('select count(*) from bank_offer where enrollment_id = :e', e=e2) == 0)
     d.run('delete from course where id = :c', c=d.a['course'])

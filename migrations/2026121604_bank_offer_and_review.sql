@@ -188,14 +188,17 @@ begin
     if jsonb_array_length(_items) > 60 then
         raise exception 'at most 60 suggestions for one comment' using errcode = '22023';
     end if;
-    -- The newer approval's sentences win. The answers stay as they are, as on the device.
+    -- The newer approval's sentences win. The answers stay as they are, as on the device. An offer at the oldest age
+    -- the clock counts (180 days: a device's first send of what it held) only ever makes a row or fills one that an
+    -- answer made, and changes no sentences already there.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into bank_offer (enrollment_id, term_key, student_name, items, items_changed_at)
     values (p_enrollment_id, p_term_key, coalesce(p_student_name, ''), _items, _at)
     on conflict (enrollment_id, term_key) do update
        set student_name = excluded.student_name, items = excluded.items,
            items_changed_at = excluded.items_changed_at, updated_at = now()
-     where _at >= bank_offer.items_changed_at;
+     where _at >= bank_offer.items_changed_at
+       and (coalesce(p_made_ms_ago, 0) < 15552000000 or bank_offer.items_changed_at = '-infinity'::timestamptz);
     perform fv_idem_store(p_idempotency_key, 'set_bank_offer', jsonb_build_object('enrollment_id', p_enrollment_id));
 end; $function$;
 revoke all on function public.set_bank_offer(uuid, text, text, jsonb, uuid, bigint) from public, anon, authenticated, service_role;
@@ -320,7 +323,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('public.set_bank_offer(uuid,text,text,jsonb,uuid,bigint)', '8597d5026732447a848779d89f2de174'),
+            ('public.set_bank_offer(uuid,text,text,jsonb,uuid,bigint)', 'cda8402c00ffa7f83d0bfccd37f9df23'),
             ('public.set_bank_answer(uuid,text,integer,text,uuid,bigint)', 'fa1aa9627f67381d650728e055cd7894'),
             ('public.set_bank_review_status(uuid,text,text,uuid,bigint)', 'd31ea7b43b92787d197b4ed2c96f6ee2'),
             ('public.list_bank_review(uuid,text)', '829c280ec9f48bbf973abcf05f5d98d7')

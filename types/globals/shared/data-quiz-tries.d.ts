@@ -18,8 +18,6 @@ declare var markQuizAnswer: typeof import('../../../shared/data-quiz-tries.js').
 declare var levelQuizAnswer: typeof import('../../../shared/data-quiz-tries.js').levelQuizAnswer;
 declare var reopenQuiz: typeof import('../../../shared/data-quiz-tries.js').reopenQuiz;
 declare var confirmQuizMarks: typeof import('../../../shared/data-quiz-tries.js').confirmQuizMarks;
-declare var quizWritten: typeof import('../../../shared/data-quiz-tries.js').quizWritten;
-declare var setQuizWritten: typeof import('../../../shared/data-quiz-tries.js').setQuizWritten;
 declare var saveDemoQuizTriesSeed: typeof import('../../../shared/data-quiz-tries.js').saveDemoQuizTriesSeed;
 
 // Set on window by shared/data-quiz-tries.js; read by name in files not type-checked yet.

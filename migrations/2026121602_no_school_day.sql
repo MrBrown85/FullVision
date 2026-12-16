@@ -173,13 +173,14 @@ begin
           join unnest(_ids) with ordinality as i(id, n) on i.n = m.n
          where exists (select 1 from assessment a where a.id = i.id and a.course_id = p_course_id);
     end if;
-    -- The newer change to a day wins: an older one than the row holds changes nothing.
+    -- The newer change to a day wins: an older one than the row holds changes nothing. A change at the oldest age
+    -- the clock counts (180 days: a device's first send of what it held) only ever makes a row, and changes none.
     _at := fv_private.change_time(p_made_ms_ago);
     insert into no_school_day (course_id, day, is_off, moves, changed_at)
     values (p_course_id, p_day, p_is_off, _moves, _at)
     on conflict (course_id, day) do update
        set is_off = excluded.is_off, moves = excluded.moves, changed_at = excluded.changed_at, updated_at = now()
-     where _at >= no_school_day.changed_at;
+     where _at >= no_school_day.changed_at and coalesce(p_made_ms_ago, 0) < 15552000000;
     perform fv_idem_store(p_idempotency_key, 'set_no_school_day', jsonb_build_object('course_id', p_course_id));
 end; $function$;
 revoke all on function public.set_no_school_day(uuid, date, boolean, uuid[], jsonb, uuid, bigint) from public, anon, authenticated, service_role;
@@ -211,7 +212,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('public.set_no_school_day(uuid,date,boolean,uuid[],jsonb,uuid,bigint)', '40c0ca982ebffc9579aac3d44726927f'),
+            ('public.set_no_school_day(uuid,date,boolean,uuid[],jsonb,uuid,bigint)', '2e04e42d8c3b92b037ec94f333cee0b6'),
             ('public.list_no_school_days(uuid)', 'f3457a0747b2896284dcede6ad0bbe44')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)

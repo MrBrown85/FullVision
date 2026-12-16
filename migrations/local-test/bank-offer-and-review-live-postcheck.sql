@@ -10,7 +10,7 @@ select v.fn as what,
             else 'ok' end as result
   from (values
     -- FINGERPRINTS-BEGIN after
-    ('public.set_bank_offer(uuid,text,text,jsonb,uuid,bigint)', '8597d5026732447a848779d89f2de174'),
+    ('public.set_bank_offer(uuid,text,text,jsonb,uuid,bigint)', 'cda8402c00ffa7f83d0bfccd37f9df23'),
     ('public.set_bank_answer(uuid,text,integer,text,uuid,bigint)', 'fa1aa9627f67381d650728e055cd7894'),
     ('public.set_bank_review_status(uuid,text,text,uuid,bigint)', 'd31ea7b43b92787d197b4ed2c96f6ee2'),
     ('public.list_bank_review(uuid,text)', '829c280ec9f48bbf973abcf05f5d98d7')

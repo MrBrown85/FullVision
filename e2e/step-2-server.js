@@ -40,6 +40,7 @@ export function makeStep2Server(due, studentPage) {
       db.version += 1;
     },
     set_no_school_day(p, at) {
+      if (p.p_assessment_ids.length !== p.p_moves.length) return { code: '22023', message: 'one piece for each move' };
       const held = db.days[p.p_day];
       if (held && at < held.at) return;
       const moves = p.p_moves.map((m, i) => ({ ...m, aid: p.p_assessment_ids[i] })).filter(m => db.pieces[m.aid]);
@@ -48,10 +49,13 @@ export function makeStep2Server(due, studentPage) {
     },
     note_quiz_written(p, at) {
       const quiz = (db.written[p.p_assessment_id] ||= {});
-      p.p_cells.forEach(c => {
-        const key = c.enrollment_id + '|' + c.target;
-        if (!quiz[key] || at >= quiz[key].at) quiz[key] = { mark: c.mark, at };
-      });
+      const inClass = db.students.map(st => st.enrollment_id);
+      p.p_cells
+        .filter(c => inClass.includes(c.enrollment_id))
+        .forEach(c => {
+          const key = c.enrollment_id + '|' + c.target;
+          if (!quiz[key] || at >= quiz[key].at) quiz[key] = { mark: c.mark, at };
+        });
     },
     set_bank_offer(p, at) {
       const row = offer(p);
@@ -123,7 +127,8 @@ export function makeStep2Server(due, studentPage) {
         res: { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid: "' + ids[0] + '"' } },
       };
     }
-    writes[name](p, when(p));
+    const error = writes[name](p, when(p));
+    if (error) return { res: { data: null, error } };
     if (p.p_idempotency_key) db.answers[p.p_idempotency_key] = null;
     return { res: { data: null, error: null } };
   }

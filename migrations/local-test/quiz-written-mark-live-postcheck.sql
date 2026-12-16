@@ -10,7 +10,7 @@ select v.fn as what,
             else 'ok' end as result
   from (values
     -- FINGERPRINTS-BEGIN after
-    ('public.note_quiz_written(uuid,jsonb,uuid,bigint)', 'c0f0ec77a5fff97becc46b3a2876d5b9'),
+    ('public.note_quiz_written(uuid,jsonb,uuid,bigint)', 'fed8d58b1ac1e28ae5338ebeb9a6541a'),
     ('public.list_quiz_written(uuid)', '13cfdf585e9a343d8a6e416481bdc195')
     -- FINGERPRINTS-END
   ) as v(fn, md5)

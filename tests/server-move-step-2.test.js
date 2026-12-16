@@ -185,6 +185,51 @@ describe('D: No School days', () => {
     expect(Object.keys(read(KEY))).toEqual([String(DAY)]);
   });
 
+  it('the first read leaves out a move whose piece has no server id, and sends the rest of the day', async () => {
+    const LOCAL = { aid: 'cgone0local', from: { a: DAY, d: DAY }, to: { a: DAY, d: DAY + 3 } };
+    put(KEY, { [DAY]: [LOCAL, MOVE] });
+    days({});
+    await readDays();
+    await s.sendAll();
+    const sent = s.callsTo('set_no_school_day');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].p_assessment_ids).toEqual([AID]);
+    expect(sent[0].p_moves).toEqual([MOVE]);
+  });
+
+  it('a read that a save landed during is thrown away', async () => {
+    localStorage.setItem('fv-sent-up:' + CID + ':noschool', '1');
+    let answer;
+    s.fake.on('list_no_school_days', () => new Promise(done => (answer = done)));
+    setOnline(false);
+    AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    const reading = readDays();
+    await settle();
+    await s.sendAll(); // the save lands while the list is in the air
+    answer({ data: {}, error: null }); // what the server held before it
+    expect(await reading).toBe(false);
+    expect(read(KEY)).toEqual({ [DAY]: [MOVE] });
+  });
+
+  it('after a failed read, a redraw does not ask again within the minute', async () => {
+    s.fake.on('list_no_school_days', () => ({ data: null, error: { message: 'network: failed to fetch' } }));
+    await NoSchoolDays.readDays(CID, true, () => {});
+    await NoSchoolDays.readDays(CID, false, () => {});
+    expect(s.callsTo('list_no_school_days')).toHaveLength(1);
+  });
+
+  it('a step 2 save keeps its age after the page has stopped sending ages to the older saves', async () => {
+    ChangeAge.refused = true;
+    try {
+      AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+      await s.sendAll();
+    } finally {
+      ChangeAge.refused = false;
+    }
+    expect(s.callsTo('set_no_school_day')[0].p_made_ms_ago).toBeGreaterThanOrEqual(0);
+  });
+
   it('Demo Mode keeps the day under the same key and sends nothing', async () => {
     inDemoMode(() => AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]));
     expect(AssignCalendarKeep.noSchool(CID)).toEqual({ [DAY]: [MOVE] });
@@ -265,23 +310,20 @@ describe('G: what Quiz Confirm wrote', () => {
     expect(QuizTries.written(CID, AID)).toEqual({});
   });
 
-  it('the first read sends a cell the server lacks only if the gradebook still holds it; one it no longer holds is dropped', async () => {
-    const now = getScores(CID)[ENR].find(e => e.assessmentId === AID && e.tagId === TAG);
-    expect(now.score).toBe(4);
-    // ENR's cell is still what Confirm wrote; ENR2's has been changed by hand since (it holds 3, the record says 1).
+  it('the first read sends each cell the server lacks, once, as old as the server counts', async () => {
     put(KEY, { [AID]: { [A]: { score: 4, mod: 0, sugg: 4 }, [B]: { score: 1, mod: 0, sugg: 1 } } });
-    written({});
+    written({ [B]: { score: 2, mod: 0, sugg: 2 } });
     await QuizWritten.readRecord(CID, AID, AID);
     await s.sendAll();
     expect(noted()).toEqual([[{ enrollment_id: ENR, target: TAG, mark: { score: 4, mod: 0, sugg: 4 } }]]);
     expect(s.callsTo('note_quiz_written')[0].p_made_ms_ago).toBeGreaterThan(DAYS_180);
-    expect(QuizTries.written(CID, AID)).toEqual({ [A]: { score: 4, mod: 0, sugg: 4 } });
     expect(localStorage.getItem('fv-sent-up:' + CID + ':quiz-written:' + AID)).toBe('1');
     // Once: the next read sends nothing, and takes the server's record.
     written({ [A]: { score: 4, mod: 0, sugg: 4 } });
     await QuizWritten.readRecord(CID, AID, AID);
     await s.sendAll();
     expect(noted()).toHaveLength(1);
+    expect(QuizTries.written(CID, AID)).toEqual({ [A]: { score: 4, mod: 0, sugg: 4 } });
     expect(deviceOnlyCounts().held['G quizzes']).toBe(0);
   });
 
@@ -458,7 +500,7 @@ describe('E: Suggested for Your Bank', () => {
     expect(PersonalBank.shouldOffer(CID, 'term-2', true)).toBe(true);
   });
 
-  it('the sheet is offered only after the read has answered or failed, and at once within a minute of it', async () => {
+  it('the sheet is offered only after the one read made when the questionnaire opens has answered or failed', async () => {
     sentMark();
     let answer;
     s.fake.on('list_bank_review', () => new Promise(done => (answer = done)));
@@ -472,6 +514,7 @@ describe('E: Suggested for Your Bank', () => {
     expect(ran).toEqual(['first', 'second']);
     expect(PersonalBank.shouldOffer(CID, TERM, true)).toBe(false);
     PersonalBank.whenRead(CID, TERM, () => ran.push('third'));
+    await settle();
     expect(ran).toEqual(['first', 'second', 'third']);
     expect(s.callsTo('list_bank_review')).toHaveLength(1);
     // A failed read still lets the sheet be offered, from this device's copy.

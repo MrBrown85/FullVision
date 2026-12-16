@@ -11,6 +11,8 @@ const PART = 'assign-cal-noschool';
 const iso = day => new Date(Number(day) * 86400000).toISOString().slice(0, 10);
 /** @type {Record<string, number | undefined>} the class version each class was last read at */
 const _readAt = {};
+/** @type {Record<string, number | undefined>} when a class's read last failed: a redraw asks again a minute on */
+const _failedAt = {};
 
 export const NoSchoolDays = {
   /** One day's change. The pieces go as their own argument, so one made offline holds the entry back and is
@@ -20,7 +22,8 @@ export const NoSchoolDays = {
    * @param {string} [madeAt] */
   saveDay(cid, day, moved, madeAt) {
     if (!_isUuid(cid)) return;
-    const moves = moved || [];
+    // A piece with no server id, and none on its way, cannot be named there: its move stays on this device.
+    const moves = (moved || []).filter(m => _isSendableId(m.aid));
     sendChange(
       'set_no_school_day',
       {
@@ -40,10 +43,10 @@ export const NoSchoolDays = {
    * first sends each day the answer lacks. @param {string} cid @param {boolean} opened @param {() => void} changed */
   async readDays(cid, opened, changed) {
     const version = _classVersion[cid] || 0;
-    if (!_isUuid(cid) || (!opened && _readAt[cid] === version)) return;
+    if (!_isUuid(cid) || (!opened && (_readAt[cid] === version || Date.now() - (_failedAt[cid] || 0) < 60000))) return;
     _readAt[cid] = version;
     const server = await readPart('list_no_school_days', { p_course_id: cid });
-    if (!server) return void (_readAt[cid] = undefined);
+    if (!server) return void ((_readAt[cid] = undefined), (_failedAt[cid] = Date.now()));
     const mine = ClassCopies.parsed(PART, cid, {});
     if (firstSend(cid + ':noschool')) {
       Object.keys(mine).forEach(day => server[iso(day)] || NoSchoolDays.saveDay(cid, Number(day), mine[day], OLDEST));

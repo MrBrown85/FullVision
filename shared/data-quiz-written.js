@@ -8,7 +8,6 @@
    treated as the teacher's. Demo Mode keeps the same copy and sends nothing. */
 import { ClassCopies } from './class-copies.js';
 import { OLDEST, firstSend, readPart, sendChange, writeWaits } from './server-copy.js';
-import { _quizCellNow, _quizSame } from './score-own-total.js';
 
 const PART = 'quiz-written';
 /** @typedef {Record<string, any>} Cells one quiz's record */
@@ -54,23 +53,16 @@ export const QuizWritten = {
   },
 
   /** Brings the server's record of a quiz to this device, with its tries (loadQuizTries), unless a note for it is
-   * still waiting. The first read of a quiz on this device first sends each cell the answer lacks, if the gradebook
-   * still holds it; a cell it no longer holds is out of date and is dropped from the copy.
+   * still waiting. The first read of a quiz on this device first sends each cell the answer lacks.
    * @param {string} cid @param {string} aid the quiz as this device names it @param {string} id its server id */
   async readRecord(cid, aid, id) {
     const server = await readPart('list_quiz_written', { p_assessment_id: id });
     if (!server) return;
-    let mine = QuizWritten.record(cid, aid);
+    const mine = QuizWritten.record(cid, aid);
     if (firstSend(cid + ':quiz-written:' + id)) {
-      const piece = getAssessments(cid).find((/** @type {FvAssessment} */ a) => a.id === aid);
       /** @type {Cells} */
       const lacks = {};
-      Object.keys(mine).forEach(k => {
-        const ours = !!piece && _quizSame(mine[k], _quizCellNow(cid, piece, _student(k), k.slice(k.indexOf('|') + 1)));
-        if (!(k in server) && ours) lacks[k] = mine[k];
-        else if (!(k in server)) delete mine[k];
-      });
-      QuizWritten.setRecord(cid, aid, mine, true);
+      Object.keys(mine).forEach(k => k in server || (lacks[k] = mine[k]));
       _send(id, {}, lacks, OLDEST);
     }
     if (writeWaits(['note_quiz_written'], p => p.p_assessment_id === id)) return;

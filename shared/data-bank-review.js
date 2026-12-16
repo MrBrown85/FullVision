@@ -12,8 +12,9 @@ import { OLDEST, firstSend, readPart, sendChange, writeWaits } from './server-co
 const WRITES = ['set_bank_offer', 'set_bank_answer', 'set_bank_review_status'];
 /** @param {string} cid @param {string} termId */
 const _key = (cid, termId) => (_demo() ? 'gb-bank-suggest-demo:' : 'gb-bank-suggest:') + cid + ':' + termId;
-/** @type {Record<string, Promise<void> | number>} class and report: the read in the air, or when it ended */
-const _reads = {};
+/* The sheet the questionnaire last opened, and its one read. */
+let _opened = '';
+let _read = Promise.resolve();
 
 /** @param {string} key @param {CpState} st */
 function _keepSheet(key, st) {
@@ -105,22 +106,16 @@ export const BankReview = {
     _keepSheet(_key(cid, termId), next);
   },
 
-  /** Runs `then` once this page has the server's sheet for the class and report: at once in Demo Mode and within
-   * a minute of the last read, otherwise after a read has answered or failed, if the page is still where it was.
+  /** Runs `then` once this page has the server's sheet for the class and report: at once in Demo Mode, otherwise
+   * after the one read made when the questionnaire opens on them has answered or failed.
    * @param {string} cid @param {string} termId @param {() => void} then */
   whenRead(cid, termId, then) {
-    const k = cid + '|' + termId;
-    const at = location.hash;
-    const last = _reads[k];
-    if (!_useSupabase || _demo() || !_isUuid(cid) || (typeof last === 'number' && Date.now() - last < 60000)) {
-      return then();
+    if (!_useSupabase || _demo() || !_isUuid(cid)) return then();
+    if (_opened !== cid + '|' + termId) {
+      _opened = cid + '|' + termId;
+      _read = BankReview.readSheet(cid, termId);
     }
-    const read = typeof last === 'object' ? last : (_reads[k] = BankReview.readSheet(cid, termId));
-    const _afterRead = () => {
-      if (_reads[k] === read) _reads[k] = Date.now();
-      if (location.hash === at) then();
-    };
-    read.then(_afterRead, _afterRead);
+    _read.then(then, then);
   },
 };
 

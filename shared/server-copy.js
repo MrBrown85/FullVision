@@ -8,7 +8,10 @@
  * server already holds, an emptied row its lists leave out included. */
 export const OLDEST = new Date(0).toISOString();
 
+const WRITES = /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status))$/;
+/* Counts each of these writes as it is sent and as it lands: a read that overlapped either may not hold it. */
 let _sends = 0;
+let _heard = false;
 
 /** One change, through the outbox, with its own idempotency key. Entries with the same `key` leave in order.
  * @param {string} name @param {Record<string, any>} params @param {string} key @param {string} [madeAt] */
@@ -19,11 +22,17 @@ export function sendChange(name, params, key, madeAt) {
   _trackPendingSync(done);
 }
 
-/** A list function's answer, or null: Demo Mode, offline, a failed read, or a change sent while it was in the air
- * (the answer may not hold it). @param {string} name @param {Record<string, any>} params
+/** A list function's answer, or null: Demo Mode, offline, a failed read, or a change sent or landed while it was in
+ * the air (the answer may not hold it). @param {string} name @param {Record<string, any>} params
  * @returns {Promise<Record<string, any> | null>} */
 export async function readPart(name, params) {
   if (!_useSupabase || _isDemoSession() || !navigator.onLine) return null;
+  if (!_heard && window.v2Queue) {
+    _heard = true;
+    window.v2Queue.subscribe(e => {
+      if (e.kind === 'flush:success' && WRITES.test(e.meta?.endpoint || '')) _sends++;
+    });
+  }
   const before = _sends;
   try {
     const res = await _callRpcWithAuthGuard(name, params, { suppressSessionExpiredModal: true });
