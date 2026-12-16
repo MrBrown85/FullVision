@@ -844,6 +844,8 @@ export type Database = {
           block: string | null
           calc_method: string
           cards_work_until: string | null
+          categories_version: number
+          categories_version_xact: unknown
           category_weights: Json | null
           color: string | null
           courses_count_equally: boolean
@@ -869,6 +871,7 @@ export type Database = {
           return_grades: string | null
           round_percent: boolean | null
           send_work: boolean
+          setting_changed: NonNullable<Json>
           show_my_learning: boolean
           student_page_enabled: boolean
           teacher_id: string
@@ -880,6 +883,8 @@ export type Database = {
           block?: string | null
           calc_method?: string
           cards_work_until?: string | null
+          categories_version?: number
+          categories_version_xact?: unknown
           category_weights?: Json | null
           color?: string | null
           courses_count_equally?: boolean
@@ -905,6 +910,7 @@ export type Database = {
           return_grades?: string | null
           round_percent?: boolean | null
           send_work?: boolean
+          setting_changed?: NonNullable<Json>
           show_my_learning?: boolean
           student_page_enabled?: boolean
           teacher_id: string
@@ -915,6 +921,8 @@ export type Database = {
           block?: string | null
           calc_method?: string
           cards_work_until?: string | null
+          categories_version?: number
+          categories_version_xact?: unknown
           category_weights?: Json | null
           color?: string | null
           courses_count_equally?: boolean
@@ -940,6 +948,7 @@ export type Database = {
           return_grades?: string | null
           round_percent?: boolean | null
           send_work?: boolean
+          setting_changed?: NonNullable<Json>
           show_my_learning?: boolean
           student_page_enabled?: boolean
           teacher_id?: string
@@ -5956,7 +5965,14 @@ export type Database = {
         }
         Returns: Json
       }
-      reorder_categories: { Args: { p_ids: string[] }; Returns: undefined }
+      reorder_categories: {
+        Args: {
+          p_idempotency_key?: string
+          p_ids: string[]
+          p_if_version?: number
+        }
+        Returns: undefined
+      }
       reorder_competency_groups: {
         Args: { p_ids: string[] }
         Returns: undefined
@@ -6019,7 +6035,12 @@ export type Database = {
         Returns: undefined
       }
       save_categories: {
-        Args: { p_categories: Json; p_course_id: string }
+        Args: {
+          p_categories: Json
+          p_course_id: string
+          p_idempotency_key?: string
+          p_if_version?: number
+        }
         Returns: string[]
       }
       save_collab: {
@@ -6353,7 +6374,12 @@ export type Database = {
         Returns: undefined
       }
       update_course: {
-        Args: { p_course_id: string; p_idempotency_key?: string; p_patch: Json }
+        Args: {
+          p_course_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+          p_patch: Json
+        }
         Returns: undefined
       }
       update_enrollment: {

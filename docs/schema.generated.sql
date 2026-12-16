@@ -303,6 +303,7 @@ table public.category (rls on)
   constraint category_weight_sum_check_update TRIGGER DEFERRABLE INITIALLY DEFERRED
   CREATE INDEX category_course_idx ON public.category USING btree (course_id)
   CREATE UNIQUE INDEX category_pkey ON public.category USING btree (id)
+  CREATE TRIGGER category_list_version AFTER INSERT OR DELETE OR UPDATE ON public.category FOR EACH ROW EXECUTE FUNCTION fv_private.bump_categories_version()
   CREATE CONSTRAINT TRIGGER category_weight_sum_check AFTER INSERT OR DELETE ON public.category DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.fv_check_category_weight_sum()
   CREATE CONSTRAINT TRIGGER category_weight_sum_check_update AFTER UPDATE ON public.category DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.weight IS DISTINCT FROM new.weight) OR (old.course_id IS DISTINCT FROM new.course_id))) EXECUTE FUNCTION public.fv_check_category_weight_sum()
   CREATE TRIGGER course_sync_cursor_category_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.category FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
@@ -411,6 +412,9 @@ table public.course (rls on)
   keep_photos_until text not null default 'end_of_year'::text
   reflect_on_feedback boolean not null default false
   show_my_learning boolean not null default false
+  categories_version bigint not null default 0
+  categories_version_xact xid8
+  setting_changed jsonb not null default '{}'::jsonb
   constraint course_block_len CHECK (((block IS NULL) OR ((char_length(block) >= 1) AND (char_length(block) <= 24))))
   constraint course_calc_method_check CHECK ((calc_method = ANY (ARRAY['average'::text, 'median'::text, 'mostRecent'::text, 'highest'::text, 'mode'::text, 'decayingAvg'::text])))
   constraint course_category_weights_is_object CHECK (((category_weights IS NULL) OR (jsonb_typeof(category_weights) = 'object'::text)))
@@ -424,6 +428,7 @@ table public.course (rls on)
   constraint course_recent_score_limit_range CHECK (((recent_score_limit IS NULL) OR ((recent_score_limit >= 1) AND (recent_score_limit <= 20))))
   constraint course_reporting_terms_check CHECK (public.fv_check_reporting_terms(reporting_terms))
   constraint course_return_grades_check CHECK (((return_grades IS NULL) OR (return_grades = ANY (ARRAY['on_return'::text, 'on_save'::text]))))
+  constraint course_setting_changed_object CHECK ((jsonb_typeof(setting_changed) = 'object'::text))
   constraint course_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teacher(id) ON DELETE CASCADE
   CREATE INDEX course_deleted_at_idx ON public.course USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)
   CREATE UNIQUE INDEX course_pkey ON public.course USING btree (id)
@@ -2574,7 +2579,7 @@ function public.remove_assessment_resource(p_resource_id uuid, p_idempotency_key
 function public.remove_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.remove_section(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.reopen_quiz(p_assessment_id uuid, p_enrollment_id uuid, p_idempotency_key uuid) returns jsonb security definer
-function public.reorder_categories(p_ids uuid[]) returns void
+function public.reorder_categories(p_ids uuid[], p_if_version bigint, p_idempotency_key uuid) returns void
 function public.reorder_competency_groups(p_ids uuid[]) returns void
 function public.reorder_modules(p_ids uuid[]) returns void
 function public.reorder_roster(p_ids uuid[]) returns void
@@ -2590,7 +2595,7 @@ function public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reas
 function public.rls_auto_enable() returns event_trigger security definer
 function public.rotate_submission_page(p_file_id uuid, p_rotation integer, p_idempotency_key uuid) returns jsonb security definer
 function public.save_assessment_tags(p_id uuid, p_tag_ids uuid[]) returns void
-function public.save_categories(p_course_id uuid, p_categories jsonb) returns uuid[]
+function public.save_categories(p_course_id uuid, p_categories jsonb, p_if_version bigint, p_idempotency_key uuid) returns uuid[]
 function public.save_collab(p_id uuid, p_mode text, p_config jsonb) returns void
 function public.save_comment_template(p_text text, p_slots jsonb, p_condition jsonb, p_id uuid, p_uses integer, p_idempotency_key uuid) returns jsonb
 function public.save_competency_descriptors(p_entries jsonb) returns integer
@@ -2634,7 +2639,7 @@ function public.toggle_report_block(p_course_id uuid, p_block_key text, p_enable
 function public.unlock_all_student_cards(p_course_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.unlock_student_card(p_card_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.update_assessment(p_id uuid, p_patch jsonb, p_tag_ids uuid[]) returns void
-function public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns void
+function public.update_course(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.update_enrollment(p_id uuid, p_patch jsonb) returns void
 function public.update_observation(p_id uuid, p_patch jsonb, p_enrollment_ids uuid[], p_tag_ids uuid[], p_custom_tag_ids uuid[]) returns void
 function public.update_observation_follow_up(p_id uuid, p_body text, p_kind text, p_idempotency_key uuid) returns void

@@ -8,7 +8,10 @@
 select v.sig, v.expected, coalesce(md5(pg_get_functiondef(to_regprocedure(v.sig))), 'absent') as live
   from (values
     -- FINGERPRINTS-BEGIN live
-    ('-', '-')
+    ('public.update_course(uuid,jsonb,uuid)', 'd3395f642adf6bab91793182b5f099d9'),
+    ('public.fv_idem_check(uuid,text)', '1c7b546434bee4b774557e0e6b16024f'),
+    ('public.fv_idem_store(uuid,text,jsonb)', '6d0b48c458d273a332db39e1a4b68626'),
+    ('fv_private.change_time(bigint)', 'a14aab459d4d7b19ee6eb5b4ba0d8db2')
     -- FINGERPRINTS-END
   ) as v(sig, expected)
  where coalesce(md5(pg_get_functiondef(to_regprocedure(v.sig))), 'absent') is distinct from v.expected

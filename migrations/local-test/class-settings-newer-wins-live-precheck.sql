@@ -4,7 +4,7 @@
 -- search path, as Supabase's SQL tools do.
 with fns(name, old_sig, new_sig) as (values
     -- FINGERPRINTS-BEGIN precheck
-    ('-', '-', '-')
+    ('update_course', 'public.update_course(uuid,jsonb,uuid)', 'public.update_course(uuid,jsonb,uuid,bigint)')
     -- FINGERPRINTS-END
 ),
 tables(name) as (values ('course'), ('fv_newer_wins_marker')),

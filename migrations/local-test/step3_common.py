@@ -98,7 +98,7 @@ class Spec:
             d.close()
     fingerprints_file = property(lambda self: '%s-live-fingerprints.sql' % self.prefix)
 
-    def check_apply(self, d, named, columns_empty, guard_stops):
+    def check_apply(self, d, named, columns_empty, guard_stops, adds_rows_to=()):
         """The file's own checks, on a copy without it: the pre-checks, a guard stop, only the named things change, no
         existing row changes, a second run, the post-check."""
         r = d.file(self.fingerprints_file); ok('apply: the fingerprint check returns no rows', r == 'ok' and d.rows == [], (r, d.rows))
@@ -115,7 +115,10 @@ class Spec:
            [l for l in gone + came if not any(n in l for n in named)][:6])
         ok('apply: each old one is gone, the new one is there and run by a teacher and the service role',
            all(md5(d, o) == 'absent' and grants(d, w) == MAY for o, w in zip(self.old, self.new)))
-        ok('apply: no existing row changes (every table, every column it had)', row_checksums(d.c, cols0) == rows0)
+        rows1 = row_checksums(d.c, cols0)
+        ok('apply: no existing row changes (every table, every column it had)', all(rows1[t] == rows0[t] for t in rows0 if t not in adds_rows_to),
+           [t for t in rows0 if rows1[t] != rows0[t]])
+        ok('apply: a table it adds a row to gains one at most (none when the seed already made it)', all(rows1[t][0] - rows0[t][0] in (0, 1) for t in adds_rows_to))
         ok('apply: every existing row has the new columns empty', d.one(columns_empty) == 0)
         r = d.file(self.file); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
         r = d.file(self.postcheck); post = d.rows

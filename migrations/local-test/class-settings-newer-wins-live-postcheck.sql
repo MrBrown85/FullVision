@@ -2,7 +2,8 @@
 -- SELECTs only. Every row says ok. Run it with public on the search path, as Supabase's SQL tools do.
 with want(fn, after_md5, old_sig, may) as (values
     -- FINGERPRINTS-BEGIN postcheck
-    ('-', '-', '-', '-')
+    ('public.update_course(uuid,jsonb,uuid,bigint)', '51d286d05947530912dc21422b034fff', 'public.update_course(uuid,jsonb,uuid)', 'authenticated, service_role'),
+    ('fv_private.class_settings_newer_since()', 'e6c9ec8e8b636db88ed9dbbdf8953724', '', 'authenticated, service_role')
     -- FINGERPRINTS-END
 )
 select 'fingerprint ' || fn as check,
