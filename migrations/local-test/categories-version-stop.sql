@@ -1,9 +1,9 @@
--- The fast stop for ../2026121603_categories_version.sql (2026-12-16). Not applied anywhere but a throwaway database.
+-- The fast stop for ../2026121607_categories_version.sql (2026-12-16). Not applied anywhere but a throwaway database.
 --
 -- Puts save_categories and reorder_categories back word for word as they were (no version, no idempotency key), with
 -- their grants: a teacher (authenticated) and the service role, never a visitor or PUBLIC. From then on no save is
 -- refused as stale. It touches nothing else and deletes nothing: the two columns and the trigger stay, and the
--- version goes on counting, so ../2026121603_categories_version.sql applies again after it with no device out of step.
+-- version goes on counting, so ../2026121607_categories_version.sql applies again after it with no device out of step.
 --
 -- What it does to the app: the released app that sends no version works as before. An app that sends p_if_version or
 -- an idempotency key is answered "no such function" and its category saves go to its failed list, so release an app
@@ -41,10 +41,10 @@ begin
             raise exception '% is not one function in public. Nothing was changed.', _f.name;
         end if;
         if _new is not null and _new <> _f.file then
-            raise exception '% is not as 2026121603_categories_version.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
+            raise exception '% is not as 2026121607_categories_version.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
         end if;
         if _old is not null and _old <> _f.before then
-            raise exception '% is not the function from before 2026121603_categories_version.sql (found %). Nothing was changed.', _f.old_sig, _old;
+            raise exception '% is not the function from before 2026121607_categories_version.sql (found %). Nothing was changed.', _f.old_sig, _old;
         end if;
         if (select proowner from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) is distinct from _me then
             raise exception 'Run this as the owner of % (% is not). Nothing was changed.', _f.name, current_user;

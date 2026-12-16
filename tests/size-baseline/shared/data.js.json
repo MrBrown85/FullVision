@@ -1,5 +1,5 @@
 {
-  "lines": 5537,
+  "lines": 5538,
   "functions": {
     "_assessmentFromDetail": 65,
     "_callRpcWithAuthGuard": 81,
@@ -14,7 +14,7 @@
     "_moveCourseDataLocalToCanonical": 162,
     "_rekey": 180,
     "_subscribeCourseSyncCursor": 78,
-    "_v2GradebookToCache": 119,
+    "_v2GradebookToCache": 120,
     "readReturnedScores": 106,
     "window.v2.saveTermRating": 52
   }

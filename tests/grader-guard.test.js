@@ -72,6 +72,7 @@ const EXEMPT = new Set([
   'shared/data-report-notes.js',
   'shared/data-learning-map.js',
   'shared/data-categories.js',
+  'shared/withdrawn-never-sent.js', // the data layer: sends a withdrawn student's own statuses with them, no grader action
   'shared/data-rubrics.js',
   'shared/data-assessments.js',
   'shared/data-group-rows.js',

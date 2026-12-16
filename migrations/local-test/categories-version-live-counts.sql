@@ -1,4 +1,4 @@
--- Read-only counts, before the apply for migrations/2026121603_categories_version.sql (2026-12-16). Not yet run on gradebook-prod.
+-- Read-only counts, before the apply for migrations/2026121607_categories_version.sql (2026-12-16). Not yet run on gradebook-prod.
 -- ONE select; it reads counts only, never a row's words. Each line says what the number means.
 --   classes                    course rows: each takes the two columns' defaults (0 and empty). No rewrite.
 --   categories                 for scale only: the trigger fires once for each row a later save writes.

@@ -147,6 +147,7 @@ beforeEach(() => {
       ? { data: { not_modified: true, version }, error: null }
       : { data: serverClass(), error: null },
   );
+  fake.on('list_categories', () => ({ data: [], error: null })); // a duplicated class's list goes after reading the empty one
   fake.on('list_course_grade_returns', () => ({ data: structuredClone(serverRows()), error: null }));
   globalThis.getSupabase = () => fake;
   setOnline(true);

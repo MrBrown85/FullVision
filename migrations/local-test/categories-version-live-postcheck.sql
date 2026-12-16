@@ -1,4 +1,4 @@
--- Read-only post-check, after the apply for migrations/2026121603_categories_version.sql (2026-12-16).
+-- Read-only post-check, after the apply for migrations/2026121607_categories_version.sql (2026-12-16).
 -- SELECTs only. Every row says ok. Run it with public on the search path, as Supabase's SQL tools do.
 with want(fn, after_md5, old_sig, may) as (values
     -- FINGERPRINTS-BEGIN postcheck

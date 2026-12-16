@@ -1,4 +1,4 @@
--- Read-only pre-check, before the apply for migrations/2026121603_categories_version.sql (2026-12-16).
+-- Read-only pre-check, before the apply for migrations/2026121607_categories_version.sql (2026-12-16).
 -- SELECTs only, catalog only: no row of any table is read. It returns the rows that differ from what the file was
 -- written and tested against: no rows means ready. Run it as the role that will apply the file, with public on the
 -- search path, as Supabase's SQL tools do.

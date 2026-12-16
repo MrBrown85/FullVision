@@ -84,6 +84,8 @@ describe('write-path regressions (Phase 0)', () => {
     _teacherId = 'teacher-uuid';
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     window.v2Queue.clear();
+    // A class's categories carry a version (2026121607): a list goes over the one its load brought.
+    _setCategoriesVersion(CID, 1);
   });
 
   afterEach(() => {
@@ -508,6 +510,8 @@ describe('write-path regressions (Phase 0)', () => {
         { id: CAT1, name: 'Tests', weight: 70, calc_mode: 'points' },
         { id: CAT2, name: 'Labs', weight: 30, calc_mode: 'points' },
       ],
+      p_if_version: 1,
+      p_idempotency_key: expect.any(String),
     });
   });
 

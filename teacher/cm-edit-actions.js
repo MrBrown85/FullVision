@@ -790,7 +790,6 @@ export const CmEditActions = (function () {
         };
       }),
     );
-    if (typeof clearProfCache === 'function') clearProfCache();
     _cmCatRedraw(cid);
     return Promise.resolve();
   }

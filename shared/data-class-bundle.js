@@ -14,6 +14,7 @@ import { _setServerStudentPage } from './data-draft-returned.js';
 import { noteDeviceOnlyLoad } from './device-only-count.js';
 import { StudentRecordsSync } from './student-records-sync.js';
 import { _sendTermRatingsServerLacks } from './term-ratings-load-send.js';
+import { DeadLeftovers } from './dead-leftovers.js';
 
 export var _classBundleMissing = false;
 /** @type {Record<string, any>} */

@@ -1,4 +1,4 @@
--- The full removal of ../2026121603_categories_version.sql (2026-12-16). Not applied anywhere but a throwaway database.
+-- The full removal of ../2026121607_categories_version.sql (2026-12-16). Not applied anywhere but a throwaway database.
 --
 -- Puts save_categories and reorder_categories back as they were (as categories-version-stop.sql does), then drops
 -- the trigger on category, its function and the two columns on course. It deletes no row; the version numbers go
@@ -36,10 +36,10 @@ begin
             raise exception '% is not one function in public. Nothing was changed.', _f.name;
         end if;
         if _new is not null and _new <> _f.file then
-            raise exception '% is not as 2026121603_categories_version.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
+            raise exception '% is not as 2026121607_categories_version.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
         end if;
         if _old is not null and _old <> _f.before then
-            raise exception '% is not the function from before 2026121603_categories_version.sql (found %). Nothing was changed.', _f.old_sig, _old;
+            raise exception '% is not the function from before 2026121607_categories_version.sql (found %). Nothing was changed.', _f.old_sig, _old;
         end if;
         if (select proowner from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) is distinct from _me then
             raise exception 'Run this as the owner of % (% is not). Nothing was changed.', _f.name, current_user;

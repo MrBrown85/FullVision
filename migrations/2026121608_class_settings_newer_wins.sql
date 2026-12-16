@@ -1,4 +1,4 @@
--- 2026121607_class_settings_newer_wins.sql: a class's settings settle by the newer change, setting by setting
+-- 2026121608_class_settings_newer_wins.sql: a class's settings settle by the newer change, setting by setting
 -- (2026-12-16). Applied Dec 16, 2026.
 -- Step 3 of the move of teacher work kept only on a device to the server (docs/status/device-only-to-server.md), its
 -- migration M16. Colin said yes to it on 2026-12-16 (design 5.2). A class's settings decide how its grades are worked

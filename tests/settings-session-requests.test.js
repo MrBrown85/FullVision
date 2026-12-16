@@ -62,6 +62,26 @@ describe('one computer, one sitting in Class Settings', () => {
     expect(courseWrites.length).toBeGreaterThan(10);
     expect(courseWrites.filter(e => e.params.p_idempotency_key !== '<key>')).toEqual([]);
     courseWrites.forEach(e => delete e.params.p_idempotency_key);
+    // Since 2026121601 an update_course also says how long ago the change was made (the newer change wins).
+    courseWrites.forEach(e => {
+      expect(typeof e.params.p_made_ms_ago).toBe('number');
+      delete e.params.p_made_ms_ago;
+    });
+    // Since 2026121607 a category list goes over the version its load brought, with a key, so the read before it
+    // (list_categories) is not sent; the version and the key are not settings.
+    run.log
+      .filter(e => /^(save|reorder)_categories$/.test(e.name))
+      .forEach(e => {
+        delete e.params.p_if_version;
+        delete e.params.p_idempotency_key;
+      });
+    // Since 2026121607 the class's categories are read with the class (get_class_bundle), and Class Settings fills
+    // its form from this device's copy: no list_categories read opens it, none comes before a save (the save is
+    // checked by the version it goes over). Main read them at every open.
+    expect(run.log.filter(e => e.name === 'list_categories')).toEqual([]);
+    const mainReads = main.log.filter(e => e.name === 'list_categories');
+    expect(mainReads.length).toBeGreaterThan(0);
+    main.log = main.log.filter(e => e.name !== 'list_categories');
     const diff = compareLogs(main.log, run.log, main.start);
 
     expect(diff.notAllowed).toEqual([]);
@@ -79,12 +99,12 @@ describe('one computer, one sitting in Class Settings', () => {
       notSent: diff.notSent.length,
       categoryRead: diff.categoryRead.length,
     }).toEqual({
-      requestsBefore: 44,
-      requestsNow: 44,
-      identical: 25,
+      requestsBefore: 42,
+      requestsNow: 38,
+      identical: 23,
       fewerKeys: 15,
       notSent: 4,
-      categoryRead: 4,
+      categoryRead: 0,
     });
     expect(diff.requests.before - diff.notSent.length + diff.categoryRead.length).toBe(diff.requests.after);
 

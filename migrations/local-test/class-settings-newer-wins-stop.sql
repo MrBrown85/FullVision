@@ -1,9 +1,9 @@
--- The fast stop for ../2026121604_class_settings_newer_wins.sql (2026-12-16). Not applied anywhere but a throwaway database.
+-- The fast stop for ../2026121608_class_settings_newer_wins.sql (2026-12-16). Not applied anywhere but a throwaway database.
 --
 -- Puts update_course back word for word as 2026121501 left it (with its idempotency key, without p_made_ms_ago),
 -- with its grants: a teacher (authenticated) and the service role, never a visitor or PUBLIC. From then on class
 -- settings settle by arrival again. It touches nothing else and deletes nothing: course.setting_changed, the helper
--- function and the marker's row stay (the old function ignores them). ../2026121604_class_settings_newer_wins.sql applies again after it.
+-- function and the marker's row stay (the old function ignores them). ../2026121608_class_settings_newer_wins.sql applies again after it.
 --
 -- What it does to the app: the released app that sends no age works as before. The app that sends p_made_ms_ago is
 -- answered "no such function" once per page load and sends the same save again without it (shared/change-age.js), so
@@ -40,10 +40,10 @@ begin
             raise exception '% is not one function in public. Nothing was changed.', _f.name;
         end if;
         if _new is not null and _new <> _f.file then
-            raise exception '% is not as 2026121604_class_settings_newer_wins.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
+            raise exception '% is not as 2026121608_class_settings_newer_wins.sql left it (found %, expected %): something changed it since. Nothing was changed.', _f.new_sig, _new, _f.file;
         end if;
         if _old is not null and _old <> _f.before then
-            raise exception '% is not the function from before 2026121604_class_settings_newer_wins.sql (found %). Nothing was changed.', _f.old_sig, _old;
+            raise exception '% is not the function from before 2026121608_class_settings_newer_wins.sql (found %). Nothing was changed.', _f.old_sig, _old;
         end if;
         if (select proowner from pg_proc where proname = _f.name and pronamespace = 'public'::regnamespace) is distinct from _me then
             raise exception 'Run this as the owner of % (% is not). Nothing was changed.', _f.name, current_user;

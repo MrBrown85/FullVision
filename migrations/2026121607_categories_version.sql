@@ -1,4 +1,4 @@
--- 2026121606_categories_version.sql: a class's categories carry a version, and a save made over an older list is
+-- 2026121607_categories_version.sql: a class's categories carry a version, and a save made over an older list is
 -- refused (2026-12-16). Applied Dec 16, 2026.
 -- Step 3 of the move of teacher work kept only on a device to the server (docs/status/device-only-to-server.md), its
 -- migration M15. Categories and their weights make the grade: this file needs Colin's review (CLAUDE.md rule 2).
