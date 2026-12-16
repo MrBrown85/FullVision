@@ -52630,6 +52630,2520 @@
       }
     ]
   },
+  "FRAL8": {
+    "course_name": "Français langue seconde - immersion 8",
+    "grade": 8,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Exploring and Reflecting",
+        "folder": true,
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.1",
+            "tag": "ER1",
+            "short_label": "Text Interpretations",
+            "raw": "Analyze a text in order to explore its various interpretations",
+            "i_can_statements": [
+              "I can analyze a text to explore different ways to interpret it",
+              "I can explain more than one interpretation of the same text"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.2",
+            "tag": "ER2",
+            "short_label": "Fantasy in Legends",
+            "raw": "Analyze the fantasy elements in Aboriginal nation and other legends, in order to understand their message",
+            "i_can_statements": [
+              "I can analyze the fantasy elements in First Peoples and other legends",
+              "I can explain how a legend's fantasy elements carry its message"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.3",
+            "tag": "ER3",
+            "short_label": "Text Perspectives",
+            "raw": "Highlight and compare different perspectives, beliefs and viewpoints in Aboriginal and other texts",
+            "i_can_statements": [
+              "I can point out the perspectives, beliefs and viewpoints in a text",
+              "I can compare perspectives, beliefs and viewpoints in First Peoples and other texts"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.4",
+            "tag": "ER4",
+            "short_label": "Context of a Play",
+            "raw": "Situate a play in its socio-historical context to gain a better understanding of ts subtleties",
+            "i_can_statements": [
+              "I can place a play in its social and historical context",
+              "I can explain how a play's context helps me see its subtleties"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.5",
+            "tag": "ER5",
+            "short_label": "Non-Verbal Elements",
+            "raw": "Identify the role that non-verbal elements play in supporting verbal meaning in a dramatic work",
+            "i_can_statements": [
+              "I can identify the non-verbal elements in a dramatic work",
+              "I can explain how non-verbal elements support what the words mean"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.6",
+            "tag": "ER6",
+            "short_label": "Implicit Meaning",
+            "raw": "Distinguish between the explicit and implicit meanings of a text",
+            "i_can_statements": [
+              "I can tell the explicit meaning of a text apart from its implicit meaning",
+              "I can identify what a text states directly",
+              "I can explain what a text suggests without saying it"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.7",
+            "tag": "ER7",
+            "short_label": "Source Reliability",
+            "raw": "Assess the reliability and accuracy of information in a text by examining and questioning the sources of this information",
+            "i_can_statements": [
+              "I can assess how reliable and accurate the information in a text is",
+              "I can examine the sources a text's information comes from",
+              "I can question a source to check its information"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Creating and Communicating",
+        "folder": true,
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral8.cc.8",
+            "tag": "CR1",
+            "short_label": "Critical Response",
+            "raw": "Respond critically to different types of texts",
+            "i_can_statements": [
+              "I can respond critically to different types of texts",
+              "I can give reasons for my response to a text"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.9",
+            "tag": "CR2",
+            "short_label": "Text Summary",
+            "raw": "Summarize a text by reformulating the main and secondary ideas",
+            "i_can_statements": [
+              "I can summarize a text in my own words",
+              "I can restate the main ideas of a text",
+              "I can restate the secondary ideas of a text"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.10",
+            "tag": "CR3",
+            "short_label": "Character Profile",
+            "raw": "Create a character profile based on explicit and implicit elements",
+            "i_can_statements": [
+              "I can create a character profile from details in a text",
+              "I can use what a text states directly in a character profile",
+              "I can use what a text implies in a character profile"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.11",
+            "tag": "CR4",
+            "short_label": "Argumentation",
+            "raw": "Prepare and present arguments and counter-arguments to justify one’s own viewpoint and to understand the viewpoints of others",
+            "i_can_statements": [
+              "I can prepare and present arguments to justify my viewpoint",
+              "I can prepare and present counter-arguments",
+              "I can explain another person's viewpoint when I argue mine"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.12",
+            "tag": "CR5",
+            "short_label": "Quotation Use",
+            "raw": "Select quotations that are relevant to one’s arguments and incorporate them in a text according to style conventions",
+            "i_can_statements": [
+              "I can select quotations that are relevant to my arguments",
+              "I can work quotations into my text following style conventions"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.13",
+            "tag": "CR6",
+            "short_label": "Idea Organization",
+            "raw": "Organize ideas logically and fluently in order to write coherent texts that follow a specific structure",
+            "i_can_statements": [
+              "I can organize my ideas so they follow logically and flow",
+              "I can write a coherent text that follows a specific structure"
+            ]
+          },
+          {
+            "id": "bc.fral8.cc.14",
+            "tag": "CR7",
+            "short_label": "Revision Strategies",
+            "raw": "Use the most appropriate revision strategies to improve one’s work",
+            "i_can_statements": [
+              "I can choose the revision strategies that best suit my work",
+              "I can use revision strategies to improve my work"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL9": {
+    "course_name": "Français langue seconde - immersion 9",
+    "grade": 9,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Exploring and Reflecting",
+        "folder": true,
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.1",
+            "tag": "ER1",
+            "short_label": "Cultural Variety",
+            "raw": "Interpret messages to gain an awareness of the linguistic and cultural variety found in the French-speaking world",
+            "i_can_statements": [
+              "I can interpret messages from different parts of the French-speaking world",
+              "I can describe the variety of ways French is spoken around the world",
+              "I can describe the cultural variety of the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.2",
+            "tag": "ER2",
+            "short_label": "Values & Symbols",
+            "raw": "Identify and analyze cultural values and symbols in Aboriginal and other texts",
+            "i_can_statements": [
+              "I can identify cultural values and symbols in First Peoples and other texts",
+              "I can analyze what a cultural symbol means in a text",
+              "I can analyze the cultural values a text presents"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.3",
+            "tag": "ER3",
+            "short_label": "Message Synthesis",
+            "raw": "Analyze and synthesize a message",
+            "i_can_statements": [
+              "I can analyze a message by breaking it into its ideas",
+              "I can synthesize a message into its main points"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.4",
+            "tag": "ER4",
+            "short_label": "Self-Questioning",
+            "raw": "Develop one’s critical thinking skills by questioning one’s knowledge and assumptions and modifying them accordingly",
+            "i_can_statements": [
+              "I can question my own knowledge of a topic",
+              "I can use critical thinking to question my own assumptions about a topic",
+              "I can change my thinking when my assumptions turn out to be wrong"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.5",
+            "tag": "ER5",
+            "short_label": "Author Comparison",
+            "raw": "Compare the messages, points of view and intentions of different authors in their texts",
+            "i_can_statements": [
+              "I can compare the messages of different authors' texts",
+              "I can compare the points of view of different authors",
+              "I can compare what different authors intend their texts to do"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.6",
+            "tag": "ER6",
+            "short_label": "Text Characteristics",
+            "raw": "Identify the characteristics of the texts under study to deepen one’s understanding of a society",
+            "i_can_statements": [
+              "I can identify the characteristics of the texts I study",
+              "I can use a text's characteristics to explain what it shows about a society"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.7",
+            "tag": "ER7",
+            "short_label": "Figurative Meaning",
+            "raw": "Distinguish between literal meaning and figurative meaning",
+            "i_can_statements": [
+              "I can tell literal meaning apart from figurative meaning",
+              "I can explain the figurative meaning of a word or phrase"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.8",
+            "tag": "ER8",
+            "short_label": "Character Elements",
+            "raw": "Identify the elements that help to define a character’s personality",
+            "i_can_statements": [
+              "I can identify the elements that define a character's personality",
+              "I can explain how a detail in a text shows a character's personality"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Creating and Communicating",
+        "folder": true,
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral9.cc.9",
+            "tag": "CR1",
+            "short_label": "Oral Communication",
+            "raw": "Communicate orally in a spontaneous and effective way in response to proposed and actual situations",
+            "i_can_statements": [
+              "I can speak spontaneously in response to a situation",
+              "I can get my message across effectively when I speak",
+              "I can respond aloud to both practice situations and real ones"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.10",
+            "tag": "CR2",
+            "short_label": "Evoking Emotions",
+            "raw": "Create a text with the aim of evoking feelings or emotions",
+            "i_can_statements": [
+              "I can create a text meant to evoke feelings or emotions",
+              "I can choose words and details that evoke a feeling in my reader"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.11",
+            "tag": "CR3",
+            "short_label": "Tense Use",
+            "raw": "Understand the value of tenses in order to use them appropriately in communication",
+            "i_can_statements": [
+              "I can explain what each verb tense tells a reader or listener",
+              "I can use verb tenses appropriately when I communicate"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.12",
+            "tag": "CR4",
+            "short_label": "Text Structures",
+            "raw": "Write texts that follow the specific structures under study.",
+            "i_can_statements": [
+              "I can write a text that follows a structure I have studied",
+              "I can arrange the parts of my text to match a structure I have studied"
+            ]
+          },
+          {
+            "id": "bc.fral9.cc.13",
+            "tag": "CR5",
+            "short_label": "Text Enrichment",
+            "raw": "Apply strategies for enriching a text to improve its coherence, flow and quality",
+            "i_can_statements": [
+              "I can apply enrichment strategies to improve the quality of my text",
+              "I can enrich my text to make it more coherent",
+              "I can enrich my text to improve its flow"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL10": {
+    "course_name": "Français langue seconde - immersion 10",
+    "grade": 10,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Exploring and Reflecting",
+        "folder": true,
+        "path": [
+          "Exploring and Reflecting"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.1",
+            "tag": "ER1",
+            "short_label": "Sender Strategies",
+            "raw": "Analyze the communication strategies used by the sender to evaluate their impact on the recipient.",
+            "i_can_statements": [
+              "I can analyze the communication strategies a sender uses",
+              "I can evaluate the impact of a sender's strategies on the recipient"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.2",
+            "tag": "ER2",
+            "short_label": "Roles of Stories",
+            "raw": "Examine the roles of stories in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine the roles stories play in Francophone cultures",
+              "I can examine the roles stories play in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.3",
+            "tag": "ER3",
+            "short_label": "Cultural Variety",
+            "raw": "Grasp the linguistic and cultural variety found in the French-speaking world",
+            "i_can_statements": [
+              "I can describe the variety of ways French is spoken around the world",
+              "I can describe the cultural variety of the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.4",
+            "tag": "ER4",
+            "short_label": "Abstract & Concrete",
+            "raw": "Distinguish between abstract notions and concrete notions within a text",
+            "i_can_statements": [
+              "I can tell abstract notions apart from concrete notions in a text",
+              "I can give an example of an abstract notion and a concrete notion from a text"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.5",
+            "tag": "ER5",
+            "short_label": "Context of a Work",
+            "raw": "Identify and understand the social, historical, and cultural context of a work and its author",
+            "i_can_statements": [
+              "I can identify the social, historical, and cultural context of a work",
+              "I can describe the context a work's author lived and wrote in",
+              "I can explain how the context of a work shapes its meaning"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.6",
+            "tag": "ER6",
+            "short_label": "Theme Identification",
+            "raw": "Identify the themes and poetic elements of a text in order to understand the implicit message",
+            "i_can_statements": [
+              "I can identify the themes of a text",
+              "I can identify the poetic elements of a text",
+              "I can use a text's themes and poetic elements to explain its implicit message"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.7",
+            "tag": "ER7",
+            "short_label": "Plot & Character",
+            "raw": "Analyze the plot and examine and understand the role and evolution of a character in a literary short story",
+            "i_can_statements": [
+              "I can analyze the plot of a literary short story",
+              "I can examine the role a character plays in a short story",
+              "I can explain how a character evolves over a short story"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Creating and Communicating",
+        "folder": true,
+        "path": [
+          "Creating and Communicating"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral10.cc.8",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate according to the context using a variety of expressions and the presentation formats best suited to the sender’s and recipients’ skills and abilities",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose the presentation format that best suits my skills and my audience's"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.9",
+            "tag": "CR2",
+            "short_label": "Writing Style",
+            "raw": "Develop own writing style by exploring registers of language",
+            "i_can_statements": [
+              "I can explore different registers of language in my writing",
+              "I can develop my own writing style"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.10",
+            "tag": "CR3",
+            "short_label": "Register Adaptation",
+            "raw": "Adapt the register to the communication situation at hand",
+            "i_can_statements": [
+              "I can adapt my register to the communication situation",
+              "I can choose a formal or informal register to fit the situation"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.11",
+            "tag": "CR4",
+            "short_label": "Poetic Elements",
+            "raw": "Use poetic elements to elicit a response from the recipient",
+            "i_can_statements": [
+              "I can use poetic elements in my own text",
+              "I can choose poetic elements that draw a response from my audience"
+            ]
+          },
+          {
+            "id": "bc.fral10.cc.12",
+            "tag": "CR5",
+            "short_label": "Message Refinement",
+            "raw": "Further refine the message by applying the strategies for enriching a text that are presented in the course",
+            "i_can_statements": [
+              "I can apply the enrichment strategies from the course to my text",
+              "I can refine my message so it says what I mean more precisely"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL11": {
+    "course_name": "Études du cinéma et de la littérature francophones 11",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use language and cultural knowledge to reflect on their identity and role within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to reflect on my identity",
+              "I can reflect on my role within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.2",
+            "tag": "ER2",
+            "short_label": "Contexts of Texts",
+            "raw": "Grasp the influence and importance of social, historical, and cultural contexts in approaching various texts",
+            "i_can_statements": [
+              "I can explain how social, historical, and cultural contexts influence a text",
+              "I can explain why context matters when I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.3",
+            "tag": "ER3",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.4",
+            "tag": "ER4",
+            "short_label": "Points of View",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine diverse points of view in Francophone cultures",
+              "I can examine diverse points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.5",
+            "tag": "ER5",
+            "short_label": "Oral Tradition",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine the roles stories play in Francophone and First Peoples cultures",
+              "I can examine the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.6",
+            "tag": "ER6",
+            "short_label": "Film Interpretation",
+            "raw": "Interpret sound effects, music, and images in cinematographic works to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret the sound effects and music in a film",
+              "I can interpret the images in a film",
+              "I can identify the implicit and explicit messages of a film"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.7",
+            "tag": "ER7",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my own opinions into question"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.8",
+            "tag": "ER8",
+            "short_label": "Problem Statement",
+            "raw": "Identify and explore the problem statement in a text",
+            "i_can_statements": [
+              "I can identify the problem statement in a text",
+              "I can explore the problem statement in a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.9",
+            "tag": "ER9",
+            "short_label": "Type & Intention",
+            "raw": "Recognize the type and intention of a text",
+            "i_can_statements": [
+              "I can recognize what type of text I am working with",
+              "I can recognize the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.10",
+            "tag": "ER10",
+            "short_label": "Critical Response",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can respond to a text with a critical mind",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.11",
+            "tag": "ER11",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.12",
+            "tag": "ER12",
+            "short_label": "Character Roles",
+            "raw": "Analyze the role of characters in a text",
+            "i_can_statements": [
+              "I can analyze the role each character plays in a text",
+              "I can explain how a character's role shapes a text"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl11.cc.13",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.14",
+            "tag": "CR2",
+            "short_label": "Paraphrasing",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can paraphrase the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.15",
+            "tag": "CR3",
+            "short_label": "Message Support",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "i_can_statements": [
+              "I can substantiate my message with techniques from diverse sources",
+              "I can choose a technique that strengthens my message"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.16",
+            "tag": "CR4",
+            "short_label": "Writing Styles",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "i_can_statements": [
+              "I can use various writing styles in my work",
+              "I can use a writing style to enrich my text",
+              "I can choose a writing style that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.17",
+            "tag": "CR5",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can apply suitable strategies to produce a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.fralcl11.cc.18",
+            "tag": "CR6",
+            "short_label": "Writing Processes",
+            "raw": "Use writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can use writing processes and design methods to plan and develop my work",
+              "I can create interactions and texts for a variety of purposes",
+              "I can create interactions and texts for a variety of audiences"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO11": {
+    "course_name": "Communication orale 11",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use language and cultural knowledge to discover their identity within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to discover my identity",
+              "I can describe my identity within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.2",
+            "tag": "ER2",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret a text to identify its implicit messages",
+              "I can identify the explicit messages of a text"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.3",
+            "tag": "ER3",
+            "short_label": "Contexts of Texts",
+            "raw": "Grasp the influence and importance of social, historical, and cultural contexts in approaching various texts",
+            "i_can_statements": [
+              "I can explain how social, historical, and cultural contexts influence a text",
+              "I can explain why context matters when I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.4",
+            "tag": "ER4",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.5",
+            "tag": "ER5",
+            "short_label": "Points of View",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine diverse points of view in Francophone cultures",
+              "I can examine diverse points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.6",
+            "tag": "ER6",
+            "short_label": "Oral Tradition",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine the roles stories play in Francophone and First Peoples cultures",
+              "I can examine the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.7",
+            "tag": "ER7",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my own opinions into question"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.8",
+            "tag": "ER8",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.9",
+            "tag": "ER9",
+            "short_label": "Critical Response",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can respond to a text with a critical mind",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.10",
+            "tag": "ER10",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.11",
+            "tag": "ER11",
+            "short_label": "Oral Contexts",
+            "raw": "Grasp the importance of social and cultural contexts in oral communication",
+            "i_can_statements": [
+              "I can explain why social context matters in oral communication",
+              "I can explain why cultural context matters in oral communication"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco11.cc.12",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.13",
+            "tag": "CR2",
+            "short_label": "Sustained Discussion",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "i_can_statements": [
+              "I can keep a spontaneous discussion going",
+              "I can share ideas that are relevant to the discussion"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.14",
+            "tag": "CR3",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.15",
+            "tag": "CR4",
+            "short_label": "Paraphrasing",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can paraphrase the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.16",
+            "tag": "CR5",
+            "short_label": "Message Support",
+            "raw": "Substantiate a message using techniques from various sources",
+            "i_can_statements": [
+              "I can substantiate a message with techniques from various sources",
+              "I can choose a technique that strengthens a message"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.17",
+            "tag": "CR6",
+            "short_label": "Elocution Styles",
+            "raw": "Use various styles of elocution in their oral communications in order to create the desired effect",
+            "i_can_statements": [
+              "I can use various styles of elocution when I speak",
+              "I can choose a style of elocution that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.18",
+            "tag": "CR7",
+            "short_label": "Active Listening",
+            "raw": "Apply active listening techniques",
+            "i_can_statements": [
+              "I can apply active listening techniques in a conversation",
+              "I can show a speaker that I am listening actively"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.19",
+            "tag": "CR8",
+            "short_label": "Oral Expression",
+            "raw": "Draw on verbal and non-verbal elements to enrich oral expression",
+            "i_can_statements": [
+              "I can use verbal elements to enrich how I express myself aloud",
+              "I can use non-verbal elements to enrich how I express myself aloud"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.20",
+            "tag": "CR9",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can apply suitable strategies to produce a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.fralco11.cc.21",
+            "tag": "CR10",
+            "short_label": "Writing Processes",
+            "raw": "Use various writing processes and design processes to plan, develop, and create oral interactions for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can use various writing and design processes to plan and develop my work",
+              "I can create oral interactions for a variety of purposes",
+              "I can create oral interactions for a variety of audiences"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC11": {
+    "course_name": "Langue et culture de la francophonie 11",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use their language and cultural knowledge to reflect on their identity within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to reflect on my identity",
+              "I can describe my identity within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.2",
+            "tag": "ER2",
+            "short_label": "Role of Bilingualism",
+            "raw": "Understand the role bilingualism plays in their life in order to facilitate decision-making in their personal and working life",
+            "i_can_statements": [
+              "I can explain the role bilingualism plays in my life",
+              "I can explain how being bilingual affects my decisions about my personal life",
+              "I can explain how being bilingual affects my decisions about my working life"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.3",
+            "tag": "ER3",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify explicit and implicit messages",
+            "i_can_statements": [
+              "I can identify the explicit messages of a text",
+              "I can interpret a text to identify its implicit messages"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.4",
+            "tag": "ER4",
+            "short_label": "Contexts of Texts",
+            "raw": "Grasp the importance of social, historical, and cultural contexts in approaching various texts",
+            "i_can_statements": [
+              "I can explain why social, historical, and cultural contexts matter when I approach a text",
+              "I can take a text's social, historical, or cultural context into account when I approach it"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.5",
+            "tag": "ER5",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.6",
+            "tag": "ER6",
+            "short_label": "Points of View",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine diverse points of view in Francophone cultures",
+              "I can examine diverse points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.7",
+            "tag": "ER7",
+            "short_label": "Oral Tradition",
+            "raw": "Examine the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine the roles stories play in Francophone and First Peoples cultures",
+              "I can examine the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.8",
+            "tag": "ER8",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my opinions into question"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.9",
+            "tag": "ER9",
+            "short_label": "Type & Intention",
+            "raw": "Recognize the type and intention of texts",
+            "i_can_statements": [
+              "I can recognize the types of texts I work with",
+              "I can recognize the intention of each text"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.10",
+            "tag": "ER10",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can apply suitable strategies to produce a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.11",
+            "tag": "ER11",
+            "short_label": "Critical Response",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can respond to a text with a critical mind",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.12",
+            "tag": "ER12",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc11.cc.13",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.14",
+            "tag": "CR2",
+            "short_label": "Sustained Discussion",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "i_can_statements": [
+              "I can keep a spontaneous discussion going",
+              "I can share ideas that are relevant to the discussion"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.15",
+            "tag": "CR3",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.16",
+            "tag": "CR4",
+            "short_label": "Paraphrasing",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can paraphrase the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.17",
+            "tag": "CR5",
+            "short_label": "Message Support",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "i_can_statements": [
+              "I can substantiate my message with techniques from diverse sources",
+              "I can choose a technique that strengthens my message"
+            ]
+          },
+          {
+            "id": "bc.frallc11.cc.18",
+            "tag": "CR6",
+            "short_label": "Writing Styles",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "i_can_statements": [
+              "I can use various writing styles in my work",
+              "I can use a writing style to enrich my text",
+              "I can choose a writing style that creates the effect I want"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC11": {
+    "course_name": "Médias et communication numérique 11",
+    "grade": 11,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.1",
+            "tag": "ER1",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret a text to identify its implicit messages",
+              "I can identify the explicit messages of a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.2",
+            "tag": "ER2",
+            "short_label": "Contexts of Texts",
+            "raw": "Grasp the importance of social, historical, and cultural contexts in approaching various texts",
+            "i_can_statements": [
+              "I can explain why social, historical, and cultural contexts matter when I approach a text",
+              "I can take a text's social, historical, or cultural context into account when I approach it"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.3",
+            "tag": "ER3",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.4",
+            "tag": "ER4",
+            "short_label": "Points of View",
+            "raw": "Examine diverse points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can examine diverse points of view in Francophone cultures",
+              "I can examine diverse points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.5",
+            "tag": "ER5",
+            "short_label": "Media Interpretation",
+            "raw": "Interpret sound effects, music, and images in the media to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret the sound effects and music in a media text",
+              "I can interpret the images in a media text",
+              "I can identify the implicit and explicit messages of a media text"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.6",
+            "tag": "ER6",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my own opinions into question"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.7",
+            "tag": "ER7",
+            "short_label": "Problem Statement",
+            "raw": "Identify and explore the problem statement in a text",
+            "i_can_statements": [
+              "I can identify the problem statement in a text",
+              "I can explore the problem statement in a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.8",
+            "tag": "ER8",
+            "short_label": "Type & Intention",
+            "raw": "Recognize the type and intention of texts",
+            "i_can_statements": [
+              "I can recognize the types of texts I work with",
+              "I can recognize the intention of each text"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.9",
+            "tag": "ER9",
+            "short_label": "Text Reliability",
+            "raw": "Evaluate the relevance, accuracy, and reliability of texts in order to take a position or reach a decision",
+            "i_can_statements": [
+              "I can evaluate how reliable a text is and give reasons",
+              "I can check whether the information in a text is accurate",
+              "I can judge how relevant a text is to my purpose",
+              "I can use my evaluation of a text to take a position or reach a decision"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.10",
+            "tag": "ER10",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand and produce a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can apply suitable strategies to produce a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.11",
+            "tag": "ER11",
+            "short_label": "Critical Response",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can respond to a text with a critical mind",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.12",
+            "tag": "ER12",
+            "short_label": "Digital Citizenship",
+            "raw": "Identify and put into practice the principles of digital citizenship",
+            "i_can_statements": [
+              "I can identify the principles of digital citizenship",
+              "I can put the principles of digital citizenship into practice"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.13",
+            "tag": "ER13",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc11.cc.14",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.15",
+            "tag": "CR2",
+            "short_label": "Sustained Discussion",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "i_can_statements": [
+              "I can keep a spontaneous discussion going",
+              "I can share ideas that are relevant to the discussion"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.16",
+            "tag": "CR3",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.17",
+            "tag": "CR4",
+            "short_label": "Paraphrasing",
+            "raw": "Paraphrase ideas and information obtained from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can paraphrase the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.18",
+            "tag": "CR5",
+            "short_label": "Message Support",
+            "raw": "Substantiate their message using techniques from diverse sources",
+            "i_can_statements": [
+              "I can substantiate my message with techniques from diverse sources",
+              "I can choose a technique that strengthens my message"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.19",
+            "tag": "CR6",
+            "short_label": "Writing Styles",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "i_can_statements": [
+              "I can use various writing styles in my work",
+              "I can use a writing style to enrich my text",
+              "I can choose a writing style that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fralmc11.cc.20",
+            "tag": "CR7",
+            "short_label": "Writing Processes",
+            "raw": "Use writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can use writing processes and design methods to plan and develop my work",
+              "I can create interactions and texts for a variety of purposes",
+              "I can create interactions and texts for a variety of audiences"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRAL12": {
+    "course_name": "Français langue seconde - immersion 12",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use their language and cultural knowledge to reflect on their identity and understand their role within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to reflect on my identity",
+              "I can explain my role within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.2",
+            "tag": "ER2",
+            "short_label": "Contexts of Texts",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "i_can_statements": [
+              "I can analyze how social, historical, and cultural contexts influence a text",
+              "I can analyze why context matters when I approach a text",
+              "I can analyze how diversity influences the way I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.3",
+            "tag": "ER3",
+            "short_label": "Oral Tradition",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can compare the roles stories play in Francophone and First Peoples cultures",
+              "I can compare the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.4",
+            "tag": "ER4",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.5",
+            "tag": "ER5",
+            "short_label": "Symbolism Analysis",
+            "raw": "Analyze the symbolism in a text in order to grasp its meaning",
+            "i_can_statements": [
+              "I can analyze the symbolism in a text",
+              "I can explain what a text's symbolism adds to its meaning"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.6",
+            "tag": "ER6",
+            "short_label": "Common Threads",
+            "raw": "Expand on common threads and diverging elements within a theme in Francophone and First Peoples texts in order to deepen and expand knowledge of society",
+            "i_can_statements": [
+              "I can expand on the common threads within a theme in Francophone and First Peoples texts",
+              "I can expand on the diverging elements within a theme in Francophone and First Peoples texts",
+              "I can use a theme in Francophone and First Peoples texts to deepen my knowledge of society"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.7",
+            "tag": "ER7",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.8",
+            "tag": "ER8",
+            "short_label": "Problem Statement",
+            "raw": "Analyze a problem statement in order to understand the issues at hand",
+            "i_can_statements": [
+              "I can analyze a problem statement",
+              "I can explain the issues a problem statement raises"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.9",
+            "tag": "ER9",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.10",
+            "tag": "ER10",
+            "short_label": "Stylistic Devices",
+            "raw": "Analyze the stylistic devices in order to identify a message",
+            "i_can_statements": [
+              "I can analyze the stylistic devices in a text",
+              "I can use a text's stylistic devices to identify its message"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.11",
+            "tag": "ER11",
+            "short_label": "Critical Response",
+            "raw": "Develop a critical mind, clarity, and coherence in responding to texts to better know and understand the issues of society",
+            "i_can_statements": [
+              "I can respond to a text with a critical mind",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish",
+              "I can use my responses to texts to explain issues in society"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fral12.cc.12",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.13",
+            "tag": "CR2",
+            "short_label": "Nuanced Opinions",
+            "raw": "Nuance their opinions to adapt to communication situations",
+            "i_can_statements": [
+              "I can add nuance to my opinions",
+              "I can adapt how I state an opinion to the communication situation"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.14",
+            "tag": "CR3",
+            "short_label": "Idea Synthesis",
+            "raw": "Synthesize ideas and information obtained from diverse texts",
+            "i_can_statements": [
+              "I can gather ideas and information from diverse texts",
+              "I can synthesize the ideas and information I take from diverse texts"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.15",
+            "tag": "CR4",
+            "short_label": "Moderated Discussion",
+            "raw": "Moderate a discussion in order to optimize interactions",
+            "i_can_statements": [
+              "I can moderate a discussion",
+              "I can improve how people interact in a discussion I am moderating"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.16",
+            "tag": "CR5",
+            "short_label": "Elocution Styles",
+            "raw": "Develop various elocution styles in their oral communications in order to create the desired effect",
+            "i_can_statements": [
+              "I can develop various elocution styles to use when I speak",
+              "I can choose an elocution style that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.17",
+            "tag": "CR6",
+            "short_label": "Writing Processes",
+            "raw": "Use writing processes and design methods to plan, develop, and create texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can use writing processes and design methods to plan and develop my work",
+              "I can create texts for a variety of purposes",
+              "I can create texts for a variety of audiences"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.18",
+            "tag": "CR7",
+            "short_label": "Writing Styles",
+            "raw": "Develop their writing styles using subtleties of the French language in their writing in order to enrich their text and create the desired effect",
+            "i_can_statements": [
+              "I can develop my writing styles by using subtleties of the French language",
+              "I can use subtleties of French to enrich my text",
+              "I can choose a writing style that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.19",
+            "tag": "CR8",
+            "short_label": "Text Enrichment",
+            "raw": "Modify their communication style by applying enrichment strategies in order to polish their text",
+            "i_can_statements": [
+              "I can apply enrichment strategies to polish my text",
+              "I can modify my communication style to improve my text"
+            ]
+          },
+          {
+            "id": "bc.fral12.cc.20",
+            "tag": "CR9",
+            "short_label": "Self-Correction",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "i_can_statements": [
+              "I can correct myself spontaneously when I make a language error",
+              "I can apply my linguistic knowledge to correct an error"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCL12": {
+    "course_name": "Études du cinéma et de la littérature francophones 12",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use language and cultural knowledge to reveal their identity within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to reveal my identity",
+              "I can describe my identity within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.2",
+            "tag": "ER2",
+            "short_label": "Contexts of Texts",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching texts",
+            "i_can_statements": [
+              "I can analyze how social, historical, and cultural contexts influence a text",
+              "I can analyze why context matters when I approach a text",
+              "I can analyze how diversity influences the way I approach texts"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.3",
+            "tag": "ER3",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.4",
+            "tag": "ER4",
+            "short_label": "Oral Tradition",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can compare the roles stories play in Francophone and First Peoples cultures",
+              "I can compare the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.5",
+            "tag": "ER5",
+            "short_label": "Problem Statement",
+            "raw": "Examine a problem statement from the perspective of Francophone and First Peoples cultures in order to understand the issues",
+            "i_can_statements": [
+              "I can examine a problem statement from the perspective of Francophone cultures",
+              "I can examine a problem statement from the perspective of First Peoples cultures",
+              "I can explain the issues a problem statement raises"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.6",
+            "tag": "ER6",
+            "short_label": "Film Interpretation",
+            "raw": "Interpret the sound effects, music, and images in cinematographic works to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret the sound effects and music in a film",
+              "I can interpret the images in a film",
+              "I can identify the implicit and explicit messages of a film"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.7",
+            "tag": "ER7",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinion",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my opinion into question"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.8",
+            "tag": "ER8",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.9",
+            "tag": "ER9",
+            "short_label": "Critical Response",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can use critical thinking when I respond to a text",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.10",
+            "tag": "ER10",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.11",
+            "tag": "ER11",
+            "short_label": "Character Roles",
+            "raw": "Interpret the role of characters in a text",
+            "i_can_statements": [
+              "I can interpret the role each character plays in a text",
+              "I can explain how a character's role shapes a text"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralcl12.cc.12",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.13",
+            "tag": "CR2",
+            "short_label": "Idea Synthesis",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can synthesize the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.14",
+            "tag": "CR3",
+            "short_label": "Message Support",
+            "raw": "Support their message using techniques from various sources",
+            "i_can_statements": [
+              "I can support my message with techniques from various sources",
+              "I can choose a technique that strengthens my message"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.15",
+            "tag": "CR4",
+            "short_label": "Text Enrichment",
+            "raw": "Modify their communication by applying enrichment strategies in order to polish their text",
+            "i_can_statements": [
+              "I can apply enrichment strategies to polish my text",
+              "I can modify my communication to improve my text"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.16",
+            "tag": "CR5",
+            "short_label": "Self-Correction",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "i_can_statements": [
+              "I can correct myself spontaneously when I make a language error",
+              "I can apply my linguistic knowledge to correct an error"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.17",
+            "tag": "CR6",
+            "short_label": "Writing Processes",
+            "raw": "Select writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can select writing processes and design methods to plan and develop my work",
+              "I can create interactions and texts for a variety of purposes",
+              "I can create interactions and texts for a variety of audiences"
+            ]
+          },
+          {
+            "id": "bc.fralcl12.cc.18",
+            "tag": "CR7",
+            "short_label": "Elocution Styles",
+            "raw": "Select various styles of elocution in their oral communications in order to create the desired effect",
+            "i_can_statements": [
+              "I can select various styles of elocution for my oral communications",
+              "I can use the style of elocution I select to create the effect I want"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALCO12": {
+    "course_name": "Communication orale 12",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use language and cultural knowledge to discover their identity within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to discover my identity",
+              "I can describe my identity within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.2",
+            "tag": "ER2",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret a text to identify its implicit messages",
+              "I can identify the explicit messages of a text"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.3",
+            "tag": "ER3",
+            "short_label": "Contexts of Texts",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "i_can_statements": [
+              "I can analyze how social, historical, and cultural contexts influence a text",
+              "I can analyze why context matters when I approach a text",
+              "I can analyze how diversity influences the way I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.4",
+            "tag": "ER4",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.5",
+            "tag": "ER5",
+            "short_label": "Points of View",
+            "raw": "Comment on various points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can comment on various points of view in Francophone cultures",
+              "I can comment on various points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.6",
+            "tag": "ER6",
+            "short_label": "Oral Tradition",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can compare the roles stories play in Francophone and First Peoples cultures",
+              "I can compare the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.7",
+            "tag": "ER7",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their own opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my own opinions into question"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.8",
+            "tag": "ER8",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.9",
+            "tag": "ER9",
+            "short_label": "Critical Response",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can use critical thinking when I respond to a text",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.10",
+            "tag": "ER10",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.11",
+            "tag": "ER11",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralco12.cc.12",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.13",
+            "tag": "CR2",
+            "short_label": "Sustained Discussion",
+            "raw": "Sustain a spontaneous discussion by sharing relevant ideas",
+            "i_can_statements": [
+              "I can keep a spontaneous discussion going",
+              "I can share ideas that are relevant to the discussion"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.14",
+            "tag": "CR3",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.15",
+            "tag": "CR4",
+            "short_label": "Idea Summary",
+            "raw": "Summarize ideas and information gleaned from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can summarize the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.16",
+            "tag": "CR5",
+            "short_label": "Nuanced Opinions",
+            "raw": "Nuance their opinions to adapt to communication situations",
+            "i_can_statements": [
+              "I can add nuance to my opinions",
+              "I can adapt how I state an opinion to the communication situation"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.17",
+            "tag": "CR6",
+            "short_label": "Oral Expression",
+            "raw": "Draw on verbal and non-verbal elements to enrich oral expression",
+            "i_can_statements": [
+              "I can use verbal elements to enrich how I express myself aloud",
+              "I can use non-verbal elements to enrich how I express myself aloud"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.18",
+            "tag": "CR7",
+            "short_label": "Active Listening",
+            "raw": "Apply active listening techniques",
+            "i_can_statements": [
+              "I can apply active listening techniques in a conversation",
+              "I can show a speaker that I am listening actively"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.19",
+            "tag": "CR8",
+            "short_label": "Context Adaptation",
+            "raw": "Evaluate the importance of social and cultural contexts and adapt their communication style accordingly",
+            "i_can_statements": [
+              "I can evaluate how much the social and cultural context matters in a situation",
+              "I can adapt my communication style to the social and cultural context"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.20",
+            "tag": "CR9",
+            "short_label": "Text Enrichment",
+            "raw": "Revise their communications by applying enrichment strategies in order to polish their text",
+            "i_can_statements": [
+              "I can apply enrichment strategies to polish my text",
+              "I can revise my communications to improve my text"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.21",
+            "tag": "CR10",
+            "short_label": "Writing Processes",
+            "raw": "Select appropriate writing processes and design methods to plan, develop, and create oral interactions for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can select suitable writing processes and design methods to plan and develop my work",
+              "I can create oral interactions for a variety of purposes",
+              "I can create oral interactions for a variety of audiences"
+            ]
+          },
+          {
+            "id": "bc.fralco12.cc.22",
+            "tag": "CR11",
+            "short_label": "Elocution Styles",
+            "raw": "Use various styles of elocution in their oral communications in order to create the desired effect",
+            "i_can_statements": [
+              "I can use various styles of elocution when I speak",
+              "I can choose a style of elocution that creates the effect I want"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALLC12": {
+    "course_name": "Langue et culture de la francophonie 12",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.1",
+            "tag": "ER1",
+            "short_label": "Francophone Identity",
+            "raw": "Use their language and cultural knowledge to discover their identity within the French-speaking world",
+            "i_can_statements": [
+              "I can use my language and cultural knowledge to discover my identity",
+              "I can describe my identity within the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.2",
+            "tag": "ER2",
+            "short_label": "Role of Bilingualism",
+            "raw": "Evaluate the role that bilingualism plays in their personal and work life",
+            "i_can_statements": [
+              "I can evaluate the role bilingualism plays in my personal life",
+              "I can evaluate the role bilingualism plays in my work life"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.3",
+            "tag": "ER3",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify explicit and implicit messages",
+            "i_can_statements": [
+              "I can identify the explicit messages of a text",
+              "I can interpret a text to identify its implicit messages"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.4",
+            "tag": "ER4",
+            "short_label": "Contexts of Texts",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "i_can_statements": [
+              "I can analyze how social, historical, and cultural contexts influence a text",
+              "I can analyze why context matters when I approach a text",
+              "I can analyze how diversity influences the way I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.5",
+            "tag": "ER5",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.6",
+            "tag": "ER6",
+            "short_label": "Oral Tradition",
+            "raw": "Compare the roles that stories and the oral tradition play in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can compare the roles stories play in Francophone and First Peoples cultures",
+              "I can compare the roles the oral tradition plays in Francophone and First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.7",
+            "tag": "ER7",
+            "short_label": "Problem Statement",
+            "raw": "Examine a problem statement from the perspective of Francophone and First Peoples cultures in order to understand the issues at hand",
+            "i_can_statements": [
+              "I can examine a problem statement from the perspective of Francophone cultures",
+              "I can examine a problem statement from the perspective of First Peoples cultures",
+              "I can explain the issues a problem statement raises"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.8",
+            "tag": "ER8",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my opinions into question"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.9",
+            "tag": "ER9",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.10",
+            "tag": "ER10",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.11",
+            "tag": "ER11",
+            "short_label": "Critical Response",
+            "raw": "Exercise critical thinking, clarity, and coherence in responding to texts",
+            "i_can_statements": [
+              "I can use critical thinking when I respond to a text",
+              "I can make my response to a text clear",
+              "I can keep my response to a text coherent from start to finish"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.12",
+            "tag": "ER12",
+            "short_label": "Knowledge Evaluation",
+            "raw": "Evaluate the acquisition of new knowledge concerning a text",
+            "i_can_statements": [
+              "I can identify the new knowledge I gained from working with a text",
+              "I can evaluate how well I acquired new knowledge about a text"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and Communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.frallc12.cc.13",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.14",
+            "tag": "CR2",
+            "short_label": "Sustained Discussion",
+            "raw": "Sustain a discussion by sharing relevant ideas",
+            "i_can_statements": [
+              "I can keep a discussion going",
+              "I can share ideas that are relevant to the discussion"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.15",
+            "tag": "CR3",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.16",
+            "tag": "CR4",
+            "short_label": "Idea Synthesis",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can synthesize the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.17",
+            "tag": "CR5",
+            "short_label": "Text Enrichment",
+            "raw": "Modify their communication by applying enrichment strategies in order to polish the text",
+            "i_can_statements": [
+              "I can apply enrichment strategies to polish my text",
+              "I can modify my communication to improve my text"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.18",
+            "tag": "CR6",
+            "short_label": "Self-Correction",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "i_can_statements": [
+              "I can correct myself spontaneously when I make a language error",
+              "I can apply my linguistic knowledge to correct an error"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.19",
+            "tag": "CR7",
+            "short_label": "Writing Processes",
+            "raw": "Select writing processes and design methods to plan, develop, and create texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can select writing processes and design methods to plan and develop my work",
+              "I can create texts for a variety of purposes",
+              "I can create texts for a variety of audiences"
+            ]
+          },
+          {
+            "id": "bc.frallc12.cc.20",
+            "tag": "CR8",
+            "short_label": "Elocution Styles",
+            "raw": "Select various styles of elocution in their oral communications in order to create the desired effect",
+            "i_can_statements": [
+              "I can select various styles of elocution for my oral communications",
+              "I can use the style of elocution I select to create the effect I want"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "FRALMC12": {
+    "course_name": "Médias et communication numérique 12",
+    "grade": 12,
+    "subject": "Français langue seconde - immersion",
+    "categories": [
+      {
+        "name": "Explore and Reflect",
+        "folder": true,
+        "path": [
+          "Explore and Reflect"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.1",
+            "tag": "ER1",
+            "short_label": "Contexts of Texts",
+            "raw": "Analyze the influence and importance of social, historical, and cultural contexts as well as diversity in approaching various texts",
+            "i_can_statements": [
+              "I can analyze how social, historical, and cultural contexts influence a text",
+              "I can analyze why context matters when I approach a text",
+              "I can analyze how diversity influences the way I approach various texts"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.2",
+            "tag": "ER2",
+            "short_label": "Francophone Contact",
+            "raw": "Interact with Francophones and have life experiences in the French-speaking world",
+            "i_can_statements": [
+              "I can interact with Francophones in French",
+              "I can take part in experiences in the French-speaking world"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.3",
+            "tag": "ER3",
+            "short_label": "Points of View",
+            "raw": "Comment on diverse points of view in Francophone and First Peoples cultures",
+            "i_can_statements": [
+              "I can comment on diverse points of view in Francophone cultures",
+              "I can comment on diverse points of view in First Peoples cultures"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.4",
+            "tag": "ER4",
+            "short_label": "Implicit Messages",
+            "raw": "Interpret a text to identify implicit and explicit messages",
+            "i_can_statements": [
+              "I can interpret a text to identify its implicit messages",
+              "I can identify the explicit messages of a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.5",
+            "tag": "ER5",
+            "short_label": "Values Comparison",
+            "raw": "Compare their personal values and points of view with those expressed in a text in order to call into question their opinions",
+            "i_can_statements": [
+              "I can compare my personal values with the values expressed in a text",
+              "I can compare my point of view with the one expressed in a text",
+              "I can use a text to call my opinions into question"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.6",
+            "tag": "ER6",
+            "short_label": "Problem Statement",
+            "raw": "Examine a problem statement in order to understand the issues at hand",
+            "i_can_statements": [
+              "I can examine a problem statement",
+              "I can explain the issues a problem statement raises"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.7",
+            "tag": "ER7",
+            "short_label": "Type & Intention",
+            "raw": "Identify the type and intention of a text",
+            "i_can_statements": [
+              "I can identify what type of text I am working with",
+              "I can identify the intention of a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.8",
+            "tag": "ER8",
+            "short_label": "Text Reliability",
+            "raw": "Evaluate the relevance, accuracy, and reliability of texts in order to take a position or reach a decision",
+            "i_can_statements": [
+              "I can evaluate how reliable a text is and give reasons",
+              "I can check whether the information in a text is accurate",
+              "I can judge how relevant a text is to my purpose",
+              "I can use my evaluation of a text to take a position or reach a decision"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.9",
+            "tag": "ER9",
+            "short_label": "Text Strategies",
+            "raw": "Apply appropriate strategies in a variety of contexts in order to understand a text",
+            "i_can_statements": [
+              "I can apply suitable strategies to comprehend a text",
+              "I can choose strategies that fit the context I am working in"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.10",
+            "tag": "ER10",
+            "short_label": "Digital Citizenship",
+            "raw": "Analyze and put into practice the principles of digital citizenship",
+            "i_can_statements": [
+              "I can analyze the principles of digital citizenship",
+              "I can put the principles of digital citizenship into practice"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Create and Communicate",
+        "folder": true,
+        "path": [
+          "Create and communicate"
+        ],
+        "competencies": [
+          {
+            "id": "bc.fralmc12.cc.11",
+            "tag": "CR1",
+            "short_label": "Presentation Formats",
+            "raw": "Communicate using a variety of expressions and presentation formats according to the context",
+            "i_can_statements": [
+              "I can communicate in a way that suits the context",
+              "I can use a variety of expressions when I communicate",
+              "I can choose a presentation format that suits the context"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.12",
+            "tag": "CR2",
+            "short_label": "Persuasion",
+            "raw": "Persuade or convince their audience by using appropriate strategies",
+            "i_can_statements": [
+              "I can persuade or convince my audience",
+              "I can choose strategies that suit the audience I want to persuade"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.13",
+            "tag": "CR3",
+            "short_label": "Idea Synthesis",
+            "raw": "Synthesize ideas and information gleaned from a text",
+            "i_can_statements": [
+              "I can gather ideas and information from a text",
+              "I can synthesize the ideas and information I take from a text"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.14",
+            "tag": "CR4",
+            "short_label": "Message Support",
+            "raw": "Support their message using techniques from diverse sources",
+            "i_can_statements": [
+              "I can support my message with techniques from diverse sources",
+              "I can choose a technique that strengthens my message"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.15",
+            "tag": "CR5",
+            "short_label": "Writing Styles",
+            "raw": "Use various writing styles in their work in order to enrich the text to create the desired effect",
+            "i_can_statements": [
+              "I can use various writing styles in my work",
+              "I can use a writing style to enrich my text",
+              "I can choose a writing style that creates the effect I want"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.16",
+            "tag": "CR6",
+            "short_label": "Text Enrichment",
+            "raw": "Edit their communications by applying enrichment strategies in order to polish their text",
+            "i_can_statements": [
+              "I can apply enrichment strategies to polish my text",
+              "I can edit my communications to improve my text"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.17",
+            "tag": "CR7",
+            "short_label": "Self-Correction",
+            "raw": "Correct themselves spontaneously by applying their linguistic knowledge",
+            "i_can_statements": [
+              "I can correct myself spontaneously when I make a language error",
+              "I can apply my linguistic knowledge to correct an error"
+            ]
+          },
+          {
+            "id": "bc.fralmc12.cc.18",
+            "tag": "CR8",
+            "short_label": "Writing Processes",
+            "raw": "Select writing processes and design methods to plan, develop, and create interactions and texts for a variety of purposes and audiences",
+            "i_can_statements": [
+              "I can select writing processes and design methods to plan and develop my work",
+              "I can create interactions and texts for a variety of purposes",
+              "I can create interactions and texts for a variety of audiences"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "MATH8": {
     "course_name": "Mathematics 8",
     "grade": 8,

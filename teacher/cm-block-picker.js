@@ -142,10 +142,31 @@ export var CmBlockPicker = (function () {
   }
 
   /* ── New Class wizard: pieces with no state of their own ─────── */
+  /* What the find box compares: lower case, accents off, so "francais" finds "Français". */
+  /** @param {string} text */
+  function _cwFold(text) {
+    return String(text)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /* More words the find box finds a subject's courses by: French Immersion's
+     courses carry French names ("Communication orale 11"), and a teacher types
+     "french" or "immersion". */
+  /** @type {Record<string, string>} */
+  const FIND_ALSO = { 'Français langue seconde - immersion': 'Français langue seconde - immersion, French Immersion' };
+
+  /* What the find box matches a course row against: its name, and its subject's extra words. */
+  /** @param {string} name @param {string} [subject] */
+  function _cwFindText(name, subject) {
+    return _cwFold(name + ' ' + ((subject && FIND_ALSO[subject]) || ''));
+  }
+
   /* One row in Choose Courses: a course, or a preset that ticks several.
      A row the find box leaves out is hidden. */
   function _cwCourseRow(r) {
-    var find = String(r.name).toLowerCase();
+    var find = _cwFindText(r.name, r.subject);
     var n = r.counts.competencies;
     return (
       '<div class="cw-course-item' +
@@ -244,6 +265,8 @@ export var CmBlockPicker = (function () {
     blockOtherInput: blockOtherInput,
     _cmEmptyStateHtml: _cmEmptyStateHtml,
     wizardCourseRow: _cwCourseRow,
+    wizardFold: _cwFold,
+    wizardFindText: _cwFindText,
     wizardSeg: _cwSeg,
     wizardSetRow: _cwSetRow,
     cmOpenDemoMode: cmOpenDemoMode,

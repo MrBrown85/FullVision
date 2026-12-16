@@ -43,6 +43,7 @@ const FAMILY = {
   'Arts Education': 'arts',
   'Career Education': 'career',
   'English Language Arts': 'ela',
+  'Français langue seconde - immersion': 'ela',
   Mathematics: 'math',
   'Physical and Health Education': 'pe',
   Science: 'science',
