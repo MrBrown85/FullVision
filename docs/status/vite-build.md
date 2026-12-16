@@ -1,0 +1,9 @@
+# The Vite Build
+
+A second build of the site, made by Vite, beside the one Netlify deploys (`docs/plans/vite-plan.md`; `docs/decisions/2026-12-11-vite.md`). Nothing deploys it yet: `scripts/build.sh` and `dist/` are as they were.
+
+**Built, Dec 15 2026 (slice 1).** `npm run build:vite` runs `scripts/build-vite.sh`, which writes `dist-vite/` in about two seconds: the five pages and their bundles from `vite.config.mjs` (in `dist-vite/bundle/`), then the files copied as written (the 14 classic files, `vendor/`, `assets/`, the three pages with no entry, the help site). `FV_DIST=dist-vite PORT=8391 node scripts/e2e-server.mjs` serves it under the production content policy. `tests/vite-build.test.js` builds it once and checks it. In Demo Mode the desktop, the phone and the student page draw from it in Chromium, and the guard shows Could Not Open when the entry or a chunk it imports is blocked. A cold desktop load is 32 files and 1.9 MB gzipped, against 586 files and 3.8 MB today.
+
+**How the pages are kept the same.** Two hooks in `vite.config.mjs` change each page as Vite reads it, so the source pages are untouched: one stylesheet per page in the page's own order, the entry's tag back where the page had it with `data-fv-entry`, no early list, and the manifest, icons, launch images and fonts under their own names. `output.strictExecutionOrder` keeps the files running in the entry's order while they still reach each other through globals; it comes off after the modules plan's slice 11.
+
+**Not built, and owed.** The browser specs against this build, and the 39 preload hints that name source files it does not have (slice 2). The service worker: `sw.js` is copied as written and its install fails here, since its list names 74 source files the build does not have; the student page's grade-file retry (`import(path + '?retry=N')`) asks for a source file too (slice 3). Bundle budgets and Sentry's maps (slice 4). The switch is Colin's call (slice 5).
