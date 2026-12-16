@@ -8,8 +8,9 @@ name: Browser tests, old build
 # (needsSourceFiles in scripts/e2e-build.mjs) run only here.
 #
 # Nightly at 12:00 UTC, by hand (Actions › Browser tests, old build › Run workflow), and on a pull request that
-# changes the builds' own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
-# shards, not 32: a second run of 32 would wait behind the account's 40 jobs at once, and nothing waits on this one.
+# changes a build script. Not on a change to a page or an entry: 8 more jobs on an ordinary pull request would pass
+# the account's 40 jobs at once, and the nightly run finds those. The job is ci.yml's e2e job with the switch on, in
+# 8 shards, not 32.
 # No report, trace or recording is kept (the repository is public): a failure is read in its shard's log. A failed
 # nightly run emails, as any scheduled run does; it opens no issue.
 on:
@@ -21,21 +22,6 @@ on:
       - 'scripts/build*.sh'
       - 'scripts/modulepreload.mjs'
       - 'scripts/sw-*.mjs'
-      - 'scripts/e2e-build.mjs'
-      - 'scripts/e2e-server.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'sw.js'
-      - 'login.html'
-      - 'health.html'
-      - 'teacher/app.html'
-      - 'teacher-mobile/index.html'
-      - 's/index.html'
-      - 'shared/login-entry.js'
-      - 'shared/health-entry.js'
-      - 'teacher/entry.js'
-      - 'teacher-mobile/entry.js'
-      - 's/entry.js'
       - '.github/workflows/old-build.yml'
 
 permissions:

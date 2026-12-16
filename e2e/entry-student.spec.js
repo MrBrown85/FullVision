@@ -45,6 +45,9 @@ const MODULES = new Set(ORDER);
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('s/index.html').slice(1));
+/* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
+   the first chunk the entry imports, the one the build names for shared/html.js. */
+const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/html.js'));
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -184,14 +187,13 @@ test('a file after student.js that throws as it runs: the screen stays on top wh
   page,
   browserName,
 }) => {
-  needsSourceFiles(test, 'it adds a throw to one module file');
   const urls = watchRequests(page);
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
   // The real file, with a throw after it: it loads and links, then stops as it runs. s/app.js comes after
-  // s/student.js, whose DOMContentLoaded draws the page into #app.
+  // s/student.js, whose DOMContentLoaded draws the page into #app. (On a build the throw is in the first chunk.)
   expect(FILES.indexOf('s/app.js')).toBeGreaterThan(FILES.indexOf('s/student.js'));
-  await page.route('**/s/app.js', async route => {
+  await page.route('**/' + part('s/app.js'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -260,15 +262,15 @@ test('a file that never arrives: the screen after 45 s with nothing, and the pag
   page,
   browserName,
 }) => {
-  needsSourceFiles(test, 'it holds one module file back');
   const urls = watchRequests(page);
-  const release = await openHolding(page, ['s/rec-data.js']);
+  const late = part('s/rec-data.js');
+  const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(screenOf(page)).toHaveCount(0);
   await page.clock.runFor(20_000);
   await expectCouldNotOpen(page, WAIT, urls, browserName);
 
-  release['s/rec-data.js']();
+  release[late]();
   await expect(screenOf(page)).toHaveCount(0);
   await cardOpen(page);
   // The page is itself again.

@@ -7,7 +7,7 @@ import { whichBuild } from './scripts/e2e-build.mjs';
 const PORT = Number(process.env.PORT) || 8347;
 // The specs run against the build Netlify deploys, dist/; FV_BUILD=old runs them against the old build, dist-old/: the
 // web server's two scripts below read it from the environment (scripts/e2e-build.mjs; any other value stops here).
-const BUILD = whichBuild();
+whichBuild();
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
 

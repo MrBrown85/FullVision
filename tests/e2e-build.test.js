@@ -57,7 +57,7 @@ describe('FV_BUILD, the one switch', () => {
   it('the server and both Playwright configs take the switch from the environment and start a server of their own', () => {
     expect(read('scripts/e2e-server.mjs')).toContain('const DIST = join(ROOT, distFolder());');
     const config = read('playwright.config.js');
-    expect(config).toContain('const BUILD = whichBuild();');
+    expect(config).toMatch(/^whichBuild\(\);$/m); // called for its throw on a bad value; the scripts read the switch
     expect(config).toContain("command: 'npm run build:e2e && node scripts/e2e-server.mjs'");
     expect(config).toContain('env: { ...process.env, PORT: String(PORT) }');
     // A server left running on the other build is never reused.
