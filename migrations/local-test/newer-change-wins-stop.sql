@@ -36,8 +36,8 @@ begin
             ('upsert_reflection', 'public.upsert_reflection(uuid,uuid,text,integer,uuid)', 'c019fde1b7c57cee556427063bf1e031', 'public.upsert_reflection(uuid,uuid,text,integer,uuid,bigint)', '8502251a9dbc9e481890e663d4829497'),
             ('upsert_core_self_assessment', 'public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid)', 'eb04b16bc2a1abe99bc67c8eda63d4c8', 'public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid,bigint)', '2a528561e865d005792e34ed494a901f'),
             ('save_report_config', 'public.save_report_config(uuid,jsonb,text,uuid)', '64e06df136b44696455ff215eb8714bb', 'public.save_report_config(uuid,jsonb,text,uuid,bigint)', '27c2ef059301c165bdc9b76d9ee54978'),
-            ('save_term_rating', 'public.save_term_rating(uuid,integer,jsonb,uuid)', '93c4268142993cc02faa11f6e74b2e70', 'public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '6103f82f40c57356834190978a27368d'),
-            ('save_term_attendance', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', '30fce7ae2f0bcfb3d2ef0726e44f8924', 'public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', 'b3f92db876159c22ebeb7675e37e1e58')
+            ('save_term_rating', 'public.save_term_rating(uuid,integer,jsonb,uuid)', '93c4268142993cc02faa11f6e74b2e70', 'public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '20b0f9f312c2465a6e143a220ba8fae4'),
+            ('save_term_attendance', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', '30fce7ae2f0bcfb3d2ef0726e44f8924', 'public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', '9cf45fbd4b7dbebde43c8f538c932781')
             -- FINGERPRINTS-END
         ) as v(name, old_sig, before, new_sig, file)
     loop

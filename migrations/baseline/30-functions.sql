@@ -14101,6 +14101,7 @@ CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_t
  SET search_path TO 'public'
 AS $function$
 declare _tr_id uuid; _cached jsonb; _old term_rating%rowtype; _at timestamptz; _held timestamptz;
+        _floor timestamptz; _set jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'save_term_attendance');
@@ -14117,17 +14118,22 @@ begin
     _at := fv_private.change_time(p_made_ms_ago);
     perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
     select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
-    _held := case when _old.id is null then null
-                  else coalesce((_old.field_changed->>'attendance')::timestamptz,
-                                least(_old.updated_at, fv_private.newer_wins_since())) end;
+    -- The row's floor, as save_term_rating reads and keeps it (field_changed._floor).
+    _floor := case when _old.id is null then null
+                   else coalesce((_old.field_changed->>'_floor')::timestamptz,
+                                 least(_old.updated_at, fv_private.newer_wins_since())) end;
+    _held := coalesce((_old.field_changed->>'attendance')::timestamptz, _floor);
     if _held is not null and _at < _held then
         perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _old.id));
         return _old.id;
     end if;
 
+    _set := jsonb_build_object('attendance', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+    if _old.id is not null and not (_old.field_changed ? '_floor') then
+        _set := _set || jsonb_build_object('_floor', to_char(_floor at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+    end if;
     insert into term_rating (enrollment_id, term, absences, lates, field_changed)
-    values (p_enrollment_id, p_term, p_absences, p_lates,
-            jsonb_build_object('attendance', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')))
+    values (p_enrollment_id, p_term, p_absences, p_lates, _set)
     on conflict (enrollment_id, term) do update
        set absences = excluded.absences, lates = excluded.lates,
            field_changed = term_rating.field_changed || excluded.field_changed, updated_at = now()
@@ -14218,9 +14224,12 @@ begin
     _at := fv_private.change_time(p_made_ms_ago);
     perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
     select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
-    -- A group with no time of its own is no newer than this: never the row's updated_at alone, which every group moves.
-    -- A rating with no row yet holds nothing: everything in its first save applies.
-    _floor := case when _old.id is null then null else least(_old.updated_at, fv_private.newer_wins_since()) end;
+    -- A group with no time of its own is no newer than the row's floor: when the row was last written before this file
+    -- (least(updated_at, newer_wins_since())). The first write after the file keeps it in field_changed._floor, since
+    -- that write moves updated_at. A rating with no row yet holds nothing: everything in its first save applies.
+    _floor := case when _old.id is null then null
+                   else coalesce((_old.field_changed->>'_floor')::timestamptz,
+                                 least(_old.updated_at, fv_private.newer_wins_since())) end;
     for _g in
         select * from (values
             ('comment', array['narrative_html', 'approved', 'draft_meta']),
@@ -14249,6 +14258,10 @@ begin
     if _dropped and _set = '{}'::jsonb then
         perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _old.id));
         return _old.id;
+    end if;
+
+    if _old.id is not null and not (_old.field_changed ? '_floor') then
+        _set := _set || jsonb_build_object('_floor', to_char(_floor at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
     end if;
 
     _new_nar := case when _p ? 'narrative_html' then _p->>'narrative_html' else _old.narrative_html end;

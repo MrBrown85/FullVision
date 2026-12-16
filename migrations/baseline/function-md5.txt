@@ -391,8 +391,8 @@ public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_
 public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text) 26a6f288a2594c54c7e94f4a8b5b5c21 753
 public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uuid, p_note text, p_idempotency_key uuid) 0278137275a8a15e973648c855643447 1553
 public.save_teacher_preferences(p_patch jsonb) 532134b8f444c4ddd66841df120762f6 2240
-public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid, p_made_ms_ago bigint) b3f92db876159c22ebeb7675e37e1e58 2418
-public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 6103f82f40c57356834190978a27368d 9479
+public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid, p_made_ms_ago bigint) 9cf45fbd4b7dbebde43c8f538c932781 2838
+public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 20b0f9f312c2465a6e143a220ba8fae4 9942
 public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) cbfcd69bc677cf0ee1b3f41b0281da4b 3526
 public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 714d1b7a1d560919a4c380b069ab0a66 5211
 public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 9d07419f815babbcfe493a98ceda5686 5787

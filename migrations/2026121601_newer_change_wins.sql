@@ -42,8 +42,11 @@
 --      attendance           save_term_attendance's two totals
 --    A group in the payload older than the one held is taken out of the payload; the rest of the function runs on what
 --    is left, unchanged. With every group taken out it writes nothing and answers the row's id. A group with no time of
---    its own is taken to be no newer than least(the row's updated_at, newer_wins_since()): never the row's updated_at
---    alone, which every save of any group moves. Both functions take one transaction lock per student and term
+--    its own is taken to be no newer than the row's floor, least(the row's updated_at, newer_wins_since()): never the
+--    row's updated_at alone, which every save of any group moves. The first write to a row after this file keeps that
+--    floor in field_changed._floor, because the write itself moves updated_at: without it a change made after the
+--    row's last write and before the file (a comment typed on Saturday on a row last saved Friday) would be dropped
+--    once any other group had been saved. A row made after the file gets none on its insert. Both functions take one transaction lock per student and term
 --    (pg_advisory_xact_lock) and then read the row FOR UPDATE, so two saves of one rating run one after the other,
 --    a rating's first two saves included (FOR UPDATE alone locks nothing when there is no row yet).
 -- 7. A trigger on core_self_assessment (core_self_assessment_changed_at, fv_private.core_self_changed_at()) stamps
@@ -171,8 +174,8 @@ begin
             ('upsert_reflection', 'public.upsert_reflection(uuid,uuid,text,integer,uuid)', 'c019fde1b7c57cee556427063bf1e031', 'public.upsert_reflection(uuid,uuid,text,integer,uuid,bigint)', '8502251a9dbc9e481890e663d4829497'),
             ('upsert_core_self_assessment', 'public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid)', 'eb04b16bc2a1abe99bc67c8eda63d4c8', 'public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid,bigint)', '2a528561e865d005792e34ed494a901f'),
             ('save_report_config', 'public.save_report_config(uuid,jsonb,text,uuid)', '64e06df136b44696455ff215eb8714bb', 'public.save_report_config(uuid,jsonb,text,uuid,bigint)', '27c2ef059301c165bdc9b76d9ee54978'),
-            ('save_term_rating', 'public.save_term_rating(uuid,integer,jsonb,uuid)', '93c4268142993cc02faa11f6e74b2e70', 'public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '6103f82f40c57356834190978a27368d'),
-            ('save_term_attendance', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', '30fce7ae2f0bcfb3d2ef0726e44f8924', 'public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', 'b3f92db876159c22ebeb7675e37e1e58')
+            ('save_term_rating', 'public.save_term_rating(uuid,integer,jsonb,uuid)', '93c4268142993cc02faa11f6e74b2e70', 'public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '20b0f9f312c2465a6e143a220ba8fae4'),
+            ('save_term_attendance', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', '30fce7ae2f0bcfb3d2ef0726e44f8924', 'public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', '9cf45fbd4b7dbebde43c8f538c932781')
             -- FINGERPRINTS-END
         ) as v(name, old_sig, before, new_sig, becomes)
     loop
@@ -541,9 +544,12 @@ begin
     _at := fv_private.change_time(p_made_ms_ago);
     perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
     select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
-    -- A group with no time of its own is no newer than this: never the row's updated_at alone, which every group moves.
-    -- A rating with no row yet holds nothing: everything in its first save applies.
-    _floor := case when _old.id is null then null else least(_old.updated_at, fv_private.newer_wins_since()) end;
+    -- A group with no time of its own is no newer than the row's floor: when the row was last written before this file
+    -- (least(updated_at, newer_wins_since())). The first write after the file keeps it in field_changed._floor, since
+    -- that write moves updated_at. A rating with no row yet holds nothing: everything in its first save applies.
+    _floor := case when _old.id is null then null
+                   else coalesce((_old.field_changed->>'_floor')::timestamptz,
+                                 least(_old.updated_at, fv_private.newer_wins_since())) end;
     for _g in
         select * from (values
             ('comment', array['narrative_html', 'approved', 'draft_meta']),
@@ -572,6 +578,10 @@ begin
     if _dropped and _set = '{}'::jsonb then
         perform fv_idem_store(p_idempotency_key, 'save_term_rating', jsonb_build_object('id', _old.id));
         return _old.id;
+    end if;
+
+    if _old.id is not null and not (_old.field_changed ? '_floor') then
+        _set := _set || jsonb_build_object('_floor', to_char(_floor at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
     end if;
 
     _new_nar := case when _p ? 'narrative_html' then _p->>'narrative_html' else _old.narrative_html end;
@@ -639,6 +649,7 @@ CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_t
  SET search_path TO 'public'
 AS $function$
 declare _tr_id uuid; _cached jsonb; _old term_rating%rowtype; _at timestamptz; _held timestamptz;
+        _floor timestamptz; _set jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'save_term_attendance');
@@ -655,17 +666,22 @@ begin
     _at := fv_private.change_time(p_made_ms_ago);
     perform pg_advisory_xact_lock(hashtext('term_rating:' || p_enrollment_id::text), p_term);
     select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term for update;
-    _held := case when _old.id is null then null
-                  else coalesce((_old.field_changed->>'attendance')::timestamptz,
-                                least(_old.updated_at, fv_private.newer_wins_since())) end;
+    -- The row's floor, as save_term_rating reads and keeps it (field_changed._floor).
+    _floor := case when _old.id is null then null
+                   else coalesce((_old.field_changed->>'_floor')::timestamptz,
+                                 least(_old.updated_at, fv_private.newer_wins_since())) end;
+    _held := coalesce((_old.field_changed->>'attendance')::timestamptz, _floor);
     if _held is not null and _at < _held then
         perform fv_idem_store(p_idempotency_key, 'save_term_attendance', jsonb_build_object('id', _old.id));
         return _old.id;
     end if;
 
+    _set := jsonb_build_object('attendance', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+    if _old.id is not null and not (_old.field_changed ? '_floor') then
+        _set := _set || jsonb_build_object('_floor', to_char(_floor at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+    end if;
     insert into term_rating (enrollment_id, term, absences, lates, field_changed)
-    values (p_enrollment_id, p_term, p_absences, p_lates,
-            jsonb_build_object('attendance', to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')))
+    values (p_enrollment_id, p_term, p_absences, p_lates, _set)
     on conflict (enrollment_id, term) do update
        set absences = excluded.absences, lates = excluded.lates,
            field_changed = term_rating.field_changed || excluded.field_changed, updated_at = now()
@@ -735,8 +751,8 @@ begin
             ('public.upsert_reflection(uuid,uuid,text,integer,uuid,bigint)', '8502251a9dbc9e481890e663d4829497', 'public.upsert_reflection(uuid,uuid,text,integer,uuid)', 'authenticated, service_role'),
             ('public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid,bigint)', '2a528561e865d005792e34ed494a901f', 'public.upsert_core_self_assessment(uuid,text,text,integer,text,text,uuid)', 'authenticated, service_role'),
             ('public.save_report_config(uuid,jsonb,text,uuid,bigint)', '27c2ef059301c165bdc9b76d9ee54978', 'public.save_report_config(uuid,jsonb,text,uuid)', 'authenticated, service_role'),
-            ('public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '6103f82f40c57356834190978a27368d', 'public.save_term_rating(uuid,integer,jsonb,uuid)', 'authenticated, service_role'),
-            ('public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', 'b3f92db876159c22ebeb7675e37e1e58', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', 'authenticated, service_role'),
+            ('public.save_term_rating(uuid,integer,jsonb,uuid,bigint)', '20b0f9f312c2465a6e143a220ba8fae4', 'public.save_term_rating(uuid,integer,jsonb,uuid)', 'authenticated, service_role'),
+            ('public.save_term_attendance(uuid,integer,integer,integer,uuid,bigint)', '9cf45fbd4b7dbebde43c8f538c932781', 'public.save_term_attendance(uuid,integer,integer,integer,uuid)', 'authenticated, service_role'),
             ('public.list_course_core_self_assessments(uuid)', 'eec32b902886d9d4dee7bc2c9d24c9f5', '', 'authenticated, service_role'),
             ('public.list_course_goal_dates(uuid)', 'af59edd9aa8a4cba7d8f577e4060fe32', '', 'authenticated, service_role'),
             ('fv_private.change_time(bigint)', 'a14aab459d4d7b19ee6eb5b4ba0d8db2', '', 'authenticated, service_role'),

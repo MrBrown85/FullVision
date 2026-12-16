@@ -25,9 +25,9 @@ export const ChangeAge = {
 
   /** What an entry keeps as made_at: the caller's date for the change, when it is a readable date not later than
    * now (a first send of something this device has held for weeks). Otherwise nothing, and created_at stands in.
-   * @param {{ madeAt?: string | null, sendOptions?: { madeAt?: string | null } } | null | undefined} opts */
+   * @param {{ sendOptions?: { madeAt?: string | null } } | null | undefined} opts */
   madeAt(opts) {
-    const when = opts && (opts.madeAt || (opts.sendOptions && opts.sendOptions.madeAt));
+    const when = opts && opts.sendOptions && opts.sendOptions.madeAt;
     const at = when ? Date.parse(when) : NaN;
     return at <= Date.now() ? new Date(at).toISOString() : undefined;
   },

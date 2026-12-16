@@ -42,7 +42,7 @@ gradebook-prod: a throwaway PostgreSQL 17 only.
             nothing on a database without the file or on a second run; the file applies again after either.
   collations On ICU en-US and on C: the same md5s and post-check rows.
 """
-import hashlib, json, os, re, secrets, sys, threading, time, uuid
+import datetime, hashlib, json, os, re, secrets, sys, threading, time, uuid
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -381,7 +381,7 @@ def scen_rating():
     ok('rating: a payload with an older comment and a first work-habits rating keeps the comment and takes the rating',
        r['nar'] == 'Rewritten at ten' and r['approved'] is True and r['habits'] == {'completes': 4} and 'work_habits_rating' in r['fc'], r)
     ok('rating: field_changed holds a time for each group changed, as UTC text',
-       set(r['fc']) == {'comment', 'habits', 'work_habits_rating'} and all(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z', v) for v in r['fc'].values()), r['fc'])
+       set(r['fc']) == {'comment', 'habits', 'work_habits_rating', '_floor'} and all(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z', v) for v in r['fc'].values()), r['fc'])
     e = refused(lambda: S({'narrative_html': 'x', 'habits': {'nope': 1}}, ago=HOUR))
     ok('rating: an older write is still checked (an unknown habit is refused)', e is not None and e[0] == '22023', e)
     # Dimensions, a list group: an older list does not replace a newer one.
@@ -406,9 +406,42 @@ def scen_rating():
     r = rating(d, d.a)
     ok('rating: on a row from before the file, a habits tick aged one hour and then a comment aged two hours both stand',
        r['habits'] == {'feedback': 3} and r['nar'] == 'Two hours old, after the file', r)
+    # The floor is kept (the independent review, Dec 16): the row was last written three days ago, "Friday"; the file
+    # went in a day ago; the habits tick above was the row's first write after the file and moved updated_at. A change
+    # made two days ago on another device is newer than Friday and must land. Before the fix its floor had become the
+    # file's time (least(the new updated_at, newer_wins_since())) and it was dropped.
+    fl = datetime.datetime.strptime(r['fc']['_floor'], '%Y-%m-%dT%H:%M:%S.%fZ')
+    was = d.one("select (now() at time zone 'UTC' - interval '3 days')::text")
+    ok('rating: the first write after the file keeps the row\'s floor (its updated_at before that write) in field_changed._floor',
+       abs((fl - datetime.datetime.fromisoformat(was)).total_seconds()) < 120, (r['fc'], was))
     S({'participation_rating': 3}, ago=2 * 24 * HOUR)
-    ok('rating: there, a change from before the file is compared with the file\'s time, not lost to the row\'s new updated_at... and loses to it',
-       d.one('select participation_rating is null from term_rating where enrollment_id = :e and term = 2', e=d.a['enrollment']))
+    ok('rating: there, a change made after the row\'s last write and before the file lands, after another group was saved',
+       d.one('select participation_rating from term_rating where enrollment_id = :e and term = 2', e=d.a['enrollment']) == 3)
+    S({'work_habits_rating': 4}, ago=4 * 24 * HOUR)
+    ok('rating: and one made before the row\'s last write still does not',
+       d.one('select work_habits_rating is distinct from 4 from term_rating where enrollment_id = :e and term = 2', e=d.a['enrollment']))
+    ok('rating: the floor is written once and not moved by later saves', rating(d, d.a)['fc']['_floor'] == r['fc']['_floor'])
+    # The reviewer's case in its own words: Friday's row, the PC ticks a habit after the file, the laptop's comment
+    # typed two days ago arrives last. Both stand.
+    d.old_row('term_rating', 'enrollment_id = :e and term = 2', days=3, e=d.a['enrollment'])
+    S({'narrative_html': 'Friday'})
+    d.old_row('term_rating', 'enrollment_id = :e and term = 2', days=3, e=d.a['enrollment'])
+    S({'habits': {'completes': 1}}, ago=0)
+    S({'narrative_html': 'Typed on the laptop two days ago'}, ago=2 * 24 * HOUR)
+    r = rating(d, d.a)
+    ok('rating: Friday\'s row, a habit ticked after the file, then the laptop\'s comment from two days ago: both stand',
+       r['nar'] == 'Typed on the laptop two days ago' and r['habits'] == {'completes': 1}, r)
+    # Attendance keeps and reads the same floor.
+    d.old_row('term_rating', 'enrollment_id = :e and term = 2', days=3, e=d.a['enrollment'])
+    call(d, 'save_term_attendance', d.a, 'xxxxx', ago=0)
+    ok('rating: attendance, as a row\'s first write after the file, keeps the floor too', '_floor' in rating(d, d.a)['fc'], rating(d, d.a)['fc'])
+    S({'narrative_html': 'Two days old, after attendance'}, ago=2 * 24 * HOUR)
+    ok('rating: so a comment from two days ago lands after it', rating(d, d.a)['nar'] == 'Two days old, after attendance')
+    d.old_row('term_rating', 'enrollment_id = :e and term = 2', days=3, e=d.a['enrollment'])
+    S({'habits': {'completes': 2}}, ago=0)
+    call(d, 'save_term_attendance', d.a, 'xx', ago=2 * 24 * HOUR)
+    call(d, 'save_term_attendance', d.a, 'xxxxxxx', ago=4 * 24 * HOUR)
+    ok('rating: and attendance from two days ago lands after a habit tick, and from four days ago does not', rating(d, d.a)['absences'] == 2, rating(d, d.a))
     d.old_row('term_rating', 'enrollment_id = :e and term = 2', days=3, e=d.a['enrollment'])
     S({'participation_rating': 3}, ago=2 * 24 * HOUR)
     S({'social_traits': ['kind']}, ago=4 * 24 * HOUR)
@@ -418,7 +451,8 @@ def scen_rating():
     # A first save, however old, applies: there is nothing for it to lose to.
     a = d.T("save_term_rating(cast(:e as uuid), 5, cast(:p as jsonb), null, cast(:g as bigint))", e=d.a['enrollment'],
             p=json.dumps({'narrative_html': 'A year old'}), g=365 * 24 * HOUR)
-    ok('rating: a first save of a rating applies however old it is', a is not None and rating(d, d.a, 5)['nar'] == 'A year old')
+    ok('rating: a first save of a rating applies however old it is, and a row made after the file gets no floor on its insert',
+       a is not None and rating(d, d.a, 5)['nar'] == 'A year old' and '_floor' not in rating(d, d.a, 5)['fc'], rating(d, d.a, 5))
     a = d.T("save_term_attendance(cast(:e as uuid), 6, 2, 1, null, cast(:g as bigint))", e=d.a['enrollment'], g=365 * 24 * HOUR)
     ok('rating: and a first attendance save', a is not None and rating(d, d.a, 6)['absences'] == 2)
     # An empty payload does what it did: it makes or touches the row.

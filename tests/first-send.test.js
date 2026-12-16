@@ -92,6 +92,25 @@ describe('a report layout only this device has', () => {
     expect(localStorage.getItem(MARK)).toBeNull();
   });
 
+  it('a save the outbox refused (it is full) leaves no note, so the next load sends it', async () => {
+    mine(LAYOUT);
+    const push = window.v2Queue.push;
+    window.v2Queue.push = () =>
+      Object.assign(Promise.resolve({ data: null, error: { message: 'queue_full' } }), { refused: 'queue_full' });
+    try {
+      await load();
+    } finally {
+      window.v2Queue.push = push;
+    }
+    expect(s.callsTo('save_report_config')).toEqual([]);
+    expect(localStorage.getItem(MARK)).toBeNull();
+    expect(getReportConfig(CID)).toEqual(LAYOUT);
+
+    await loadWhole();
+    expect(s.callsTo('save_report_config')).toHaveLength(1);
+    expect(localStorage.getItem(MARK)).toBe('1');
+  });
+
   it('Demo Mode sends nothing and notes nothing', async () => {
     mine(LAYOUT);
     const demo = window.isDemoMode;
