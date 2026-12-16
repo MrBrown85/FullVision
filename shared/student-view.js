@@ -156,7 +156,7 @@ export const StudentView = (function () {
    * @param {SvReturnedScores} returned
    */
   function givenCopy(cid, sid, a, status, scoring, returned) {
-    if (status === 'NS' || status === 'EXC') return null;
+    if (status === 'NS') return null; // Excused keeps its grade (docs/decisions/2026-12-16-student-sees-excused-score.md)
     var entries = (returned[sid] || []).filter(function (e) {
       return e && e.assessmentId === a.id;
     });
@@ -332,7 +332,6 @@ export const StudentView = (function () {
       var row = dibels ? null : getGradeReturn(cid, sid, a.id);
       var scoring = scoringOf(cid, a);
       var grade = dibels ? null : givenCopy(cid, sid, a, status, scoring, /** @type {SvReturnedScores} */ (returned));
-      var hidden = status === 'NS' || status === 'EXC';
       // When it came back. A grade given with no return date was there before the rule was kept (no row; or a
       // row this device made when a draft was saved over it, which keeps the old grade as returned_copy and no
       // date). The server's first batch dated those the day it was applied, which this device does not know, so
@@ -370,7 +369,7 @@ export const StudentView = (function () {
         updated_at: (row && row.updated_at) || null,
         seen_at: (row && row.seen_at) || null,
         grade: grade,
-        previous: hidden || !returnedAt || !row ? null : GradeState.studentPrevious(row, status, scoring),
+        previous: status === 'NS' || !returnedAt || !row ? null : GradeState.studentPrevious(row, status, scoring),
       };
     });
 
@@ -789,8 +788,8 @@ export const StudentView = (function () {
   }
 
   /* The plain data the student page draws, from a `page` reply (the
-     server's, or reply() above). `cellOf(piece)` gives calc.js's cell for
-     one returned piece (assessmentCellValue) in this class; it is asked
+     server's, or reply() above). `cellOf(piece)` gives calc.js's cell for one returned piece (assessmentCellValue,
+     past any Excused: the grade kept under it, decisions/2026-12-16) in this class; it is asked
      only for a piece that came back with a grade. With no cellOf, results
      are left blank (the page then says they did not load).
 
@@ -1295,7 +1294,7 @@ export const StudentView = (function () {
       if (!row || !row.id || row.score_mode === 'dibels') return;
       var status = STATUSES[/** @type {string} */ (row.status)] || null;
       var hidden = status === 'NS' || status === 'EXC';
-      var grade = !hidden && row.returned_at && row.grade && typeof row.grade === 'object' ? row.grade : null;
+      var grade = status !== 'NS' && row.returned_at && row.grade && typeof row.grade === 'object' ? row.grade : null;
       var open = !!grade && !gradeGiven(grade); // a comment with no grade: work still to do (decisions/2026-12-03)
       // aboutOf and the lines below it fill in the rest: unit, category, description, resources, Core Competencies, send.
       var piece = /** @type {SvPiece} */ (
@@ -1307,7 +1306,7 @@ export const StudentView = (function () {
           kind: status === 'NS' ? 'missing' : status === 'EXC' ? 'excused' : row.returned_at && !open ? 'back' : 'due',
           feedbackOnly: open,
           late: status === 'LATE',
-          returnedAt: hidden ? '' : str(row.returned_at),
+          returnedAt: status === 'NS' ? '' : str(row.returned_at),
           updated: false,
           unseen: false,
           result: { kind: 'none', text: '', word: '' },
@@ -1878,7 +1877,7 @@ export const StudentView = (function () {
                 return typeof getRevisionFirstCell === 'function' ? getRevisionFirstCell(cid, sid, aid, true) : null;
               }
               var a = pieceOf(cid, aid);
-              return a ? assessmentCellValue(cid, sid, a) : null;
+              return a ? assessmentCellValue(cid, sid, a, true) : null;
             },
             // What is in, for See Your Work's page counts only (workReplyFromCache).
             work,
@@ -1928,7 +1927,7 @@ export const StudentView = (function () {
     try {
       StudentData.use(other);
       clear();
-      return a ? assessmentCellValue(cid, sid, a) : null;
+      return a ? assessmentCellValue(cid, sid, a, true) : null;
     } finally {
       StudentData.use(p);
       clear();
@@ -1961,7 +1960,7 @@ export const StudentView = (function () {
         var a = (p.assessments || []).find(function (x) {
           return x.id === aid;
         });
-        return a ? assessmentCellValue(cid, sid, a) : null;
+        return a ? assessmentCellValue(cid, sid, a, true) : null;
       },
       work,
       feedback,

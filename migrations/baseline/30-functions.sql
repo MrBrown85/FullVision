@@ -18399,15 +18399,16 @@ AS $function$
                'returned_at', g.returned_at,
                'updated_at', g.updated_at,
                'seen_at', g.seen_at,
-               -- Missing and Excused win at once: no result is sent while
-               -- either is on the piece, whatever was returned before.
-               -- Otherwise only the part the work's scoring uses now, so the
-               -- student page never sees a row the teacher's screens hide.
-               'grade', case when s.status in ('NS', 'EXC') then null else public._grade_copy_in_use(
+               -- Missing wins at once: no result is sent while it is on the
+               -- piece, whatever was returned before. Excused keeps the grade
+               -- it came back with (2026121609). Otherwise only the part the
+               -- work's scoring uses now, so the student page never sees a
+               -- row the teacher's screens hide.
+               'grade', case when s.status = 'NS' then null else public._grade_copy_in_use(
                             case when g.returned_at is null then null
                                  when g.is_draft then g.returned_copy
                                  else public._grade_copy(p_enrollment_id, p_assessment_id) end, p_assessment_id) end,
-               'previous', case when s.status in ('NS', 'EXC') then null else public._grade_copy_in_use(
+               'previous', case when s.status = 'NS' then null else public._grade_copy_in_use(
                             case when g.returned_at is not null then g.previous_copy end, p_assessment_id) end)
       from (select 1) one
       left join score s on s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id

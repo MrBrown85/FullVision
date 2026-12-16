@@ -100,7 +100,7 @@ export const StudentPageView = (function () {
   function rowView(/** @type {SvPiece} */ p, /** @type {SvView} */ of) {
     var due = p.dueDate ? 'Due ' + fmtDate(p.dueDate, DUE_DAY) : p.date ? fmtDate(p.date, DAY) : '';
     /** @type {SvRowLine} */
-    var view = { kind: p.kind, title: p.title, sub: due, result: '' };
+    var view = { kind: p.kind, title: p.title, sub: due, result: (p.kind === 'excused' && p.result?.text) || '' };
     // A revision asked for (S11-F2): "Needs Revision · due Nov 10" (the board's).
     if (p.kind === 'revise') {
       var by = p.revision && p.revision.reviseBy;
@@ -496,7 +496,7 @@ export const StudentPageView = (function () {
   function hasFeedback(/** @type {SvPiece} */ p) {
     if (p && p.feedbackOnly) return p.kind !== 'revise'; // Needs Revision shows the teacher's words itself
     if (!p || !p.result || !p.result.text) return false;
-    return p.kind === 'back' || (!!p.revision && (p.kind === 'revise' || p.kind === 'sent'));
+    return p.kind === 'back' || p.kind === 'excused' || (!!p.revision && (p.kind === 'revise' || p.kind === 'sent'));
   }
 
   /* ── Sending (S5-F2, S5-F3; the artboard's "To Do Card", "Closed
@@ -1370,7 +1370,7 @@ export const StudentPageView = (function () {
     if (!view || !ui.feedback) return null;
     var p = pieceIn(view.work, ui.feedback);
     if (!p || p.id !== ui.feedback) return null;
-    if (ui.whole) return p.rubric && p.kind !== 'excused' ? p : null;
+    if (ui.whole) return p.rubric && (p.kind !== 'excused' || hasFeedback(p)) ? p : null;
     if (ui.compare) return hasCompare(p) ? p : null;
     return hasFeedback(p) ? p : null;
   }
@@ -1493,8 +1493,8 @@ export const StudentPageView = (function () {
       return p.revision.reviseBy ? 'Revise by ' + fmtDate(p.revision.reviseBy, DUE_DAY) : 'Needs Revision';
     }
     if (p.feedbackOnly) return 'No Grade Yet';
-    if (p.updated) return 'Updated ' + fmtDate(p.updatedAt || p.returnedAt, DAY);
-    return p.returnedAt ? 'Returned ' + fmtDate(p.returnedAt, DAY) : '';
+    var on = (p.updated ? 'Updated ' : 'Returned ') + fmtDate((p.updated && p.updatedAt) || p.returnedAt, DAY);
+    return !p.returnedAt && !p.updated ? '' : p.kind === 'excused' ? on + SEP + 'Excused' : on;
   }
 
   /* The top of Your Feedback and The Whole Rubric: the way back (on a
@@ -1925,7 +1925,7 @@ export const StudentPageView = (function () {
         .join(SEP);
       chip = '<span class="sp-level sp-lv-missing">Missing</span>';
       act = 'open-piece';
-    } else if (p.kind === 'excused') {
+    } else if (p.kind === 'excused' && !(p.result && p.result.text)) {
       chip = '<span class="sp-level sp-lv-0">Excused</span>';
       act = learningAct(p);
     } else {
@@ -1936,7 +1936,7 @@ export const StudentPageView = (function () {
           ? ['Updated ' + fmtDate(p.updatedAt || p.returnedAt, DAY), was]
           : [p.returnedAt ? 'Returned ' + fmtDate(p.returnedAt, DAY) : '']
       )
-        .concat(p.late ? ['Late'] : [])
+        .concat(p.late ? ['Late'] : [], p.kind === 'excused' ? ['Excused'] : []) // a grade kept (decisions/2026-12-16)
         .filter(Boolean)
         .join(SEP);
       chip = r.text ? chipHtml(r.text, r.level) : '';

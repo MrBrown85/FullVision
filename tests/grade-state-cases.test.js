@@ -442,26 +442,26 @@ describe('a class that stops holding grades returns every waiting draft', () => 
   });
 });
 
-describe('Missing and Excused win at once', () => {
+describe('Missing wins at once; Excused keeps its grade (decisions/2026-12-16-student-sees-excused-score.md)', () => {
   const three = GradeState.copyOf({ tags: { t1: { value: 3 } } });
   const row = { is_draft: true, returned_at: '2026-11-03T17:00:00.000Z', returned_copy: three };
 
-  it.each(['NS', 'EXC'])(
-    '%s: the student is given no grade; the mark taken off, the returned grade is back',
-    status => {
-      expect(GradeState.studentCopy(row, null, status)).toBe(null);
-      expect(GradeState.studentCopy(row, null, null)).toEqual(three);
-      // The row does not change: under the mark it is still a draft.
-      expect(GradeState.stateOfRow(row, null)).toBe('draft');
-      // Nor is what they had before shown.
-      const again = { is_draft: false, returned_at: '2026-11-04T17:00:00.000Z', previous_copy: three };
-      expect(GradeState.studentPrevious(again, status)).toBe(null);
-      expect(GradeState.studentPrevious(again, null)).toEqual(three);
-    },
-  );
+  it.each(['NS'])('%s: the student is given no grade; the mark taken off, the returned grade is back', status => {
+    expect(GradeState.studentCopy(row, null, status)).toBe(null);
+    expect(GradeState.studentCopy(row, null, null)).toEqual(three);
+    // The row does not change: under the mark it is still a draft.
+    expect(GradeState.stateOfRow(row, null)).toBe('draft');
+    // Nor is what they had before shown.
+    const again = { is_draft: false, returned_at: '2026-11-04T17:00:00.000Z', previous_copy: three };
+    expect(GradeState.studentPrevious(again, status)).toBe(null);
+    expect(GradeState.studentPrevious(again, null)).toEqual(three);
+  });
 
-  it('Late hides nothing', () => {
+  it('Late and Excused hide nothing', () => {
     expect(GradeState.studentCopy(row, null, 'LATE')).toEqual(three);
+    expect(GradeState.studentCopy(row, null, 'EXC')).toEqual(three);
+    const again = { is_draft: false, returned_at: '2026-11-04T17:00:00.000Z', previous_copy: three };
+    expect(GradeState.studentPrevious(again, 'EXC')).toEqual(three);
   });
 });
 
