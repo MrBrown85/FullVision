@@ -1841,7 +1841,7 @@ export const PersonalBank = (function () {
    * @returns {CpState}
    */
   function _state(cid, termId) {
-    return BankReview.state(cid, termId);
+    return BankReview.sheetState(cid, termId);
   }
 
   /* After a comment is approved: its sentences as suggestions, kept on this
@@ -1856,7 +1856,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function noteApproved(cid, termId, sid, name, items) {
-    BankReview.offer(cid, termId, String(sid), String(name || ''), items || []);
+    BankReview.noteOffer(cid, termId, String(sid), String(name || ''), items || []);
   }
   /**
    * @param {string} cid
@@ -1940,7 +1940,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function decide(cid, termId, key, what) {
-    BankReview.answer(cid, termId, key, what);
+    BankReview.noteAnswer(cid, termId, key, what);
   }
   /**
    * @param {string} cid
@@ -1949,7 +1949,7 @@ export const PersonalBank = (function () {
    * @returns {void}
    */
   function setStatus(cid, termId, status) {
-    BankReview.status(cid, termId, status);
+    BankReview.noteStatus(cid, termId, status);
   }
 
   /* ── The sheet ─────────────────────────────────────────────────────── */

@@ -77,7 +77,7 @@ export const AssignCalendarKeep = (function () {
     else delete all[String(day)];
     if (Object.keys(all).length) ClassCopies.trySet('assign-cal-noschool', cid, JSON.stringify(all));
     else ClassCopies.remove('assign-cal-noschool', cid);
-    NoSchoolDays.save(cid, day, moved);
+    NoSchoolDays.saveDay(cid, day, moved);
   }
 
   return {

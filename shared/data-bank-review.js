@@ -11,12 +11,12 @@ import { OLDEST, firstSend, readPart, sendChange, writeWaits } from './server-co
 
 const WRITES = ['set_bank_offer', 'set_bank_answer', 'set_bank_review_status'];
 /** @param {string} cid @param {string} termId */
-const _key = (cid, termId) => 'gb-bank-suggest' + (_demo() ? '-demo' : '') + ':' + cid + ':' + termId;
+const _key = (cid, termId) => (_demo() ? 'gb-bank-suggest-demo:' : 'gb-bank-suggest:') + cid + ':' + termId;
 /** @type {Record<string, Promise<void> | number>} class and report: the read in the air, or when it ended */
 const _reads = {};
 
 /** @param {string} key @param {CpState} st */
-function _keep(key, st) {
+function _keepSheet(key, st) {
   try {
     localStorage.setItem(key, JSON.stringify(st));
   } catch (e) {
@@ -46,7 +46,7 @@ function _sendStatus(cid, termId, status, madeAt) {
 
 export const BankReview = {
   /** @param {string} cid @param {string} termId @returns {CpState} */
-  state(cid, termId) {
+  sheetState(cid, termId) {
     let st = _safeParseLS(_key(cid, termId), null);
     if (!st || typeof st !== 'object') st = {};
     st.by = st.by || {};
@@ -55,25 +55,25 @@ export const BankReview = {
   },
   /** A comment was approved: its sentences, offered.
    * @param {string} cid @param {string} termId @param {string} sid @param {string} name @param {any[]} items */
-  offer(cid, termId, sid, name, items) {
-    const st = BankReview.state(cid, termId);
+  noteOffer(cid, termId, sid, name, items) {
+    const st = BankReview.sheetState(cid, termId);
     st.by[sid] = { name, items };
-    _keep(_key(cid, termId), st);
+    _keepSheet(_key(cid, termId), st);
     _sendOffer(termId, sid, st.by[sid]);
   },
   /** Keep or Skip on one sentence. @param {string} cid @param {string} termId @param {string} key @param {string} what */
-  answer(cid, termId, key, what) {
-    const st = BankReview.state(cid, termId);
+  noteAnswer(cid, termId, key, what) {
+    const st = BankReview.sheetState(cid, termId);
     st.decided[key] = what;
-    _keep(_key(cid, termId), st);
+    _keepSheet(_key(cid, termId), st);
     _sendAnswer(termId, key, what);
   },
   /** Later or Done. Done stays done. @param {string} cid @param {string} termId @param {string} status */
-  status(cid, termId, status) {
-    const st = BankReview.state(cid, termId);
+  noteStatus(cid, termId, status) {
+    const st = BankReview.sheetState(cid, termId);
     st.status = status;
     if (status === 'done') st.done = true;
-    _keep(_key(cid, termId), st);
+    _keepSheet(_key(cid, termId), st);
     _sendStatus(cid, termId, status);
   },
 
@@ -81,19 +81,19 @@ export const BankReview = {
    * class and report on this device first sends what the answer lacks: each student's offer, each answer, the status.
    * What is under a student with no server id cannot be matched to anyone there: it is not sent, and stays.
    * @param {string} cid @param {string} termId */
-  async read(cid, termId) {
+  async readSheet(cid, termId) {
     const server = _isUuid(cid) && (await readPart('list_bank_review', { p_course_id: cid, p_term_key: termId }));
     if (!server || !server.by || !server.decided) return;
-    const st = BankReview.state(cid, termId);
+    const st = BankReview.sheetState(cid, termId);
     if (firstSend(cid + ':bank:' + termId)) {
       Object.keys(st.by).forEach(sid => server.by[sid] || _sendOffer(termId, sid, st.by[sid], OLDEST));
       Object.keys(st.decided).forEach(k => server.decided[k] || _sendAnswer(termId, k, st.decided[k], OLDEST));
       if (st.done && !server.done) _sendStatus(cid, termId, 'done', OLDEST);
       if (st.status === 'later' && !server.status) _sendStatus(cid, termId, 'later', OLDEST);
     }
-    const mine = (/** @type {Record<string, any>} */ p) =>
+    const _ofThisSheet = (/** @type {Record<string, any>} */ p) =>
       p.p_course_id === cid || (p.p_term_key === termId && !!p.p_enrollment_id);
-    if (writeWaits(WRITES, mine)) return;
+    if (writeWaits(WRITES, _ofThisSheet)) return;
     Object.keys(st.by).forEach(sid => _isUuid(sid) || (server.by[sid] = st.by[sid]));
     Object.keys(st.decided).forEach(
       k => _isUuid(k.slice(0, k.lastIndexOf(':'))) || (server.decided[k] = st.decided[k]),
@@ -102,7 +102,7 @@ export const BankReview = {
     const next = { by: server.by, decided: server.decided };
     if (server.status) next.status = server.status;
     if (server.done) next.done = true;
-    _keep(_key(cid, termId), next);
+    _keepSheet(_key(cid, termId), next);
   },
 
   /** Runs `then` once this page has the server's sheet for the class and report: at once in Demo Mode and within
@@ -115,32 +115,34 @@ export const BankReview = {
     if (!_useSupabase || _demo() || !_isUuid(cid) || (typeof last === 'number' && Date.now() - last < 60000)) {
       return then();
     }
-    const read = typeof last === 'object' ? last : (_reads[k] = BankReview.read(cid, termId));
-    const after = () => {
+    const read = typeof last === 'object' ? last : (_reads[k] = BankReview.readSheet(cid, termId));
+    const _afterRead = () => {
       if (_reads[k] === read) _reads[k] = Date.now();
       if (location.hash === at) then();
     };
-    read.then(after, after);
+    read.then(_afterRead, _afterRead);
   },
 };
 
 /* A student made offline got their server id: every report of the class names them by the new one. */
-document.addEventListener('fv:id-rekeyed', e => {
+/** @param {Event} e */
+export function _bankReviewRekeyed(e) {
   const d = /** @type {CustomEvent} */ (e).detail || {};
   if (d.kind !== 'student') return;
   const start = _key(d.cid, '');
   for (let i = 0; i < localStorage.length; i++) {
     const name = localStorage.key(i) || '';
     if (!name.startsWith(start)) continue;
-    const st = BankReview.state(d.cid, name.slice(start.length));
+    const st = BankReview.sheetState(d.cid, name.slice(start.length));
     /** @param {Record<string, any>} map @param {string} from @param {string} to */
-    const move = (map, from, to) => {
+    const _rekeyIn = (map, from, to) => {
       if (from in map) ((map[to] = map[from]), delete map[from]);
     };
-    move(st.by, d.from, d.to);
+    _rekeyIn(st.by, d.from, d.to);
     Object.keys(st.decided).forEach(
-      k => k.startsWith(d.from + ':') && move(st.decided, k, d.to + k.slice(d.from.length)),
+      k => k.startsWith(d.from + ':') && _rekeyIn(st.decided, k, d.to + k.slice(d.from.length)),
     );
-    _keep(name, st);
+    _keepSheet(name, st);
   }
-});
+}
+document.addEventListener('fv:id-rekeyed', _bankReviewRekeyed);

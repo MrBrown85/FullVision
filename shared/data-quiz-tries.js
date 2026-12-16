@@ -116,7 +116,7 @@ export function loadQuizTries(cid, aid) {
       if (!data || !Array.isArray(data.students)) return null;
       _qtHeld[aid] = { students: data.students };
       // What Confirm wrote comes with the tries, so a plan is made from the freshest record this device can get.
-      return QuizWritten.read(cid, aid, id).then(function () {
+      return QuizWritten.readRecord(cid, aid, id).then(function () {
         return JSON.parse(JSON.stringify(_qtHeld[aid]));
       });
     })
@@ -299,11 +299,11 @@ export function confirmQuizMarks(cid, aid, marks) {
    server, by shared/data-quiz-written.js. */
 /** @param {string} cid @param {string} aid @returns {Record<string, { score: number, mod: number }>} */
 export function quizWritten(cid, aid) {
-  return QuizWritten.get(cid, aid);
+  return QuizWritten.record(cid, aid);
 }
 /** @param {string} cid @param {string} aid @param {Record<string, any>} cells @param {boolean} [here] this device only */
 export function setQuizWritten(cid, aid, cells, here) {
-  QuizWritten.set(cid, aid, cells, here);
+  QuizWritten.setRecord(cid, aid, cells, here);
 }
 
 /**

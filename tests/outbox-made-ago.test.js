@@ -45,8 +45,16 @@ afterEach(() => {
 
 describe('the six saves that take an age', () => {
   it('are the list, and no other', () => {
-    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.slice().sort());
-    SIX.forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
+    // Step 2's five took the age from the day they were made (tests/server-move-step-2.test.js holds them to the SQL).
+    const STEP_2 = [
+      'set_no_school_day',
+      'note_quiz_written',
+      'set_bank_offer',
+      'set_bank_answer',
+      'set_bank_review_status',
+    ];
+    expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.concat(STEP_2).sort());
+    SIX.concat(STEP_2).forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
   });
 
   it.each(SIX)('%s: sent with how long ago it was made, and stored without it', async name => {

@@ -39,6 +39,10 @@ const BY_HAND = {
   'shared/data-scan-labels.js: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
   'shared/data-student-cards.js: _dropOldCardCodes': [2, 'gb-student-cards-'],
   // Counts what is only on this device, and the size of every key by its kind; a copy is read through the doorway.
+  // Suggested for Your Bank: one report's sheet is written under the key its reader worked out, and a student's new
+  // id is put into every report of the class (the keys that start gb-bank-suggest:<class>:).
+  'shared/data-bank-review.js: _keepSheet': [1, 'gb-bank-suggest: and gb-bank-suggest-demo:'],
+  'shared/data-bank-review.js: (top)': [2, 'gb-bank-suggest:<class>:'],
   'shared/device-only-held.js: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
   'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],
@@ -57,8 +61,6 @@ const BY_HAND = {
   'teacher/ui.js: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
   'index.html: (top)': [1, 'is anyone signed in: sb-…-auth-token or gb-demo-mode'],
   // View settings.
-  'teacher/comment-personal.js: _read': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
-  'teacher/comment-personal.js: _write': [1, 'gb-comment-templates-removed and gb-bank-suggest'],
   'teacher/report-one-zoom.js: readChoice': [1, 'gb-report-zoom-'],
   'teacher/report-one-zoom.js: saveChoice': [1, 'gb-report-zoom-'],
   'teacher-mobile/sweep.js: readSkipped': [1, 'gb-sweep-skipped-'],

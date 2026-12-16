@@ -1993,7 +1993,9 @@ describe('data-idempotency-keys', () => {
       // change_groups from migrations/2026120103_teams.sql, and the seven of
       // migrations/2026121501_idempotency_keys_seven.sql (save_term_rating,
       // save_report_config, update_course, upsert_goal,
-      // upsert_core_self_assessment, upsert_reflection, save_term_attendance).
+      // upsert_core_self_assessment, upsert_reflection, save_term_attendance), and the
+      // five made keyed by migrations/2026121602 to 2026121604 (set_no_school_day,
+      // note_quiz_written, set_bank_offer, set_bank_answer, set_bank_review_status).
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
@@ -2020,6 +2022,7 @@ describe('data-idempotency-keys', () => {
         'import_roster_csv',
         'move_rubric_scores',
         'note_course_opened',
+        'note_quiz_written',
         'patch_teacher_preferences',
         'reenrol_student',
         'remove_section',
@@ -2034,6 +2037,10 @@ describe('data-idempotency-keys', () => {
         'save_term_attendance',
         'save_term_rating',
         'set_assessment_recording',
+        'set_bank_answer',
+        'set_bank_offer',
+        'set_bank_review_status',
+        'set_no_school_day',
         'set_questionnaire_on',
         'set_rubric_printed',
         'submit_support_report',
