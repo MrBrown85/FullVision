@@ -201,7 +201,9 @@ export function plannedRuns(o) {
 /** The speed spec's files that differ between commits A and B (git diff in `cwd`); none when git cannot tell. */
 export function instrumentChanges(a, b, cwd = process.cwd()) {
   try {
-    return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], { cwd, encoding: 'utf-8' })
+    // git's own complaint is not shown: `report DIR dist vite OUT` names builds, not commits.
+    const quiet = /** @type {const} */ ({ cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', ['diff', '--name-only', a, b, '--', ...INSTRUMENT], quiet)
       .split('\n')
       .filter(Boolean);
   } catch {
