@@ -64,6 +64,45 @@ function removeAll(copies) {
   }
 }
 
+/* The database the cache will live in (slice B). Slice A, one release ahead, only deletes it: every wipe, and a sweep at
+   start-up when no class's bundle-meta names a store (in this build none does, so it always deletes), so a device
+   later moved to a build that writes it never keeps student data past a sign-out. Quiet where IndexedDB is missing or
+   throws. */
+const DB = 'fv-class-copies';
+
+/** Starts the delete; answers when it is done, fails or has waited 2 s on another tab that holds it open. */
+function deleteDatabase() {
+  return new Promise(resolve => {
+    try {
+      if (!globalThis.indexedDB) return resolve(undefined);
+      const req = globalThis.indexedDB.deleteDatabase(DB);
+      req.onsuccess = req.onerror = () => resolve(undefined);
+      setTimeout(resolve, 2000);
+    } catch (e) {
+      resolve(undefined);
+    }
+  });
+}
+
+/** The start-up sweep: deletes the database unless some class's bundle-meta names a store. */
+export function sweepDatabase() {
+  try {
+    for (const cid of ClassCopies.classes('bundle-meta')) {
+      /** @type {any} */
+      let meta = null;
+      try {
+        meta = JSON.parse(ClassCopies.get('bundle-meta', cid) || 'null');
+      } catch (e) {
+        /* unreadable names no store */
+      }
+      if (meta && meta.store) return Promise.resolve();
+    }
+  } catch (e) {
+    /* storage unreadable: delete anyway */
+  }
+  return deleteDatabase();
+}
+
 /** @type {CopiesBackend} */
 const inLocalStorage = {
   get: (part, cid) => localStorage.getItem(key(part, cid)),
@@ -74,7 +113,10 @@ const inLocalStorage = {
       .filter(copy => copy.part === part && PARTS.get(part) === 'class')
       .map(copy => copy.cid),
   removeClasses: test => removeAll(localList().filter(copy => PARTS.get(copy.part) === 'class' && test(copy.cid))),
-  clear: () => removeAll(localList()),
+  clear: () => {
+    removeAll(localList());
+    deleteDatabase();
+  },
   ready: () => Promise.resolve(),
 };
 
@@ -121,3 +163,4 @@ export const ClassCopies = {
 };
 
 window.ClassCopies = ClassCopies;
+sweepDatabase();
