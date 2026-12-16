@@ -1,13 +1,14 @@
-name: Browser tests, Vite build
+name: Browser tests, old build
 
-# Every Chromium browser spec against the Vite build, dist-vite/ (FV_BUILD=vite; docs/plans/vite-plan.md, slice 2).
-# Netlify still deploys scripts/build.sh's dist/, and CI's required checks (ci.yml) test that build only: this run
-# never gates a merge. It says whether the Vite build still behaves as dist/ does, which the switch (slice 5) waits
-# on. A spec that needs a source file the build does not have skips itself here (needsSourceFiles in
-# scripts/e2e-build.mjs).
+# Every Chromium browser spec against the old build, dist-old/ (FV_BUILD=old, scripts/build-old.sh): the source tree
+# copied as written, which Netlify deployed until the switch to the Vite build (docs/plans/vite-plan.md, slice 5).
+# CI's required checks (ci.yml) now test the Vite build, the one that ships: this run never gates a merge. It says
+# whether the old build still works, for as long as it is the way back (undo the switch, release again) and the
+# switch release carries its files; slice 6 removes it with the old build. The 36 tests that need source files
+# (needsSourceFiles in scripts/e2e-build.mjs) run only here.
 #
-# Nightly at 12:00 UTC, by hand (Actions › Browser tests, Vite build › Run workflow), and on a pull request that
-# changes the build's own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
+# Nightly at 12:00 UTC, by hand (Actions › Browser tests, old build › Run workflow), and on a pull request that
+# changes the builds' own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
 # shards, not 32: a second run of 32 would wait behind the account's 40 jobs at once, and nothing waits on this one.
 # No report, trace or recording is kept (the repository is public): a failure is read in its shard's log. A failed
 # nightly run emails, as any scheduled run does; it opens no issue.
@@ -17,10 +18,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'vite.config.mjs'
-      - 'scripts/build-vite.sh'
+      - 'scripts/build*.sh'
+      - 'scripts/modulepreload.mjs'
       - 'scripts/sw-*.mjs'
-      - 'scripts/build-e2e.sh'
       - 'scripts/e2e-build.mjs'
       - 'scripts/e2e-server.mjs'
       - 'package.json'
@@ -36,24 +36,24 @@ on:
       - 'teacher/entry.js'
       - 'teacher-mobile/entry.js'
       - 's/entry.js'
-      - '.github/workflows/vite-build.yml'
+      - '.github/workflows/old-build.yml'
 
 permissions:
   contents: read
 
 jobs:
-  e2e-vite:
+  e2e-old:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
-      group: vite-build-${{ github.event.pull_request.number || github.ref }}-shard-${{ matrix.shard }}
+      group: old-build-${{ github.event.pull_request.number || github.ref }}-shard-${{ matrix.shard }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
-      FV_BUILD: vite
+      FV_BUILD: old
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -104,5 +104,5 @@ jobs:
             exit 1
           fi
 
-      - name: Run Playwright against the Vite build
+      - name: Run Playwright against the old build
         run: npx playwright test --reporter=list $(cat shard-locations.txt)
