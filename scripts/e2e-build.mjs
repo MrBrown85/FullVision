@@ -18,17 +18,6 @@ export function distFolder(env = process.env) {
   return env.FV_DIST || (whichBuild(env) === 'vite' ? 'dist-vite' : 'dist');
 }
 
-/** Why a spec that needs the service worker is skipped on the Vite build. */
-export const NO_WORKER_YET =
-  'The Vite build has no working service worker until slice 3 of docs/plans/vite-plan.md: sw.js still lists source files, so its install fails.';
-
-/** Skips the tests in scope on the Vite build: call it at the top of a spec file or a describe whose tests need the
-    service worker (an installed app, a start with the network off, a release taking over). On dist/ it does nothing.
-    @param {{ skip: (condition: boolean, why: string) => void }} test @param {string} [build] */
-export function needsServiceWorker(test, build = whichBuild()) {
-  test.skip(build === 'vite', NO_WORKER_YET);
-}
-
 /** Skips the tests in scope on the Vite build, where they test something only source files have: the generated entry
     module, a tag or a mark per file, a file the build has inside a bigger chunk. `why` says which, in a phrase.
     @param {{ skip: (condition: boolean, why: string) => void }} test @param {string} why @param {string} [build] */

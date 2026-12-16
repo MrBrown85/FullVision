@@ -179,6 +179,7 @@ import './bulletins.js';
 import './quiz.js';
 import '../shared/app-badge.js';
 import './icon-count.js';
+import '../shared/stale-release.js';
 
 // Every file above has run: shared/entry-guard.js finds this and stays out of the way.
 document.documentElement.setAttribute('data-fv-entry-ran', '');

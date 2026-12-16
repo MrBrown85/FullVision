@@ -2107,17 +2107,14 @@ import { esc } from '../shared/html.js';
     watchRows();
   }
 
-  /* shared/constants.js and shared/calc.js work out and word a result. They
-     are fetched here, when a screen that shows a grade is about to open, so
-     a questionnaire or report slip never loads them (plan, section 5: the
-     page stays light on a school Chromebook). A file already in is not
-     fetched again; one that failed is tried again on the next call.
-     whenGradesAreIn(true), on a card's Is This You?, only preloads them:
-     they come down while the student types, and nothing runs them until
-     the student is in (the import() made then finds them here).
-     student-data.js comes with the page; it is fetched here only for a copy
-     of index.html from before student cards. Each is a module, fetched by its own import() with a literal path
-     (es-modules-plan, slice 9); the first field is that path, for the preload and a retry's address. */
+  /* shared/constants.js and shared/calc.js work out and word a result. They are fetched here, when a screen that
+     shows a grade is about to open, so a questionnaire or report slip never loads them (plan, section 5: the page
+     stays light on a school Chromebook). A file already in is not fetched again; one that failed is tried again on
+     the next call. whenGradesAreIn(true), on a card's Is This You?, only preloads them: they come down while the
+     student types, and nothing runs them until the student is in (the import() made then finds them here).
+     student-data.js comes with the page; it is fetched here only for a copy of index.html from before student cards.
+     Each is a module, fetched by its own import() with a literal path (es-modules-plan, slice 9); the first field is
+     that path, for the preload and a retry's address, or on a built page the file vite.config.mjs says it is in. */
   /** @type {Array<[string, () => boolean, () => Promise<unknown>]>} */
   var GRADE_FILES = [
     [
@@ -2171,15 +2168,19 @@ import { esc } from '../shared/html.js';
       return !f[1]();
     });
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
-    if (warm) return Promise.resolve(need.forEach(f => preload(f[0])));
+    // A built page has no source addresses: <html data-fv-grade-files> names the file each path is in. A file of a
+    // build runs only through the import() the build wrote, so there a retry is that import() again, not ?retry=1.
+    const built = JSON.parse(document.documentElement.getAttribute('data-fv-grade-files') || 'null');
+    const address = (/** @type {typeof GRADE_FILES[number]} */ f) => (built && built[f[0]]) || f[0];
+    if (warm) return Promise.resolve(need.forEach(f => preload(address(f))));
     var tries = pageState.gradeTries++;
-    var retry = tries ? '?retry=' + tries : '';
+    var retry = tries && !built ? '?retry=' + tries : '';
     // All fetched at once (the preload, a retry's address too), then run one after the other, in this order.
-    need.forEach(f => preload(f[0] + retry));
+    need.forEach(f => preload(address(f) + retry));
     pageState.fetching = need
       .reduce(function (/** @type {Promise<unknown>} */ before, f) {
         return before.then(function () {
-          var got = retry ? import(f[0] + retry) : f[2]();
+          var got = retry ? import(address(f) + retry) : f[2]();
           return got.catch(function () {});
         });
       }, Promise.resolve())
@@ -2190,8 +2191,7 @@ import { esc } from '../shared/html.js';
   }
 
   function preload(/** @type {string} */ href) {
-    // Once each; never on a built page (<html data-fv-built>, vite.config.mjs), which has no source addresses.
-    if (document.querySelector('html[data-fv-built], link[rel="modulepreload"][href="' + href + '"]')) return;
+    if (document.querySelector('link[rel="modulepreload"][href="' + href + '"]')) return; // once each
     var link = document.createElement('link');
     link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');

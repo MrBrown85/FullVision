@@ -3,8 +3,8 @@ name: Browser tests, Vite build
 # Every Chromium browser spec against the Vite build, dist-vite/ (FV_BUILD=vite; docs/plans/vite-plan.md, slice 2).
 # Netlify still deploys scripts/build.sh's dist/, and CI's required checks (ci.yml) test that build only: this run
 # never gates a merge. It says whether the Vite build still behaves as dist/ does, which the switch (slice 5) waits
-# on. A spec that needs the service worker, or a source file the build does not have, skips itself here
-# (needsServiceWorker and needsSourceFiles in scripts/e2e-build.mjs).
+# on. A spec that needs a source file the build does not have skips itself here (needsSourceFiles in
+# scripts/e2e-build.mjs).
 #
 # Nightly at 12:00 UTC, by hand (Actions › Browser tests, Vite build › Run workflow), and on a pull request that
 # changes the build's own files, a page or a page's entry. The job is ci.yml's e2e job with the switch on, in 8
@@ -19,6 +19,7 @@ on:
     paths:
       - 'vite.config.mjs'
       - 'scripts/build-vite.sh'
+      - 'scripts/sw-*.mjs'
       - 'scripts/build-e2e.sh'
       - 'scripts/e2e-build.mjs'
       - 'scripts/e2e-server.mjs'

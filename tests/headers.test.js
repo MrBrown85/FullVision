@@ -114,6 +114,8 @@ describe('cache rules', () => {
     expect(valuesFor('/**/*.css')['Cache-Control']).toBe('public, max-age=0, must-revalidate');
     expect(valuesFor('/assets/fonts/*.woff2')['Cache-Control']).toBe('public, max-age=31536000, immutable');
     expect(valuesFor('/models/transcribe/*/onnx/*')['Cache-Control']).toBe('public, max-age=31536000, immutable');
+    // The Vite build's files are named after their contents (docs/plans/vite-plan.md); nothing serves them yet.
+    expect(valuesFor('/bundle/*')['Cache-Control']).toBe('public, max-age=31536000, immutable');
     expect(valuesFor('/**/*.html')['Cache-Control']).toBe('no-cache');
   });
 });

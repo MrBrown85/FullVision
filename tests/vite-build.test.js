@@ -20,6 +20,8 @@ import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import * as acorn from 'acorn';
 import { budgetName, measurePage } from '../scripts/bundle-budget.mjs';
+import { fileFor, precacheUrls } from '../scripts/sw-fingerprints.mjs';
+import { PAGES as WORKER_PAGES } from '../scripts/sw-precache.mjs';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
@@ -106,8 +108,8 @@ describe('the start condition (docs/decisions/2026-12-11-vite.md, point 3)', () 
     expect(classic.sort()).toEqual(CLASSIC);
   });
 
-  it('each classic file, and the two at the top (the curriculum index, the worker), is copied byte for byte', () => {
-    const changed = [...CLASSIC, 'curriculum_data.js', 'sw.js'].filter(f => !inBuild(f) || built(f) !== read(f));
+  it('each classic file, and the curriculum index at the top, is copied byte for byte', () => {
+    const changed = [...CLASSIC, 'curriculum_data.js'].filter(f => !inBuild(f) || built(f) !== read(f));
     expect(changed).toEqual([]);
   });
 
@@ -149,6 +151,37 @@ describe("the build's size and maps (slice 4)", () => {
       bytes: true,
       files: true,
     });
+  });
+});
+
+describe("the worker's install list (slice 3: scripts/sw-precache.mjs reads Vite's manifest)", () => {
+  let urls = [];
+  beforeAll(() => {
+    urls = precacheUrls(built('sw.js'));
+  });
+
+  it('names no file the build lacks (one missing file fails the whole install) and no .map', () => {
+    expect(urls.filter(url => url !== '/' && !inBuild(fileFor(url)))).toEqual([]);
+    expect(urls.filter(url => fileFor(url).endsWith('.map'))).toEqual([]);
+  });
+
+  it('names every file its pages reach in the manifest, import() chunks and stylesheets included', () => {
+    const manifest = JSON.parse(built('.vite/manifest.json'));
+    // The manifest walked here on its own: a Set takes in what is added while it is read.
+    const reached = new Set(WORKER_PAGES);
+    for (const key of reached)
+      for (const next of [...(manifest[key].imports || []), ...(manifest[key].dynamicImports || [])]) reached.add(next);
+    const files = [...reached].flatMap(key => [manifest[key].file, ...(manifest[key].css || [])]);
+    expect(files.length).toBeGreaterThan(WORKER_PAGES.length);
+    expect(files.filter(file => !urls.includes('/' + file))).toEqual([]);
+    // Reports, opened for the first time offline, is one of them.
+    expect(files).toContain(manifest['teacher/page-reports.js'].file);
+  });
+
+  it("is the source's worker but for the cache's name, the list and the fingerprints", () => {
+    const after = sw => sw.slice(sw.indexOf('\n];')).replace(/^const PRECACHE_FINGERPRINTS = .*;$/m, '');
+    expect(after(built('sw.js'))).toBe(after(read('sw.js')));
+    expect(built('sw.js')).toMatch(/^const CACHE_NAME = 'fullvision-\w{1,12}';$/m);
   });
 });
 
@@ -197,7 +230,14 @@ describe.each(PAGES)('the built %s', page => {
     // tests/student-grade-files.test.js). The source page's own attributes are kept.
     const tag = /<html\b[^>]*>/.exec(source)[0];
     expect(tag).not.toContain('data-fv-built');
-    expect(html).toContain(tag.replace('<html', '<html data-fv-built'));
+    const builtTag = /<html\b[^>]*>/.exec(html)[0];
+    expect(builtTag.replace(/ data-fv-grade-files='[^']*'/, '')).toBe(tag.replace('<html', '<html data-fv-built'));
+    // The student page alone names the built file of each grade file it fetches after sign-in (s/app.js), and
+    // each is there, a chunk of its own.
+    const files = JSON.parse((/ data-fv-grade-files='([^']*)'/.exec(builtTag) || [])[1] || '{}');
+    expect(Object.keys(files)).toEqual(page === 's/index.html' ? ['../shared/constants.js', '../shared/calc.js'] : []);
+    for (const file of Object.values(files)) expect(file).toMatch(/^\/bundle\/(constants|calc)-[\w-]+\.js$/);
+    expect(Object.values(files).filter(file => !inBuild(file))).toEqual([]);
   });
 
   it('keeps its inline scripts byte for byte (window.__ENV with its two placeholders, the worker registration)', () => {
@@ -330,11 +370,19 @@ describe('what the build holds', () => {
     expect(others).toEqual([]);
   });
 
+  it("has Vite's loader, which says when an import() failed (shared/stale-release.js listens for it)", () => {
+    const scripts = readdirSync(join(OUT, 'bundle')).filter(f => f.endsWith('.js'));
+    const says = /new Event\([`'"]vite:preloadError[`'"],\s*\{\s*cancelable/;
+    expect(scripts.some(f => says.test(built('bundle/' + f)))).toBe(true);
+  });
+
   it('every file a page names is there: the five built pages and the three copied ones', () => {
     const missing = [];
     for (const page of [...PAGES, ...COPIED_PAGES]) {
       const html = built(page);
-      if (COPIED_PAGES.includes(page)) expect(html).toBe(read(page));
+      // Copied as written, but for the release's name in the one the worker saves (launch.html).
+      if (COPIED_PAGES.includes(page))
+        expect(html.replace(/(<meta name="fv-release" content=")[^"]*/, '$1fullvision-dev')).toBe(read(page));
       for (const m of html.matchAll(/\b(?:src|href|poster)="([^"#]+\.[a-z0-9]{2,5})(?:[?#][^"]*)?"/g)) {
         if (/^(?:[a-z]+:)?\/\//.test(m[1]) || /^(?:mailto|data):/.test(m[1])) continue;
         if (!inBuild(siteAddress(page, m[1]))) missing.push(page + ': ' + m[1]);

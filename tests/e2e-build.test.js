@@ -8,15 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  builtFile,
-  distFolder,
-  entryFile,
-  needsServiceWorker,
-  needsSourceFiles,
-  NO_WORKER_YET,
-  whichBuild,
-} from '../scripts/e2e-build.mjs';
+import { builtFile, distFolder, entryFile, needsSourceFiles, whichBuild } from '../scripts/e2e-build.mjs';
 
 const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 
@@ -75,28 +67,6 @@ describe('FV_BUILD, the one switch', () => {
   });
 });
 
-describe('needsServiceWorker, for the specs that cannot pass on the Vite build until slice 3', () => {
-  const calls = build => {
-    const seen = [];
-    needsServiceWorker({ skip: (...args) => seen.push(args) }, build);
-    return seen;
-  };
-
-  it('skips on the Vite build, with the reason', () => {
-    expect(calls('vite')).toEqual([[true, NO_WORKER_YET]]);
-    expect(NO_WORKER_YET).toContain('slice 3');
-  });
-
-  it('skips nothing on dist/', () => {
-    expect(calls('')).toEqual([[false, NO_WORKER_YET]]);
-  });
-
-  it('with the three below, is the only way a spec tells the builds apart: no spec reads FV_BUILD itself', () => {
-    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
-    expect(specs.filter(f => /FV_BUILD|whichBuild|distFolder/.test(read('e2e/' + f)))).toEqual([]);
-  });
-});
-
 describe('needsSourceFiles, for a test of something only source files have', () => {
   const calls = build => {
     const seen = [];
@@ -107,6 +77,11 @@ describe('needsSourceFiles, for a test of something only source files have', () 
   it('skips on the Vite build and says why; skips nothing on dist/', () => {
     expect(calls('vite')).toEqual([[true, 'Not on the Vite build: it marks each module file as it runs.']]);
     expect(calls('')).toEqual([[false, 'Not on the Vite build: it marks each module file as it runs.']]);
+  });
+
+  it('with builtFile and entryFile below, is the only way a spec tells the builds apart: no spec reads FV_BUILD itself', () => {
+    const specs = readdirSync(new URL('../e2e', import.meta.url)).filter(f => f.endsWith('.js'));
+    expect(specs.filter(f => /FV_BUILD|whichBuild|distFolder/.test(read('e2e/' + f)))).toEqual([]);
   });
 
   it('every spec that calls it gives a reason', () => {

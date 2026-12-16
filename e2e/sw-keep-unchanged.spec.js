@@ -15,11 +15,8 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DIST, distSw, startServer } from './sw-versions-server.mjs';
+import { DIST, distSw, servedAt, startServer } from './sw-versions-server.mjs';
 import { isPage, precacheUrls } from '../scripts/sw-fingerprints.mjs';
-import { needsServiceWorker } from '../scripts/e2e-build.mjs';
-
-needsServiceWorker(test);
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -27,12 +24,15 @@ test.use({ viewport: { width: 1440, height: 900 } });
 // CI does to split them, happens before the build).
 let URLS, ALWAYS;
 const RECORD = '/__sw-precache-fingerprints.json';
-const CHANGED = 'teacher/page-gradebook.js';
+// A file the Gradebook runs, and three more the install saves, each where the build under test serves it (servedAt).
+let CHANGED, CALC, CONSTANTS, SEED;
 const changedBody = name => readFileSync(join(DIST, CHANGED), 'utf-8') + `\nwindow.__fvRelease = '${name}';\n`;
 const sorted = list => [...list].sort();
 
 let server;
 test.beforeAll(() => {
+  CHANGED = servedAt('teacher/page-gradebook.js');
+  [CALC, CONSTANTS, SEED] = ['calc', 'constants', 'seed-data'].map(name => '/' + servedAt(`shared/${name}.js`));
   URLS = precacheUrls(distSw());
   // What every install fetches whatever changed: the pages. The looks for
   // sw.js itself are not counted: the browser makes its own after a page
@@ -153,11 +153,11 @@ test('a release with one changed file downloads only it, sw.js and the pages, an
   expect(state.missing['fullvision-b']).toEqual([]);
   expect(state.complete['fullvision-b']).toBe(true);
   expect(await cachedText(page, '/' + CHANGED)).toBe(changedBody('b'));
-  expect(await cachedText(page, '/shared/calc.js')).toBe(readFileSync(join(DIST, 'shared/calc.js'), 'utf-8'));
+  expect(await cachedText(page, CALC)).toBe(readFileSync(join(DIST, CALC), 'utf-8'));
   // The seed file's address carries a version (sw.js bumps it when the sample class changes).
-  const seedUrl = URLS.find(u => u.startsWith('/shared/seed-data.js'));
+  const seedUrl = URLS.find(u => u.startsWith(SEED));
   expect(seedUrl).toBeTruthy();
-  expect(await cachedText(page, seedUrl)).toBe(readFileSync(join(DIST, 'shared/seed-data.js'), 'utf-8'));
+  expect(await cachedText(page, seedUrl)).toBe(readFileSync(join(DIST, SEED), 'utf-8'));
 
   // Nothing changes but the cache name: copies of copies are kept too.
   const c = await update(page, 'c', { [CHANGED]: changedBody('b') });
@@ -198,35 +198,36 @@ test('a bad copy in the old cache is noticed and downloaded instead', async ({ p
   // did that with every good response; this one never replaces a copy its
   // install saved (sw.js, answerFile), so the test stores it itself. It is a
   // real 200 for that address, so only its hash gives it away.
-  server.state.files['/shared/calc.js'] = Buffer.from('/* not this release */');
-  await page.evaluate(() => fetch('/shared/calc.js', { cache: 'reload' }));
+  server.state.files[CALC] = Buffer.from('/* not this release */');
+  await page.evaluate(calc => fetch(calc, { cache: 'reload' }), CALC);
   await page.waitForTimeout(300);
-  expect(await cachedText(page, '/shared/calc.js')).toBe(readFileSync(join(DIST, 'shared/calc.js'), 'utf-8'));
-  await page.evaluate(async () => {
-    const answer = await fetch('/shared/calc.js', { cache: 'reload' });
-    await (await caches.open('fullvision-a')).put('/shared/calc.js', answer);
-  });
-  expect(await cachedText(page, '/shared/calc.js')).toBe('/* not this release */');
-  delete server.state.files['/shared/calc.js'];
+  expect(await cachedText(page, CALC)).toBe(readFileSync(join(DIST, CALC), 'utf-8'));
+  await page.evaluate(async calc => {
+    const answer = await fetch(calc, { cache: 'reload' });
+    await (await caches.open('fullvision-a')).put(calc, answer);
+  }, CALC);
+  expect(await cachedText(page, CALC)).toBe('/* not this release */');
+  delete server.state.files[CALC];
   // constants.js: the right bytes, but not a response from the network.
-  // offline-queue.js: removed from the old cache.
-  await page.evaluate(async () => {
-    const cache = await caches.open('fullvision-a');
-    const right = await (await cache.match('/shared/constants.js')).arrayBuffer();
-    await cache.put('/shared/constants.js', new Response(right, { headers: { 'Content-Type': 'text/javascript' } }));
-    await cache.delete('/shared/offline-queue.js');
-  });
+  // The sample class's file: removed from the old cache.
+  await page.evaluate(
+    async ([constants, seed]) => {
+      const cache = await caches.open('fullvision-a');
+      const right = await (await cache.match(constants)).arrayBuffer();
+      await cache.put(constants, new Response(right, { headers: { 'Content-Type': 'text/javascript' } }));
+      await cache.delete(seed);
+    },
+    [CONSTANTS, SEED],
+  );
 
   const b = await update(page, 'b', { [CHANGED]: changedBody('b') });
   expect(b.state).toBe('activated');
-  expect(sorted(b.asked)).toEqual(
-    sorted([...ALWAYS, '/' + CHANGED, '/shared/calc.js', '/shared/constants.js', '/shared/offline-queue.js']),
-  );
+  expect(sorted(b.asked)).toEqual(sorted([...ALWAYS, '/' + CHANGED, CALC, CONSTANTS, SEED]));
   const state = await cacheState(page);
   expect(state.names).toEqual(['fullvision-b']);
   expect(state.missing['fullvision-b']).toEqual([]);
-  for (const rel of ['shared/calc.js', 'shared/constants.js', 'shared/offline-queue.js']) {
-    expect(await cachedText(page, '/' + rel)).toBe(readFileSync(join(DIST, rel), 'utf-8'));
+  for (const file of [CALC, CONSTANTS, SEED]) {
+    expect(await cachedText(page, file)).toBe(readFileSync(join(DIST, file), 'utf-8'));
   }
 });
 

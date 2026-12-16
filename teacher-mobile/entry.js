@@ -81,6 +81,7 @@ import '../shared/photo-shrink.js';
 import '../shared/photo-queue.js';
 import '../shared/photo-readers.js';
 import '../shared/auto-update.js';
+import '../shared/stale-release.js';
 import '../shared/quiz-try-rules.js';
 import '../shared/calc.js';
 import '../shared/grade-state.js';

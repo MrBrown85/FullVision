@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { needsServiceWorker } from '../scripts/e2e-build.mjs';
-
-needsServiceWorker(test);
 
 /* A unit added offline, then renamed after a reload, still offline.
 

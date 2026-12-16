@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { CECE, OMAR, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
-import { needsSourceFiles } from '../scripts/e2e-build.mjs';
+import { builtFile } from '../scripts/e2e-build.mjs';
 import {
   TODAY,
   KEY,
@@ -495,13 +495,15 @@ test.describe('a real card: what stops it, and what each one says', () => {
   test('when calc.js can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
     page,
   }) => {
-    needsSourceFiles(test, 'Try Again’s fetch by built address: Vite slice 3');
     // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.js).
+    // On the Vite build calc.js is a chunk, which runs only through the import() the build wrote: the same address.
+    const calc = builtFile('/shared/calc.js');
+    const again = calc === '/shared/calc.js' ? '?retry=1' : '';
     const fn = school();
     const posts = await serve(page, fn);
     const asked = [];
-    page.on('request', req => /\/shared\/calc\.js/.test(req.url()) && asked.push(new URL(req.url()).search));
-    await page.route('**/shared/calc.js', route => route.abort());
+    page.on('request', req => new URL(req.url()).pathname === calc && asked.push(new URL(req.url()).search));
+    await page.route('**' + calc, route => route.abort());
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
@@ -516,12 +518,14 @@ test.describe('a real card: what stops it, and what each one says', () => {
       .poll(() => routes(posts))
       .toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     await shot(page, '14-results-did-not-load');
-    await page.unroute('**/shared/calc.js');
+    await page.unroute('**' + calc);
     expect(asked.length).toBeGreaterThan(0);
     expect(asked.every(q => q === '')).toBe(true);
+    const before = asked.length;
     await page.getByRole('button', { name: 'Try Again' }).tap();
     await expect(row(page, 'Cell Structure Quiz').locator('.sp-level')).toHaveText('8 / 10');
-    expect(asked[asked.length - 1]).toBe('?retry=1');
+    expect(asked.length).toBeGreaterThan(before);
+    expect(asked[asked.length - 1]).toBe(again);
     await expect
       .poll(() => routes(posts))
       .toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms', 'seen']);
