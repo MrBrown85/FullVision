@@ -166,6 +166,10 @@ begin
     -- A draft return, and a handout and a teacher's upload both still uploading.
     insert into public.grade_return (enrollment_id, assessment_id, is_draft, returned_at, returned_copy)
     values (e2, a_prof, true, now(), jsonb_build_object('note', p_mark || ' Draft'));
+    if to_regclass('public.grade_return_take_back') is not null then   -- 2026121701: a grade taken back before
+        execute 'insert into public.grade_return_take_back (enrollment_id, assessment_id, course_id, taken_back_by, returned_at, copy)
+                 values ($1, $2, $3, $4, now(), jsonb_build_object(''note'', $5::text))' using e2, a_prof, c, p_uid, p_mark || ' Taken back';
+    end if;
     insert into public.assessment_resource (assessment_id, course_id, kind, title, page_count, status, position)
     values (a_prof, c, 'pdf', p_mark || ' Handout', 2, 'uploading', 1)
     returning id into ho;

@@ -417,8 +417,31 @@ create table grade_return (
   updated_at    timestamptz,                                        -- when a returned grade last changed for the student
   seen_at       timestamptz,                                        -- when the student last opened this piece
   working_copy  jsonb,                                              -- the grade as the last save left it: what the next save is compared with
+  return_changed_at timestamptz,                                    -- when the newest Return or Take Back was made (2026121701); returned_at stays the server's clock at the Return
+  taken_back_at timestamptz,                                        -- taken back, grade or no grade, until a Return reaches it (2026121701)
   primary key (enrollment_id, assessment_id),
   check ((returned_copy is not null) = (is_draft and returned_at is not null))
+);
+-- RLS: select only, fv_owns_enrollment(enrollment_id).
+
+-- 2026121701_take_back_return (not applied when this was written): take_back_return(assessment, students, key, age)
+-- hides a returned piece from its student until the next Return; the copy they had becomes that Return's Before. A row
+-- taken back stays so through any save, and every Return takes it as it takes a draft. return_grades, return_work,
+-- return_for_revision and take_back_return carry the change's age, and in a class that holds grades the newer one wins.
+-- 2026121702: student_submit.markup, writing, feedback, reply and revision_start hide or refuse a piece taken back.
+create table grade_return_take_back (                               -- one row per student taken back: what they had; rules as mark_audit
+  id            uuid        not null primary key,
+  enrollment_id uuid        not null,                               -- no key; deleted with its enrollment (grade_return_take_back_gone)
+  assessment_id uuid        not null,                               -- no key: kept when the piece is deleted
+  course_id     uuid        not null,
+  taken_back_by uuid,
+  made_ms_ago   bigint,                                             -- the age the app sent; null: none
+  returned_at   timestamptz not null,
+  copy          jsonb,                                              -- the grade the student had
+  previous_copy jsonb,                                              -- the Before they were shown with it
+  updated_at    timestamptz,
+  seen_at       timestamptz,
+  created_at    timestamptz not null default now()                  -- purged at 2 years by fv_retention_cleanup
 );
 -- RLS: select only, fv_owns_enrollment(enrollment_id).
 
@@ -1148,7 +1171,7 @@ create table support_report (
 -- (work_feedback_gone). Nobody reads these through the API (row security on,
 -- no policy, no grant). Teachers: set_course_feedback_options, save_markup,
 -- list_assessment_markup, return_work (return_grades, then the marks),
--- return_for_revision, set_revision_request, cancel_revision,
+-- return_for_revision, take_back_return, set_revision_request, cancel_revision,
 -- answer_reflection, list_course_feedback. Students, through the
 -- student-submit edge function: student_submit.feedback, markup, reflect,
 -- reply, revision_start, revision_finish, revision_unsend, group_work,
@@ -1285,6 +1308,7 @@ create table push_subscription (
 -- `term_rating_audit_trigger`   after  update on term_rating    → _term_rating_audit_field(...)
 -- `mark_audit`                  after  insert, update or delete (row) on rubric_score, tag_score, rubric_check_score → fv_private.mark_audit_row(kind): one mark_audit row per change of level, modifier or tick, two for a move to another cell; none for the cascade from a deleted enrollment or class (2026121005, not applied)
 -- `mark_audit_gone`             after  delete (statement) on enrollment → fv_private.mark_audit_gone(): its history goes with it (2026121005, not applied)
+-- `grade_return_take_back_gone` after  delete (statement) on enrollment → fv_private.grade_return_take_back_gone(): as mark_audit_gone (2026121701, not applied)
 -- `work_feedback_gone`          after  delete (row) on enrollment, assessment → _work_feedback_gone(): the class lock, then its revision requests and reflections go (2026111120)
 -- `work_feedback_truncate`      after  truncate on enrollment, assessment → _work_feedback_truncated()
 -- `markup_given_on_insert|return` after insert of a returned row, or update of returned_at to a new date on a row that is not a draft, on grade_return (a Return) → _markup_on_return(): the marks on that piece are given and a finished revision request is stored done (2026111121, waits for the owner)
