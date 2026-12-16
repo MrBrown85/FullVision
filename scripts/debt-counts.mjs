@@ -1,6 +1,7 @@
 // scripts/debt-counts.mjs: counts of the eight code-quality debts on the Board
 // (cq-helpers, cq-html-strings, cq-data-simplify, cq-typecheck,
-// cq-calc-caches, cq-modules, cq-css-important, cq-modern-syntax). Each count
+// cq-calc-caches, cq-modules, cq-css-important, cq-modern-syntax), and of the
+// names modules still put on window. Each count
 // may only go down: CI compares a pull request with main, and main with the
 // commit before it, and fails when any count rose. There is no baseline file
 // to keep up to date: a count that falls stays down because the next change
@@ -25,6 +26,7 @@ import * as espree from 'espree';
 import * as eslintScope from 'eslint-scope';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { bridgeOf } from './modules/repo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -42,6 +44,12 @@ export const COUNTS = [
   { key: 'loadChecks', card: 'cq-modules', label: 'typeof checks for a name from another file' },
   { key: 'important', card: 'cq-css-important', label: 'CSS !important' },
   { key: 'varDeclarations', card: 'cq-modern-syntax', label: 'var declarations' },
+  {
+    key: 'bridgedNames',
+    card: 'cq-modules',
+    label: 'Names a module also puts on window (its bridge)',
+    fix: 'Export the name and import it where it is used; do not add it to window. ',
+  },
 ];
 
 const PARSE = { ecmaVersion: 'latest', range: true, tokens: true, comment: false };
@@ -175,6 +183,13 @@ export function countVar(ast) {
   return n;
 }
 
+// The names a module also puts on window: a top-level `window.X = X`, each name in a top-level
+// `Object.assign(window, { … })`, a guarded bridge and a getter and setter (scripts/modules/repo.mjs, bridgeOf).
+// Not a bridge: `window.X = …` inside a function, or one handed anything but the file's own X.
+export function countBridged(ast) {
+  return ast.sourceType === 'module' ? bridgeOf({ ast }).size : 0;
+}
+
 export function countImportant(css) {
   return (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/!\s*important\b/gi) || []).length;
 }
@@ -206,11 +221,16 @@ function filesUnder(root, ext) {
   return out;
 }
 
-export function appJsFiles(root) {
+// Every app file but a minified one. The bridge is counted in all of them: the banks and the sample class, left
+// out of the other counts, are modules with bridges too.
+export function allAppJsFiles(root) {
   return filesUnder(root, '.js')
-    .filter(f => DIRS.some(d => f.startsWith(d + '/')))
-    .filter(f => !EXEMPT.some(re => re.test(f)))
+    .filter(f => DIRS.some(d => f.startsWith(d + '/')) && !f.endsWith('.min.js'))
     .sort();
+}
+
+export function appJsFiles(root) {
+  return allAppJsFiles(root).filter(f => !EXEMPT.some(re => re.test(f)));
 }
 
 export function cssFiles(root) {
@@ -244,15 +264,19 @@ export function countAll(root) {
     loadChecks: 0,
     important: 0,
     varDeclarations: 0,
+    bridgedNames: 0,
   };
   const functions = [];
-  for (const f of appJsFiles(root)) {
+  const counted = new Set(appJsFiles(root));
+  for (const f of allAppJsFiles(root)) {
     let ast;
     try {
       ast = parse(fs.readFileSync(path.join(root, f), 'utf8'));
     } catch (e) {
       throw new Error(`${f} did not parse: ${e.message}`);
     }
+    counts.bridgedNames += countBridged(ast);
+    if (!counted.has(f)) continue;
     functions.push(...namedFunctions(ast));
     counts.innerHtml += countInnerHtml(ast);
     counts.twoSpellings += countTwoSpellings(ast);
@@ -292,7 +316,7 @@ export function approved(raises, key, from, to) {
 export function compare(before, now, raises = []) {
   return COUNTS.filter(c => now[c.key] > before[c.key] && !approved(raises, c.key, before[c.key], now[c.key])).map(
     c =>
-      `${c.label} rose from ${before[c.key]} to ${now[c.key]} (Board card ${c.card}). ` +
+      `${c.label} rose from ${before[c.key]} to ${now[c.key]} (Board card ${c.card}). ${c.fix || ''}` +
       `These counts may only go down; take the new one out, or ask Colin before raising it. ` +
       `If he approves, add {"key": "${c.key}", "from": ${before[c.key]}, "to": ${now[c.key]}, ` +
       `"approved": "Colin, <date>", "pr": <number>, "why": "<one sentence>"} to scripts/debt-raises.json.`,
