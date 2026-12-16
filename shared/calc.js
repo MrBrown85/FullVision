@@ -500,7 +500,9 @@ export function _swapProfCaches(caches) {
     _countedScoresCache,
   ];
   const next = caches || was.map(() => ({}));
-  if (!caches) _cachesAtVersion = _gradeDataVersion; // empty caches are current
+  // A set goes back in at the version it was filled at, so one filled before a change is thrown away at its next read.
+  _filledAt.set(was, _cachesAtVersion);
+  _cachesAtVersion = caches ? (_filledAt.get(caches) ?? -1) : _gradeDataVersion;
   _tagScoresCache = next[0];
   _criterionIndexCache = next[1];
   _tagProfCache = next[2];
@@ -522,6 +524,8 @@ export function _swapProfCaches(caches) {
    screen needs to remember clearProfCache: a cache can only be read at the version it was filled at. */
 let _gradeDataVersion = 0;
 let _cachesAtVersion = 0;
+/** @type {WeakMap<object, number>} The version each swapped-out set of caches was filled at. */
+const _filledAt = new WeakMap();
 
 /** Say the grade data changed. Called by the data layer on every write, load and re-key of grade data. */
 export function bumpGradeData() {

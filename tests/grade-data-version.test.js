@@ -93,4 +93,19 @@ describe('grade data version', () => {
     expect(after).toEqual(summaries(cid));
     expect(after).not.toEqual(before);
   });
+
+  it('a scale preview run right after a score change does not bring the old grades back', () => {
+    const cid = demoCid;
+    clearProfCache();
+    const before = summaries(cid);
+    const lowered = structuredClone(getScores(cid));
+    Object.keys(lowered).forEach(sid => lowered[sid].forEach(e => e.score && (e.score = 1)));
+    saveScores(cid, lowered);
+    // Class Settings' preview swaps the caches out and back (teacher/calc-scale.js) before any grade is read again.
+    _swapProfCaches(_swapProfCaches());
+    const after = summaries(cid);
+    clearProfCache();
+    expect(after).toEqual(summaries(cid));
+    expect(after).not.toEqual(before);
+  });
 });
