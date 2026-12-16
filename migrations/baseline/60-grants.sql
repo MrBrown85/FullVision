@@ -76,6 +76,8 @@ revoke all on table public.module from public;
 grant delete, insert, select, update on table public.module to authenticated;
 revoke all on table public.note from public;
 grant delete, insert, select, update on table public.note to authenticated;
+revoke all on table public.note_state from public;
+grant delete, insert, select, update on table public.note_state to authenticated;
 revoke all on table public.observation from public;
 grant delete, insert, select, update on table public.observation to authenticated;
 revoke all on table public.observation_custom_tag from public;
@@ -1016,6 +1018,9 @@ grant execute on routine public.set_rubric_printed(p_enrollment_id uuid, p_asses
 revoke all on routine public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) from public;
 grant execute on routine public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) to authenticated;
 grant execute on routine public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) to service_role;
+revoke all on routine public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) from public;
+grant execute on routine public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) to authenticated;
+grant execute on routine public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) to service_role;
 revoke all on routine public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) from public;
 grant execute on routine public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.show_bulletin_again(p_bulletin_id uuid, p_idempotency_key uuid, p_enrollment_ids uuid[]) from public;

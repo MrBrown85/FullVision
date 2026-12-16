@@ -840,6 +840,13 @@ table public.note (rls on)
   CREATE UNIQUE INDEX note_pkey ON public.note USING btree (id)
   CREATE TRIGGER course_sync_cursor_note_student_records AFTER INSERT OR DELETE OR UPDATE ON public.note FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('student-records', 'enrollment')
   policy note_via_enrollment for all to public using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
+table public.note_state (rls on)
+  enrollment_id uuid not null
+  changed_at timestamp with time zone not null
+  constraint note_state_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
+  constraint note_state_pkey PRIMARY KEY (enrollment_id)
+  CREATE UNIQUE INDEX note_state_pkey ON public.note_state USING btree (enrollment_id)
+  policy note_state_via_enrollment for all to public using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
 table public.observation (rls on)
   id uuid not null default gen_random_uuid()
   course_id uuid not null
@@ -2621,6 +2628,7 @@ function public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempot
 function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) returns boolean
 function public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) returns boolean
 function public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) returns uuid
+function public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.show_bulletin_again(p_bulletin_id uuid, p_idempotency_key uuid, p_enrollment_ids uuid[]) returns jsonb security definer
 function public.soft_delete_teacher() returns void

@@ -15073,6 +15073,49 @@ begin
     return _id;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _held   timestamptz;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    _cached := fv_idem_check(p_idempotency_key, 'set_student_note');
+    if _cached is not null then
+        return;
+    end if;
+
+    if not fv_owns_enrollment(p_enrollment_id) then
+        raise exception 'student not found or not owned' using errcode = 'P0002';
+    end if;
+
+    _at := fv_private.change_time(p_made_ms_ago);
+    -- One save of a student's note at a time: the lock is held to the end of the transaction.
+    perform pg_advisory_xact_lock(hashtext('note:' || p_enrollment_id::text), 0);
+
+    -- When the note the student has was changed: this function's own record, or, for a note last written by
+    -- upsert_note (which keeps no record), the newest row's created_at. Neither: there is nothing to be older than.
+    select greatest((select changed_at from note_state where enrollment_id = p_enrollment_id),
+                    (select max(created_at) from note where enrollment_id = p_enrollment_id))
+      into _held;
+
+    if _held is null or _at >= _held then
+        delete from note where enrollment_id = p_enrollment_id;
+        if btrim(coalesce(p_body, '')) <> '' then
+            insert into note (enrollment_id, body, created_at) values (p_enrollment_id, p_body, _at);
+        end if;
+        insert into note_state (enrollment_id, changed_at) values (p_enrollment_id, _at)
+        on conflict (enrollment_id) do update set changed_at = excluded.changed_at;
+    end if;
+
+    perform fv_idem_store(p_idempotency_key, 'set_student_note', jsonb_build_object('ok', true));
+end; $function$;
+
 CREATE OR REPLACE FUNCTION public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql

@@ -52,6 +52,7 @@ export const OWNERS = {
   'public.markup_kept': 'rls_test.of_course(t.course_id)',
   'public.module': 'rls_test.of_course(t.course_id)',
   'public.note': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.note_state': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.observation': 'rls_test.of_course(t.course_id)',
   'public.observation_custom_tag': 'rls_test.of_observation(t.observation_id)',
   'public.observation_student': 'rls_test.of_observation(t.observation_id)',
