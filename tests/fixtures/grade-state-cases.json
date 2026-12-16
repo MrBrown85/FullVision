@@ -2764,7 +2764,7 @@
       ]
     },
     {
-      "name": "Excused wins at once too: no result shows while a piece is Excused, and the returned grade comes back when it is taken off",
+      "name": "Excused keeps its grade: the returned grade shows while a piece is Excused, and after it is taken off (decisions/2026-12-16)",
       "class": {
         "student_page": true,
         "return_grades": "on_return"
@@ -2785,7 +2785,15 @@
         {
           "expect": {
             "state": "returned",
-            "student": null,
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
             "status": "EXC",
             "previous": null,
             "updated": false

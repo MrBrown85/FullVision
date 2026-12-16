@@ -63,7 +63,7 @@ test('typing a score and clicking Late keeps the same Late button and turns it o
   await heldClick(page, late);
   await expect(late).toHaveAttribute('aria-pressed', 'true');
   await expect(late).toHaveAttribute('data-kept', '1');
-  await expect(page.locator('#grader-overlay .grader-status-btn[data-status="NS"]')).toBeDisabled();
+  await expect(page.locator('#grader-overlay .grader-status-btn[data-status="NS"]')).toBeEnabled();
   expect(await page.evaluate(([aid, sid]) => getAssignmentStatus('sci8', sid, aid), [aid, sid])).toBe('LATE');
   expect(await page.evaluate(([aid, sid]) => getPointsScore('sci8', sid, aid), [aid, sid])).toBe(7);
 });

@@ -132,7 +132,12 @@ export const MGroupRows = (function () {
      (3.0)"); Missing or Excused; nothing yet. */
   function _overall(/** @type {string} */ cid, /** @type {any} */ a, /** @type {string} */ sid) {
     var cell = assessmentCellValue(cid, sid, a);
-    if (cell.kind === 'status') return { text: cell.status === 'NS' ? 'Missing' : 'Excused', tone: '' };
+    if (cell.kind === 'status') {
+      // A score kept under Missing or Excused follows it (teacher/held-score.js).
+      const held = assessmentCellValue(cid, sid, a, true);
+      const kept = held.kind !== 'none' && held.kind !== 'dibels' ? ' \u00b7 ' + held.text : '';
+      return { text: (cell.status === 'NS' ? 'Missing' : 'Excused') + kept, tone: '' };
+    }
     if (cell.kind !== 'level') return { text: '', tone: '' };
     var word = levelWord(cid, cell.level);
     var tone = String(Math.max(1, Math.min(4, roundLevel(cell.level))));

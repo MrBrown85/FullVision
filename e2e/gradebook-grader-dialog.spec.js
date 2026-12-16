@@ -27,9 +27,9 @@ test('a Scores cell opens the grader dialog', async ({ page }) => {
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.grader-foot')).toContainText('Proficient');
 
-  // Scored work can't be Missing or Excused; Late still applies.
-  await expect(dialog.locator('.grader-status [data-status="NS"]')).toBeDisabled();
-  await expect(dialog.locator('.grader-status [data-status="EXC"]')).toBeDisabled();
+  // Scored work can be Missing, Excused or Late (Colin, 2026-12-16).
+  await expect(dialog.locator('.grader-status [data-status="NS"]')).toBeEnabled();
+  await expect(dialog.locator('.grader-status [data-status="EXC"]')).toBeEnabled();
   await dialog.locator('.grader-status [data-status="LATE"]').click();
   await expect(dialog.locator('.grader-status [data-status="LATE"]')).toHaveAttribute('aria-pressed', 'true');
 

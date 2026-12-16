@@ -167,10 +167,13 @@ describe("the plan's situations", () => {
     expect(marks(S3, LAB)).toBe('');
     lvl(S1, LAB, SIM, 4);
     expect(marks(S3, LAB)).toBe('');
-    // A mark of their own on an Each Student row is held to the rule for individual work: Missing is refused.
+    // A member with a mark of their own can be Excused too (Colin, 2026-12-16): their own mark stays, as on
+    // individual work, and the group's copy is set aside until it comes off.
     lvl(S2, LAB, NOTES, 2);
-    expect(setAssignmentStatus(CID, S2, LAB, 'EXC')).toBe(false);
-    expect(getAssignmentStatus(CID, S2, LAB)).toBeFalsy();
+    expect(setAssignmentStatus(CID, S2, LAB, 'EXC')).not.toBe(false);
+    expect(getAssignmentStatus(CID, S2, LAB)).toBe('EXC');
+    expect(marks(S2, LAB)).toBe('own:2');
+    setAssignmentStatus(CID, S2, LAB, null);
     setAssignmentStatus(CID, S3, LAB, null);
     expect(marks(S3, LAB)).toBe('group:4');
     expect(marks(S2, LAB)).toBe('group:4,own:2');
@@ -424,11 +427,12 @@ describe('fail closed: the rows cannot be worked out', () => {
     expect(stored(LAB).gradedSeparately).toBeUndefined();
   });
 
-  it('rubric not loaded: Missing is refused for a member holding any mark; one set by an undo clears nothing', () => {
+  it('rubric not loaded: Missing on a member holding any mark clears nothing', () => {
     lvl(S1, LAB, SIM, 4);
     lvl(S2, LAB, NOTES, 2);
     withoutRubric(() => {
-      expect(setAssignmentStatus(CID, S3, LAB, 'NS')).toBe(false);
+      expect(setAssignmentStatus(CID, S3, LAB, 'NS')).not.toBe(false);
+      expect(marks(S3, LAB)).toBe('group:4');
       saveAssignmentStatuses(CID, { ...getAssignmentStatuses(CID), [S2 + ':' + LAB]: 'NS' });
     });
     expect(marks(S2, LAB)).toBe('group:4,own:2');

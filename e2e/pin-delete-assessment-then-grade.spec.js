@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
+import { mockAuth, savedCopy, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
 import { appBooted } from './app-booted.js';
 
@@ -164,19 +164,16 @@ async function deleteFromAssignments(page) {
   await expect(card).toHaveCount(0);
 }
 
-// The marks for one assessment, in the cache and in the saved copy.
-const marks = (page, aid) =>
-  page.evaluate(
-    ([cid, a]) => {
-      const of = blob =>
-        Object.values(blob || {})
-          .flat()
-          .filter(e => e && e.assessmentId === a)
-          .map(e => e.score);
-      return { cache: of(getScores(cid)), saved: of(JSON.parse(localStorage.getItem('gb-scores-' + cid))) };
-    },
-    [CID, aid],
-  );
+// The marks for one assessment, in the cache and in the saved copy (where the app keeps it, helpers.js savedCopy).
+const marks = async (page, aid) => {
+  const of = blob =>
+    Object.values(blob || {})
+      .flat()
+      .filter(e => e && e.assessmentId === aid)
+      .map(e => e.score);
+  const cache = await page.evaluate(cid => getScores(cid), CID);
+  return { cache: of(cache), saved: of(await savedCopy(page, 'scores', CID)) };
+};
 
 const rpc = (page, name) =>
   page.evaluate(n => (window.__e2eRpcLog || []).filter(c => c.name === n).map(c => c.params), name);
@@ -202,15 +199,15 @@ for (const mode of ['Demo Mode', 'signed in'])
         'Small Quiz',
         'New Quiz',
       ]);
-      expect(await marks(page, BIG)).toEqual({ cache: [], saved: [] });
-      expect((await marks(page, SMALL)).saved).toEqual([6, 6]);
+      await expect.poll(() => marks(page, BIG)).toEqual({ cache: [], saved: [] });
+      await expect.poll(async () => (await marks(page, SMALL)).saved).toEqual([6, 6]);
       await expectNoBlock(page, guard);
       if (signedIn) expect(await rpc(page, 'delete_assessment')).toEqual([expect.objectContaining({ p_id: BIG })]);
 
       if (where === 'the Assignments page') await openScores(page);
       await typeInCell(page, NEW, GRADED, '7');
       await expect(cell(page, NEW, GRADED).locator('.gb-scores-val')).toHaveText('7');
-      expect(await marks(page, NEW)).toEqual({ cache: [7], saved: [7] });
+      await expect.poll(() => marks(page, NEW)).toEqual({ cache: [7], saved: [7] });
       await expectNoBlock(page, guard);
       if (signedIn)
         await expect
@@ -222,7 +219,7 @@ for (const mode of ['Demo Mode', 'signed in'])
       await page.locator('[data-action="setView"][data-mode="scores"]').click();
       await expect(cell(page, NEW, GRADED).locator('.gb-scores-val')).toHaveText('7');
       await expect(cell(page, BIG, GRADED)).toHaveCount(0);
-      expect(await marks(page, NEW)).toEqual({ cache: [7], saved: [7] });
-      expect(await marks(page, SMALL)).toEqual({ cache: [6, 6], saved: [6, 6] });
+      await expect.poll(() => marks(page, NEW)).toEqual({ cache: [7], saved: [7] });
+      await expect.poll(() => marks(page, SMALL)).toEqual({ cache: [6, 6], saved: [6, 6] });
       await expectNoBlock(page, guard);
     });

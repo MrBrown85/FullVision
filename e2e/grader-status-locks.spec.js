@@ -10,10 +10,12 @@ import {
   TEST_ASSESSMENT,
 } from './helpers.js';
 
-// Missing and Excused are for work that wasn't handed in: the grader greys
-// them out while the student has a score or feedback, and frees them again
-// once both are gone. Late stays available.
-test('Missing and Excused follow the score and feedback in the grader dialog', async ({ page }) => {
+// Missing, Excused and Late go on any work (Colin, 2026-12-16): a teacher excuses
+// scored work and keeps the score there to see. The grader keeps the level and
+// names it after the status.
+test('Missing and Excused stay open with a score or feedback in the grader dialog, and keep the score', async ({
+  page,
+}) => {
   await mockAuth(page);
   await seedCourse(page);
   await seedStudents(page);
@@ -44,37 +46,22 @@ test('Missing and Excused follow the score and feedback in the grader dialog', a
   const btn = key => dialog.locator('.grader-status [data-status="' + key + '"]');
 
   await expect(dialog.locator('.grdl-level.is-on')).toContainText('Proficient');
-  await expect(btn('NS')).toBeDisabled();
-  await expect(btn('EXC')).toBeDisabled();
-  await expect(btn('LATE')).toBeEnabled();
-
-  // No level and no feedback: free again.
-  await dialog.locator('.grdl-level.is-on').click();
-  await expect(dialog.locator('.grdl-level.is-on')).toHaveCount(0);
   await expect(btn('NS')).toBeEnabled();
   await expect(btn('EXC')).toBeEnabled();
+  await expect(btn('LATE')).toBeEnabled();
 
-  // A criterion note is feedback (its box opens from the Comment chip).
-  await dialog.locator('[data-action="graderNote"]').first().click();
-  const note = dialog.locator('textarea[data-action-blur="graderCritNote"]');
-  await note.fill('Check your variables.');
-  await dialog.locator('.grader-title').click();
-  await expect(btn('NS')).toBeDisabled();
-  await note.fill('');
-  await dialog.locator('.grader-title').click();
-  await expect(btn('NS')).toBeEnabled();
-
-  await btn('NS').click();
-  await expect(btn('NS')).toHaveAttribute('aria-pressed', 'true');
-  await expect(dialog.locator('.grader-grade')).toHaveText('Missing');
+  await btn('EXC').click();
+  await expect(btn('EXC')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.grdl-level.is-on')).toContainText('Proficient');
+  await expect(dialog.locator('.grader-grade')).toContainText('Excused \u00b7 Proficient');
+  // The gradebook cell shows only the status, so cells keep their size (Colin).
+  await dialog.locator('.grader-done').click();
+  await expect(page.locator('.gb-scores-cell[data-sid="stu-001"][data-aid="assess-001"]')).toHaveText('EXC');
 });
 
-// Nov 3 sweep (step 4 group 3 #19): a greyed-out Missing looked like an
-// enabled one and its tip didn't say what to do; Clear Score was offered on
-// a cell with nothing to clear.
-test('a locked Missing looks off and says to clear the score; Clear Score is off on an empty cell', async ({
-  page,
-}) => {
+// Nov 3 sweep (step 4 group 3 #19): Clear Score was offered on a cell with
+// nothing to clear. Missing on a scored cell is open (Colin, 2026-12-16).
+test('Missing is open on a scored cell; Clear Score is off on an empty cell', async ({ page }) => {
   await mockAuth(page);
   await seedCourse(page);
   await seedStudents(page);
@@ -84,10 +71,9 @@ test('a locked Missing looks off and says to clear the score; Clear Score is off
   await page.locator('.gb-scores-cell[data-sid="stu-001"][data-aid="assess-001"]').click();
   const ns = page.locator('#grader-overlay .grader-status [data-status="NS"]');
   const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
-  await expect(ns).toBeDisabled();
-  await expect(ns).toHaveAttribute('title', /Clear it first to mark Missing or Excused/);
+  await expect(ns).toBeEnabled();
   const opacity = el => el.evaluate(b => Number(getComputedStyle(b).opacity));
-  expect(await opacity(ns)).toBeLessThan(0.6);
+  expect(await opacity(ns)).toBe(1);
   expect(await opacity(late)).toBe(1);
   await page.keyboard.press('Escape');
 
@@ -96,10 +82,7 @@ test('a locked Missing looks off and says to clear the score; Clear Score is off
   await page.keyboard.press('Escape');
   await page.locator('.gb-scores-cell[data-sid="stu-001"][data-aid="assess-001"]').click({ button: 'right' });
   await expect(page.locator('.gb-ctx-item[data-ctx="clearCell"]')).not.toHaveClass(/is-disabled/);
-  await expect(page.locator('.gb-ctx-item[data-ctx="markMissing"]')).toHaveAttribute(
-    'title',
-    /Clear it first to mark Missing or Excused/,
-  );
+  await expect(page.locator('.gb-ctx-item[data-ctx="markMissing"]')).not.toHaveClass(/is-disabled/);
 });
 
 // Nov 3 sweep (step 4 group 3 #20): the grader greyed the Overall Comment

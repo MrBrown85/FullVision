@@ -6,7 +6,7 @@ import { CritComment } from './crit-comment.js';
 import { Grader } from '../shared/grader.js';
 import { RubricChecks } from '../shared/rubric-checks.js';
 import { RubricScale } from '../shared/rubric-scale.js';
-import { pieceTotal } from '../shared/calc.js';
+import { graderGrade } from './held-score.js';
 
 export const AssignGraderNotes = (function () {
   'use strict';
@@ -408,22 +408,10 @@ export const AssignGraderNotes = (function () {
     _reportNotePreview(input);
   }
 
-  // The assessment's grade for the student, in words, and the colour its
-  // capsule takes: a level's own colour, Complete green, Incomplete and
-  // Missing red, points dark, Excused and ungraded grey.
+  // The assessment's grade for the student, in words (teacher/held-score.js).
   /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {GraderGrade} */
   function _graderGrade(cid, a, sid) {
-    var cell = assessmentCellValue(cid, sid, a);
-    if (cell.kind === 'status')
-      return cell.status === 'NS' ? { text: 'Missing', tone: 'l1' } : { text: 'Excused', tone: 'muted' };
-    if (cell.kind === 'complete')
-      return cell.mark === 'complete' ? { text: 'Complete', tone: 'l3' } : { text: 'Incomplete', tone: 'l1' };
-    if (cell.kind === 'level') {
-      var lv = Math.max(1, Math.min(4, cell.level));
-      return { text: PROF_LABELS[lv] + ' (' + cell.text + ')', tone: 'l' + lv };
-    }
-    if (cell.kind === 'points') return { text: cell.text + ' of ' + (cell.outOf || pieceTotal(a) || 100), tone: 'ink' };
-    return { text: 'Not Graded', tone: 'muted' };
+    return graderGrade(cid, a, sid);
   }
 
   // The assessment a grading control belongs to: the card it sits in, in

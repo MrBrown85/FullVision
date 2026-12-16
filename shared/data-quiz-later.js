@@ -208,11 +208,31 @@ export function quizLaterHolds(cid, aid, sid) {
   return !!day && day >= courseToday(cid);
 }
 
+/* Whether a cell is blank for a fill (Mark Blank Cells, Set Unmarked To, a
+   student's Mark Missing): no score and no feedback. A fill passes by a cell
+   with either, so one click never marks scored or commented work; a single
+   cell's buttons can (canSetAssignmentStatus). A linked group member holding
+   only the group's copy counts as blank: Missing or Excused sets that copy
+   aside (Group grading). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ */
+function isBlankForStatus(cid, sid, aid) {
+  if (isLinkedGroupMember(cid, aid, sid) && _holdsGroupCopy(cid, aid, sid) && !_ownGroupRowsHeld(cid, aid, sid))
+    return true;
+  return !hasScoreOrFeedback(cid, sid, aid);
+}
 /** Whether a blank cell may take a status in a fill (Mark Blank Cells, Set Unmarked to, a student's Mark Missing):
- * as canSetAssignmentStatus, and never Missing for a student who writes it later.
+ * only a cell with no score or feedback (isBlankForStatus), and never Missing for a student who writes it later.
  * @param {string} cid @param {string} sid @param {string} aid @param {string} status */
 export function canFillBlank(cid, sid, aid, status) {
-  return canSetAssignmentStatus(cid, sid, aid, status) && !(status === 'NS' && quizLaterHolds(cid, aid, sid));
+  return (
+    canSetAssignmentStatus(cid, sid, aid, status) &&
+    isBlankForStatus(cid, sid, aid) &&
+    !(status === 'NS' && quizLaterHolds(cid, aid, sid))
+  );
 }
 
 /**

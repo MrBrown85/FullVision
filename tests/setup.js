@@ -188,6 +188,9 @@ globalThis.showSyncToast = () => {};
 // Tests mock the separate reads; tests/data-class-bundle.test.js turns the
 // single get_class_bundle request on.
 globalThis.__FV_CLASS_BUNDLE = false;
+// A saved class copy read before ClassCopies.ready() has read it throws here, and answers null in the app, so a reader
+// that runs too early fails a test instead of drawing an empty class (docs/plans/class-copies-indexeddb-plan.md).
+globalThis.__FV_COPIES_STRICT = true;
 // Override setTimeout to prevent teacher/ui.js _populateDockUser from firing
 const _realSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms) => {
@@ -261,6 +264,8 @@ for (const file of desktopTestFiles()) {
 // test reads them here, and so does a file a test runs as text, whose imports are taken out (helpers/app-source.js).
 for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
+// The same for teacher/held-score.js (a score kept under Missing or Excused), which the grader imports.
+Object.assign(globalThis, await loadModule('teacher/held-score.js'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

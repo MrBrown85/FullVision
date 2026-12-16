@@ -498,7 +498,7 @@ student_submit._rec_revision(p_enrollment_id uuid, p_assessment_id uuid) ad98585
 student_submit._rec_revision_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid) f0f454b4a4255a7eab13028e062667df 2913
 student_submit._rec_sent(p_assessment_id uuid, p_members uuid[]) 7b16204300e046db7e5b29e37a4f2308 690
 student_submit._rec_state(p_assessment_id uuid, p_enrollment_id uuid, p_members uuid[], p_ctx jsonb) 2d93efd08fe32dbfe0b87e3354faf085 2529
-student_submit._returned_grade(p_enrollment_id uuid, p_assessment_id uuid) 21706ae9eec783107d9da24e52e1855a 1814
+student_submit._returned_grade(p_enrollment_id uuid, p_assessment_id uuid) 8e9e5d14f15206b58d3c2c319f27493d 1853
 student_submit._row_owner(p_assessment_id uuid, p_enrollment_id uuid) 559ce9b65f6b8d35be49997fda899532 3155
 student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_draft_rev integer) 9e4845f1eda68dff37df47d567a1a6e9 10236
 student_submit._send_session(p_session_token text, p_enrollment_id uuid) c39242f54850eeeada19945ac8123644 587

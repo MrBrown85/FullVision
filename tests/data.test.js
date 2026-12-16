@@ -692,6 +692,14 @@ describe('data-cache-first', () => {
       expect(_classMeta(CID).dirty).toBe(true);
     });
 
+    it("flags it again after another tab's download cleared the mark", async () => {
+      await saveCopy(5, 'Ada');
+      _markLocalWrite('scores', CID);
+      _saveClassMeta(CID, { dirty: false }); // another tab downloaded the class: its record is clean
+      _markLocalWrite('scores', CID);
+      expect(_classMeta(CID).dirty).toBe(true);
+    });
+
     it('removes saved copies unopened for 14 days', () => {
       const restore = emptyOutbox(); // a loaded outbox with nothing waiting
       try {
@@ -5914,43 +5922,43 @@ describe('data-status-score-or-feedback', () => {
       expect(getAssignmentStatus(CID, SID, 'prof')).toBe('NS');
     });
 
-    it('refuses Missing and Excused on a level, but allows Late', () => {
+    // Colin, 2026-12-16: a teacher excuses scored work and keeps the score there to see.
+    it('allows Missing, Excused and Late on a level, and keeps the level', () => {
       saveScores(CID, { [SID]: [entry('prof', 't1', 3)] });
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(false);
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'EXC')).toBe(false);
+      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(true);
+      expect(canSetAssignmentStatus(CID, SID, 'prof', 'EXC')).toBe(true);
       expect(canSetAssignmentStatus(CID, SID, 'prof', 'LATE')).toBe(true);
       setAssignmentStatus(CID, SID, 'prof', 'EXC');
-      expect(getAssignmentStatus(CID, SID, 'prof')).toBe(null);
+      expect(getAssignmentStatus(CID, SID, 'prof')).toBe('EXC');
+      expect(getScores(CID)[SID].map(e => e.score)).toEqual([3]);
     });
 
     it('treats a 0 level as no score, but a 0 in points as a score', () => {
       saveScores(CID, { [SID]: [entry('prof', 't1', 0), entry('pts', 'pts', 0)] });
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(true);
-      expect(canSetAssignmentStatus(CID, SID, 'pts', 'NS')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'prof')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'pts')).toBe(true);
     });
 
     it('counts a criterion note with no level as feedback', () => {
       saveScores(CID, { [SID]: [entry('prof', 't1', null, { critNote: 'Check your units.' })] });
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'prof')).toBe(true);
     });
 
     it('counts the Overall Comment as feedback', () => {
       saveScoreComment(CID, SID, 'prof', 'Well argued.');
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(false);
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'EXC')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'prof')).toBe(true);
       saveScoreComment(CID, SID, 'pts', 'Show your work.');
-      expect(canSetAssignmentStatus(CID, SID, 'pts', 'NS')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'pts')).toBe(true);
     });
 
     it('does not count an observation linked to the work as feedback', () => {
       addQuickOb(CID, SID, 'Talked about the missing lab.', [], 'neutral', null, { assessmentId: 'prof' });
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(true);
-      expect(canSetAssignmentStatus(CID, SID, 'prof', 'EXC')).toBe(true);
+      expect(hasScoreOrFeedback(CID, SID, 'prof')).toBe(false);
     });
 
     it('counts DIBELS numbers as a score', () => {
       saveDibelsScore(CID, SID, 'dib', 'boy', { orfWrc: 120 });
-      expect(canSetAssignmentStatus(CID, SID, 'dib', 'NS')).toBe(false);
+      expect(hasScoreOrFeedback(CID, SID, 'dib')).toBe(true);
     });
 
     it('always lets a status already on the cell come off', () => {
@@ -5964,10 +5972,10 @@ describe('data-status-score-or-feedback', () => {
   });
 
   describe('applyAssignmentStatus', () => {
-    it('leaves a scored student as they were when Missing is refused', () => {
+    it("keeps a scored student's levels under Missing, and writes no 0s", () => {
       saveScores(CID, { [SID]: [entry('prof', 't1', 3), entry('prof', 't2', 2)] });
       expect(applyAssignmentStatus(CID, SID, 'prof', 'NS')).toBe(false);
-      expect(getAssignmentStatus(CID, SID, 'prof')).toBe(null);
+      expect(getAssignmentStatus(CID, SID, 'prof')).toBe('NS');
       expect(getScores(CID)[SID].map(e => e.score)).toEqual([3, 2]);
     });
   });

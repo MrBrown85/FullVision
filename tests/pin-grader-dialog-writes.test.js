@@ -700,7 +700,7 @@ describe('pin: the grader dialog’s writes', () => {
       expect(session.sent()).toEqual([['list_course_submissions_since', { p_course_id: CID, p_version: null }]]);
     });
 
-    it('Late on scored work sends the status and leaves the score; Missing and Excused are refused there', () => {
+    it('Late, Missing and Excused on scored work send the status and leave the score', () => {
       open(LAB, AVA);
       click(level(METHOD, 3));
       session.since();
@@ -710,10 +710,11 @@ describe('pin: the grader dialog’s writes', () => {
       expect(levels(CID, AVA)).toEqual({ [METHOD]: 3 });
       expect(session.since()).toEqual([status(AVA, LAB, 'LATE')]);
 
-      click(statusButton('NS'));
+      // Colin, 2026-12-16: Missing and Excused go on scored work too, and the score stays.
       click(statusButton('EXC'));
-      expect(getAssignmentStatus(CID, AVA, LAB)).toBe('LATE');
-      expect(session.since()).toEqual([]);
+      expect(getAssignmentStatus(CID, AVA, LAB)).toBe('EXC');
+      expect(levels(CID, AVA)).toEqual({ [METHOD]: 3 });
+      expect(session.since()).toEqual([status(AVA, LAB, 'EXC')]);
     });
   });
 

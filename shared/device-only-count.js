@@ -133,6 +133,23 @@ export function noteDeviceOnlyLayout(cid) {
 
 /** @typedef {Record<string, number>} Counts */
 
+/* The origin's storage use and quota, on the daily line with localStorage's size when either is high (plan "Room"). The
+   browser answers late, so each look reads it for the next. MB, no ids. */
+let estimated = { use: 0, quota: 0 };
+const lookAtStorage = () =>
+  navigator.storage?.estimate?.().then(
+    e => (estimated = { use: Number(e.usage) || 0, quota: Number(e.quota) || 0 }),
+    () => {},
+  );
+
+/** @param {Counts} size characters by kind */
+function storageLine(size) {
+  const chars = Object.values(size).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  if (chars <= 2.5e6 && !(estimated.quota > 0 && estimated.use > estimated.quota / 2)) return '';
+  const mb = (/** @type {number} */ n) => capped(Math.ceil(n / 1e6));
+  return ` Storage MB: localStorage ${mb(chars)}, origin ${mb(estimated.use)}, quota ${mb(estimated.quota)}.`;
+}
+
 /** The one line Sentry gets. @param {{ held: Counts, size: Counts }} counts @param {Record<string, unknown>} since */
 export function deviceOnlyReport(counts, since) {
   /** @param {Counts} list @param {(n: number) => number} as */
@@ -150,7 +167,8 @@ export function deviceOnlyReport(counts, since) {
     line(loads, capped) +
     '. KB: ' +
     line(counts.size, kb) +
-    '.'
+    '.' +
+    storageLine(counts.size)
   );
 }
 
@@ -228,8 +246,9 @@ export function reportDeviceOnlyCounts(now = Date.now()) {
 
 /** Looks a minute after the page opens, then hourly. Answers a function that stops it. */
 export function startDeviceOnlyCount() {
+  lookAtStorage();
   const first = setTimeout(() => reportDeviceOnlyCounts(), FIRST_LOOK_MS);
-  const hourly = setInterval(() => reportDeviceOnlyCounts(), LOOK_EVERY_MS);
+  const hourly = setInterval(() => (lookAtStorage(), reportDeviceOnlyCounts()), LOOK_EVERY_MS);
   return () => {
     clearTimeout(first);
     clearInterval(hourly);

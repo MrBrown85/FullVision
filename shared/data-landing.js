@@ -3,6 +3,7 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 import { ClassCopies } from './class-copies.js';
+import { enableClassCopies } from './class-state.js';
 import { DeadLeftovers } from './dead-leftovers.js';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
@@ -442,6 +443,7 @@ export async function initAllCourses(opts) {
   if (uid) {
     _useSupabase = true;
     _teacherId = uid;
+    await enableClassCopies(BuildFlags.on('classCopiesIdb')); // the saved class copies in IndexedDB, when the classCopiesIdb switch is on
     _scopeLocalDataToTeacher(uid);
   }
 

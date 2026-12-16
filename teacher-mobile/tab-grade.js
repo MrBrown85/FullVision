@@ -3369,10 +3369,10 @@ export const MGrade = (function () {
     ) {
       var current = getAssignmentStatus(cid, sid, aid);
       var newStatus = current === status ? null : status;
-      // Missing and Excused never go on work with a score or feedback.
+      // Any status can go on any work (Colin, 2026-12-16); a score already there stays.
       if (!canSetAssignmentStatus(cid, sid, aid, newStatus)) return;
-      // The desktop's rule (data.js applyAssignmentStatus): NS on proficiency
-      // work zeroes every score under it; clearing NS restores nothing.
+      // The desktop's rule (data-scoring.js applyAssignmentStatus): NS on unscored
+      // proficiency work writes a 0 for each competency; clearing NS restores nothing.
       var clearsScores = Grader.setStatus(cid, sid, aid, newStatus);
       if (clearsScores) clearProfCache();
       MC.haptic();

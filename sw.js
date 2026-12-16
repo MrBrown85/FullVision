@@ -103,6 +103,7 @@ const PRECACHE_URLS = [
   // every start, never from the saved classes, so an offline start needs
   // it. The address is exactly the one shared/data-demo.js _loadSeedScript imports.
   '/shared/seed-data.js',
+  '/shared/class-copies-idb.js', // imported when a teacher signs in (shared/class-copies.js enable)
   '/shared/bank-core-competencies.js',
   // Loaded on demand, never by a page's tags, and needed offline: without
   // them an offline teacher gets other words, not an error. Generate drafts

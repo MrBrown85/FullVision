@@ -3796,3 +3796,16 @@ img[data-work-pic]:not([src]) {
   color: transparent;
   font-size: 0;
 }
+
+/* A class with no saved copy that could not be loaded: one plain sentence in place of the class (shared/class-state.js). */
+#main[data-class-state] > * {
+  display: none;
+}
+#main[data-class-state]::before {
+  content: attr(data-class-state);
+  display: block;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text);
+  font-size: var(--text-md);
+}

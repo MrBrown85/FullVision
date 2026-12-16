@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockAuth, TEACHER, TEST_COURSE, TEST_STUDENTS, TEST_LEARNING_MAP } from './helpers.js';
+import { classCopiesHeld, mockAuth, TEACHER, TEST_COURSE, TEST_STUDENTS, TEST_LEARNING_MAP } from './helpers.js';
 
 /* Start-up draws the saved class list first (docs/DECISIONS.md; Colin's
    ruling of 2026-11-13). On a repeat visit the sign-in re-check (getUser)
@@ -147,4 +147,6 @@ test('a re-check that fails after the class is drawn removes the saved data, hid
     Object.keys(localStorage).filter(k => (k.startsWith('gb-') || k.startsWith('gb_')) && k !== 'gb-data-wiped'),
   );
   expect(after).toEqual([]);
+  // Nor is any of the class left in the saved class copies in IndexedDB.
+  await expect.poll(() => classCopiesHeld(page, CID)).toBe(null);
 });

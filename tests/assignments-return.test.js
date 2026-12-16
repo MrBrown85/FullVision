@@ -20,6 +20,10 @@
  *    snapshot serves both. It was written by this file's own walk, run in a
  *    checkout of origin/main with only this file added:
  *      UPDATE_ASSIGNMENTS_SNAPSHOT=1 npx vitest run tests/assignments-return.test.js
+ *    On Dec 16 2026 the Missing and Excused buttons' lock (disabled and its
+ *    title) was taken out of every picture, as Colin asked; nothing else
+ *    changed (main's "after grading in place" with its 22 locks taken out is
+ *    byte for byte the new one, whose hash replaced the old).
  *    Run that only on code from before a change the page is meant to keep
  *    out; never to make a failing comparison pass. The toolbar's seven pictures
  *    were written again on Nov 25 2026 for the "Three Things" toolbar

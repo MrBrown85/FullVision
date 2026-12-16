@@ -738,7 +738,6 @@ describe('a draft is nowhere on the page', () => {
   it.each([
     ['never returned', { returned_at: null }],
     ['Missing', { status: 'NS' }],
-    ['Excused', { status: 'EXC' }],
   ])('a grade sent on a piece %s is not drawn', (name, extra) => {
     const piece = mistaken(extra);
     expect(JSON.stringify(piece)).not.toMatch(SECRET);
@@ -746,6 +745,14 @@ describe('a draft is nowhere on the page', () => {
     expect((piece.rubric ? piece.rubric.rows : []).every(r => !r.level)).toBe(true);
     // The same piece, returned, is drawn: the test can fail.
     expect(JSON.stringify(mistaken({}))).toMatch(SECRET);
+  });
+
+  // An Excused piece keeps the grade it came back with, and stays Excused (decisions/2026-12-16).
+  it('a grade returned on a piece Excused is drawn, and the piece stays Excused', () => {
+    const piece = mistaken({ status: 'EXC' });
+    expect(piece.kind).toBe('excused');
+    expect(piece.comment).toMatch(SECRET);
+    expect(piece.returnedAt).toBe('2026-11-04T18:00:00Z');
   });
 });
 
