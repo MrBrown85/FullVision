@@ -24,7 +24,7 @@ export function _classStateText(cid) {
 /** The class on screen: its sentence is on the page, or no sentence is. The body's data-class-state holds it (the
  * stylesheet draws it), and #main cannot be reached while it shows. */
 export function _showClassState() {
-  const body = typeof document !== 'undefined' ? document.body : null;
+  const body = globalThis.document ? document.body : null;
   if (!body || !body.classList) return;
   const text = _classStateText(getActiveCourse());
   if (text === shown) return;
@@ -53,7 +53,7 @@ export function _clearClassUnavailable(cid) {
 export function _noCopyToOpen(cid) {
   if (!ClassCopies.cached(cid) || ClassCopies.usable(cid, _teacherId)) return false;
   if (_cache.students[cid] === undefined) {
-    _classUnavailable[cid] = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed';
+    _classUnavailable[cid] = navigator.onLine === false ? 'offline' : 'failed';
     _showClassState();
   }
   return true;
