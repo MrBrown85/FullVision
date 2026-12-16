@@ -1754,6 +1754,7 @@ import { esc } from '../shared/html.js';
     pageState.S.settings = false;
     if (enrollment === pageState.session.enrollment) {
       paint('.sp-gear');
+      watchRows();
       return Promise.resolve();
     }
     StudentPage.newTurn();
@@ -1832,7 +1833,10 @@ import { esc } from '../shared/html.js';
     if (sizeOf(pageState.S.textSize) === stored.size) return;
     pageState.S.textSize = /** @type {string} */ (stored.size);
     sizeClasses(stored.size);
-    if (pageState.S.screen === 'assignments' && pageState.S.settings) paint('.sp-set-size[aria-checked="true"]');
+    if (pageState.S.screen === 'assignments' && pageState.S.settings) {
+      paint('.sp-set-size[aria-checked="true"]');
+      watchRows();
+    }
   }
 
   // Sign Out? ignores presses at first: a double tap on Settings' Sign Out is not a yes.
@@ -1951,6 +1955,7 @@ import { esc } from '../shared/html.js';
       /** @type {HTMLElement | undefined} */ (document.querySelectorAll('#app ' + sel)[Math.max(0, nth)])?.focus({
         preventScroll: true,
       });
+    watchRows(); // the rows just drawn are new ones: the watcher still holds the old
   }
 
   function loadForms() {
