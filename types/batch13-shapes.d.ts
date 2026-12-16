@@ -434,6 +434,7 @@ type GsRow = {
   seen_at?: string | null;
   held_note?: string | null;
   held_note_at?: string | null;
+  taken_back_at?: string | null;
 };
 
 /** The rows of a class: { assessmentId: { studentId: row } }. */

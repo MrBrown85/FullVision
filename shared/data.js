@@ -4544,7 +4544,7 @@ export const getReturnedScores = function readReturnedScores(cid) {
     });
     var anyDraft = Object.keys(rows).some(function (aid) {
       return Object.keys(rows[aid] || {}).some(function (sid) {
-        return rows[aid][sid] && rows[aid][sid].is_draft;
+        return GradeState.waits(rows[aid][sid]);
       });
     });
     if (anyDraft) {

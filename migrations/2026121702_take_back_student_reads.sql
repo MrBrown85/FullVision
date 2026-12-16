@@ -1,4 +1,4 @@
--- 2026121702_take_back_student_reads.sql: a piece taken back is hidden from its student whole (2026-12-17). Not applied.
+-- 2026121702_take_back_student_reads.sql: a piece taken back is hidden from its student whole (2026-12-16). Not applied.
 -- The second half of 2026121701_take_back_return.sql, apart so that each file is small enough to send whole.
 -- The plan: docs/plans/take-back-return-plan.md, sections 3 and 8.5.
 --

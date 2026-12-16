@@ -1,4 +1,4 @@
-# Take Back a Returned Grade (2026121701 and 2026121702, 2026-12-17)
+# Take Back a Returned Grade (2026121701 and 2026121702, 2026-12-16)
 
 `take_back_return.py` proves `../2026121701_take_back_return.sql` (the teacher's side) and `../2026121702_take_back_student_reads.sql` (what the student page is sent). They are one change in two files so that each is small enough to send whole. Template, copies and seeding as `step3_common.py`; the template is a database rebuilt from the repo before the two files (`scripts/db-rebuild.mjs --check`). Never against gradebook-prod.
 
@@ -15,4 +15,4 @@ What the run found, fixed before this was written:
 - The plan skips any Return older than the row's newest change. In a class that returns every save at once, a save is timed by the server as it lands, so a Return for Revision made offline just after it would look older and be dropped. The Return functions skip only in a class that holds grades, the only kind where a grade can be taken back.
 - A Return that gives marks on a grade already returned now dates the row too, so an older Take Back arriving later does not hide them.
 
-Result on 2026-12-17, PostgreSQL 17 (Postgres.app), ICU `en-US`: 273 of 273 ok, and 94 of 94 for `apply`, `undo`, `rule` and `order` as a role that is not a superuser. PostgreSQL counted no deadlock. Not run in a C-locale database or under other time zones: times are written as UTC text in a fixed format, as 2026121608 does.
+Result on 2026-12-16, PostgreSQL 17 (Postgres.app), ICU `en-US`: 252 of 252 ok, and 94 of 94 for `apply`, `undo`, `rule` and `order` as a role that is not a superuser. PostgreSQL counted no deadlock. Not run in a C-locale database or under other time zones: times are written as UTC text in a fixed format, as 2026121608 does.

@@ -527,6 +527,7 @@ export function _revisionRowKept(row) {
     'previous_copy',
     'updated_at',
     'seen_at',
+    'taken_back_at',
   ]).forEach(function (f) {
     if (row[f] != null) out[f] = row[f];
   });

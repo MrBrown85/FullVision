@@ -1,6 +1,6 @@
 """Take Back a returned grade: migrations/2026121701_take_back_return.sql and 2026121702_take_back_student_reads.sql on
 a database rebuilt from the repo and proved equal to the baseline (scripts/db-rebuild.mjs --check;
-sections/2026-12-17-take-back-return.md). Never against gradebook-prod.
+sections/2026-12-16-take-back-return.md). Never against gradebook-prod.
 
     PGPORT=<port> PGDATABASE=<db> PG8000_PATH=<dir> python3 take_back_return.py fingerprints   write the md5 lists
     PGPORT=<port> PGDATABASE=<db> PG8000_PATH=<dir> python3 take_back_return.py [scenario ...]

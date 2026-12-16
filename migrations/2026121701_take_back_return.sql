@@ -1,5 +1,5 @@
--- 2026121701_take_back_return.sql: a teacher takes back a returned grade (2026-12-17). Not applied.
--- The plan: docs/plans/take-back-return-plan.md; the decision: docs/decisions/2026-12-17-take-back-a-return.md.
+-- 2026121701_take_back_return.sql: a teacher takes back a returned grade (2026-12-16). Not applied.
+-- The plan: docs/plans/take-back-return-plan.md; the decision: docs/decisions/2026-12-16-take-back-a-return.md.
 -- It changes how a grade is returned and it removes values from a row (the returned date and copy, kept in a history
 -- table), so it needs Colin's review (CLAUDE.md rule 2). Its second half is 2026121702 (what the student is sent).
 --
@@ -55,7 +55,7 @@
 --
 -- == How to apply ==
 -- After 2026121608. Tested on a throwaway PostgreSQL 17, ICU en-US
--- (local-test/sections/2026-12-17-take-back-return.md).
+-- (local-test/sections/2026-12-16-take-back-return.md).
 --   0. local-test/take-back-return-live-precheck.sql, read-only. Expected: no rows.
 --   1. This whole file as one migration named take_back_return.
 --   2. 2026121702_take_back_student_reads.sql.
