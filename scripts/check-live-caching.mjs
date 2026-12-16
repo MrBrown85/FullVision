@@ -65,8 +65,10 @@ export function pageAddresses(routerSource, hasFile) {
   return pages;
 }
 
-/** Pages the worker does not save: they name no release (scripts/sw-release-pages.mjs). */
-export const NO_RELEASE = ['/s/', '/privacy.html', '/help/'];
+/** Pages that name no release (scripts/sw-release-pages.mjs): the worker does not save them, or, for "/", the
+ * build does not tag it because it is whatever the host serves there. Untagged, the worker takes its files from the
+ * network, so the page is never paired with another release's files. */
+export const NO_RELEASE = ['/', '/s/', '/privacy.html', '/help/'];
 /** A hashed file's Cache-Control, as Netlify sends it (no spaces). */
 export const IMMUTABLE = 'public,max-age=31536000,immutable';
 
