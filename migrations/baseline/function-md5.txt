@@ -16,7 +16,9 @@ fv_private.bulletin_json(p_id uuid) a9ff292bcbce828af1020e58a5dae1c1 2146
 fv_private.bulletin_patched(p_b public.bulletin, p_patch jsonb, p_has_files boolean) ae3d29f7c2fd8c4b9d96adf73d2a6378 3942
 fv_private.bulletin_pinned_now(p_pinned boolean, p_until date, p_timezone text) 3d68484d7051fd8f380fe2a84c401546 318
 fv_private.bulletin_student_same_class() e141cc62d498e426078f6f1da638416d 483
+fv_private.change_time(p_made_ms_ago bigint) a14aab459d4d7b19ee6eb5b4ba0d8db2 457
 fv_private.class_lock_first(p_course_ids uuid[]) ac10eb85706365f9223de9e38ca212ec 562
+fv_private.core_self_changed_at() 1c8d9f21695d93e5d62e93b917597da8 707
 fv_private.delete_lock_first(p_kind text, p_id uuid) 319a83830de75c85b97e525d1d5f8aba 947
 fv_private.grade_return_remap(p_assessment_id uuid, p_criterion_map jsonb, p_check_map jsonb) 4cfec7b1e1ce680104cd25b8835a8ae0 999
 fv_private.handout_file_path_parts(p_name text) 185ad3fd3fc9ae84d6ae747f54a3423f 473
@@ -29,6 +31,7 @@ fv_private.handout_upload_allowed(p_name text) b7a01941ecc710558b161f247c6cb413 
 fv_private.mark_audit_gone() e80eb0d226991013dfbc969b5a94c5b5 278
 fv_private.mark_audit_row() 0a7ae6efd8df67ddc1fafaa05e1d3e93 3158
 fv_private.mark_lock_first(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid) e6ec74c7b22f6c638f024c8fbc0cb939 1282
+fv_private.newer_wins_since() 09ecb1d0ec3c788bf2003344ba626e87 391
 fv_private.observation_follow_up_rule() 20e37bafa4e23be32d1943735c0ee277 1760
 fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) 4adcd313f4839af851fc514729ff7e96 2794
 fv_private.quiz_json(p_assessment_id uuid) dba6b553b4da4593c86be7f712101ea2 1382
@@ -312,10 +315,10 @@ public.list_bulletins(p_course_id uuid) fc94d54275b68e231365361c0ba2815a 1591
 public.list_categories(p_course_id uuid) 61ec0ffc87568001691d91102b4c8661 505
 public.list_comment_templates() 95d197674cca80457dfeff589a3a0f38 325
 public.list_competency_descriptors() b43e7f28dc8cf8ebe8c61f429dbfde17 421
-public.list_course_core_self_assessments(p_course_id uuid) 395341fe366b06dc7268426062a304b8 813
+public.list_course_core_self_assessments(p_course_id uuid) eec32b902886d9d4dee7bc2c9d24c9f5 933
 public.list_course_dibels(p_course_id uuid) 0f6fd1686f081e0c9fee718237976b2e 678
 public.list_course_feedback(p_course_id uuid) 7fbe6b367a0c28fd4dd2b894f0dc7711 1866
-public.list_course_goal_dates(p_course_id uuid) c79450f6c6f57ba2464fc883b4c3cf38 513
+public.list_course_goal_dates(p_course_id uuid) af59edd9aa8a4cba7d8f577e4060fe32 570
 public.list_course_grade_returns(p_course_id uuid) 0779f1e345fb278fd8702592163784c1 1783
 public.list_course_guardians(p_course_id uuid) a7b52972fd4ddc0bef237f12f1ca3656 795
 public.list_course_photo_expiry() 09fea36f5f757a3de2508a25f9460376 968
@@ -383,13 +386,13 @@ public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_ide
 public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) 7451c53dc2ab32a435431866e8b27353 30877
 public.save_recording_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) df44b23fc359d38aa49435115978a1eb 2544
 public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid) 3ad8304f4cbc044ee1883a83fe6e2ebe 2154
-public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid) 64e06df136b44696455ff215eb8714bb 1138
+public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text, p_idempotency_key uuid, p_made_ms_ago bigint) 27c2ef059301c165bdc9b76d9ee54978 1478
 public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_key uuid) f6646e485297b9c0c9068afb897117bb 1351
 public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text) 26a6f288a2594c54c7e94f4a8b5b5c21 753
 public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uuid, p_note text, p_idempotency_key uuid) 0278137275a8a15e973648c855643447 1553
 public.save_teacher_preferences(p_patch jsonb) 532134b8f444c4ddd66841df120762f6 2240
-public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid) 30fce7ae2f0bcfb3d2ef0726e44f8924 1286
-public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid) 93c4268142993cc02faa11f6e74b2e70 7208
+public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer, p_idempotency_key uuid, p_made_ms_ago bigint) 9cf45fbd4b7dbebde43c8f538c932781 2838
+public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) 20b0f9f312c2465a6e143a220ba8fae4 9942
 public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) cbfcd69bc677cf0ee1b3f41b0281da4b 3526
 public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 714d1b7a1d560919a4c380b069ab0a66 5211
 public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) 9d07419f815babbcfe493a98ceda5686 5787
@@ -425,15 +428,15 @@ public.update_observation_follow_up(p_id uuid, p_body text, p_kind text, p_idemp
 public.update_student(p_id uuid, p_patch jsonb) 21f99396d3b996f4f0c40ceabdab4545 1224
 public.upsert_category(p_id uuid, p_course_id uuid, p_name text, p_weight numeric, p_display_order integer, p_idempotency_key uuid) 8b4f5ba01af0ffca54ac1d3b1975ee85 1246
 public.upsert_competency_group(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid, p_counts_as_one boolean) 18b590375a3b599c944e843116ca60eb 1609
-public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid) eb04b16bc2a1abe99bc67c8eda63d4c8 1778
+public.upsert_core_self_assessment(p_enrollment_id uuid, p_core_id text, p_term_key text, p_level integer, p_body text, p_goal text, p_idempotency_key uuid, p_made_ms_ago bigint) 2a528561e865d005792e34ed494a901f 2956
 public.upsert_dibels_score(p_enrollment_id uuid, p_assessment_id uuid, p_period text, p_orf_wrc integer, p_orf_errors integer, p_maze_correct integer, p_maze_incorrect integer) ee4f30e01c777331bda3a0f608761fb4 1677
-public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid) c4c2f407c50c816c0d6fd874ba6a3503 876
+public.upsert_goal(p_enrollment_id uuid, p_section_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) 8c759b287f497a5f2f9e9f8a5d0902a3 1340
 public.upsert_guardian(p_student_id uuid, p_name text, p_relationship text, p_email text, p_phone text, p_language text, p_consent_at timestamp with time zone, p_consent_source text, p_id uuid, p_idempotency_key uuid) 3f7754448dcef8b57112913f0f1bd34c 2370
 public.upsert_module(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid) ba5a5969c5ca8bc02f3483838f08a3a3 1233
 public.upsert_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid) 765184040461474bda28769d7d9131e4 740
 public.upsert_observation_template(p_id uuid, p_course_id uuid, p_body text, p_default_sentiment text, p_default_context_type text, p_display_order integer, p_idempotency_key uuid, p_default_dims text[]) 035680adf5dbd8d7aac0c59dec20452a 2110
 public.upsert_questionnaire(p_course_id uuid, p_kind text, p_title text, p_template_id text, p_theme text, p_report_period integer, p_parent_id uuid, p_opens_on date, p_closes_on date, p_is_on boolean, p_myed_comment text, p_questions jsonb, p_id uuid, p_idempotency_key uuid) e6fb17460126d8cc22a683c1ca5756f5 5353
-public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid) c019fde1b7c57cee556427063bf1e031 1171
+public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer, p_idempotency_key uuid, p_made_ms_ago bigint) 8502251a9dbc9e481890e663d4829497 1653
 public.upsert_rubric(p_id uuid, p_course_id uuid, p_name text, p_criteria jsonb, p_copy_group uuid, p_idempotency_key uuid, p_style text, p_linked_tag_ids jsonb, p_scale jsonb, p_overall_comments jsonb) 7e64754cd8396070ebb676786b6d1434 10341
 public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) 5d4d5352bf7ce3900d0a9d73ab741e07 2947
 public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) c5d60f5578e24438ff3f1b96ebdc7421 2177

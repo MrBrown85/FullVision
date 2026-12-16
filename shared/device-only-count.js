@@ -113,19 +113,21 @@ export function noteDeviceOnlyLoad(what) {
 }
 
 /** A class load found no saved layout on the server (B): it counts when this device holds one whose save is not
- * waiting in the outbox. @param {string} cid */
+ * waiting in the outbox, and answers true then (the load sends it once, shared/student-records-sync.js).
+ * @param {string} cid @returns {boolean} */
 export function noteDeviceOnlyLayout(cid) {
   try {
-    if (!UUID.test(String(cid)) || !signedIn()) return;
+    if (!UUID.test(String(cid)) || !signedIn()) return false;
     const layout = ClassCopies.parsed('report-config', cid, null);
-    if (!isObj(layout) || !Object.keys(layout).some(k => k !== '_preset')) return;
+    if (!isObj(layout) || !Object.keys(layout).some(k => k !== '_preset')) return false;
     const q = win().v2Queue;
     const queued = q && q.queued ? q.queued('save_report_config') : [];
     const waits =
       Array.isArray(queued) && queued.some(e => isObj(e) && isObj(e.payload) && e.payload.p_course_id === cid);
     if (!waits) noteDeviceOnlyLoad('B');
+    return !waits;
   } catch (e) {
-    /* counting must never reach the load */
+    return false; // counting must never reach the load
   }
 }
 

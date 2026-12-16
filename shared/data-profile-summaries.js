@@ -259,10 +259,8 @@ export async function loadStudentProfileSummaries(cid) {
     _cache.studentProfileSummaries[cid] = localSummaries || {};
     return _cache.studentProfileSummaries[cid];
   }
-  // Goal dates and Core Competency self-assessments load beside the
-  // profiles; the student page draws without them until they arrive.
-  _loadGoalDates(cid);
-  _loadCoreSelf(cid);
+  // Goal dates and Core Competency self-assessments, inside this load (shared/student-records-sync.js).
+  await StudentRecordsSync.reads(cid);
   try {
     var res = await window.v2.listCourseStudentProfiles(cid);
     if (res && res.error) throw res.error;

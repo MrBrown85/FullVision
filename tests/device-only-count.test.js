@@ -253,11 +253,15 @@ describe('the load-time sends, counted where they fire', () => {
     expect(report().since['B kept']).toBe(1);
   });
 
+  // Pin moved (the server move, step 1): that branch now also sends the layout once, so it calls
+  // StudentRecordsSync.sendLayout, which asks noteDeviceOnlyLayout first (was: noteDeviceOnlyLayout itself).
   it('the class load asks about the layout only when the server sent none', () => {
     const src = appSource(new URL('../shared/data-class-bundle.js', import.meta.url));
     expect(src).toMatch(
-      /Object\.keys\(rc\.blocks_config\)\.length > 0\)[\s\S]{0,200}\} else if \(_writesEnabled\(\)\) noteDeviceOnlyLayout\(cid\);/,
+      /Object\.keys\(rc\.blocks_config\)\.length > 0\)[\s\S]{0,200}\} else if \(_writesEnabled\(\)\) StudentRecordsSync\.sendLayout\(cid\);/,
     );
+    const sync = appSource(new URL('../shared/student-records-sync.js', import.meta.url));
+    expect(sync).toMatch(/sendLayout\(cid\) \{[\s\S]{0,120}if \(!noteDeviceOnlyLayout\(cid\)/);
   });
 
   it('starts again from zero after each report, and ignores what it does not know', () => {
@@ -319,7 +323,7 @@ describe('no id, name or value reaches Sentry', () => {
     PERSONAL.forEach(v => expect(text, v).not.toContain(v));
     // Every word is one of the report's own; every other token is a count.
     const words = new Set(
-      'Device-only count Held Since last report KB A1 A2 A3 C goals reflections self dates D days moves E reports offered answers F rows columns G quizzes cells H drafts I backups J lists starters sent B kept K settings links largest copies only here view unknown'.split(
+      'Device-only count Held held Since last report KB A1 A2 A3 C goals reflections self dates D days moves E reports offered answers F rows columns G quizzes cells H drafts I backups J lists starters sent B kept K settings links largest copies only here view unknown'.split(
         ' ',
       ),
     );

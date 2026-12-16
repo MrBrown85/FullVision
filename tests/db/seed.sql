@@ -322,6 +322,7 @@ as $$
     insert into public.questionnaire_template (id, kind, title, questions)
     values ('rls-test-template', 'about_me', 'Shared Template', '[]');
     insert into student_submit.card_key (one, key_id) values (true, '0000000a');
+    insert into public.fv_newer_wins_marker (name, applied_at) values ('term_rating', now() - interval '1 day') on conflict do nothing;
 $$;
 
 -- Rows of a shared table that name a teacher, added once both teachers exist.

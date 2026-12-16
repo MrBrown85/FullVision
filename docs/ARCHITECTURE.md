@@ -233,6 +233,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-observations.js` (observations: quick observations, sentence starters, custom tags and the tag resolver)
 - `shared/data-term-ratings.js` (term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup, and the teacher's card, dashboard and view settings)
 - `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
+- `shared/student-records-sync.js` (what a class load adds for them: the two reads the class download does not carry, the one-time set-aside of what the server lacks, the sends for a class made on this device, and the first send of a report layout)
 - `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 - `shared/data-work-until.js` (when a piece stops taking late work: Until a day before the due date reads and saves as Yes, Marked Late; Until End of Term closes on the last day of the term that holds the due date; the choices of the form's late-work row)
 - `shared/data-work-kinds.js` (the five kinds of work a piece takes: Photos, Files, Text Editor, Recording and Link read from its Student Work answers as the server reads them; a save that would leave a piece taking work with no kind on is refused; `WorkKinds` for the form and the student page)
@@ -260,6 +261,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
 - `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
 - `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference; `outbox-mirror-idb.js`, which it imports, is the copy of a store that answers late)
+- `shared/change-age.js` (how long ago a change was made, sent with six saves so the newer change wins; the list of those saves)
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`

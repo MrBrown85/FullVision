@@ -1,5 +1,5 @@
 -- 2026121502_idempotency_keys_keep_30_days.sql: a save's idempotency key is kept 30 days, not 24 hours (2026-12-15).
--- NOT APPLIED. Migration M1b of docs/plans/device-only-to-server-plan.md (slice 2, "Idempotency keys"), from the
+-- Applied Dec 15, 2026. Migration M1b of docs/plans/device-only-to-server-plan.md (slice 2, "Idempotency keys"), from the
 -- independent review of M1 (2026121501_idempotency_keys_seven.sql). Independent of M1: either can go first.
 --
 -- THIS FILE CHANGES NO TABLE, FUNCTION OR GRANT. It changes one word in one pg_cron job's command.

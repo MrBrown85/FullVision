@@ -282,26 +282,12 @@ export function getGoalDates(cid) {
   return _readCopy('goal-dates', cid, {}) || {};
 }
 export function setGoalDate(cid, sid, sectionId, date) {
-  var all = Object.assign({}, getGoalDates(cid));
-  var mine = Object.assign({}, all[sid] || {});
+  const all = Object.assign({}, getGoalDates(cid));
+  const mine = Object.assign({}, all[sid] || {});
   if (date) mine[sectionId] = date;
   else delete mine[sectionId];
   all[sid] = mine;
-  _cache.goalDates[cid] = all;
-  _saveCopy('goal-dates', cid, JSON.stringify(all));
-}
-export async function _loadGoalDates(cid) {
-  if (!_useSupabase || !window.v2 || !window.v2.listCourseGoalDates) return;
-  try {
-    var res = await window.v2.listCourseGoalDates(cid);
-    // A server without the read: the dates stay as this device saved them.
-    if (!res || res.error) return;
-    var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
-    _cache.goalDates[cid] = data;
-    _saveCopy('goal-dates', cid, JSON.stringify(data));
-  } catch (e) {
-    console.warn('list_course_goal_dates failed for ' + cid + ':', e);
-  }
+  _saveCourseField('goalDates', cid, all);
 }
 
 /* Students' self-assessments of the Core Competencies, by reporting term:
@@ -312,35 +298,22 @@ export function getCoreSelf(cid) {
   if (_cache.coreSelf[cid] !== undefined) return _cache.coreSelf[cid];
   return _readCopy('core-self', cid, {}) || {};
 }
-/* Saves one self-assessment (entry null, or with nothing in it, removes it). */
+/* Saves one self-assessment (entry null, or with nothing in it, removes it). window.v2.saveCoreSelfAssessment
+   decides whether it is sent: for a student the server has, or one whose own save waits. */
 export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
-  var level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
-  var text = entry && entry.text ? String(entry.text).trim() : '';
-  var goal = entry && entry.goal ? String(entry.goal).trim() : '';
-  var all = Object.assign({}, getCoreSelf(cid));
-  var mine = Object.assign({}, all[sid] || {});
-  var term = Object.assign({}, mine[termKey || ''] || {});
+  const level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
+  const text = entry && entry.text ? String(entry.text).trim() : '';
+  const goal = entry && entry.goal ? String(entry.goal).trim() : '';
+  const all = Object.assign({}, getCoreSelf(cid));
+  const mine = Object.assign({}, all[sid] || {});
+  const term = Object.assign({}, mine[termKey || ''] || {});
   if (level || text || goal) term[coreId] = { level: level, text: text, goal: goal, date: new Date().toISOString() };
   else delete term[coreId];
   mine[termKey || ''] = term;
   all[sid] = mine;
-  _cache.coreSelf[cid] = all;
-  _saveCopy('core-self', cid, JSON.stringify(all));
-  if (_writesEnabled() && _isUuid(sid) && window.v2 && window.v2.saveCoreSelfAssessment) {
+  _saveCourseField('coreSelf', cid, all);
+  if (_writesEnabled() && window.v2 && window.v2.saveCoreSelfAssessment) {
     window.v2.saveCoreSelfAssessment(sid, coreId, termKey || '', level, text, goal);
-  }
-}
-export async function _loadCoreSelf(cid) {
-  if (!_useSupabase || !window.v2 || !window.v2.listCourseCoreSelfAssessments) return;
-  try {
-    var res = await window.v2.listCourseCoreSelfAssessments(cid);
-    // A server without the read: what this device saved stays.
-    if (!res || res.error) return;
-    var data = _rpcObject(res.data !== undefined ? res.data : res) || {};
-    _cache.coreSelf[cid] = data;
-    _saveCopy('core-self', cid, JSON.stringify(data));
-  } catch (e) {
-    console.warn('list_course_core_self_assessments failed for ' + cid + ':', e);
   }
 }
 
@@ -370,9 +343,7 @@ Object.assign(window, {
   saveGoals,
   getGoalDates,
   setGoalDate,
-  _loadGoalDates,
   saveCoreSelfAssessment,
-  _loadCoreSelf,
   getReflections,
   saveReflections,
 });
