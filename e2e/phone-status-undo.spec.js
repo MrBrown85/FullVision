@@ -77,8 +77,8 @@ test('Excused work that also has a comment can still be taken off from ⋯', asy
   const exc = sheet.locator('[data-action="m-grade-status"][data-val="EXC"]').first();
   await expect(exc).toBeEnabled();
   await expect(exc).toHaveAttribute('aria-pressed', 'true');
-  // Missing stays shut: the comment would have to go first.
-  await expect(sheet.locator('[data-action="m-grade-status"][data-val="NS"]').first()).toBeDisabled();
+  // Missing is open too: a comment no longer shuts it (Colin, 2026-12-16).
+  await expect(sheet.locator('[data-action="m-grade-status"][data-val="NS"]').first()).toBeEnabled();
   await exc.click();
   await expect.poll(status).toBeNull();
   expect(errors).toEqual([]);

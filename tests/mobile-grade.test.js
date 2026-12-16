@@ -544,7 +544,7 @@ describe('MGrade.setStatus', () => {
     expect(setTo).toBeNull(); // toggled off
   });
 
-  it('NS is refused on work that already has a score, which stays as it was', () => {
+  it('NS on work that already has a score is set, and the score stays as it was', () => {
     let store = {
       stu1: [
         { id: 's1', assessmentId: 'a1', tagId: 't1', score: 3, type: 'summative', date: '2025-03-20' },
@@ -568,7 +568,7 @@ describe('MGrade.setStatus', () => {
     });
     MGrade.setStatus(CID, 'stu1', 'a1', 'NS');
 
-    expect(statusSet).toBe(false);
+    expect(statusSet).toBe(true);
     expect(store.stu1.map(s => s.score)).toEqual([3, 4, 2]);
   });
 

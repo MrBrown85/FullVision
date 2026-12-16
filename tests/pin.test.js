@@ -765,9 +765,10 @@ describe('pin-assignments-page-writes', () => {
         expect(writers.calls()).toEqual([['applyAssignmentStatus', CID, AVA, ESSAY, 'LATE'], sidebar(AVA)]);
         expect(session.sent()).toEqual([status(AVA, ESSAY, 'LATE')]);
         expect(levels(CID, AVA)).toEqual({ [QUESTION]: 3 });
-        // Missing is refused on scored work: no writer is called.
+        // Missing goes on scored work too (Colin, 2026-12-16): the level stays.
         click(statusButton(ESSAY, AVA, 'NS'));
-        expect(writers.calls().length).toBe(2);
+        expect(writers.calls()[2]).toEqual(['applyAssignmentStatus', CID, AVA, ESSAY, 'NS']);
+        expect(levels(CID, AVA)).toEqual({ [QUESTION]: 3 });
       });
     });
 

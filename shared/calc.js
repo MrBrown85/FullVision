@@ -4141,10 +4141,9 @@ export function formatPointsPercent(points, maxPoints) {
   return _wholePercent((Number(points) / max) * 100) + '%';
 }
 
-/* What one gradebook cell shows: one student on one assessment, as the
-   Scores view draws it and the printed grade sheet prints it. Work is
-   missing only when it is labelled Missing (status 'NS'), whatever its due
-   date; an empty cell past its due date is still kind 'none'.
+/* What one gradebook cell shows: one student on one assessment, as the Scores view draws it and the printed
+   grade sheet prints it. Work is missing only when it is labelled Missing (status 'NS'), whatever its due date;
+   an empty cell past its due date is still kind 'none'.
 
    Returns { kind, value, level, text, status, late, mark, outOfRange }:
    - kind 'status': Not submitted or Excused replaces the score (status 'NS'
@@ -4159,14 +4158,15 @@ export function formatPointsPercent(points, maxPoints) {
      criteria's percents by weight (Colin, 2026-11-03), other work the % its
      level counts as. text uses that %.
    - kind 'none': no score yet, text '—'.
-   `late` is true when the cell is marked Late (it keeps its score). `outOf` is a points score's own total for
-   the student (pointsOwnTotal; 8 / 9), or null for the piece's: its level and outOfRange use it. */
+   `late` is true when the cell is marked Late (it keeps its score). `outOf` is a points score's own total for the
+   student (pointsOwnTotal; 8 / 9), or null for the piece's. `ignoreStatus`: the score kept under Missing or Excused. */
 /**
  * @param {string} cid
  * @param {string} sid
  * @param {CalcAssessment} assessment
+ * @param {boolean} [ignoreStatus]
  */
-export function assessmentCellValue(cid, sid, assessment) {
+export function assessmentCellValue(cid, sid, assessment, ignoreStatus) {
   var a = assessment;
   var entries = _scoreRead.scores(cid)[sid] || [];
   var tagScores = scoreTagIds(a, cid)
@@ -4193,7 +4193,7 @@ export function assessmentCellValue(cid, sid, assessment) {
   // A points 0 is a score; on proficiency work 0 is none.
   var pointsVal = isPoints && !isComplete ? _scoreRead.pointsScore(cid, sid, a) : null;
   if (pointsVal != null) val = pointsVal;
-  var status = _scoreRead.status(cid, sid, a.id);
+  var status = ignoreStatus ? null : _scoreRead.status(cid, sid, a.id);
   var out = /** @type {CalcCell} */ ({
     kind: 'none',
     value: 0,
