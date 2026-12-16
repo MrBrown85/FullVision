@@ -147,11 +147,8 @@ export function getNotes(cid) {
     return {};
   }
 }
-/* Per-course note ids: enrollmentId → [note uuid, …]. The client keeps one
-   note body per student, but the server stores note rows (schema-immutable;
-   "edit" = delete + insert). Ids come from get_student_profile at load time
-   and from upsert_note responses, so editing a note loaded in an earlier
-   session replaces its rows instead of adding another. */
+/* Per-course note ids: enrollmentId → [note uuid, …], from get_student_profile at load time. A note is saved
+   whole by set_student_note, which replaces every row of the student, so the ids are no longer sent. */
 export var _noteIds = {};
 export var _noteSaveQueue = {};
 
@@ -165,25 +162,12 @@ export function saveNotes(cid, obj) {
 
 export function _persistNotesToCanonical(cid, prev, obj) {
   var sb = getSupabase();
-  if (!sb || !window.v2 || !window.v2.addNote) return;
+  if (!sb || !window.v2 || !window.v2.setStudentNote) return;
   var tail = _noteSaveQueue[cid] || Promise.resolve();
   var next = tail.then(function () {
     var before = _serverStateOr('notes', cid, prev) || {};
     var after = _cache.notes[cid] || obj;
     _rememberServerState('notes', cid, after);
-    if (!_noteIds[cid]) _noteIds[cid] = {};
-    var ids = _noteIds[cid];
-
-    function removeExisting(eid) {
-      var existing = (ids[eid] || []).filter(_isUuid);
-      delete ids[eid];
-      return Promise.all(
-        existing.map(function (id) {
-          return window.v2.deleteNote(id);
-        }),
-      );
-    }
-
     var ops = [];
     var eids = {};
     Object.keys(before).forEach(function (eid) {
@@ -197,18 +181,8 @@ export function _persistNotesToCanonical(cid, prev, obj) {
       if (!_isSendableId(eid)) return;
       var body = (after || {})[eid];
       if (body === before[eid]) return; // unchanged
-      // The delete and the insert touch different rows, so both are pushed
-      // now; awaiting the delete first left the insert out of the outbox.
-      var op = removeExisting(eid);
-      if (body && body.trim()) {
-        op = Promise.all([
-          op,
-          window.v2.addNote(eid, body).then(function (res) {
-            var id = res && res.data;
-            if (id) ids[eid] = [id];
-          }),
-        ]);
-      }
+      // One call replaces the student's whole note, or clears it; the server keeps the newer change.
+      var op = window.v2.setStudentNote(eid, body && body.trim() ? body : '');
       ops.push(
         op.catch(function (err) {
           console.warn('Note sync failed for enrollment', eid, ':', err);

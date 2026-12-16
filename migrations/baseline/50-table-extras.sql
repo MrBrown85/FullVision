@@ -103,6 +103,9 @@ create policy no_school_day_via_course on public.no_school_day as permissive for
 create policy note_via_enrollment on public.note as permissive for all to public
   using (public.fv_owns_enrollment(enrollment_id))
   with check (public.fv_owns_enrollment(enrollment_id));
+create policy note_state_via_enrollment on public.note_state as permissive for all to public
+  using (public.fv_owns_enrollment(enrollment_id))
+  with check (public.fv_owns_enrollment(enrollment_id));
 create policy observation_via_course on public.observation as permissive for all to public
   using (public.fv_owns_course(course_id))
   with check (public.fv_owns_course(course_id));

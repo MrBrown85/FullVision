@@ -93,6 +93,7 @@ begin
     perform public.upsert_goal(e1, sec, p_mark || ' Goal');
     perform public.upsert_reflection(e1, sec, p_mark || ' Reflection', 3);
     perform public.upsert_note(e1, p_mark || ' Note', gen_random_uuid());
+    perform public.set_student_note(e1, p_mark || ' Note', gen_random_uuid()); -- one row, and its time in note_state
     select id into nt from public.note where enrollment_id = e1;
     perform public.upsert_section_override(e1, sec, 3, p_mark || ' Reason');
     perform public.upsert_core_self_assessment(e1, 'CT', 'T1', 3, p_mark || ' Core body', p_mark || ' Core goal');

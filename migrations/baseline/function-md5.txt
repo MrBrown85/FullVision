@@ -418,6 +418,7 @@ public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key 
 public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) 01e587ee4a729550f753f0cc4406ba49 1550
 public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) 87005b488f62eeac3addd4cd5e7cfe49 1949
 public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text) 622c9b837b7488eec7dc432d3b6bbd38 1178
+public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) 4f3efdfd479f737483ec2da64e9719bc 1953
 public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) 1578d29d0af1a5cf25818878d811e5c1 3971
 public.show_bulletin_again(p_bulletin_id uuid, p_idempotency_key uuid, p_enrollment_ids uuid[]) 137d3c394aa7b9885d50b0b052616fcc 2131
 public.soft_delete_teacher() 3ce9c3af43008efdd003f65c8b5bd8c5 481

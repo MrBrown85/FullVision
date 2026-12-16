@@ -1955,6 +1955,30 @@ export type Database = {
           },
         ]
       }
+      note_state: {
+        Row: {
+          changed_at: string
+          enrollment_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at: string
+          enrollment_id: string
+        }
+        Update: {
+          changed_at?: string
+          enrollment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_state_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       observation: {
         Row: {
           assessment_id: string | null
@@ -6478,6 +6502,15 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      set_student_note: {
+        Args: {
+          p_body: string
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: undefined
       }
       set_student_page_options: {
         Args: {

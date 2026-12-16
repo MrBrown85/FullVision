@@ -1295,6 +1295,7 @@ export const FV_IDEMPOTENT_RPCS = {
   set_no_school_day: true,
   set_questionnaire_on: true,
   set_rubric_printed: true,
+  set_student_note: true,
   submit_support_report: true,
   update_course: true,
   update_observation_follow_up: true,
