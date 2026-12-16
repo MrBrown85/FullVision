@@ -1,125 +1,135 @@
 # Take Back a Returned Grade: design
 
-Status: a design for review, written 2026-12-16. Nothing here is built or approved. It changes no code and no SQL.
+Status: a design, revised 2026-12-16 after an independent review ("fix first") and Colin's answers (section 2). Nothing here is built. It changes no code and no SQL.
 
-Colin, Dec 16 2026, chose "Unreturn any time": a Take Back on returned work, after which the student stops seeing it. This reverses DECISIONS, "Student page build rulings (2026-11-10)" 1 ("a return cannot be undone"), which the builder records as a new file in `docs/decisions/`. Under the Dec 15 rule (any data-layer change gets a written design, then an independent review, before a builder starts) this is that design. Code is cited on `origin/main` at `7c44317bc`. Nothing was read from the live database.
+Colin, Dec 16 2026, chose "Unreturn any time": a Take Back on returned work, after which the student stops seeing it. This reverses DECISIONS, "Student page build rulings (2026-11-10)" 1 ("a return cannot be undone"); the builder records it as a new file in `docs/decisions/`. Under the Dec 15 rule (a data-layer change gets a written design, then an independent review, before a builder starts) this is that design. Code is cited on `origin/main` at `7c44317bc`. Nothing was read from the live database.
 
 ## 1. How Return works today
 
-- **One row per student per piece** in `grade_return` (`migrations/2026110902_grade_return.sql`): `is_draft`, `returned_at` (null: never returned), `returned_copy` (what the student has while a draft sits on it), `previous_copy` (the student's Before for an Updated grade), `updated_at`, `seen_at` (when the student opened it), `working_copy`. The teacher's grade stays in `score`, `tag_score`, `rubric_score`, `rubric_check_score`. Triggers on those keep the row; nobody writes it directly.
-- **What the student sees** (`student_submit._returned_grade`): nothing while `returned_at` is null; `returned_copy` while a draft sits on a returned grade; otherwise the grade as it stands. Missing hides it; Excused shows the returned grade (2026-12-16).
-- **Return** is `return_grades` or `return_work` (the same, plus Mark Up). Both take `p_idempotency_key`, take the class lock, call `_grade_return_one` per student, and touch the class's sync cursor so other devices reload. The triggers `markup_given_on_insert` / `markup_given_on_return` then give the marks and writing comments (`markup.given`, `writing_comments.given`) and close a finished revision request (`_revision_settle`).
-- **On the device** (`shared/data-server-rows.js`, `returnGrades` / `_sendReturns`; rule in `shared/grade-state.js`, `afterReturn`): the row changes at once, then one call per student goes through the outbox under the cell's key (`cell:<student>:<assessment>`), so it lands after that cell's score saves. A refused call puts the row back (`_unreturn`) and the class is read again (`_convergeOnServer`). Demo Mode keeps the same rows locally.
-- **Where Return is pressed:** the grader's foot (Return & Next ▾: Return, Return for Revision), the grader's To Grade menu (Return N Graded), each Assignments card (Return N Graded) and each rubric block (its own Return with a 6-second Undo, PR 2730), the gradebook's column and header menus, the student card, the phone's Return and Next and its To Return tab. Group work returns every member graded together (`AssignReturns._graderReturnIds`).
-- **What hangs off a returned piece:** the quiz result (`quiz_result` reads the same copy, 2026120505); Mark Up and writing comments (`markup.given`, shown by `student_submit.markup` and the writing route); recording comments (`_rec_returned`, which already asks for `returned_at`); Reflect on Feedback (`student_submit.reflect` refuses `not_returned`); revision requests (`revision_request`, with the first grade kept in `first_grade`); the teacher's Opened mark (`seen_at`); the held Note for the Report (`held_note_at` equal to `returned_at`).
-- **Counts:** a draft is To Return. The app icon count is To Grade only (`2026113002_app_icon_push.sql`), and students get no push. Nothing notifies a student of a Return; the page shows it on its next read.
+- **One row per student per piece** in `grade_return` (`migrations/2026110902_grade_return.sql`): `is_draft`, `returned_at` (null: never returned), `returned_copy` (what the student has while a draft sits on it; the check constraint allows it only then), `previous_copy` (the Before of an Updated grade), `updated_at`, `seen_at`, `working_copy`, and since 2026111150 `held_note`, `held_note_at`. The teacher's grade stays in the four score tables; their triggers keep the row.
+- **What the student sees** (`student_submit._returned_grade`): nothing while `returned_at` is null; `returned_copy` while a draft sits on a returned grade; otherwise the live grade (`_grade_copy`). Missing hides it; Excused shows the returned grade (2026121609).
+- **Every path that returns a grade** goes through `_grade_return_one` or sets `returned_at` itself: `return_grades`; `return_work` (calls `return_grades(..., null)`, 2026111120 ~1024); `return_for_revision` (calls `return_work(..., null)`, ~1158); a save in a class that does not hold grades (`_grade_return_apply`, 2026110902 652–662); a class leaving When I Return Them (`_grade_return_release`, ~958); the nightly repair (2026110905, which settles by the save rule); a restore (`restore_grade_returns`, ~1300). The triggers `markup_given_on_insert` / `markup_given_on_return` then give the marks and writing comments and settle a finished revision.
+- **On the device** (`shared/data-server-rows.js`, `returnGrades`, `_sendReturns`; rule in `shared/grade-state.js`, `afterReturn`): the row changes at once; one call per student goes through the outbox under the cell's key (`shared/offline-queue.js` ~226), and `_returnOf` (~326) holds it behind earlier writes to the piece. A refused call is put back from `_returnedHere` (one record per cell, ~543) by `_unreturn`, and the class is read again.
+- **What a student reads of a returned piece:** the grade (above); the quiz result (`quiz_result`, from the same copy); recording comments (`_rec_returned`, already asks for `returned_at`); Mark Up (`student_submit.markup`) and writing comments (the writing route), which show `given` with no return check; and `student_submit.feedback` (latest in `migrations/2026111701_assessment_drafts.sql` 368–460), which sends the given-marks count, the latest non-cancelled revision with its `first_grade`, and the reflection with the teacher's answers, none of it checking `returned_at`. `student_submit.reflect` refuses `not_returned`.
+- **Counts:** a draft is To Return. The app icon count is To Grade only (2026113002); students get no push.
 - **Audit:** `score_audit` and `mark_audit` record grade changes. Nothing records a Return.
 
-## 2. What Take Back does
+## 2. Colin's answers (decided, Dec 16 2026)
 
-A Take Back makes a returned piece, for the students named, exactly as if it had never been returned: the student sees no result, the teacher's grade stays and shows as a draft, and the next Return gives it as it then stands. Nothing the teacher or student wrote is deleted.
+1. No Take Back in a class on As Soon As I Save.
+2. One student: one press and Undo. A group or a whole piece asks first.
+3. An open revision is cancelled by the Take Back; pages already sent stay handed in.
+4. On the next Return the piece shows as changed: the taken-back grade is the Before, the new one the After.
+5. A whole piece at once: yes, behind a question naming the count.
+6. The phone: one student at a time.
+7. A finished revision's first grade is hidden after a Take Back too.
+8. A report already Sent to Phones is closed by the Take Back; the teacher sends it again.
+9. Excused and Missing pieces can be taken back, like any piece.
+10. A late-arriving older switch to As Soon As I Save must not return a newer Take Back.
 
-It is offered only where there is something to take: a returned grade (`returned_at` set), in a class that holds grades (Student Page on, When I Return Them). Section 9, question 1, covers As Soon As I Save.
+**Answer 8 has nothing to act on today.** `phone_report` and `phone_report_student` and `student_submit.report` were dropped on Nov 24 (`migrations/2026112414_remove_slips_phone_reports.sql`, applied). No report copy is held for a student, so none needs closing. If phone reports come back, their design closes a student's copy on a Take Back; this plan builds nothing for it.
+
+## 3. What Take Back does
+
+The students named stop seeing the piece: no grade, feedback, marks, comments, quiz marking, revision Before, or reflection. The teacher's grade stays and shows as a draft (To Return). The next Return gives the grade as it then stands, shown as Updated with the taken-back grade as its Before. Nothing is deleted.
+
+It is offered on any piece with a returned row (`returned_at` set), Missing and Excused included, in a class that holds grades (Student Page on, When I Return Them). The server refuses it in any other class (`not_holding`). DIBELS pieces have no Draft or Returned and get no Take Back.
 
 ### Where it appears, and its words
 
-Take Back is rare, so it sits behind the ⋯ or ▾ each screen already has, never as a new button on a row (`docs/design.md`, "One strong control per decision").
+Take Back is rare, so it sits behind the ⋯ or ▾ each screen already has (`docs/design.md`, "One strong control per decision").
 
-| Screen                   | Where                                                                             | Label                               |
-| ------------------------ | --------------------------------------------------------------------------------- | ----------------------------------- |
-| Grader (desktop)         | Return & Next ▾, when the student or group on screen is Returned                  | Take Back                           |
-| Assignments card         | the card's ⋯ menu, when any student on the piece is Returned                      | Take Back Returned Work…            |
-| Assignments rubric block | none: the block's mark already says Returned; the grader is one click away        |                                     |
-| Gradebook, Scores        | the cell menu (Shift+F10) on a returned cell; the column menu for the whole piece | Take Back; Take Back Returned Work… |
-| Student card             | where its Return is, once the piece is Returned                                   | Take Back                           |
-| Phone, grade screen      | the student's ⋯ menu, once Returned                                               | Take Back                           |
+| Screen              | Where                                                                       | Label                               |
+| ------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
+| Grader (desktop)    | Return & Next ▾, when the student or group on screen is Returned            | Take Back                           |
+| Assignments card    | the card's ⋯ menu, when anyone on the piece is Returned                     | Take Back Returned Work…            |
+| Gradebook, Scores   | the cell menu (Shift+F10) on a returned cell; the column menu for the piece | Take Back; Take Back Returned Work… |
+| Student card        | where its Return is, once the piece is Returned                             | Take Back                           |
+| Phone, grade screen | the student's ⋯ menu, once Returned (one student only)                      | Take Back                           |
 
-One student on screen: one press, then the app's Undo toast for 6 seconds, "Taking back from Jordan", and the call is sent when the toast closes (the block Return's pattern, `teacher/assign-block-return.js`). Undo sends nothing. A Take Back that reaches past the student on screen (a group partner, the whole piece) asks first, as Return does (ruling 1 of 2026-11-10): "Take Back 14 Grades?", a line naming who, "They won't see these grades or feedback until you return them again.", Cancel and Take Back 14. On a group, the names are everyone graded together.
+One student on screen: one press, then the app's Undo toast for 6 seconds ("Taking back from Jordan"); the call is sent when the toast closes, as the block Return does (`teacher/assign-block-return.js`). Undo sends nothing. A group, or a whole piece, asks first: "Take Back 14 Grades?", a line naming who, "They won't see these grades or feedback until you return them again.", Cancel and Take Back 14. A group names everyone graded together (`_graderReturnIds`); a member graded separately is taken back only on their own.
 
 ### What the student sees after
 
-- **The piece goes back to "not returned yet":** the same line it showed before its first Return (handed in, or no result). No grade, no Your Feedback, no Whole Rubric, no Mark Up, no writing or recording comments, no quiz marking. The student is not told it was taken back (as a cleared grade, evening ruling 10).
-- **They had opened it:** nothing more to do. `seen_at` stays as it was; on the next Return it is older than the new `returned_at`, so the piece shows as New and the teacher's Opened mark clears until they open it again.
-- **They had reflected:** the `feedback_reflection` row stays, hidden with the piece, and comes back with the next Return. A new reflection is refused (`not_returned`, already the rule). The teacher still sees the reflection.
-- **A revision was open** (Return for Revision, sent or not): question 3.
+- **The piece is back to "not returned yet":** the line it showed before its first Return. Under Missing it still says Missing; under Excused it says Excused with no grade. The student is not told it was taken back.
+- **They had opened it:** `seen_at` stays. On the next Return the piece is New and Updated; the teacher's Opened mark clears until they open it again.
+- **They had reflected:** the reflection row stays, hidden with the piece (`feedback`, below), and shows again on the next Return. A new reflection is refused (`not_returned`, already the rule).
+- **A revision was open:** cancelled in the same call, as `cancel_revision` cancels (state `cancelled`, nothing deleted). Its pages already sent stay handed in; the teacher grades them as ever.
+- **A revision was finished:** the request stays done; its `first_grade` is not sent while the piece is not returned.
 - **The page is open on their phone:** it changes on the page's next read, as a Return does.
-- **Missing and Excused** are statuses, never drafts; Take Back does not touch them.
 
-### The returned copy and the teacher's draft
+### What happens to each part
 
-| Kept in                                                                    | After Take Back                                                                    |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `score`, `tag_score`, `rubric_score`, `rubric_check_score` (the grade)     | unchanged                                                                          |
-| `grade_return.returned_at`, `returned_copy`, `previous_copy`, `updated_at` | set to null on the row; the values go into the new Take Back history first (below) |
-| `grade_return.is_draft`                                                    | true when the teacher has a grade, so it counts To Return                          |
-| `grade_return.seen_at`, `working_copy`                                     | unchanged                                                                          |
-| `markup.given`, `writing_comments.given`                                   | unchanged; the student routes stop showing them while the row is not returned      |
-| `feedback_reflection`                                                      | unchanged; hidden with the piece                                                   |
-| `revision_request`                                                         | question 3                                                                         |
+| Kept in                                                   | After Take Back                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the four score tables (the grade)                         | unchanged                                                                                                                                                                                                                                                                                   |
+| `grade_return.returned_at`, `returned_copy`, `updated_at` | null                                                                                                                                                                                                                                                                                        |
+| `grade_return.previous_copy`                              | the copy the student had: `returned_copy` when a draft sat on the grade, else the live `_grade_copy`. It is the next Return's Before. The student is never sent it while `returned_at` is null (`_returned_grade` already reads it only when returned). The old Before goes to the history. |
+| `grade_return.is_draft`                                   | true when the teacher has a grade                                                                                                                                                                                                                                                           |
+| `grade_return.return_changed_at` (new)                    | the Take Back's time (section 6)                                                                                                                                                                                                                                                            |
+| `seen_at`, `working_copy`                                 | unchanged                                                                                                                                                                                                                                                                                   |
+| `held_note`, `held_note_at`                               | unchanged. A held note counts only while `held_note_at = returned_at`, so it stops counting, and a taken-back piece's note does not print (a note prints only once its grade is returned). The next Return gives a new `returned_at`, so the note then prints as it stands.                 |
+| `markup.given`, `writing_comments.given`                  | unchanged; not sent while the viewing student's own row is not returned. The next Return gives the marks as they then stand.                                                                                                                                                                |
+| `feedback_reflection`                                     | unchanged; not sent while the piece is not returned                                                                                                                                                                                                                                         |
+| `revision_request`                                        | an open one cancelled; a done one unchanged                                                                                                                                                                                                                                                 |
 
-So no row is deleted, and what the student had is kept in the history. Clearing those four columns on the live row is still a change to how a grade is returned, so the pull requests need Colin's review (CLAUDE.md rule 2; DECISIONS, "Still needs Colin": changing how a mark is returned).
+No row is deleted. Clearing the returned columns changes how a grade is returned, so the build needs Colin's review (CLAUDE.md rule 2; DECISIONS, "Still needs Colin").
 
-## 3. Grade math
+### The next Return
 
-None in `shared/calc.js`, and no formula changes. The teacher's numbers come from all work and do not move. The returned-only numbers (the student page, Progress Reports, the Term Questionnaire's facts, Sent to Phones, MyEdBC Input, Preview as Student) already leave out a piece that is not returned (`GradeState.studentCopy`, `returnedScores`). A taken-back piece is not returned, so it leaves them, exactly as a draft does. That moves what a student or family sees. It is the reason a Take Back past the student on screen asks first and every Take Back offers Undo (`docs/design.md`, "Ask first and offer Undo").
+`_grade_return_one` learns one case: a draft with `returned_at` null and `previous_copy` set is a taken-back row (a never-returned draft has `previous_copy` null: every path that clears `returned_at` clears it too). On Return it keeps `previous_copy` as the Before and sets `updated_at`, so the student sees Updated with Before and After. If the grade returned equals the taken-back one, nothing changed: `previous_copy` and `updated_at` are cleared and the piece is plain New. If the teacher clears the grade and later grades again, the save rule clears `previous_copy` (2026110902 ~621) and the Before is lost from the row; the history keeps it. `GradeState.afterReturn` mirrors this, through the shared cases.
 
-## 4. One student, a group, the whole piece
+## 4. Grade math
 
-The call takes a list of students, as `return_grades` does. The device sends one call per student, so each goes under its cell's outbox key and lands after that cell's saves, as Return does. A group's Take Back names everyone the group's Return would return (`_graderReturnIds`); a member graded separately is taken back only on their own. The whole piece takes back every Returned student on it, a withdrawn student's row left as it is.
+None in `shared/calc.js`; no formula changes. The teacher's numbers use all work and do not move. The returned-only numbers (the student page, Progress Reports, the Term Questionnaire's facts, MyEdBC Input, Preview as Student) leave out any piece that is not returned (`GradeState.studentCopy`, `returnedScores`), so a taken-back piece leaves them as a draft does. That moves what a student or family sees, which is why every Take Back has Undo and one that reaches past the student on screen asks first.
 
 ## 5. The history
 
-A new table, `grade_return_take_back`, one row per student taken back: the student, piece and class, when (server time), who, and what the student had (`returned_at`, the copy they saw, `previous_copy`, `updated_at`, `seen_at`). Written only by `take_back_return`; the owning teacher may read their own (`fv_owns_enrollment`); no one writes it. It goes with the student or class, and after 2 years (`fv_retention_cleanup`), as `mark_audit` does. The app shows none of it yet. A Take Back changes no score, so `score_audit` and `mark_audit` get nothing.
+A new table, `grade_return_take_back`, one row per student taken back: student, piece, class, when (server time), who, the age sent, and what the student had (`returned_at`, the copy they saw, the old `previous_copy`, `updated_at`, `seen_at`). The copy is `returned_copy` when the row was a draft, else the live `_grade_copy` (`returned_copy` is null then). It is an audit record; the next Return's Before lives on the row. Written only by `take_back_return`; the owning teacher may read their own (`fv_owns_enrollment`); no one writes it. Its rows go with a deleted student or a deleted piece (a trigger on each, as `_grade_return_gone`), with the class, and after 2 years (`fv_retention_cleanup`). The app shows none of it yet.
 
 ## 6. Offline and two devices
 
-- **One device, offline:** the row changes at once and the call waits in the outbox under the cell's key, after the cell's saves and any Return before it. A refused call puts the row back to Returned and has the class read again, as `_unreturn` does for Return. Failures show only on the sync dot (rule 5).
-- **Two devices:** the newer change wins, by Colin's rule of Dec 16 (`migrations/2026121601_newer_change_wins.sql`, `shared/change-age.js`). Return and Take Back each send their age (`p_made_ms_ago`). The row gains `return_changed_at`, the time (server clock, less the age) of the last Return or Take Back it took. A Return or Take Back older than that changes nothing for that student and answers as done. So: Return on the laptop offline at 9, Take Back on the school PC at 10, laptop back at 11: the 9 o'clock Return is skipped, the student sees nothing. The other way round, the 10 o'clock Return stands. `return_grades` and `return_work` gain the argument in the same migration; each is added to `FV_AGED_RPCS` only after it is live.
-- **A grade saved after a Take Back** makes no Return: the row stays a draft, as a draft never returned does today.
-- **Other devices learn of it** through the class's sync cursor, which `take_back_return` touches as `return_grades` does.
-- **A class that stops holding grades** (As Soon As I Save chosen, or the Student Page turned off) returns every draft, taken-back ones too, after its question names them (evening ruling 8). Accepted: no draft is left where no Return button shows.
-- **The nightly repair** (`_grade_return_repair_class`) settles a taken-back row as a draft never returned, which it is. A test holds this.
+The newer change wins (Colin, Dec 16; `migrations/2026121601_newer_change_wins.sql`, `shared/change-age.js`).
+
+- **Every Return path and Take Back carry one change time.** `take_back_return`, `return_grades`, `return_work` and `return_for_revision` take `p_made_ms_ago`. `return_for_revision` passes its time to `return_work`, which passes it to `return_grades`, which passes it to `_grade_return_one`. The other paths (a save in a class that does not hold grades, the class release, the repair, a restore) use the server's clock, the newest time there is.
+- **The row keeps it.** `grade_return.return_changed_at` is the time of the last Return or Take Back. A Return or Take Back is skipped for a student when its time is older than the later of `returned_at` and `return_changed_at` (rows from before the migration have only `returned_at`). Skipped answers as done and is not an error. Laptop offline Returns at 9, the school PC Takes Back at 10, the laptop connects at 11: the student sees nothing. The other way round, the 10 o'clock Return stands.
+- **One device's slot.** `ChangeAge.send` keeps its floor for a slow send by endpoint and key (`shared/change-age.js` ~63), so a Return a second after a slow Take Back of the same cell could be placed before it and dropped. The four calls share one slot per cell: the slot is `return ` plus the outbox key for any of them.
+- **The outbox.** `take_back_return` with one student gets the cell's key (`_keyFor`, ~226) and joins `_returnOf` (~326), so it waits behind that cell's saves and earlier Returns, and later writes wait behind it. `_returnedHere` is one record per cell, so a Take Back would overwrite a pending Return's record: the Take Back keeps its own record (`_takenBackHere`), and each put-back (`_unreturn`, `_untakeBack`) restores only its own, and only while the row is as it left it. A refused Take Back puts the row back to Returned and has the class read again. Failures show only on the sync dot (rule 5).
+- **A class switching to As Soon As I Save (answer 10).** `update_course` already keeps a time per setting (`course.setting_changed`, 2026121608) and leaves out a setting whose held change is newer. A Take Back writes its time into `setting_changed` for `student_page_enabled` and `return_grades` when newer: it counts as the teacher confirming the class holds grades. So a switch made at 9 that arrives after a Take Back made at 10 is left out, the class still holds grades, and no draft is left without a Return button. A switch made after the Take Back stands, and returns the drafts (taken-back ones too) after its question names them (evening ruling 8). `update_course` itself does not change.
+- **A grade saved after a Take Back** makes no Return: the row stays a draft.
+- **Other devices** reload: `take_back_return` touches the class's sync cursor, as `return_grades` does.
+- **The nightly repair** sees a taken-back row as a draft in a class that holds grades and leaves it. A test holds this.
 
 ## 7. Idempotency
 
-`take_back_return(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid default null, p_made_ms_ago bigint default null)` returns `{ taken_back, enrollment_ids, taken_back_at }`. It checks `fv_idem_check` under the class lock and stores its answer with `fv_idem_store` (rule 7). A retry with the same key answers the stored result and writes no second history row. A student whose row is not returned is skipped, so a second Take Back with a new key changes nothing.
+`take_back_return(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid default null, p_made_ms_ago bigint default null)` answers `{ taken_back, enrollment_ids, taken_back_at, skipped }`. It takes the class lock (`_grade_return_lock_first`), then `fv_idem_check`, and stores its answer with `fv_idem_store` (rule 7). A retry with the same key answers the stored result and writes no second history row. A student whose row is not returned is skipped, so a second Take Back with a new key changes nothing.
 
 ## 8. The migration, sketched
 
-One file, `migrations/2026121X_take_back_return.sql`, guarded by the fingerprints of every function it replaces or calls, rehearsed in `migrations/local-test/sections/`, as `docs/migrations.md` asks:
+One file, guarded by the fingerprint of every function it replaces or calls, rehearsed in `migrations/local-test/sections/` (`docs/migrations.md`):
 
-1. `grade_return` gains `return_changed_at timestamptz` (null on every row; no rewrite).
-2. The table `grade_return_take_back`, its read policy, its `gone` trigger on enrollment, and a line in `fv_retention_cleanup`.
-3. `public.take_back_return`: owner check (`fv_owns_assessment`), `_grade_return_lock_first`, idempotency, then for each student whose row has `returned_at` and no newer `return_changed_at`: the history row, then `returned_at`, `returned_copy`, `previous_copy`, `updated_at` to null, `is_draft` to whether `working_copy` is not null, `return_changed_at` to the change's time. Touches the sync cursor. Authenticated and service role only; anon and PUBLIC revoked.
-4. `return_grades` and `return_work` gain `p_made_ms_ago`, skip an older Return, and stamp `return_changed_at`. Old signatures dropped in the same transaction, as 2026121501 did.
-5. `student_submit.markup` and the writing route show given marks and comments only while the row is returned or the class returns at once (`_rec_returned`'s rule, reused).
-6. Question 3's revision step, if chosen.
+1. `grade_return.return_changed_at timestamptz` (null on every row; no rewrite).
+2. `grade_return_take_back`, its read policy, its triggers on deleted students and pieces, and a line in `fv_retention_cleanup`.
+3. `public.take_back_return`: owner check, lock, idempotency, refuses `not_holding`; for each student with `returned_at` set and no newer change: cancel an open revision, write the history row, set the row as in section 3, stamp `setting_changed`, touch the sync cursor. Authenticated and service role only.
+4. `_grade_return_one` gains the change time and the taken-back case (section 3). `return_grades`, `return_work` and `return_for_revision` gain `p_made_ms_ago`, pass it down, and skip an older change. Old signatures dropped in the same transaction, as 2026121501 did.
+5. Student reads check the viewing student's own row is returned (or the class returns at once, `_rec_returned`'s rule): `student_submit.markup` (group-mates' marks included), the writing route's comments, and in `student_submit.feedback` the marks count, the reflection with its answers, and a revision's `first_grade`.
 
-No existing row changes on apply. `schema.sql` is updated in the same pull request. No edge function change: `student-submit` passes on what these return.
+No existing row changes on apply. `schema.sql` changes in the same pull request. No edge function change: `student-submit` passes on what these return.
 
-## 9. Questions for Colin
+## 9. Tests that would prove it
 
-1. **As Soon As I Save classes.** (a) Take Back only in classes on When I Return Them; (b) also there, holding that piece as a draft until it is returned, which needs a Draft mark and a Return button those classes do not show today. **Recommend (a)**: a class that returns every save would return it again on the next save.
-2. **One student: ask, or Undo only?** (a) One press and a 6-second Undo, as the block Return; (b) a question every time. **Recommend (a)**, with the question for a group or the whole piece.
-3. **An open revision.** (a) Take Back also cancels the open request (`cancel_revision`'s change; the pages already sent stay handed in); (b) Take Back is not offered until the revision is cancelled or its grade returned. **Recommend (a)**: "any time" was the call, and the student should not keep a request whose first grade they no longer see.
-4. **On the next Return, Before and After?** (a) The piece comes back as New, with no Updated and no Before; (b) it comes back as Updated, with the taken-back grade as its Before. **Recommend (a)**: a Take Back is usually a wrong student or a wrong grade, and (b) would show that grade again.
-5. **The whole piece at once.** (a) Offer Take Back Returned Work… on the Assignments card and gradebook column; (b) one student or group at a time only. **Recommend (a)**, behind its question.
-6. **The phone.** (a) One student at a time, from the grade screen's ⋯; (b) also a bulk Take Back. **Recommend (a)**: the phone is for the job in the moment.
+- `tests/fixtures/grade-state-cases.json`, run by both `shared/grade-state.js` and the rehearsal: Take Back on Returned, on a draft over a returned grade, on a grade with no row, on a never-returned draft (no change), under Missing and Excused; then a save; then a Return with a changed grade (Updated, Before) and with the same grade (New).
+- Unit: `takeBackReturn` changes the row at once, queues one call per student under the cell's key, and puts back only its own record when refused, with a Return pending on the same cell; `ChangeAge` gives the four calls one slot; Demo Mode works with no server; returned-only numbers drop the piece and the teacher's do not move.
+- Rehearsal on local Postgres 17: each state; a same-key retry; an older Return after a newer Take Back and the reverse, through each of the three Return functions; the class switch made before a Take Back and arriving after it; `not_holding`; marks, writing comments, `feedback`'s count, reflection and `first_grade` hidden, then shown on the next Return; an open revision cancelled; the repair leaves the row; anon cannot run it; one history row per student, gone with its student and with its piece.
+- Browser (Demo Mode): the grader's Take Back, then Preview as Student shows the piece not returned; the Assignments card's question names everyone; Undo sends nothing; the phone's ⋯; the student page in WebKit.
 
-## 10. Tests that would prove it
+## 10. Slices
 
-- `tests/fixtures/grade-state-cases.json`, run by both `shared/grade-state.js` and the server rehearsal: Take Back on Returned, on a draft over a returned grade, on a legacy grade with no row, on a never-returned draft (no change), under Missing and Excused; then a save, then a Return.
-- Unit: the data layer's `takeBackReturn` changes the row at once, queues one call per student under the cell's key with its own idempotency key, and puts the row back when refused; Demo Mode works with no server; returned-only numbers leave the piece out and the teacher's do not move.
-- Rehearsal on local Postgres 17: each state; a retry with the same key; an older Return after a newer Take Back and the reverse (by `p_made_ms_ago`); marks and writing comments hidden, then given again on the next Return; `reflect` refused; question 3's revision step; the nightly repair leaves the row; anon cannot run it; one history row per student.
-- Browser (Demo Mode): grader Take Back, then Preview as Student shows the piece not returned; the Assignments card's question names everyone; Undo sends nothing; the phone's ⋯. The student page in WebKit.
+| Slice | What                                                                                                                                                                                                                                                   | Days |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| T1    | The migration, its rehearsal section, the shared cases, the decision file, `schema.sql`                                                                                                                                                                | 2.5  |
+| T2    | `GradeState.afterTakeBack` and the Return case, `takeBackReturn`, the outbox keys and put-backs, the shared `ChangeAge` slot, `take_back_return` in `FV_AGED_RPCS` and `BORN_AGED` and the three Return calls in `FV_AGED_RPCS`, Demo Mode, unit tests | 1.5  |
+| T3    | Desktop: grader ▾, Assignments ⋯, gradebook cell and column menus, student card, browser spec                                                                                                                                                          | 1.5  |
+| T4    | Phone ⋯, the student page in WebKit, help article, status file                                                                                                                                                                                         | 1    |
 
-## 11. Slices
-
-| Slice | What                                                                                          | Days |
-| ----- | --------------------------------------------------------------------------------------------- | ---- |
-| T1    | The migration, its rehearsal section, the shared cases, the decision file, `schema.sql`       | 1.5  |
-| T2    | `GradeState.afterTakeBack`, the data layer's `takeBackReturn`, Demo Mode, unit tests          | 1    |
-| T3    | Desktop: grader ▾, Assignments ⋯, gradebook cell and column menus, student card, browser spec | 1.5  |
-| T4    | Phone ⋯, WebKit student page check, help article, status file; `FV_AGED_RPCS` once T1 is live | 1    |
-
-About 5 days. T1 and T2 can go in one pull request (Colin, Dec 16: fewer pull requests), applied only after an independent review. T3 and T4 wait on the apply.
+About 6.5 days. T1 and T2 can be one pull request (Colin, Dec 16: fewer pull requests); it is applied only after an independent review, and T2's client is released only after T1 is applied (PostgREST finds a function by its argument names). T3 and T4 follow.
