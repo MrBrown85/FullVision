@@ -6027,9 +6027,9 @@ describe('data-statuses-migration', () => {
    *   • calc.js now only recognizes the short form.
    *
    * _migrateAssignmentStatusFormat() walks every gb-statuses-<cid> key on
-   * boot, converts long-form values in place, and backs up the pre-migration
-   * JSON to gb-mig-bak-statuses-<cid>. It must be idempotent — already-short
-   * data is a no-op, a second run adds no second backup.
+   * boot and converts long-form values in place. It must be idempotent —
+   * already-short data is a no-op. It keeps no backup (gb-mig-bak-statuses-<cid>)
+   * since the server move's Step 4a: nothing read one (shared/dead-leftovers.js).
    */
 
   describe('_migrateAssignmentStatusFormat', () => {
@@ -6059,14 +6059,11 @@ describe('data-statuses-migration', () => {
       });
     });
 
-    it('creates a pre-migration backup on first rewrite', () => {
-      const raw = JSON.stringify({ 's1:a1': 'excused' });
-      localStorage.setItem('gb-statuses-c1', raw);
+    it('keeps no backup of what it rewrote', () => {
+      localStorage.setItem('gb-statuses-c1', JSON.stringify({ 's1:a1': 'excused' }));
       _migrateAssignmentStatusFormat();
-      const bak = JSON.parse(localStorage.getItem('gb-mig-bak-statuses-c1'));
-      expect(bak).toBeDefined();
-      expect(bak.data).toBe(raw);
-      expect(typeof bak.ts).toBe('number');
+      expect(JSON.parse(localStorage.getItem('gb-statuses-c1'))).toEqual({ 's1:a1': 'EXC' });
+      expect(localStorage.getItem('gb-mig-bak-statuses-c1')).toBeNull();
     });
 
     it('leaves already-short-form values untouched AND writes no backup', () => {
@@ -6081,17 +6078,12 @@ describe('data-statuses-migration', () => {
       expect(localStorage.getItem('gb-mig-bak-statuses-c1')).toBeNull();
     });
 
-    it('is idempotent — a second run does not overwrite the first backup', () => {
+    it('is idempotent — a second run changes nothing', () => {
       const raw = JSON.stringify({ 's1:a1': 'excused' });
       localStorage.setItem('gb-statuses-c1', raw);
       _migrateAssignmentStatusFormat();
-      const bak1 = localStorage.getItem('gb-mig-bak-statuses-c1');
-      // Wait a tick to ensure a second backup would have a different ts
-      const tsBefore = JSON.parse(bak1).ts;
-      // Second call — nothing to migrate now; no new backup.
+      // Second call — nothing to migrate now.
       _migrateAssignmentStatusFormat();
-      const bak2 = JSON.parse(localStorage.getItem('gb-mig-bak-statuses-c1'));
-      expect(bak2.ts).toBe(tsBefore);
       // And the statuses key should still be the already-migrated form.
       expect(JSON.parse(localStorage.getItem('gb-statuses-c1'))).toEqual({
         's1:a1': 'EXC',
@@ -6106,10 +6098,8 @@ describe('data-statuses-migration', () => {
       expect(JSON.parse(localStorage.getItem('gb-statuses-c1'))['s1:a1']).toBe('NS');
       expect(JSON.parse(localStorage.getItem('gb-statuses-c2'))['s2:a2']).toBe('EXC');
       expect(JSON.parse(localStorage.getItem('gb-statuses-c3'))['s3:a3']).toBe('NS');
-      // Backup exists for the two that needed migration but NOT the short-form one.
-      expect(localStorage.getItem('gb-mig-bak-statuses-c1')).not.toBeNull();
-      expect(localStorage.getItem('gb-mig-bak-statuses-c2')).not.toBeNull();
-      expect(localStorage.getItem('gb-mig-bak-statuses-c3')).toBeNull();
+      // No backup is kept for any of them.
+      ['c1', 'c2', 'c3'].forEach(c => expect(localStorage.getItem('gb-mig-bak-statuses-' + c)).toBeNull());
     });
 
     it('mixed long+short-form values in one key — only the long ones change', () => {
@@ -7073,10 +7063,12 @@ describe('data-term-ratings', () => {
       expect(old.approvedAt).toBeNull();
     });
 
-    it('keeps the old dims this device has', () => {
+    // The server move, Step 4a: nothing reads them, so the load saves the rating without them.
+    it('drops the old dims this device has, and keeps the rest of the rating', () => {
       saveTermRatings(CANONICAL_CID, { [ENROLLMENT_ID]: { 'term-2': { dims: { engagement: 3 } } } });
       _applyBundleTermRatings(CANONICAL_CID, [{ enrollment_id: ENROLLMENT_ID, term: 2, narrative_html: 'x' }]);
-      expect(getStudentTermRating(CANONICAL_CID, ENROLLMENT_ID, 'term-2').dims).toEqual({ engagement: 3 });
+      expect(getStudentTermRating(CANONICAL_CID, ENROLLMENT_ID, 'term-2').dims).toBeUndefined();
+      expect(getStudentTermRating(CANONICAL_CID, ENROLLMENT_ID, 'term-2').narrative).toBe('x');
     });
   });
 });

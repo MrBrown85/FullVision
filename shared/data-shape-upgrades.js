@@ -34,7 +34,6 @@ export function migrateAllStudents() {
         return s.firstName === undefined;
       })
     ) {
-      _backupBeforeMigration(cid, 'students');
       saveStudents(cid, students.map(migrateStudent));
     }
   });

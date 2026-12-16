@@ -44,6 +44,7 @@ import '../shared/data-observations.js';
 import '../shared/data-term-ratings.js';
 import '../shared/data-student-records.js';
 import '../shared/student-records-sync.js';
+import '../shared/dead-leftovers.js';
 import '../shared/data-student-cards.js';
 import '../shared/data-work-until.js';
 import '../shared/data-work-kinds.js';

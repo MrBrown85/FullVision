@@ -472,7 +472,7 @@ export function setPageLock(kind, on) {
 
 /* Term ratings from the server, merged into this device's copy. The server's
    fields win; the nine "dims" the old questionnaire rated were never stored
-   on the server, so this device keeps its own (read by old reports only).
+   on the server and nothing reads them: they are dropped (dead-leftovers.js).
    The six habits and the approval are on the server since Oct 28 2026; the
    reporting basis and the IE deadline since Oct 31 2026, and what an
    approved comment was built from (draft_meta) after it (a server without
@@ -522,7 +522,7 @@ export function _applyBundleTermRatings(cid, rows) {
       modified: r.updated_at || prev.modified,
     });
   });
-  _persistLoadedField(cid, 'termRatings', local);
+  _persistLoadedField(cid, 'termRatings', DeadLeftovers.withoutOldRatings(local));
 
   if (!_writesEnabled() || !window.v2 || typeof window.v2.saveTermRating !== 'function') return;
   _sendTermRatingsServerLacks(local, onServer);
