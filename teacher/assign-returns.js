@@ -903,6 +903,7 @@ export const AssignReturns = (function () {
   return {
     configure: configure,
     _SHOW_LABELS: _SHOW_LABELS,
+    _afterPageReturn: _afterPageReturn,
     _askReturnDrafts: _askReturnDrafts,
     _drawnReturn: _drawnReturn,
     _graderReturn: _graderReturn,
