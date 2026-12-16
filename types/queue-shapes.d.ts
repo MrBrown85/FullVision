@@ -136,8 +136,6 @@ type QueueOpts = {
   id?: string;
   key?: string | null;
   blockedOn?: string[];
-  /** When the change was made, if before now: an ISO date. Also read from sendOptions (shared/change-age.js). */
-  madeAt?: string | null;
   guard?: Record<string, unknown>;
   noFlush?: boolean;
   sendOptions?: QueueSendOptions;

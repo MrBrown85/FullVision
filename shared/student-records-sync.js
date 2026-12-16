@@ -115,12 +115,16 @@ export const StudentRecordsSync = {
 
   /** A class download answered with no layout, and this device has one that no save is carrying: it is sent, once
    * for the class on this device (the note is a view key, fv-sent-up:<class>:report-config). A layout has no date
-   * of its own, so this is the only case it is sent in. @param {string} cid */
+   * of its own, so this is the only case it is sent in. The note is written once the outbox holds the save: a save
+   * the outbox refused (it is full) leaves none, and the next load tries again. @param {string} cid */
   sendLayout(cid) {
     const sent = 'fv-sent-up:' + cid + ':report-config';
     if (!noteDeviceOnlyLayout(cid) || localStorage.getItem(sent)) return;
-    _safeLSSet(sent, '1');
     saveReportConfig(cid, getReportConfig(cid));
+    const q = window.v2Queue;
+    const held =
+      !q || q.queued('save_report_config').some((/** @type {any} */ e) => !!e.payload && e.payload.p_course_id === cid);
+    if (held) _safeLSSet(sent, '1');
   },
 };
 
