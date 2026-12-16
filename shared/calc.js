@@ -520,8 +520,8 @@ export function _swapProfCaches(caches) {
 /* The version of the grade data. Every change to what a grade is worked out from (the data layer's one write path,
    shared/data.js) raises it through bumpGradeData; the first cache read after that throws every cache away. So no
    screen needs to remember clearProfCache: a cache can only be read at the version it was filled at. */
-var _gradeDataVersion = 0;
-var _cachesAtVersion = 0;
+let _gradeDataVersion = 0;
+let _cachesAtVersion = 0;
 
 /** Say the grade data changed. Called by the data layer on every write, load and re-key of grade data. */
 export function bumpGradeData() {
