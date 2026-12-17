@@ -4713,29 +4713,6 @@ export const ReportQuestionnaire = (function () {
       return m;
     });
   }
-  /* One frame filled for the student: the answer inside “ ”, unchanged. A
-     full stop follows the closing mark only when the answer has no ending
-     of its own. */
-  /**
-   * @param {FvStudent} student
-   * @param {QnWordsAnswer} answer
-   * @param {number | undefined} frame
-   */
-  function wordsSentence(student, answer, frame) {
-    var p = ReportBlocks.getPronouns(student);
-    var they = p.subj === 'they';
-    var q = '“' + answer.text + '”' + (/[.!?…]$/.test(answer.text) ? '' : '.');
-    return WORDS_FRAMES[answer.key][frame || 0].replace(/\{(\w+)\}/g, function (m, k) {
-      if (k === 'N') return _first(student);
-      if (k === 's') return p.subj;
-      if (k === 'O') return p.obj;
-      if (k === 'P') return p.poss;
-      if (k === 'V') return they ? '' : 's';
-      if (k === 'IS') return they ? 'are' : 'is';
-      if (k === 'Q') return q;
-      return m;
-    });
-  }
   function _wordsId(/** @type {string} */ key, /** @type {number | undefined} */ frame) {
     return 'words:' + key + ':' + (frame || 0);
   }
