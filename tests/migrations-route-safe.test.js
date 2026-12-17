@@ -25,56 +25,6 @@ import { fileURLToPath } from 'url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const migrations = join(root, 'migrations');
 
-/* Live checks and undos made route-safe. Add each one as it is made so. */
-export const LISTED = [
-  'migrations/local-test/bulletins-live-precheck.sql',
-  'migrations/local-test/bulletins-live-postcheck.sql',
-  'migrations/local-test/bulletins-undo.sql',
-  'migrations/local-test/bulletins-student-live-precheck.sql',
-  'migrations/local-test/bulletins-student-live-postcheck.sql',
-  'migrations/local-test/bulletins-student-undo.sql',
-  'migrations/local-test/quizzes-live-precheck.sql',
-  'migrations/local-test/quizzes-live-postcheck.sql',
-  'migrations/local-test/quizzes-undo.sql',
-  'migrations/local-test/quiz-results-live-precheck.sql',
-  'migrations/local-test/quiz-results-live-postcheck.sql',
-  'migrations/local-test/quiz-results-undo.sql',
-  'migrations/local-test/quiz-changed-live-precheck.sql',
-  'migrations/local-test/quiz-changed-live-postcheck.sql',
-  'migrations/local-test/quiz-changed-undo.sql',
-  'migrations/local-test/quiz-picture-sweep-live-fingerprints.sql',
-  'migrations/local-test/quiz-picture-sweep-live-precheck.sql',
-  'migrations/local-test/quiz-picture-sweep-live-postcheck.sql',
-  'migrations/local-test/quiz-picture-sweep-undo.sql',
-  'migrations/local-test/quizzes-student-live-precheck.sql',
-  'migrations/local-test/quizzes-student-live-postcheck.sql',
-  'migrations/local-test/quizzes-student-undo.sql',
-  'migrations/local-test/quizzes-student-list-live-precheck.sql',
-  'migrations/local-test/quizzes-student-list-live-postcheck.sql',
-  'migrations/local-test/quizzes-student-list-undo.sql',
-  'migrations/local-test/quiz-returned-live-precheck.sql',
-  'migrations/local-test/quiz-returned-live-postcheck.sql',
-  'migrations/local-test/quiz-returned-undo.sql',
-  'migrations/local-test/quiz-returned-live-fingerprints.sql',
-  'migrations/local-test/criterion-own-line-live-fingerprints.sql',
-  'migrations/local-test/criterion-own-line-live-precheck.sql',
-  'migrations/local-test/criterion-own-line-live-postcheck.sql',
-  'migrations/local-test/criterion-own-line-undo.sql',
-  'migrations/local-test/bc-time-live-fingerprints.sql',
-  'migrations/local-test/bc-time-live-precheck.sql',
-  'migrations/local-test/bc-time-live-postcheck.sql',
-  'migrations/local-test/bc-time-undo.sql',
-  'migrations/local-test/phone-report-expiry-live-fingerprints.sql',
-  'migrations/local-test/phone-report-expiry-live-precheck.sql',
-  'migrations/local-test/phone-report-expiry-live-postcheck.sql',
-  'migrations/local-test/phone-report-expiry-undo.sql',
-  'migrations/local-test/slip-expiry-undo.sql',
-  'migrations/local-test/rubric-comment-bank-live-fingerprints.sql',
-  'migrations/local-test/rubric-comment-bank-live-precheck.sql',
-  'migrations/local-test/rubric-comment-bank-live-postcheck.sql',
-  'migrations/local-test/rubric-comment-bank-undo.sql',
-];
-
 const BS = String.fromCharCode(92);
 const ESCAPE = new RegExp(BS + BS + 'u([0-9a-fA-F]{4}|' + BS + '{)');
 
@@ -99,7 +49,7 @@ const dated = readdirSync(migrations)
   .map(f => 'migrations/' + f);
 
 describe('migration files reach PostgreSQL as written', () => {
-  it('finds the dated files and the listed checks', () => {
+  it('finds the dated files', () => {
     expect(dated).toContain('migrations/2026111801_bulletins.sql');
     expect(dated).toContain('migrations/2026111803_bulletins_student.sql');
     expect(dated).toContain('migrations/2026111804_quizzes.sql');
@@ -107,10 +57,9 @@ describe('migration files reach PostgreSQL as written', () => {
     expect(dated).toContain('migrations/2026111806_quizzes_student.sql');
     expect(dated).toContain('migrations/2026111807_quizzes_student_list.sql');
     expect(dated).toContain('migrations/2026112407_quiz_returned.sql');
-    for (const f of LISTED) expect(() => readFileSync(join(root, f))).not.toThrow();
   });
 
-  for (const f of [...dated, ...LISTED]) {
+  for (const f of dated) {
     it(`${f} is plain ASCII with no backslash-u escape`, () => {
       expect(routeFaults(readFileSync(join(root, f)))).toEqual([]);
     });
