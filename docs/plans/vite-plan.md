@@ -1,6 +1,6 @@
 # Build the Site with Vite: Plan
 
-**Status: proposed.** Written Dec 10 2026. The decision is `docs/decisions/2026-12-11-vite.md`. Nothing here is built, and nothing starts until the move to modules is finished (`docs/plans/es-modules-plan.md`, through slice 10). This is the plan the module builders hand off to.
+**Status: slices 0 to 5 built; the switch released Dec 16 2026; slice 6 waits.** Written Dec 10 2026. The decision is `docs/decisions/2026-12-11-vite.md`. Slices 1 to 4 merged Dec 16 (#2736, #2741, #2742, #2740), and slice 5, the switch, merged as #2747 and was released in #2755 the same day: Netlify now builds with Vite. Slice 6, removing the old path, is due a week after that release, about Dec 23 2026. "Where Things Stand" below describes the build before the switch.
 
 **In one line:** Vite reads each page's import graph and writes a few minified files named after their contents into `dist/`, in place of the hundreds of files `scripts/build.sh` copies today. The source, the tests and Demo Mode stay as they are.
 
