@@ -1,6 +1,6 @@
 # The Student Page Says Whose Each Row Is (2026120206, 2026-12-02)
 
-`student-page-row-owner.sql` proves `../2026120206_student_page_row_owner.sql` (G5 of group work graded two ways, `docs/plans/graded-for-plan.md` (removed; in git history)) on a throwaway database rebuilt from the repo. It first puts back the live page with the undo (the baseline holds the page as it will be after the apply), then seeds a class of six with a signed-in device, saves each student's page, applies the migration, checks, applies it again, runs the undo twice, and checks again. It commits, so the database is spent:
+`student-page-row-owner.sql` proves `../2026120206_student_page_row_owner.sql` (G5 of group work graded two ways, `docs/plans/graded-for-plan.md`) on a throwaway database rebuilt from the repo. It first puts back the live page with the undo (the baseline holds the page as it will be after the apply), then seeds a class of six with a signed-in device, saves each student's page, applies the migration, checks, applies it again, runs the undo twice, and checks again. It commits, so the database is spent:
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database

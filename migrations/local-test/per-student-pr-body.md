@@ -2,7 +2,7 @@
 
 **APPLIED to gradebook-prod on 2026-11-17 on Colin's OK; post-check all ok.** Applied through Supabase's `apply_migration` as `student_page_per_student`. This PR records it: the migration, its tests, and the schema snapshot, baseline and types refreshed from live.
 
-Colin's ask, Nov 17: "i should be able to show/hide grades for individual students, thiings like that." This PR is the database part of `docs/plans/per-student-options-plan.md` (removed; in git history). The app part (Class Settings › Student Page, Layout A) is a separate PR that can merge now that this is applied.
+Colin's ask, Nov 17: "i should be able to show/hide grades for individual students, thiings like that." This PR is the database part of `docs/plans/per-student-options-plan.md`. The app part (Class Settings › Student Page, Layout A) is a separate PR that can merge now that this is applied.
 
 **Nothing changes for any student until a teacher sets an option.** No existing row is changed.
 

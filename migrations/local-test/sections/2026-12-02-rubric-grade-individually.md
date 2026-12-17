@@ -1,6 +1,6 @@
 # Grade Individually Kept on a Rubric's Criteria (2026120207, 2026-12-02)
 
-`rubric_grade_individually.py` proves `../2026120207_rubric_grade_individually.sql` (G6 of group work graded two ways, `docs/plans/graded-for-plan.md` (removed; in git history), `docs/status/graded-for-g6.md` (removed; in git history)) on a database rebuilt from the repo. The database it is given is only a template: each scenario runs on its own copy, made and dropped there. `fingerprints` writes the md5 lists the migration, the undo and the three read-only files carry.
+`rubric_grade_individually.py` proves `../2026120207_rubric_grade_individually.sql` (G6 of group work graded two ways, `docs/plans/graded-for-plan.md`, `docs/status/graded-for-g6.md`) on a database rebuilt from the repo. The database it is given is only a template: each scenario runs on its own copy, made and dropped there. `fingerprints` writes the md5 lists the migration, the undo and the three read-only files carry.
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database
