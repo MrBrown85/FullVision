@@ -39,7 +39,7 @@ export const SendKept = (function () {
   var SESSION_OVER = ['signed_out', 'card_stopped', 'card_expired', 'card_locked', 'closed'];
 
   function on() {
-    var f = (window as any).BuildFlags;
+    var f = window.BuildFlags;
     return !!(f && f.on('keepFile'));
   }
 
@@ -180,7 +180,7 @@ export const SendKept = (function () {
   /**
    * Send Just the File pressed.
    **/
-  function go(send: any, host: any) {
+  function go(send: any, host: StudentSendHost) {
     var c = send.wordCant;
     if (send.busy || !c || !takes(send, c.reason)) return Promise.resolve();
     var k = (KINDS as any)[c.reason];

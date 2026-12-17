@@ -57,7 +57,7 @@ export const SendWays = (function () {
         : label === 'Write It Here'
           ? 'pencil'
           : '';
-    return n ? SVG + (ICONS as any)[n] + '</svg>' : '';
+    return n ? SVG + ICONS[n] + '</svg>' : '';
   }
 
   /** A way in's label with its icon before it, escaped.*/
@@ -99,7 +99,7 @@ export const SendWays = (function () {
   /**
    * Whether a send's piece takes kind `n`; yes when the piece is not on the page (nothing to go by).
    **/
-  function sendTakes(send: any, n: string) {
+  function sendTakes(send: StudentSendJob, n: string) {
     var p = pieceOf(send);
     return p ? takes(p, n) : true;
   }

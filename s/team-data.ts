@@ -41,7 +41,7 @@
   /* ── The calls ─────────────────────────────────────────────── */
 
   function flagOn() {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     return !!(BF && BF.on('workTogether'));
   }
 
@@ -146,12 +146,12 @@
   (window as any).TeamData = api;
 
   // The page's state, handed over again at every sign-out: a new student starts from no group.
-  var SP = (window as any).StudentPage;
+  var SP = window.StudentPage;
   if (SP && typeof SP.addScreens === 'function') {
     SP.addScreens({
       file: 'team-data',
       render: {},
-      share: function (state: any) {
+      share: function (state) {
         if (state !== S && D()) D().reset(null);
         S = state;
       },

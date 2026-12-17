@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/plans/
    word-files-plan.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
    itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.js to keep each file to 400 lines.
@@ -62,7 +62,7 @@ export const SendWordKeep = (function () {
 
   /** Whether the student has writing for this piece that a Word file would take the place of: { yes, savedAt }.
    */
-  function started(S: any, send: any) {
+  function started(S: StudentPageState, send: any) {
     var D = window.WritingDrafts;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return settled(send).then(function () {

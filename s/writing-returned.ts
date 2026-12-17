@@ -122,7 +122,7 @@ export const WritingReturned = (function () {
   /**
    * The writing's place on See Your Work, filled once it is drawn (drawn); '' when the piece has none.
    **/
-  function html(ui: any, p: any) {
+  function html(ui: any, p: SvPiece) {
     // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
     var w = (ui && ui.workWriting) || (S && S.workWriting);
     if (!on() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';

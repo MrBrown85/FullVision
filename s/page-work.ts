@@ -162,7 +162,7 @@ export const StudentPageWork = (function () {
   /* A page of the work, whole, never cut: the photo with the marks the student was given over it, the arrows on
      it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
      (`inline`) the page's number holds the focus a turn of the page leaves on it. */
-  function workPageHtml(view: any, ui: any, pages: any, p: any, inline: boolean) {
+  function workPageHtml(view: SvView, ui: SvUi, pages: any, p: SvPiece, inline: boolean) {
     var n = pages.length;
     var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
     var page = pages[i];

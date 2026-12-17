@@ -125,7 +125,7 @@ export const TeamDataDemo = (function () {
   }
 
   function initials(name: string) {
-    return (window as any).TeamData.initials(name);
+    return window.TeamData.initials(name);
   }
 
   function memberOut(t: DemoTeam, m: { id: string; at: string }): TeamMember {

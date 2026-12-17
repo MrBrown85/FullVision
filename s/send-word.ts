@@ -52,7 +52,7 @@ export const SendWord = (function () {
 
   /** The converter, fetched the first time a Word file is chosen. */
   function converter() {
-    var w = window as any;
+    var w = window;
     if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
     if (fetching) return fetching;
     // By import() with its literal path, so a build that follows imports finds it (es-modules-plan, slice 9). A
@@ -123,7 +123,7 @@ export const SendWord = (function () {
 
   /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
       draft, so Check Your Writing says Saved.*/
-  function open(send: any, file: any, host: any) {
+  function open(send: any, file: any, host: StudentSendHost) {
     var name = String(file.name || 'Word file');
     send.busy = true;
     send.reading = name;
@@ -152,7 +152,7 @@ export const SendWord = (function () {
   /**
    * The writing kept as the draft: Saving…, then Saved, or Not Saved and a sentence.
    **/
-  function saveWord(send: any, host: any) {
+  function saveWord(send: any, host: StudentSendHost) {
     var word = send.word;
     word.saving = true;
     word.message = '';

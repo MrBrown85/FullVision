@@ -30,7 +30,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   var E = window.WritingEdit;
   var V = window.WritingView;
   var D = window.WritingDrafts;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var IDLE_MS = 1500; // a save this long after typing stops
   var MOST_MS = 5000; // and at least this often while it goes on
   var RETRY_MS = 5000;
@@ -387,7 +387,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
     render: { writing: V.render },
     click: onClick,
     drawn: drawn,
-    share: function (state: any, el: any) {
+    share: function (state, el) {
       // A new state is a sign-out (Log Out, another tab, another card): the editor empties and
       // nothing of the last student's writing stays on this device.
       if (state !== S) {
