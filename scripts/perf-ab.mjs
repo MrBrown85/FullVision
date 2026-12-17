@@ -51,7 +51,7 @@ const LOADING = [
   /^playwright\.perf\.config\.js$/,
   /^\.github\/workflows\/perf-ab\.yml$/,
 ];
-const APP_JS = /^(shared|teacher|teacher-mobile|s)\/.+\.js$/;
+const APP_JS = /^(shared|teacher|teacher-mobile|s)\/.+\.(js|ts)$/;
 
 /** Whether a pull request with these changed files and this diff of its app .js files needs timing, and why. */
 export function wanted(files, appDiff) {

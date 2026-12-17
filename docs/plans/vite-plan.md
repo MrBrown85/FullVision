@@ -31,7 +31,7 @@ A unit test in slice 1 finds every address the app loads by text (`new Worker('â
 
 **Browsers.** `build.target` is set to the newest syntax the source already uses (slice 1 measures it), so the minifier never writes syntax newer than the source and no phone that works today stops working. Module tags and `import()` already need iOS 11.3 or Chrome 63.
 
-**`npm run dev` stays `serve` on the source.** The source runs in the browser unbuilt, so Vite's own dev server is not needed. `vite.config.js` is only for the build; `vitest.config.js` takes priority for the tests, so the tests do not read it.
+**`npm run dev` serves the source through Vite's dev server** (changed Dec 16 2026 for `docs/plans/ts-rename-plan.md`: a browser cannot run a `.ts` file itself). `npm run dev` and `npm run dev:local` are one server, `scripts/dev-local.mjs` (`--demo` for the first: no keys). Classic scripts, workers and the service worker go out as the file on disk, as the build copies them. Until December 16 `npm run dev` was `serve` on the source. `vite.config.js` is only for the build; `vitest.config.js` takes priority for the tests, so the tests do not read it.
 
 ## Netlify and the Content Policy
 

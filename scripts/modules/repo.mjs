@@ -9,6 +9,7 @@ import { analyze as scopes } from 'eslint-scope';
 import { parse } from '../split/analyze.mjs';
 import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
+import { isCodeFile } from '../source-code.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import { guardedBridgeOf } from './rules.mjs';
 import { ENTRY_ATTR, entryImports } from './entry-list.mjs';
@@ -52,11 +53,11 @@ export function overlay(repo, edits) {
   return { root: repo.root, list: () => files, read: rel => (edits.has(rel) ? edits.get(rel) : repo.read(rel)) };
 }
 
-export const isAppFile = rel => rel.endsWith('.js') && DIRS.some(d => rel.startsWith(d + '/'));
+export const isAppFile = rel => isCodeFile(rel) && DIRS.some(d => rel.startsWith(d + '/'));
 export const isPage = rel => rel.endsWith('.html') && !rel.startsWith('docs/');
 export const WINDOW = new Set(['window', 'globalThis', 'self']);
 export const SETUPS = ['tests/setup.js', 'tests/setup-mobile.js'];
-export const dtsOf = rel => 'types/globals/' + rel.replace(/\.js$/, '.d.ts');
+export const dtsOf = rel => 'types/globals/' + rel.replace(/\.(js|ts)$/, '.d.ts');
 
 /** A module's path as an import from `from`: './x.js', '../shared/x.js'. */
 export function importPath(from, to) {

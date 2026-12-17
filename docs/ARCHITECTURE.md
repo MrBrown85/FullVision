@@ -104,7 +104,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
 
 The desktop app is a single-page app on real paths: `/dashboard`, `/assignments`, `/gradebook`, `/observations`, `/observations/starters`, `/reports` and `/student?id=…`.
 Netlify serves `teacher/app.html` at each of them and `teacher/router.js` draws the page with `history.pushState`;
-the list is repeated in `netlify.toml`, `sw.js`, `serve.json` and the local servers, and `tests/app-routes.test.js` keeps them in step.
+the list is repeated in `netlify.toml`, `sw.js` and the local servers (`scripts/dev-local.mjs`, `scripts/e2e-server.mjs`), and `tests/app-routes.test.js` keeps them in step.
 Old `/teacher/app.html#/…` links are rewritten to the clean address at boot.
 Page modules render into shared mount points for the dock, sidebar, page toolbar, and main content area.
 The Reports page's scripts (`report-sheets.js` to `page-reports.js`) are not in `teacher/app.html`: `teacher/router.js` loads them on demand, in order, the first time the Reports route opens (`_onDemand`), and `sw.js` precaches them so Reports still opens offline. A file in such a list that is a module is loaded with its own `import()`, written in `teacher/router-imports.js`; the rest by a script tag.

@@ -78,7 +78,7 @@ export function fullUrls(swSource, readPage, manifest) {
   let urls = sourceUrls(swSource);
   if (manifest)
     urls = urls.filter(
-      url => !/^\/(shared|teacher|teacher-mobile|s)\/.*\.(js|css)$/.test(url) || canRead(readPage, url.slice(1)),
+      url => !/^\/(shared|teacher|teacher-mobile|s)\/.*\.(js|ts|css)$/.test(url) || canRead(readPage, url.slice(1)),
     );
   const seen = new Set(urls);
   const add = url => {
@@ -93,7 +93,7 @@ export function fullUrls(swSource, readPage, manifest) {
     return urls;
   }
   // A script sw.js names by hand (one loaded on demand) may not be in the checkout; its own test says so.
-  const scripts = urls.filter(url => /\.m?js$/.test(url) && canRead(readPage, url.slice(1)));
+  const scripts = urls.filter(url => /\.(m?js|ts)$/.test(url) && canRead(readPage, url.slice(1)));
   for (const url of moduleGraph(scripts, u => readPage(u.slice(1)))) add(url);
   return urls;
 }

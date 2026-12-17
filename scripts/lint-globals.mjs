@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { sourceTypeOf } from './source-type.mjs';
+import { readCode } from './source-code.mjs';
 import { entryImports, isEntryTag } from './modules/entry-list.mjs';
 
 let root;
@@ -113,7 +114,7 @@ function parse(rel) {
   let ast = null;
   if (fs.existsSync(file)) {
     try {
-      const src = fs.readFileSync(file, 'utf8');
+      const src = readCode(file);
       ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: sourceTypeOf(src), allowHashBang: true });
     } catch (e) {
       // A vendored library may be a module (the transcript engine's glue uses import.meta): not ours to check.
@@ -155,13 +156,13 @@ function runtimeScriptsOf(htmlRel, tagged) {
       },
     });
     for (const [str, node] of strings) {
-      const m = /^([\w./-]+\.js)(\?.*)?$/.exec(str);
+      const m = /^([\w./-]+\.(?:js|ts))(\?.*)?$/.exec(str);
       if (!m) continue;
       const base = imported.has(node) ? path.posix.dirname(from) : dir;
       const rel = m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(base, m[1]));
       if (seen.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
       // A worker (shared/transcribe-worker.js) runs in its own scope with its own modules, not in the page's.
-      if (/-worker\.js$/.test(rel) || rel.startsWith('vendor/transformers/')) continue;
+      if (/-worker\.(js|ts)$/.test(rel) || rel.startsWith('vendor/transformers/')) continue;
       seen.add(rel);
       found.push(rel);
       queue.push(rel);

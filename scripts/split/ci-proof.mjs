@@ -23,6 +23,7 @@
 import { execFileSync } from 'node:child_process';
 import * as acorn from 'acorn';
 import { sourceTypeOf } from '../source-type.mjs';
+import { isCodeFile, codeOf } from '../source-code.mjs';
 import { proofReport, proveFromGit, sameNode, scriptTags, srcPath, topNames } from './plain.mjs';
 
 export const SPLIT_LINE = /^Split-proof: (\S+) -> (\S+)$/;
@@ -69,7 +70,7 @@ export function findSplits(cwd, base, head) {
       .filter(Boolean)
       .reduce((out, x, i, a) => (i % 2 ? out : [...out, [a[i + 1], x]]), []),
   );
-  const added = [...status].filter(([f, s]) => s === 'A' && /\.js$/.test(f)).map(([f]) => f);
+  const added = [...status].filter(([f, s]) => s === 'A' && isCodeFile(f)).map(([f]) => f);
   if (!added.length) return [];
 
   const tagsOf = rev =>
@@ -83,7 +84,10 @@ export function findSplits(cwd, base, head) {
   const text = new Map();
   const at = (rev, f) => {
     const k = `${rev}:${f}`;
-    if (!text.has(k)) text.set(k, show(rev, f));
+    if (!text.has(k)) {
+      const src = show(rev, f);
+      text.set(k, src === null ? null : codeOf(f, src)); // a .ts file is read as the code left after its types
+    }
     return text.get(k);
   };
 

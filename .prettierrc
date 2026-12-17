@@ -8,7 +8,7 @@
   "endOfLine": "lf",
   "overrides": [
     {
-      "files": ["*.js", "*.mjs"],
+      "files": ["*.js", "*.mjs", "*.ts"],
       "options": { "embeddedLanguageFormatting": "off" }
     }
   ]

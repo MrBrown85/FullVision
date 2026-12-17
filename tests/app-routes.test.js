@@ -3,7 +3,7 @@
  *
  * The list of pages lives in teacher/router.js and is repeated wherever the
  * page must be served as app.html: netlify.toml, the service worker, the e2e
- * and local dev servers, and serve.json. A page missing from one of them 404s
+ * and local dev servers (npm run dev and dev:local share scripts/dev-local.mjs). A page missing from one of them 404s
  * on refresh there, or fails offline.
  *
  * Links are plain paths. A "#/…" link left in the app would go through the
@@ -55,12 +55,6 @@ describe('app routes are served everywhere the router knows them', () => {
     expect(listIn('sw.js', 'APP_ROUTES')).toEqual(routes);
     expect(listIn('scripts/e2e-server.mjs', 'APP_ROUTES')).toEqual(routes);
     expect(listIn('scripts/dev-local.mjs', 'APP_ROUTES')).toEqual(routes);
-  });
-
-  it('serve.json (npm run dev) rewrites each page to app.html', () => {
-    const rewrites = JSON.parse(read('serve.json')).rewrites;
-    expect(rewrites.every(r => r.destination === '/teacher/app.html')).toBe(true);
-    expect(rewrites.map(r => r.source).sort()).toEqual(routes);
   });
 });
 

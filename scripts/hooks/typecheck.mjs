@@ -28,7 +28,7 @@ export function watched(file) {
   const f = String(file || '').replace(/\\/g, '/');
   if (f === 'tsconfig.json') return true;
   if (/^types\/.*\.d\.ts$/.test(f)) return true;
-  return /^(shared|teacher|teacher-mobile|s)\/.*\.js$/.test(f);
+  return /^(shared|teacher|teacher-mobile|s)\/.*\.(js|ts)$/.test(f) && !f.endsWith('.d.ts');
 }
 
 /** The repo checkout that holds `absFile` (a worktree is its own root), or null. */

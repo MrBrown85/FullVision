@@ -6,6 +6,7 @@ import * as walk from 'acorn-walk';
 import { analyze as scopes } from 'eslint-scope';
 import { listsFile } from '../split/plain.mjs';
 import { isAppFile, readPages } from './repo.mjs';
+import { isCodeFile } from '../source-code.mjs';
 
 const CODE = /\.(?:m|c)?js$/;
 const NAMES_ONLY = /^(?:netlify\.toml|_headers)$/;
@@ -161,7 +162,7 @@ export function readerReport(repo, rels, handled) {
     (`['recording-model']` with `../shared/${f}.js`). */
 export function namesFile(name, text, rel) {
   if (listsFile(name, text, rel)) return true;
-  if (!CODE.test(name) || !rel.endsWith('.js')) return false;
+  if (!CODE.test(name) || !isCodeFile(rel)) return false;
   let strings;
   try {
     strings = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })]
@@ -176,7 +177,7 @@ export function namesFile(name, text, rel) {
   const named =
     strings.some(s => s === stem || s.endsWith('/' + stem)) ||
     (strings.includes(base) && strings.some(s => s === dir || s.endsWith('/' + dir)));
-  return named && strings.some(s => s.startsWith('.js'));
+  return named && strings.some(s => /^\.(js|ts)/.test(s));
 }
 
 /** The name a readFile() argument builds from a template or a sum with a variable in it, as a RegExp a file's path

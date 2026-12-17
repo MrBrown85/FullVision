@@ -21,6 +21,7 @@ import * as acorn from 'acorn';
 import { simple as walkSimple } from 'acorn-walk';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isCodeFile, readCode } from './source-code.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = 'tests/html-template-baseline.json';
@@ -63,7 +64,7 @@ function walk(dir, out) {
     const rel = dir + '/' + e.name;
     if (e.isDirectory()) {
       if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(rel, out);
-    } else if (e.name.endsWith('.js')) out.push(rel);
+    } else if (isCodeFile(e.name)) out.push(rel);
   }
 }
 
@@ -84,7 +85,7 @@ export function check(files = appFiles(), listed = readBaseline()) {
   const known = new Set(listed);
   const byHand = new Map();
   for (const f of files) {
-    const found = handBuilt(fs.readFileSync(path.join(ROOT, f), 'utf-8'));
+    const found = handBuilt(readCode(path.join(ROOT, f)));
     if (found.length) byHand.set(f, found);
   }
   const fresh = [...byHand].filter(([f]) => !known.has(f)).map(([f, where]) => ({ file: f, where }));
