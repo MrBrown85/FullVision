@@ -778,7 +778,7 @@ The session that hands out the work keeps one list of who holds each of these fi
 - S8 before the release that opens Send Work.
 - S15 after S4 works.
 - S16 and S18 need only `S0-F1`.
-- The teacher student-page redesign (`docs/plans/teacher-student-page-redesign-plan.md`) was paused after R1 (PR 1015) by Colin on Nov 10. It has since merged: R1 to R7 (PRs 1015, 1115, 1111, 1121, 1149, 1132). So S10 no longer waits on R6, and S13 lands its own trend and Next Step helper in `calc.js`.
+- The teacher student-page redesign (`docs/plans/teacher-student-page-redesign-plan.md` (removed; in git history)) was paused after R1 (PR 1015) by Colin on Nov 10. It has since merged: R1 to R7 (PRs 1015, 1115, 1111, 1121, 1149, 1132). So S10 no longer waits on R6, and S13 lands its own trend and Next Step helper in `calc.js`.
 
 ### A first night, as an example
 

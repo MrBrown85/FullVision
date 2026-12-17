@@ -202,7 +202,7 @@ device keyed a rubric score by its criterion id, because rubrics arrived
 after the scores.
 
 1. Commit a snapshot of the live read functions to
-   `docs/backend-design/live-snapshot-2026-10-15.sql`. Some function bodies were
+   `docs/backend-design/live-snapshot-2026-10-15.sql` (removed; in git history). Some function bodies were
    never in the repo.
 2. **New RPC `get_class_bundle(p_course_id uuid, p_if_version bigint default null)`
    (migration `get_class_bundle`):**

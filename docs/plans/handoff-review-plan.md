@@ -255,8 +255,8 @@ The test that every `s/` and `shared/` file must be named waits for the morning.
 
 #### S19-A16. Move the April diagrams to `docs/history/diagrams/`
 
-Ten `.drawio` files, their README and the four `lucidchart-*` files. The README sends readers to `HANDOFF.md` and `codex.md` as current; point it at `ARCHITECTURE.md` and `ROADMAP.md`. `_dev/make-docs-xlsx.py` names these files as text; by the `.xlsx` rule that does not hold them.
-**Files.** `docs/diagrams/`, the four `docs/lucidchart-*` files, `docs/history/`, `README.md`, `docs/backend-design/HANDOFF.md`.
+Ten `.drawio` files, their README and the four `lucidchart-*` files. The README sends readers to `HANDOFF.md` and `codex.md` (removed; in git history) as current; point it at `ARCHITECTURE.md` and `ROADMAP.md`. `_dev/make-docs-xlsx.py` names these files as text; by the `.xlsx` rule that does not hold them.
+**Files.** `docs/diagrams/`, the four `docs/lucidchart-*` files, `docs/history/`, `README.md`, `docs/backend-design/HANDOFF.md` (removed; in git history).
 **Tests.** `tests/docs-sync.test.js`; Prettier; `git grep -E 'docs/diagrams|lucidchart'`.
 **Done when.** The files are under `docs/history/diagrams/` and every link in its README resolves.
 **Status.** Done and released (PR 1209).
@@ -324,7 +324,7 @@ Code nothing in the app calls, kept alive by tests or marked "needs Colin" by th
 
 #### S19-A41. Move shipped plans to `docs/history/` and add `docs/README.md`
 
-The skeptics refuted every move as written except the diagrams (S19-A16). Several plans still hold open items (`questionnaire-plan.md`, `comment-bank-audit.md`, the teacher student-page redesign plan), and moving `codex.md` or `docs/backend-design/` breaks 142 and many more relative links. The proposed `docs/README.md` test fails on today's tree.
+The skeptics refuted every move as written except the diagrams (S19-A16). Several plans still hold open items (`questionnaire-plan.md`, `comment-bank-audit.md`, the teacher student-page redesign plan), and moving `codex.md` (removed; in git history) or `docs/backend-design/` (removed; in git history) breaks 142 and many more relative links. The proposed `docs/README.md` test fails on today's tree.
 **Status.** Later. Re-map each move with its links, one file per PR.
 
 ### Track B. Write-path Phase 6
@@ -380,7 +380,7 @@ Its last caller went in `87ed0faa` (S0-F1e), which is titled "Needs Colin's revi
 
 #### S19-B7. Bring the docs up to date
 
-`docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior") and `docs/backend-design/offline-sync.md`, which is almost all stale.
+`docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior") and `docs/backend-design/offline-sync.md` (removed; in git history), which is almost all stale.
 **Status.** Done (2026-11-30): the three sections rewritten from the code; `offline-sync.md` kept as the April design under a banner.
 
 #### S19-B8. Retire the April-era data shapes
@@ -553,7 +553,7 @@ Each Nov 2 item not covered above, with where it stands.
 - **Rule 5's sync toasts** (Phase 1 #6). The "Saving locally — cloud sync paused." toast is gone from the code; about 18 other toasts remain, some about sync ("Learning map saved locally. Cloud sync needs attention.", "Queued changes synced."). Removing them changes what a teacher sees, so it is a feature PR, not a tidying. Later. S19-A19 drops only the unread `UI.showSyncToast` key.
 - **`duplicate_course` and `import_teams_class` in `FV_IDEMPOTENT_RPCS`, and `fv_status_counts`** (Phase 1 #11). Both names are still in the list (`shared/constants.js`); `fv_status_counts` is live in the generated schema. Both go only with decision 3 on the server functions. Needs Colin.
 - **`recent-work-mockups/`** (Phase 1 #1). It does not exist and was never in the history. Nothing to do.
-- **The stale `teacher/app.html` comment** (Phase 1 #9, `docs-audit-27`). Refuted: the same stale claim sits in `codex.md:431`, and `app.html` is a script list file. Later, with `codex.md`.
+- **The stale `teacher/app.html` comment** (Phase 1 #9, `docs-audit-27`). Refuted: the same stale claim sits in `codex.md:431`, and `app.html` is a script list file. Later, with `codex.md` (removed; in git history).
 - **Faster first draw** (Phase 2 #2): drawing from the saved copy before the server answers instead of keeping the page inert, `getSession()` first with the `getUser()` re-check in parallel, and one boot scan of local storage instead of three. Each changes when the page draws or when the sign-in check runs. Colin ruled on the sign-in order on Nov 13 (decision 23), and the first two are built on the desktop (DECISIONS, "Start-up draws the saved class list first"). The one boot scan is still later (Track C).
 - **The phone redirect check before any stylesheet loads** (Phase 2 #3). It changes load order on every desktop page. Later, with S19-C4.
 - **Index lookups in the gradebook loops** (Phase 2 #8). It reshapes the Gradebook's draw code, which Track D holds and S19-C9 changes. Later.
@@ -613,7 +613,7 @@ Leave these alone until someone re-maps them.
 
 **Not checked by both skeptics.** The unused keys of `PersonalBank`, `ExportAll` and `FactorField`. Not queued.
 
-**Docs.** Moving `codex.md`, `docs/backend-design/`, `grading-compliance-plan.md`, `questionnaire-plan.md`, `comment-bank-audit.md`, the redesign plan or the student-voice plan as written; the `docs/README.md` test; marking DECISIONS entries superseded by rewriting them (the file's own rule is a dated note); deleting the "Waiting for Colin" section of DECISIONS; the stale `gb-*` names in `shared/` and `teacher/` comments; the `teacher/app.html:59` comment (the same claim in `codex.md:431` was missed); the tombstone comments in `dash-class-manager.js` and `report-blocks.js`.
+**Docs.** Moving `codex.md` (removed; in git history), `docs/backend-design/` (removed; in git history), `grading-compliance-plan.md`, `questionnaire-plan.md`, `comment-bank-audit.md`, the redesign plan or the student-voice plan as written; the `docs/README.md` test; marking DECISIONS entries superseded by rewriting them (the file's own rule is a dated note); deleting the "Waiting for Colin" section of DECISIONS; the stale `gb-*` names in `shared/` and `teacher/` comments; the `teacher/app.html:59` comment (the same claim in `codex.md:431` was missed); the tombstone comments in `dash-class-manager.js` and `report-blocks.js`.
 
 ---
 

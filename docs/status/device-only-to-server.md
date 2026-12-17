@@ -2,7 +2,7 @@
 
 Every piece of teacher data that today lives only on a device goes to the server, so a device keeps only a copy of the server's values (Colin, Dec 15: "move all of it"). It works offline as today: changes wait in the outbox and are sent when the connection returns. Plan: `docs/plans/device-only-to-server-plan.md`.
 
-**Where it stands (Dec 17 2026):** every step below is built and released. Migrations 2026121601 to 2026121608 were applied to `gradebook-prod` on Dec 16 on Colin's OK, and release #2761 shipped the code that uses them the same day (`docs/releases/2026-12-16-2761.md`). Left: Undo Last Marking, the gaps named under each step, and slice 12.
+**Where it stands (Dec 17 2026):** every step below is built and released. Migrations 2026121601 to 2026121608 were applied to `gradebook-prod` on Dec 16 on Colin's OK, and release #2761 shipped the code that uses them the same day. Left: Undo Last Marking, the gaps named under each step, and slice 12.
 
 Slice 1, the daily count, is released: once a day a signed-in device reports to Sentry how much of each item it holds and how often each load-time send fired since its last report, kinds, counts and sizes only (`shared/device-only-count.js`, #2724).
 
@@ -16,7 +16,7 @@ Step 2 is released (#2760), with M12 (`migrations/2026121602_no_school_day.sql`)
 
 Step 3 is released (#2760), with M15 (`migrations/2026121607_categories_version.sql`) and M16 (`2026121608_class_settings_newer_wins.sql`). Save Categories works offline and goes up over the version the class last loaded; if another device changed the list first, the save is refused and the teacher sees what they typed beside the server's list. A class's settings settle setting by setting, the newer change winning.
 
-Step 4a is released (#2760): three leftovers nothing reads are removed from the device only (`docs/status/device-only-step-4a.md`). It takes the place of plan slice 7: the backups before a change of shape are removed, not sent up.
+Step 4a is released (#2760): three leftovers nothing reads are removed from the device only. It takes the place of plan slice 7: the backups before a change of shape are removed, not sent up.
 
 Step 5b is released (#2760): a student withdrawn before reaching the server is sent with their work (`docs/status/withdrawn-never-sent.md`).
 

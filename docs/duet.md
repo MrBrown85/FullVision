@@ -8,7 +8,7 @@ Duet is Anthropic's background assistant. It runs on its own machine in Anthropi
 
 1. **A morning brief, school days, before 7:30 am Pacific.** From GitHub (`MrBrown85/FullVision`), ending with what waits on Colin, newest first, and nothing else:
    - pull requests merged since the last brief, and whether `main`'s latest CI run is green;
-   - how many merges sit on `main` that `production` does not have, and the date of the newest file in `docs/releases/` (the last release);
+   - how many merges sit on `main` that `production` does not have, and the date of the newest merged pull request into `production` (the last release);
    - open pull requests, and any with a failing check;
    - open issues labelled `live-student-failing` (the nightly live student-page check opens them);
    - the decisions list below.
@@ -51,7 +51,7 @@ Paste this into Duet:
 ```text
 FullVision duties. Read docs/duet.md in the GitHub repo MrBrown85/FullVision (main branch) and follow it: the duties, the limits and the usage. In short:
 
-Each school day before 7:30 am Pacific, brief me on FullVision from GitHub: what merged since the last brief, whether main's latest CI run is green, how many merges main has that production does not and when the last release was (newest file in docs/releases/), open pull requests and any failing, open issues labelled live-student-failing, and the questions agents left for me in pull requests. End with what waits on me.
+Each school day before 7:30 am Pacific, brief me on FullVision from GitHub: what merged since the last brief, whether main's latest CI run is green, how many merges main has that production does not and when the last release was (newest merged pull request into production), open pull requests and any failing, open issues labelled live-student-failing, and the questions agents left for me in pull requests. End with what waits on me.
 
 A few times a day, read mail from Sentry, Netlify, Supabase and GitHub security advisories, and tell me only when one needs me.
 
