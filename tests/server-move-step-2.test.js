@@ -12,9 +12,9 @@ import { readFileSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { settle } from './helpers/fake-supabase.js';
 import { CID, ENR, UUID, openClass, setOnline, signIn, stored } from './helpers/signed-in-class.js';
-import { PLAIN_CLASS_COPIES, storageRowOf } from '../shared/storage-kinds.js';
-import { deviceOnlyCounts } from '../shared/device-only-held.js';
-import { FV_AGED_RPCS } from '../shared/change-age.js';
+import { PLAIN_CLASS_COPIES, storageRowOf } from '../shared/storage-kinds.ts';
+import { deviceOnlyCounts } from '../shared/device-only-held.ts';
+import { FV_AGED_RPCS } from '../shared/change-age.ts';
 import { appSource } from './helpers/app-source.js';
 
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -131,7 +131,7 @@ describe('D: No School days', () => {
     expect(made).toMatch(UUID);
     expect(s.callsTo('set_no_school_day')[0].p_assessment_ids).toEqual([made]);
     // The page hears fv:id-rekeyed when the piece lands (the tests' document carries no events: the listener is called).
-    expect(appSource('shared/data-no-school.js')).toContain(
+    expect(appSource('shared/data-no-school.ts')).toContain(
       "document.addEventListener('fv:id-rekeyed', _noSchoolRekeyed);",
     );
     _noSchoolRekeyed({ detail: { cid: CID, kind: 'assessment', from: local, to: made } });
@@ -408,7 +408,7 @@ describe('E: Suggested for Your Bank', () => {
     expect(sid).toMatch(UUID);
     expect(s.callsTo('set_bank_offer').map(p => p.p_enrollment_id)).toEqual([sid, sid]);
     expect(s.callsTo('set_bank_answer')[0]).toMatchObject({ p_enrollment_id: sid, p_item: 0, p_answer: 'skipped' });
-    expect(appSource('shared/data-bank-review.js')).toContain(
+    expect(appSource('shared/data-bank-review.ts')).toContain(
       "document.addEventListener('fv:id-rekeyed', _bankReviewRekeyed);",
     );
     _bankReviewRekeyed({ detail: { cid: CID, kind: 'student', from: local, to: sid } });

@@ -2,7 +2,7 @@
  * The outbox says how long ago a change was made (the server move, step 1; the server's side is
  * migrations/2026121601_newer_change_wins.sql).
  *
- * Seven saves are in FV_AGED_RPCS (shared/change-age.js). Each attempt of one sends p_made_ms_ago: this device's
+ * Seven saves are in FV_AGED_RPCS (shared/change-age.ts). Each attempt of one sends p_made_ms_ago: this device's
  * clock now, less its clock when the change was made. The age is worked out at the send and never stored, so a
  * retry says more, and the stored payload stays as it was queued. A server without the migration answers "no such
  * function"; the save is sent again without the age, and the page stops adding it.
@@ -10,7 +10,7 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from './helpers/fake-supabase.js';
-import { FV_AGED_RPCS } from '../shared/change-age.js';
+import { FV_AGED_RPCS } from '../shared/change-age.ts';
 import { CID, ENR, SEC, openClass, setOnline, signIn, stored } from './helpers/signed-in-class.js';
 
 const SIX = [

@@ -5,7 +5,7 @@
  * - With the build switch or Send Work off, nothing new is drawn: the list
  *   opens on Recent, no To Grade, no row menu, no work on a card.
  * - With both on: the counts (to grade, not in) come from
- *   teacher-mobile/grade-photos.js, the list opens on To Grade, the ⋯ menu
+ *   teacher-mobile/grade-photos.ts, the list opens on To Grade, the ⋯ menu
  *   offers Grade the N Waiting, and the grading screen can grade only the
  *   work waiting, with the pages and the student's note on the card.
  */

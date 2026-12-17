@@ -1,8 +1,8 @@
 /**
  * The pin helper's seeded class is a loaded class (tests/helpers/pin-save-paths.js).
  *
- * teacher/router.js, which tests/setup.js loads, starts loading the
- * teacher's other classes 1.5 s later (preloadClasses in shared/data.js).
+ * teacher/router.ts, which tests/setup.js loads, starts loading the
+ * teacher's other classes 1.5 s later (preloadClasses in shared/data.ts).
  * A pin signs in with a recording client that holds no classes. When that
  * timer came due inside a pin that was waiting, on a slow or busy machine,
  * the pin's class was fetched from the client and emptied, and the pin

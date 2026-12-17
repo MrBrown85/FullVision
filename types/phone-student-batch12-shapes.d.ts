@@ -1,6 +1,6 @@
 // Shapes for batch 12 of the strict-types work: the phone's student profile
-// (teacher-mobile/student-detail.js, grade-photos.js), the student page's feedback and data
-// files (s/feedback.js, s/student-data.js), the photo queue and Restore Class from Backup.
+// (teacher-mobile/student-detail.ts, grade-photos.js), the student page's feedback and data
+// files (s/feedback.ts, s/student-data.ts), the photo queue and Restore Class from Backup.
 // They list the fields those files read. The shared client shapes (FvStudent, FvAssessment,
 // FvObservation, FvScoreEntry) are in data-shapes.d.ts. A field a file reads in two spellings
 // is declared in both, optional, as the code reads it. No running code reads this file.
@@ -105,7 +105,7 @@ interface PhoneWorkAnswer extends FvWorkSubmission {
   sender?: string;
 }
 
-// ── s/feedback.js: the student page's feedback, reflections, revisions and See Your Work ──
+// ── s/feedback.ts: the student page's feedback, reflections, revisions and See Your Work ──
 
 /** One mark a teacher made on a page (a tick, a note, a pen or highlight stroke). */
 interface FbMark {
@@ -169,7 +169,7 @@ interface FbSent {
   follow_up: string | null;
 }
 
-/** What the routes of s/feedback.js are asked: the card routes' body, and the piece a reflection or reply is on. */
+/** What the routes of s/feedback.ts are asked: the card routes' body, and the piece a reflection or reply is on. */
 interface FbBody extends StudentRouteBody {
   assessment_id?: string;
   reflection?: FbSent;
@@ -282,7 +282,7 @@ interface FbShownPage {
   marks: FbMarks | null;
 }
 
-/** What s/send.js tells s/feedback.js after a revision or a group's work went in or came out. */
+/** What s/send.ts tells s/feedback.ts after a revision or a group's work went in or came out. */
 interface FbChange {
   sent?: boolean;
   unsent?: boolean;
@@ -292,7 +292,7 @@ interface FbChange {
   late?: boolean;
 }
 
-/** What s/feedback.js adds to StudentPage. */
+/** What s/feedback.ts adds to StudentPage. */
 interface StudentPageExtras {
   feedbackOf: (state: StudentPageState | null | undefined) => FbReply | null;
   feedbackSeen: (ids: string[]) => Promise<unknown>;
@@ -300,7 +300,7 @@ interface StudentPageExtras {
   feedbackAsk: (route: string, body: FbBody | null | undefined) => Promise<StudentRouteReply>;
 }
 
-// ── s/student-data.js: the student's own page data, from the server's `page` reply ──
+// ── s/student-data.ts: the student's own page data, from the server's `page` reply ──
 
 /** A criterion in a rubric row of the reply; level_N_value is the open key. */
 interface SdSrvCriterion {
@@ -505,7 +505,7 @@ interface SdSection {
   outcome: SdTag | null;
 }
 
-/** A competency as the Next Step rule reads it (teacher/comment-bank.js's comps). */
+/** A competency as the Next Step rule reads it (teacher/comment-bank.ts's comps). */
 interface SdComp {
   level: number;
   scores?: unknown[];

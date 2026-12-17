@@ -1,3 +1,3 @@
-// What shared/photo-shrink.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/photo-shrink.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PhotoShrink: typeof import('../../../shared/photo-shrink.js').PhotoShrink;
+declare var PhotoShrink: typeof import('../../../shared/photo-shrink.ts').PhotoShrink;

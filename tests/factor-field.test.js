@@ -1,5 +1,5 @@
 /**
- * The assessment form's Factor stepper and share bar (teacher/factor-field.js,
+ * The assessment form's Factor stepper and share bar (teacher/factor-field.ts,
  * 2026-11-06). Any Factor from 0.1 to 10 to one decimal, typed or stepped by
  * 0.5; a stored Factor is kept exactly until it is changed. The bar shows
  * this assessment's share of its category in blue, the others grey.

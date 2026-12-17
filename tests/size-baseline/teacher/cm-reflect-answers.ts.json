@@ -1,0 +1,10 @@
+{
+  "lines": 1225,
+  "functions": {
+    "_answerHtml": 68,
+    "_cardHtml": 55,
+    "_gridHtml": 51,
+    "model": 86,
+    "summarise": 212
+  }
+}

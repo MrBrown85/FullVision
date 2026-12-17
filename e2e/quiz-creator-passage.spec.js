@@ -108,7 +108,7 @@ test.describe('the Quiz Creator’s Passage', () => {
         await expect(page.locator('.qz')).toBeVisible();
         await fits(page.locator('.qz-ps-item'), '.qz-row-main > *, .qz-more', 'the row at ' + width);
         await page.locator('.qz-ps-row').click();
-        // The open passage glides into place (teacher/quiz-glide.js): it is measured where it lands, not mid-glide.
+        // The open passage glides into place (teacher/quiz-glide.ts): it is measured where it lands, not mid-glide.
         await page.waitForFunction(() =>
           document
             .getAnimations()

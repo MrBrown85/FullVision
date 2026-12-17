@@ -199,7 +199,7 @@ export async function startTab(s, path, viewport) {
   if (viewport) await page.setViewportSize(viewport);
   page.on('pageerror', e => s.errors.push(String(e && e.message)));
   s.pages.push(page);
-  // As the front page's Try Demo Mode link starts it (shared/login-auth.js
+  // As the front page's Try Demo Mode link starts it (shared/login-auth.ts
   // markStudentDemo): the student page on, Return Grades When I Return
   // Them, Send Work and My Learning, so Draft and Returned are in play.
   if (s.mode === 'demo' && s.pages.length === 1) await page.goto('/login.html?demo=1&student=1');

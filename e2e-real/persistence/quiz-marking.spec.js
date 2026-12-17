@@ -8,7 +8,7 @@ import { turnStudentPageOn, studentLogin, studentAsk } from '../helpers/student.
  * Marking a quiz's Text answers — the points and the note a teacher gives
  * to a student's written answer.
  *
- * Production write path is QuizTries.mark (shared/data-quiz-tries.js, what
+ * Production write path is QuizTries.mark (shared/data-quiz-tries.ts, what
  * the quiz marking screen calls) → mark_quiz_answer, through the outbox
  * under a key. The student's try is made the way the student page makes it:
  * a printed card, then the quiz, quiz-save and quiz-send routes of the

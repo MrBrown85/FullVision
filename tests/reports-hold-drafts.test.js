@@ -8,7 +8,7 @@
  * 2. A class with drafts is printed and every report output is searched
  *    for the drafts' values: none is there until it is returned, and the
  *    teacher's own Print Grades and Export still hold them.
- * 3. What Print asks about (teacher/drafts-before-print.js): the count and
+ * 3. What Print asks about (teacher/drafts-before-print.ts): the count and
  *    the names equal what Return Them returns, a pair's partner included;
  *    nothing is asked in a class that does not hold grades.
  *

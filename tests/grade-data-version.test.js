@@ -1,5 +1,5 @@
 /**
- * Grade caches clear by one rule (shared/calc.js bumpGradeData): the data layer raises a version on every change to
+ * Grade caches clear by one rule (shared/calc.ts bumpGradeData): the data layer raises a version on every change to
  * grade data, and calc.js throws its caches away when the version moved. No screen calls clearProfCache.
  *
  * - No grade moves: every student's studentGradeSummary in Demo Mode's class and in a signed-in-shaped class is the
@@ -101,7 +101,7 @@ describe('grade data version', () => {
     const lowered = structuredClone(getScores(cid));
     Object.keys(lowered).forEach(sid => lowered[sid].forEach(e => e.score && (e.score = 1)));
     saveScores(cid, lowered);
-    // Class Settings' preview swaps the caches out and back (teacher/calc-scale.js) before any grade is read again.
+    // Class Settings' preview swaps the caches out and back (teacher/calc-scale.ts) before any grade is read again.
     _swapProfCaches(_swapProfCaches());
     const after = summaries(cid);
     clearProfCache();

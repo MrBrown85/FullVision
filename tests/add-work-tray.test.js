@@ -1,8 +1,8 @@
 /**
  * Add Work for the Class, B3 (docs/plans/add-work-for-class-plan.md):
  * files dropped off a student or chosen from the tray, matched to students
- * by name (shared/name-match.js), and the Waiting for a Student tray
- * (teacher/add-work-tray.js). In Demo Mode, with PhotoShrink stubbed.
+ * by name (shared/name-match.ts), and the Waiting for a Student tray
+ * (teacher/add-work-tray.ts). In Demo Mode, with PhotoShrink stubbed.
  *
  * A pile routed to students and the tray, natural order for one student's
  * files, each tray action, a refused file, the counts and the leave
@@ -70,7 +70,7 @@ function memoryQueue() {
     remove: async () => {},
     clear: async () => {},
   };
-  runInThisContext('{' + appSource('shared/photo-queue.js') + '\n}', { filename: 'shared/photo-queue.js' });
+  runInThisContext('{' + appSource('shared/photo-queue.ts') + '\n}', { filename: 'shared/photo-queue.ts' });
   window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
   return kept;
 }

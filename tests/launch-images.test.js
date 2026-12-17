@@ -50,7 +50,7 @@ describe('the first frame, drawn before any script runs', () => {
 
   it('is what the loading screen draws, less its line', () => {
     globalThis.window = globalThis.window || globalThis;
-    const src = appSource(join(ROOT, 'shared/loading-screen.js'));
+    const src = appSource(join(ROOT, 'shared/loading-screen.ts'));
     // The screen's markup with its one line emptied.
     const html = new Function('window', 'document', src + '; return window.FVLoading.html("teacher", "x");')(
       {},

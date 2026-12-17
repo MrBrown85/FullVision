@@ -15,7 +15,7 @@
  *     and goes to Sign In, whatever is on screen;
  *   - with no saved list, and offline, start-up is as it was.
  *
- * The real data layer, outbox and requireAuth (shared/supabase.js) run
+ * The real data layer, outbox and requireAuth (shared/supabase.ts) run
  * against the stand-in server; each request and the re-check answer only
  * when the test lets them.
  */
@@ -32,8 +32,8 @@ import { appSource } from './helpers/app-source.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
-const AUTH_SOURCE = appSource(resolve(root, 'shared/supabase.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
+const AUTH_SOURCE = appSource(resolve(root, 'shared/supabase.ts'));
 const SOMEONE_ELSE = 'f0000000-0000-4000-8000-00000000000b';
 const SESSION_KEY = 'sb-example-auth-token';
 const OUTBOX_KEY = 'fv-sync-queue-v1';
@@ -104,25 +104,25 @@ function forgetPage() {
   clearProfCache();
 }
 
-/* A page load: memory is empty, the outbox module and shared/supabase.js
+/* A page load: memory is empty, the outbox module and shared/supabase.ts
    run again (so the re-check is asked afresh), and every request waits at
    its gate. `gateNames`: which ones wait; the rest answer at once. */
 function loadPage(gateNames) {
   forgetPage();
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   tabs.push(window.v2Queue);
   setOnline(true);
   location.href = '';
   delete globalThis._supabase;
-  runInThisContext(AUTH_SOURCE, { filename: 'shared/supabase.js' });
+  runInThisContext(AUTH_SOURCE, { filename: 'shared/supabase.ts' });
   started = [];
   answered = [];
   gates = {};
   (gateNames || GATED).forEach(name => (gates[name] = gate()));
 }
 
-/* What teacher/router.js boot() does up to its first draw. Resolves when
+/* What teacher/router.ts boot() does up to its first draw. Resolves when
    the router would draw; `page` then says what it would draw from. */
 function boot() {
   const page = { drawn: false, redraws: 0 };
@@ -234,7 +234,7 @@ beforeEach(() => {
     direct.push('storage:' + kind);
     return Promise.resolve({ data: value, error: null });
   };
-  // shared/supabase.js makes its client from this; the app's getSupabase()
+  // shared/supabase.ts makes its client from this; the app's getSupabase()
   // then hands it out.
   globalThis.__ENV = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_KEY: 'sbp_example_key' };
   globalThis.supabase = {
@@ -459,7 +459,7 @@ describe('a repeat visit, with this teacher’s class list saved on the device',
       loadPage();
       const page = boot();
       await page.done;
-      // What the page's load listener calls (shared/data.js).
+      // What the page's load listener calls (shared/data.ts).
       _resumeWorkUploads();
       _resumeHandoutUploads();
       await settle();
@@ -514,7 +514,7 @@ describe('a repeat visit, with this teacher’s class list saved on the device',
 
   /* Dec 13 2026: a header height dragged to just before a reload came back at the old height. The reload asks
      bootstrap_teacher before the save waiting in the outbox goes (it goes once the re-check has passed), so the
-     answer holds the old value; it is laid back over the answer (shared/data-teacher-prefs.js). */
+     answer holds the old value; it is laid back over the answer (shared/data-teacher-prefs.ts). */
   it('keeps the teacher’s choices still waiting in the outbox over the server’s older settings', async () => {
     await firstVisit();
     setOnline(false);
@@ -819,9 +819,9 @@ describe('bootstrap_teacher and list_teacher_courses', () => {
   });
 });
 
-describe('teacher/router.js', () => {
+describe('teacher/router.ts', () => {
   it('hands the re-check to initAllCourses instead of waiting for it', () => {
-    const src = read('teacher/router.js');
+    const src = read('teacher/router.ts');
     expect(src).not.toMatch(/await\s+requireAuth\(\)/);
     expect(src).toMatch(/await initAllCourses\(\{\s*signInCheck: requireAuth\(\),/);
   });

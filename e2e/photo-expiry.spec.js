@@ -1,5 +1,5 @@
 /**
- * A warning before the year runs out (shared/photo-expiry.js), in Demo Mode
+ * A warning before the year runs out (shared/photo-expiry.ts), in Demo Mode
  * with a seeded class: the demo has no class whose photos are due, so the
  * test adds a second class and seeds it under 'fv-demo-photo-expiry' as
  * last opened 350 days ago. The Dashboard, and the phone's Students screen,

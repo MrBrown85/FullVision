@@ -3,7 +3,7 @@
  *
  * After a score click the rule compares only the cell that changed while
  * the saved copy of the class's scores is this tab's own
- * (_savedScoresAreMine, shared/data.js): the text in storage is letter for
+ * (_savedScoresAreMine, shared/data.ts): the text in storage is letter for
  * letter what this tab last read or wrote, _scoresApart is down, and
  * memory holds no rubric score under a competency. That is right only if
  * every change to the scores in memory (_cache.scores[cid], what
@@ -42,67 +42,67 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
 const FILES = DIRS.flatMap(dir =>
   readdirSync(resolve(ROOT, dir))
-    .filter(name => name.endsWith('.js'))
+    .filter(name => /\.(js|ts)$/.test(name))
     .map(name => dir + '/' + name),
 ).sort();
 
 /* Every place that changes a class's scores in memory in place, by file
    and function, with why and how memory and storage agree again. */
 const ALLOWED = {
-  'shared/data-write-scores.js: _upsertScoreOne': {
+  'shared/data-write-scores.ts: _upsertScoreOne': {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _saveCopy, which raises _scoresApart if it fails',
   },
-  'shared/data-report-notes.js: _saveRubricCriterionNote': {
+  'shared/data-report-notes.ts: _saveRubricCriterionNote': {
     how: 'saves',
     why: "a criterion's comment or Went Beyond: one-cell writer, saved with _saveCopy",
   },
-  'shared/data-report-notes.js: _saveTagCommentOne': {
+  'shared/data-report-notes.ts: _saveTagCommentOne': {
     how: 'saves',
     why: "a competency's comment: one-cell writer, saved with _saveCopy",
   },
-  'shared/data-report-notes.js: _saveScoreCommentOne': {
+  'shared/data-report-notes.ts: _saveScoreCommentOne': {
     how: 'saves',
     why: 'the Overall Comment: one-cell writer, saved with _saveCopy',
   },
-  'shared/data-report-notes.js: saveScoreReportNote': {
+  'shared/data-report-notes.ts: saveScoreReportNote': {
     how: 'saves',
     why: 'the Note for the Report, saved with _saveCopy',
   },
-  'shared/data-scoring.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
-  'shared/data-scoring.js: _setCompletionMarkOne': {
+  'shared/data-scoring.ts: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
+  'shared/data-scoring.ts: _setCompletionMarkOne': {
     how: 'saves',
     why: 'Complete/Incomplete cleared: saved with saveScores',
   },
-  'shared/data.js: _applyIdRekeysToScores': {
+  'shared/data.ts: _applyIdRekeysToScores': {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
   },
-  'shared/score-own-total.js: _ownTotalPass': {
+  'shared/score-own-total.ts: _ownTotalPass': {
     how: 'callers',
     why: "a points score's own total (2026120502); _setPointsScoreOne saves the list after it",
   },
-  'shared/data-report-notes.js: clearScoreEntries': {
+  'shared/data-report-notes.ts: clearScoreEntries': {
     how: 'callers',
     why: 'Clear Score; Grader.clearScore saves the list after it',
   },
-  'shared/data-shape-upgrades.js: _migrateRubricScoreKeys': {
+  'shared/data-shape-upgrades.ts: _migrateRubricScoreKeys': {
     how: 'apart',
     why: 'old rubric keys moved under their criteria; nothing is saved, so it raises _scoresApart',
   },
-  'shared/data-group-rows.js: _replaceGroupEntries': {
+  'shared/data-group-rows.ts: _replaceGroupEntries': {
     how: 'apart',
     why: "a group member's copy of the group grade; raises _scoresApart, the save comes later",
   },
-  'shared/data-group-rows-set.js: _copyGroupRowTo': {
+  'shared/data-group-rows-set.ts: _copyGroupRowTo': {
     how: 'saves',
     why: "one row of the group's mark onto a member (a row back to The Group, a member back on a row); saveScores",
   },
-  'shared/data.js: _loadCourseFromLS': {
+  'shared/data.ts: _loadCourseFromLS': {
     how: 'load',
     why: 'a class read from storage: memory is the saved copy, kept',
   },
-  'shared/data-assessments.js: dropScores': {
+  'shared/data-assessments.ts: dropScores': {
     how: 'callers',
     why: "deleted work's scores dropped; _cleanOrphanedScores saves the list after",
   },
@@ -110,12 +110,12 @@ const ALLOWED = {
     how: 'saves',
     why: "Demo Mode's notes on the sample class, saved with saveScores",
   },
-  'teacher/page-gradebook.js: _restoreUndo': { how: 'saves', why: 'Cmd+Z of a cell: Grader.undoCell saves the list' },
-  'teacher-mobile/tab-grade.js: undoLastScore': {
+  'teacher/page-gradebook.ts: _restoreUndo': { how: 'saves', why: 'Cmd+Z of a cell: Grader.undoCell saves the list' },
+  'teacher-mobile/tab-grade.ts: undoLastScore': {
     how: 'saves',
     why: "the phone's Undo: Grader.undoOnPhone saves the list",
   },
-  'teacher-mobile/tab-grade.js: _undoCriterion': {
+  'teacher-mobile/tab-grade.ts: _undoCriterion': {
     how: 'saves',
     why: "the phone's Undo of a criterion: Grader.undoOnPhone saves the list",
   },
@@ -133,7 +133,7 @@ function guard(files) {
   const fns = [];
   programs.forEach(({ ast }) => each(ast, n => /Function/.test(n.type) && fns.push(n)));
 
-  // A direct whole-list save: _saveCopy('scores', …), through the copies' doorway (shared/class-copies.js).
+  // A direct whole-list save: _saveCopy('scores', …), through the copies' doorway (shared/class-copies.ts).
   const scoresPart = a => !!a && a.type === 'Literal' && a.value === 'scores';
   const directSave = n =>
     n.type === 'CallExpression' &&
@@ -257,9 +257,9 @@ describe('every change to the scores in memory saves the list or raises _scoresA
   it('finds the places it is meant to find', () => {
     // If these go, the finder has stopped seeing.
     [
-      'shared/data-write-scores.js: _upsertScoreOne',
-      'shared/data-group-rows.js: _replaceGroupEntries',
-      'teacher/page-gradebook.js: _restoreUndo',
+      'shared/data-write-scores.ts: _upsertScoreOne',
+      'shared/data-group-rows.ts: _replaceGroupEntries',
+      'teacher/page-gradebook.ts: _restoreUndo',
     ].forEach(key => expect(Object.keys(sites), key).toContain(key));
   });
 
@@ -338,7 +338,7 @@ describe('the finder and the checks, on small sources', () => {
     ).toEqual([]);
   });
 
-  /* The shape that made the guard report some 600 places when shared/data-recordings.js became a module
+  /* The shape that made the guard report some 600 places when shared/data-recordings.ts became a module
      (window.RecordingData = RecordingData): a live value reached a function's cid only because two
      functions share a name, and a call through a module object the finder can now resolve carried that
      cid on to a function that changes what it is given. */

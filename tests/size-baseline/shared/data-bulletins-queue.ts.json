@@ -1,0 +1,8 @@
+{
+  "lines": 883,
+  "functions": {
+    "_bltPlacePages": 55,
+    "_bltQueueCommit": 70,
+    "_bltQueuedPost": 55
+  }
+}

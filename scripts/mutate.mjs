@@ -1,6 +1,6 @@
 // scripts/mutate.mjs: mutation testing for the grade math. Reports; never gates (docs/testing.md, "Mutation testing").
 //
-//   npm run mutate                       # shared/calc.js against the tests in TESTS, report in mutation-report/
+//   npm run mutate                       # shared/calc.ts against the tests in TESTS, report in mutation-report/
 //   node scripts/mutate.mjs --lines 1860-1880 --workers 4
 //   node scripts/mutate.mjs --list       # print the mutants and stop
 //   node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/m   # the first 100 mutants only: a quick proof
@@ -12,7 +12,7 @@
 //   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
 //                                        # chosen mutants (ids from --list) against any test files
 //
-// It plants one small bug at a time in shared/calc.js (scripts/mutate/mutants.mjs has the fixed list: a boundary
+// It plants one small bug at a time in shared/calc.ts (scripts/mutate/mutants.mjs has the fixed list: a boundary
 // moved, an operator swapped, a condition negated, a constant moved by one, a return emptied) and runs the tests on
 // the changed text. A mutant some test fails on is killed; one every test passes on survived, and marks a rule no
 // test protects.
@@ -20,7 +20,7 @@
 // Results are kept as they go (scripts/mutate/store.mjs): each mutant's line is on disk the moment it is done, and a
 // run stopped part way carries on where it stopped when run again with the same --out (--fresh starts over).
 //
-// How the tests get the changed text: tests/setup.js imports shared/calc.js (an ES module), so the mutation run's
+// How the tests get the changed text: tests/setup.js imports shared/calc.ts (an ES module), so the mutation run's
 // vitest settings (scripts/mutate/vitest.config.mjs) load the mutant's text in its place, and each worker drops its
 // copy of the file before a mutant; scripts/mutate/setup.mjs hands it to a test that reads the file's text. Neither
 // the app nor the ordinary test run changes.
@@ -46,7 +46,7 @@ import { parseShard, shardOf, textHash, openRun, mergeRuns } from './mutate/stor
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
-const TARGET = 'shared/calc.js';
+const TARGET = 'shared/calc.ts';
 
 /*
  * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own

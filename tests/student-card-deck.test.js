@@ -1,7 +1,7 @@
 /**
  * The Assignments tab (Colin, 2026-11-14): To Do and Coming Up, each
  * piece a card, one under another on a phone and the list on the left on a
- * Chromebook, drawn by s/page-view.js from shared/student-view.js's view.
+ * Chromebook, drawn by s/page-view.ts from shared/student-view.ts's view.
  * To Do is work due by the class's today (or with no due date), work
  * marked Missing and work returned for revision; Coming Up is work due
  * after today. Work sent or returned is on My Learning.

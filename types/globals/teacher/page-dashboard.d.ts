@@ -1,3 +1,3 @@
-// What teacher/page-dashboard.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/page-dashboard.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PageDashboard: typeof import('../../../teacher/page-dashboard.js').PageDashboard;
+declare var PageDashboard: typeof import('../../../teacher/page-dashboard.ts').PageDashboard;

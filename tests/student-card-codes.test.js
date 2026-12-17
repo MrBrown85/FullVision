@@ -137,10 +137,10 @@ describe('an eight-character card opens the student’s page', () => {
 });
 
 describe('a replaced card says so', () => {
-  it('the line exists once in the student page, and app.js reuses it', () => {
-    const files = ['student.js', 'app.js', 'questionnaire.js', 'assignments.js', 'student-data.js'];
+  it('the line exists once in the student page, and app.ts reuses it', () => {
+    const files = ['student.ts', 'app.ts', 'questionnaire.ts', 'assignments.ts', 'student-data.ts'];
     const found = files.filter(f => readFileSync(resolve(__dirname, '..', 's', f), 'utf8').includes(REPLACED));
-    expect(found).toEqual(['student.js']);
+    expect(found).toEqual(['student.ts']);
   });
 
   it('card answers card_stopped: the line, no check asked, and the code leaves the address', async () => {

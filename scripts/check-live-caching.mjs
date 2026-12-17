@@ -49,9 +49,9 @@ export const SECURITY_HEADERS = [
 
 export const PLACEHOLDERS = ['__SUPABASE_URL__', '__SUPABASE_KEY__'];
 
-/** The desktop app's clean routes, from teacher/router.js (as tests/app-routes.test.js reads them). */
+/** The desktop app's clean routes, from teacher/router.ts (as tests/app-routes.test.js reads them). */
 export function routerRoutes(routerSource) {
-  const block = routerSource.match(/var _routes = \{([\s\S]*?)\};/);
+  const block = routerSource.match(/var _routes\b[^=]*=\s*\{([\s\S]*?)\};/);
   if (!block) return [];
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
 }
@@ -203,7 +203,7 @@ const yn = v => (v ? 'yes' : 'no');
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const router = readFileSync(REPO + 'teacher/router.js', 'utf8');
+  const router = readFileSync(REPO + 'teacher/router.ts', 'utf8');
   const hasFile = name => {
     try {
       readFileSync(REPO + name);

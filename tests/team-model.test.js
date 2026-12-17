@@ -1,5 +1,5 @@
 /**
- * Work Together on the student's page: the pure parts (s/team-model.js) and the HTML (s/team-view.js; artboards
+ * Work Together on the student's page: the pure parts (s/team-model.ts) and the HTML (s/team-view.ts; artboards
  * 59, 60, 69, 70). The page runs as a browser loads it.
  */
 import './setup.js';

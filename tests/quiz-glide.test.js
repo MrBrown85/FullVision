@@ -1,9 +1,9 @@
 /**
- * The Quiz Creator's glide reads its length from --motion-base (teacher/quiz-glide.js). shared/tokens.css writes it as
+ * The Quiz Creator's glide reads its length from --motion-base (teacher/quiz-glide.ts). shared/tokens.css writes it as
  * 220ms; the Vite build's stylesheet writes the same token as .22s, which read as a bare number was a glide of 0.22 ms.
  */
 import { describe, expect, it } from 'vitest';
-import { QuizGlide } from '../teacher/quiz-glide.js';
+import { QuizGlide } from '../teacher/quiz-glide.ts';
 
 describe('QuizGlide.msOf: a duration token in milliseconds', () => {
   it('reads milliseconds and seconds, as the source and a built stylesheet write them', () => {

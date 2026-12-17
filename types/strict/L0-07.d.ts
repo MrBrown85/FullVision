@@ -1,6 +1,6 @@
 // Shapes shared by the teacher/ files of strict-label batch L0-07.
 
-/** The grader's work state as teacher/grader-divider.js reads it: GvWork (types/batch22-shapes.d.ts) holds `widths` and `place` as unknown; the divider keeps the dragged width of each place, and which place it is. */
+/** The grader's work state as teacher/grader-divider.ts reads it: GvWork (types/batch22-shapes.d.ts) holds `widths` and `place` as unknown; the divider keeps the dragged width of each place, and which place it is. */
 export interface L007DivWork extends GvWork {
   widths: Record<string, number | null>;
   place: 'beside' | 'over';
@@ -35,7 +35,7 @@ export interface L007DivDrag {
   touch: boolean;
 }
 
-/** The grader on a piece whose rows split, as teacher/grader-group-rows-act.js (_ctx) hands it to the row actions and Back to Group Grade. */
+/** The grader on a piece whose rows split, as teacher/grader-group-rows-act.ts (_ctx) hands it to the row actions and Back to Group Grade. */
 export interface L007RowCtx {
   g: GraderState;
   cid: string;
@@ -49,7 +49,7 @@ export interface L007RowHeld {
   ticks: string[];
 }
 
-/** The grader's scroll box with what the Hand keeps on it between events (teacher/grader-pan.js). */
+/** The grader's scroll box with what the Hand keeps on it between events (teacher/grader-pan.ts). */
 export interface L007PanScroll extends HTMLElement {
   _zoomAt?: { x: number; y: number } | null;
   _zoomAtTimer?: ReturnType<typeof setTimeout>;

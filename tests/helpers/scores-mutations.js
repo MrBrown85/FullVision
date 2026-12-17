@@ -1,7 +1,7 @@
 /* Where the app's source changes a class's scores in memory in place.
 
    A class's scores live in memory at _cache.scores[cid], the object
-   getScores(cid) hands back (shared/data.js). The Draft and Returned rule
+   getScores(cid) hands back (shared/data.ts). The Draft and Returned rule
    trusts that memory and the saved copy agree while _scoresApart is down
    (_savedScoresAreMine), so every place that changes that object must save
    the whole list or raise _scoresApart. tests/scores-memory-guard.test.js
@@ -46,6 +46,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
 
 const LIVE = 2;
 const ITEMS = 1;
@@ -121,7 +122,7 @@ function each(ast, visit) {
 export function findScoreMutations(root, files) {
   const programs = files.map(entry => {
     const file = typeof entry === 'string' ? entry : entry.file;
-    const source = typeof entry === 'string' ? readFileSync(resolve(root, file), 'utf-8') : entry.source;
+    const source = typeof entry === 'string' ? codeOf(file, readFileSync(resolve(root, file), 'utf-8')) : entry.source;
     const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source), locations: true });
     (function link(node, parent) {
       node.parent = parent;

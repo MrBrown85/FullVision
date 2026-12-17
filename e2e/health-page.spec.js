@@ -1,5 +1,5 @@
 /**
- * The owner's page, fullvision.ca/health (health.html, shared/health.js).
+ * The owner's page, fullvision.ca/health (health.html, shared/health.ts).
  * GitHub's answers are stubbed: a release, three pull requests merged to
  * main since it, and runs on main whose browser tests passed, were cut short
  * or failed. Not signed in, the page asks for a sign-in for the usage counts

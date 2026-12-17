@@ -6,7 +6,7 @@
  * revisionStateOf and heldForRevision ask _revisionNewest for each cell of a
  * draw, and each ask built the roster, filtered every request of the class and
  * sorted them (_classRevisions). The requests are now sorted and grouped by
- * piece and student once for each list read (shared/data-revisions.js,
+ * piece and student once for each list read (shared/data-revisions.ts,
  * _revisionsByTime); the roster and the class's pieces are read at each ask.
  *
  * This file holds the old way beside the new for every student and piece, in
@@ -78,7 +78,7 @@ function seed() {
   writeRequests(requests());
 }
 
-// The old way, as shared/data-revisions.js had it.
+// The old way, as shared/data-revisions.ts had it.
 function oldClassRevisions() {
   if (!revisionsOn(CID)) return [];
   const all = _revisionsOf(_studentFeedbackStored(CID));

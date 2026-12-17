@@ -1,5 +1,5 @@
 /**
- * No School This Day and School Is On This Day (teacher/assign-calendar-days.js; plan section B), in Demo
+ * No School This Day and School Is On This Day (teacher/assign-calendar-days.ts; plan section B), in Demo
  * Mode: an Until day on the day, Until End of Term, a class without student work (and Undo putting its
  * stored Until day back), two and three No School days in a row taken off in every order, and a corrupted
  * stored entry. Also the B2 rules the review asked tests for: Undo cleared on going back to Assess, on going

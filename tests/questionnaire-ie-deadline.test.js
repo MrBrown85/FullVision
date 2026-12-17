@@ -186,7 +186,7 @@ describe('withDeadline: the old [date] placeholder', () => {
   });
 });
 
-describe('the Deadline row and the calendar (teacher/report-questionnaire.js)', () => {
+describe('the Deadline row and the calendar (teacher/report-questionnaire.ts)', () => {
   let hadDoc, oldDoc, btn, savedToday;
   beforeAll(() => {
     hadDoc = 'document' in globalThis;

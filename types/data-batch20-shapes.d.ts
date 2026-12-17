@@ -1,14 +1,14 @@
 // Shapes for batch 20 of the strict-types work: the data layer's class and term code
-// (shared/data-courses-terms.js), its server-call wrappers (shared/data-rpc-wrappers.js), assessments
-// (shared/data-assessments.js), the class load (shared/data-class-bundle.js), the server's rows
-// (shared/data-server-rows.js), the student page's reflections (shared/data-reflect.js), supabase.js
+// (shared/data-courses-terms.ts), its server-call wrappers (shared/data-rpc-wrappers.ts), assessments
+// (shared/data-assessments.ts), the class load (shared/data-class-bundle.ts), the server's rows
+// (shared/data-server-rows.ts), the student page's reflections (shared/data-reflect.ts), supabase.js
 // and the two small flag and bulletin files. They list the fields those files read, written so they
 // pass `tsc --strict`. The data getters are untyped, so each file casts what it reads to these at
 // the call site. Types only; no running code reads this file.
 
 // ── data-courses-terms ──
 
-/** What a write call resolves with (shared/data.js _writeRpc); only the keys these files read are named. */
+/** What a write call resolves with (shared/data.ts _writeRpc); only the keys these files read are named. */
 interface B20WriteResult {
   data?: any; // the server's answer, open
   error?: (RpcError & { cancelled?: boolean }) | null;
@@ -71,7 +71,7 @@ interface B20BlockCourse {
   name?: string;
 }
 
-/** The day-stamp of the "class opened" notes (shared/data-courses-terms.js _classOpenedToday). */
+/** The day-stamp of the "class opened" notes (shared/data-courses-terms.ts _classOpenedToday). */
 interface B20ClassOpened {
   day: string;
   ids: Record<string, boolean>;
@@ -280,7 +280,7 @@ interface B20CollabConfig {
   groupCount?: number;
   gradedSeparately?: string[];
   groupGradeAside?: Record<string, any>;
-  [field: string]: any; // the rows graded for each student (shared/data-group-rows.js) add their own keys
+  [field: string]: any; // the rows graded for each student (shared/data-group-rows.ts) add their own keys
 }
 
 /** What the collaboration helpers read of a piece of work: a cache row, a backup row or `{ collaboration }`. */
@@ -405,7 +405,7 @@ interface B20QueuedEntry {
 
 // ── data-server-rows ──
 
-/** One student's row on one piece of work in the Draft and Returned rows (shared/data-draft-returned.js). */
+/** One student's row on one piece of work in the Draft and Returned rows (shared/data-draft-returned.ts). */
 interface B20GradeRow {
   is_draft: boolean;
   returned_at?: string;
@@ -545,7 +545,7 @@ interface B20WorkQueued {
 
 // ── supabase ──
 
-/** An error from the auth client (shared/supabase.js reads its name, status and message). */
+/** An error from the auth client (shared/supabase.ts reads its name, status and message). */
 interface B20AuthError {
   name?: string;
   status?: any; // a number, or absent for a network error

@@ -1,0 +1,10 @@
+{
+  "lines": 1520,
+  "functions": {
+    "_composerHtml": 128,
+    "_factsHtml": 54,
+    "_onClick": 103,
+    "_post": 73,
+    "init": 56
+  }
+}

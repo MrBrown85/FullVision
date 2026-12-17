@@ -300,7 +300,7 @@ describe('redrawHabits: a rating changed after Generate', () => {
   });
 });
 
-describe('the Work Habits grid (teacher/report-questionnaire.js)', () => {
+describe('the Work Habits grid (teacher/report-questionnaire.ts)', () => {
   const RQ = ReportQuestionnaire;
   const CID = 'course-habits';
   const TERM = 'term-1';

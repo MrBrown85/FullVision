@@ -1,7 +1,7 @@
 /**
  * Pin: the Assignments page's fills and their Undo
- * (teacher/page-assignments.js), S0-P1. S1-T3 moves them onto
- * shared/grader.js.
+ * (teacher/page-assignments.ts), S0-P1. S1-T3 moves them onto
+ * shared/grader.ts.
  *
  * Set Everyone To, a row's fill and Clear, Set Unmarked to Complete, Set
  * Unmarked to points and Set Unmarked to Missing, each pressed on the real

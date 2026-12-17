@@ -9,7 +9,7 @@ import { analyze as scopes } from 'eslint-scope';
 import { parse } from '../split/analyze.mjs';
 import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
-import { isCodeFile } from '../source-code.mjs';
+import { codeOf, isCodeFile } from '../source-code.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import { guardedBridgeOf } from './rules.mjs';
 import { ENTRY_ATTR, entryImports } from './entry-list.mjs';
@@ -322,8 +322,8 @@ export function readPages(repo) {
 
 /* ── Files the router loads on demand ───────────────────────── */
 
-export const ROUTER = 'teacher/router.js';
-export const ROUTER_IMPORTS = 'teacher/router-imports.js';
+export const ROUTER = 'teacher/router.ts';
+export const ROUTER_IMPORTS = 'teacher/router-imports.ts';
 
 /** The router's _onDemand lists (Reports' scripts, Assignments' rubric scripts, the scripts one button uses): key →
     the app files it runs, in order. Read by running the table's own text, as tests/reports-on-demand.test.js does. */
@@ -340,13 +340,13 @@ export function onDemandLists(repo) {
   );
 }
 
-/** The files teacher/router-imports.js has the router load with import(). Each entry must be
+/** The files teacher/router-imports.ts has the router load with import(). Each entry must be
     `'/teacher/x.js': () => import('./x.js')`, its key the very file its literal path names; anything else throws. */
 export function routerImports(repo) {
   const src = repo.read(ROUTER_IMPORTS);
   const out = new Set();
   if (src === null) return out;
-  walk.simple(parse(src).ast, {
+  walk.simple(parse(codeOf(ROUTER_IMPORTS, src)).ast, {
     Property(p) {
       const key = p.key.type === 'Literal' && typeof p.key.value === 'string' ? p.key.value : null;
       if (!key || !key.startsWith('/')) return;

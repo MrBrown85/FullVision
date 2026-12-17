@@ -1,6 +1,6 @@
 /**
- * A PDF handout also keeps the original PDF (shared/data-handout-files.js, "A PDF handout's original";
- * migrations/2026112408_handout_pdf_original.sql; teacher/page-assignments.js).
+ * A PDF handout also keeps the original PDF (shared/data-handout-files.ts, "A PDF handout's original";
+ * migrations/2026112408_handout_pdf_original.sql; teacher/page-assignments.ts).
  *
  * Demo Mode: the original waits in the photo queue beside the pages, never sent, and opens from there;
  * Remove takes it off the device with the pages. A handout added without one is exactly as before.
@@ -22,10 +22,10 @@ import { syntheticClass } from './eval-fixture.js';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function memoryStore() {
@@ -99,7 +99,7 @@ describe('in Demo Mode', () => {
       courseConfigs: { student_page_enabled: true },
     });
     COURSES[CID] = { id: CID, name: 'Science 8', block: 'A', gradingSystem: 'proficiency', gradeLevel: '8' };
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
   });
@@ -279,7 +279,7 @@ describe('signed in, in a class whose student page is on', () => {
     URL.revokeObjectURL = () => {};
     setOnline(true);
     window.v2Queue.clear();
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
     _workQueueWired = false;

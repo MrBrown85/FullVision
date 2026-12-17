@@ -1,5 +1,5 @@
 /**
- * ScanLabelRead (shared/scan-label-read.js): a FullVision sticker found on a
+ * ScanLabelRead (shared/scan-label-read.ts): a FullVision sticker found on a
  * page picture, and which student each piece of a pile names (B4). The worst
  * fault is a page under the wrong student, so every refusal is pinned: no
  * sticker, a retired code, another class's code, a student no longer in the
@@ -15,7 +15,7 @@ import { runInThisContext } from 'vm';
 
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'])
+for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.ts', 'shared/scan-label-read.ts'])
   runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 const R = window.ScanLabelRead;
 

@@ -1,7 +1,7 @@
 /**
- * A handout's pages on a card still to do, to swipe through (s/page-carousel.js;
+ * A handout's pages on a card still to do, to swipe through (s/page-carousel.ts;
  * Colin, 2026-11-17: "it should look like Instagram"), and where its pages
- * come from on a real card (s/handouts.js, the `handout-links` route).
+ * come from on a real card (s/handouts.ts, the `handout-links` route).
  *
  * - Which cards show it: due or Missing, with a handout. Needs Revision,
  *   sent, returned and excused cards keep the handout's row.

@@ -29,7 +29,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update'].forEach(f =>
-      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.ts'), { filename: 'teacher/' + f + '.ts' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (title, message, ok, style, go) => {

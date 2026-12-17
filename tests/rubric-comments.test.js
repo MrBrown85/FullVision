@@ -1,5 +1,5 @@
 /**
- * The Comment Bank per rubric, data layer (shared/rubric-comments.js and the loader,
+ * The Comment Bank per rubric, data layer (shared/rubric-comments.ts and the loader,
  * payload, signature, wrapper and backup changes).
  */
 import './setup.js';

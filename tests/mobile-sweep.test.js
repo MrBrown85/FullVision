@@ -1,5 +1,5 @@
 /**
- * Phone class sweep — teacher-mobile/sweep.js (docs/DECISIONS.md,
+ * Phone class sweep — teacher-mobile/sweep.ts (docs/DECISIONS.md,
  * "Observations (2026-10-18)", Mockup B).
  *
  * Done comes from the data (any observation dated today); Skip is per
@@ -14,8 +14,8 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { PdtDate } from './helpers/pdt-date.js';
 
-runInThisContext(appSource(resolve(__dirname, '..', 'teacher-mobile/sweep.js')), {
-  filename: 'teacher-mobile/sweep.js',
+runInThisContext(appSource(resolve(__dirname, '..', 'teacher-mobile/sweep.ts')), {
+  filename: 'teacher-mobile/sweep.ts',
 });
 
 const H = MSweep._helpers;

@@ -1,3 +1,3 @@
-// What teacher/assign-show.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/assign-show.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AssignShow: typeof import('../../../teacher/assign-show.js').AssignShow;
+declare var AssignShow: typeof import('../../../teacher/assign-show.ts').AssignShow;

@@ -3,7 +3,7 @@ import { handedIn, makeCard, setupStudentClass } from '../helpers/student.js';
 
 /**
  * Write Your Work, against the live server: the student types in Write It Here, the draft is saved on the server
- * (writing-save; the page keeps none on the device, s/writing-drafts.js), so it is still there after a reload; then
+ * (writing-save; the page keeps none on the device, s/writing-drafts.ts), so it is still there after a reload; then
  * Hand It In (writing-send), and the teacher's own reads (list_course_submissions, get_submission_writing) have the
  * writing.
  */

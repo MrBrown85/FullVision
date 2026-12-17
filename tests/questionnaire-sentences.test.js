@@ -1,5 +1,5 @@
 /**
- * The Sentences card and Browse Sentences (teacher/report-questionnaire.js,
+ * The Sentences card and Browse Sentences (teacher/report-questionnaire.ts,
  * fullvision-generate-plan PR 11b): one row per sentence with its part and
  * source, the rows following the box, moving rows (the comment follows,
  * the name moving to the first sentence), Other Wording's alternatives,

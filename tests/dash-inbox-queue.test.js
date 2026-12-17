@@ -1,5 +1,5 @@
 /**
- * The redrawn Inbox's queue (teacher/dash-inbox-queue.js; slice I1 of
+ * The redrawn Inbox's queue (teacher/dash-inbox-queue.ts; slice I1 of
  * docs/plans/inbox-redesign-plan.md). The sample class (Science 8) with the
  * student page and Send Work on: Light Refraction Lab has work waiting (four
  * to grade, one late, Aiden and Olivia a pair) and two grades to return.

@@ -5,7 +5,7 @@ import { appBooted } from './app-booted.js';
 
 /* Pins what holds today when a teacher deletes the assessment that holds
    most of a class's marks and then grades other work (S19-B3). saveScores
-   (shared/data.js) refuses a save that drops more than half the students or
+   (shared/data.ts) refuses a save that drops more than half the students or
    more than 70% of the entries against the saved copy, logs "[GUARD]" and
    shows "Score save blocked". Both delete paths, the Gradebook's column menu
    (_commitDeleteAssess) and the Assignments card's Delete…

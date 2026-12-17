@@ -1,0 +1,8 @@
+{
+  "lines": 1393,
+  "functions": {
+    "onClick": 116,
+    "questionBody": 256,
+    "questionBody > forEach callback 4": 55
+  }
+}

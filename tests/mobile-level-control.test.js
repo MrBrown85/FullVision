@@ -66,7 +66,7 @@ function photosOn() {
   saveDemoStudentWork(CID, work);
 }
 
-/* A tap, sent as teacher-mobile/shell.js sends it. */
+/* A tap, sent as teacher-mobile/shell.ts sends it. */
 function tap(el) {
   if (!el || el.disabled) return;
   const a = n => el.getAttribute('data-' + n);

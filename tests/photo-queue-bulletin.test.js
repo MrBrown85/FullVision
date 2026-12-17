@@ -1,7 +1,7 @@
 /**
  * The photo queue's third kind of record: a bulletin's page (slice B1f,
  * docs/plans/bulletins-plan.md). The teacher posts a photo from the phone,
- * with or without a connection; its pages wait in shared/photo-queue.js
+ * with or without a connection; its pages wait in shared/photo-queue.ts
  * under the bulletin's device key until post_bulletin names their paths,
  * then go up and are finished (finish_bulletin_file).
  *
@@ -12,7 +12,7 @@
  * beside them go exactly as before. Loading the file again over the same
  * store stands for a reload.
  *
- * The second part holds the whole flow through shared/data-bulletins.js
+ * The second part holds the whole flow through shared/data-bulletins.ts
  * against stand-in answers for the contract
  * (migrations/local-test/bulletins-contract.md), reloading the app (the
  * outbox, the photo queue and the data layer's memory) between the steps.
@@ -26,9 +26,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
-const outboxSource = appScript(resolve(root, 'shared/offline-queue.js'));
-runInThisContext(outboxSource, { filename: 'shared/offline-queue.js' });
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
+const outboxSource = appScript(resolve(root, 'shared/offline-queue.ts'));
+runInThisContext(outboxSource, { filename: 'shared/offline-queue.ts' });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COURSE = '11111111-1111-4111-8111-111111111111';
@@ -108,7 +108,7 @@ describe('the photo queue keeps a bulletin’s pages as a third kind of record',
   /* The app loads the queue (again: a reload) and wires it, as the phone does. */
   function open(opts = {}) {
     if (window.PhotoQueue && window.PhotoQueue.release) window.PhotoQueue.release();
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     Q = window.PhotoQueue;
     Q.configure({
       store,
@@ -414,8 +414,8 @@ describe('the photo queue keeps a bulletin’s pages as a third kind of record',
     expect((await Q.wipe()).ok).toBe(true);
     expect(store.count()).toBe(0);
     expect(Q.stats().queued).toBe(0);
-    // shared/supabase.js signs out through PhotoQueue.wipe(), and its own wipe takes every gb- key (the waiting bulletins).
-    const supa = appSource(resolve(root, 'shared/supabase.js'));
+    // shared/supabase.ts signs out through PhotoQueue.wipe(), and its own wipe takes every gb- key (the waiting bulletins).
+    const supa = appSource(resolve(root, 'shared/supabase.ts'));
     expect(supa).toMatch(/q\.wipe\(\)/);
     expect(supa).toContain("key.startsWith('gb-')");
   });
@@ -423,7 +423,7 @@ describe('the photo queue keeps a bulletin’s pages as a third kind of record',
 
 /* ── The whole flow, through the data layer ────────────────────────────── */
 
-describe('a photo posted from the phone, through shared/data-bulletins.js', () => {
+describe('a photo posted from the phone, through shared/data-bulletins.ts', () => {
   const CID = U(901);
   let session;
   let fake;
@@ -443,9 +443,9 @@ describe('a photo posted from the phone, through shared/data-bulletins.js', () =
      photo store; the outbox, the queue and the data layer start from them. */
   function reload() {
     if (window.PhotoQueue) window.PhotoQueue.release();
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store, isDemo: () => false });
-    runInThisContext(outboxSource, { filename: 'shared/offline-queue.js' });
+    runInThisContext(outboxSource, { filename: 'shared/offline-queue.ts' });
     _outboxConfigured = false;
     _workQueueWired = false;
     _bltQueueWired = false;
@@ -1234,7 +1234,7 @@ describe('a photo posted from the phone, through shared/data-bulletins.js', () =
     expect(pending()).toBe(null);
   });
 
-  describe('on a page without shared/data-bulletins-queue.js (the desktop)', () => {
+  describe('on a page without shared/data-bulletins-queue.ts (the desktop)', () => {
     const hooks = ['_bltQueuedPost', '_bltQueuedView', '_bltQueuedSeenAll', '_bltQueuedEvent', '_bltQueuedTakeBack'];
     let saved;
     beforeEach(() => {

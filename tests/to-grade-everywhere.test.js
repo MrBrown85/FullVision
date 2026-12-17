@@ -2,7 +2,7 @@
  * The plan's S6 unit test (docs/plans/student-page-build-plan.md, S6,
  * "Tests"): the dashboard's To Grade cell, the gradebook's "N to grade"
  * filter, the Assignments page's To Grade and the grader dialog's Show bar
- * give the same numbers, because each calls GraderWork (shared/grader.js);
+ * give the same numbers, because each calls GraderWork (shared/grader.ts);
  * a group counts once. And the dashboard cell in every state on its board
  * (S6-F5): Send Work off (no cell), a normal day, work sitting a week, all
  * caught up, graded but nothing returned, group work.

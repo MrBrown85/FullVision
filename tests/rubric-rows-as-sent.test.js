@@ -1,10 +1,10 @@
 /**
- * shared/rubric-rows-as-sent.js: the server row each new criterion and checkbox of a rubric save became, matched
+ * shared/rubric-rows-as-sent.ts: the server row each new criterion and checkbox of a rubric save became, matched
  * against what the save sent and never by its place in the rubric as it is now. The teacher's steps that need it
  * are in tests/rubric-score-lands-on-its-criterion.test.js; these are the rules, row by row.
  */
 import { describe, expect, it } from 'vitest';
-import { newRowAsSent, rubricRowStillThere, rubricRowsAsSent } from '../shared/rubric-rows-as-sent.js';
+import { newRowAsSent, rubricRowStillThere, rubricRowsAsSent } from '../shared/rubric-rows-as-sent.ts';
 
 const METHOD = 'ffffffff-6666-4666-8666-66666666c001';
 const NEW1 = 'aaaaaaaa-0000-4000-8000-000000000001';

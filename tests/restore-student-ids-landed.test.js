@@ -1,6 +1,6 @@
 /**
  * A class restore's student_ids are applied where the restore lands: in the
- * outbox's own event (shared/data.js _onOutboxEvent), not in the .then of
+ * outbox's own event (shared/data.ts _onOutboxEvent), not in the .then of
  * the tab that started it. After a reload, in another tab, or for a restore
  * made offline, no .then is waiting, and a matched student must still take
  * the record the server kept (DECISIONS "Class backups" 3), here and in the
@@ -15,8 +15,8 @@ import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'c5000000-0000-4000-8000-000000000001';

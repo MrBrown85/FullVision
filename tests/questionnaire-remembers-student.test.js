@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
 
 // setup.js stubs PageReports for the router; this loads the real page.
-runInThisContext(appSource('teacher/page-reports.js'), { filename: 'teacher/page-reports.js' });
+runInThisContext(appSource('teacher/page-reports.ts'), { filename: 'teacher/page-reports.ts' });
 
 const { tqOpen, tqRemember } = PageReports._helpers;
 const RQ = ReportQuestionnaire;

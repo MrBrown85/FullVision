@@ -12,12 +12,12 @@ import { runInThisContext } from 'node:vm';
 
 const load = f => runInThisContext(appSource(new URL('../' + f, import.meta.url)), { filename: f });
 [
-  'shared/audio-timeline.js',
-  'shared/audio-output.js',
-  'shared/audio-player.js',
-  's/rec-data-files.js',
-  's/rec-data-split.js',
-  's/rec-data.js',
+  'shared/audio-timeline.ts',
+  'shared/audio-output.ts',
+  'shared/audio-player.ts',
+  's/rec-data-files.ts',
+  's/rec-data-split.ts',
+  's/rec-data.ts',
 ].forEach(load);
 
 const AP = () => window.AudioPlayer;

@@ -1,12 +1,12 @@
 /**
  * A build flag can be turned on from the address (?fv-build=name), so a phone
- * with no developer tools can try unfinished work (shared/build-flags.js).
+ * with no developer tools can try unfinished work (shared/build-flags.ts).
  */
 import { appSource } from './helpers/app-source.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { resolve } from 'node:path';
 
-const SRC = appSource(resolve(__dirname, '../shared/build-flags.js'));
+const SRC = appSource(resolve(__dirname, '../shared/build-flags.ts'));
 
 function run(search) {
   const store = new Map();

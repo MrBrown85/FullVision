@@ -1,7 +1,7 @@
 /**
  * Grading a recording by a group of any size (audio submissions, G4t; board 57, from boards 34 and 44). Demo Mode,
  * Science 8: Plate Tectonics Presentation is made Group work and a group's recording is set up here through
- * RecordingData's Demo store (shared/seed-recordings.js has no group yet): by default eleven parts by eight people,
+ * RecordingData's Demo store (shared/seed-recordings.ts has no group yet): by default eleven parts by eight people,
  * the last of whom recorded none. Behind the build flag `recordings`. Set FV_SHOTS to a folder to keep pictures.
  */
 import { test, expect } from '@playwright/test';

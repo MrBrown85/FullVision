@@ -48,7 +48,7 @@ async function openGrid(page, { touch = false } = {}) {
     const title = card.locator('.assess-title');
     await (touch ? title.tap() : title.click());
   }
-  // The card's open motion (teacher/expand-motion.js, 170 ms) clips its body. A hover in that time scrolls the body to
+  // The card's open motion (teacher/expand-motion.ts, 170 ms) clips its body. A hover in that time scrolls the body to
   // reach the name, and a scroll rightly drops a tip that is waiting, so the motion ends first.
   await expect(card).toHaveClass(/open/);
   await expect

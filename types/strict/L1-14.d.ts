@@ -1,4 +1,4 @@
-/* Shapes shared by teacher/cm-grading-bars.js, cm-reflect-answers.js and cm-relink.js. */
+/* Shapes shared by teacher/cm-grading-bars.ts, cm-reflect-answers.js and cm-relink.js. */
 
 /** One row of a points-to-proficiency scale: from this % up, this level. */
 export interface PtsBoundary {
@@ -40,7 +40,7 @@ export interface Crosswalk {
   pairs: Record<string, CrosswalkRow[]>;
 }
 
-/* ── teacher/cm-reflect-answers.js: a reflection, its answers, and what the Summary counts ── */
+/* ── teacher/cm-reflect-answers.ts: a reflection, its answers, and what the Summary counts ── */
 
 /** What a question's options hold, by kind. */
 export interface RaOptions {

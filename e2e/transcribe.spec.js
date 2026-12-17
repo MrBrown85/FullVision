@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-/* The on-device transcript engine (shared/transcribe.js; slice A10 of
+/* The on-device transcript engine (shared/transcribe.ts; slice A10 of
    docs/plans/audio-submissions-plan.md) on the student page, against the
    built site with the live Content-Security-Policy (scripts/e2e-server.mjs).
 
@@ -55,7 +55,7 @@ async function open(page, { model = true } = {}) {
       : r.fulfill({ status: 404, body: '' }),
   );
   await page.goto('/s/');
-  // The student page loads the engine itself now (s/rec-transcript.js uses it behind the recordings flag).
+  // The student page loads the engine itself now (s/rec-transcript.ts uses it behind the recordings flag).
   expect(await page.evaluate(() => typeof window.Transcriber)).toBe('object');
   return { outside, csp };
 }

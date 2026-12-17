@@ -1,5 +1,5 @@
 /**
- * Mobile Speed Grader tests — teacher-mobile/tab-grade.js
+ * Mobile Speed Grader tests — teacher-mobile/tab-grade.ts
  *
  * Tests assessment picker, student card rendering, score saving,
  * undo stack, status toggles, and performance safeguards.

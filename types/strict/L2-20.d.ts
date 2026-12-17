@@ -1,4 +1,4 @@
-// Shapes for teacher/assign-blank-rubric.js (the Blank Rubric editor in the Assignments form). Types only.
+// Shapes for teacher/assign-blank-rubric.ts (the Blank Rubric editor in the Assignments form). Types only.
 
 type RubricEditorBlank = import('./L1-12.js').RubricEditorBlank;
 

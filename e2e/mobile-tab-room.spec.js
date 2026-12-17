@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* The phone's content ends just above the tab bar (teacher-mobile/tab-room.js measures the room the bar takes), and
+/* The phone's content ends just above the tab bar (teacher-mobile/tab-room.ts measures the room the bar takes), and
    its switches are FullVision's (Colin, Dec 6 2026, from the Home Screen: "the cards should re-size as to the size
    of available space. same with the button placement"; of App Icon Count's switch: "that's not FullVision design
    and looks janky"). Opened from the Home Screen there is no toolbar, and the room the bar took was summed about

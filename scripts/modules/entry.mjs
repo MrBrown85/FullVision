@@ -45,6 +45,7 @@ import {
 import { refusals } from './entry-checks.mjs';
 import { earlyRefusals } from './entry-early.mjs';
 import { proveEntry } from './entry-prove.mjs';
+import { codeOf } from '../source-code.mjs';
 
 /** What to do for each refusal. */
 export const NEXT = {
@@ -77,6 +78,11 @@ export function planEntry(repo, page) {
   const html = repo.read(page);
   if (html === null) throw new Error(`${page} is not there`);
   const entryRel = entryRelOf(page);
+  // The checks parse the files, so they read a .ts file with its types blanked (scripts/source-code.mjs).
+  const codeRead = rel => {
+    const text = repo.read(rel);
+    return text === null ? null : codeOf(rel, text);
+  };
   const read = readPage(page, html, rel => repo.read(rel));
   const run = read.run.map(r => r.rel);
   const out = {
@@ -104,14 +110,14 @@ export function planEntry(repo, page) {
     out.refusals.push({ code: 'NO_MODULES', text: `${page} has no module tag` });
     return out;
   }
-  if (!out.refusals.length) out.refusals.push(...refusals(expanded(read), rel => repo.read(rel)));
+  if (!out.refusals.length) out.refusals.push(...refusals(expanded(read), codeRead));
   if (out.refusals.length) return out;
   if (EARLY[page]) {
     out.earlyRel = earlyRelOf(entryRel);
     const was = repo.read(out.earlyRel);
     if (was !== null && was.split('\n', 3)[1] !== GENERATED_MARK)
       out.refusals.push({ code: 'EARLY_TAKEN', text: `${out.earlyRel} is there, and the generator did not write it` });
-    out.refusals.push(...earlyRefusals(html, read.tags, run, EARLY[page], rel => repo.read(rel)));
+    out.refusals.push(...earlyRefusals(html, read.tags, run, EARLY[page], codeRead));
     if (out.refusals.length) return out;
     out.early = earlyText(page, out.earlyRel, read.run.slice(0, run.indexOf(EARLY[page]) + 1));
   }

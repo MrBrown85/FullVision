@@ -1,20 +1,20 @@
 // Shapes shared by shared/data*.js, written so the data layer passes `tsc --strict`.
-// Each lists the fields the data layer reads and writes (shared/data.js's builders:
+// Each lists the fields the data layer reads and writes (shared/data.ts's builders:
 // _canonicalRosterRowsToStudents, _assessmentFromDetail, _scoreEntryFromCanonical, the
-// student-work answers in shared/data-student-work.js), not the database row, because
+// student-work answers in shared/data-student-work.ts), not the database row, because
 // the client objects differ from it. A field the code reads in both spellings
 // (course_id || courseId) is declared in both, optional: that is the known two-spellings
 // debt, recorded as it is. The index signature lets the rest through (shapes that other
 // files add stay legal); tighten it when those files are typed. No running code reads this.
 
-/** The in-memory cache (shared/data.js `_cache`): two global fields, then one object per course-keyed field. */
+/** The in-memory cache (shared/data.ts `_cache`): two global fields, then one object per course-keyed field. */
 interface DataCache {
   courses: Record<string, FvCourse> | null;
   config: Record<string, any> | null;
   [field: string]: any;
 }
 
-/** A course's local-edit counter (shared/data.js `_localWrites`). */
+/** A course's local-edit counter (shared/data.ts `_localWrites`). */
 interface LocalWriteRecord {
   at: number;
   fields: Record<string, number>;
@@ -37,7 +37,7 @@ interface FvCourse {
   [field: string]: any;
 }
 
-/** A student in a class: the enrollment's id is the student's id (shared/data.js _canonicalRosterRowsToStudents). */
+/** A student in a class: the enrollment's id is the student's id (shared/data.ts _canonicalRosterRowsToStudents). */
 interface FvStudent {
   id: string;
   personId?: string | null;
@@ -60,7 +60,7 @@ interface FvStudent {
   [field: string]: any;
 }
 
-/** A piece of work as the cache holds it (shared/data.js _assessmentFromDetail); snake_case twins are the server's spelling. */
+/** A piece of work as the cache holds it (shared/data.ts _assessmentFromDetail); snake_case twins are the server's spelling. */
 interface FvAssessment {
   id: string;
   title?: string;
@@ -96,7 +96,7 @@ interface FvAssessment {
   [field: string]: any;
 }
 
-/** One score row or counted entry (shared/data.js _scoreEntryFromCanonical). The cache keeps them as { studentId: FvScoreEntry[] }. */
+/** One score row or counted entry (shared/data.ts _scoreEntryFromCanonical). The cache keeps them as { studentId: FvScoreEntry[] }. */
 interface FvScoreEntry {
   id?: string;
   assessmentId?: string;
@@ -122,7 +122,7 @@ interface FvRubricCheck {
   displayOrder?: number;
 }
 
-/** A rubric row (criterion), as the client keeps it (shared/data-rubrics.js _canonicalRubricRowsToCache). */
+/** A rubric row (criterion), as the client keeps it (shared/data-rubrics.ts _canonicalRubricRowsToCache). */
 interface FvCriterion {
   id: string;
   name?: string;
@@ -153,7 +153,7 @@ interface FvRubric {
   [field: string]: any;
 }
 
-/** A quick observation (the observation log; shared/data-observations.js). One copy per student it names. */
+/** A quick observation (the observation log; shared/data-observations.ts). One copy per student it names. */
 interface FvObservation {
   id: string;
   studentId?: string;
@@ -162,7 +162,7 @@ interface FvObservation {
   date?: string;
   modified?: string;
   dims?: string[];
-  sentiment?: any; // a sentiment key or null; any because teacher/export-all.js indexes a map by it
+  sentiment?: any; // a sentiment key or null; any because teacher/export-all.ts indexes a map by it
   context?: string | null;
   competencyId?: string;
   level?: number;
@@ -234,7 +234,7 @@ interface FvWorkSettings {
   [field: string]: any;
 }
 
-/** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.js). */
+/** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.ts). */
 interface FvTag {
   id: string;
   label?: string;
@@ -289,7 +289,7 @@ interface FvCompetencyGroup {
   [field: string]: any;
 }
 
-/** A class's learning map (shared/data-learning-map.js). */
+/** A class's learning map (shared/data-learning-map.ts). */
 interface FvLearningMap {
   subjects: FvSubject[];
   sections: FvSection[];

@@ -89,7 +89,7 @@ test('a tap that takes the focus from a typed answer lands where the finger is, 
   page,
 }) => {
   /* While a field has the focus on a phone, the Send row sits at the page's end; it is pinned back to the bottom
-     of the screen when the field lets go, which is the press. s/keyboard-settle.js holds it until the tap's click
+     of the screen when the field lets go, which is the press. s/keyboard-settle.ts holds it until the tap's click
      has run, or the release found the row and the tap was lost (this spec's first test failed 1 run in 3). */
   await demo(page);
   await start(page).click();

@@ -1,6 +1,6 @@
 // Shapes shared by the strict batch L1-15 files. Types only.
 
-/** The recording open in the grader (made in teacher/grader-audio-play.js `open`); `player` is set right after. */
+/** The recording open in the grader (made in teacher/grader-audio-play.ts `open`); `player` is set right after. */
 export interface OpenRecording {
   key: string;
   cid: string;
@@ -87,7 +87,7 @@ export interface WithdrawnObs {
   text?: string;
 }
 
-/** One entry of the withdrawn list (shared/data-withdrawn.js). */
+/** One entry of the withdrawn list (shared/data-withdrawn.ts). */
 export interface WithdrawnEntry {
   student: FvStudent;
   withdrawnAt?: string;
@@ -119,7 +119,7 @@ export interface WithdrawnServerRecords {
   observations?: WithdrawnServerRow[];
 }
 
-/** The grader row a bank sits on (teacher/crit-bank.js): a criterion's comment ('crit') or the Overall Comment ('overall'). */
+/** The grader row a bank sits on (teacher/crit-bank.ts): a criterion's comment ('crit') or the Overall Comment ('overall'). */
 export interface BankCtx {
   kind: string;
   cid: string;
@@ -216,7 +216,7 @@ export interface BankInst extends BankViewInst {
   hover?: { chip: HTMLElement; r: { left: number; right: number; top: number; bottom: number } } | null;
 }
 
-/** Drafts a print would leave out (teacher/drafts-before-print.js find). */
+/** Drafts a print would leave out (teacher/drafts-before-print.ts find). */
 export interface DraftsFound {
   cid: string;
   total: number;

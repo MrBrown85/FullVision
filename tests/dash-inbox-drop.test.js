@@ -1,5 +1,5 @@
 /**
- * The Inbox's All Caught Up and file drop (teacher/dash-inbox-drop.js; D5 of
+ * The Inbox's All Caught Up and file drop (teacher/dash-inbox-drop.ts; D5 of
  * docs/plans/dashboard-inbox-plan.md). Demo Mode, Science 8, with the
  * student page and Send Work on: the choices and the one chosen, the two
  * quiet lines against GraderWork, the cover's words, a drag with no files,

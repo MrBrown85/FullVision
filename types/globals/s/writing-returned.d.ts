@@ -1,3 +1,3 @@
-// What s/writing-returned.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/writing-returned.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var WritingReturned: typeof import('../../../s/writing-returned.js').WritingReturned;
+declare var WritingReturned: typeof import('../../../s/writing-returned.ts').WritingReturned;

@@ -1,5 +1,5 @@
 /**
- * Take Back a returned grade: the data layer (shared/data-take-back.js; docs/plans/take-back-return-plan.md,
+ * Take Back a returned grade: the data layer (shared/data-take-back.ts; docs/plans/take-back-return-plan.md,
  * sections 6 and 9; the server's side is migrations/2026121701_take_back_return.sql).
  *
  * - Demo Mode: the row changes at once and nothing is sent; the student is given none of the piece; the next Return
@@ -20,8 +20,8 @@ import { syntheticClass } from './eval-fixture.js';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), { filename: 'shared/offline-queue.js' });
-const { takeBackReturn, takeBackOffered, canTakeBack } = await loadModule('shared/data-take-back.js');
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), { filename: 'shared/offline-queue.ts' });
+const { takeBackReturn, takeBackOffered, canTakeBack } = await loadModule('shared/data-take-back.ts');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const setOnline = on => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });

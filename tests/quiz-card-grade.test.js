@@ -1,5 +1,5 @@
 /**
- * A quiz graded in its own card, By Student (teacher/quiz-card-grade.js and its drawing; slice G3 of
+ * A quiz graded in its own card, By Student (teacher/quiz-card-grade.ts and its drawing; slice G3 of
  * docs/plans/quiz-board-build-plan.md): what it reads from QuizResults.model for Demo Mode's sample quizzes
  * (by competencies, by points, Complete/Incomplete), and what a click on it writes. A level, a mark or a status
  * is saved at once through Grader; a Text answer's points through QuizTries.mark; a comment through
@@ -30,7 +30,7 @@ describe('A quiz graded in its own card', () => {
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
-    runInThisContext(appSource('teacher/quiz-card-grade.js'), { filename: 'teacher/quiz-card-grade.js' });
+    runInThisContext(appSource('teacher/quiz-card-grade.ts'), { filename: 'teacher/quiz-card-grade.ts' });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => name === 'quizzes' || name === 'quizCard' || realOn(name);

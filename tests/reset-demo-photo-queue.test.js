@@ -1,5 +1,5 @@
 /**
- * Reset Demo Data empties the photo queue (shared/data.js, resetDemoData).
+ * Reset Demo Data empties the photo queue (shared/data.ts, resetDemoData).
  * Photos added in Demo Mode wait in IndexedDB, not in the class data, so
  * deleting the classes alone left them on the device. Signing out (and so
  * leaving Demo Mode) empties it too: tests/signout-offline-queue.test.js.

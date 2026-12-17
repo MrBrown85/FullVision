@@ -1,5 +1,5 @@
 /**
- * A rubric block's own Return on the Assignments page's class list, with Undo (teacher/assign-block-return.js).
+ * A rubric block's own Return on the Assignments page's class list, with Undo (teacher/assign-block-return.ts).
  *
  * Colin, Dec 15 2026: "if a button that says 'return' is below one rubric, the user expects it to only return that
  * rubric to that group or student ... include an undo button there if the teacher changes their mind."
@@ -123,7 +123,7 @@ const type = (box, value) => {
 const toast = () => document.getElementById('undo-toast');
 const state = (sid, aid) => GradeState.stateOf(CID, sid, aid);
 const today = () => formatShortDate('2026-11-10T18:00:00.000Z');
-// Who the grader dialog's Return returns for `sid` on `aid` (teacher/assign-returns.js, _graderReturn).
+// Who the grader dialog's Return returns for `sid` on `aid` (teacher/assign-returns.ts, _graderReturn).
 const dialogIds = (aid, sid) => {
   const a = getAssessments(CID).find(x => x.id === aid);
   return AssignReturns._graderReturnIds(sid, AssignGraderParts._graderGroupView(CID, a, sid));

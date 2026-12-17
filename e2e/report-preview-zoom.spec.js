@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
 /* Progress Reports, One Student view: the Zoom control
-   (teacher/report-one-zoom.js), a sheet's two sides in one row, Previous
-   and Next Student and Hide Panels (teacher/report-one-head.js). Demo
+   (teacher/report-one-zoom.ts), a sheet's two sides in one row, Previous
+   and Next Student and Hide Panels (teacher/report-one-head.ts). Demo
    Mode's Science 8 on the Report Card, Legal paper, in the owner's window
    (1,916 x 1,100): Cece's report is three sheets. */
 

@@ -5,7 +5,7 @@ import { fits, named, contrast } from './student-card-fake.js';
 /* Recording on the student's page (docs/plans/audio-submissions-plan.md, slice A2): Demo Mode with the
    `recordings` flag on, against the built site with the live site's CSP. Chromium's fake microphone is the
    microphone (FV_SYNTH_MIC=1, local only, for a Mac whose sandbox keeps that device from answering).
-   Parts are kept by s/rec-data.js's Demo Mode, so nothing leaves the browser. Everything again with the CPU
+   Parts are kept by s/rec-data.ts's Demo Mode, so nothing leaves the browser. Everything again with the CPU
    slowed four times, and the screens in a wide font. */
 
 test.use({
@@ -69,7 +69,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.ts).
 const openPiece = page =>
   piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
@@ -115,7 +115,7 @@ for (const slow of [false, true]) {
             .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
             .map(e => e.textContent.trim()),
         );
-      // Slice A3 adds Choose an Audio File and Paste a Link (s/rec-file.js, s/rec-link.js) under Record Here.
+      // Slice A3 adds Choose an Audio File and Paste a Link (s/rec-file.ts, s/rec-link.ts) under Record Here.
       expect(order).toEqual([
         'Record Here',
         'Choose an Audio File',

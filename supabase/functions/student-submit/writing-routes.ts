@@ -24,7 +24,7 @@
 //
 // THE WRITING is rebuilt by the database's own rule (public._writing_plain) both ways: on the way in, a body
 // that breaks it is answered bad_writing and the database is not asked; on the way out, a body that breaks it
-// is a server error. The browser builds the JSON to the rule (shared/writing-model.js), so either is a bug,
+// is a server error. The browser builds the JSON to the rule (shared/writing-model.ts), so either is a bug,
 // and is logged as one. A body over 600,000 bytes or 60,000 characters is too_long before the database.
 //
 // Kept free of Deno and database imports, as handler.ts is.
@@ -130,7 +130,7 @@ export const ERRORS = {
 
 // ── The writing's rule (public._writing_runs and _writing_plain) ────────────
 // No control character, as [[:cntrl:]] under collation C finds them on live (PostgreSQL 17, measured Nov 30 2026:
-// U+0000 to U+001F and U+007F to U+009F, as shared/writing-model.js has it), and no lone surrogate (jsonb cannot hold one).
+// U+0000 to U+001F and U+007F to U+009F, as shared/writing-model.ts has it), and no lone surrogate (jsonb cannot hold one).
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const LINK = /^(https?:\/\/|mailto:)[^\u0000-\u0020\u007f-\u009f]+$/;
 const HIGHLIGHTS = ['y', 'g', 'b', 'p'];

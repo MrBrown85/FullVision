@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Puts the transcript model into the built site (docs/plans/audio-submissions-plan.md,
- * slice A10; shared/transcribe.js).
+ * slice A10; shared/transcribe.ts).
  *
  * The weights are too big for git, so the build downloads them: one pinned
  * revision of one Hugging Face repository, named with every file's size and

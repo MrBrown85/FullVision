@@ -1,0 +1,11 @@
+{
+  "lines": 1637,
+  "functions": {
+    "_act": 102,
+    "_foreignPaneHtml": 61,
+    "confirmDelete": 97,
+    "gridHtml": 72,
+    "open": 87,
+    "paneHtml": 79
+  }
+}

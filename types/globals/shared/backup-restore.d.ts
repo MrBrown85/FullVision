@@ -1,3 +1,3 @@
-// What shared/backup-restore.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/backup-restore.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var FVBackupRestore: typeof import('../../../shared/backup-restore.js').FVBackupRestore;
+declare var FVBackupRestore: typeof import('../../../shared/backup-restore.ts').FVBackupRestore;

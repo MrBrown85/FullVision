@@ -34,6 +34,9 @@ cp -r assets "$OUT"/
 # The student phone page (fullvision.ca/s/#CODE)
 cp -r s "$OUT"/
 
+# The app's .ts files as .js, which a browser can run, at the addresses they had before the rename.
+node scripts/source-as-js.mjs "$OUT"
+
 # The help site (fullvision.ca/help): pages built from help/articles/*.md.
 # The built pages aren't in the repo; only the Markdown and pictures are.
 node scripts/build-help.mjs

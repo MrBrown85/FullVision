@@ -1,5 +1,5 @@
 /**
- * Student work for a signed-in teacher (S5-W1, S6-W1; shared/data.js,
+ * Student work for a signed-in teacher (S5-W1, S6-W1; shared/data.ts,
  * "Student work for a signed-in teacher"). The server is
  * tests/helpers/fake-supabase.js with a stand-in for Batch B's teacher
  * RPCs (migrations/local-test/batch-b-contract.md) and for Storage.
@@ -27,10 +27,10 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -261,7 +261,7 @@ beforeEach(() => {
   URL.revokeObjectURL = () => {};
   setOnline(true);
   window.v2Queue.clear();
-  runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+  runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
   store = memoryStore();
   window.PhotoQueue.configure({ store });
   _workQueueWired = false;

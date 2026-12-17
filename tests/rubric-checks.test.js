@@ -1,5 +1,5 @@
 /**
- * The level rule for Advanced Rubrics (shared/rubric-checks.js).
+ * The level rule for Advanced Rubrics (shared/rubric-checks.ts).
  *
  * The suggested level is the highest level whose boxes are all ticked. A tick
  * writes the suggestion when the current level was unset or came from the

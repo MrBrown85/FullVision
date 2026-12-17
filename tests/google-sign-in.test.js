@@ -1,6 +1,6 @@
 /**
- * Continue with Google — shared/supabase.js :: signInWithGoogle() and
- * shared/sign-in.js :: ensureDisplayName().
+ * Continue with Google — shared/supabase.ts :: signInWithGoogle() and
+ * shared/sign-in.ts :: ensureDisplayName().
  *
  * The button sends the teacher to Google, which comes back to
  * login.html?signin=google. Google fills full_name and name, not the
@@ -73,7 +73,7 @@ function load() {
     },
   };
 
-  for (const file of ['shared/supabase.js', 'shared/sign-in.js']) {
+  for (const file of ['shared/supabase.ts', 'shared/sign-in.ts']) {
     runInThisContext(appSource(resolve(root, file)), { filename: file });
   }
 }

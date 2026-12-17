@@ -6,7 +6,7 @@
  * the app owns, checked here so they cannot drift apart unnoticed:
  *
  * 1. The Core Competency names it sends are CORE_COMPETENCIES' labels, in
- *    the same order (shared/constants.js).
+ *    the same order (shared/constants.ts).
  * 2. category_percent says what calc.js does. "Tests count 40% of your
  *    grade" is the category's weight in a class that shows a %; 0 for a
  *    category that weighs 0; nothing in a Proficiency class, for a DIBELS
@@ -22,7 +22,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SQL = readFileSync(resolve(ROOT, 'migrations/2026111103_student_page_fields.sql'), 'utf-8');
 
 describe('S4-M1: the Core Competency names the page is sent', () => {
-  it('are the labels in shared/constants.js, in its order', () => {
+  it('are the labels in shared/constants.ts, in its order', () => {
     const list = SQL.split("'core_competencies', coalesce((")[1].split('as cc(ord, id, name)')[0];
     const rows = [...list.matchAll(/\((\d+), '(\w+)',\s+'([^']+)'\)/g)].map(m => [Number(m[1]), m[2], m[3]]);
     expect(rows.map(r => r[0])).toEqual([1, 2, 3, 4, 5, 6, 7]);

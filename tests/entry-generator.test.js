@@ -22,6 +22,7 @@ import {
 import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
 import { cycles, loadTimeUse, offeredBy, runOrder } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
 import {
   DESKTOP_LATER,
   DESKTOP_LEFT_OUT,
@@ -48,7 +49,7 @@ const HTML = [
   '    <link rel="stylesheet" href="../shared/loading-screen.css" />',
   '    <script src="../shared/sentry-init.js"></script>',
   '    <!-- The helpers first. -->',
-  '    <script type="module" src="../shared/html.js"></script>',
+  '    <script type="module" src="../shared/html.ts"></script>',
   '  </head>',
   '  <body>',
   '    <div id="m-loading" data-fv-loading="teacher"></div>',
@@ -56,11 +57,11 @@ const HTML = [
   '      window.__ENV = {};',
   '    </script>',
   '    <script src="../vendor/lib.min.js"></script>',
-  '    <script type="module" src="../shared/data.js"></script>',
+  '    <script type="module" src="../shared/data.ts"></script>',
   '    <!-- The tabs,',
   '         then the shell. -->',
   '    <script type="module" src="../teacher-mobile/tab.js"></script>',
-  '    <script type="module" src="../teacher-mobile/shell.js"></script>',
+  '    <script type="module" src="../teacher-mobile/shell.ts"></script>',
   '    <script>',
   "      window.addEventListener('DOMContentLoaded', function () {});",
   '    </script>',
@@ -73,10 +74,10 @@ const FILES = {
   [PAGE]: HTML,
   'shared/sentry-init.js': '(function () {})();\n',
   'vendor/lib.min.js': 'var lib = 1;\n',
-  'shared/html.js': 'export function esc(s) {\n  return s;\n}\nObject.assign(window, { esc });\n',
-  'shared/data.js': "import { esc } from './html.js';\nexport const Data = { esc };\nwindow.Data = Data;\n",
+  'shared/html.ts': 'export function esc(s) {\n  return s;\n}\nObject.assign(window, { esc });\n',
+  'shared/data.ts': "import { esc } from './html.ts';\nexport const Data = { esc };\nwindow.Data = Data;\n",
   'teacher-mobile/tab.js': 'export const Tab = {};\nwindow.Tab = Tab;\n',
-  'teacher-mobile/shell.js': "import { Tab } from './tab.js';\nexport {};\nTab.go = 1;\n",
+  'teacher-mobile/shell.ts': "import { Tab } from './tab.js';\nexport {};\nTab.go = 1;\n",
 };
 const repoOf = (more = {}) => memRepo({ ...FILES, ...more });
 const written = repo => {
@@ -101,12 +102,12 @@ describe('the rewrite', () => {
       '// @ts-check',
       '',
       '// The helpers first.',
-      "import '../shared/html.js';",
-      "import '../shared/data.js';",
+      "import '../shared/html.ts';",
+      "import '../shared/data.ts';",
       '// The tabs,',
       '// then the shell.',
       "import './tab.js';",
-      "import './shell.js';",
+      "import './shell.ts';",
       '',
       "document.documentElement.setAttribute('data-fv-entry-ran', '');",
       '',
@@ -115,11 +116,11 @@ describe('the rewrite', () => {
 
   it('leaves every classic tag where it was and puts the guard and the entry where the last module was', () => {
     expect(plan.html).toBe(
-      HTML.replace('    <!-- The helpers first. -->\n    <script type="module" src="../shared/html.js"></script>\n', '')
-        .replace('    <script type="module" src="../shared/data.js"></script>\n', '')
+      HTML.replace('    <!-- The helpers first. -->\n    <script type="module" src="../shared/html.ts"></script>\n', '')
+        .replace('    <script type="module" src="../shared/data.ts"></script>\n', '')
         .replace(
           '    <!-- The tabs,\n         then the shell. -->\n    <script type="module" src="../teacher-mobile/tab.js"></script>\n' +
-            '    <script type="module" src="../teacher-mobile/shell.js"></script>\n',
+            '    <script type="module" src="../teacher-mobile/shell.ts"></script>\n',
           "    <!-- The page's files run from one module, in this order (scripts/modules/entry.mjs writes it; add a file there). entry-guard.js says so if it cannot open. -->\n" +
             '    <script src="../shared/entry-guard.js"></script>\n' +
             '    <script type="module" src="../teacher-mobile/entry.js" data-fv-entry></script>\n',
@@ -153,10 +154,10 @@ describe('the rewrite', () => {
     const plan2 = planEntry(merged, PAGE);
     expect(plan2.refusals).toEqual([]);
     expect(plan2.run).toEqual([
-      'shared/html.js',
-      'shared/data.js',
+      'shared/html.ts',
+      'shared/data.ts',
       'teacher-mobile/tab.js',
-      'teacher-mobile/shell.js',
+      'teacher-mobile/shell.ts',
       'teacher-mobile/late.js',
     ]);
     expect(plan2.html.match(/type="module"/g)).toHaveLength(1);
@@ -179,11 +180,11 @@ describe('the rewrite', () => {
     const plan2 = planEntry(merged, PAGE);
     expect(plan2.refusals).toEqual([]);
     expect(plan2.run).toEqual([
-      'shared/html.js',
-      'shared/data.js',
+      'shared/html.ts',
+      'shared/data.ts',
       'teacher-mobile/mid.js',
       'teacher-mobile/tab.js',
-      'teacher-mobile/shell.js',
+      'teacher-mobile/shell.ts',
     ]);
     expect(plan2.html).toBe(now.read(PAGE));
     expect(plan2.entry).toBe(now.read(ENTRY).replace("import './tab.js';", "import './mid.js';\nimport './tab.js';"));
@@ -192,7 +193,7 @@ describe('the rewrite', () => {
 
   it('names a file only the old entry imported, when it writes the entry afresh from a page with no tag for it', () => {
     const now = written(repo);
-    const withLate = now.read(ENTRY).replace("import './shell.js';", "import './shell.js';\nimport './late.js';");
+    const withLate = now.read(ENTRY).replace("import './shell.ts';", "import './shell.ts';\nimport './late.js';");
     const plan2 = planEntry(
       overlay(
         now,
@@ -224,8 +225,8 @@ describe('the rewrite', () => {
       'teacher-mobile/entry.js',
       's/entry.js',
       'teacher/entry.js',
-      'shared/login-entry.js',
-      'shared/health-entry.js',
+      'shared/login-entry.ts',
+      'shared/health-entry.ts',
     ]);
   });
 });
@@ -348,7 +349,7 @@ describe('CLASSIC_READS_AT_LOAD and CLASSIC_SETS_EARLY: a classic defer tag betw
   it('refuses one that reads, as it loads, a name a module above it set', () => {
     const plan = planEntry(withDeferred('window.Part = { x: Data.esc(1) };\n'), PAGE);
     expect(codes(plan)).toEqual(['CLASSIC_READS_AT_LOAD']);
-    expect(plan.refusals[0].text).toBe('shared/worker-part.js reads Data (from shared/data.js) as it loads');
+    expect(plan.refusals[0].text).toBe('shared/worker-part.js reads Data (from shared/data.ts) as it loads');
   });
 
   it('counts a function run at once, a callback and a named function as loading', () => {
@@ -365,8 +366,8 @@ describe('CLASSIC_READS_AT_LOAD and CLASSIC_SETS_EARLY: a classic defer tag betw
 
   it('refuses one that sets a name a module above it reads as it loads', () => {
     const repo = withDeferred('(function (root) {\n  root.Part = {};\n})(self);\n', {
-      'shared/data.js':
-        "import { esc } from './html.js';\nexport const Data = { esc, part: typeof Part };\nwindow.Data = Data;\n",
+      'shared/data.ts':
+        "import { esc } from './html.ts';\nexport const Data = { esc, part: typeof Part };\nwindow.Data = Data;\n",
     });
     expect(codes(planEntry(repo, PAGE))).toEqual(['CLASSIC_SETS_EARLY']);
   });
@@ -384,21 +385,21 @@ describe('CLASSIC_READS_AT_LOAD and CLASSIC_SETS_EARLY: a classic defer tag betw
     const r = proof(repo, now);
     expect(r.ok).toBe(false);
     expect(r.lines).toContain(
-      `NOT PROVED ${PAGE}: at the old commit, CLASSIC_READS_AT_LOAD: shared/worker-part.js reads Data (from shared/data.js) as it loads`,
+      `NOT PROVED ${PAGE}: at the old commit, CLASSIC_READS_AT_LOAD: shared/worker-part.js reads Data (from shared/data.ts) as it loads`,
     );
   });
 });
 
 describe('IMPORT_CYCLE_AT_LOAD: modules that import each other', () => {
-  const cyc = (a, b) => repoOf({ 'teacher-mobile/tab.js': a, 'teacher-mobile/shell.js': b });
+  const cyc = (a, b) => repoOf({ 'teacher-mobile/tab.js': a, 'teacher-mobile/shell.ts': b });
 
   it('rewrites a cycle whose files only call each other later', () => {
     const repo = cyc(
-      "import { go } from './shell.js';\nexport function tab() {\n  return go();\n}\n",
+      "import { go } from './shell.ts';\nexport function tab() {\n  return go();\n}\n",
       "import { tab } from './tab.js';\nexport function go() {\n  return tab;\n}\n",
     );
     expect(cycles(['teacher-mobile/tab.js'], repo.read)).toEqual([
-      ['teacher-mobile/tab.js', 'teacher-mobile/shell.js'],
+      ['teacher-mobile/tab.js', 'teacher-mobile/shell.ts'],
     ]);
     expect(planEntry(repo, PAGE).refusals).toEqual([]);
   });
@@ -406,13 +407,13 @@ describe('IMPORT_CYCLE_AT_LOAD: modules that import each other', () => {
   it('refuses one where a file uses, as it loads, what it imports from the other', () => {
     const plan = planEntry(
       cyc(
-        "import { go } from './shell.js';\nexport const T = go();\n",
+        "import { go } from './shell.ts';\nexport const T = go();\n",
         "import { T } from './tab.js';\nexport function go() {\n  return T;\n}\n",
       ),
       PAGE,
     );
     expect(codes(plan)).toEqual(['IMPORT_CYCLE_AT_LOAD']);
-    expect(plan.refusals[0].text).toMatch(/teacher-mobile\/tab.js uses go from teacher-mobile\/shell.js, as it loads/);
+    expect(plan.refusals[0].text).toMatch(/teacher-mobile\/tab.js uses go from teacher-mobile\/shell.ts, as it loads/);
   });
 
   it('reads what a file uses as it loads, and not what a function uses later', () => {
@@ -446,12 +447,12 @@ describe('the proof catches a rewrite that goes wrong', () => {
   it('two imports swapped, one dropped, one added', () => {
     const e = good.read(ENTRY);
     fails(
-      bad(null, e.replace("import './tab.js';\nimport './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      bad(null, e.replace("import './tab.js';\nimport './shell.ts';", "import './shell.ts';\nimport './tab.js';")),
       'the files differ from number 3',
     );
-    fails(bad(null, e.replace("import '../shared/data.js';\n", '')), 'the files differ from number 2');
+    fails(bad(null, e.replace("import '../shared/data.ts';\n", '')), 'the files differ from number 2');
     fails(
-      bad(null, e.replace("import './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      bad(null, e.replace("import './shell.ts';", "import './shell.ts';\nimport './tab.js';")),
       'the files differ from number 5',
     );
   });
@@ -465,7 +466,7 @@ describe('the proof catches a rewrite that goes wrong', () => {
   });
 
   it('a second module tag left on the page', () => {
-    const p = good.read(PAGE).replace('</head>', '<script type="module" src="../shared/html.js"></script>\n  </head>');
+    const p = good.read(PAGE).replace('</head>', '<script type="module" src="../shared/html.ts"></script>\n  </head>');
     fails(bad(p), 'module tags; one is wanted');
   });
 
@@ -525,7 +526,7 @@ const REWRITTEN = [
   {
     name: 'the sign-in page',
     page: 'login.html',
-    entry: 'shared/login-entry.js',
+    entry: 'shared/login-entry.ts',
     frozen: 'tests/fixtures/entry/login-tags.json',
     guard: '<script src="shared/entry-guard.js"></script>',
     prefix: '',
@@ -533,7 +534,7 @@ const REWRITTEN = [
   {
     name: 'the health page',
     page: 'health.html',
-    entry: 'shared/health-entry.js',
+    entry: 'shared/health-entry.ts',
     frozen: 'tests/fixtures/entry/health-tags.json',
     guard: '<script src="/shared/entry-guard.js"></script>',
     prefix: '/',
@@ -654,10 +655,10 @@ describe('the tests read the entries', () => {
     }
     expect(pageFiles('teacher/app.html').length).toBeGreaterThan(488);
     const withCdn = rel =>
-      rel === 'shared/health-entry.js'
+      rel === 'shared/health-entry.ts'
         ? fs
             .readFileSync(rel, 'utf-8')
-            .replace("import './health.js';", "import './health.js';\nimport 'https://cdn.example.com/x.js';")
+            .replace("import './app-level.ts';", "import './app-level.ts';\nimport 'https://cdn.example.com/x.js';")
         : fs.readFileSync(rel, 'utf-8');
     expect(pageFiles('health.html', withCdn).outside).toEqual(['https://cdn.example.com/x.js']);
   });
@@ -674,13 +675,13 @@ describe("a split's new file in the entries", () => {
   const read = rel => disk.read(rel);
 
   it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
-    const out = entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-card-quote.js');
+    const out = entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-card-quote.js');
     expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js', 'teacher/entry.js']);
     for (const { entryRel, text } of out) {
       const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
       const after = readEntry(text, entryRel);
       expect(after.problems).toEqual([]);
-      const at = before.indexOf('shared/obs-card.js');
+      const at = before.indexOf('shared/obs-card.ts');
       expect(after.items.map(i => i.rel)).toEqual([
         ...before.slice(0, at),
         'shared/obs-card-quote.js',
@@ -691,11 +692,11 @@ describe("a split's new file in the entries", () => {
 
   it("goes above the file's own comment lines, which stay with it", () => {
     // teacher/entry.js carries a comment above outbox-store.js's import.
-    const [desk] = entriesWithPiece(read, 'shared/outbox-store.js', 'shared/outbox-first.js').filter(
+    const [desk] = entriesWithPiece(read, 'shared/outbox-store.ts', 'shared/outbox-first.js').filter(
       e => e.entryRel === 'teacher/entry.js',
     );
     const items = readEntry(desk.text, 'teacher/entry.js').items;
-    const at = items.findIndex(i => i.rel === 'shared/outbox-store.js');
+    const at = items.findIndex(i => i.rel === 'shared/outbox-store.ts');
     expect(items[at - 1]).toEqual({ rel: 'shared/outbox-first.js', notes: [] });
     expect(items[at].notes).toEqual(readEntry(read('teacher/entry.js'), 'teacher/entry.js').items[at - 1].notes);
     expect(items[at].notes.length).toBeGreaterThan(0);
@@ -703,11 +704,11 @@ describe("a split's new file in the entries", () => {
 
   it('leaves an entry that does not import the file, or imports the new one already', () => {
     expect(entriesWithPiece(read, 'teacher/router-imports-none.js', 'teacher/x.js')).toEqual([]);
-    expect(entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-capture.js')).toEqual([]);
+    expect(entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-capture.ts')).toEqual([]);
   });
 
   it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
-    const [desk] = entriesWithPiece(read, 'shared/obs-card.js', 'shared/obs-card-quote.js').filter(
+    const [desk] = entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-card-quote.js').filter(
       e => e.entryRel === 'teacher/entry.js',
     );
     const now = overlay(
@@ -735,10 +736,10 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
   const early = entryFiles(EARLY_REL);
   const phoneWith = files => overlay(disk, new Map(Object.entries(files)));
 
-  it("is the entry's first files, through shared/supabase.js, and a generated list", () => {
-    expect(EARLY[PHONE]).toBe('shared/supabase.js');
-    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.js') + 1));
-    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.js', 'shared/loading-screen.js']));
+  it("is the entry's first files, through shared/supabase.ts, and a generated list", () => {
+    expect(EARLY[PHONE]).toBe('shared/supabase.ts');
+    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.ts') + 1));
+    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.ts', 'shared/loading-screen.ts']));
     expect(isGeneratedList(disk.read(EARLY_REL))).toBe(true);
   });
 
@@ -760,7 +761,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
   it('is proved with the page, and the proof refuses it edited by hand or not named by the guard', () => {
     expect(proveEntry(disk, disk, PHONE).ok).toBe(true);
     const lines = disk.read(EARLY_REL).split('\n');
-    const i = lines.indexOf("import '../shared/outbox-store.js';");
+    const i = lines.indexOf("import '../shared/outbox-store.ts';");
     [lines[i], lines[i + 1]] = [lines[i + 1], lines[i]];
     expect(proveEntry(disk, phoneWith({ [EARLY_REL]: lines.join('\n') }), PHONE).lines.join('\n')).toMatch(
       new RegExp(`entry-early\\.js is not the entry's first ${early.length} files`),
@@ -779,11 +780,11 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
 
   it('EARLY_REACHES_LATE: an early file that imports a file the page runs later', () => {
     const plan = planEntry(
-      phoneWith({ 'shared/loading-screen.js': "import './data.js';\n" + disk.read('shared/loading-screen.js') }),
+      phoneWith({ 'shared/loading-screen.ts': "import './data.ts';\n" + disk.read('shared/loading-screen.ts') }),
       PHONE,
     );
     expect(codes(plan)).toEqual(['EARLY_REACHES_LATE']);
-    expect(plan.refusals[0].text).toMatch(/shared\/data\.js/);
+    expect(plan.refusals[0].text).toMatch(/shared\/data\.ts/);
     expect(plan.html).toBe(null);
   });
 
@@ -793,30 +794,30 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
   });
 
   it('EARLY_TAKEN: an early list the generator did not write', () => {
-    expect(codes(planEntry(phoneWith({ [EARLY_REL]: "import '../shared/html.js';\n" }), PHONE))).toEqual([
+    expect(codes(planEntry(phoneWith({ [EARLY_REL]: "import '../shared/html.ts';\n" }), PHONE))).toEqual([
       'EARLY_TAKEN',
     ]);
   });
 
   it('EARLY_IMPORTS_AT_LOAD: an early file (or one it imports) that calls import() as it loads', () => {
     const top = phoneWith({
-      'shared/loading-screen.js': "import('./data.js');\n" + disk.read('shared/loading-screen.js'),
+      'shared/loading-screen.ts': "import('./data.ts');\n" + disk.read('shared/loading-screen.ts'),
     });
     expect(codes(planEntry(top, PHONE))).toEqual(['EARLY_IMPORTS_AT_LOAD']);
-    const deep = phoneWith({ 'shared/outbox-idb.js': "import('./data.js');\n" + disk.read('shared/outbox-idb.js') });
+    const deep = phoneWith({ 'shared/outbox-idb.ts': "import('./data.ts');\n" + disk.read('shared/outbox-idb.ts') });
     expect(planEntry(deep, PHONE).refusals.map(r => r.text)).toEqual([
-      'shared/outbox-idb.js calls import() as it loads',
+      'shared/outbox-idb.ts calls import() as it loads',
     ]);
     // One called later, from a function nothing calls as the file loads, is fine.
     const later = phoneWith({
-      'shared/loading-screen.js':
-        "export function later() { return import('./data.js'); }\n" + disk.read('shared/loading-screen.js'),
+      'shared/loading-screen.ts':
+        "export function later() { return import('./data.ts'); }\n" + disk.read('shared/loading-screen.ts'),
     });
     expect(codes(planEntry(later, PHONE))).toEqual([]);
   });
 
   it("an inline script after the module tags that shares a name with an early file; the phone's own does not", () => {
-    const offered = [...offeredBy(disk.read('shared/html.js'))][0];
+    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
     const inline = code =>
       phoneWith({
         [PHONE]: disk.read(PHONE).replace('  </body>', `    <script>\n      ${code}\n    </script>\n  </body>`),
@@ -824,7 +825,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
     expect(planEntry(inline(`var x = window.${offered};`), PHONE).refusals).toEqual([
       {
         code: 'EARLY_SETS_FOR_CLASSIC',
-        text: `the inline script after the module tags reads ${offered} (from shared/html.js) as it loads`,
+        text: `the inline script after the module tags reads ${offered} (from shared/html.ts) as it loads`,
       },
     ]);
     // The phone's: it registers the service worker at DOMContentLoaded, and reads window and navigator only.
@@ -835,7 +836,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
   });
 
   it('EARLY_READS_CLASSIC and EARLY_SETS_FOR_CLASSIC: a classic defer tag that used to run before the early files', () => {
-    const offered = [...offeredBy(disk.read('shared/html.js'))][0];
+    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
     expect(offered).toBeTruthy();
     const withClassic = text =>
       phoneWith({
@@ -850,7 +851,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
     const reads = withClassic('window.FakeClassic = 1;\n');
     const readsIt = overlay(
       reads,
-      new Map([['shared/html.js', 'var fake = window.FakeClassic;\n' + disk.read('shared/html.js')]]),
+      new Map([['shared/html.ts', 'var fake = window.FakeClassic;\n' + disk.read('shared/html.ts')]]),
     );
     expect(codes(planEntry(readsIt, PHONE))).toEqual(['EARLY_READS_CLASSIC']);
     expect(codes(planEntry(withClassic(`var x = window.${offered};\n`), PHONE))).toEqual(['EARLY_SETS_FOR_CLASSIC']);
@@ -900,10 +901,10 @@ describe("the desktop's early list, teacher/entry-early.js", () => {
   const run = entryFiles('teacher/entry.js');
   const early = entryFiles('teacher/entry-early.js');
 
-  it("is the entry's first files, through shared/supabase.js: the outbox's store and the loading line among them", () => {
-    expect(EARLY['teacher/app.html']).toBe('shared/supabase.js');
-    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.js') + 1));
-    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.js', 'shared/loading-screen.js']));
+  it("is the entry's first files, through shared/supabase.ts: the outbox's store and the loading line among them", () => {
+    expect(EARLY['teacher/app.html']).toBe('shared/supabase.ts');
+    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.ts') + 1));
+    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.ts', 'shared/loading-screen.ts']));
     expect(isGeneratedList(disk.read('teacher/entry-early.js'))).toBe(true);
   });
 

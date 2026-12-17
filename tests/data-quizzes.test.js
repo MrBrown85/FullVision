@@ -1,5 +1,5 @@
 /**
- * Quizzes' data layer (shared/data-quizzes.js, slice Q2b of
+ * Quizzes' data layer (shared/data-quizzes.ts, slice Q2b of
  * docs/plans/quizzes-plan.md), built to the Q1 contract
  * (migrations/local-test/quizzes-contract.md on the quizzes-q1 branch).
  *
@@ -25,8 +25,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = U(1);
@@ -322,11 +322,11 @@ describe('in Demo Mode', () => {
     look(); // assigned
     // Nothing the student page's code reads opens the quiz stores.
     for (const file of [
-      'shared/student-view.js',
-      's/app.js',
-      's/student-data.js',
-      's/page-view.js',
-      'teacher/preview-student.js',
+      'shared/student-view.ts',
+      's/app.ts',
+      's/student-data.ts',
+      's/page-view.ts',
+      'teacher/preview-student.ts',
     ]) {
       const src = readFileSync(resolve(root, file), 'utf-8');
       expect(src, file).not.toMatch(/gb-quiz|QuizData|quiz_key|list_quiz/);

@@ -1,5 +1,5 @@
 /**
- * Failed writes after a page load — shared/offline-queue.js.
+ * Failed writes after a page load — shared/offline-queue.ts.
  *
  * A write the server rejected isn't listed for the teacher and doesn't hold
  * up refreshes, so it must not sit in the dead letter for good. On the next
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const TEACHER_A = '11111111-1111-4111-8111-111111111111';
 const TEACHER_B = '22222222-2222-4222-8222-222222222222';
 
@@ -34,7 +34,7 @@ var page = null;
 function loadPage() {
   if (page) page.release();
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   page = window.v2Queue;
   return page;
 }

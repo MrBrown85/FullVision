@@ -2,7 +2,7 @@
  * The phone's counts of sent work come from the one count (S7 follow-up;
  * docs/plans/student-page-build-plan.md, S6/S7: the dashboard cell, the
  * gradebook filter, the grader and the phone give the same numbers, from
- * GraderWork in shared/grader.js).
+ * GraderWork in shared/grader.ts).
  *
  * The fixture: ten students and three pieces.
  * - Lab (Students Send Photos): S0–S2 sent and wait; S3 sent and has a

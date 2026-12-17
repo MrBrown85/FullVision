@@ -11,7 +11,7 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { settle } from './helpers/fake-supabase.js';
-import { deviceOnlyCounts } from '../shared/device-only-held.js';
+import { deviceOnlyCounts } from '../shared/device-only-held.ts';
 import { CID, ENR, SEC, forgetMemory, openClass, signIn } from './helpers/signed-in-class.js';
 
 const ENR2 = 'e0000000-0000-4000-8000-000000000101';

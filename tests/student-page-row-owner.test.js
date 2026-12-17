@@ -6,9 +6,9 @@
  *   student_submit.page, and nothing else; its undo puts the live page back. The SQL's behaviour is proved on
  *   PostgreSQL by migrations/local-test/student-page-row-owner.sql.
  * - The edge function (card-routes.ts) copies row_owner.mine as lower-case uuids and nothing else of it.
- * - The page (s/row-owner.js): "You" on a row in mine and "Your Group" on the others, under Your Feedback's rubric
+ * - The page (s/row-owner.ts): "You" on a row in mine and "Your Group" on the others, under Your Feedback's rubric
  *   rows or Your Result's competencies; no labels without row_owner, or when mine names none of the piece's rows.
- * - Demo Mode (#demo-card-split, s/row-owner-demo.js) works the field out by the server's rule (RowOwner.ownerOf),
+ * - Demo Mode (#demo-card-split, s/row-owner-demo.ts) works the field out by the server's rule (RowOwner.ownerOf),
  *   tested here against the same cases as the SQL proof.
  */
 import { readFileSync } from 'node:fs';
@@ -161,7 +161,7 @@ describe('RowOwner.ownerOf, the server’s rule for Demo Mode', () => {
   };
   const of = (cfg, mode, who, scoreMode) => globalThis.RowOwner.ownerOf(cfg, mode, who, scoreMode || 'proficiency');
   const load = () => {
-    if (!globalThis.RowOwner) new Function(appSource(new URL('../s/row-owner.js', import.meta.url)))();
+    if (!globalThis.RowOwner) new Function(appSource(new URL('../s/row-owner.ts', import.meta.url)))();
   };
 
   it('a linked member: eachStudent and their own apart rows, in order; never a group-mate’s', () => {
@@ -214,7 +214,7 @@ async function openFeedback(page, title) {
   const tab = page.root().querySelector('[data-act="fb-rubric"]');
   if (tab && tab.getAttribute('aria-pressed') === 'false') await page.click('[data-act="fb-rubric"]');
 }
-// A rubric's criteria are Your Rubric's cards (s/fb-rubric.js); the printed grid beside them shows only on a wide screen.
+// A rubric's criteria are Your Rubric's cards (s/fb-rubric.ts); the printed grid beside them shows only on a wide screen.
 const crits = page =>
   qa(page, '.sp-fbr-cards .sp-fbr-card').map(c => [
     words(c.querySelector('.sp-fbr-name')),

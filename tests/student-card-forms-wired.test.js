@@ -1,6 +1,6 @@
 /**
- * Questionnaires from a real card, on the Reflect tab (S4-F4; s/app.js's
- * loadForms and openRealForm, s/questionnaire.js's sendFromCard), against
+ * Questionnaires from a real card, on the Reflect tab (S4-F4; s/app.ts's
+ * loadForms and openRealForm, s/questionnaire.ts's sendFromCard), against
  * the routes of supabase/functions/student-submit/forms-routes.ts as
  * phase2-routes-contract.md (Batch E) writes them: `forms` once the page is
  * up, `form` to open one, `answer` to send, each with the session and the
@@ -337,7 +337,7 @@ describe('writing a reflection never signs the student out', () => {
 
 /* An answer from the server draws the page again. Drawn under a press, the
    button is replaced before the finger lifts and the tap does nothing, so
-   that redraw waits for the press to end (s/student.js, later). */
+   that redraw waits for the press to end (s/student.ts, later). */
 describe('a redraw the student did not ask for waits for a press to end', () => {
   const start = page => page.root().querySelector('[data-act="q-start"][data-form-id="' + Q + '"]');
   // Reflect opened 21 s after `forms` was last asked: it is asked again, and this time lists the questionnaire as sent.

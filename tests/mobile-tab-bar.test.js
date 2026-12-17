@@ -1,6 +1,6 @@
 /**
  * The phone reopens on the tab the teacher last used on this device
- * (teacher-mobile/tab-bar.js, speed assessment P6): Students the first
+ * (teacher-mobile/tab-bar.ts, speed assessment P6): Students the first
  * time, or when what is saved is not one of the three tabs, or when
  * storage is off. The key starts with td-, which sign-out wipes.
  */
@@ -14,8 +14,8 @@ import { parseHTML } from 'linkedom';
 import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(__dirname, '..');
-runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
-  filename: 'teacher-mobile/tab-bar.js',
+runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.ts')), {
+  filename: 'teacher-mobile/tab-bar.ts',
 });
 const MTabBar = globalThis.MTabBar;
 
@@ -81,13 +81,13 @@ describe('MTabBar', () => {
 
   it('is wiped at sign-out with the other td- keys, and the shell opens on it', () => {
     expect(MTabBar.KEY.startsWith('td-')).toBe(true);
-    expect(appSource(resolve(root, 'shared/supabase.js'))).toContain("key.startsWith('td-')");
-    const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
+    expect(appSource(resolve(root, 'shared/supabase.ts'))).toContain("key.startsWith('td-')");
+    const shell = appSource(resolve(root, 'teacher-mobile/shell.ts'));
     expect(shell).toContain('_activeTab = MTabBar.saved();');
     expect(shell).toContain('MTabBar.remember(tab);');
     // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
     const files = phoneFiles();
-    expect(files.indexOf('teacher-mobile/tab-bar.js')).toBeGreaterThan(-1);
-    expect(files.indexOf('teacher-mobile/tab-bar.js')).toBeLessThan(files.indexOf('teacher-mobile/shell.js'));
+    expect(files.indexOf('teacher-mobile/tab-bar.ts')).toBeGreaterThan(-1);
+    expect(files.indexOf('teacher-mobile/tab-bar.ts')).toBeLessThan(files.indexOf('teacher-mobile/shell.ts'));
   });
 });

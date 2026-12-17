@@ -1,3 +1,3 @@
-// What teacher/comment-personal.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/comment-personal.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PersonalBank: typeof import('../../../teacher/comment-personal.js').PersonalBank;
+declare var PersonalBank: typeof import('../../../teacher/comment-personal.ts').PersonalBank;

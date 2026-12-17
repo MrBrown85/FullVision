@@ -1,6 +1,6 @@
 /**
  * The returned set of scores as the app builds it (S0-F2; student page
- * build plan 1.3): shared/data.js's own getReturnedScores, with no
+ * build plan 1.3): shared/data.ts's own getReturnedScores, with no
  * reference helper installed. calc.js reads it inside withReturnedOnly.
  *
  * For the Demo class (Science 8) and the eval fixture (History 12):

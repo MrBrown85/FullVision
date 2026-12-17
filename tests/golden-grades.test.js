@@ -1,7 +1,7 @@
 /**
  * The golden grades (student page build plan, S0-P2: pin the math).
  *
- * Every student's grades in two classes, as shared/calc.js works them out,
+ * Every student's grades in two classes, as shared/calc.ts works them out,
  * compared with the committed file tests/fixtures/golden-grades.json:
  * - the Demo class: Demo Mode's Science 8 (shared/seed-data.js), built from
  *   the curriculum bank as Demo Mode builds it;

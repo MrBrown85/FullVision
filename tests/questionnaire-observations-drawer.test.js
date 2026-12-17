@@ -206,7 +206,7 @@ describe('the Observations drawer', () => {
   });
 
   it('is wired to the reports page, the search box through the input handler', () => {
-    const src = appSource('teacher/page-reports.js');
+    const src = appSource('teacher/page-reports.ts');
     expect(src).toContain('RQ.tqOpenObs(el.dataset.filter, el)');
     expect(src).toContain('RQ.tqOpenObsAt(el.dataset.obid, el)');
     expect(src).toContain('RQ.tqObsFilter(el.dataset.filter)');

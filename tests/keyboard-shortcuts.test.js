@@ -12,7 +12,7 @@ function declaredShortcuts() {
   const found = new Set();
   for (const dir of ['teacher', 'teacher-mobile', 'shared']) {
     for (const f of readdirSync(resolve(root, dir))) {
-      if (!/\.(js|html)$/.test(f)) continue;
+      if (!/\.(js|ts|html)$/.test(f)) continue;
       const src = readFileSync(resolve(root, dir, f), 'utf8');
       for (const m of src.matchAll(/aria-keyshortcuts="([^"]+)"/g)) found.add(m[1]);
     }
@@ -60,7 +60,7 @@ describe('Help button', () => {
   });
 
   it('the phone Settings sheet links to the help site', () => {
-    const src = appSource(resolve(root, 'teacher-mobile/settings-sheet.js'));
+    const src = appSource(resolve(root, 'teacher-mobile/settings-sheet.ts'));
     expect(src).toContain('href="/help" target="_blank" rel="noopener"');
   });
 });

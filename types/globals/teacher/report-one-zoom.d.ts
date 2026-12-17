@@ -1,3 +1,3 @@
-// What teacher/report-one-zoom.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/report-one-zoom.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var ReportOneZoom: typeof import('../../../teacher/report-one-zoom.js').ReportOneZoom;
+declare var ReportOneZoom: typeof import('../../../teacher/report-one-zoom.ts').ReportOneZoom;

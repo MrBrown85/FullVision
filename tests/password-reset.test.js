@@ -15,8 +15,8 @@ import { runInThisContext } from 'vm';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(resolve(root, 'login.html'), 'utf-8');
 const device = appSource(resolve(root, 'shared/device.js'));
-const shared = appSource(resolve(root, 'shared/sign-in.js'));
-const script = appSource(resolve(root, 'shared/login-auth.js'));
+const shared = appSource(resolve(root, 'shared/sign-in.ts'));
+const script = appSource(resolve(root, 'shared/login-auth.ts'));
 const USER = { email: 'teacher@example.com', user_metadata: { portal: 'teacher' } };
 
 const saved = {};
@@ -68,8 +68,8 @@ function load({ search = '', hash = '', session = USER, updateError = null } = {
     rpc: async () => ({ data: null, error: null }),
   });
   runInThisContext(device, { filename: 'shared/device.js' });
-  runInThisContext(shared, { filename: 'shared/sign-in.js' });
-  runInThisContext(script, { filename: 'shared/login-auth.js' });
+  runInThisContext(shared, { filename: 'shared/sign-in.ts' });
+  runInThisContext(script, { filename: 'shared/login-auth.ts' });
   return { document, location, calls };
 }
 

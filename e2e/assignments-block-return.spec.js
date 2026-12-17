@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* A rubric block's own Return on the Assignments page's class list, with Undo (teacher/assign-block-return.js).
+/* A rubric block's own Return on the Assignments page's class list, with Undo (teacher/assign-block-return.ts).
 
    Colin, Dec 15 2026: "if a button that says 'return' is below one rubric, the user expects it to only return that
    rubric to that group or student ... include an undo button there if the teacher changes their mind."

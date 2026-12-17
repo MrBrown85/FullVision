@@ -94,7 +94,7 @@ export interface TwoClassesState {
   pick: string;
 }
 
-/** What PageAssignments hands to AssignCards (teacher/assign-cards.js). */
+/** What PageAssignments hands to AssignCards (teacher/assign-cards.ts). */
 export interface AssignCardsHandover {
   _NOT_SCORED_ICON: string;
   _criterionState(
@@ -111,13 +111,13 @@ export interface AssignCardsHandover {
   _holdsGrades(cid: string): boolean;
 }
 
-/** What PageAssignments hands to AssignCardOpen (teacher/assign-card-open.js). */
+/** What PageAssignments hands to AssignCardOpen (teacher/assign-card-open.ts). */
 export interface AssignCardOpenHandover {
   _afterCardsDrawn(root: HTMLElement): void;
   _hideAfTip(): void;
   _hideChipTip(): void;
   _scrollIntoViewIfNeeded(el: HTMLElement | null, opts: ScrollIntoViewOptions, soon?: boolean): void;
-  _toolbarState(cid: string): Parameters<typeof import('../../teacher/assign-toolbar.js').AssignToolbar.syncMore>[0];
+  _toolbarState(cid: string): Parameters<typeof import('../../teacher/assign-toolbar.ts').AssignToolbar.syncMore>[0];
   pageState: AssignPageState;
   render(): void;
   _cardBodyHtml(

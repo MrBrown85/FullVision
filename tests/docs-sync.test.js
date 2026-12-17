@@ -28,7 +28,7 @@ describe('docs/ARCHITECTURE.md', () => {
     const listed = [...section.matchAll(/^- .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
     expect(section).not.toMatch(/^\d+\. /m);
     // Every shared script up to rubric-comments.js; later ones belong to features.
-    const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.js') + 1);
+    const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.ts') + 1);
     expect(listed).toEqual(core);
   });
 
@@ -40,7 +40,7 @@ describe('docs/ARCHITECTURE.md', () => {
   });
 
   it('names the boot RPC the app calls', () => {
-    expect(read('shared/data.js')).toContain("'get_class_bundle'");
+    expect(read('shared/data.ts')).toContain("'get_class_bundle'");
     expect(arch).toContain('get_class_bundle');
   });
 });

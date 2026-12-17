@@ -6,9 +6,9 @@ import { appBooted } from './app-booted.js';
    Demo Mode: on the assessment form, under the Description, a teacher adds
    a two-page PDF and a link, takes one off, and saves; Preview as Student
    then shows the handout's pages on the card to swipe through (the card is
-   still to do; s/page-carousel.js), a tap opening them in the page one at
+   still to do; s/page-carousel.ts), a tap opening them in the page one at
    a time, and the link under For This Assignment, opening in a new tab.
-   The pages are made from the PDF on this computer (shared/photo-shrink.js,
+   The pages are made from the PDF on this computer (shared/photo-shrink.ts,
    pdf.js) and kept in the photo queue. Nothing is sent. */
 
 const CID = 'sci8';

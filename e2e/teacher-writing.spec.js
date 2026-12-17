@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* A student's writing, read by the teacher (Write Your Work, W5; shared/writing-work.js), in Demo Mode with the
+/* A student's writing, read by the teacher (Write Your Work, W5; shared/writing-work.ts), in Demo Mode with the
    build flag studentWriting on: Science 8's KMT & States of Matter Lab has three typed lab reports and no photos
    (shared/seed-data.js, DEMO_WRITING). The grader shows the writing as its first page, a white sheet that follows
    Fit Width, Whole Page and the zoom like a photo page; the Work Wall, See the Work's glance and the teacher's

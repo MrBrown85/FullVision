@@ -1,5 +1,5 @@
 /**
- * The Quiz card on the assessment form (teacher/quiz-builder.js, slice Q2b
+ * The Quiz card on the assessment form (teacher/quiz-builder.ts, slice Q2b
  * of docs/plans/quizzes-plan.md; board "Quizzes Artboard", Board 1).
  *
  * With the switch on: They Answer a Quiz on the Student Work card, the card's
@@ -95,7 +95,7 @@ describe('with the quizzes switch on, in Demo Mode', () => {
 
   const page = { student_page_enabled: true, return_grades: 'on_return' };
   const mount = () => document.getElementById('quiz-mount');
-  /* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.js, newQuiz): the
+  /* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.ts, newQuiz): the
      quiz answer left the Student Work card (docs/plans/student-work-card-plan.md, call 3). */
   const pickQuiz = () => {
     if (document.querySelector('.af-card-work')) AssignFormWork._setFormWork('students_send', 'quiz');

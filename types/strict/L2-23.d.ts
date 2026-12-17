@@ -1,4 +1,4 @@
-/* Shapes shared by the teacher/cm-pts-ruler.js family and the other L2-23 files. */
+/* Shapes shared by the teacher/cm-pts-ruler.ts family and the other L2-23 files. */
 
 /** A points-to-proficiency scale as the ruler reads it (the class's saved scale or a draft). */
 export type PtsScaleIn = import('./L1-14.js').PtsScale;
@@ -58,7 +58,7 @@ export interface DocListener {
   options?: boolean | AddEventListenerOptions;
 }
 
-/* ── teacher/report-issues.js: an issued report, as the index keeps it and as the server sends it ── */
+/* ── teacher/report-issues.ts: an issued report, as the index keeps it and as the server sends it ── */
 
 /** One student's sheets in an issue: the id, name, number of sheets and the HTML. */
 export interface RiSheet {
@@ -121,9 +121,9 @@ export interface RiGetRes {
   error?: unknown;
 }
 
-/* ── teacher/cm-roster-import.js: the Class Manager state as this file reads it, and what it is handed ── */
+/* ── teacher/cm-roster-import.ts: the Class Manager state as this file reads it, and what it is handed ── */
 
-type CmState = import('../../teacher/dash-class-manager.js').CmState;
+type CmState = import('../../teacher/dash-class-manager.ts').CmState;
 
 /** What an import changed, by count. */
 export interface RiCounts {
@@ -159,10 +159,10 @@ export interface RiHandover {
   renderClassManager: () => void;
 }
 
-/* ── teacher/cm-wizard.js: the New Class wizard's state as it reads it, and what it is handed ── */
+/* ── teacher/cm-wizard.ts: the New Class wizard's state as it reads it, and what it is handed ── */
 
-type CmBlockPicker = typeof import('../../teacher/cm-block-picker.js').CmBlockPicker;
-type CmEditActions = typeof import('../../teacher/cm-edit-actions.js').CmEditActions;
+type CmBlockPicker = typeof import('../../teacher/cm-block-picker.ts').CmBlockPicker;
+type CmEditActions = typeof import('../../teacher/cm-edit-actions.ts').CmEditActions;
 
 /** A choice in a segmented control: what it saves and what it says. */
 export interface CwOption {

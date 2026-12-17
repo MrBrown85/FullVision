@@ -1,7 +1,7 @@
 /**
  * Sync loop detection tests.
  *
- * Every write goes through the outbox (shared/offline-queue.js) to
+ * Every write goes through the outbox (shared/offline-queue.ts) to
  * supabase.rpc. These tests count the write RPCs the fake server in
  * helpers.js `mockAuth` receives, make them fail like a 504, and check that a
  * failing server never sets off a runaway request loop.

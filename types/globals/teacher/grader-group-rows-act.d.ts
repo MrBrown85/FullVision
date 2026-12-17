@@ -1,3 +1,3 @@
-// What teacher/grader-group-rows-act.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/grader-group-rows-act.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var GraderRowActs: typeof import('../../../teacher/grader-group-rows-act.js').GraderRowActs;
+declare var GraderRowActs: typeof import('../../../teacher/grader-group-rows-act.ts').GraderRowActs;

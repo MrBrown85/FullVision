@@ -1,8 +1,8 @@
 /**
- * The Sign Out flag (shared/supabase.js, window.isSigningOut): set just before
+ * The Sign Out flag (shared/supabase.ts, window.isSigningOut): set just before
  * the device is cleared, so code that would write to the device after an
  * answer lands writes nothing (the phone's bulletin queue,
- * shared/data-bulletins-queue.js, slice B1f). A sign-out stopped for unsent
+ * shared/data-bulletins-queue.ts, slice B1f). A sign-out stopped for unsent
  * changes never sets it; a clear that fails sets it back.
  */
 import { appSource } from './helpers/app-source.js';
@@ -10,9 +10,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import * as appLevel from '../shared/app-level.js';
+import * as appLevel from '../shared/app-level.ts';
 
-// shared/supabase.js imports these; run as text here, it reads them as globals.
+// shared/supabase.ts imports these; run as text here, it reads them as globals.
 Object.assign(globalThis, appLevel);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,7 +68,7 @@ function loadSupabase(queueStats) {
       };
     },
   };
-  runInThisContext(appSource(resolve(root, 'shared/supabase.js')), { filename: 'shared/supabase.js' });
+  runInThisContext(appSource(resolve(root, 'shared/supabase.ts')), { filename: 'shared/supabase.ts' });
   globalThis.v2Queue = { stats: () => queueStats, flush: async () => ({}) };
   localStorage.setItem('gb-students-c1', '[]');
 }

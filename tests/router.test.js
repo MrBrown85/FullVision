@@ -1,5 +1,5 @@
 /**
- * Router tests — teacher/router.js :: parseUrl, legacyUrl, isRoute, navigate
+ * Router tests — teacher/router.ts :: parseUrl, legacyUrl, isRoute, navigate
  */
 
 var _activeElementDescriptor = Object.getOwnPropertyDescriptor(document, 'activeElement');
@@ -206,7 +206,7 @@ describe('Router: preload hints for scripts loaded on demand', () => {
 
   it('on the source pages a module is hinted at its source address', async () => {
     expect(await hintsFor('gradesPrint', ['GradesPrint'], false)).toEqual([
-      ['modulepreload', '/teacher/grades-print.js'],
+      ['modulepreload', '/teacher/grades-print.ts'],
     ]);
   });
 

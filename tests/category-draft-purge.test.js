@@ -28,7 +28,7 @@ describe('purging saved copies and category drafts', () => {
     localStorage.setItem('gb-students-' + FRESH, '[]');
     _purgeStaleSavedCopies();
     expect(localStorage.getItem('gb-students-' + STALE)).toBeNull();
-    // Its record stays for what only this device has (shared/saved-copy-cleanup.js), with nothing to open it from.
+    // Its record stays for what only this device has (shared/saved-copy-cleanup.ts), with nothing to open it from.
     expect(_classMeta(STALE).owner).toBeUndefined();
     expect(_classMeta(STALE).version).toBeUndefined();
     expect(getCategoryDraft(STALE)).toEqual({ rows: [{ name: 'Quizzes' }], opened: [] });
@@ -53,7 +53,7 @@ describe('purging saved copies and category drafts', () => {
     localStorage.setItem('gb-students-' + FRESH, '[]');
     expect(_evictOldestSavedCopy(FRESH)).toBe(true);
     expect(localStorage.getItem('gb-students-' + STALE)).toBeNull();
-    // Its record stays for what only this device has (shared/saved-copy-cleanup.js), with nothing to open it from.
+    // Its record stays for what only this device has (shared/saved-copy-cleanup.ts), with nothing to open it from.
     expect(_classMeta(STALE).owner).toBeUndefined();
     expect(_classMeta(STALE).version).toBeUndefined();
     expect(getCategoryDraft(STALE)).toEqual({ rows: [{ name: 'Quizzes' }], opened: [] });

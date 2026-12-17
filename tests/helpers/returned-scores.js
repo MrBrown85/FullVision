@@ -1,6 +1,6 @@
 /**
  * A reference builder of the returned set of scores (student page build
- * plan 1.2 and 1.3): what `getReturnedScores(cid)` must give shared/calc.js
+ * plan 1.2 and 1.3): what `getReturnedScores(cid)` must give shared/calc.ts
  * when a grade is worked out inside `withReturnedOnly`.
  *
  * The rule, for each student and piece of work, from its grade_return row:
@@ -10,7 +10,7 @@
  * - a draft never returned: nothing.
  * Statuses are not here. Missing, Excused and Late are never drafts.
  *
- * The app's own builder (shared/data.js, S0-F2) is held to the same tests,
+ * The app's own builder (shared/data.ts, S0-F2) is held to the same tests,
  * so this one stays small. Rows are in the shape list_course_grade_returns
  * gives: { [assessmentId]: { [studentId]: { is_draft, returned_at,
  * returned_copy } } }. A copy is the shape the server keeps (Batch A):

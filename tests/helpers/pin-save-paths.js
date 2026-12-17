@@ -4,12 +4,12 @@
    A pin records what a save path does today: what lands in the data.js
    cache and localStorage, and which RPCs go out, with which params, in
    which order. It is there so the tidying PRs that move every grade write
-   onto shared/grader.js cannot change behaviour unnoticed. A pin that
+   onto shared/grader.ts cannot change behaviour unnoticed. A pin that
    fails after a tidying PR means the behaviour moved: change the pin only
    when the change is meant.
 
    signIn() turns writes on with a recording client. These tests load no
-   outbox (shared/offline-queue.js), so _writeRpc hands each write straight
+   outbox (shared/offline-queue.ts), so _writeRpc hands each write straight
    to the client as it is made: `sent()` is the order the screen asked for
    the writes, before the outbox merges writes to one cell. */
 import { appScript } from './app-source.js';
@@ -63,7 +63,7 @@ export function signIn() {
    teacher, on the cell it changed.
 
    And it tells data.js the class is loaded (_classLoads), as a load does.
-   teacher/router.js, which tests/setup.js loads, starts loading the
+   teacher/router.ts, which tests/setup.js loads, starts loading the
    teacher's other classes 1.5 s later (preloadClasses). A pin's class is
    often not the one data.js calls open, and signIn()'s recording client
    holds no classes. So when that timer came due inside a pin that was
@@ -109,7 +109,7 @@ export function clearClass(cid) {
 }
 
 /* A signed-in teacher's class has its student page on only when the server
-   has said so (shared/data.js _serverSaysStudentPage): the two settings in
+   has said so (shared/data.ts _serverSaysStudentPage): the two settings in
    a seeded class's courseConfigs are, on their own, a value this device
    merely holds. This says the class's row came from the server with the
    switch on, as a class load does. It outlives clearClass and a cleared
@@ -159,22 +159,22 @@ export function storedMatchesCache(field, cid) {
 
 /* ── The desktop pages on a linkedom document ───────────────────────────
    tests/helpers/gradebook-dom.js draws the gradebook on a linkedom page and
-   gives it focus events; the real teacher/page-assignments.js is loaded on
+   gives it focus events; the real teacher/page-assignments.ts is loaded on
    top of it, as teacher/app.html does. linkedom keeps no `checked`
    property, so tick() sets the attribute the page's selectors read too. */
 let realPage = null;
 
 function loadAssignmentsPage() {
   realPage = window.PageAssignments;
-  runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+  runInThisContext(appScript('teacher/crit-bank.ts'), { filename: 'teacher/crit-bank.ts' });
   /* crit-comment.js is a module the grader's own modules import (tests/setup.js loads them): running its text again
      would make a second CritComment beside theirs, so the page uses the one they share, as the app does. */
   if (!window.CritComment)
-    runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-  runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
-    filename: 'teacher/rubric-comment-lines.js',
+    runInThisContext(appScript('teacher/crit-comment.ts'), { filename: 'teacher/crit-comment.ts' });
+  runInThisContext(appScript('teacher/rubric-comment-lines.ts'), {
+    filename: 'teacher/rubric-comment-lines.ts',
   });
-  runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+  runInThisContext(appScript('teacher/page-assignments.ts'), { filename: 'teacher/page-assignments.ts' });
 }
 
 /* The grader dialog over the gradebook, open on one student. */
@@ -234,7 +234,7 @@ export function typeAndLeave(field, text) {
   leave(field);
 }
 
-/* Press the OK button of the confirm dialog that is up (teacher/ui.js). */
+/* Press the OK button of the confirm dialog that is up (teacher/ui.ts). */
 export function confirmOk() {
   const ok = document.getElementById('confirm-ok-btn');
   if (!ok) throw new Error('no confirm dialog is open');

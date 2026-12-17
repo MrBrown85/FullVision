@@ -1,7 +1,7 @@
 /**
  * The Reflect tab in Class Settings (docs/STUDENT-VOICE-PLAN.md, PR 5;
- * docs/plans/reflect-plan.md): shared/questionnaires.js,
- * and teacher/cm-questionnaires.js.
+ * docs/plans/reflect-plan.md): shared/questionnaires.ts,
+ * and teacher/cm-questionnaires.ts.
  *
  * In Demo Mode a reflection turns on from its template and saves on this
  * device; the switch is the gate (no closing date set by itself; one past
@@ -20,8 +20,8 @@ import { runInThisContext } from 'vm';
 // The builder, which tests/setup.js does not load.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
-    filename: 'teacher/cm-reflect-builder.js',
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.ts')), {
+    filename: 'teacher/cm-reflect-builder.ts',
   });
 
 const CID = 'course-sq';

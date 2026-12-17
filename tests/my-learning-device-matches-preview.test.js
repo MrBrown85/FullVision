@@ -6,7 +6,7 @@
  * read them), and taken through both doors:
  *
  * - Preview as Student: the teacher's cache built from those rows by
- *   shared/data.js's own loaders (_canonicalLearningMapToCache,
+ *   shared/data.ts's own loaders (_canonicalLearningMapToCache,
  *   _canonicalRubricRowsToCache, _gradebookCellsToScoreCache), then
  *   StudentView.fromCache(cid, sid, { learning: true }).view.learning.
  * - The student's device: student_submit.page's reply for the same class
@@ -14,7 +14,7 @@
  *   `learning` is written here as E9's SQL builds it, with what the edge must
  *   drop), sent through the student-submit edge function's real handler
  *   (supabase/functions/student-submit/card-routes.ts), then read by
- *   s/student-data.js and drawn by shared/student-view.js in a context of
+ *   s/student-data.ts and drawn by shared/student-view.ts in a context of
  *   their own, as on a phone.
  *
  * Every figure, word and list My Learning holds must be equal. `learning` is
@@ -504,7 +504,7 @@ function phone() {
     })(Date, Date.parse(${JSON.stringify(NOW)}));`,
     page.ctx,
   );
-  ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js'].forEach(f =>
+  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts'].forEach(f =>
     // In a block: the page may have run these already, and a module's const cannot be declared twice.
     vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
   );

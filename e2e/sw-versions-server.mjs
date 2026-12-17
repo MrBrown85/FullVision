@@ -53,7 +53,7 @@ const injectEnvReady = import('data:text/javascript,' + encodeURIComponent(edgeS
 
 export const distSw = () => readFileSync(join(DIST, 'sw.js'), 'utf-8');
 
-/** Where the build under test serves a source file ('shared/calc.js'), as a path in DIST: the file itself in dist/; in
+/** Where the build under test serves a source file ('shared/calc.ts'), as a path in DIST: the file itself in dist/; in
     the Vite build its chunk, or, for a file inside a bigger chunk, `page`'s entry file, which runs on the same page.
     Call it in a test or a hook, never as the spec loads: the tests are listed before any build exists. */
 export const servedAt = (src, page = 'teacher/app.html') =>
@@ -61,7 +61,7 @@ export const servedAt = (src, page = 'teacher/app.html') =>
 
 /**
  * The sw.js of a version named `name` whose files differ from dist/ by
- * `changed` ({ 'shared/calc.js': Buffer|string }). fingerprints: false gives
+ * `changed` ({ 'shared/calc.ts': Buffer|string }). fingerprints: false gives
  * a worker without fingerprints, which installs as sw.js did before them.
  */
 export function versionSw(name, changed = {}, { fingerprints = true } = {}) {

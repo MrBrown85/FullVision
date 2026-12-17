@@ -17,7 +17,8 @@
  * A value that changes belongs on the page's state object (pageState, state),
  * which is one object both sides hold.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
@@ -30,9 +31,9 @@ const DIRS = ['teacher', 'teacher-mobile', 'shared', 's'];
 
 const files = DIRS.flatMap(dir =>
   readdirSync(resolve(root, dir))
-    .filter(n => n.endsWith('.js'))
+    .filter(n => /\.(js|ts)$/.test(n) && !n.endsWith('.d.ts'))
     .map(n => dir + '/' + n),
-).filter(f => readFileSync(resolve(root, f), 'utf-8').includes('configure'));
+).filter(f => appSource(resolve(root, f)).includes('configure'));
 
 function walk(node, visit, parents = []) {
   if (!node || typeof node.type !== 'string') return;
@@ -45,7 +46,7 @@ function walk(node, visit, parents = []) {
 }
 
 /* `window.Name = (function () { … })();`, with or without a cast around window; or a page file's own
-   `(function () { … })();` (s/app.js, s/bulletins.js), which hands to its pieces and is none itself. */
+   `(function () { … })();` (s/app.ts, s/bulletins.ts), which hands to its pieces and is none itself. */
 function closuresOf(ast) {
   const out = [];
   for (const st of ast.body) {
@@ -180,7 +181,7 @@ function check(sources) {
   return { pieces, breaches, handing, missing };
 }
 
-const real = check(Object.fromEntries(files.map(f => [f, readFileSync(resolve(root, f), 'utf-8')])));
+const real = check(Object.fromEntries(files.map(f => [f, appSource(resolve(root, f))])));
 
 describe('split wiring', () => {
   it('finds the pieces', () => {

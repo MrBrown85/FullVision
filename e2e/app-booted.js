@@ -4,7 +4,7 @@
  * address.
  *
  * Desktop: Router.boot() draws the page (`_onRoute()`) and then hides
- * `#app-loading` (`_hideLoading()`, near the end of boot in teacher/router.js).
+ * `#app-loading` (`_hideLoading()`, near the end of boot in teacher/router.ts).
  * The address reads /dashboard as soon as app.html loads, long before that draw.
  * In between, the class is still loading behind the loading screen; a test that
  * moves pages (`Router.navigate`), writes data or measures something there has

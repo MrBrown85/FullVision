@@ -15,7 +15,7 @@ import { appBooted } from './app-booted.js';
 const LIGHT = 'sci8a21'; // Light Refraction Lab
 // Recordings and Keep Pages and .doc are on by default since Dec 1 2026, so Demo Mode also holds three recordings
 // waiting on two more pieces (Plate Boundaries Explainer: two; The Conscription Crisis: one group's,
-// shared/seed-recordings.js) and an older Word file one student handed in as it is (shared/seed-kept-file.js). The
+// shared/seed-recordings.ts) and an older Word file one student handed in as it is (shared/seed-kept-file.ts). The
 // three are in the class's To Grade; the sample's 19 sent pieces of work are 23.
 const WAITING = 3;
 const SENT = 19 + WAITING + 1;

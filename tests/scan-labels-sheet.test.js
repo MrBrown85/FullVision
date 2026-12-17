@@ -1,5 +1,5 @@
 /**
- * The printed sticker sheet (teacher/scan-labels.js, B4): 80 stickers on a
+ * The printed sticker sheet (teacher/scan-labels.ts, B4): 80 stickers on a
  * letter page where Avery 5167 puts its labels, each with the QR code, the
  * student's first name and last initial, and the class. Every name goes in
  * through esc.
@@ -10,8 +10,8 @@ import { resolve as resolvePath } from 'path';
 import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'teacher/scan-labels.js')), {
-  filename: 'teacher/scan-labels.js',
+runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'teacher/scan-labels.ts')), {
+  filename: 'teacher/scan-labels.ts',
 });
 
 describe('the sticker sheet', () => {

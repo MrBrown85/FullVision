@@ -1,77 +1,77 @@
-/* The table of what the app keeps in localStorage (shared/storage-kinds.js), held to the source, and the saved
-   copies' one doorway (shared/class-copies.js): no other file reads, writes, removes or looks through a copy's key.
+/* The table of what the app keeps in localStorage (shared/storage-kinds.ts), held to the source, and the saved
+   copies' one doorway (shared/class-copies.ts): no other file reads, writes, removes or looks through a copy's key.
    tests/helpers/storage-keys.js finds every use of localStorage in the app and works out its key. */
 import { describe, it, expect } from 'vitest';
 import { resolve } from 'path';
-import { CLASS_ONLY_HERE, COPIES, STORAGE_KINDS, storageRowOf } from '../shared/storage-kinds.js';
+import { CLASS_ONLY_HERE, COPIES, STORAGE_KINDS, storageRowOf } from '../shared/storage-kinds.ts';
 import { appFiles, storageUses } from './helpers/storage-keys.js';
 
 const ROOT = resolve(__dirname, '..');
-const DOORWAY = 'shared/class-copies.js';
+const DOORWAY = 'shared/class-copies.ts';
 
 /* Uses whose key the source does not spell out, or that look through every key: how many in each place, and what they
    may reach. A new one fails the test below, in a new place or a listed one: name the key where it is used, or read
    it here, count it and say why it cannot be a copy's. */
 const BY_HAND = {
   // The data layer's own reader and writer. A copy comes to them through the doorway (_readCopy, _saveCopy).
-  'shared/data.js: _safeParseLS': [1, 'its callers are read as uses themselves'],
-  'shared/data.js: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
-  'shared/data.js: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
-  'shared/data.js: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
-  'shared/data-utilities.js: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
-  'shared/data-courses-terms.js: _clearCourseLocalState': [
+  'shared/data.ts: _safeParseLS': [1, 'its callers are read as uses themselves'],
+  'shared/data.ts: save': [1, '_safeLSSet, whose callers are read as uses themselves'],
+  'shared/data.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
+  'shared/data.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
+  'shared/data-utilities.ts: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
+  'shared/data-courses-terms.ts: _clearCourseLocalState': [
     1,
-    'CLASS_ONLY_HERE in shared/storage-kinds.js, held to the table below',
+    'CLASS_ONLY_HERE in shared/storage-kinds.ts, held to the table below',
   ],
   // Wipes: the copies go through the doorway first, then everything else by how its key starts.
-  'shared/data-landing.js: _removeLocalKeys': [3, 'a class gone, a copy evicted or purged, another teacher'],
-  'shared/data-demo.js: leaveDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
-  'shared/dead-leftovers.js: remove': [3, 'gb-mig-bak-: old backups nothing reads, removed at start-up'],
-  'shared/sign-in.js: startDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  'shared/data-landing.ts: _removeLocalKeys': [3, 'a class gone, a copy evicted or purged, another teacher'],
+  'shared/data-demo.ts: leaveDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
+  'shared/dead-leftovers.ts: remove': [3, 'gb-mig-bak-: old backups nothing reads, removed at start-up'],
+  'shared/sign-in.ts: startDemoMode': [2, 'ClassCopies.clear, then every gb- key'],
   // Sign-out and leaving Demo Mode from the sign-in code remove every gb- key, the copies with them, as before. A
   // backend other than localStorage needs ClassCopies.clear() here first (slice 2).
-  'shared/supabase.js: _leaveDemoMode': [3, 'every gb- key'],
-  'shared/supabase.js: _removeSavedClassData': [3, 'every gb- key'],
-  'shared/supabase.js: _clearDeviceData': [3, 'every key of the app'],
+  'shared/supabase.ts: _leaveDemoMode': [3, 'every gb- key'],
+  'shared/supabase.ts: _removeSavedClassData': [3, 'every gb- key'],
+  'shared/supabase.ts: _clearDeviceData': [3, 'every key of the app'],
   // Looks for keys that are only here, by how they start.
-  'shared/data-bulletins-queue.js: _bltAllQueued': [3, 'gb-bulletins-pending-'],
-  'shared/data-quiz-pictures.js: classes': [2, 'gb-quiz-pictures-'],
-  'shared/data-quizzes.js: _quizUnsentFind': [2, 'gb-quiz-unsent-'],
-  'shared/data-scan-labels.js: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
-  'shared/data-student-cards.js: _dropOldCardCodes': [2, 'gb-student-cards-'],
+  'shared/data-bulletins-queue.ts: _bltAllQueued': [3, 'gb-bulletins-pending-'],
+  'shared/data-quiz-pictures.ts: classes': [2, 'gb-quiz-pictures-'],
+  'shared/data-quizzes.ts: _quizUnsentFind': [2, 'gb-quiz-unsent-'],
+  'shared/data-scan-labels.ts: _demoScanCodesTaken': [2, 'gb-scan-labels-'],
+  'shared/data-student-cards.ts: _dropOldCardCodes': [2, 'gb-student-cards-'],
   // Counts what is only on this device, and the size of every key by its kind; a copy is read through the doorway.
   // Suggested for Your Bank: one report's sheet is written under the key its reader worked out, and a student's new
   // id is put into every report of the class (the keys that start gb-bank-suggest:<class>:).
-  'shared/data-bank-review.js: _keepSheet': [1, 'gb-bank-suggest: and gb-bank-suggest-demo:'],
-  'shared/data-bank-review.js: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
-  'shared/device-only-held.js: countStorage': [3, 'every key; a copy through ClassCopies.get'],
+  'shared/data-bank-review.ts: _keepSheet': [1, 'gb-bank-suggest: and gb-bank-suggest-demo:'],
+  'shared/data-bank-review.ts: _bankReviewRekeyed': [2, 'gb-bank-suggest:<class>:'],
+  'shared/device-only-held.ts: countStorage': [3, 'every key; a copy through ClassCopies.get'],
   // The outbox and its tab lease: fv-sync-queue-v1, fv-sync-dead-letter-v1, fv-oq-j:, and the sign-in (sb-).
-  'shared/offline-queue.js: currentOwner': [3, 'sb-…-auth-token'],
-  'shared/offline-queue.js: read': [1, 'the outbox'],
-  'shared/offline-queue.js: save': [1, 'the outbox'],
-  'shared/offline-queue.js: clear': [2, 'the outbox'],
-  'shared/outbox-notes.js: all': [5, 'fv-oq-j:'],
-  'shared/outbox-old.js: lockFree': [1, 'fv-sync-owner-v1'],
-  'shared/outbox-old.js: readOld': [2, 'the outbox'],
-  'shared/outbox-old.js: dropOld': [4, 'the outbox'],
-  'shared/outbox-old.js: putBack': [2, 'the outbox'],
-  'shared/outbox-store.js: readText': [2, 'the outbox'],
-  'shared/outbox-store.js: writeList': [1, 'the outbox'],
-  'shared/outbox-store.js: clearLocal': [1, 'the outbox'],
-  'teacher/ui.js: _getLocalStorageKeys': [8, 'for _getStoredAuthEmail: sb-…-auth-token'],
-  'teacher/ui.js: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
+  'shared/offline-queue.ts: currentOwner': [3, 'sb-…-auth-token'],
+  'shared/offline-queue.ts: read': [1, 'the outbox'],
+  'shared/offline-queue.ts: save': [1, 'the outbox'],
+  'shared/offline-queue.ts: clear': [2, 'the outbox'],
+  'shared/outbox-notes.ts: all': [5, 'fv-oq-j:'],
+  'shared/outbox-old.ts: lockFree': [1, 'fv-sync-owner-v1'],
+  'shared/outbox-old.ts: readOld': [2, 'the outbox'],
+  'shared/outbox-old.ts: dropOld': [4, 'the outbox'],
+  'shared/outbox-old.ts: putBack': [2, 'the outbox'],
+  'shared/outbox-store.ts: readText': [2, 'the outbox'],
+  'shared/outbox-store.ts: writeList': [1, 'the outbox'],
+  'shared/outbox-store.ts: clearLocal': [1, 'the outbox'],
+  'teacher/ui.ts: _getLocalStorageKeys': [8, 'for _getStoredAuthEmail: sb-…-auth-token'],
+  'teacher/ui.ts: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
   'index.html: (top)': [1, 'is anyone signed in: sb-…-auth-token or gb-demo-mode'],
   // View settings.
-  'teacher/report-one-zoom.js: readChoice': [1, 'gb-report-zoom-'],
-  'teacher/report-one-zoom.js: saveChoice': [1, 'gb-report-zoom-'],
-  'teacher-mobile/sweep.js: readSkipped': [1, 'gb-sweep-skipped-'],
-  'teacher-mobile/sweep.js: writeSkipped': [5, 'gb-sweep-skipped-'],
-  // Demo Mode's student page is handed localStorage; s/student-data.js reads two keys of it, found there.
-  's/app.js: demoPage': [2, 'gb-student-page-options-sci8'],
-  's/app.js: demoCard': [1, 'gb-student-page-options-sci8'],
-  's/app.js: startDemo': [1, 'gb-student-page-options-sci8'],
-  's/bulletins-demo.js: demoList': [1, 'gb-bulletins-sci8'],
-  's/home-screen-card.js: draw': [1, 'sp-a2hs-dismissed'],
+  'teacher/report-one-zoom.ts: readChoice': [1, 'gb-report-zoom-'],
+  'teacher/report-one-zoom.ts: saveChoice': [1, 'gb-report-zoom-'],
+  'teacher-mobile/sweep.ts: readSkipped': [1, 'gb-sweep-skipped-'],
+  'teacher-mobile/sweep.ts: writeSkipped': [5, 'gb-sweep-skipped-'],
+  // Demo Mode's student page is handed localStorage; s/student-data.ts reads two keys of it, found there.
+  's/app.ts: demoPage': [2, 'gb-student-page-options-sci8'],
+  's/app.ts: demoCard': [1, 'gb-student-page-options-sci8'],
+  's/app.ts: startDemo': [1, 'gb-student-page-options-sci8'],
+  's/bulletins-demo.ts: demoList': [1, 'gb-bulletins-sci8'],
+  's/home-screen-card.ts: draw': [1, 'sp-a2hs-dismissed'],
 };
 
 /** Can this key, or how it starts, be a copy's? */
@@ -103,7 +103,7 @@ function problems(files) {
 const FILES = appFiles(ROOT);
 const app = problems(FILES);
 // Beside a file made up for a test: the one whose small reader (_read) other files call.
-const HELPERS = FILES.filter(f => f.file === 'shared/data-utilities.js');
+const HELPERS = FILES.filter(f => f.file === 'shared/data-utilities.ts');
 
 describe('the table of what the app keeps in localStorage', () => {
   it('has every key the app uses', () => {
@@ -167,7 +167,7 @@ describe('the table of what the app keeps in localStorage', () => {
   });
 });
 
-describe('a saved copy is reached only through shared/class-copies.js', () => {
+describe('a saved copy is reached only through shared/class-copies.ts', () => {
   it('in every app file', () => {
     expect(app.copies, 'read and save a copy with ClassCopies, _readCopy or _saveCopy').toEqual([]);
   });

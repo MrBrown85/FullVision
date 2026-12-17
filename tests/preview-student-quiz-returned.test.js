@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 globalThis.StudentQuestionKinds = globalThis.StudentQuestionKinds || {};
-// The module teacher/preview-student.js imports, not a second copy run as text: a stub set on it reaches the preview.
-await import('../s/quiz-model.js');
-runInThisContext(appSource('s/quiz-view.js') + '\nglobalThis.StudentQuizView = StudentQuizView;');
+// The module teacher/preview-student.ts imports, not a second copy run as text: a stub set on it reaches the preview.
+await import('../s/quiz-model.ts');
+runInThisContext(appSource('s/quiz-view.ts') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 
 const CID = 'pq-class';
 const S1 = 'pq-jordan';
@@ -582,7 +582,7 @@ describe('the teacher’s comments, as quiz_result sends them', () => {
   });
 });
 
-/* The matches a try showed (migration 2026120702; shared/quiz-try-rules.js): drawn as _quiz_questions draws them,
+/* The matches a try showed (migration 2026120702; shared/quiz-try-rules.ts): drawn as _quiz_questions draws them,
    md5(seed || id), so a match added after the try started is at its drawn place, not last, and a matching question
    added whole is mixed by the seed, not in the teacher's order. */
 describe('a returned matching question, in the order the try showed it', () => {

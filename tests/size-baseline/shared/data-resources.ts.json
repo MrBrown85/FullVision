@@ -1,0 +1,8 @@
+{
+  "lines": 890,
+  "functions": {
+    "_handoutCommit": 77,
+    "_onResourceWriteEvent": 74,
+    "addAssessmentHandout": 53
+  }
+}

@@ -1,9 +1,0 @@
-{
-  "lines": 616,
-  "functions": {
-    "barHtml": 54,
-    "lateHtml": 73,
-    "lateHtml > forEach callback 1": 64,
-    "turnOn": 51
-  }
-}

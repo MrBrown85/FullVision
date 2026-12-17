@@ -2,10 +2,10 @@
 // scripts/split/cut.mjs — moves part of a one-closure page file to its own
 // file, by lines, and proves the move changed nothing.
 //
-//   node scripts/split/cut.mjs teacher/dash-class-manager.js \
+//   node scripts/split/cut.mjs teacher/dash-class-manager.ts \
 //     --to teacher/cm-roster.js --global CmRoster --lines 2100-2890,3010-3120 \
 //     --title "Class Settings: the roster"            (add --dry to only report)
-//   node scripts/split/cut.mjs teacher/dash-class-manager.js \
+//   node scripts/split/cut.mjs teacher/dash-class-manager.ts \
 //     --prove origin/main --piece teacher/cm-roster.js
 //
 // --module writes the new file as a module (`export const CmRoster = …`, and the bridge `window.CmRoster =
@@ -32,7 +32,7 @@
 // Run scripts/split/state.mjs on the file first: a part that reads a variable
 // the main file reassigns cannot move (map.mjs says which).
 //
-// A plain top-level script (no closure, shared/data.js): leave out --global.
+// A plain top-level script (no closure, shared/data.ts): leave out --global.
 // The cut and its proof are scripts/split/plain.mjs; its header says what the
 // proof establishes and what it refuses.
 import fs from 'node:fs';

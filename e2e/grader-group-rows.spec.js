@@ -23,7 +23,7 @@ const LAB = 'sci8a1';
 const SHOTS = process.env.FV_SHOTS || '';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
-// The BC six-point scoring guide's columns (shared/rubric-scale.js, BC_SIX).
+// The BC six-point scoring guide's columns (shared/rubric-scale.ts, BC_SIX).
 const SIX = [
   { k: 1, name: 'Unacceptable', level: 1, mod: 0 },
   { k: 2, name: 'Inadequate', level: 1, mod: 1 },

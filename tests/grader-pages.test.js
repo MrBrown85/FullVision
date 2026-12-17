@@ -1,5 +1,5 @@
 /**
- * The pictures in the grader's work pane (teacher/grader-pages.js), Demo Mode
+ * The pictures in the grader's work pane (teacher/grader-pages.ts), Demo Mode
  * with a stand-in for the photo store that counts every ask.
  *
  * Colin, Dec 10 2026: a piece opened in the grader sat as a grey sheet. Each

@@ -1,5 +1,5 @@
 /**
- * Sticker codes (shared/data-scan-labels.js, B4). Signed in, the three calls
+ * Sticker codes (shared/data-scan-labels.ts, B4). Signed in, the three calls
  * ask list_scan_labels, issue_scan_labels and reissue_scan_label, each write
  * with its own idempotency key, awaited and never queued. Offline, or with a
  * class or student whose id is still local-shaped, they ask nothing and say
@@ -12,8 +12,8 @@ import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, signIn, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
-runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'shared/data-scan-labels.js')), {
-  filename: 'shared/data-scan-labels.js',
+runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'shared/data-scan-labels.ts')), {
+  filename: 'shared/data-scan-labels.ts',
 });
 
 const CODE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/;

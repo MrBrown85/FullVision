@@ -1,3 +1,3 @@
-// What s/rec-home.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/rec-home.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RecHome: typeof import('../../../s/rec-home.js').RecHome;
+declare var RecHome: typeof import('../../../s/rec-home.ts').RecHome;

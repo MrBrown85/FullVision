@@ -1,5 +1,5 @@
 /**
- * See Answers (docs/plans/reflect-plan.md, board 3): teacher/cm-reflect-answers.js
+ * See Answers (docs/plans/reflect-plan.md, board 3): teacher/cm-reflect-answers.ts
  * counts one reflection's answers per question for every kind, lists who
  * has not answered, keeps answers to questions since removed, follows a
  * reflection with its Goal Check-In, and draws Summary and By Student.
@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 
-runInThisContext(appSource('teacher/cm-reflect-answers.js'), { filename: 'teacher/cm-reflect-answers.js' });
+runInThisContext(appSource('teacher/cm-reflect-answers.ts'), { filename: 'teacher/cm-reflect-answers.ts' });
 const RA = globalThis.CmReflectAnswers;
 
 const row = (sid, v, at) => ({ sid, v, at: at || '2026-03-10T10:00:00Z' });

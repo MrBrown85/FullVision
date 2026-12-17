@@ -1,4 +1,4 @@
-/* A loaded outbox with nothing in it, for a test of what a full or stale device removes (shared/saved-copy-cleanup.js):
+/* A loaded outbox with nothing in it, for a test of what a full or stale device removes (shared/saved-copy-cleanup.ts):
    with no outbox at all, nothing is removed, since one not loaded yet may hold saves. `stats` overrides its counts.
    Returns the function that puts the page's own outbox back. */
 export function emptyOutbox(stats) {

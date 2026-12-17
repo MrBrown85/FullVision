@@ -55,7 +55,7 @@ async function openPhone(page, { on = false, drafts = false, before = null, afte
     { on, drafts, ids: info.ids, QUIZ, CHECK },
   );
   if (after) await page.evaluate(after, info);
-  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.js); they have their own specs.
+  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.ts); they have their own specs.
   await dropSampleQuizzes(page);
   // The phone is drawn again from the class as it now is.
   await page.reload();

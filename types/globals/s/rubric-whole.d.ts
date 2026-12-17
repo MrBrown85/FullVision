@@ -1,3 +1,3 @@
-// What s/rubric-whole.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/rubric-whole.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var StudentRubric: typeof import('../../../s/rubric-whole.js').StudentRubric;
+declare var StudentRubric: typeof import('../../../s/rubric-whole.ts').StudentRubric;

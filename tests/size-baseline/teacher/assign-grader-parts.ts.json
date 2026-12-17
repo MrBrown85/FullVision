@@ -1,0 +1,9 @@
+{
+  "lines": 1198,
+  "functions": {
+    "_graderMemberHtml": 72,
+    "_graderSwitchPiece": 56,
+    "_refreshGraderChrome": 52,
+    "_refreshGroupChrome": 79
+  }
+}

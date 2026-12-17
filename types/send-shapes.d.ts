@@ -1,4 +1,4 @@
-// Shapes for s/send.js (the student's Send Work flow), written so that file passes
+// Shapes for s/send.ts (the student's Send Work flow), written so that file passes
 // `tsc --strict`. A send is one object, kept in `StudentPage`'s state as `S.send`; the
 // server's replies are read as `StudentRouteReply` (student-page-shapes.d.ts). No running
 // code reads this file.
@@ -47,7 +47,7 @@ interface StudentSendJob {
   note: string;
   /** Did You Do It?: '' | yes | partly | no. */
   followed: string;
-  /** check | blurry | sending | notsent | pagefailed | expired | sent (and word, set by s/send-word.js). */
+  /** check | blurry | sending | notsent | pagefailed | expired | sent (and word, set by s/send-word.ts). */
   step: string;
   message: string;
   busy: boolean;
@@ -63,12 +63,12 @@ interface StudentSendJob {
   /** Files the piece does not take, left out as they were chosen. */
   leftOut?: string;
   blurryKey?: string;
-  /** Set by s/send-note.js and s/send-word.js. */
+  /** Set by s/send-note.ts and s/send-word.ts. */
   about?: boolean;
   word?: unknown;
 }
 
-/** What a page is made into by shared/photo-shrink.js, before the send keeps it. */
+/** What a page is made into by shared/photo-shrink.ts, before the send keeps it. */
 interface StudentShrunkPage {
   blob: Blob;
   thumb: Blob;
@@ -78,7 +78,7 @@ interface StudentShrunkPage {
   blurry?: boolean;
 }
 
-/** shared/photo-shrink.js's answer for one file. */
+/** shared/photo-shrink.ts's answer for one file. */
 interface StudentShrinkReply {
   ok?: boolean;
   pages: StudentShrunkPage[];
@@ -88,7 +88,7 @@ interface StudentShrinkReply {
 /** The shrinking a send uses: PhotoShrink.prepare, or a test's own. */
 type StudentPrepareFn = (file: File, opts: { maxPages: number; openPdf: unknown }) => Promise<StudentShrinkReply>;
 
-/** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.js's store). */
+/** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.ts's store). */
 interface StudentKeptRow {
   id: string;
   kind: string;
@@ -110,7 +110,7 @@ interface StudentKeptRow {
   saved_at: number;
 }
 
-/** The device's store of kept pages (shared/photo-queue.js's indexedDbStore, or a test's). */
+/** The device's store of kept pages (shared/photo-queue.ts's indexedDbStore, or a test's). */
 interface StudentSendStore {
   list: () => Promise<StudentKeptRow[]>;
   remove: (ids: string[]) => Promise<unknown>;
@@ -151,7 +151,7 @@ interface StudentDemoSent {
   grading?: boolean;
 }
 
-/** A piece returned for revision in Demo Mode (s/feedback.js demoRevisions). */
+/** A piece returned for revision in Demo Mode (s/feedback.ts demoRevisions). */
 interface StudentDemoRevision {
   returned: boolean;
   revise_by?: string;
@@ -166,14 +166,14 @@ interface StudentDemoRevision {
   } | null;
 }
 
-/** A returned piece with pages in, in Demo Mode (s/feedback.js demoHandedIn). */
+/** A returned piece with pages in, in Demo Mode (s/feedback.ts demoHandedIn). */
 interface StudentDemoHandedIn {
   sent_at: string;
   sent_by: string;
   pages: number;
 }
 
-/** What s/feedback.js, s/assignments.js and the other student-page files add to StudentPage for sending. */
+/** What s/feedback.ts, s/assignments.ts and the other student-page files add to StudentPage for sending. */
 interface StudentPageExtras {
   demoRevisions: (state: StudentPageState) => Record<string, StudentDemoRevision> | null;
   demoHandedIn: (state: StudentPageState) => Record<string, StudentDemoHandedIn>;
@@ -184,7 +184,7 @@ interface StudentPageExtras {
   sendDialog: (state: StudentPageState) => string;
 }
 
-/** What s/send.js hands s/send-word.js (its `wordHost`). */
+/** What s/send.ts hands s/send-word.ts (its `wordHost`). */
 interface StudentSendHost {
   whenReady: () => Promise<unknown>;
   pageOf: (send: StudentSendJob, pg: StudentShrunkPage, from: string) => StudentSendPage;

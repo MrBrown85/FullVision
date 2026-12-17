@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* Your Recording: a part that changes place glides from where it was to where it lands (s/rec-glide.js;
+/* Your Recording: a part that changes place glides from where it was to where it lands (s/rec-glide.ts;
    docs/design.md, Motion; artboard 15: 220 ms). Demo Mode's group of eight (#demo-card-rec-group, eleven
    parts) with the `recordings` flag on. Each glide is read in the same task as the press that moves the
    part, so a slow runner cannot let it end before it is seen. Everything again at 4x slowed CPU. */

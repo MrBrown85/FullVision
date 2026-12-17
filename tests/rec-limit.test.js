@@ -1,6 +1,6 @@
 /**
- * The teacher's Maximum Length on Record Here (s/rec-limit.js): a warning only (Colin, Dec 2: "Yes, warn only").
- * The words, and what counts toward the limit: the length card's rule (s/rec-home.js), plus parts still going up,
+ * The teacher's Maximum Length on Record Here (s/rec-limit.ts): a warning only (Colin, Dec 2: "Yes, warn only").
+ * The words, and what counts toward the limit: the length card's rule (s/rec-home.ts), plus parts still going up,
  * less the part being recorded again. The screen and its clock are e2e/student-recording-limit.spec.js.
  */
 import './setup.js';

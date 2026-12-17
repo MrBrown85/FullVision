@@ -6,7 +6,7 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from 
  * Bulletins — an announcement or a reminder posted to the class's student
  * pages, and deleted again.
  *
- * Production write path is shared/data-bulletins.js, the module the
+ * Production write path is shared/data-bulletins.ts, the module the
  * Bulletins screen writes through: postBulletin(cid, draft) →
  * post_bulletin (through the outbox, under a key), deleteBulletin(cid, id)
  * → delete_bulletin. The table has no teacher policy, so the tests read

@@ -15,10 +15,10 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
-// Production loads the outbox next to shared/data.js; so do these tests.
+// Production loads the outbox next to shared/data.ts; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
-runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
+runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR = '22222222-2222-4222-8222-222222222222';
@@ -66,7 +66,7 @@ describe('a points score cleared, the clear rejected, then typed again', () => {
   // rejected write once more.
   async function reload() {
     window.v2Queue.release();
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     await sendAll();
   }
 

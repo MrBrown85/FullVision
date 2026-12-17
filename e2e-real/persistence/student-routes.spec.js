@@ -16,9 +16,9 @@ import { studentLogin, studentAsk } from '../helpers/student.js';
  * writing_save and writing_start, which migrations/2026112702_student_writing.sql missed. Every unit test passed:
  * they run the function with stand-in database calls, so a missing grant shows only here.
  *
- * Each route is called as the student page calls it (s/send.js, s/send-kept.js, s/send-word-keep.js,
- * s/writing.js, s/quiz.js, s/team-data-live.js, s/rec-data-live.js, s/questionnaire.js, s/reflect.js,
- * s/bulletins.js): the body supabase/functions/student-submit/*.ts reads, a page or file PUT to the upload link
+ * Each route is called as the student page calls it (s/send.ts, s/send-kept.ts, s/send-word-keep.ts,
+ * s/writing.ts, s/quiz.ts, s/team-data-live.ts, s/rec-data-live.ts, s/questionnaire.ts, s/reflect.ts,
+ * s/bulletins.ts): the body supabase/functions/student-submit/*.ts reads, a page or file PUT to the upload link
  * the start route gave, and the finish route after it. The teacher's side is the app's own writers (Return for
  * Revision, Return, Mark Up, Answer, Post, Questionnaires, the quiz builder, Student Work and recording settings).
  *
@@ -91,7 +91,7 @@ async function ok(page, student, route, body = {}) {
 }
 
 /**
- * A send with one small page, as s/send.js makes one: the start route with the page's size, the page and its
+ * A send with one small page, as s/send.ts makes one: the start route with the page's size, the page and its
  * thumbnail PUT to the links it gave, then the finish route. `startRoute` is send-start, replace or revise-start;
  * `finishRoute` send-finish or revise-finish. Resolves { start, puts, finish }, each the server's answer.
  */
@@ -160,7 +160,7 @@ async function handIn(page, student, startRoute, finishRoute, body) {
   return out;
 }
 
-/** A file PUT to a one-time upload link, as s/send-kept.js and s/send-word-keep.js put one. Resolves the status. */
+/** A file PUT to a one-time upload link, as s/send-kept.ts and s/send-word-keep.ts put one. Resolves the status. */
 const putFile = (page, url, bytes, type) =>
   page.evaluate(
     async ({ url, bytes, type }) =>

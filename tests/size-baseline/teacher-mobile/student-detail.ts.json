@@ -1,0 +1,8 @@
+{
+  "lines": 880,
+  "functions": {
+    "_profileHtml": 130,
+    "_renderSectionCard": 130,
+    "renderDetail": 167
+  }
+}

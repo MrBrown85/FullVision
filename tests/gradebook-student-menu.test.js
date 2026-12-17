@@ -1,6 +1,6 @@
 /**
  * The menu on a student's name in the Gradebook
- * (teacher/gradebook-student-menu.js). A click on a name opened the
+ * (teacher/gradebook-student-menu.ts). A click on a name opened the
  * student's page; it now opens a menu, as a click on a column's title opens
  * the column's (Colin, Nov 25: "when I left-click a student in this list,
  * give options like 'set all to missing, set all to excused'").

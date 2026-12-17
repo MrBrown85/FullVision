@@ -1,5 +1,5 @@
 /**
- * s/student.js's whenScreensAreIn: a screen file (questionnaire.js, app.js, assignments.js) that has not added its
+ * s/student.ts's whenScreensAreIn: a screen file (questionnaire.js, app.js, assignments.js) that has not added its
  * screens once the page is read is fetched again, by import(), one after the other in the page's order
  * (docs/plans/es-modules-plan.md, slice 9). Until slice 10 that was the second try for a page whose tag for a screen
  * file failed to load (the network dropped it). Since slice 10 the page loads one module, s/entry.js: a file that
@@ -77,6 +77,6 @@ test('screen tags that failed: the card screens are fetched again as modules and
         .filter(p => names.some(n => p === '/s/' + n)),
     SCREENS,
   );
-  expect(fetched.sort()).toEqual(['/s/app.js', '/s/assignments.js', '/s/questionnaire.js']);
+  expect(fetched.sort()).toEqual(['/s/app.ts', '/s/assignments.ts', '/s/questionnaire.ts']);
   expect(errors).toEqual([]);
 });

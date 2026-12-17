@@ -14,8 +14,8 @@ describe('prove-comments-only', () => {
     expect(sameCode(a, b)).toBe(false);
   });
   it('knows the app folders', () => {
-    expect(isAppFile('shared/calc.js')).toBe(true);
-    expect(isAppFile('s/app.js')).toBe(true);
+    expect(isAppFile('shared/calc.ts')).toBe(true);
+    expect(isAppFile('s/app.ts')).toBe(true);
     expect(isAppFile('scripts/x.js')).toBe(false);
     expect(isAppFile('tests/x.js')).toBe(false);
   });

@@ -3,7 +3,7 @@
  * (signed-in class, stand-in server). Colin, Dec 10 2026: pictures load
  * "quick, but definitely not at a level that anyone would pay for". A
  * student's page opened on another tab fetches, in idle time, the
- * thumbnails the Work tab shows first (shared/work-wall.js mountPiece,
+ * thumbnails the Work tab shows first (shared/work-wall.ts mountPiece,
  * WorkThumbs.warmLater), so clicking Work draws them with no request.
  *
  * Storage answers each picture after 400 ms, as a school network does on a
@@ -21,7 +21,7 @@ test.use({ viewport: { width: 1366, height: 900 } });
 
 const PIECES = 34;
 const SEED = workSeed(PIECES);
-const AHEAD = 18; // shared/work-wall.js FIRST_SCREEN
+const AHEAD = 18; // shared/work-wall.ts FIRST_SCREEN
 const studentUrl = (sid, tab) => '/student?id=' + sid + '&course=' + CID + '&tab=' + tab;
 const ofStudent = (list, sid) => list.filter(f => f.path.indexOf('/' + sid + '/') > 0);
 const keptNow = page => page.evaluate(() => WorkThumbs.kept().pictures);

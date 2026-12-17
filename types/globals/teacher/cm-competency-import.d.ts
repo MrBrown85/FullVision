@@ -1,3 +1,3 @@
-// What teacher/cm-competency-import.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/cm-competency-import.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var CmCompetencyImport: typeof import('../../../teacher/cm-competency-import.js').CmCompetencyImport;
+declare var CmCompetencyImport: typeof import('../../../teacher/cm-competency-import.ts').CmCompetencyImport;

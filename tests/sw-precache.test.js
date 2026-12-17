@@ -12,6 +12,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from '../scripts/source-code.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve, dirname, posix } from 'path';
 import { fileURLToPath } from 'url';
@@ -54,15 +55,15 @@ describe('service worker precache list', () => {
   }
 
   /* Demo Mode's sample class is read from shared/seed-data.js on every
-     start (shared/data-demo.js _loadSeedScript), not from the saved classes.
+     start (shared/data-demo.ts _loadSeedScript), not from the saved classes.
      Without it cached, an offline reload in Demo Mode opened with no class
      and Reports threw. The cached address must be the one data-demo.js
      imports, which the browser reads from data-demo.js's own folder. */
-  it('covers the Demo Mode class file at the address shared/data-demo.js loads it from', () => {
-    const data = appSource(resolve(root, 'shared/data-demo.js'));
+  it('covers the Demo Mode class file at the address shared/data-demo.ts loads it from', () => {
+    const data = appSource(resolve(root, 'shared/data-demo.ts'));
     const m = data.match(/function _loadSeedScript\(\)[\s\S]*?import\('([^']+)'\)/);
     expect(m).not.toBeNull();
-    const url = new URL(m[1], 'https://fullvision.ca/shared/data-demo.js').pathname;
+    const url = new URL(m[1], 'https://fullvision.ca/shared/data-demo.ts').pathname;
     expect(url).toBe('/shared/seed-data.js');
     expect(urls).toContain(url);
   });
@@ -90,13 +91,13 @@ describe('service worker precache list', () => {
      Excel export quietly fell back or failed. Every address the desktop and
      phone code names is listed, or excused here with its reason. A module
      fetched with import() is named by a path from its importer's folder
-     (import('../shared/bank-sets.js') in teacher/comment-bank.js), read here
+     (import('../shared/bank-sets.js') in teacher/comment-bank.ts), read here
      as the browser reads it. */
   it('covers every script and stylesheet the app code loads on demand', () => {
     const excused = {
       // Read only when the precached /curriculum_by_course.json fails to load.
       '/curriculum_data.js': 'fallback',
-      // The transcript engine (shared/transcribe.js): fetched only when a transcript is made, then
+      // The transcript engine (shared/transcribe.ts): fetched only when a transcript is made, then
       // kept like any file used once. The model it needs is never precached (90 MB), so precaching
       // these alone would not make a first transcript work offline.
       '/shared/transcribe-worker.js': 'on first transcript',
@@ -106,27 +107,35 @@ describe('service worker precache list', () => {
     const named = new Set();
     const imported = new Set();
     for (const dir of ['teacher', 'teacher-mobile', 'shared']) {
-      for (const file of readdirSync(resolve(root, dir)).filter(f => f.endsWith('.js'))) {
+      for (const file of readdirSync(resolve(root, dir)).filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))) {
         const source = readFileSync(resolve(root, dir, file), 'utf-8');
         for (const m of source.matchAll(/'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g)) named.add(m[1]);
-        for (const m of source.matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.js)'\s*\)/g))
+        // import('…') in a type position is erased by the build, so only the code's own imports count.
+        for (const m of codeOf(file, source).matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.(?:js|ts))'\s*\)/g))
           imported.add(new URL(m[1], `https://fullvision.ca/${dir}/${file}`).pathname);
       }
     }
-    // The on-demand imports are found: Reports' files (teacher/router-imports.js), the banks, the sample class,
+    // The on-demand imports are found: Reports' files (teacher/router-imports.ts), the banks, the sample class,
     // the Word converter and its equations.
     expect([...imported]).toEqual(
       expect.arrayContaining([
-        '/teacher/page-reports.js',
+        '/teacher/page-reports.ts',
         '/shared/bank-sets.js',
         '/shared/seed-data.js',
         '/shared/comment-bank.js',
-        '/shared/word-writing.js',
-        '/shared/word-equations.js',
+        '/shared/word-writing.ts',
+        '/shared/word-equations.ts',
       ]),
     );
     for (const url of imported) named.add(url);
-    const missing = [...named].filter(url => !urls.includes(url) && !excused[url]);
+    // The router names an on-demand file by its old .js address (teacher/router-imports.ts keys); the file is .ts.
+    const onDisk = url =>
+      /\.js$/.test(url) &&
+      !existsSync(resolve(root, url.slice(1))) &&
+      existsSync(resolve(root, url.slice(1, -3) + '.ts'))
+        ? url.slice(0, -3) + '.ts'
+        : url;
+    const missing = [...named].map(onDisk).filter(url => !urls.includes(url) && !excused[url]);
     expect(missing).toEqual([]);
   });
 });
@@ -197,7 +206,7 @@ describe('the early list', () => {
    reads the real build's list; this is the rule on a made-up one. */
 describe("the list from Vite's manifest", () => {
   const sw =
-    "const PRECACHE_URLS = [\n  '/login.html',\n  '/teacher/report-one.js',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
+    "const PRECACHE_URLS = [\n  '/login.html',\n  '/teacher/report-one.ts',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
   const files = {
     'login.html': '<script type="module" src="/bundle/login-1.js"></script><link rel="icon" href="/favicon.svg">',
     'teacher/app.html': '<script type="module" src="/bundle/app-1.js"></script>',

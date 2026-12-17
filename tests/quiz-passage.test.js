@@ -1,9 +1,9 @@
 /**
  * Passage (Quiz Answers Board, Stage 4, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md, 7): a passage's
  * questions kept together when a try's order is made, as _quiz_new_order makes it, and as the student sees them
- * (shared/quiz-try-rules.js); passages as save_quiz checks them, kept by Demo Mode and copied with a quiz
- * (shared/data-quiz-passages.js); the student's page drawing the passage once above its questions with Hide Passage,
- * in one group a screen reader names by the passage (s/quiz-passage.js); Demo Mode's sample quizzes; the card's By
+ * (shared/quiz-try-rules.ts); passages as save_quiz checks them, kept by Demo Mode and copied with a quiz
+ * (shared/data-quiz-passages.ts); the student's page drawing the passage once above its questions with Hide Passage,
+ * in one group a screen reader names by the passage (s/quiz-passage.ts); Demo Mode's sample quizzes; the card's By
  * Question and Class Results. A passage scores nothing. The Quiz Creator: tests/quiz-creator.test.js. The edge
  * function: tests/student-submit-quiz-routes.test.js.
  */
@@ -202,9 +202,9 @@ describe('Demo Mode keeps passages, and a copy has its own', () => {
 
 describe('a passage on the student’s page', () => {
   for (const [file, name] of [
-    ['s/quiz-model.js', 'StudentQuizModel'],
-    ['s/question-kinds.js', 'StudentQuestionKinds'],
-    ['s/quiz-view.js', 'StudentQuizView'],
+    ['s/quiz-model.ts', 'StudentQuizModel'],
+    ['s/question-kinds.ts', 'StudentQuestionKinds'],
+    ['s/quiz-view.ts', 'StudentQuizView'],
   ])
     runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
@@ -332,7 +332,7 @@ describe('Demo Mode’s sample quiz with a Passage', () => {
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-question.js'])
+    for (const f of ['teacher/quiz-card-grade.ts', 'teacher/quiz-card-question.ts'])
       runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;

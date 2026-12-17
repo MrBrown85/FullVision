@@ -1,6 +1,6 @@
 /**
  * A points score's own total in the data layer (score.out_of,
- * migrations/2026120502_score_out_of.sql; shared/score-own-total.js): it is
+ * migrations/2026120502_score_out_of.sql; shared/score-own-total.ts): it is
  * kept on every entry of the score, a typed score keeps it, it goes to
  * upsert_score as p_out_of when the score has one, or as 0 to take the server's off
  * (null keeps it, so a call without it is what the released app sends), and it comes back from the class bundle,

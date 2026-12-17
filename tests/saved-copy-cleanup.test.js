@@ -1,6 +1,6 @@
 /**
- * What a full or stale device may remove (shared/saved-copy-cleanup.js): only the copies of a class that its load
- * brings back whole (PLAIN_CLASS_COPIES in shared/storage-kinds.js), and never while the outbox holds a save.
+ * What a full or stale device may remove (shared/saved-copy-cleanup.ts): only the copies of a class that its load
+ * brings back whole (PLAIN_CLASS_COPIES in shared/storage-kinds.ts), and never while the outbox holds a save.
  *
  * Until Dec 15 2026 the removal of the oldest class when storage was full, and the 14-day purge of stale classes, took
  * every gb-…-<class id> key but the category draft: a post the server sent back, a quiz save that was refused, quiz

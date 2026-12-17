@@ -38,8 +38,8 @@ async function openFeedback(page, id, title) {
 }
 
 // Each row: its name, its level and whose it is; and the line sits under the head, inside the row. On a phone a
-// row is Your Rubric's card (s/fb-rubric.js); where the screen is wide, a row of the printed grid, its line on the
-// row under it (s/fb-rubric-grid.js).
+// row is Your Rubric's card (s/fb-rubric.ts); where the screen is wide, a row of the printed grid, its line on the
+// row under it (s/fb-rubric-grid.ts).
 async function rows(page) {
   return page.locator('.sp-fbr-card:visible, .sp-fbg-row:visible').evaluateAll(list =>
     list.map(el => {

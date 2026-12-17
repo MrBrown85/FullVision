@@ -27,7 +27,7 @@ export function needsSourceFiles(test, why, build = whichBuild()) {
   test.skip(build === 'vite', `Not on the Vite build: ${why}.`);
 }
 
-/** Where a build serves the source file a spec holds, blocks or watches for ('teacher/rubric-bank.js', or with a
+/** Where a build serves the source file a spec holds, blocks or watches for ('teacher/rubric-bank.ts', or with a
     leading slash). On the old build, and for a file the Vite build copies as written, the same address. On the Vite
     build, the chunk Vite's manifest gives the file: its own (a file loaded on demand) or the one named for it. null
     where it has none, so it is inside a bigger chunk and the test cannot mean the same thing (needsSourceFiles). A
@@ -35,11 +35,13 @@ export function needsSourceFiles(test, why, build = whichBuild()) {
     serves a page. @param {string} src @param {string} [build] @param {string} [dir] @returns {string | null} */
 export function builtFile(src, build = whichBuild(), dir = distFolder()) {
   const rel = src.replace(/^\//, '');
+  // The old build serves an app .ts as the .js it was (scripts/source-as-js.mjs).
+  if (build !== 'vite' && /\.ts$/.test(src) && !existsSync(`${dir}/${rel}`)) return src.replace(/\.ts$/, '.js');
   const list = `${dir}/.vite/carried.txt`;
   const carried = existsSync(list) && readFileSync(list, 'utf-8').split('\n').includes(rel);
   if (build !== 'vite' || (existsSync(`${dir}/${rel}`) && !carried)) return src;
   const chunks = JSON.parse(readFileSync(`${dir}/.vite/manifest.json`, 'utf-8'));
-  const name = rel.replace(/^.*\/|\.js$/g, '');
+  const name = rel.replace(/^.*\/|\.(?:js|ts)$/g, '');
   const chunk = chunks[rel] || Object.values(chunks).find(c => !c.src && c.name === name && c.file.endsWith('.js'));
   return chunk ? src.slice(0, src.length - rel.length) + chunk.file : null;
 }

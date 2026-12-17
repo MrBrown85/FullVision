@@ -6,7 +6,7 @@ import { openAssignmentForCourse, openNewAssessmentForm } from '../helpers/ui.js
 
 /**
  * Categories — production write path is Class Settings' Save Categories:
- * saveCategories (shared/data-categories.js), which puts the whole list in the
+ * saveCategories (shared/data-categories.ts), which puts the whole list in the
  * outbox, and the outbox sends it through save_categories. A class's weights must total 100 or it has no
  * categories (migrations/20261016_category_weights_exactly_100.sql), so a
  * row-at-a-time upsert_category is refused and these tests save lists.
@@ -15,7 +15,7 @@ import { openAssignmentForCourse, openNewAssessmentForm } from '../helpers/ui.js
  */
 
 // The class manager's save: the whole list goes into the outbox, and the page waits until the outbox has sent it.
-// A new row gets a local id (uid(), as teacher/cm-edit-actions.js _cmCatSaveNow gives one) until the server's lands;
+// A new row gets a local id (uid(), as teacher/cm-edit-actions.ts _cmCatSaveNow gives one) until the server's lands;
 // the ids returned are the server's. A row with no id at all is one the server can't re-key or delete.
 async function saveCategoryList(page, courseId, rows) {
   const res = await page.evaluate(

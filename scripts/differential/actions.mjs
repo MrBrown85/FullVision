@@ -10,7 +10,7 @@
  * tab.
  *
  * Marks go through window.Grader, the one module every screen writes a grade
- * through (shared/grader.js), with the arguments the screens pass it; where
+ * through (shared/grader.ts), with the arguments the screens pass it; where
  * a screen builds a whole score list first (fills, Undo, delete), run builds
  * it the way that screen's code does, named beside it. Some actions use the
  * real screens: the gradebook's grader dialog, its Cmd+Z, and the class's
@@ -640,7 +640,7 @@ export const ACTIONS = [
       const sec = rng.pick(view.sections);
       return s && sec && { sid: s.id, sec, level: rng.pick([0, 1, 2, 3, 4]) };
     },
-    // teacher/student-overrides.js: setSectionOverride, or 0 to clear.
+    // teacher/student-overrides.ts: setSectionOverride, or 0 to clear.
     run: (page, a) =>
       inPage(
         page,
@@ -892,7 +892,7 @@ export const ACTIONS = [
       // Six in ten are given a mark at once, under the id made here.
       return { n: rng.int(1000), aid: (!!(ctx && ctx.forced) || rng.chance(0.6)) && a ? a.id : '' };
     },
-    // teacher/dash-class-manager.js's Add Student: the roster with one more.
+    // teacher/dash-class-manager.ts's Add Student: the roster with one more.
     run: (page, a) =>
       inPage(
         page,
@@ -912,7 +912,7 @@ export const ACTIONS = [
       const s = rng.pick(view.students);
       return s && { sid: s.id, pronouns: rng.pick(['she/her', 'he/him', 'they/them', '']) };
     },
-    // teacher/student-edit-dialog.js: the roster with the student's copy changed.
+    // teacher/student-edit-dialog.ts: the roster with the student's copy changed.
     run: (page, a) =>
       inPage(
         page,

@@ -3,7 +3,7 @@ import { gotoApp, clickAction, getText } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
 /* Pins what the gradebook's sorting and filters do today, in Demo Mode on
-   Science 8 (sci8), before any split of teacher/page-gradebook.js: the
+   Science 8 (sci8), before any split of teacher/page-gradebook.ts: the
    Student and Overall sort buttons, the sort kept across the Scores and
    Competencies switch, the filter panel and its chips and Clear Filters, the To Grade,
    To Return and Questions filters, search with a sort, and the Rubric

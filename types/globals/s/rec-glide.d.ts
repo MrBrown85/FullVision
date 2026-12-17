@@ -1,3 +1,3 @@
-// What s/rec-glide.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/rec-glide.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RecGlide: typeof import('../../../s/rec-glide.js').RecGlide;
+declare var RecGlide: typeof import('../../../s/rec-glide.ts').RecGlide;

@@ -1,13 +1,13 @@
 /**
  * Three dead leftovers are removed from a teacher's device (the move to the server, Step 4a;
- * shared/dead-leftovers.js): the old `dims` inside a term rating (A1), the gb-mig-bak- backups (I), and each
+ * shared/dead-leftovers.ts): the old `dims` inside a term rating (A1), the gb-mig-bak- backups (I), and each
  * class's own sentence starters from before they belonged to the teacher (J). Each removes its own keys or field
  * and nothing else; nothing goes while a save waits in the outbox; Demo Mode keeps its starters.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STORAGE_KINDS } from '../shared/storage-kinds.js';
-import { deviceOnlyCounts } from '../shared/device-only-held.js';
+import { STORAGE_KINDS } from '../shared/storage-kinds.ts';
+import { deviceOnlyCounts } from '../shared/device-only-held.ts';
 import { CID, ENR, SEC, openClass, setOnline, signIn } from './helpers/signed-in-class.js';
 
 const CID2 = 'e0000000-0000-4000-8000-000000000002';
@@ -15,7 +15,7 @@ const OUTBOX = /^fv-(sync-queue-v1|sync-dead-letter-v1|oq-j:|idmap-v1)/;
 const RATING = { dims: { engagement: 3, curiosity: 2 }, narrative: 'Mine', absences: 4 };
 const TEACHER_LIST = [{ id: 'e0000000-0000-4000-8000-0000000000a1', text: 'Shows effort', dims: [], uses: 2 }];
 
-/** A device holding every key in shared/storage-kinds.js, for two classes where a key is a class's. */
+/** A device holding every key in shared/storage-kinds.ts, for two classes where a key is a class's. */
 function fillDevice() {
   STORAGE_KINDS.forEach(row => {
     if (OUTBOX.test(row.key)) return; // the outbox's own, left as signing in made them

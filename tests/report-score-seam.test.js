@@ -1,5 +1,5 @@
 /**
- * Reports read grades through one entry, teacher/report-scores.js
+ * Reports read grades through one entry, teacher/report-scores.ts
  * (student page build plan 1.3, S2 and section 5, "A draft leaks to a
  * family"; S2-T1).
  *
@@ -31,6 +31,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { appSource } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
@@ -38,8 +39,9 @@ import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js
 import { assignAll } from './helpers/assign-sources.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => readFileSync(resolve(ROOT, file), 'utf-8');
-const SEAM = 'teacher/report-scores.js';
+// A .ts file's text with its types blanked, so acorn can read it and a text check sees the code.
+const read = file => codeOf(file, readFileSync(resolve(ROOT, file), 'utf-8'));
+const SEAM = 'teacher/report-scores.ts';
 // A module: its text without import and export words (appSource), run in a block so its const can be declared again.
 const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
 
@@ -48,7 +50,7 @@ const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
 /* A report file: anything in teacher/ named for a report, a comment, a
    printout or the export, and the student page's report view. A new one is
    guarded as soon as it is added. */
-const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|export-all)\.js$/;
+const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|export-all)\.(js|ts)$/;
 const REPORT_FILES = readdirSync(resolve(ROOT, 'teacher'))
   .filter(name => REPORT_FILE.test(name))
   .map(name => 'teacher/' + name)
@@ -168,7 +170,7 @@ function aroundTheSeam(source) {
 }
 
 /* The reads left outside the seam, each with its reason. Anything else
-   fails. None is left: S2-F1 moved the last one (teacher/report-preview.js,
+   fails. None is left: S2-F1 moved the last one (teacher/report-preview.ts,
    whether the class has any score at all, for "No report data yet") to
    ReportScores.getScores. */
 const LEFT_OUTSIDE = {};
@@ -272,8 +274,8 @@ const BLOCKS = [
   'renderBlockSelfAssessment',
 ];
 const DOORS = {
-  'teacher/report-blocks.js': { surface: 'progress', names: BLOCKS },
-  'teacher/grade-report.js': {
+  'teacher/report-blocks.ts': { surface: 'progress', names: BLOCKS },
+  'teacher/grade-report.ts': {
     surface: 'progress',
     names: [
       'rows',
@@ -289,25 +291,25 @@ const DOORS = {
   },
   // One Report draws its parts with the blocks' and grade-report.js's own
   // code; these are the functions the Reports page calls it through.
-  'teacher/report-one.js': { surface: 'progress', names: ['partHtml', 'rowsOf', 'layoutStudent'] },
-  'teacher/report-feedback.js': { surface: 'progress', names: ['forStudent'] },
-  'teacher/page-reports.js': {
+  'teacher/report-one.ts': { surface: 'progress', names: ['partHtml', 'rowsOf', 'layoutStudent'] },
+  'teacher/report-feedback.ts': { surface: 'progress', names: ['forStudent'] },
+  'teacher/page-reports.ts': {
     surface: 'progress',
     names: ['renderReportPreview', 'renderStudioPanels', '_classSummary', '_draftsInPrint'],
   },
-  'teacher/comment-bank.js': { surface: 'questionnaire', names: ['facts', 'compsOf', 'markedCounts'] },
-  'teacher/report-questionnaire.js': {
+  'teacher/comment-bank.ts': { surface: 'questionnaire', names: ['facts', 'compsOf', 'markedCounts'] },
+  'teacher/report-questionnaire.ts': {
     surface: 'questionnaire',
     names: ['headerGrade', 'notHandedIn', 'missingAndLate', '_basisHtml', '_requiredSource'],
   },
-  'teacher/grades-print.js': { surface: 'printGrades', names: ['buildModel', 'cellText', 'columnAverageText'] },
-  'teacher/export-all.js': { surface: 'exportData', names: ['rows'] },
+  'teacher/grades-print.ts': { surface: 'printGrades', names: ['buildModel', 'cellText', 'columnAverageText'] },
+  'teacher/export-all.ts': { surface: 'exportData', names: ['rows'] },
   /* The rubric handout's doors (S2-F1): what prints and its preview, who
      prints, the dialog's list and Already Printed box, who the question
      asks about, what a print records, and the Printed marks. Not the
      helpers that read one sheet: they read in their caller's set (a
      Feedback Page's, or the Rubric Bank's all-work Delete Rubric count). */
-  'teacher/rubric-print.js': {
+  'teacher/rubric-print.ts': {
     surface: 'handout',
     names: [
       'renderPages',
@@ -324,20 +326,20 @@ const DOORS = {
 describe('report files read scores only through ReportScores', () => {
   it('covers the report files S2 names, and their neighbours', () => {
     [
-      'teacher/page-reports.js',
-      'teacher/report-blocks.js',
-      'teacher/report-questionnaire.js',
-      'teacher/comment-bank.js',
-      'teacher/grade-report.js',
-      'teacher/report-feedback.js',
-      'teacher/rubric-print.js',
-      'teacher/grades-print.js',
-      'teacher/export-all.js',
-      'teacher/report-preview.js',
-      'teacher/report-sheets.js',
-      'teacher/report-issues.js',
-      'teacher/report-feedback-cards.js',
-      'teacher/comment-personal.js',
+      'teacher/page-reports.ts',
+      'teacher/report-blocks.ts',
+      'teacher/report-questionnaire.ts',
+      'teacher/comment-bank.ts',
+      'teacher/grade-report.ts',
+      'teacher/report-feedback.ts',
+      'teacher/rubric-print.ts',
+      'teacher/grades-print.ts',
+      'teacher/export-all.ts',
+      'teacher/report-preview.ts',
+      'teacher/report-sheets.ts',
+      'teacher/report-issues.ts',
+      'teacher/report-feedback-cards.ts',
+      'teacher/comment-personal.ts',
     ].forEach(file => expect(REPORT_FILES, file).toContain(file));
     expect(REPORT_FILES).not.toContain(SEAM);
   });
@@ -461,49 +463,49 @@ describe('report files read scores only through ReportScores', () => {
   /* What a report keeps to draw faster holds the set of scores in its key,
      so a level or a page read from one set is never given to the other. */
   it.each([
-    ['teacher/report-blocks.js', '_passCache', "key = ReportScores.setInUse() + '#' + key;"],
+    ['teacher/report-blocks.ts', '_passCache', "key = ReportScores.setInUse() + '#' + key;"],
     [
-      'teacher/report-questionnaire.js',
+      'teacher/report-questionnaire.ts',
       '_factsCache',
       "var key = pageState._activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();",
     ],
     [
-      'teacher/report-questionnaire.js',
+      'teacher/report-questionnaire.ts',
       '_staleCache',
       "var key = cid + '|' + student.id + '|' + termId + '|' + _scoreSetKey();",
     ],
     [
-      'teacher/report-questionnaire.js',
+      'teacher/report-questionnaire.ts',
       '_claimCache (read)',
       "var hit = pageState._claimCache[key + '|' + _scoreSetKey()];",
     ],
     [
-      'teacher/report-questionnaire.js',
+      'teacher/report-questionnaire.ts',
       '_claimCache (kept)',
       "pageState._claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };",
     ],
-    ['teacher/report-questionnaire.js', '_shared', "var key = cid + '|' + termId + '|' + _scoreSetKey();"],
+    ['teacher/report-questionnaire.ts', '_shared', "var key = cid + '|' + termId + '|' + _scoreSetKey();"],
     [
-      'teacher/report-questionnaire.js',
+      'teacher/report-questionnaire.ts',
       'the set in those keys',
       "return ReportScores.reportScoreSet('questionnaire');",
     ],
     [
-      'teacher/page-reports.js',
+      'teacher/page-reports.ts',
       '_classFit',
       "return [pageState.activeCourse, ctx.termId, pageState.reportPaper, form, _reportSet(), _day()].join('|');",
     ],
     [
-      'teacher/page-reports.js',
+      'teacher/page-reports.ts',
       '_lastSummary (kept)',
       'pageState._lastSummary = summary;\n    pageState._lastSummarySet = _reportSet();',
     ],
     [
-      'teacher/page-reports.js',
+      'teacher/page-reports.ts',
       '_lastSummary (read)',
       'var s = (pageState._lastSummarySet === _reportSet() && pageState._lastSummary) || {',
     ],
-    ['teacher/page-reports.js', 'the set in those keys', "return ReportScores.reportScoreSet('progress');"],
+    ['teacher/page-reports.ts', 'the set in those keys', "return ReportScores.reportScoreSet('progress');"],
   ])('%s keys %s by the set of scores', (file, what, text) => {
     expect(read(file)).toContain(text);
   });
@@ -808,8 +810,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
       kept[name] = globalThis[name];
       globalThis[name] = function () {
         if (ReportScores.running() === null) {
-          const frame = (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.js/.test(line)) || '';
-          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.js:\d+/) || [])[0] || 'unknown'));
+          const frame =
+            (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.(?:js|ts)/.test(line)) || '';
+          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.(?:js|ts):\d+/) || [])[0] || 'unknown'));
         } else inside++;
         return kept[name].apply(this, arguments);
       };
@@ -838,7 +841,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
         if (ReportScores.running() !== null) inside++;
         else {
           // The line that called calc.js: the frame above this one.
-          const caller = ((new Error().stack || '').split('\n')[2] || '').match(/(teacher|shared)\/[a-z-]+\.js:\d+/);
+          const caller = ((new Error().stack || '').split('\n')[2] || '').match(
+            /(teacher|shared)\/[a-z-]+\.(?:js|ts):\d+/,
+          );
           if (caller && REPORT_FILES.indexOf(caller[0].split(':')[0]) >= 0) outside.add(name + ' from ' + caller[0]);
         }
         return kept[name].apply(this, arguments);
@@ -865,7 +870,7 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
     // One rubric sheet asked for on its own is a helper: it reads where it is called (here, outside every surface).
     const lab = getAssessments(cid).find(a => a.rubricId);
     const sheet = readsOutsideTheSeam(() => RubricPrint.sheetData(cid, lab.id, student.id));
-    expect(sheet.outside.join(' ')).toContain('teacher/rubric-print.js');
+    expect(sheet.outside.join(' ')).toContain('teacher/rubric-print.ts');
     // The handout as Print Rubrics draws it is a report surface of its own (S2-F1): its reads are inside.
     const opts = Object.assign({}, RubricPrint.DEFAULT_OPTIONS, { mode: 'completed', students: 'all', layout: 'full' });
     const handout = readsOutsideTheSeam(() => RubricPrint.renderPages(cid, lab.id, opts));
@@ -921,7 +926,7 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
     const lab = getAssessments(cid).find(a => a.rubricId);
     const scored = getStudents(cid).find(s => getAssessmentOverallScore(cid, s.id, lab.id) > 0);
     const sheet = gradesAskedOutsideTheSeam(() => RubricPrint.sheetData(cid, lab.id, scored.id));
-    expect(sheet.outside.join(' ')).toContain('getAssessmentOverallScore from teacher/rubric-print.js');
+    expect(sheet.outside.join(' ')).toContain('getAssessmentOverallScore from teacher/rubric-print.ts');
     // The handout as Print Rubrics draws it asks inside its own surface (S2-F1).
     const opts = Object.assign({}, RubricPrint.DEFAULT_OPTIONS, { mode: 'completed', students: 'all', layout: 'full' });
     const handout = gradesAskedOutsideTheSeam(() => RubricPrint.renderPages(cid, lab.id, opts));

@@ -56,8 +56,8 @@ describe('the student cards slide after a sort', () => {
       })),
     );
     setActiveCourse(CID);
-    runInThisContext(appScript(resolve(root, 'teacher/page-dashboard.js')), {
-      filename: 'teacher/page-dashboard.js',
+    runInThisContext(appScript(resolve(root, 'teacher/page-dashboard.ts')), {
+      filename: 'teacher/page-dashboard.ts',
     });
     page = PageDashboard;
     page.init({});

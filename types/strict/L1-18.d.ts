@@ -1,4 +1,4 @@
-// Shapes shared by teacher/student-overview.js and the files beside it (batch L1-18).
+// Shapes shared by teacher/student-overview.ts and the files beside it (batch L1-18).
 
 /** An event target that may be an element: what a delegated handler sees. */
 export interface ClosestTarget extends EventTarget {

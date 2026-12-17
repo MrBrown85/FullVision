@@ -45,7 +45,7 @@ describe('Content-Security-Policy', () => {
     );
     expect(directives['script-src']).toMatch(/^'self' 'nonce-[^']+'/);
     expect(directives['script-src']).not.toContain('unsafe-inline');
-    // Eval stays shut, and WebAssembly needs no exception: the transcript engine (shared/transcribe.js) runs
+    // Eval stays shut, and WebAssembly needs no exception: the transcript engine (shared/transcribe.ts) runs
     // Whisper in a worker that compiles it, and a real run under this policy proved it (A10b).
     expect(directives['script-src'].split(' ')).not.toContain("'wasm-unsafe-eval'");
     expect(directives['script-src'].split(' ')).not.toContain("'unsafe-eval'");
@@ -54,7 +54,7 @@ describe('Content-Security-Policy', () => {
     expect(directives['frame-ancestors']).toBe("'none'");
   });
 
-  /* Recordings play object URLs the page fetched itself (shared/audio-player.js;
+  /* Recordings play object URLs the page fetched itself (shared/audio-player.ts;
      docs/plans/audio-submissions-plan.md): media from 'self' and blob:, nothing else. */
   it("lets pages play media only from 'self' and blob:", async () => {
     const d = directivesOf(await cspFor('<html></html>'));

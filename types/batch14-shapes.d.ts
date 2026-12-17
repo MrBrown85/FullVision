@@ -1,7 +1,7 @@
-// What teacher/add-work-split.js, assessment-copy.js, cm-reflect-builder.js and cm-questionnaires.js hold, for the type check.
+// What teacher/add-work-split.ts, assessment-copy.js, cm-reflect-builder.js and cm-questionnaires.js hold, for the type check.
 // Types only: nothing here runs.
 
-/* ── Split the Scan (teacher/add-work-split.js) ── */
+/* ── Split the Scan (teacher/add-work-split.ts) ── */
 
 /** What the split page asks of a file: a PDF by its type or its name. */
 interface AwsFileLike {
@@ -94,7 +94,7 @@ interface AwsHanded {
   pages: AwsPage[];
 }
 
-/** The model (teacher/add-work-split-model.js): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
+/** The model (teacher/add-work-split-model.ts): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
 interface AwsModel {
   pages(): AwsSlot[];
   page(no: number): AwsSlot | null;
@@ -198,7 +198,7 @@ interface AwsOpenOpts {
   cids?: string[];
 }
 
-/* ── One assessment in several classes (teacher/assessment-copy.js) ── */
+/* ── One assessment in several classes (teacher/assessment-copy.ts) ── */
 
 /** A class in a list of chips: its id and name. */
 interface AcRow {
@@ -246,7 +246,7 @@ interface AcDates {
   dueDate?: string;
 }
 
-/** What copying a quiz answers (shared/data-quizzes.js copy). */
+/** What copying a quiz answers (shared/data-quizzes.ts copy). */
 interface AcQuizReply {
   copied: boolean;
   unmatched: number;
@@ -313,7 +313,7 @@ interface AcDialogOpts {
   onOpen?: (root: HTMLElement) => void;
 }
 
-/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.js, cm-questionnaires.js) ── */
+/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.ts, cm-questionnaires.js) ── */
 
 /** What a question asks for beyond its words; each kind reads the ones it takes. */
 interface RfOptions {
@@ -345,7 +345,7 @@ interface RfQuestion {
   prompt_translations?: Record<string, string>;
 }
 
-/** A questionnaire (shared/questionnaires.js): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
+/** A questionnaire (shared/questionnaires.ts): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
 interface RfQuestionnaire {
   id: string;
   kind: string;
@@ -489,7 +489,7 @@ interface RfCardOpts {
   child?: RfQuestionnaire | null;
 }
 
-/** The answers view the Reflect tab hands off to (teacher/cm-reflect-answers.js); a member it lacks is not called. */
+/** The answers view the Reflect tab hands off to (teacher/cm-reflect-answers.ts); a member it lacks is not called. */
 interface RfAnswersView {
   render(cid: string, qid: string): string;
   handleAction?(action: string, el: HTMLElement): boolean | void;

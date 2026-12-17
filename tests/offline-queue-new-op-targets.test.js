@@ -1,5 +1,5 @@
 /**
- * Failed writes from the week's new operations — shared/offline-queue.js.
+ * Failed writes from the week's new operations — shared/offline-queue.ts.
  *
  * The outbox keeps one failed write per target, and a write that lands drops
  * the failed writes it replaces. A target that is too wide lets one write
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const TEACHER = '11111111-1111-4111-8111-111111111111';
 const ENR = '33333333-3333-4333-8333-333333333333';
 const ENR2 = '44444444-4444-4444-8444-444444444444';
@@ -44,7 +44,7 @@ var page = null;
 function loadPage() {
   if (page) page.release();
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   page = window.v2Queue;
   return page;
 }

@@ -1,6 +1,6 @@
 /**
  * Bulk Edit's Late Work column, the Closed note, the Closed filter and Reopen
- * (teacher/assign-list-work.js, shared/late-work.js; docs/plans/assignments-calendar-plan.md,
+ * (teacher/assign-list-work.ts, shared/late-work.ts; docs/plans/assignments-calendar-plan.md,
  * slice A1). Demo Mode, Science 8 with Send Work on, dated from the class's own
  * today so the closed pieces stay closed whatever day it runs.
  */

@@ -1,5 +1,5 @@
 /**
- * The Term Questionnaire's comment (teacher/report-questionnaire.js): plain
+ * The Term Questionnaire's comment (teacher/report-questionnaire.ts): plain
  * text now; a comment saved as HTML by the old editor reads as text.
  */
 import './setup.js';

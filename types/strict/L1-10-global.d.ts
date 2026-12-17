@@ -3,7 +3,7 @@ interface AwsState {
   setup?: import('./L1-10.js').SplitSetupNote | null;
 }
 
-/* Turn Every Page (teacher/add-work-split-turn.js): its progress, what it flipped, and the pages found upside down. */
+/* Turn Every Page (teacher/add-work-split-turn.ts): its progress, what it flipped, and the pages found upside down. */
 interface AwsState {
   turnAll: { done: number; total: number } | null;
   allTurned: boolean;
@@ -12,7 +12,7 @@ interface AwsState {
   upside: Record<number, AwsPage>;
 }
 
-/* Moving a page between pieces (teacher/add-work-split-move.js): the menu open on a page, the page being dragged, the card it is over. */
+/* Moving a page between pieces (teacher/add-work-split-move.ts): the menu open on a page, the page being dragged, the card it is over. */
 interface AwsState {
   pmenu: number | null;
   drag: { no: number } | null;
@@ -31,7 +31,7 @@ interface AwsModel {
   move(no: number, toAt: number, pos?: number | null): AwsMoved;
 }
 
-/* Reading stickers (teacher/add-work-split-stickers.js). */
+/* Reading stickers (teacher/add-work-split-stickers.ts). */
 interface AwsState {
   stk: import('./L1-10.js').SplitStickerRun | null;
 }
@@ -45,7 +45,7 @@ interface AwsModel {
   useSticker(at: number): boolean;
 }
 
-/* Two classes and a late paper (teacher/add-work-two-classes.js): what the staging model and the tray answer. */
+/* Two classes and a late paper (teacher/add-work-two-classes.ts): what the staging model and the tray answer. */
 interface AwcStage {
   addClass(given: AwcClassRead): unknown;
   holder(pid: string): import('./L1-10.js').AwcHeldBy | null;

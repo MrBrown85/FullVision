@@ -1,7 +1,7 @@
 /**
  * The student page's shell (S4-F1; redesigned 2026-11-14): the three tabs,
  * To Do and Coming Up with their counts, My Learning's list of work,
- * and Sign Out, drawn from shared/student-view.js.
+ * and Sign Out, drawn from shared/student-view.ts.
  *
  * The page runs as a browser loads it (tests/helpers/student-page-context.js),
  * in Demo Mode and against the student-submit function's real handler over a
@@ -358,7 +358,7 @@ describe('the frame', () => {
 });
 
 describe('Preview as Student draws what the student page draws', () => {
-  /* The teacher's preview (teacher/preview-student.js, loaded here by
+  /* The teacher's preview (teacher/preview-student.ts, loaded here by
      tests/setup.js) and the student page (its own context) are each handed
      the same view, and draw the same HTML. */
   it.each(['proficiency', 'letter', 'both'])('a %s class: the same HTML, character for character', async system => {
@@ -378,11 +378,11 @@ describe('Preview as Student draws what the student page draws', () => {
     expect(mine).toContain('8 / 10');
   });
 
-  it('the preview’s drawing is s/page-view.js’s: no second copy', () => {
-    const src = appSource(new URL('../teacher/preview-student.js', import.meta.url));
+  it('the preview’s drawing is s/page-view.ts’s: no second copy', () => {
+    const src = appSource(new URL('../teacher/preview-student.ts', import.meta.url));
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
     // The desktop runs it from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(desktopFiles()).toContain('s/page-view.js');
+    expect(desktopFiles()).toContain('s/page-view.ts');
   });
 });

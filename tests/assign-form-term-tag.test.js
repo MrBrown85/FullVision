@@ -1,5 +1,5 @@
 /**
- * The late row's "End of Term" tag (teacher/assign-form-card.js): shown beside the Assignment Close Date while the
+ * The late row's "End of Term" tag (teacher/assign-form-card.ts): shown beside the Assignment Close Date while the
  * piece is stored Until End of Term and the box holds the term's last day; gone once the day is changed or cleared,
  * and never shown when no term holds the due date.
  */

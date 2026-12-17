@@ -1,5 +1,5 @@
 /**
- * v2 scoring-dispatch tests — shared/data.js
+ * v2 scoring-dispatch tests — shared/data.ts
  *
  * Covers the write path from HANDOFF 3.5 + 4.3:
  *   _persistScoreToCanonical → upsert_tag_score / upsert_rubric_score / save_score_comment

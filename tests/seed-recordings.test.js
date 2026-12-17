@@ -1,5 +1,5 @@
 /**
- * Demo Mode's sample recording (shared/seed-recordings.js): Priya's two-part recording on
+ * Demo Mode's sample recording (shared/seed-recordings.ts): Priya's two-part recording on
  * Plate Tectonics Presentation, Liam's pasted link, two comments at a moment, and the piece
  * taking a recording. Nothing else about the sample class changes.
  */
@@ -15,7 +15,7 @@ let wasDemo;
 beforeAll(() => {
   wasDemo = window.isDemoMode;
   runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-  runInThisContext(appSource('shared/seed-recordings.js'), { filename: 'shared/seed-recordings.js' });
+  runInThisContext(appSource('shared/seed-recordings.ts'), { filename: 'shared/seed-recordings.ts' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

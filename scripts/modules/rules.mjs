@@ -27,7 +27,7 @@
 // `declare global`, a namespace) is still refused, DECLARED_ELSEWHERE, saying where it is.
 //
 // Rule 3, LATE_READS_STAY_GLOBAL (code LOAD_ORDER, round 3, the phone): a file reads a global that a module sets,
-// and a page loads that module after the file (teacher-mobile/add-work.js reads MGrade, from tab-grade.js, further
+// and a page loads that module after the file (teacher-mobile/add-work.ts reads MGrade, from tab-grade.js, further
 // down teacher-mobile/index.html). An import would run tab-grade.js first, out of page order. So the converter does
 // not import the name: the new module reads it as a global, as the classic file did, and the other module's bridge
 // sets it at the same point in the queue as its classic `window.MGrade = …` did. Nothing in the file's text changes
@@ -41,7 +41,7 @@
 // level and puts it on window behind a guard,
 //     var QrSlips = (function () { … })();
 //     if (typeof window !== 'undefined') window.QrSlips = QrSlips;
-// (teacher/qr-slips.js and 14 other desktop files; shared/reporting-term-presets.js guards a block of eight such
+// (teacher/qr-slips.ts and 14 other desktop files; shared/reporting-term-presets.ts guards a block of eight such
 // lines). In a classic script the guarded line repeats what `var` already did; in a module it is the bridge itself.
 // So the converter exports the declaration and keeps the guarded statement exactly as it was, with no bridge line of
 // its own: nothing in the file's text changes but `export`. Safe only when:
@@ -55,8 +55,8 @@
 //
 // Rule OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, the student page): a file that declares nothing at
 // the top level and sets nothing on window there, only runs: it hands its screens to another file
-// (`StudentPage.addScreens({ … })`, s/app.js and eight more), listens for events (teacher-mobile/pin-page.js), or sets
-// window.X from inside its closure (teacher-mobile/revision-sheet.js's `w.MRevisionSheet = …`). It has nothing to
+// (`StudentPage.addScreens({ … })`, s/app.ts and eight more), listens for events (teacher-mobile/pin-page.ts), or sets
+// window.X from inside its closure (teacher-mobile/revision-sheet.ts's `w.MRevisionSheet = …`). It has nothing to
 // export, so the converter refused it: with no import or export it would still parse as a classic script. Now it gets
 // one line at its end, `export {};`, and nothing else changes: every statement is the old one, so it sets what it set
 // on window, from the same functions, at the same moment in the page's queue. Safe only when the file declares
@@ -66,8 +66,8 @@
 // name the old file put on window to be put there by the new one.
 //
 // Rule SHARED_VARIABLES (codes NAME_REASSIGNED_ELSEWHERE and NAME_REASSIGNED_HERE, grade math): a
-// top-level variable that another file sets (teacher/calc-scale.js swaps shared/calc.js's caches in and out), or
-// that the file sets again while another file or a test reads it (shared/calc.js's _scoreSet). A plain bridge
+// top-level variable that another file sets (teacher/calc-scale.ts swaps shared/calc.ts's caches in and out), or
+// that the file sets again while another file or a test reads it (shared/calc.ts's _scoreSet). A plain bridge
 // (`window.X = X`) is a copy taken once: a later `X = {}` in the module would leave the copy behind, and another
 // file's `X = …` would change the copy and not the module's variable. So the bridge is a getter and setter on window,
 // the plan's Bridge rule 2:
@@ -115,7 +115,7 @@
 // changes. Safe only when every string in an app file that names the file is the path of an entry in such a list: any
 // other mention (a router's list, a `fetch`) may load it some other way, and stays a refusal. The proof checks the
 // same, and that the loader's text is the old text but for the added `true`. Dead since slice 9: its one loader,
-// s/app.js GRADE_FILES (#2626), lost its `true` field when each entry got its own import(), and all five of its files
+// s/app.ts GRADE_FILES (#2626), lost its `true` field when each entry got its own import(), and all five of its files
 // are modules. tests/modules-on-demand-marked.test.js runs it on a made-up loader. It goes in slice 11.
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
@@ -391,8 +391,8 @@ export function sharedText(names, functions = [], seams = []) {
 /* ── Rule ON_DEMAND_MARKED ───────────────────────────────── */
 
 /** The on-demand loaders that can fetch a module: file → the top-level list whose entries are [path, test, isModule].
-    Dead since slice 9 (the rule's comment above): s/app.js's GRADE_FILES entries are now [path, test, import()]. */
-export const MODULE_LOADERS = { 's/app.js': 'GRADE_FILES' };
+    Dead since slice 9 (the rule's comment above): s/app.ts's GRADE_FILES entries are now [path, test, import()]. */
+export const MODULE_LOADERS = { 's/app.ts': 'GRADE_FILES' };
 
 /**
  * ON_DEMAND_MARKED: the pages a file reaches through a module loader, as pages that load it after all their own tags

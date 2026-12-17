@@ -516,7 +516,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext('{' + appSource('shared/photo-queue.js') + '\n}', { filename: 'shared/photo-queue.js' });
+    runInThisContext('{' + appSource('shared/photo-queue.ts') + '\n}', { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const group = () => getAssessments(CID).find(a => a.id === GROUP);
     const piece = () => getAssessments(CID).find(a => a.id === PIECE);
@@ -630,7 +630,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext('{' + appSource('shared/photo-queue.js') + '\n}', { filename: 'shared/photo-queue.js' });
+    runInThisContext('{' + appSource('shared/photo-queue.ts') + '\n}', { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const scoresBefore = JSON.stringify(getScores(CID));
     AddWorkClass.open(CID, PIECE);
@@ -669,7 +669,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext('{' + appSource('shared/photo-queue.js') + '\n}', { filename: 'shared/photo-queue.js' });
+    runInThisContext('{' + appSource('shared/photo-queue.ts') + '\n}', { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const realPA = window.PageAssignments;
     const openGrader = vi.fn();

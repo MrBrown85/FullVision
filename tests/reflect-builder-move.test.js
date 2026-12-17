@@ -1,5 +1,5 @@
 /**
- * Moving and adding a card in the Reflect builder (teacher/cm-reflect-builder.js),
+ * Moving and adding a card in the Reflect builder (teacher/cm-reflect-builder.ts),
  * as One Report moves a statement (DECISIONS, "Reflect's builder works the
  * way One Report's editor does" 2): a question one card at a time, a
  * heading with the questions under it.
@@ -13,8 +13,8 @@ import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
-    filename: 'teacher/cm-reflect-builder.js',
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.ts')), {
+    filename: 'teacher/cm-reflect-builder.ts',
   });
 const B = () => CmReflectBuilder;
 

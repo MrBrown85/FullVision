@@ -1,0 +1,17 @@
+{
+  "lines": 2463,
+  "functions": {
+    "renderBlockAcademicSummaryBare": 70,
+    "renderBlockCompetencyTableBare": 59,
+    "renderBlockCoreCompetenciesBare": 71,
+    "renderBlockProficiencyBare": 285,
+    "renderBlockProgressBare": 76,
+    "renderBlockScoreDistributionBare": 165,
+    "renderBlockSectionChartBare": 137,
+    "renderBlockSectionChartBare > forEach callback 1": 126,
+    "renderBlockSectionOutcomesBare": 104,
+    "renderBlockSectionOutcomesBare > forEach callback 1": 94,
+    "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 68,
+    "renderBlockSelfAssessmentBare": 69
+  }
+}

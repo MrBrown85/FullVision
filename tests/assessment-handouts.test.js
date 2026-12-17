@@ -1,6 +1,6 @@
 /**
- * Handouts and Links (shared/data.js "Handouts and Links", shared/photo-
- * queue.js addHandout, shared/student-view.js, s/page-view.js; boards 3a
+ * Handouts and Links (shared/data.ts "Handouts and Links", shared/photo-
+ * queue.js addHandout, shared/student-view.ts, s/page-view.ts; boards 3a
  * and 3b of the Assessment Form canvas; handouts-links-contract.md).
  *
  * Demo Mode: a link and a handout are kept on this device (the handout's
@@ -31,10 +31,10 @@ import { syntheticClass } from './eval-fixture.js';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function memoryStore() {
@@ -143,7 +143,7 @@ describe('in Demo Mode', () => {
       courseConfigs: { student_page_enabled: true },
     });
     COURSES[CID] = { id: CID, name: 'Science 8', block: 'A', gradingSystem: 'proficiency', gradeLevel: '8' };
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
   });
@@ -226,7 +226,7 @@ describe('in Demo Mode', () => {
       '<main>' + StudentPageView.html(built.view, { segment: 'upcoming', pick: AID }) + '</main>',
     );
     const card = document.querySelector('.sp-piece[data-piece="' + AID + '"]');
-    // Still to do: the handout's pages are on the card, each opening full size (s/page-carousel.js).
+    // Still to do: the handout's pages are on the card, each opening full size (s/page-carousel.ts).
     const car = card.querySelector('.sp-car');
     /* The Description is in the card's bar with Hand In My Work (2026-12-04); on a phone page-view.css draws it under
        the handout, before the links (order 0 beside the body's rows after the handout, order 1). */
@@ -553,7 +553,7 @@ describe('signed in, in a class whose student page is on', () => {
     URL.revokeObjectURL = () => {};
     setOnline(true);
     window.v2Queue.clear();
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
     _workQueueWired = false;

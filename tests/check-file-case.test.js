@@ -23,21 +23,21 @@ describe('file name case check', () => {
   });
 
   it('finds the folder or file whose case differs', () => {
-    const root = tree({ 'shared/calc.js': '' });
-    expect(caseMismatch(root, 'shared/calc.js')).toBe('');
-    expect(caseMismatch(root, 'shared/Calc.js')).toContain('the file is calc.js');
-    expect(caseMismatch(root, 'Shared/calc.js')).toContain('the file is shared');
-    expect(caseMismatch(root, 'shared/missing.js')).toBe('');
+    const root = tree({ 'shared/calc.ts': '' });
+    expect(caseMismatch(root, 'shared/calc.ts')).toBe('');
+    expect(caseMismatch(root, 'shared/Calc.ts')).toContain('the file is calc.ts');
+    expect(caseMismatch(root, 'Shared/calc.ts')).toContain('the file is shared');
+    expect(caseMismatch(root, 'shared/missing.ts')).toBe('');
   });
 
   it('reports a page tag and an import with the wrong case, and passes a right one', () => {
     const bad = tree({
-      'shared/calc.js': '',
-      'teacher/app.html': '<script src="/shared/Calc.js"></script>',
-      'shared/use.js': "import a from './Calc.js';",
+      'shared/calc.ts': '',
+      'teacher/app.html': '<script src="/shared/Calc.ts"></script>',
+      'shared/use.ts': "import a from './Calc.ts';",
     });
     expect(caseProblems(bad)).toHaveLength(2);
-    const good = tree({ 'shared/calc.js': '', 'teacher/app.html': '<script src="/shared/calc.js"></script>' });
+    const good = tree({ 'shared/calc.ts': '', 'teacher/app.html': '<script src="/shared/calc.ts"></script>' });
     expect(caseProblems(good)).toEqual([]);
   });
 

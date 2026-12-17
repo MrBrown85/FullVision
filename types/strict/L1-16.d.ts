@@ -1,7 +1,7 @@
 // Shapes shared by the grader's group-rows files (teacher/grader-group-rows*.js), written so they pass `tsc --strict`.
 // Types only; no running code reads this.
 
-/** A piece's split: row ids Graded Individually, and the rows each member is apart on (shared/data-group-rows.js). */
+/** A piece's split: row ids Graded Individually, and the rows each member is apart on (shared/data-group-rows.ts). */
 export interface GrSplit {
   unknown?: boolean;
   each: Record<string, boolean>;
@@ -36,7 +36,7 @@ export interface GrLineOpts {
 export interface GrCrit {
   id: string;
   name?: string;
-  checks?: import('../../shared/rubric-checks.js').RubricCheck[] | null;
+  checks?: import('../../shared/rubric-checks.ts').RubricCheck[] | null;
 }
 
 /** One line of Work On and Went Beyond boxes (GraderRowNotes._singleHtml). */
@@ -53,24 +53,24 @@ export interface GrWorkView {
   view: GraderWorkFor | GraderGroupView | null;
 }
 
-/** The work pane's view as the tool bar reads it: the view plus what the work pane adds (teacher/grader-tools.js). */
+/** The work pane's view as the tool bar reads it: the view plus what the work pane adds (teacher/grader-tools.ts). */
 export type GrToolsWork = GraderWorkView & { photoPages?: number; hasWriting?: boolean };
 
-/** One page of a student's work as the tool bar draws it: its id and its size in pixels (teacher/grader-tools.js sheetHtml). */
+/** One page of a student's work as the tool bar draws it: its id and its size in pixels (teacher/grader-tools.ts sheetHtml). */
 export interface GrSheetFile {
   id: string;
   width?: number;
   height?: number;
 }
 
-/** A link on a submission (teacher/grader-tools.js linksHtml). */
+/** A link on a submission (teacher/grader-tools.ts linksHtml). */
 export interface GrSubLink {
   url?: string;
   title?: string;
   host?: string;
 }
 
-/** One open Copy Grading Setup dialog (teacher/grading-setup-copy-dialog.js). */
+/** One open Copy Grading Setup dialog (teacher/grading-setup-copy-dialog.ts). */
 export interface GscDialogState {
   cid: string;
   mode: string;
@@ -80,7 +80,7 @@ export interface GscDialogState {
   all: AcRow[];
 }
 
-/** One row the dialog draws (teacher/grading-setup-copy-dialog.js row). */
+/** One row the dialog draws (teacher/grading-setup-copy-dialog.ts row). */
 export interface GscRowOpts {
   name: string;
   desc?: string;
@@ -96,7 +96,7 @@ export type GscKeyEv = KeyboardEvent & { target: HTMLElement };
 /** A click whose target is an element. */
 export type GscMouseEv = PointerEvent & { target: HTMLElement };
 
-/** A draft question (teacher/question-cards.js). */
+/** A draft question (teacher/question-cards.ts). */
 export interface QcDraft {
   k?: string;
   kind: string;
@@ -126,7 +126,7 @@ export interface QcMore {
   danger?: boolean;
 }
 
-/** What a builder passes to change the cards (teacher/question-cards.js _o). */
+/** What a builder passes to change the cards (teacher/question-cards.ts _o). */
 export interface QcOpts {
   actions?: Record<string, string>;
   kinds?: { kind: string; label: string }[];

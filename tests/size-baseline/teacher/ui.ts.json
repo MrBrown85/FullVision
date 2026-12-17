@@ -1,0 +1,11 @@
+{
+  "lines": 2957,
+  "functions": {
+    "addEventListener callback 14": 124,
+    "openColorPop": 97,
+    "openReportProblem": 153,
+    "queueSessionExpiredRetry": 90,
+    "renderStudentHeader": 114,
+    "showConfirm": 64
+  }
+}

@@ -7,7 +7,7 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass, TEST_P
  * competency back, folder edits, the teacher's own competency wording, and
  * custom tags removed in a later session.
  *
- * Production write path (shared/data-learning-map.js, what Class Settings'
+ * Production write path (shared/data-learning-map.ts, what Class Settings'
  * Competencies tab calls): the screen changes the class's learning map and
  * calls saveLearningMap, which sends only what changed:
  *   a folder added or edited       → upsert_competency_group

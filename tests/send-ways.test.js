@@ -1,6 +1,6 @@
 /**
- * The ways in follow the teacher's five ticks (s/send-ways.js; docs/plans/student-work-card-plan.md, slice P1),
- * and what the page does when they change while it is open (s/send-ways-held.js): each tick's way in, the Word
+ * The ways in follow the teacher's five ticks (s/send-ways.ts; docs/plans/student-work-card-plan.md, slice P1),
+ * and what the page does when they change while it is open (s/send-ways-held.ts): each tick's way in, the Word
  * flow on Text Editor, where a page came from, pages held back, files left out as chosen, kind_off said and the
  * piece read again. That a piece with the defaults draws every screen as released is e2e/student-send-kinds.spec.js
  * (against e2e/fixtures/send-released/).
@@ -15,7 +15,7 @@ const ALL = { photos: true, files: true, writing: true, recording: false, link: 
 const only = on => ({ photos: false, files: false, writing: false, recording: false, link: false, ...on });
 const WORD = ',.docx';
 
-/* s/send-ways.js over a stand-in page: one piece on it, `piece`, and SendWriting's `on` as the student page has
+/* s/send-ways.ts over a stand-in page: one piece on it, `piece`, and SendWriting's `on` as the student page has
    it (the editor loaded: the piece takes work and Text Editor is on). */
 function load(piece, opts = {}) {
   const asked = [];
@@ -43,8 +43,8 @@ function load(piece, opts = {}) {
     RecFile: opts.rec ? { accept: () => ',audio/*' } : undefined,
   };
   const ctx = { window, esc, String, Promise, JSON, Object };
-  runInNewContext(appSource('s/send-ways.js'), ctx);
-  runInNewContext(appSource('s/send-ways-held.js'), ctx);
+  runInNewContext(appSource('s/send-ways.ts'), ctx);
+  runInNewContext(appSource('s/send-ways-held.ts'), ctx);
   const S = { screen: 'send', preview: !!opts.preview };
   window.screen.share(S);
   return { W: window.SendWays, H: window.SendWaysHeld, asked, painted, S, screen: window.screen };
@@ -270,7 +270,7 @@ describe('the Word flow', () => {
       SendWriting: { labelHtml: () => 'Hand It In' },
       SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '', icon: () => '' },
     };
-    runInNewContext(appSource('s/send-word-view.js'), { window, esc, Date, isNaN, String });
+    runInNewContext(appSource('s/send-word-view.ts'), { window, esc, Date, isNaN, String });
     const V = window.SendWordView;
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };

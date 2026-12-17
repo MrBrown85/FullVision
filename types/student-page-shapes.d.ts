@@ -1,7 +1,7 @@
-// Shapes for s/app.js and s/page-view.js (the student page), written so those files pass
+// Shapes for s/app.ts and s/page-view.ts (the student page), written so those files pass
 // `tsc --strict`. The student page gets its data from the student-submit edge function, not
 // from the teacher's cache, so these differ from data-shapes.d.ts: a `page` reply is read by
-// s/student-data.js, and shared/student-view.js turns it into the view s/page-view.js draws
+// s/student-data.ts, and shared/student-view.ts turns it into the view s/page-view.ts draws
 // (SvView below; the field list is in student-view.js's build()). Where a server payload is
 // open-ended it keeps `any`. No running code reads this file.
 
@@ -96,7 +96,7 @@ interface StudentRouteBody {
   [field: string]: unknown;
 }
 
-/** One questionnaire in a `forms` list (s/questionnaire.js). */
+/** One questionnaire in a `forms` list (s/questionnaire.ts). */
 interface StudentFormRow {
   id: string;
   state?: string;
@@ -113,7 +113,7 @@ interface StudentDemoScoreRow {
   own?: string;
 }
 
-/** What s/student.js's StudentPage holds that the other student-page files add to it (each by assignment). */
+/** What s/student.ts's StudentPage holds that the other student-page files add to it (each by assignment). */
 interface StudentPageExtras {
   demoFeed: (isoDay: (offset: number) => string) => StudentDemoWork[];
   demoQuiz: (isoDay: (offset: number) => string) => StudentDemoWork[];
@@ -142,7 +142,7 @@ interface StudentPageExtras {
 /** The student page's object, with what the other files add to it. */
 type StudentPageFull = typeof StudentPage & StudentPageExtras;
 
-/** A BarcodeDetector as s/app.js uses it: the one call. */
+/** A BarcodeDetector as s/app.ts uses it: the one call. */
 interface StudentQrReader {
   detect: (video: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
 }
@@ -166,7 +166,7 @@ interface SvRow {
   whole?: Array<{ level: number; name: string; descriptor: string; checks: SvCheck[]; you?: boolean }>;
   was?: string;
   wasLevel?: number | null;
-  /** A line the teacher wrote for this student alone, on pair or group work (s/row-owner.js). */
+  /** A line the teacher wrote for this student alone, on pair or group work (s/row-owner.ts). */
   own?: string;
 }
 
@@ -306,11 +306,11 @@ interface SvPiece {
   coreCompetencies: Array<{ id: string; name: string; [field: string]: any }>;
   send: SvSend | null;
   updatedAt?: string;
-  /** Set by s/quiz.js on a piece that is a quiz the student answers on the page. */
+  /** Set by s/quiz.ts on a piece that is a quiz the student answers on the page. */
   quiz?: boolean;
   quizWord?: string;
   quizReturned?: boolean;
-  /** Set by s/quiz-later.js: the day a Writes Later quiz opens. */
+  /** Set by s/quiz-later.ts: the day a Writes Later quiz opens. */
   quizOpensOn?: string;
 }
 
@@ -359,11 +359,11 @@ interface SvView {
   }>;
   learning: SvLearning | null;
   reflectOn: boolean;
-  /** The bulletins the server sent, when the class has them (s/bulletins.js). */
+  /** The bulletins the server sent, when the class has them (s/bulletins.ts). */
   bulletins?: any;
 }
 
-/** What the student chose to look at: the `ui` s/page-view.js's header comment lists. */
+/** What the student chose to look at: the `ui` s/page-view.ts's header comment lists. */
 interface SvUi {
   tab?: string;
   segment?: string;
@@ -387,12 +387,12 @@ interface SvUi {
   course?: { name?: string; block?: string };
   iconCount?: any;
   quizWaiting?: number;
-  /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.js). */
+  /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.ts). */
   work?: string;
   workPage?: number;
   marksOff?: boolean;
   workPages?: { id: string; [field: string]: any } | null;
-  /** A bulletin's file open full size (s/bulletins-view.js). */
+  /** A bulletin's file open full size (s/bulletins-view.ts). */
   bulletinFile?: string;
   bulletinPage?: number;
   handout?: string;
@@ -402,7 +402,7 @@ interface SvUi {
   handoutPages?: SvHandoutPages | null;
 }
 
-/** The line one row says (s/page-view.js rowView). */
+/** The line one row says (s/page-view.ts rowView). */
 interface SvRowLine {
   kind: string;
   title: string;
@@ -412,19 +412,19 @@ interface SvRowLine {
   dot?: string;
 }
 
-/** Where a piece lives on the page: its tab and, on Assignments, its segment (s/page-view.js homeOf). */
+/** Where a piece lives on the page: its tab and, on Assignments, its segment (s/page-view.ts homeOf). */
 interface SvHome {
   tab: string;
   segment: string;
 }
 
-/** A handout open on the page: its piece and the handout (s/page-view.js handoutOpen). */
+/** A handout open on the page: its piece and the handout (s/page-view.ts handoutOpen). */
 interface SvHandoutOpen {
   piece: SvPiece;
   resource: SvResource;
 }
 
-/** A handout's pages as fetched for the page (s/handouts.js), and the Save or Print choice made on them. */
+/** A handout's pages as fetched for the page (s/handouts.ts), and the Save or Print choice made on them. */
 interface SvHandoutPages {
   id: string;
   state: string;

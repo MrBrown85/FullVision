@@ -204,7 +204,7 @@ describe('dashboard-obs-coverage', () => {
 
 describe('dashboard-observations', () => {
   /**
-   * The observation helpers left in teacher/dash-observations.js after the
+   * The observation helpers left in teacher/dash-observations.ts after the
    * Dashboard's Observations grid was removed (docs/DECISIONS.md,
    * "Observations off the Dashboard"): row names and the Observations page
    * roster's days.
@@ -305,8 +305,8 @@ describe('dashboard-overall-sort', () => {
 
   describe('the dashboard Overall sort', () => {
     it('sorts by studentOverallSortValue, not the proficiency', () => {
-      // The sort moved to DashInsights.sortStudents (teacher/dash-insights.js).
-      const src = appSource(resolve(root, 'teacher/dash-insights.js'));
+      // The sort moved to DashInsights.sortStudents (teacher/dash-insights.ts).
+      const src = appSource(resolve(root, 'teacher/dash-insights.ts'));
       const block = src.slice(src.indexOf("case 'overall-desc':"), src.indexOf("case 'flagged':"));
       expect(block).toContain('studentOverallSortValue(cid, a.id)');
       expect(block).not.toContain('getOverallProficiency');

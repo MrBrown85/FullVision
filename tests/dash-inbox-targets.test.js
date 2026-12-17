@@ -1,6 +1,6 @@
 /**
  * The redrawn Inbox with nothing waiting (R5) and a scan held over it (R6):
- * teacher/dash-inbox-targets.js and the one-line tile in teacher/dash-inbox.js
+ * teacher/dash-inbox-targets.ts and the one-line tile in teacher/dash-inbox.ts
  * (slice I4 of docs/plans/inbox-redesign-plan.md).
  */
 import { appSource } from './helpers/app-source.js';

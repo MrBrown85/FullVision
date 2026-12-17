@@ -1,5 +1,5 @@
 /**
- * The Dashboard row's sizing rules (teacher/dash-row-fit.js; board "Dashboard
+ * The Dashboard row's sizing rules (teacher/dash-row-fit.ts; board "Dashboard
  * Row, Revised After Review", Nov 28 2026): the same arithmetic the board's
  * renderVals() runs, pinned here.
  */

@@ -353,13 +353,13 @@ describe('nothing of it is kept', () => {
 
 describe('the source', () => {
   it('quiz-result is a class route, and the student page never names the key store', () => {
-    expect(appSource('s/app.js')).toMatch(/'quiz-result': 1/);
-    for (const f of ['s/quiz.js', 's/quiz-model.js', 's/quiz-view.js']) {
+    expect(appSource('s/app.ts')).toMatch(/'quiz-result': 1/);
+    for (const f of ['s/quiz.ts', 's/quiz-model.ts', 's/quiz-view.ts']) {
       expect(readFileSync(f, 'utf8')).not.toMatch(/gb-quiz-keys|gb-quizzes-|quiz_key/);
     }
   });
   it('the returned view reads no localStorage or sessionStorage of its own', () => {
-    const view = appSource('s/quiz-view.js');
+    const view = appSource('s/quiz-view.ts');
     expect(view).not.toMatch(/localStorage|sessionStorage/);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Draft assessments (teacher/assign-draft.js; Colin, Nov 16 2026). Demo
+ * Draft assessments (teacher/assign-draft.ts; Colin, Nov 16 2026). Demo
  * Mode, Science 8: Save as Draft in the New Assessment form makes a Draft
  * card with Assign; the gradebook doesn't show it; Assign gives it to the
  * class and the gradebook shows it.

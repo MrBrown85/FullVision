@@ -1,3 +1,3 @@
-// What shared/quiz-piece.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/quiz-piece.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var QuizPiece: typeof import('../../../shared/quiz-piece.js').QuizPiece;
+declare var QuizPiece: typeof import('../../../shared/quiz-piece.ts').QuizPiece;

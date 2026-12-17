@@ -1,5 +1,5 @@
 /**
- * GradeChange (teacher/grade-change.js) for a piece with no date assigned. calc.js counts such a piece in
+ * GradeChange (teacher/grade-change.ts) for a piece with no date assigned. calc.js counts such a piece in
  * every reporting term's grade (assessmentInYearToDate), so giving it a date after a term's end takes it
  * out of that term's grade, and taking its date away puts it back in. Both ask first, in Bulk Edit, the
  * form and the calendar alike. No grade math changes here: only when the question is asked.

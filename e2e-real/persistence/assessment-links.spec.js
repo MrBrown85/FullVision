@@ -7,7 +7,7 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * Links on an assessment — the web addresses a teacher adds to a piece for
  * students to open, and takes off again.
  *
- * Production write path is shared/data-resources.js, the module the
+ * Production write path is shared/data-resources.ts, the module the
  * assessment form writes through: addAssessmentLink(cid, aid, address,
  * title) → add_assessment_link, removeAssessmentResource(cid, id) →
  * remove_assessment_resource (a local id first, re-keyed to the server's

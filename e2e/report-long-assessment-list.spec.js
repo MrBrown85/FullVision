@@ -1,7 +1,7 @@
 /**
  * Reports: a report with a long assessment list never runs past its page
- * (One Report's layout, teacher/report-one.js, cutting tables with
- * teacher/report-sheets.js pack()). The table starts where it is and goes
+ * (One Report's layout, teacher/report-one.ts, cutting tables with
+ * teacher/report-sheets.ts pack()). The table starts where it is and goes
  * on side by side, so no side is left blank between the report and the
  * rest of the table.
  *

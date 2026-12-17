@@ -1,8 +1,0 @@
-{
-  "lines": 642,
-  "functions": {
-    "createSaver": 213,
-    "createSaver > run": 67,
-    "resultFrom": 53
-  }
-}

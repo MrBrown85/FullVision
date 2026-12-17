@@ -79,7 +79,7 @@ describe('calc-describe-method', () => {
 
 describe('calc-level-boundary', () => {
   /**
-   * A level reads as it is printed (shared/calc.js: printedLevel, roundLevel,
+   * A level reads as it is printed (shared/calc.ts: printedLevel, roundLevel,
    * _onPaper, _wholePercent; DECISIONS, "A level reads as it is printed",
    * 2026-11-11; grade math, for Colin's review).
    *
@@ -859,7 +859,7 @@ describe('calc-level-boundary', () => {
 describe('calc-month-ago', () => {
   /**
    * My Learning's "Up from Developing a month ago" and which Next Step applies
-   * (shared/calc.js: monthAgoDate, skillMonthChange, gradeMonthChange,
+   * (shared/calc.ts: monthAgoDate, skillMonthChange, gradeMonthChange,
    * nextStepLevel; docs/plans/student-page-build-plan.md S13; grade math, for
    * Colin's review).
    *
@@ -1411,7 +1411,7 @@ describe('calc-month-ago', () => {
 
 describe('calc-pure', () => {
   /**
-   * Pure calculation tests — shared/calc.js core math functions.
+   * Pure calculation tests — shared/calc.ts core math functions.
    * These need no mocking — they take arguments and return results.
    */
 

@@ -1,5 +1,5 @@
 /**
- * The five kinds of work a piece takes, in the app itself in Demo Mode (shared/data-work-kinds.js; docs/plans/
+ * The five kinds of work a piece takes, in the app itself in Demo Mode (shared/data-work-kinds.ts; docs/plans/
  * student-work-card-plan.md, "Data"; migrations/2026120205_work_kinds.sql). No screen changes with this slice: the
  * form's ticks and the student page's buttons are later slices. What is checked here is that both pages load the
  * rule, that Demo Mode keeps the two new answers and gives them back after a reload, that a save leaving no kind on

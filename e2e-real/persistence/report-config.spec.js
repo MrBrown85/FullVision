@@ -5,10 +5,10 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from 
 /**
  * Report settings — the class's report config (which blocks print, the
  * "one report" wording, the comment settings). Production write path is
- * saveReportConfig(cid, config) (shared/data-term-ratings.js), which the
+ * saveReportConfig(cid, config) (shared/data-term-ratings.ts), which the
  * Progress Reports page (_saveReportConfig), the Term Questionnaire's
  * comment settings (_saveSettings) and Use This Wording in Other Classes
- * (teacher/report-one-copy.js) all call: save_report_config(p_course_id,
+ * (teacher/report-one-copy.ts) all call: save_report_config(p_course_id,
  * p_blocks_config, p_preset). A `_preset` key on the config is split out
  * to p_preset; every other key is stored whole in blocks_config.
  *
@@ -17,7 +17,7 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from 
  * given), and a save replaces the whole blocks_config (no merge).
  *
  * Not covered: toggle_report_block and apply_report_preset. Both have a
- * window.v2 wrapper (shared/data-rpc-wrappers.js) that no screen calls.
+ * window.v2 wrapper (shared/data-rpc-wrappers.ts) that no screen calls.
  */
 
 const ENV_OK = !!(

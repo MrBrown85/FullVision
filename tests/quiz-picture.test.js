@@ -2,11 +2,11 @@
  * A picture on a quiz question (Quiz Answers Board, Stage 4, slice T6; docs/plans/quiz-board-build-plan.md, "T6
  * Picture storage"; docs/decisions/2026-12-08-quiz-pictures.md; migrations/2026120804_quiz_pictures.sql).
  *
- * - shared/quiz-picture-shrink.js: 1600 px on the long side, never enlarged; WebP, or a JPEG (its metadata cut)
+ * - shared/quiz-picture-shrink.ts: 1600 px on the long side, never enlarged; WebP, or a JPEG (its metadata cut)
  *   where the canvas cannot make WebP; the quality steps down to 2 MB; HEIC this browser cannot open, and a file
  *   that is not a picture, refused in plain words.
- * - shared/data-quiz-kinds.js: a picture's id in any kind's body, as save_quiz takes it.
- * - teacher/quiz-creator-picture.js: the question's picture in and out of the card's model; a picture with no
+ * - shared/data-quiz-kinds.ts: a picture's id in any kind's body, as save_quiz takes it.
+ * - teacher/quiz-creator-picture.ts: the question's picture in and out of the card's model; a picture with no
  *   Description holds the save.
  * - shared/data-quiz-pictures*.js, signed in: held until the save, then kept in the photo queue; started once the
  *   save has answered, with the Description; uploaded to its one name in quiz-pictures with its type, never over a
@@ -16,7 +16,7 @@
  *   Description and type read from the server's record even when this device never opened them, and a source that
  *   cannot be read tried again, then let go on the sync dot, never sent with made-up words. Demo Mode keeps them and
  *   sends nothing. A picture that cannot be shown says so in words.
- * - s/quiz-picture.js and the student's model and view: the picture from a reply, under the question's words, its
+ * - s/quiz-picture.ts and the student's model and view: the picture from a reply, under the question's words, its
  *   Description as alt text through esc, and Demo Mode's sample.
  */
 import { appSource } from './helpers/app-source.js';
@@ -29,11 +29,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
-runInThisContext(appSource(resolve(root, 's/quiz-model.js')) + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
+runInThisContext(appSource(resolve(root, 's/quiz-model.ts')) + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const CID = U(1);
@@ -385,7 +385,7 @@ describe('signed in: kept and sent', () => {
     };
     fetchWas = globalThis.fetch;
     globalThis.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['bytes from the bucket']) }));
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
     _workQueueWired = false;
@@ -539,7 +539,7 @@ describe('signed in: kept and sent', () => {
   });
 
   it('Sign Out’s drain: the quiz’s save answers first, then the picture starts once, then its file goes up', async () => {
-    // Sign Out straight after Save (shared/supabase.js): the photo queue's first pass finds the picture blocked; the
+    // Sign Out straight after Save (shared/supabase.ts): the photo queue's first pass finds the picture blocked; the
     // drain waits for the quiz's save, starts the picture, and the photo queue's second pass sends it.
     let answer;
     const answered = new Promise(go => (answer = go));
@@ -706,7 +706,7 @@ describe('signed in: a copy of a quiz this device never opened', () => {
     };
     fetchWas = globalThis.fetch;
     globalThis.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['jpeg bytes']) }));
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store: memoryStore() });
     _workQueueWired = false;
     await probeQuizzes(CID);
@@ -822,7 +822,7 @@ describe('in Demo Mode', () => {
     localStorage.clear();
     wasDemo = window.isDemoMode;
     window.isDemoMode = () => true;
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     window.PhotoQueue.configure({ store: memoryStore() });
   });
   afterEach(() => {

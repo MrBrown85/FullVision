@@ -1,5 +1,5 @@
 /**
- * One Report's model (teacher/report-one.js): the parts in print order,
+ * One Report's model (teacher/report-one.ts): the parts in print order,
  * what is kept for one student, the readers that turn a class's Quick
  * Report choices or built form into a model, and the one thing the form
  * engine learned for it (ReportSheets.pack: fill).

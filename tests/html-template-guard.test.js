@@ -1,5 +1,5 @@
 /**
- * New screen code builds its HTML with html`…` (shared/html.js, docs/screens.md): scripts/html-template-guard.mjs.
+ * New screen code builds its HTML with html`…` (shared/html.ts, docs/screens.md): scripts/html-template-guard.mjs.
  * The files that built HTML by hand when the rule began are listed in tests/html-template-baseline.json, which
  * only shrinks.
  */
@@ -27,7 +27,7 @@ describe('what counts as HTML built by hand', () => {
 
   it('html`…` with setHtml, and fixed text in innerHTML, follow the rule', () => {
     const src = [
-      "import { html, setHtml } from '../shared/html.js';",
+      "import { html, setHtml } from '../shared/html.ts';",
       'export function draw(el, s) {',
       '  el.innerHTML = "";',
       '  el.innerHTML = `<p class="empty"></p>`;',
@@ -58,6 +58,6 @@ describe('the app', () => {
   });
 
   it('the pilot, the Groups Asking dialog, has moved over', () => {
-    expect(listed).not.toContain('teacher/team-asking.js');
+    expect(listed).not.toContain('teacher/team-asking.ts');
   });
 });

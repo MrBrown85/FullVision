@@ -3,7 +3,7 @@ import { appBooted } from './app-booted.js';
 
 /* The assessment form's Type (Colin, Nov 17): the ten kinds of task, and
    Add a Type… for a class's own. Demo Mode, Science 8
-   (teacher/assessment-type-field.js). */
+   (teacher/assessment-type-field.ts). */
 
 async function openForm(page) {
   await page.getByRole('button', { name: 'New Assessment' }).first().click();

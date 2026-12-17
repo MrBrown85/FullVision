@@ -1,5 +1,5 @@
 /* The calls SscStage (types/batch22-shapes.d.ts) lacks, though the staging model it holds has them:
-   AddWorkStage.run (teacher/add-work-stage.js) makes these on it. */
+   AddWorkStage.run (teacher/add-work-stage.ts) makes these on it. */
 interface SscStage {
   writes(): import('./L0-05.js').StageWrite[];
   takeOff(sid: string, pid?: string): import('./L0-05.js').StagedPiece[];

@@ -145,7 +145,7 @@ test.describe('every question type fits on the student’s page', () => {
 });
 
 /* A question's picture keeps its room from the first frame it is drawn in (the student quiz polish): the page asks for
-   the quiz's pictures, with their sizes, before it draws the quiz (s/quiz-picture.js ready), so the box a picture sits
+   the quiz's pictures, with their sizes, before it draws the quiz (s/quiz-picture.ts ready), so the box a picture sits
    in is as tall the moment it is drawn as once the picture is in, and nothing under it moves. Before, the first
    showing drew an empty box and pushed what was under it down when the picture came. The sample picture is held back
    a moment, as a school's network would. Each box's height is read as it is put on the page (a MutationObserver runs

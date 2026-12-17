@@ -1,5 +1,5 @@
 /**
- * The Inbox tile (teacher/dash-inbox.js; D4 of
+ * The Inbox tile (teacher/dash-inbox.ts; D4 of
  * docs/plans/dashboard-inbox-plan.md, redrawn by
  * docs/plans/inbox-redesign-plan.md): its header, only in a class with the
  * student page and Send Work on, its stacks adding up to the top bar's To

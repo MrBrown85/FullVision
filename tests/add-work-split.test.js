@@ -1,7 +1,7 @@
 /**
  * Add Work for the Class: Split the Scan (B2, docs/plans/add-work-for-class-plan.md).
  *
- * The model (teacher/add-work-split-model.js): the starting Pages per
+ * The model (teacher/add-work-split-model.ts): the starting Pages per
  * Student, the cut, a moved line, a blank page left out and one kept, names
  * kept against first pages through every kind of re-cut, Class List Order,
  * the name box, a student on two pieces, and the pieces handed over. The
@@ -757,7 +757,7 @@ describe('Set Up Like Last Time (B5)', () => {
     }
     expect(raw).not.toContain('Block C');
     expect(raw).not.toContain('page');
-    // shared/supabase.js _clearDeviceData wipes every fv- key on sign-out.
+    // shared/supabase.ts _clearDeviceData wipes every fv- key on sign-out.
     expect(Setup.KEY.startsWith('fv-')).toBe(true);
   });
 

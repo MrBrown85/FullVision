@@ -1,6 +1,6 @@
 /**
  * Student work on the client (S5-F5): Demo Mode's sample work and the
- * read side every later screen uses (shared/data.js, "Student work";
+ * read side every later screen uses (shared/data.ts, "Student work";
  * shared/seed-data.js, seedDemoStudentWork).
  *
  * The answers have the server's shapes (batch-b-contract.md, commit
@@ -76,7 +76,7 @@ describe('the sample work, in the shape of list_course_submissions', () => {
         'id',
         'students_see_markup',
         'students_send',
-        // 2026120205: Photos and Text Editor, as list_course_submissions carries them (shared/data-work-kinds.js).
+        // 2026120205: Photos and Text Editor, as list_course_submissions carries them (shared/data-work-kinds.ts).
         'takes_photos',
         'takes_writing',
       ]),
@@ -195,8 +195,8 @@ describe('the sample work, in the shape of list_course_submissions', () => {
         expect(f.thumb_path).toBe(f.path.replace(/\.jpg$/, '-thumb.jpg'));
       }),
     );
-    // The student page's Demo Mode pages (s/feedback.js's DEMO_MARKUP) are Cece's own, with no thumbnail.
-    for (const m of appSource('s/feedback.js').matchAll(/image: '([\w-]+\.jpg)'/g)) named.add(m[1]);
+    // The student page's Demo Mode pages (s/feedback.ts's DEMO_MARKUP) are Cece's own, with no thumbnail.
+    for (const m of appSource('s/feedback.ts').matchAll(/image: '([\w-]+\.jpg)'/g)) named.add(m[1]);
     // Nothing in the folder that the sample does not use.
     expect(readdirSync('assets/sample-work').sort()).toEqual([...named].sort());
   });

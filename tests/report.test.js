@@ -518,9 +518,9 @@ describe('report-calc-callers', () => {
 
   const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const REPORT_FILE =
-    /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.js$/;
+    /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.(js|ts)$/;
   const FILES = readdirSync(resolve(ROOT, 'teacher'))
-    .filter(name => REPORT_FILE.test(name) && name !== 'report-scores.js')
+    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts') && !/^report-scores\.(js|ts)$/.test(name))
     .map(name => 'teacher/' + name)
     .sort();
 
@@ -585,7 +585,7 @@ describe('report-calc-callers', () => {
   const now = () => {
     const map = {};
     FILES.forEach(file => {
-      const found = callers(readFileSync(resolve(ROOT, file), 'utf-8'));
+      const found = callers(appSource(resolve(ROOT, file)));
       if (Object.keys(found).length) map[file] = Object.keys(found);
     });
     return map;
@@ -607,8 +607,8 @@ describe('report-calc-callers', () => {
 
     it('page-reports.js asks calc.js only from inside the seam', () => {
       // The Reports page itself draws through the blocks; the one function of its own that asks is a door.
-      expect(PINNED['teacher/page-reports.js']).toEqual(['_draftsInPrintBare']);
-      expect(appSource(resolve(ROOT, 'teacher/page-reports.js'))).toContain(
+      expect(PINNED['teacher/page-reports.ts']).toEqual(['_draftsInPrintBare']);
+      expect(appSource(resolve(ROOT, 'teacher/page-reports.ts'))).toContain(
         'var _draftsInPrint = _inReportScores(_draftsInPrintBare);',
       );
     });
@@ -626,7 +626,7 @@ describe('report-card-name', () => {
   /**
    * The name at the top of a report card (the Letterhead block) and a printed
    * rubric: the preferred name or the first name, always with the last name
-   * (printedStudentName in shared/data.js).
+   * (printedStudentName in shared/data.ts).
    */
 
   const NORA = { id: 'st-nora', firstName: 'Eleanor', preferred: 'Nora', lastName: 'Kim' };
@@ -751,7 +751,7 @@ describe('report-continued-name', () => {
 
 describe('report-feedback-cards', () => {
   /**
-   * The Feedback Pages' cards (teacher/report-feedback-cards.js):
+   * The Feedback Pages' cards (teacher/report-feedback-cards.ts):
    * the HTML for each kind of item from ReportFeedback.forStudent, plus the
    * observations and Term Comment cards.
    */
@@ -1278,7 +1278,7 @@ describe('report-feedback-cards', () => {
 
 describe('report-feedback', () => {
   /**
-   * The data behind the Feedback Pages (teacher/report-feedback.js):
+   * The data behind the Feedback Pages (teacher/report-feedback.ts):
    * which assessments get a card, what each card carries, the student's
    * observations and the term comment.
    */
@@ -1791,7 +1791,7 @@ describe('report-feedback', () => {
 
 describe('report-generation', () => {
   /**
-   * Report-specific data-layer tests — shared/data.js
+   * Report-specific data-layer tests — shared/data.ts
    *
    * Pins the two contracts the report generator uniquely depends on:
    * saveReportConfig/getReportConfig shape, and the reportAsPercentage
@@ -2297,7 +2297,7 @@ describe('report-note-glance', () => {
     });
 
     it('is wired to the reports page', () => {
-      const src = appSource('teacher/page-reports.js');
+      const src = appSource('teacher/page-reports.ts');
       expect(src).toContain('RQ.tqAddReportNote(el.dataset.aid)');
       expect(src).toContain('RQ.tqOpenGrader(el.dataset.aid)');
     });
@@ -2320,7 +2320,7 @@ describe('report-paper-named', () => {
     });
 
     it('no report print rule gives the paper in inches', () => {
-      ['teacher/report-sheets.js', 'teacher/page-reports.js'].forEach(f => {
+      ['teacher/report-sheets.ts', 'teacher/page-reports.ts'].forEach(f => {
         const src = readFileSync(f, 'utf8');
         expect(src).not.toMatch(/8\.5in 1[14]in/);
       });
@@ -2586,13 +2586,13 @@ describe('report-problem', () => {
 
     it('sends through the outbox as submit_support_report, idempotently', async () => {
       expect(FV_IDEMPOTENT_RPCS.submit_support_report).toBe(true);
-      const src = appSource(resolve(root, 'shared/data.js'));
+      const src = appSource(resolve(root, 'shared/data.ts'));
       expect(src).toContain("_rpcOrNoop('submit_support_report', {");
       expect(typeof window.submitSupportReport).toBe('function');
     });
 
     it('caps each field at the database limits before sending', () => {
-      const src = appSource(resolve(root, 'shared/data.js'));
+      const src = appSource(resolve(root, 'shared/data.ts'));
       const body = src.slice(src.indexOf('const submitSupportReport = function'));
       expect(body).toContain('.slice(0, 200)');
       expect(body).toContain('.slice(0, 5000)');

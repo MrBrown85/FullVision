@@ -1,7 +1,7 @@
 /**
  * Grading a recording in the desktop grader (audio submissions, A5; boards 44, 34, 53, 54 and the redlines
  * 17). Demo Mode, Science 8, on Priya's sample recording of Plate Tectonics Presentation (two short parts,
- * shared/seed-recordings.js), behind the build flag `recordings`.
+ * shared/seed-recordings.ts), behind the build flag `recordings`.
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';

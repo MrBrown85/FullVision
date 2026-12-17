@@ -18,7 +18,7 @@ const ENV_OK = !!(
   process.env.SUPABASE_KEY
 );
 
-// The app's rubric shape: `name` is what is saved (shared/data-rubrics.js
+// The app's rubric shape: `name` is what is saved (shared/data-rubrics.ts
 // _rubricName reads name first); `title` is the older alias a loaded rubric
 // still carries. A rubric has no description: there is no column for one.
 function buildRubric(name, opts = {}) {
@@ -88,7 +88,7 @@ test.describe('Rubrics — persistence across sign-out', () => {
         criteria: (r.criteria || []).map(c => ({ ...c, levels: { ...(c.levels || {}) } })),
       }));
       if (!list.length) throw new Error('rubric missing before edit');
-      // The rubric editor renames through `name` (teacher/assign-rubric-criteria.js).
+      // The rubric editor renames through `name` (teacher/assign-rubric-criteria.ts).
       list[0].name = 'Edited Rubric';
       list[0].title = 'Edited Rubric';
       if (list[0].criteria && list[0].criteria[0]) {

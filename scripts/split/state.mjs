@@ -6,9 +6,9 @@
 // moved to its own file cannot follow a variable like that. On one object
 // (`state.cmSelectedCourse = cid`) every part can be handed the object once.
 //
-//   node scripts/split/state.mjs teacher/dash-class-manager.js            what would change
-//   node scripts/split/state.mjs teacher/dash-class-manager.js --write    change the file
-//   node scripts/split/state.mjs teacher/dash-class-manager.js --prove origin/main
+//   node scripts/split/state.mjs teacher/dash-class-manager.ts            what would change
+//   node scripts/split/state.mjs teacher/dash-class-manager.ts --write    change the file
+//   node scripts/split/state.mjs teacher/dash-class-manager.ts --prove origin/main
 //
 // --prove reads the file as it is at the git ref and as it is now, and walks
 // the two programs side by side. They must be the same program except that

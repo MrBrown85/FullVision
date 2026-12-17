@@ -1,6 +1,6 @@
 /**
- * Split Here's contract (tests/helpers/rec-split-contract.js) against RecData's Demo half (s/rec-data.js,
- * s/rec-data-split.js): a recorded part's file is an object URL, let go only when no part plays it any more.
+ * Split Here's contract (tests/helpers/rec-split-contract.js) against RecData's Demo half (s/rec-data.ts,
+ * s/rec-data-split.ts): a recorded part's file is an object URL, let go only when no part plays it any more.
  */
 import { afterEach, beforeAll, describe, vi } from 'vitest';
 import { appSource } from './helpers/app-source.js';
@@ -12,7 +12,7 @@ const load = file => runInThisContext(appSource(file), { filename: file });
 describe('Split Here, Demo Mode', () => {
   let revoked;
   beforeAll(() => {
-    ['s/rec-data-files.js', 's/rec-data-split.js', 's/rec-data.js'].forEach(load);
+    ['s/rec-data-files.ts', 's/rec-data-split.ts', 's/rec-data.ts'].forEach(load);
   });
   afterEach(() => vi.restoreAllMocks());
 

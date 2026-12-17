@@ -1,6 +1,6 @@
 /**
  * The To Grade, To Return, Returned and Not In counts come from one place
- * (shared/grader.js, GraderWork.workCounts and classWorkCounts; S6-F3), and
+ * (shared/grader.ts, GraderWork.workCounts and classWorkCounts; S6-F3), and
  * the grader dialog's Show bar says the same numbers.
  *
  * The plan's test (docs/plans/student-page-build-plan.md, S6, "Done

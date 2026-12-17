@@ -1,5 +1,5 @@
 /**
- * The Reports toolbar (teacher/report-toolbar.js): the Ready count and its
+ * The Reports toolbar (teacher/report-toolbar.ts): the Ready count and its
  * track, Approve and Next turning into Print Reports ›, and the pieces the
  * old bar had (the two icons) gone. Layout and the ⋯ menu's keys are in
  * e2e/reports-toolbar.spec.js.

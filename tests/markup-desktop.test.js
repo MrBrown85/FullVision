@@ -1,5 +1,5 @@
 /**
- * S9-F1: Mark Up on the desktop (teacher/markup.js), in the grader's work
+ * S9-F1: Mark Up on the desktop (teacher/markup.ts), in the grader's work
  * pane (the board "The Grader With Mark Up Built In", Nov 29 2026): Mark Up
  * on the floating bar brings the tools down and the teacher draws on the
  * pages where they are, with the rubric still in use. Marks are data over
@@ -134,7 +134,7 @@ describe('Mark Up’s tools', () => {
     expect(markUpButton().classList.contains('is-on')).toBe(true);
     expect(markUpButton().getAttribute('aria-expanded')).toBe('true');
     expect(tray().getAttribute('aria-label')).toBe('Mark Up tools');
-    // The Hand first, to move the work (Colin, Nov 30 2026; teacher/grader-pan.js).
+    // The Hand first, to move the work (Colin, Nov 30 2026; teacher/grader-pan.ts).
     expect([...tray().querySelectorAll('[data-mk-tool]')].map(b => b.textContent)).toEqual([
       'Hand',
       'Pen',

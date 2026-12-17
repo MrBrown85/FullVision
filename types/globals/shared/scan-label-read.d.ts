@@ -1,3 +1,3 @@
-// What shared/scan-label-read.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/scan-label-read.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var ScanLabelRead: typeof import('../../../shared/scan-label-read.js').ScanLabelRead;
+declare var ScanLabelRead: typeof import('../../../shared/scan-label-read.ts').ScanLabelRead;

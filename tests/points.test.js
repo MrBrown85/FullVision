@@ -91,10 +91,10 @@ describe('points-decimals', () => {
    * Points scores take decimals: 33.5 / 40 (requested 2026-10-14).
    */
 
-  // Production loads the outbox next to shared/data.js; so do these tests.
+  // Production loads the outbox next to shared/data.ts; so do these tests.
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 
   describe('parsePointsInput', () => {

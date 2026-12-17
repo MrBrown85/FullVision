@@ -4,7 +4,7 @@
  * two pieces that take one, 41 until Dec 8 2026, when the quizCard switch went on and it gained three sample
  * quizzes, and 44 until the quizTypes switch went on the same day and it gained seven more, one for each new
  * question type) through Chromium's print engine.
- * teacher/grades-print.js; docs/DECISIONS.md "Printed class grade sheet".
+ * teacher/grades-print.ts; docs/DECISIONS.md "Printed class grade sheet".
  *
  * Portrait, laid out like MyEd's class list with grid, filling the page.
  * The page counts are the dialog's arithmetic, held against the PDF: 4
@@ -93,7 +93,7 @@ async function stageFromDialog(page, dialog) {
     window.__holdCleanup = true;
     window.setTimeout = (fn, ms, ...rest) => (window.__holdCleanup && !ms ? 0 : realSetTimeout(fn, ms, ...rest));
   });
-  // "Print N Pages", or "Print N Pages on Legal" (teacher/print-legal.js).
+  // "Print N Pages", or "Print N Pages on Legal" (teacher/print-legal.ts).
   await dialog.locator('[data-pb="print"]').click();
   await expect(page.locator('body.grades-print-active')).toHaveCount(1);
   expect(await page.evaluate(() => window.__printed)).toBe(1);

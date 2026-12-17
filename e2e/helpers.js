@@ -250,7 +250,7 @@ export const SMOKE_WELCOME_LEARNING_MAP = {
 
 // ── Where the app keeps a class's saved copy ─────────────────
 
-/* With the saved class copies in IndexedDB on (shared/class-copies-idb.js, the classCopiesIdb build switch), a
+/* With the saved class copies in IndexedDB on (shared/class-copies-idb.ts, the classCopiesIdb build switch), a
    signed-in class whose gb-bundle-meta names a `store` keeps these 14 parts in the database fv-class-copies, and the
    app never reads or writes their gb-<part>-<class> keys again. Every other part, Demo Mode, a class with a local id
    and a device that turned the switch off keep them in localStorage, as before. Tests only. */
@@ -1736,7 +1736,7 @@ export async function clickAction(page, action) {
   await page.locator(`[data-action="${action}"]`).first().click();
 }
 
-/* The Assignments toolbar's two menus (teacher/assign-toolbar.js): 'more' is
+/* The Assignments toolbar's two menus (teacher/assign-toolbar.ts): 'more' is
    the ⋯, 'new' the ▾ beside + New Assessment. openToolbarMenu opens one (it is
    left open if it already is) and returns it; toolbarItem returns an item. */
 export async function openToolbarMenu(page, which) {
@@ -1754,7 +1754,7 @@ export async function clickToolbarItem(page, which, action) {
   await (await toolbarItem(page, which, action)).click();
 }
 
-/* The Assignments page's views (teacher/assign-views.js): 'assess', 'calendar' or 'bulk', from the switch, or from
+/* The Assignments page's views (teacher/assign-views.ts): 'assess', 'calendar' or 'bulk', from the switch, or from
    the view button's menu where the switch does not fit. */
 export async function openView(page, view) {
   await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').first().waitFor();

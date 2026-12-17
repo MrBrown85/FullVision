@@ -1,7 +1,7 @@
 /* global document, window -- installLedger runs in the app page. */
 /**
- * The mark writers: every function exported by shared/data.js, the
- * shared/data-*.js files and shared/grader.js that saves, clears, returns,
+ * The mark writers: every function exported by shared/data.ts, the
+ * shared/data-*.js files and shared/grader.ts that saves, clears, returns,
  * takes back or restores a score, status, comment, note, rubric tick, DIBELS
  * score or group mark. A differential run counts how often each is called
  * on each side (the writer ledger) and prints the ones it never called: a
@@ -29,7 +29,7 @@ export function looksLikeWriter(name) {
 /* name: [area, reason]. Areas: status, score, comment, note, tick, dibels,
    group, return, override, roster. */
 export const WRITERS = {
-  // shared/data.js: scores
+  // shared/data.ts: scores
   upsertScore: ['score', 'a level under one key (competency, criterion or overall), with its + or −, date and comment'],
   setPointsScore: ['score', 'points for a piece; null clears'],
   setCompletionMark: ['score', 'Complete or Incomplete; null clears'],
@@ -45,7 +45,7 @@ export const WRITERS = {
     'upsert_score for one cell; persistScoreDiffToCanonical sends a removed points score through it',
   ],
   fillRubric: ['score', "every criterion of a rubric piece to one level (no caller in the app's screens)"],
-  // shared/data.js: comments and notes
+  // shared/data.ts: comments and notes
   saveScoreComment: ['comment', 'the Overall Comment on a piece'],
   saveTagComment: ['comment', "a competency's comment on work with no rubric"],
   saveRubricCriterionComment: ['comment', "a rubric criterion's comment (Work On)"],
@@ -54,7 +54,7 @@ export const WRITERS = {
   saveScoreReportNote: ['note', 'the Note for the Report'],
   // ticks and DIBELS
   setRubricCheck: ['tick', "one box of an Advanced Rubric's checklist"],
-  saveRubricChecks: ['tick', 'every tick in a class at once (shared/data-rubrics.js)'],
+  saveRubricChecks: ['tick', 'every tick in a class at once (shared/data-rubrics.ts)'],
   moveRubricScores: ['score', "Edit a Copy: the piece's scores and ticks follow it to the copy's criteria"],
   saveDibelsScore: ['dibels', 'one window of a DIBELS benchmark'],
   // statuses
@@ -71,20 +71,20 @@ export const WRITERS = {
   setApartOnRow: ['group', 'a member apart on one row, or back with the group (taking its mark on the row)'],
   // Draft and Returned
   returnGrades: ['return', 'Return: drafts given to students (return_grades)'],
-  returnWork: ['return', 'Return with Mark Up: return_work (shared/data-markup.js)'],
-  returnForRevision: ['return', 'Return for Revision (shared/data-revisions.js)'],
-  cancelRevision: ['return', 'Take Back a revision request (shared/data-revisions.js)'],
+  returnWork: ['return', 'Return with Mark Up: return_work (shared/data-markup.ts)'],
+  returnForRevision: ['return', 'Return for Revision (shared/data-revisions.ts)'],
+  cancelRevision: ['return', 'Take Back a revision request (shared/data-revisions.ts)'],
   takeBackReturn: ['return', 'Take Back a returned grade: the student sees none of it until the next Return'],
   setRevisionRequest: ['return', "an open revision request's What to Fix, Revise By or criteria"],
   saveReturnSettings: ['return', "the class's Return Grades choice; turning holding off returns every waiting draft"],
   setStudentPageSwitch: ['return', "the student page's switch; off returns every waiting draft"],
   // hand-set levels
-  saveOverrides: ['override', 'hand-set competency levels (shared/data-overrides.js)'],
+  saveOverrides: ['override', 'hand-set competency levels (shared/data-overrides.ts)'],
   // roster moves that carry marks
-  withdrawStudent: ['roster', "puts a student's marks aside (shared/data-withdrawn.js)"],
+  withdrawStudent: ['roster', "puts a student's marks aside (shared/data-withdrawn.ts)"],
   reenrolStudent: ['roster', "puts a withdrawn student's marks back"],
   deleteWithdrawnStudent: ['roster', "deletes a withdrawn student's marks for good"],
-  // shared/grader.js: every screen writes a grade through these
+  // shared/grader.ts: every screen writes a grade through these
   'Grader.setLevel': ['score', 'a level, the grader dialog and Assignments page'],
   'Grader.setPlusMinus': ['score', '+ or − on a level'],
   'Grader.setPoints': ['score', 'points'],

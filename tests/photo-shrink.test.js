@@ -1,5 +1,5 @@
 /**
- * shared/photo-shrink.js: every photo is made smaller before it uploads.
+ * shared/photo-shrink.ts: every photo is made smaller before it uploads.
  *
  * The browser's picture calls sit behind a surface, so these tests run the
  * module with a fake one: pictures are grids of numbers, a "JPEG" is a few
@@ -13,8 +13,8 @@ import { createHash } from 'node:crypto';
 import { runInThisContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const source = appSource(new URL('../shared/photo-shrink.js', import.meta.url));
-runInThisContext(source, { filename: 'shared/photo-shrink.js' });
+const source = appSource(new URL('../shared/photo-shrink.ts', import.meta.url));
+runInThisContext(source, { filename: 'shared/photo-shrink.ts' });
 const PS = window.PhotoShrink;
 
 /* ── Fake pictures ──────────────────────────────────────────────────────── */

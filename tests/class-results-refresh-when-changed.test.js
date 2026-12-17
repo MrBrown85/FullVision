@@ -1,6 +1,6 @@
 /**
  * Class Results, open beside the gradebook, is drawn again only when what
- * it shows has changed (teacher/class-results.js, refresh). The gradebook
+ * it shows has changed (teacher/class-results.ts, refresh). The gradebook
  * asks it to refresh after every draw; before, each one rewrote the whole
  * panel and fetched the other classes' results again, even after a score
  * on another assessment.
@@ -13,7 +13,7 @@ import { mount, unmount } from './helpers/gradebook-dom.js';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 // Loaded before the page starts, as teacher/app.html does.
-runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.ts'), { filename: 'teacher/class-results.ts' });
 
 const CID = U(1);
 const [AVA, BEN] = [U(11), U(12)];

@@ -9,11 +9,11 @@
  * 2. The tab: opens by default, shows both grades in a Letter class, says
  *    on each missing piece what handing it in adds, hides the projection
  *    when too little is marked, and never shows it in a Proficiency class.
- * 3. The picture of the grade (teacher/student-overview.js, DECISIONS "The
+ * 3. The picture of the grade (teacher/student-overview.ts, DECISIONS "The
  *    student Overview pictures the grade"): calc.js gradeOverYear gives the
  *    grade on each day; the line has one point a day work counted, then
  *    today; All Your Work shows each piece's feedback without a click.
- * 4. Your Competencies at a glance (teacher/student-comps.js, DECISIONS
+ * 4. Your Competencies at a glance (teacher/student-comps.ts, DECISIONS
  *    "Your Competencies at a glance (2026-11-27)"): the strongest and the
  *    next to work on by name, ranked by the rule the Competencies tab's
  *    line uses.
@@ -142,8 +142,8 @@ describe('the Overview tab', () => {
     ).document;
     globalThis.document = doc;
     globalThis.requestAnimationFrame = fn => fn();
-    runInThisContext(appScript('teacher/student-overview.js'), { filename: 'teacher/student-overview.js' });
-    runInThisContext(appScript('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appScript('teacher/student-overview.ts'), { filename: 'teacher/student-overview.ts' });
+    runInThisContext(appScript('teacher/page-student.ts'), { filename: 'teacher/page-student.ts' });
     seed('letter');
   });
 
@@ -368,7 +368,7 @@ describe('Your Competencies at a glance', () => {
   });
 
   it('gives the Competencies tab the first of each, whatever the ties', () => {
-    runInThisContext(appScript('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appScript('teacher/page-student.ts'), { filename: 'teacher/page-student.ts' });
     const lists = [
       [],
       [comp('Once', 4, 1)],

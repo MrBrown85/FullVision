@@ -7,7 +7,7 @@ import { pagesPdf, lockedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 /* Sending work from the student's page (S5-F2, S5-F3), in Demo Mode with
    Send Work on (#demo-card-send), against the built site with the live
    site's CSP: a real JPEG chosen, shrunk in the browser by
-   shared/photo-shrink.js (fetched only when the send opens), shown from a
+   shared/photo-shrink.ts (fetched only when the send opens), shown from a
    blob: address, sent, and Unsend. Nothing leaves the browser. */
 
 const PHOTO = resolve('assets/sample-work/cell-lab-cece-1.jpg');

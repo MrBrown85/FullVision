@@ -7,7 +7,7 @@
  *
  * The server's `page` reply lists no questionnaire yet, so a real card
  * shows the tab's plain line. The view reads the list the reply will carry
- * (shared/student-view.js); Demo Mode shows samples in that shape and opens
+ * (shared/student-view.ts); Demo Mode shows samples in that shape and opens
  * them on the slip's own screens. No test waits on real time.
  */
 import { describe, expect, it } from 'vitest';

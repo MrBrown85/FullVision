@@ -1,5 +1,5 @@
 /**
- * Edit a Part's Done with a split (s/rec-edit-split.js, RecEditSplit.save), when the split lands but its answer is
+ * Edit a Part's Done with a split (s/rec-edit-split.ts, RecEditSplit.save), when the split lands but its answer is
  * lost and the student presses Done again: the retry asks only for the same split, so the stretch the split took off
  * is never put back on the first half and no second of sound plays twice. Through the live half and the real
  * student-submit handler (tests/helpers/fake-rec-database.js answers as rec_part_update and rec_part_split do; the
@@ -52,8 +52,8 @@ function livePage(world) {
 
 describe('Done again after a split whose answer was lost', () => {
   beforeAll(() => {
-    ['s/rec-data-files.js', 's/rec-data-split.js', 's/rec-data.js', 's/rec-shape.js', 's/rec-words.js'].forEach(load);
-    ['s/rec-data-live.js', 's/rec-edit-split.js'].forEach(load);
+    ['s/rec-data-files.ts', 's/rec-data-split.ts', 's/rec-data.ts', 's/rec-shape.ts', 's/rec-words.ts'].forEach(load);
+    ['s/rec-data-live.ts', 's/rec-edit-split.ts'].forEach(load);
   });
 
   it('live: the retry asks only for the split; each stretch of sound plays once', async () => {

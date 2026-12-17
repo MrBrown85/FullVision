@@ -1,3 +1,3 @@
-// What teacher/grader-foot.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/grader-foot.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var GraderFoot: typeof import('../../../teacher/grader-foot.js').GraderFoot;
+declare var GraderFoot: typeof import('../../../teacher/grader-foot.ts').GraderFoot;

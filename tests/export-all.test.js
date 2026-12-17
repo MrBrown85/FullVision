@@ -1,5 +1,5 @@
 /**
- * Download All My Data (teacher/export-all.js): the sheets a teacher's
+ * Download All My Data (teacher/export-all.ts): the sheets a teacher's
  * workbook holds, built from the loaded classes. Every grade comes through
  * calc.js, so the tests compare the sheets with calc.js's own answers
  * rather than retyping figures. The completeness test at the end keeps the
@@ -16,7 +16,7 @@ import { runInThisContext } from 'vm';
 import { dataFiles } from './helpers/data-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = appSource(resolve(root, 'teacher/export-all.js'));
+const SOURCE = appSource(resolve(root, 'teacher/export-all.ts'));
 runInThisContext(SOURCE, { filename: 'export-all.js' });
 
 const CID = 'course-xa';
@@ -379,7 +379,7 @@ describe('Observations, Reports, Questionnaires, Goals and Overrides', () => {
 });
 
 describe('the export stays complete', () => {
-  // Per-class readers in the data files (shared/data.js and shared/data-*.js)
+  // Per-class readers in the data files (shared/data.ts and shared/data-*.js)
   // that the export leaves out, and why. A new `function getX(cid…)` in any of them must be used by export-all.js or
   // added here with its reason, so nothing a teacher wrote goes missing.
   const LEFT_OUT = {
@@ -474,7 +474,7 @@ describe('the export stays complete', () => {
     const data = dataFiles()
       .map(f => appSource(resolve(root, f)))
       .join('\n');
-    const readers = [...data.matchAll(/^function (get\w+)\(cid\b/gm)].map(m => m[1]);
+    const readers = [...data.matchAll(/^function (get\w+)\(\s*cid\b/gm)].map(m => m[1]);
     expect(readers.length).toBeGreaterThan(40);
     const used = readers.filter(name => new RegExp('\\b' + name + '\\(').test(SOURCE));
     const missing = readers.filter(name => !used.includes(name) && !LEFT_OUT[name]);

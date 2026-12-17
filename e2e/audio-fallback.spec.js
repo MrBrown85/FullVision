@@ -1,6 +1,6 @@
 /**
  * A device that cannot play a recording's type (older Safari and Opus) gets each part decoded and played
- * as a WAV (shared/audio-output.js). Every screen hands the player an object URL from
+ * as a WAV (shared/audio-output.ts). Every screen hands the player an object URL from
  * RecordingData.openPart, and the page's policy (connect-src 'self', served here as on the live site)
  * lets no script fetch a blob: address back, so the data module tells the player which file each URL
  * stands for (AudioPlayer.remember) and the fallback decodes that file.

@@ -5,7 +5,7 @@
  * What was slow: getGradeReturns is asked for each cell of a draw (through
  * getGradeReturn), and for a class that keeps no rows, every class whose
  * student page is off, it read localStorage each time, on purpose caching
- * nothing. That this device holds none is now kept (shared/data.js,
+ * nothing. That this device holds none is now kept (shared/data.ts,
  * _cache.gradeReturnsNone) until the class's cache is dropped or another tab
  * writes the rows; every way rows come in on this page sets the cache first.
  *

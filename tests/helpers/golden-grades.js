@@ -1,7 +1,7 @@
 /**
  * The golden grades' extraction (tests/golden-grades.test.js): loading the
  * Demo class and the eval fixture, reading every grade the golden file
- * records through shared/calc.js, and comparing two records. Shared so that
+ * records through shared/calc.ts, and comparing two records. Shared so that
  * returned-only grades (tests/returned-only-invariant.test.js) are read
  * through exactly the same fields, views, styles and switches.
  */

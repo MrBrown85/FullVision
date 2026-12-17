@@ -5,7 +5,7 @@ import { cleanupTestCourses } from '../helpers/course.js';
 /**
  * The personal comment bank — the teacher's own sentences, kept from
  * "Suggested for Your Bank" on the Term Questionnaire. Production write
- * path is window.PersonalBank (teacher/comment-personal.js): keep(template)
+ * path is window.PersonalBank (teacher/comment-personal.ts): keep(template)
  * → save_comment_template through the outbox, and remove(id) →
  * forget + purge → delete_comment_template. The table has an owner-only
  * policy and the app reads it through list_comment_templates, so the

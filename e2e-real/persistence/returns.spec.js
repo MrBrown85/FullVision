@@ -11,7 +11,7 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * Return Grades "on return" (grades wait as drafts until returned), and
  * Send Work on, as Class Settings does.
  *
- * Production write path: Grader.returnGrades (shared/grader.js; every
+ * Production write path: Grader.returnGrades (shared/grader.ts; every
  * screen's Return) → return_work, or return_grades when Send Work is off;
  * Grader.returnForRevision → return_for_revision; setRevisionRequest →
  * set_revision_request; Grader.cancelRevision → cancel_revision;

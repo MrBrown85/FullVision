@@ -1,6 +1,6 @@
 /**
  * Ordering (Quiz Answers Board, Stage 4, slice T4; docs/decisions/2026-12-05-quiz-type-storage.md, 5): the items and
- * key as save_quiz checks them (shared/data-quiz-kinds.js), Count As Right's form, an order in words, how the
+ * key as save_quiz checks them (shared/data-quiz-kinds.ts), Count As Right's form, an order in words, how the
  * student's page reads, draws and moves it (Move Up and Move Down, the place said, the try's order until the first
  * move), and Demo Mode's sample quizzes with their rows and Class Results' most missed step. The marking:
  * tests/quiz-overrides-golden.test.js. The edge function: tests/student-submit-quiz-routes.test.js. The Quiz Creator:
@@ -98,7 +98,7 @@ describe('quizOrderRight: the right order’s neighbouring pairs an answer keeps
 });
 
 describe('an Ordering on the student’s page', () => {
-  runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+  runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'order', prompt: 'Put the steps in order.', points: 2, multiple: false };
   const TRY = [CHOICES[2], CHOICES[0], CHOICES[3], CHOICES[1]];

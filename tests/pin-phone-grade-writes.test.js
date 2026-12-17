@@ -1,7 +1,7 @@
 /**
- * Pin: what the phone's Grade tab writes (teacher-mobile/tab-grade.js),
+ * Pin: what the phone's Grade tab writes (teacher-mobile/tab-grade.ts),
  * S1-T2. This was committed before the tab's writes moved onto
- * shared/grader.js and passes on both sides of that move.
+ * shared/grader.ts and passes on both sides of that move.
  *
  * The real grading screen is drawn on a linkedom document
  * (MGrade.renderSwiper), wired (MGrade.setupSwiper) and worked as a teacher
@@ -9,11 +9,11 @@
  * rubric work, a checklist tick, a criterion comment, points typed and
  * stepped, Complete and Incomplete, Missing, Excused and Late, the Overall
  * Comment, pair work with Grade Separately and Back to Group Grade, and
- * Undo. A tap is sent the way teacher-mobile/shell.js sends it: the
+ * Undo. A tap is sent the way teacher-mobile/shell.ts sends it: the
  * control's own data attributes, to the MGrade function shell.js calls.
  *
  * After each one this records three things:
- * - which score writers in shared/data.js the screen called, with which
+ * - which score writers in shared/data.ts the screen called, with which
  *   arguments, in which order (a writer called by another writer is not
  *   the screen's call and is left out);
  * - the score entries in the data.js cache, and that localStorage holds
@@ -186,7 +186,7 @@ const collab = list => [
 const shortened = sent =>
   sent.map(([name, params]) => (name === 'update_assessment' ? [name, params.p_id] : [name, params]));
 
-/* ── The score writers in shared/data.js (the list in
+/* ── The score writers in shared/data.ts (the list in
    tests/grader-guard.test.js). Each is wrapped so a call from the screen
    is recorded; a writer called from inside another is that writer's own
    business and is not. ─────────────────────────────────────────────── */
@@ -280,7 +280,7 @@ describe('pin: the phone Grade tab’s writes', () => {
     writers = watchWriters();
   }
 
-  /* A tap, sent as teacher-mobile/shell.js sends it. A disabled button
+  /* A tap, sent as teacher-mobile/shell.ts sends it. A disabled button
      takes no tap. `on` is a checkbox's new state. */
   function tap(el, on) {
     if (!el) throw new Error('no such control on the screen');

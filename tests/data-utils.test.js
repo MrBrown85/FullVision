@@ -1,5 +1,5 @@
 /**
- * Utility function tests — pure helpers from shared/data.js.
+ * Utility function tests — pure helpers from shared/data.ts.
  */
 
 /* ── esc (HTML escaping) ──────────────────────────────────── */

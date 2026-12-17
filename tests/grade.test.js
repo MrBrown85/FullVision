@@ -12,7 +12,7 @@ import { clearClass, seedClass } from './helpers/pin-save-paths.js';
 describe('grade-display-mode', () => {
   /**
    * Every screen shows grades the way the class is set to grade
-   * (shared/calc.js): Proficiency shows levels out of 4, Letter shows the
+   * (shared/calc.ts): Proficiency shows levels out of 4, Letter shows the
    * letter grade and %, Both shows both. A competency's level shows as a %
    * by level ÷ 4.
    */
@@ -147,7 +147,7 @@ describe('grade-display-mode', () => {
 
 describe('grade-format-guard', () => {
   /**
-   * Grades are shown only through shared/calc.js (CLAUDE.md rule 3). This
+   * Grades are shown only through shared/calc.ts (CLAUDE.md rule 3). This
    * guard fails when new code works a grade out on its own:
    * - a list of the proficiency words outside PROF_LABELS;
    * - more `.toFixed(1)` (a level rounded by hand; use levelFigure or
@@ -173,52 +173,52 @@ describe('grade-format-guard', () => {
   const ROOT = join(new URL('.', import.meta.url).pathname, '..');
   const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
   // Where grades are meant to be formatted, plus data files of sentences.
-  const EXEMPT = new Set(['shared/calc.js', 'shared/constants.js', 'shared/comment-bank.js', 'shared/seed-data.js']);
-  // s/ loads without constants.js, so s/student.js keeps its own copy of the words.
-  const OWN_WORDS = new Set(['s/student.js']);
+  const EXEMPT = new Set(['shared/calc.ts', 'shared/constants.ts', 'shared/comment-bank.js', 'shared/seed-data.js']);
+  // s/ loads without constants.js, so s/student.ts keeps its own copy of the words.
+  const OWN_WORDS = new Set(['s/student.ts']);
 
   const TO_FIXED_1 = {
     // A points score's % in a cell's title, through calc.js oneDecimal.
-    'teacher/page-gradebook.js': 1,
+    'teacher/page-gradebook.ts': 1,
   };
   const PROF_LABELS_USES = {
-    'teacher-mobile/student-detail.js': 7,
-    'teacher-mobile/tab-grade.js': 4, // the checklist's level names; the level buttons' words are scoreLevelText's (MComponents.levelButtonsHTML)
-    'teacher/comment-bank.js': 1,
-    'teacher/work-rubric-card.js': 1, // the rubric card's level column heads (a rubric column)
-    'teacher/comment-personal.js': 1,
+    'teacher-mobile/student-detail.ts': 7,
+    'teacher-mobile/tab-grade.ts': 4, // the checklist's level names; the level buttons' words are scoreLevelText's (MComponents.levelButtonsHTML)
+    'teacher/comment-bank.ts': 1,
+    'teacher/work-rubric-card.ts': 1, // the rubric card's level column heads (a rubric column)
+    'teacher/comment-personal.ts': 1,
     // The level word as a line's label ("Developing: …").
-    'shared/competency-wording.js': 1,
-    'teacher/cm-std-help.js': 1, // the sample level's scale name (moved from dash-class-manager.js)
-    'teacher/cm-pts-model.js': 1, // the scale's own legend: each band and handle names its proficiency (moved from cm-grading.js)
-    'teacher/dash-insights.js': 7,
-    'teacher/dash-observations.js': 1,
-    'teacher/assign-blank-rubric.js': 4, // the compact rubric editor's column heads (moved from page-assignments.js, which keeps 23 of its 27)
-    'teacher/assign-copy-class-view.js': 1, // Edit My Wording's level labels (moved from page-assignments.js, which keeps 22 of its 23)
-    'teacher/assign-card-list.js': 3, // the card's level names (moved from page-assignments.js, which keeps 19 of its 22)
-    'teacher/assign-cards.js': 1, // the single-point card's level word (moved from page-assignments.js, which keeps 18 of its 19)
-    'teacher/assign-dibels.js': 2, // the benchmark card's level names (moved from page-assignments.js, which keeps 16 of its 18)
-    'teacher/assign-levels.js': 2, // the six-point rubric's level names (moved from page-assignments.js, which keeps 14 of its 16)
-    'teacher/assign-rubric-grading.js': 3, // the rubric rows' level names (moved from page-assignments.js, which keeps 11 of its 14)
-    'teacher/assign-grader-queue.js': 2, // the Work to grade rows' level names (moved from page-assignments.js, which keeps 9 of its 11)
-    'teacher/held-score.js': 1, // the grader's grade words (moved from assign-grader-notes.js, which had it from page-assignments.js)
-    'teacher/page-assignments.js': 8, // + Edit My Wording's level labels (rubric rows), Nov 2; + the compact rubric editor's column heads, cell hints and points labels (rubric starts PR 5)
-    'teacher/page-gradebook.js': 1,
-    'teacher/page-student.js': 2,
-    'teacher/report-blocks.js': 17, // the legend's four moved to report-legend.js, Nov 27
-    'teacher/report-legend.js': 1, // the BC Proficiency Scale names each level, Nov 27
-    'teacher/report-feedback-cards.js': 2,
-    'teacher/report-qn-browse-cases.js': 1,
-    'teacher/rubric-bank.js': 2,
-    'teacher/student-overrides.js': 2,
-    'teacher/ui.js': 2,
+    'shared/competency-wording.ts': 1,
+    'teacher/cm-std-help.ts': 1, // the sample level's scale name (moved from dash-class-manager.js)
+    'teacher/cm-pts-model.ts': 1, // the scale's own legend: each band and handle names its proficiency (moved from cm-grading.js)
+    'teacher/dash-insights.ts': 7,
+    'teacher/dash-observations.ts': 1,
+    'teacher/assign-blank-rubric.ts': 4, // the compact rubric editor's column heads (moved from page-assignments.js, which keeps 23 of its 27)
+    'teacher/assign-copy-class-view.ts': 1, // Edit My Wording's level labels (moved from page-assignments.js, which keeps 22 of its 23)
+    'teacher/assign-card-list.ts': 3, // the card's level names (moved from page-assignments.js, which keeps 19 of its 22)
+    'teacher/assign-cards.ts': 1, // the single-point card's level word (moved from page-assignments.js, which keeps 18 of its 19)
+    'teacher/assign-dibels.ts': 2, // the benchmark card's level names (moved from page-assignments.js, which keeps 16 of its 18)
+    'teacher/assign-levels.ts': 2, // the six-point rubric's level names (moved from page-assignments.js, which keeps 14 of its 16)
+    'teacher/assign-rubric-grading.ts': 3, // the rubric rows' level names (moved from page-assignments.js, which keeps 11 of its 14)
+    'teacher/assign-grader-queue.ts': 2, // the Work to grade rows' level names (moved from page-assignments.js, which keeps 9 of its 11)
+    'teacher/held-score.ts': 1, // the grader's grade words (moved from assign-grader-notes.js, which had it from page-assignments.js)
+    'teacher/page-assignments.ts': 8, // + Edit My Wording's level labels (rubric rows), Nov 2; + the compact rubric editor's column heads, cell hints and points labels (rubric starts PR 5)
+    'teacher/page-gradebook.ts': 1,
+    'teacher/page-student.ts': 2,
+    'teacher/report-blocks.ts': 17, // the legend's four moved to report-legend.js, Nov 27
+    'teacher/report-legend.ts': 1, // the BC Proficiency Scale names each level, Nov 27
+    'teacher/report-feedback-cards.ts': 2,
+    'teacher/report-qn-browse-cases.ts': 1,
+    'teacher/rubric-bank.ts': 2,
+    'teacher/student-overrides.ts': 2,
+    'teacher/ui.ts': 2,
   };
 
   function sources() {
     const out = [];
     DIRS.forEach(dir => {
       readdirSync(join(ROOT, dir))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => {
           const rel = dir + '/' + f;
           if (!EXEMPT.has(rel)) out.push({ rel, src: readFileSync(join(ROOT, rel), 'utf-8') });
@@ -265,7 +265,7 @@ describe('grade-format-guard', () => {
   /* ── A level or % rounded or compared by hand ───────────────────── */
 
   // Every file but calc.js (where grades are read) and the sample class.
-  const ROUND_EXEMPT = new Set(['shared/calc.js', 'shared/seed-data.js']);
+  const ROUND_EXEMPT = new Set(['shared/calc.ts', 'shared/seed-data.js']);
   // An argument that looks like a level or a % by its names.
   const LEVELISH =
     /level|lvl|prof|avg|overall|score|mean|median|pct|percent|grade|current|\bsp\b|\bgp\b|\bv\b|value|\bnow\b|\bstart\b|\bthen\b|\bval\b|\bR\b|\*\s*100\b/i;
@@ -275,68 +275,68 @@ describe('grade-format-guard', () => {
   /* The Math.round / floor / ceil calls outside calc.js whose argument looks
    like a level or a % and is not one: 'file kind argument' → why. */
   const NOT_A_GRADE = {
-    'shared/backup-restore.js floor v': 'a whole-number check on a restored setting',
-    'shared/student-view.js floor r.page_count': 'how many pages a handout has',
-    'shared/constants.js round v * 100': 'formatPoints: points to two decimals',
-    'shared/constants.js round n * 100': 'a points score as saved, to two decimals',
-    'teacher/class-results.js round (n / total) * 100': 'a share of students',
-    'teacher/grader-audio-group-model.js round (t.ms / most) * 100': 'the width of a talk-time bar',
-    'teacher/cm-questionnaires.js round (answered / students.length) * 100': 'a share answered',
-    'teacher/cm-grading.js round dw * 100': 'a Decaying Average weight, a setting',
-    'teacher/cm-pts-pointer.js round ((e.clientX - d.rect.left) / d.rect.width) * 100 * (1 / snap)':
+    'shared/backup-restore.ts floor v': 'a whole-number check on a restored setting',
+    'shared/student-view.ts floor r.page_count': 'how many pages a handout has',
+    'shared/constants.ts round v * 100': 'formatPoints: points to two decimals',
+    'shared/constants.ts round n * 100': 'a points score as saved, to two decimals',
+    'teacher/class-results.ts round (n / total) * 100': 'a share of students',
+    'teacher/grader-audio-group-model.ts round (t.ms / most) * 100': 'the width of a talk-time bar',
+    'teacher/cm-questionnaires.ts round (answered / students.length) * 100': 'a share answered',
+    'teacher/cm-grading.ts round dw * 100': 'a Decaying Average weight, a setting',
+    'teacher/cm-pts-pointer.ts round ((e.clientX - d.rect.left) / d.rect.width) * 100 * (1 / snap)':
       'a Counts As % dragged on its slider',
-    'teacher/grading-setup-copy.js round calc.decayWeight * 100': 'a Decaying Average weight, a setting',
-    'teacher/rubric-print.js round (f - 0.05) * 100': 'a print scale',
-    'shared/data-recently-deleted.js ceil (Date.parse(goneAfter) - (now || Date.now())) / DAY_MS':
+    'teacher/grading-setup-copy.ts round calc.decayWeight * 100': 'a Decaying Average weight, a setting',
+    'teacher/rubric-print.ts round (f - 0.05) * 100': 'a print scale',
+    'shared/data-recently-deleted.ts ceil (Date.parse(goneAfter) - (now || Date.now())) / DAY_MS':
       'days left in Recently Deleted',
-    'teacher/rubric-print.js round out.scale * 100': 'a print scale',
-    'shared/data-dibels.js floor Number(v)': 'a whole-number setting',
-    'shared/data-term-ratings.js floor v': 'a whole-number check (a habit rating, a count)',
-    'shared/student-view.js floor v': 'a count or an index',
-    'teacher/class-results.js round pct': 'a bar’s width',
-    'teacher/class-results.js round (38 - ((p.pct - lo) / (hi - lo)) * 32) * 10': 'a chart point’s y',
-    'teacher/class-results.js round v.value * 10': 'stacks dots that share a points value',
-    'teacher/cm-grading-bars.js round Number(v) * 10': 'a Counts As % in a preset’s sentence, as the ruler shows it',
-    'teacher/cm-grading-bars.js round Number(v)': 'a category weight being set by a drag, a whole percent',
-    'teacher/comment-bank.js round (nx.min - Number(g.pct)) * 10': 'the gap to the next letter from the shown course %',
-    'teacher/comment-personal.js floor Number(v[k])': 'a count',
-    'teacher/cm-students.js round up ? Math.max(8, r.top - 4 - menu.offsetHeight) : r.bottom + 4': 'a menu’s position',
-    'teacher/cm-pts-model.js round v * 10': 'a Counts As % being set, to one decimal',
-    'teacher/cm-pts-model.js round Math.max(0, Math.min(100, v)) * 10': 'a Counts As % being set',
-    "teacher/cm-pts-edit.js round (valueOf(cid, p) + (e.key === 'ArrowRight' ? by : -by)) * 10":
+    'teacher/rubric-print.ts round out.scale * 100': 'a print scale',
+    'shared/data-dibels.ts floor Number(v)': 'a whole-number setting',
+    'shared/data-term-ratings.ts floor v': 'a whole-number check (a habit rating, a count)',
+    'shared/student-view.ts floor v': 'a count or an index',
+    'teacher/class-results.ts round pct': 'a bar’s width',
+    'teacher/class-results.ts round (38 - ((p.pct - lo) / (hi - lo)) * 32) * 10': 'a chart point’s y',
+    'teacher/class-results.ts round v.value * 10': 'stacks dots that share a points value',
+    'teacher/cm-grading-bars.ts round Number(v) * 10': 'a Counts As % in a preset’s sentence, as the ruler shows it',
+    'teacher/cm-grading-bars.ts round Number(v)': 'a category weight being set by a drag, a whole percent',
+    'teacher/comment-bank.ts round (nx.min - Number(g.pct)) * 10': 'the gap to the next letter from the shown course %',
+    'teacher/comment-personal.ts floor Number(v[k])': 'a count',
+    'teacher/cm-students.ts round up ? Math.max(8, r.top - 4 - menu.offsetHeight) : r.bottom + 4': 'a menu’s position',
+    'teacher/cm-pts-model.ts round v * 10': 'a Counts As % being set, to one decimal',
+    'teacher/cm-pts-model.ts round Math.max(0, Math.min(100, v)) * 10': 'a Counts As % being set',
+    "teacher/cm-pts-edit.ts round (valueOf(cid, p) + (e.key === 'ArrowRight' ? by : -by)) * 10":
       'a Points to Proficiency start being set',
-    'teacher/factor-field.js round Number(v) * 10': 'an assessment’s Factor',
-    'teacher/print-box-bind.js round Math.max(8, r.right - menu.offsetWidth)': 'a menu’s position',
-    'teacher/assign-competency-picker.js round r.left + r.width / 2 - boxRect.left - 8': 'a pointer’s position',
-    'teacher/assign-revisions.js round (parseLocalDate(r.revise_by) - day) / 86400000': 'days',
-    'teacher/student-outlook.js round p.R - lg.R': 'points between two course % as shown',
-    'teacher/student-outlook.js round one.R - lg.R': 'points between two course % as shown',
-    'teacher/page-student.js round levelBarPercent(cid, r.v)': 'a bar’s width',
-    'teacher/report-blocks.js round (nowG.pct - thenG.pct) * 10': 'the change between two course % as shown',
-    'teacher/report-blocks.js round (profPlus / total) * 100': 'a share of scores',
-    'teacher/report-blocks.js round (counts[level] / total) * 100': 'a share of scores',
-    'teacher/report-questionnaire.js round ((x - r.left - inset) / span) * (HS_STOPS - 1)': 'a slider stop',
-    'teacher/report-one-zoom.js round _st(_view).z * 100': 'the preview’s zoom as a percent',
-    'teacher/report-questionnaire.js round (nx.min - Number(g.pct)) * 10':
+    'teacher/factor-field.ts round Number(v) * 10': 'an assessment’s Factor',
+    'teacher/print-box-bind.ts round Math.max(8, r.right - menu.offsetWidth)': 'a menu’s position',
+    'teacher/assign-competency-picker.ts round r.left + r.width / 2 - boxRect.left - 8': 'a pointer’s position',
+    'teacher/assign-revisions.ts round (parseLocalDate(r.revise_by) - day) / 86400000': 'days',
+    'teacher/student-outlook.ts round p.R - lg.R': 'points between two course % as shown',
+    'teacher/student-outlook.ts round one.R - lg.R': 'points between two course % as shown',
+    'teacher/page-student.ts round levelBarPercent(cid, r.v)': 'a bar’s width',
+    'teacher/report-blocks.ts round (nowG.pct - thenG.pct) * 10': 'the change between two course % as shown',
+    'teacher/report-blocks.ts round (profPlus / total) * 100': 'a share of scores',
+    'teacher/report-blocks.ts round (counts[level] / total) * 100': 'a share of scores',
+    'teacher/report-questionnaire.ts round ((x - r.left - inset) / span) * (HS_STOPS - 1)': 'a slider stop',
+    'teacher/report-one-zoom.ts round _st(_view).z * 100': 'the preview’s zoom as a percent',
+    'teacher/report-questionnaire.ts round (nx.min - Number(g.pct)) * 10':
       'the gap to the next letter from the shown course %',
-    'teacher-mobile/tab-grade.js round (gradedCount / total) * 100': 'a share graded',
-    's/page-view.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
-    's/work-marks.js round v * 10000': 'a share',
-    's/rubric-whole.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
-    's/fb-rubric.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
-    's/student-data.js floor v': 'a whole-number check',
+    'teacher-mobile/tab-grade.ts round (gradedCount / total) * 100': 'a share graded',
+    's/page-view.ts round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
+    's/work-marks.ts round v * 10000': 'a share',
+    's/rubric-whole.ts round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
+    's/fb-rubric.ts round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
+    's/student-data.ts floor v': 'a whole-number check',
   };
 
   /* `.toFixed(` per file today, none of them a level or a %: SVG and CSS
    positions, a zoom, a points %'s title through oneDecimal, and the CSV's
    two decimals of the level as stored (data, not a reading). */
   const TO_FIXED = {
-    'shared/constants.js': 1, // pointsPctHtml, through oneDecimal
-    'teacher/gradebook-csv.js': 3, // the CSV's stored levels to two decimals
-    'teacher/page-gradebook.js': 1, // a title through oneDecimal
-    'teacher/page-student.js': 12, // chart coordinates
-    'teacher/rubric-bank.js': 2, // gradient stops
-    'teacher/student-evidence.js': 1, // positions
+    'shared/constants.ts': 1, // pointsPctHtml, through oneDecimal
+    'teacher/gradebook-csv.ts': 3, // the CSV's stored levels to two decimals
+    'teacher/page-gradebook.ts': 1, // a title through oneDecimal
+    'teacher/page-student.ts': 12, // chart coordinates
+    'teacher/rubric-bank.ts': 2, // gradient stops
+    'teacher/student-evidence.ts': 1, // positions
   };
 
   /* Comments blanked, so a comment can name Math.round. */
@@ -359,7 +359,7 @@ describe('grade-format-guard', () => {
     const out = [];
     DIRS.forEach(dir => {
       readdirSync(join(ROOT, dir))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => {
           const rel = dir + '/' + f;
           if (!ROUND_EXEMPT.has(rel)) out.push({ rel, src: code(readFileSync(join(ROOT, rel), 'utf-8')) });
@@ -446,7 +446,7 @@ describe('grade-format-guard', () => {
 
 describe('grade-report', () => {
   /**
-   * The Grade Report (teacher/grade-report.js): a row per assessment this
+   * The Grade Report (teacher/grade-report.ts): a row per assessment this
    * term, a summary by category and the term grade, and the Feedback
    * Pages. One Report prints its parts with these pieces.
    */

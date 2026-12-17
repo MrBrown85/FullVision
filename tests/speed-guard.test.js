@@ -379,7 +379,7 @@ describe('a class the size of History 12, with 635 pieces of work in', { timeout
 
   it('the Gradebook with Class Results open', () => {
     if (!window.ClassResults)
-      runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
+      runInThisContext(appSource('teacher/class-results.ts'), { filename: 'teacher/class-results.ts' });
     mount(quietSeed, { course: CID });
     showCompetencies();
     // Open on one piece; a score typed on another.

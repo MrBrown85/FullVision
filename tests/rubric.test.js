@@ -20,7 +20,7 @@ const fakeStage = () => ({
 
 describe('rubric-bank-stats', () => {
   /**
-   * Rubric Bank class stats (teacher/rubric-bank.js): per criterion, one level
+   * Rubric Bank class stats (teacher/rubric-bank.ts): per criterion, one level
    * per student per assessment; excused students left out; a custom-criteria
    * rubric also counts each student's overall level. Teacher only.
    */
@@ -124,7 +124,7 @@ describe('rubric-bank-stats', () => {
 
 describe('rubric-bank', () => {
   /**
-   * The Rubric Bank window (teacher/rubric-bank.js): the list groups rubrics
+   * The Rubric Bank window (teacher/rubric-bank.ts): the list groups rubrics
    * by whether an assessment uses them, search matches names and linked
    * competencies, the grid follows the class's level order, and Duplicate and
    * Rename save within the class.
@@ -851,7 +851,7 @@ describe('rubric-criterion-weights', () => {
 describe('rubric-draft', () => {
   /**
    * A rubric criterion drafted from a curricular competency
-   * (shared/rubric-draft.js): named after it, linked to it, descriptors from
+   * (shared/rubric-draft.ts): named after it, linked to it, descriptors from
    * its I-can statements and the BC proficiency scale.
    */
 
@@ -989,7 +989,7 @@ describe('rubric-draft', () => {
 
 describe('rubric-guard', () => {
   /**
-   * Editing a rubric that already carries scores (teacher/rubric-guard.js).
+   * Editing a rubric that already carries scores (teacher/rubric-guard.ts).
    * Removing a scored criterion drops its scores, so the editor asks first;
    * changing a scored criterion's top value changes what past scores are
    * worth, so the editor says so.
@@ -1080,7 +1080,7 @@ describe('rubric-guard', () => {
 
 describe('rubric-library', () => {
   /**
-   * One rubric in several classes (teacher/rubric-library.js). A rubric is
+   * One rubric in several classes (teacher/rubric-library.ts). A rubric is
    * copied into another class with its competencies matched by name; what
    * has no match is listed, and a same-named rubric in the target gives the
    * copy a numbered name. Copies have their own ids, so scores stay put.
@@ -1596,7 +1596,7 @@ describe('rubric-print-tracking', () => {
   /**
    * Printed rubrics (migrations/20261102_rubric_print.sql): the prints in the
    * data layer (getRubricPrint / setRubricPrints and their set_rubric_printed
-   * write, the bundle's print_rows), and in teacher/rubric-print.js the
+   * write, the bundle's print_rows), and in teacher/rubric-print.ts the
    * fingerprint, each student's print state, Not Yet Printed / Changed Since
    * Printed, marking a print job and the marker beside a name.
    */
@@ -1860,8 +1860,8 @@ describe('rubric-print-tracking', () => {
 
 describe('rubric-print', () => {
   /**
-   * Printable graded rubric handouts — teacher/rubric-print.js, and the
-   * criterion comment it prints (shared/data.js: rubric_score.comment).
+   * Printable graded rubric handouts — teacher/rubric-print.ts, and the
+   * criterion comment it prints (shared/data.ts: rubric_score.comment).
    */
 
   const CID = '11111111-1111-1111-1111-111111111111';

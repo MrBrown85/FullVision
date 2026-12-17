@@ -26,7 +26,7 @@ import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof ClassResults === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/class-results.js')), { filename: 'class-results.js' });
+  runInThisContext(appSource(resolve(ROOT, 'teacher/class-results.ts')), { filename: 'class-results.js' });
 const CID = 'readings-class';
 const ME = 'readings-priya';
 
@@ -234,8 +234,8 @@ describe.each(VALUES)('a level of %s', v => {
 describe('Download All My Data names a rubric level as its figure says', () => {
   it('the word and the figure are the same step', () => {
     if (typeof ExportAll === 'undefined')
-      runInThisContext(appSource(resolve(ROOT, 'teacher/export-all.js')), {
-        filename: 'teacher/export-all.js',
+      runInThisContext(appSource(resolve(ROOT, 'teacher/export-all.ts')), {
+        filename: 'teacher/export-all.ts',
       });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(FROZEN_AT));

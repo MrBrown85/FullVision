@@ -1,6 +1,6 @@
 /**
- * The redrawn Inbox's To Grade view (teacher/dash-inbox-stacks.js, and the
- * tile's header in teacher/dash-inbox.js; slice I1 of
+ * The redrawn Inbox's To Grade view (teacher/dash-inbox-stacks.ts, and the
+ * tile's header in teacher/dash-inbox.ts; slice I1 of
  * docs/plans/inbox-redesign-plan.md).
  */
 import { appSource } from './helpers/app-source.js';

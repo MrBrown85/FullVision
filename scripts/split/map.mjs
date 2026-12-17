@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // scripts/split/map.mjs — a map of one big file, for splitting it.
 //
-//   node scripts/split/map.mjs teacher/page-assignments.js          the sections
-//   node scripts/split/map.mjs teacher/page-assignments.js --free   what can leave now
-//   node scripts/split/map.mjs teacher/page-assignments.js --json   everything, as JSON
+//   node scripts/split/map.mjs teacher/page-assignments.ts          the sections
+//   node scripts/split/map.mjs teacher/page-assignments.ts --free   what can leave now
+//   node scripts/split/map.mjs teacher/page-assignments.ts --json   everything, as JSON
 //   node scripts/split/map.mjs <file> --piece 120-480,900-1010      one candidate piece
 //
 // A section is the run of statements under a banner comment. For each it

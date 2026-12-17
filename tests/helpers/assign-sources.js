@@ -1,4 +1,4 @@
-/* The Assignments page is teacher/page-assignments.js and the teacher/assign-*.js files cut from it
+/* The Assignments page is teacher/page-assignments.ts and the teacher/assign-*.ts files cut from it
    (scripts/split). A test that reads its source text reads all of them: assignAll() is the text
    of every piece, and assignBetween(from, to) is one function, looked for in each piece, read from
    `from` to `to` in the same piece (or to the end of the piece when `to` is in another one).
@@ -11,8 +11,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /* The files, as paths from the repo's root: a guard that says "no Assignments file does X" lists these. */
 export function assignFiles() {
-  return ['page-assignments.js']
-    .concat(readdirSync(resolve(root, 'teacher')).filter(n => /^assign-.*\.js$/.test(n)))
+  return ['page-assignments.ts']
+    .concat(readdirSync(resolve(root, 'teacher')).filter(n => /^assign-.*\.ts$/.test(n)))
     .map(n => 'teacher/' + n);
 }
 

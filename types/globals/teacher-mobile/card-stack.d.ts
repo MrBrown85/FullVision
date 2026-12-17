@@ -1,3 +1,3 @@
-// What teacher-mobile/card-stack.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher-mobile/card-stack.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var MCardStack: typeof import('../../../teacher-mobile/card-stack.js').MCardStack;
+declare var MCardStack: typeof import('../../../teacher-mobile/card-stack.ts').MCardStack;

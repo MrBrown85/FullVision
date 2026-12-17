@@ -87,7 +87,7 @@ describe('class-check-note', () => {
 
 describe('class-insights', () => {
   /**
-   * The dashboard's class insights (teacher/dash-insights.js) and the calc.js
+   * The dashboard's class insights (teacher/dash-insights.ts) and the calc.js
    * helpers behind them: how many students sit at each proficiency on a
    * competency, Missing and Late, and the class average's
    * change since the term before.

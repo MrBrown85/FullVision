@@ -1,5 +1,5 @@
 {
-  "_about": "The writing rule, as the database (public._writing_plain, public._writing_comment_list) and the browser (shared/writing-rule.js) must both answer it. tests/writing-model.test.js checks the browser; migrations/local-test/student_writing.py (scenario rule) checks the database. Size cases (5,001 blocks, 101 rows, 21 cells, 301 comments) are built by both tests.",
+  "_about": "The writing rule, as the database (public._writing_plain, public._writing_comment_list) and the browser (shared/writing-rule.ts) must both answer it. tests/writing-model.test.js checks the browser; migrations/local-test/student_writing.py (scenario rule) checks the database. Size cases (5,001 blocks, 101 rows, 21 cells, 301 comments) are built by both tests.",
   "good": [
     {
       "name": "every kind of block and mark",
@@ -902,7 +902,7 @@
     }
   },
   "marks": {
-    "_about": "Highlight, superscript and subscript (2026120105_writing_marks.sql; shared/writing-marks-rule.js with the build flag writingMarks on). tests/writing-marks.test.js checks the browser with the flag on; migrations/local-test/writing_marks.py checks the database with the file applied. With the flag off the browser refuses every good case here, as live does before the file.",
+    "_about": "Highlight, superscript and subscript (2026120105_writing_marks.sql; shared/writing-marks-rule.ts with the build flag writingMarks on). tests/writing-marks.test.js checks the browser with the flag on; migrations/local-test/writing_marks.py checks the database with the file applied. With the flag off the browser refuses every good case here, as live does before the file.",
     "good": [
       {
         "name": "the four colours",

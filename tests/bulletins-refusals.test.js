@@ -1,6 +1,6 @@
 /**
  * Each refusal M1 raises has its own plain sentence, and none takes another's
- * (shared/data-bulletins.js _bltMessage). The messages are copied in
+ * (shared/data-bulletins.ts _bltMessage). The messages are copied in
  * tests/fixtures/bulletins-m1-messages.js from
  * migrations/2026111801_bulletins.sql (B1a, commit fb3bebfa).
  */

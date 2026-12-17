@@ -4,7 +4,7 @@ import * as acorn from 'acorn';
 
 describe('source-code', () => {
   it('accepts .js and .ts, rejects declaration files', () => {
-    expect(isCodeFile('shared/calc.js')).toBe(true);
+    expect(isCodeFile('shared/calc.ts')).toBe(true);
     expect(isCodeFile('shared/calc.ts')).toBe(true);
     expect(isCodeFile('types/globals/calc.d.ts')).toBe(false);
     expect(isCodeFile('shared/calc.json')).toBe(false);

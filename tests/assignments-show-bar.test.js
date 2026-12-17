@@ -1,5 +1,5 @@
 /**
- * The Show bar on the Assignments page (teacher/assign-show.js; Colin,
+ * The Show bar on the Assignments page (teacher/assign-show.ts; Colin,
  * Nov 16): Submitted, To Grade and Not In each list only the assessments
  * they count, and inside each card only the students they count. They only
  * filter (Colin, Nov 17): "shouldn't open or close tabs or assignment tabs,

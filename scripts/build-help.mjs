@@ -250,7 +250,7 @@ export function readArticle(file) {
 
 /* ── Keyboard Shortcuts from the app's own list ─────────────
    The in-app shortcut sheet and the help page read one list,
-   KEYBOARD_SHORTCUTS in shared/constants.js ([{context, action, keys}], keys
+   KEYBOARD_SHORTCUTS in shared/constants.ts ([{context, action, keys}], keys
    as in aria-keyshortcuts). An article with `generated: keyboard-shortcuts`
    starts with it, followed by its own Markdown. */
 

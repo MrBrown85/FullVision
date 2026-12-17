@@ -1,7 +1,7 @@
 /**
  * Each level's words in the grader (Colin, Nov 30 2026: "i can't see the words from the descriptions
  * like i can on the assignments page? why not? when it's pulled wide, it should show the
- * descriptions. there should be an option to view them..."). teacher/rubric-words.js.
+ * descriptions. there should be an option to view them..."). teacher/rubric-words.ts.
  *
  * - A Standard rubric shows each level's words under its button, as on the Assignments page, the
  *   chosen level's reading dark, while the rubric column is at least 560 px wide.

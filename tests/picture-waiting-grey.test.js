@@ -1,5 +1,5 @@
 /**
- * A work picture still on its way (shared/work-thumbs.js sets its source
+ * A work picture still on its way (shared/work-thumbs.ts sets its source
  * once the file arrives) is a plain page in a page's shape, not the
  * browser's broken-picture mark with its alt text (Colin, Nov 16), and not
  * the grey of "No work sent" (Colin, Dec 10). One rule in
@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '..');
 const css = readFileSync(resolve(root, 'teacher/styles.css'), 'utf-8');
-const thumbs = appSource(resolve(root, 'shared/work-thumbs.js'));
-const wall = appSource(resolve(root, 'shared/work-wall.js'));
+const thumbs = appSource(resolve(root, 'shared/work-thumbs.ts'));
+const wall = appSource(resolve(root, 'shared/work-wall.ts'));
 
 describe('a work picture still on its way', () => {
   const at = css.indexOf('img[data-work-pic]:not([src]) {');

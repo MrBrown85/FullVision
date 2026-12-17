@@ -1,10 +1,10 @@
 // scripts/split/plain.mjs — cut.mjs for a plain top-level script (no closure,
-// `shared/data.js`, `teacher/ui.js`): the cut, and its proof. cut.mjs calls it
+// `shared/data.ts`, `teacher/ui.ts`): the cut, and its proof. cut.mjs calls it
 // when the file is not one closure.
 //
-//   node scripts/split/cut.mjs shared/data.js --to shared/data-report-notes.js \
+//   node scripts/split/cut.mjs shared/data.ts --to shared/data-report-notes.ts \
 //     --lines 5421-5960 --title "Rubric criterion notes … Note for the Report" [--dry]
-//   node scripts/split/cut.mjs shared/data.js --prove origin/main --piece shared/data-report-notes.js
+//   node scripts/split/cut.mjs shared/data.ts --prove origin/main --piece shared/data-report-notes.ts
 //
 // THE CUT moves the picked top-level statements, with the comment and blank
 // lines each owns (the lines after the statement before it), as text to the
@@ -1596,8 +1596,8 @@ export function dryProof(cwd, mainFile, pieceFile, before, made) {
     JavaScript, a script tag in HTML, a line that is not a comment elsewhere?
     An import's specifier (`import … from '…'`, `export … from '…'`, `import '…'`
     and `import('…')` with one string) always resolves against the file that
-    holds it, so it names `file` only when it resolves to it: `../shared/quiz-order.js`
-    in `teacher/` is not `s/quiz-order.js`. Every other string may be a script
+    holds it, so it names `file` only when it resolves to it: `../shared/quiz-order.ts`
+    in `teacher/` is not `s/quiz-order.ts`. Every other string may be a script
     element's src, read against a page we cannot see, so it is matched by name.
     So is every string in a browser spec: its `import()` may run inside
     `page.evaluate`, where the page, not the spec, resolves it. */
@@ -1606,7 +1606,7 @@ export function listsFile(name, text, file) {
   const base = file.split('/').pop();
   const hit = s => s.includes(file) || s.endsWith('/' + base) || s === base;
   if (/\.html?$/.test(name)) return scriptTags(text).some(t => srcPath(name, t.attrs.src) === file);
-  if (/\.(?:m|c)?js$/.test(name)) {
+  if (/\.(?:m|c)?[jt]s$/.test(name)) {
     try {
       const toks = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })];
       return toks.some((t, i) => {

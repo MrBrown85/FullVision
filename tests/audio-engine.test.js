@@ -11,7 +11,7 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 
-['shared/audio-timeline.js', 'shared/audio-peaks.js', 'shared/audio-recorder.js', 'shared/audio-wave.js'].forEach(f =>
+['shared/audio-timeline.ts', 'shared/audio-peaks.ts', 'shared/audio-recorder.ts', 'shared/audio-wave.ts'].forEach(f =>
   runInThisContext(appSource(new URL('../' + f, import.meta.url)), { filename: f }),
 );
 

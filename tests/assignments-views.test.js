@@ -1,5 +1,5 @@
 /**
- * The Assignments page's three views, Assess | Calendar | Bulk Edit (teacher/assign-views.js; Colin, Dec 2 2026:
+ * The Assignments page's three views, Assess | Calendar | Bulk Edit (teacher/assign-views.ts; Colin, Dec 2 2026:
  * "Assess - Calendar - Bulk Edit", "Keep it in", "Switch, then button";
  * docs/decisions/2026-12-02-assignments-views-switch.md). What the switch draws, where, its keys and focus, the
  * view kept on the device, and that nothing else leads between the views. Which of the switch and the button
@@ -193,13 +193,13 @@ describe('the parts other files use', () => {
   });
 
   it('hears To Return come and go without a draw, so the fit measures what Show holds', () => {
-    expect(readSource('teacher/assign-show.js')).toContain('if (G.AssignViews) G.AssignViews.returned(cid, ret);');
+    expect(readSource('teacher/assign-show.ts')).toContain('if (G.AssignViews) G.AssignViews.returned(cid, ret);');
     expect(AssignViews.kind()).toBe('switch');
   });
 
   it('draws the toolbar through KeepDom, then the control that fits', () => {
-    expect(readSource('teacher/assign-form-tips.js')).toContain(
-      "AssignViews.draw(/** @type {Element} */ (document.getElementById('page-toolbar-mount')), result.toolbarHtml);",
+    expect(readSource('teacher/assign-form-tips.ts')).toContain(
+      "AssignViews.draw(document.getElementById('page-toolbar-mount') as Element, result.toolbarHtml);",
     );
   });
 });

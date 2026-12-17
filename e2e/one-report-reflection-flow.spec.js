@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { reportPagesStill } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
-/* A reflection on One Report flows down the page (teacher/report-one.js,
+/* A reflection on One Report flows down the page (teacher/report-one.ts,
    report-sheets.js pack) and its rows can be reached and dragged
-   (teacher/report-one-words.js). Demo Mode's Science 8. What teachers
+   (teacher/report-one-words.ts). Demo Mode's Science 8. What teachers
    reported (Colin, 2026-11-25):
    - "How I See Myself as a Learner" started on the Back with the Front a
      third empty, and the Parent / Guardian Response went on to a second

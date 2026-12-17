@@ -1,3 +1,3 @@
-// What teacher/page-gradebook.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/page-gradebook.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PageGradebook: typeof import('../../../teacher/page-gradebook.js').PageGradebook;
+declare var PageGradebook: typeof import('../../../teacher/page-gradebook.ts').PageGradebook;

@@ -1,5 +1,5 @@
 /**
- * The Assignments page's List view (teacher/assign-list.js; Colin, Nov 16).
+ * The Assignments page's List view (teacher/assign-list.ts; Colin, Nov 16).
  * Demo Mode, Science 8, at 1366 x 900: Bulk Edit from the toolbar's views, one row
  * per assessment that fits the window, ticked rows changed together with
  * Undo, Keep This Order after a sort, a row dragged by its handle, and Open.

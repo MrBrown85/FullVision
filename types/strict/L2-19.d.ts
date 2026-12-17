@@ -38,7 +38,7 @@ export interface RefusedPayload {
 /** Row ids as a set. */
 export type RowSet = Record<string, boolean>;
 
-/** A group piece's split rows (shared/data-group-rows.js _groupRowSplit): the Each Student rows, and each student's own rows. */
+/** A group piece's split rows (shared/data-group-rows.ts _groupRowSplit): the Each Student rows, and each student's own rows. */
 export interface GroupSplit {
   unknown?: boolean;
   each: RowSet;

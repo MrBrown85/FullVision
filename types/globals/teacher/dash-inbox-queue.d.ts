@@ -1,3 +1,3 @@
-// What teacher/dash-inbox-queue.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/dash-inbox-queue.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var DashInboxQueue: typeof import('../../../teacher/dash-inbox-queue.js').DashInboxQueue;
+declare var DashInboxQueue: typeof import('../../../teacher/dash-inbox-queue.ts').DashInboxQueue;

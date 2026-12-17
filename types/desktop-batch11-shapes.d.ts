@@ -1,5 +1,5 @@
-// Shapes for teacher/router.js, teacher/dash-overview.js, teacher/assign-list.js,
-// teacher/add-work-class.js, teacher/rubric-bank.js and teacher/report-one.js, written so
+// Shapes for teacher/router.ts, teacher/dash-overview.ts, teacher/assign-list.ts,
+// teacher/add-work-class.ts, teacher/rubric-bank.ts and teacher/report-one.ts, written so
 // those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
 // FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
 
@@ -7,7 +7,7 @@
 interface RouterPage {
   init?: (params: Record<string, string>) => void;
   destroy?: Function;
-  /** Draws the page again; the data layer calls it after a change (shared/data.js). */
+  /** Draws the page again; the data layer calls it after a change (shared/data.ts). */
   render?: () => void;
 }
 
@@ -25,7 +25,7 @@ interface RouterPress {
   page: RouterPage | null;
 }
 
-/** What the Dashboard's top bar and overview panel are drawn from (teacher/dash-overview.js). */
+/** What the Dashboard's top bar and overview panel are drawn from (teacher/dash-overview.ts). */
 interface DashOverviewOpts {
   cid: string;
   allStudents: FvStudent[];
@@ -95,7 +95,7 @@ interface AwcPage {
   thumb?: Blob;
 }
 
-/** One file's pages, as a student's row holds them (teacher/add-work-stage.js). */
+/** One file's pages, as a student's row holds them (teacher/add-work-stage.ts). */
 interface AwcPiece {
   id: string;
   from?: string;
@@ -154,7 +154,7 @@ interface AwcRunOut {
   said?: string;
 }
 
-/** The staging model and the set of targets (teacher/add-work-stage.js, add-work-targets.js). */
+/** The staging model and the set of targets (teacher/add-work-stage.ts, add-work-targets.js). */
 interface AwcStage {
   rows(): AwcRow[];
   row(sid: string): AwcRow | undefined;
@@ -175,7 +175,7 @@ interface AwcStage {
   subs(): Record<string, AwcSubmission | null>;
 }
 
-/** The Waiting for a Student tray (teacher/add-work-tray.js). */
+/** The Waiting for a Student tray (teacher/add-work-tray.ts). */
 interface AwcTray {
   html(): string;
   reading(): boolean;
@@ -270,14 +270,14 @@ interface AwcResult {
   result?: string;
 }
 
-/** How a rubric's competencies land in another class (teacher/rubric-bank.js matchInfo). */
+/** How a rubric's competencies land in another class (teacher/rubric-bank.ts matchInfo). */
 interface RbMatch {
   total: number;
   matched: number;
   byTag: Record<string, boolean>;
 }
 
-/** How a class has scored on a rubric (teacher/rubric-bank.js classStats): students per level. */
+/** How a class has scored on a rubric (teacher/rubric-bank.ts classStats): students per level. */
 interface RbStats {
   assessments: number;
   scores: number;
@@ -301,7 +301,7 @@ interface ROChoice {
   label: string;
 }
 
-/** One option of a part (teacher/report-one.js PARTS, or a block's own). */
+/** One option of a part (teacher/report-one.ts PARTS, or a block's own). */
 interface ROOption {
   key: string;
   label: string;

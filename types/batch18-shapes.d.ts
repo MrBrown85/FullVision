@@ -1,10 +1,10 @@
-// Shapes for shared/obs-capture.js, shared/data-revisions.js, s/question-kinds.js, s/bulletins.js,
-// s/bulletins-view.js and s/handouts.js, written so those files pass `tsc --strict`. Types only; no running code reads this.
+// Shapes for shared/obs-capture.ts, shared/data-revisions.ts, s/question-kinds.ts, s/bulletins.ts,
+// s/bulletins-view.ts and s/handouts.ts, written so those files pass `tsc --strict`. Types only; no running code reads this.
 
 /** A label table such as OBS_SENTIMENTS or OBS_CONTEXTS, read by key. */
 type ObsCapLabelMap = Record<string, { label: string }>;
 
-/** A student as the capture strip lists them (shared/obs-capture.js studentList). */
+/** A student as the capture strip lists them (shared/obs-capture.ts studentList). */
 interface ObsCapStudent {
   id: string;
   name: string;
@@ -188,7 +188,7 @@ interface ObsCaptureState {
   templateId: string | null;
 }
 
-/* ── shared/data-revisions.js ───────────────────────────────── */
+/* ── shared/data-revisions.ts ───────────────────────────────── */
 
 /** The row of the grade_return table a request keeps (the row as it was before Hide). */
 interface RevisionGradeRow {
@@ -240,7 +240,7 @@ interface RevisionRequestFields {
   keep_grade?: boolean;
 }
 
-/** The class's requests, oldest first, and by piece then student (shared/data-revisions.js _revisionsByTime). */
+/** The class's requests, oldest first, and by piece then student (shared/data-revisions.ts _revisionsByTime). */
 interface RevisionsByTime {
   list: RevisionRequest[];
   byPair: Map<string, Map<string, RevisionRequest[]>>;
@@ -272,7 +272,7 @@ interface RevisionSubmission {
   version?: number;
 }
 
-/** The server's answer to a revision write (shared/data.js _writeRpc, through the outbox). */
+/** The server's answer to a revision write (shared/data.ts _writeRpc, through the outbox). */
 interface RevisionRpcAnswer {
   data?: unknown;
   error?: { code?: string; message?: string } | null;
@@ -289,13 +289,13 @@ interface RevisionSeed {
   created_at: string;
 }
 
-/** One cell of the class's grades: a student's entries and ticks on one piece (shared/data-server-rows.js _gradeCells). */
+/** One cell of the class's grades: a student's entries and ticks on one piece (shared/data-server-rows.ts _gradeCells). */
 interface RevisionCell {
   entries: unknown[];
   checks: unknown[];
 }
 
-/* ── s/question-kinds.js ────────────────────────────────────── */
+/* ── s/question-kinds.ts ────────────────────────────────────── */
 
 /** The options a teacher sets on a reflection question. */
 interface QkOptions {
@@ -337,9 +337,9 @@ interface QkCardContext {
   other?: boolean;
 }
 
-/* ── s/bulletins.js ─────────────────────────────────────────── */
+/* ── s/bulletins.ts ─────────────────────────────────────────── */
 
-/** One file of a bulletin (s/bulletins.js readFile). */
+/** One file of a bulletin (s/bulletins.ts readFile). */
 interface SBulletinFile {
   id: string;
   kind: string;
@@ -379,7 +379,7 @@ interface SBulletinLinks {
   asking: Promise<string[] | null> | null;
 }
 
-/** What is held for one student's class (s/bulletins.js blank). */
+/** What is held for one student's class (s/bulletins.ts blank). */
 interface SBulletinHeld {
   student: string;
   state: string;
@@ -428,19 +428,19 @@ interface SBulletinKept {
   told: Record<string, boolean>;
 }
 
-/** Where the Bulletins tab gets a page's picture (s/bulletins-view.js attach). */
+/** Where the Bulletins tab gets a page's picture (s/bulletins-view.ts attach). */
 interface SBulletinSource {
   known: (fid: string, i: number) => string;
   load: (fid: string, i: number) => Promise<string>;
 }
 
-/** The file watcher s/seen-watch.js gives back. */
+/** The file watcher s/seen-watch.ts gives back. */
 interface SBulletinSeenWatcher {
   stop: () => void;
   tell: () => Promise<void>;
 }
 
-/** What s/bulletins.js asks of s/bulletins-view.js. */
+/** What s/bulletins.ts asks of s/bulletins-view.ts. */
 interface SBulletinsViewApi {
   PAGE_URL: RegExp;
   linkOf: (url: string) => { href: string } | null;
@@ -450,7 +450,7 @@ interface SBulletinsViewApi {
   attach: (root: Element, source: SBulletinSource) => void;
 }
 
-/** The student page's object, the members s/bulletins.js uses and adds. */
+/** The student page's object, the members s/bulletins.ts uses and adds. */
 interface SBulletinsPageApi {
   addScreens: (screen: SBulletinsScreen) => void;
   askClass: (route: string, body: object, student: string) => Promise<SBulletinAnswer>;
@@ -465,7 +465,7 @@ interface SBulletinsPageApi {
   bulletinNews: (state: SBulletinsPageState | null | undefined) => Record<string, number> | null;
 }
 
-/** The browser window with what s/bulletins.js reads off it. */
+/** The browser window with what s/bulletins.ts reads off it. */
 interface SBulletinsWindow extends Window {
   StudentPage: SBulletinsPageApi;
   StudentSeenWatch: {
@@ -479,7 +479,7 @@ interface SBulletinsWindow extends Window {
   StudentBulletinsView: SBulletinsViewApi;
 }
 
-/** What s/bulletins.js hands s/seen-watch.js to watch the bulletins on screen. */
+/** What s/bulletins.ts hands s/seen-watch.ts to watch the bulletins on screen. */
 interface SBulletinWatchOpts {
   attr: string;
   max: number;
@@ -490,7 +490,7 @@ interface SBulletinWatchOpts {
   send: (ids: string[]) => Promise<void>;
 }
 
-/** The screen s/bulletins.js registers with the student page (SP.addScreens). */
+/** The screen s/bulletins.ts registers with the student page (SP.addScreens). */
 interface SBulletinsScreen {
   file: string;
   render: object;
@@ -505,7 +505,7 @@ interface SBulletinsScreen {
   };
 }
 
-/* ── s/bulletins-view.js ────────────────────────────────────── */
+/* ── s/bulletins-view.ts ────────────────────────────────────── */
 
 /** What the Bulletins tab draws from (view.bulletins). */
 interface SBulletinsModel {
@@ -543,7 +543,7 @@ interface SBulletinsViewWindow {
   };
 }
 
-/* ── s/handouts.js ──────────────────────────────────────────── */
+/* ── s/handouts.ts ──────────────────────────────────────────── */
 
 /** One page of a handout as kept on this device: its blob: address, and the picture. */
 interface HoPage {
@@ -567,7 +567,7 @@ interface HoOriginal {
   getting?: Promise<Blob | null> | null;
 }
 
-/** What is kept of one handout for the session (s/handouts.js `kept`). */
+/** What is kept of one handout for the session (s/handouts.ts `kept`). */
 interface HoKept {
   student: string;
   piece: string;
@@ -600,7 +600,7 @@ type HoBody = {
 /** How a test answers a handout route itself. */
 type HoAnswerFn = (route: string, body: HoBody) => StudentRouteReply | Promise<StudentRouteReply>;
 
-/** Where a card's carousel gets a handout's pages (s/page-carousel.js). */
+/** Where a card's carousel gets a handout's pages (s/page-carousel.ts). */
 interface HoSource {
   known: (id: string, i: number) => string;
   load: (piece: string, id: string, i: number) => Promise<string>;

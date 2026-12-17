@@ -6,7 +6,7 @@ import { makeStudent } from '../helpers/fixtures.js';
 /**
  * Observations: editing one, its follow-ups, and sentence starters.
  *
- * Production write path (shared/data-observations.js, what the Observe
+ * Production write path (shared/data-observations.ts, what the Observe
  * screen and the student profile call):
  *   addQuickOb → create_observation; updateQuickOb → update_observation;
  *   addObservationFollowUp → create_observation_follow_up;

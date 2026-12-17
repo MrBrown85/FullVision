@@ -1,12 +1,12 @@
-/* The sticker reader exactly as it was before it moved to a worker (shared/scan-label-read.js at
+/* The sticker reader exactly as it was before it moved to a worker (shared/scan-label-read.ts at
  * 05991637f, Dec 1 2026), kept unchanged but for this note and its global's name (ScanLabelReadBefore).
  * e2e/scan-label-worker.spec.js reads every page with it, with the worker and with the page-thread
  * fallback, and the three answers must be the same. Never edit it to make that test pass. */
-/* shared/scan-label-read.js — finding a FullVision sticker on a scanned page
+/* shared/scan-label-read.ts — finding a FullVision sticker on a scanned page
  * (docs/plans/add-work-for-class-plan.md, B4).
  *
  * A sticker is a QR code holding FVS + a 12-character sticker code
- * (shared/data-scan-labels.js). It names one student's piece of a scanned
+ * (shared/data-scan-labels.ts). It names one student's piece of a scanned
  * pile. Nothing here reads handwriting or calls any service: the picture is
  * looked at in the browser, by jsQR (vendor/jsqr/, Apache-2.0), fetched the
  * first time read() is called and never on page load.

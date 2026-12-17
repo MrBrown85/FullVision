@@ -1,7 +1,7 @@
 /**
  * The Hand in the grader (Colin, Nov 30 2026: "can i have the little hand icon for me to move the
  * 'artboard' of student work around? ... if the rubric covers it, but i want to keep that setting
- * on with the ipad"). teacher/grader-pan.js.
+ * on with the ipad"). teacher/grader-pan.ts.
  *
  * - With Mark Up away a mouse drags the work, one to one, and it stays where it is let go.
  * - Mark Up's tools start with the Hand; chosen (or H), a drag moves the work and leaves no mark;

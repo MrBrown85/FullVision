@@ -1,0 +1,10 @@
+{
+  "lines": 2681,
+  "functions": {
+    "demoPage": 62,
+    "demoScience": 204,
+    "onClick": 61,
+    "openPage": 76,
+    "openPage > then callback 1": 60
+  }
+}

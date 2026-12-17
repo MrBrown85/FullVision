@@ -1,4 +1,4 @@
-/* Shapes shared by Add Work's staging files (teacher/add-work-stage.js, add-work-targets.js,
+/* Shapes shared by Add Work's staging files (teacher/add-work-stage.ts, add-work-targets.js,
    add-work-split-model.js) and the phone's split-scan-model.js. */
 
 /** A page of staged work: PhotoShrink's page, renamed page-N.jpg once placed. */

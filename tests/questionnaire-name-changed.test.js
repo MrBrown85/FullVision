@@ -17,8 +17,8 @@ let RQ = ReportQuestionnaire;
 /* The page loaded again: the questionnaire with nothing in memory. */
 const reload = () => {
   // In a block: the module's text declares a const, which a second run at the top level could not declare again.
-  runInThisContext('{' + appSource('teacher/report-questionnaire.js') + '\n}', {
-    filename: 'teacher/report-questionnaire.js',
+  runInThisContext('{' + appSource('teacher/report-questionnaire.ts') + '\n}', {
+    filename: 'teacher/report-questionnaire.ts',
   });
   RQ = window.ReportQuestionnaire;
   RQ.configure({ activeCourse: 'sci8', renderReports: () => {} });

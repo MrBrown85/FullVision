@@ -329,7 +329,7 @@ describe('Assignments: grading through the Work Wall leaves the page as a redraw
   /* ⋯ › Work Wall › Grade in This Order, Proficient for Ben in the dialog,
      Done, and back to the page. */
   function gradeBenOnTheWall() {
-    // In the app the router says this page is up, so the dialog opens over it (shared/work-wall.js).
+    // In the app the router says this page is up, so the dialog opens over it (shared/work-wall.ts).
     vi.spyOn(Router, 'getCurrentPage').mockReturnValue(window.PageAssignments);
     click(card(ESSAY).querySelector('[data-action="openWorkWall"]'));
     click(document.querySelector('#work-wall-overlay .ww-grade'));

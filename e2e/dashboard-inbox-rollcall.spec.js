@@ -1,5 +1,5 @@
 /**
- * The Inbox's redrawn Roll Call (teacher/dash-inbox-rollcall.js; slice I2 of
+ * The Inbox's redrawn Roll Call (teacher/dash-inbox-rollcall.ts; slice I2 of
  * docs/plans/inbox-redesign-plan.md). Demo
  * Mode, Science 8, the student page and Send Work on. Set FV_SHOTS to a
  * folder to keep pictures.

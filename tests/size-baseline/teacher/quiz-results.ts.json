@@ -1,0 +1,16 @@
+{
+  "lines": 1226,
+  "functions": {
+    "_assessHtml": 58,
+    "_byCompetency": 92,
+    "_byCompetency > map callback 2": 72,
+    "_byQuestion": 81,
+    "_byQuestion > map callback 1": 73,
+    "_cellHtml": 55,
+    "_click": 89,
+    "_draw": 61,
+    "_studentHtml": 114,
+    "model": 111,
+    "model > map callback 2": 56
+  }
+}

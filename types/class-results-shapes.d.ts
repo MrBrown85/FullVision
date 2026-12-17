@@ -1,4 +1,4 @@
-// Shapes for teacher/class-results.js, written so that file passes `tsc --strict`. Types only; no running code reads this.
+// Shapes for teacher/class-results.ts, written so that file passes `tsc --strict`. Types only; no running code reads this.
 
 /** What the page in view says the panel's buttons do (ClassResults.setPage), plus `from`, the element that opened it. */
 interface ClassResultsOpts {

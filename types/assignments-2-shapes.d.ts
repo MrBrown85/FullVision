@@ -1,5 +1,5 @@
 // Shapes for the grader's notes and queue parts and the Assignments page's levels, ledger, form tips,
-// collaboration and criterion-comment parts (teacher/assign-grader-notes.js, assign-grader-queue.js,
+// collaboration and criterion-comment parts (teacher/assign-grader-notes.ts, assign-grader-queue.js,
 // assign-levels.js, assign-ledger.js, assign-form-tips.js, assign-collab.js, crit-comment.js), written so
 // those files pass `tsc --strict`. The data getters are untyped, so the files cast what they read to
 // these at the call site. Types only; no running code reads this.

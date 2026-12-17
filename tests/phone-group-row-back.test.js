@@ -1,5 +1,5 @@
 /**
- * Back to Group Grade on one row on the phone (teacher-mobile/grade-group-row-back.js, G4 of
+ * Back to Group Grade on one row on the phone (teacher-mobile/grade-group-row-back.ts, G4 of
  * docs/plans/graded-for-plan.md, rule 7): it asks exactly when G1's comparison (_groupRowValue against
  * backToGroupOnRowSource's member) says something moves, Went Beyond and ticks included; the question names the
  * piece and each thing that moves; and Undo puts the member's row back on the server too: a comment or Went Beyond
@@ -16,10 +16,10 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { U, seedClass, clearClass, signIn, settle } from './helpers/pin-save-paths.js';
 
-// Production loads the outbox next to shared/data.js; so does this file.
+// Production loads the outbox next to shared/data.ts; so does this file.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = U(1);

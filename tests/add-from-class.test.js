@@ -1,6 +1,6 @@
 /**
  * Add From Another Class: the dialog that picks assessments in another
- * class (teacher/add-from-class.js; Colin, Nov 17 2026). What a copy holds
+ * class (teacher/add-from-class.ts; Colin, Nov 17 2026). What a copy holds
  * is AssessmentCopy's and is tested in tests/assessment.test.js; this file
  * holds what the list shows, what Search, Category, Module and Select All
  * do, the count on the button, and that Add hands the ticked pieces to the
@@ -253,7 +253,7 @@ describe('Add From Another Class', () => {
       expect(addBtn().disabled).toBe(true);
       expect(addBtn().textContent).toBe('Add');
       // The toolbar's ▾ menu item has the dialog's name.
-      const src = appSource(new URL('../teacher/assign-toolbar.js', import.meta.url));
+      const src = appSource(new URL('../teacher/assign-toolbar.ts', import.meta.url));
       expect(src).toContain("_item('addFromClass', LINE_ICONS.bringIn, 'Add From Another Class')");
     });
 
