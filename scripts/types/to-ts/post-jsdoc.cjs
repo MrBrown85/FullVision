@@ -33,7 +33,12 @@ for (const rel of list) {
             null
           : ts.isPropertyAssignment(n) && n.initializer && ts.isFunctionLike(n.initializer)
             ? n.initializer
-            : null;
+            : ts.isExpressionStatement(n) &&
+                ts.isBinaryExpression(n.expression) &&
+                n.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+                ts.isFunctionLike(n.expression.right)
+              ? n.expression.right // X.prototype.y = function (…) {…}
+              : null;
       const decl = ts.isVariableStatement(n)
         ? n.declarationList.declarations[0]
         : ts.isVariableDeclaration(n) || ts.isPropertyDeclaration(n) || ts.isParameter(n)
@@ -48,12 +53,15 @@ for (const rel of list) {
           const pname = tag.name && tag.name.getText(sf).replace(/^\[|\]$|=.*$/g, '');
           const p = fn.parameters.find(q => q.name.getText(sf) === pname);
           if (p && hasType(p)) stripType = true;
-        } else if ((name === 'returns' || name === 'return') && tag.typeExpression && fn && hasType(fn)) stripType = true;
+        } else if ((name === 'returns' || name === 'return') && tag.typeExpression && fn && hasType(fn))
+          stripType = true;
         else if (name === 'type' && decl && hasType(decl)) drop = true;
         else if (name === 'type' && fn && fn.parameters.every(hasType)) drop = true;
         else if (name === 'template' && ((fn && fn.typeParameters) || n.typeParameters)) drop = true;
         if (!drop && !stripType) continue;
-        const words = (typeof tag.comment === 'string' ? tag.comment : (tag.comment || []).map(c => c.text).join('')).trim();
+        const words = (
+          typeof tag.comment === 'string' ? tag.comment : (tag.comment || []).map(c => c.text).join('')
+        ).trim();
         if (drop || !words) {
           // the tag up to the next tag or the end of the comment
           edits.push({ start: tag.getStart(sf) - 1, end: tag.end, text: '' });

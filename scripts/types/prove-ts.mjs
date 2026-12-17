@@ -49,8 +49,20 @@ const shape = node =>
 const SWITCH_OFF = /@ts-(ignore|expect-error|nocheck)\b/g;
 const count = (text, re) => (text.match(re) || []).length;
 const ANY = /\bany\b/g;
+// the comments as the parser finds them (a string like 'image/*' is not one)
+const commentsOf = code => {
+  const found = [];
+  for (const sourceType of ['module', 'script'])
+    try {
+      acorn.parse(code, { ecmaVersion: 'latest', sourceType, allowHashBang: true, onComment: found });
+      return found.map(c => c.value).join(' ');
+    } catch {
+      found.length = 0;
+    }
+  return '';
+};
 const anyIn = (rel, text) => {
-  // `any` in type positions: in the .ts, the text the strip blanked; in the .js, JSDoc comments
+  // `any` in type positions: in the .ts, the text the strip blanked; in the .js, JSDoc comments ({*} and {?} too)
   if (rel.endsWith('.ts')) {
     const code = codeOf(rel, text);
     let n = 0;
@@ -60,10 +72,9 @@ const anyIn = (rel, text) => {
       if (code.slice(j, j + 3) !== 'any' && /\bany\b/.test(text.slice(Math.max(0, j - 1), j + 4))) n++;
       i = j + 3;
     }
-    return n + count((text.match(/\/\*[\s\S]*?\*\//g) || []).join(' '), ANY);
+    return n + count(commentsOf(code), ANY);
   }
-  // in a .js, JSDoc's {*} and {?} are any too
-  const docs = (text.match(/\/\*[\s\S]*?\*\//g) || []).join(' ');
+  const docs = commentsOf(text);
   return count(docs, ANY) + count(docs, /\{[*?]\}/g);
 };
 
