@@ -15,7 +15,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { entryImports } from '../scripts/modules/entry-list.mjs';
-import { builtFile, entryFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
+import { builtFile, distFolder, entryFile, needsSourceFiles, whichBuild } from '../scripts/e2e-build.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
@@ -37,14 +37,15 @@ function runOrder(roots) {
   return order;
 }
 const ORDER = runOrder(FILES);
-const MODULES = new Set(ORDER);
+/* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
+const SOURCE = new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher-mobile/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
    a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.ts. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.ts'));
+const part = rel => (whichBuild() !== 'vite' || builtFile(rel) === rel ? builtFile(rel) : builtFile('shared/calc.ts'));
 
 test.use({ serviceWorkers: 'block' });
 
@@ -58,13 +59,16 @@ test.beforeEach(async ({ page, browserName }) => {
 /* Each module, as it starts to run, adds its path to window.__fvRan. `after` adds a line to the end of a file. */
 async function markModules(page, after = {}) {
   await page.route(/\.js(\?.*)?$/, async route => {
-    const rel = new URL(route.request().url()).pathname.slice(1);
-    if (!MODULES.has(rel)) return route.continue();
+    const asked = new URL(route.request().url()).pathname.slice(1);
+    const rel = SOURCE.get(asked);
+    if (!rel) return route.continue();
     /* Read from the source tree, which the old build serves as written (every test here needs source files), not
        fetched through the server: about 190 files fetched at once reset CI's connections (ECONNRESET, "socket hang
        up"), and the file's text is what the server would send. */
     const body =
-      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + readFileSync(rel, 'utf-8') + (after[rel] || '');
+      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` +
+      readFileSync(`${distFolder()}/${asked}`, 'utf-8') +
+      (after[rel] || '');
     await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
   });
 }
@@ -77,7 +81,7 @@ async function oldPage(page) {
     const html = await res.text();
     const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
-    const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
+    const tags = FILES.map(f => `<script type="module" src="/${builtFile(f)}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
   });
 }
@@ -150,7 +154,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   });
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher-mobile/tab-bar.ts', async route => {
+  await page.route('**/' + builtFile('teacher-mobile/tab-bar.ts'), async route => {
     await held;
     await route.fallback();
   });
@@ -182,7 +186,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
 test('an early file that does not download: Could Not Open, one report', async ({ page }) => {
   needsSourceFiles(test, 'it fails a file of the early list');
   await watchSentry(page);
-  await page.route('**/shared/loading-screen.ts', route => route.abort());
+  await page.route('**/' + builtFile('shared/loading-screen.ts'), route => route.abort());
   await openPhone(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
 });
@@ -192,11 +196,11 @@ test('an early file that arrives after Could Not Open is up leaves the screen as
   await watchSentry(page);
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/shared/loading-screen.ts', async route => {
+  await page.route('**/' + builtFile('shared/loading-screen.ts'), async route => {
     await held;
     await route.continue();
   });
-  await page.route('**/teacher-mobile/tab-bar.ts', route => route.abort());
+  await page.route('**/' + builtFile('teacher-mobile/tab-bar.ts'), route => route.abort());
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
@@ -213,7 +217,7 @@ test('an early file that throws as it runs: Could Not Open, reported once, throu
   await watchSentry(page);
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
-  await page.route('**/shared/loading-screen.ts', async route => {
+  await page.route('**/' + builtFile('shared/loading-screen.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({
       response: res,
@@ -330,7 +334,7 @@ test('behind Could Not Open after a throw, the page is inert and hears no key', 
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher-mobile/tab-bar.ts', async route => {
+  await page.route('**/' + builtFile('teacher-mobile/tab-bar.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -348,7 +352,7 @@ test('a throw after the app has started to open: Could Not Open stays when the a
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher-mobile/shell.ts', async route => {
+  await page.route('**/' + builtFile('teacher-mobile/shell.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('after boot');\n" });
   });
@@ -413,7 +417,9 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
 }) => {
   needsSourceFiles(test, 'it holds module files back one at a time');
   await watchSentry(page);
-  const files = ['teacher-mobile/tab-bar.ts', 'teacher-mobile/tab-grade.ts', 'shared/calc.ts', 'shared/data.ts'];
+  const files = ['teacher-mobile/tab-bar.ts', 'teacher-mobile/tab-grade.ts', 'shared/calc.ts', 'shared/data.ts'].map(
+    f => builtFile(f),
+  );
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {

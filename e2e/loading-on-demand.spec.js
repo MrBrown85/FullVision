@@ -111,20 +111,20 @@ test.describe('Reports loads its scripts when opened', () => {
     await expect(page).toHaveURL(/\/reports/);
     await expectQuestionnaire(page);
     await expect(page).toHaveTitle('FullVision — Reporting');
-    expect(reportsAsked(asked)).toEqual(REPORTS);
+    expect(reportsAsked(asked)).toEqual(built(REPORTS));
     // They ran in order: each is run once the one before has, a classic script by a tag the router adds and a
     // module by its own import() (teacher/router-imports.ts), which adds no tag.
     const modules = await page.evaluate(() => Object.keys(window.RouterImports));
-    expect(REPORTS.filter(f => modules.includes(f)).length).toBeGreaterThan(0);
+    expect(built(REPORTS).filter(f => modules.includes(f)).length).toBeGreaterThan(0);
     expect(
       await page.evaluate(
         files =>
           [...document.querySelectorAll('script[src]')]
             .map(s => new URL(s.src).pathname)
             .filter(p => files.includes(p)),
-        REPORTS,
+        built(REPORTS),
       ),
-    ).toEqual(REPORTS.filter(f => !modules.includes(f)));
+    ).toEqual(built(REPORTS).filter(f => !modules.includes(f)));
     expect(await page.evaluate(() => typeof window.ReportWc + typeof window.ReportToolbar)).toBe('objectobject');
 
     // Progress Reports and Page Studio, on the same load.
@@ -138,7 +138,7 @@ test.describe('Reports loads its scripts when opened', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/reports/);
     await expect(page.locator('#studio')).toBeVisible();
-    expect(reportsAsked(asked)).toEqual(REPORTS);
+    expect(reportsAsked(asked)).toEqual(built(REPORTS));
     expect(errors).toEqual([]);
   });
 
@@ -215,7 +215,7 @@ test.describe('Reports loads its scripts when opened', () => {
     await demo(page);
     let release;
     const held = new Promise(r => (release = r));
-    await page.route('**/teacher/page-reports.ts', async route => {
+    await page.route('**/' + builtFile('teacher/page-reports.ts'), async route => {
       await held;
       await route.continue();
     });
@@ -414,7 +414,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await expect(page).toHaveURL(/\/assignments/);
     await expect(page.locator('.assess-card').first()).toBeVisible();
     await expect(page).toHaveTitle('FullVision — Assignments');
-    expect(printAsked(asked)).toEqual(RUBRIC);
+    expect(printAsked(asked)).toEqual(built(RUBRIC));
     await expectRubricBank(page);
 
     // Away and Back: no file is asked for twice, and nothing else is asked for.
@@ -423,7 +423,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/assignments/);
     await expectRubricBank(page);
-    expect(printAsked(asked)).toEqual(RUBRIC);
+    expect(printAsked(asked)).toEqual(built(RUBRIC));
     expect(errors).toEqual([]);
   });
 
@@ -455,10 +455,10 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectPrintGrades(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT]));
     // Pressed again on the same load: not asked for again.
     await expectPrintGrades(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT]));
 
     await page.reload();
     await expectPrintGrades(page);
@@ -483,7 +483,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectCopySetup(page, 'Copy Grading Setup…');
-    expect(printAsked(asked)).toEqual(SETUP_COPY);
+    expect(printAsked(asked)).toEqual(built(SETUP_COPY));
     await expectCopySetup(page, 'Copy From Another Class');
 
     // A reload, then Copy From Another Class first.
@@ -504,10 +504,10 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectSlips(page, students);
-    expect(printAsked(asked)).toEqual([QR]);
+    expect(printAsked(asked)).toEqual(built([QR]));
     // Printed again: not asked for again.
     await expectSlips(page, students);
-    expect(printAsked(asked)).toEqual([QR]);
+    expect(printAsked(asked)).toEqual(built([QR]));
     expect(errors).toEqual([]);
   });
 
@@ -588,7 +588,7 @@ test.describe('Print, QR and the Rubric Bank, signed in', () => {
     await expectPrintGrades(page);
     await page.evaluate(r => window.Router.navigate(r), '/assignments');
     await expectRubricBank(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT, ...RUBRIC]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT, ...RUBRIC]));
 
     await gotoApp(page, '/assignments');
     await expectRubricBank(page);
