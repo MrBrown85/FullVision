@@ -117,6 +117,7 @@ export const RecentlyDeletedUi = {
     const close = function () {
       overlay.remove();
       document.removeEventListener('keydown', onKey, true);
+      after(); // the ⋯ menu's item goes once nothing is left
       focusBack();
     };
     document.addEventListener('keydown', onKey, true);
