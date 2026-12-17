@@ -16,6 +16,8 @@ test('Hand In a photo: the teacher has it; Unsend: it is gone', async ({ page, o
   const aid = ctx.pieces[TITLE];
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
 
+  // Once the work is in, the page fetches its own thumbnail in the background (file-links, then the bucket).
+  const thumb = s.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/storage/v1/object/sign/'));
   await handInPhoto(s, TITLE);
   const card = await pieceCard(s, TITLE);
   await expect(card.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
@@ -24,6 +26,9 @@ test('Hand In a photo: the teacher has it; Unsend: it is gone', async ({ page, o
   expect(subs[0]).toMatchObject({ state: 'sent', sent_by: 'student', version: 1, on_paper: false });
   expect(subs[0].files, 'one page, with its thumbnail').toHaveLength(1);
   expect(subs[0].files[0].thumb_path).toBeTruthy();
+  // Unsend deletes the file, so pressing Unsend before that fetch lands gets a 400 from the bucket in the
+  // console, and `errors` below is not empty (Dec 15 2026).
+  expect((await thumb).ok(), 'the thumbnail came back').toBe(true);
 
   await card.getByRole('button', { name: 'See or Change It' }).click();
   await s.getByRole('button', { name: 'Unsend' }).click();
