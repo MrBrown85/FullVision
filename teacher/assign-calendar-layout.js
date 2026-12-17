@@ -147,9 +147,11 @@ export const AssignCalendarLayout = (function () {
      assigned, due, or late work closes. */
   /** @param {Piece} p @param {number} ws @param {number} we */
   function eventsIn(p, ws, we) {
-    return [p.a, p.d, p.close].filter(function (x) {
-      return x != null && isFinite(x) && x >= ws && x <= we;
-    });
+    return /** @type {number[]} */ (
+      [p.a, p.d, p.close].filter(function (x) {
+        return x != null && isFinite(x) && x >= ws && x <= we;
+      })
+    );
   }
 
   /* The order a week's pieces take rows in. */

@@ -60,6 +60,7 @@ export const WordWriting = (function () {
   /** The style map: highlights only with the flag on. */
   function styles() {
     if (!marksOn()) return STYLES;
+    /** @type {string[]} */
     var more = [];
     HIGHLIGHTS.forEach(function (h) {
       h[1].split(' ').forEach(function (c) {
@@ -141,6 +142,7 @@ export const WordWriting = (function () {
   function parts(fflate, bytes) {
     /** @type {string[]} */ var names = [];
     var tooBig = false;
+    /** @type {Record<string, Uint8Array>} */
     var got;
     try {
       got = fflate.unzipSync(bytes, {

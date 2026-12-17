@@ -63,7 +63,7 @@ export var ScanLabels = (function () {
      alphanumeric, error correction Q, no quiet zone (the label's white edge
      and the paper around a stuck sticker are the quiet zone). */
   // html-safe: numbers and fixed markup only
-  function qrSvg(code) {
+  function qrSvg(/** @type {string} */ code) {
     if (typeof G.qrcode !== 'function') return '';
     var qr = G.qrcode(1, 'Q');
     qr.addData('FVS' + code, 'Alphanumeric');
@@ -116,7 +116,7 @@ export var ScanLabels = (function () {
   }
 
   // html-safe: name and class through esc(); the QR is numbers only (qrSvg)
-  function stickerHtml(name, className, svg) {
+  function stickerHtml(/** @type {string} */ name, /** @type {string} */ className, /** @type {string} */ svg) {
     return (
       '<div class="sl-sticker">' +
       svg +
@@ -131,7 +131,12 @@ export var ScanLabels = (function () {
   /* One student's letter page of 80 stickers, each placed where Avery 5167
      puts its labels. `plain` draws light cut lines for plain paper. */
   // html-safe: fixed markup and numbers around stickerHtml, which escapes
-  function sheetHtml(name, className, code, plain) {
+  function sheetHtml(
+    /** @type {string} */ name,
+    /** @type {string} */ className,
+    /** @type {string} */ code,
+    /** @type {boolean} */ plain,
+  ) {
     var one = stickerHtml(name, className, qrSvg(code));
     var cells = '';
     for (var row = 0; row < DOWN; row++) {
@@ -155,27 +160,27 @@ export var ScanLabels = (function () {
 
   /* ── The screen ── */
 
-  function _course(cid) {
+  function _course(/** @type {string} */ cid) {
     return typeof COURSES !== 'undefined' ? COURSES[cid] : null;
   }
-  function _roster(cid) {
+  function _roster(/** @type {string} */ cid) {
     var list = (typeof getStudents === 'function' ? getStudents(cid) : []) || [];
     return typeof sortStudents === 'function' ? sortStudents(list.slice(), 'lastName') : list.slice();
   }
-  function _full(st) {
+  function _full(/** @type {FvStudent} */ st) {
     return ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
   }
-  function _first(st) {
+  function _first(/** @type {FvStudent} */ st) {
     return String(st.preferred || st.firstName || '').trim() || 'this student';
   }
 
   // The students the sheets are for, in class-list order, who have a code.
-  function _printing(s) {
+  function _printing(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     return s.students.filter(function (st) {
       return s.codes[st.id] && (s.sheetsFor === 'all' || s.chosen[st.id]);
     });
   }
-  function _shown(s) {
+  function _shown(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     var list = s.students.filter(function (st) {
       return s.codes[st.id];
     });
@@ -187,7 +192,7 @@ export var ScanLabels = (function () {
 
   // The two sections the box shows once the codes are in.
   // html-safe: names and ids through esc(); PrintBox esc()s its words
-  function _settingsHtml(s) {
+  function _settingsHtml(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     var choose = s.sheetsFor === 'choose';
     var who = PrintBox.menuRow(
       'who',
@@ -227,7 +232,7 @@ export var ScanLabels = (function () {
 
   // The sheet shown, Previous and Next Sheet, and New Code for the student on it.
   // html-safe: every value through esc(); the sheet from sheetHtml
-  function _previewHtml(s) {
+  function _previewHtml(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     var shown = _shown(s);
     if (!shown) return '<div class="sl-note">No students to make sheets for.</div>';
     var name = _full(shown.st);
@@ -260,7 +265,7 @@ export var ScanLabels = (function () {
      the sheet at the left, and Print N Pages. While the codes load, or when
      they cannot, the settings say so. */
   // html-safe: every value through esc(); PrintBox esc()s its words
-  function _html(s) {
+  function _html(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     var course = _course(s.cid);
     var n = _printing(s).length;
     var note = s.msg ? '<div class="sl-note" role="status">' + esc(s.msg) + '</div>' : '';
@@ -324,7 +329,7 @@ export var ScanLabels = (function () {
   }
 
   // The codes: a live one for every student still in the class.
-  function _load(s) {
+  function _load(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s) {
     s.busy = true;
     s.refused = '';
     s.msg = '';
@@ -338,7 +343,7 @@ export var ScanLabels = (function () {
         return;
       }
       s.codes = {};
-      (res.data.labels || []).forEach(function (l) {
+      (res.data.labels || []).forEach(function (/** @type {{ enrollment_id: string, code: string }} */ l) {
         s.codes[l.enrollment_id] = l.code;
       });
       s.loaded = true;
@@ -346,7 +351,7 @@ export var ScanLabels = (function () {
     });
   }
 
-  function _askNewCode(s, sid) {
+  function _askNewCode(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s, /** @type {string} */ sid) {
     var st = s.students.filter(function (x) {
       return x.id === sid;
     })[0];
@@ -385,7 +390,7 @@ export var ScanLabels = (function () {
     );
   }
 
-  function _print(s, list) {
+  function _print(/** @type {import('../types/strict/L1-17').ScanLabelsState} */ s, /** @type {FvStudent[]} */ list) {
     if (!list.length) return;
     var className = shortClass(_course(s.cid));
     var plain = s.printOn === 'plain';
@@ -403,7 +408,7 @@ export var ScanLabels = (function () {
     }
     // html-safe: sheetHtml escapes every name and class; codes are the sticker alphabet only
     root.innerHTML = list
-      .map(function (st) {
+      .map(function (/** @type {FvStudent} */ st) {
         return sheetHtml(stickerName(st), className, s.codes[st.id], plain);
       })
       .join('');
@@ -429,7 +434,7 @@ export var ScanLabels = (function () {
     else if (what === 'printone') {
       _print(
         s,
-        s.students.filter(function (st) {
+        s.students.filter(function (/** @type {FvStudent} */ st) {
           return st.id === t.dataset.sid && s.codes[st.id];
         }),
       );
@@ -447,10 +452,10 @@ export var ScanLabels = (function () {
       if (t.checked) s.chosen[t.value] = true;
       else delete s.chosen[t.value];
       // The preview follows the student just ticked.
-      var withCode = s.students.filter(function (st) {
+      var withCode = s.students.filter(function (/** @type {FvStudent} */ st) {
         return s.codes[st.id];
       });
-      var at = withCode.findIndex(function (st) {
+      var at = withCode.findIndex(function (/** @type {FvStudent} */ st) {
         return st.id === t.value;
       });
       if (t.checked && at >= 0) s.at = at;
@@ -549,6 +554,7 @@ export var ScanLabels = (function () {
     return true;
   }
 
+  /** @param {boolean} [quiet] */
   function close(quiet) {
     var s = _s;
     if (!s) return;

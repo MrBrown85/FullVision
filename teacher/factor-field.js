@@ -19,12 +19,14 @@ export const FactorField = (function () {
   var STEP = 0.5;
 
   // To one decimal, from 0.1 to 10.
+  /** @param {unknown} v */
   function clamp(v) {
     var r = Math.round(Number(v) * 10) / 10;
     return Math.max(MIN, Math.min(MAX, r));
   }
 
   // A typed Factor, clamped; null when it isn't a number above 0.
+  /** @param {unknown} text */
   function parse(text) {
     var s = String(text == null ? '' : text).trim();
     if (!s) return null;
@@ -33,6 +35,7 @@ export const FactorField = (function () {
   }
 
   // One press of − (dir < 0) or + from v, never below 0.1.
+  /** @param {unknown} v @param {number} dir */
   function step(v, dir) {
     var n = Number(v);
     if (!(n > 0)) n = 1;
@@ -40,6 +43,7 @@ export const FactorField = (function () {
   }
 
   // The stepper, holding the assessment's stored Factor exactly.
+  /** @param {unknown} weight */
   function fieldHtml(weight) {
     var w = Number(weight) > 0 ? String(Number(weight)) : '1';
     return (
@@ -60,6 +64,7 @@ export const FactorField = (function () {
   /* The Factor the field says: the stored one while the box still shows
      it, else what was typed (clamped), else the last good value while the
      box is blank or half typed. */
+  /** @param {import('../types/strict/L1-15').FactorBox | null | undefined} el */
   function read(el) {
     if (!el) return 1;
     var was = el.dataset ? el.dataset.was : '';
@@ -71,6 +76,7 @@ export const FactorField = (function () {
   }
 
   // Typing: a good value is kept for the bar and for save.
+  /** @param {import('../types/strict/L1-15').FactorBox | null | undefined} el */
   function track(el) {
     if (!el || !el.dataset) return;
     var v = read(el);
@@ -78,6 +84,7 @@ export const FactorField = (function () {
   }
 
   // Leaving the box: it shows what will be saved.
+  /** @param {import('../types/strict/L1-15').FactorBox | null | undefined} el */
   function settle(el) {
     if (!el) return;
     var v = read(el);
@@ -87,6 +94,7 @@ export const FactorField = (function () {
   }
 
   // Sets the box to v (a Start From Past or a kept value), exact.
+  /** @param {import('../types/strict/L1-15').FactorBox | null | undefined} el @param {unknown} v */
   function set(el, v) {
     if (!el) return;
     var n = Number(v);
@@ -99,6 +107,7 @@ export const FactorField = (function () {
   }
 
   // A press of − or +: the box moves by 0.5 and tells the form.
+  /** @param {import('../types/strict/L1-15').FactorBox | null | undefined} el @param {number} dir */
   function stepIn(el, dir) {
     if (!el) return;
     var v = step(read(el), dir);
@@ -117,6 +126,7 @@ export const FactorField = (function () {
      nothing (a class with no %, DIBELS); no category or a 0% category is a
      short line. */
   // html-safe: every title, share and category name goes through esc; the rest is fixed markup
+  /** @param {import('../types/strict/L1-15').FactorShare | null | undefined} info @param {string} [selfTitle] */
   function barHtml(info, selfTitle) {
     if (!info) return '';
     if (info.kind === 'uncategorized') return esc('Not in the course %');
@@ -154,6 +164,7 @@ export const FactorField = (function () {
   }
 
   // The share bar into mount (the form's #af-counts-as), and the switch under it.
+  /** @param {HTMLElement | null} mount @param {import('../types/strict/L1-15').FactorShare | null | undefined} info @param {string} [selfTitle] */
   function renderBar(mount, info, selfTitle) {
     if (!mount) return;
     mount.innerHTML = barHtml(info, selfTitle);
@@ -165,9 +176,11 @@ export const FactorField = (function () {
      Factor ("20 / 24" for 5 / 6 at 4x, constants.js's factoredPoints); the
      teacher still grades out of the Max Points and the course % is the
      same. Hidden for anything else, its value kept until save. */
+  /** @param {string} mode @param {unknown} weight */
   function factoredShown(mode, weight) {
     return mode === 'points' && (Number(weight) > 0 ? Number(weight) : 1) !== 1;
   }
+  /** @param {unknown} maxPoints @param {unknown} weight */
   function factoredHint(maxPoints, weight) {
     var max = Number(maxPoints) || 0;
     var f = Number(weight) > 0 ? Number(weight) : 1;
@@ -178,6 +191,7 @@ export const FactorField = (function () {
      switch is put in (refreshFactored) once the teacher picks points and a
      Factor other than 1x, and from then on only hidden. */
   // html-safe: the hint goes through esc; the rest is fixed markup
+  /** @param {string} mode @param {unknown} maxPoints @param {unknown} weight @param {boolean} [on] */
   function factoredHtml(mode, maxPoints, weight, on) {
     if (!factoredShown(mode, weight)) return '';
     return (
@@ -193,8 +207,11 @@ export const FactorField = (function () {
     );
   }
   // What the form says now: its scoring, Max Points and Factor.
+  /** @param {Document} doc */
   function _formNow(doc) {
+    /** @type {import('../types/strict/L1-15').FactorBox | null} */
     var mode = doc.getElementById('af-scoremode');
+    /** @type {import('../types/strict/L1-15').FactorBox | null} */
     var max = doc.getElementById('af-maxpoints');
     return {
       mode: (mode && mode.value) || 'proficiency',
@@ -203,6 +220,7 @@ export const FactorField = (function () {
     };
   }
   // The switch shown or hidden, and its hint, as the form is now.
+  /** @param {Document} doc */
   function refreshFactored(doc) {
     var wrap = doc && doc.getElementById('af-factored-wrap');
     var now = /** @type {NonNullable<ReturnType<typeof _formNow>>} */ (doc ? _formNow(doc) : null);
@@ -218,14 +236,18 @@ export const FactorField = (function () {
     if (hint) hint.textContent = factoredHint(now.max, now.weight);
   }
   // On only where it means something: points work at a Factor other than 1x.
+  /** @param {Document} doc */
   function factoredOn(doc) {
+    /** @type {(HTMLElement & { checked?: boolean }) | null | undefined} */
     var el = doc && doc.getElementById('af-factored');
     if (!el || !el.checked) return false;
     var now = _formNow(doc);
     return factoredShown(now.mode, now.weight);
   }
+  /** @param {Document} doc @param {unknown} on */
   function setFactored(doc, on) {
     refreshFactored(doc);
+    /** @type {(HTMLElement & { checked?: boolean }) | null | undefined} */
     var el = doc && doc.getElementById('af-factored');
     if (el) el.checked = !!on;
   }
@@ -233,11 +255,13 @@ export const FactorField = (function () {
   /* The grader's chip beside a points score box: the score times the
      Factor, "= 20 / 24" for 5 / 6 at 4x. Read-only: the score as entered is
      the one saved. Only on work whose Factor isn't 1x; empty until scored. */
+  /** @param {number} factor @param {unknown} raw @param {number | null} [max] */
   function chipText(factor, raw, max) {
     var fp = factoredPoints({ scoreMode: 'points', weight: factor }, raw, max);
     return fp ? '= ' + formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf) : '';
   }
   // html-safe: the factor and text are numbers through formatPoints/formatFactor, esc'd
+  /** @param {FvAssessment} a @param {unknown} raw @param {number | null} [max] */
   function chipHtml(a, raw, max) {
     var factor = getAssessmentWeight(a);
     if (factor === 1) return '';
@@ -252,8 +276,9 @@ export const FactorField = (function () {
     );
   }
   // A typed or saved score: the chip in row follows it.
+  /** @param {ParentNode | null} row @param {unknown} raw @param {number | null} [max] */
   function refreshChip(row, raw, max) {
-    var chip = row && row.querySelector('.gb-pts-factored');
+    var chip = /** @type {HTMLElement | null} */ (row && row.querySelector('.gb-pts-factored'));
     if (chip) chip.textContent = chipText(Number(chip.dataset.factor), raw, max);
   }
 

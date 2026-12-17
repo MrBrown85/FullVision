@@ -12,6 +12,10 @@ export const ReportWcEnv = (function () {
   var B = ReportWcBoxes;
   var H = /** @type {any} */ (null);
   var ui = /** @type {any} */ (null);
+  /**
+   * @param {unknown} host
+   * @param {import('../types/strict/L2-24').WcEnvUi} state
+   */
   function configure(host, state) {
     H = host;
     ui = state;
@@ -22,7 +26,11 @@ export const ReportWcEnv = (function () {
      keeps, the name and pronouns made slots) is a kept template's text. Each
      line's answer is kept until the bank or the sentence changes, so a
      redraw does not word every sentence again. */
-  var _banked = { list: null, seen: {} };
+  var _banked = /** @type {{ list: unknown, seen: Record<string, boolean> }} */ ({ list: null, seen: {} });
+  /**
+   * @param {Pick<import('../types/strict/L2-24').WcEnv, 'student' | 'f' | 'ctx'>} env
+   * @param {QnRow} row
+   */
   function inBank(env, row) {
     var bank = /** @type {any} */ (window).PersonalBank;
     if (!bank || !row || !row.text) return false;
@@ -39,7 +47,7 @@ export const ReportWcEnv = (function () {
         .toLowerCase();
       _banked.seen[key] =
         !!text &&
-        kept.some(function (x) {
+        kept.some(function (/** @type {{ text?: string }} */ x) {
           return (
             String(x.text || '')
               .trim()
@@ -50,17 +58,30 @@ export const ReportWcEnv = (function () {
     return _banked.seen[key];
   }
 
+  /**
+   * @param {CbFacts} f
+   * @param {string | number} id
+   */
   function comp(f, id) {
     return (f.comps || []).find(function (c) {
       return String(c.id) === String(id);
     });
   }
+  /**
+   * @param {CbFacts} f
+   * @param {QnRow} row
+   */
   function compOf(f, row) {
     var k = P.factKeys(row).find(function (x) {
       return /^comp:/.test(x);
     });
     return k ? comp(f, k.slice(5)) : null;
   }
+  /**
+   * @param {string} cid
+   * @param {CbFacts} f
+   * @param {CbComp} c
+   */
   function upFrom(cid, f, c) {
     var t = H.glanceChange(cid, f, c);
     if (/^↑ from /.test(t)) return t.replace('↑ from ', 'Up From ');
@@ -70,18 +91,27 @@ export const ReportWcEnv = (function () {
 
   /* The context a row's sentence was written with: the skill the teacher
      named when it is not the one the bank would pick. */
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {QnRow} row
+   */
   function ctxForRow(env, row) {
     var c = compOf(env.f, row);
     if (!c || !row.s) return env.ctx;
-    if (P.BOX_STEPS.strength.indexOf(row.step) >= 0) return B.ctxFor(env, 'strength', c) || env.ctx;
+    if (P.BOX_STEPS.strength.indexOf(/** @type {string} */ (row.step)) >= 0)
+      return B.ctxFor(env, 'strength', c) || env.ctx;
     if (row.step === 'nextStep') return B.ctxFor(env, 'next', c) || env.ctx;
     return env.ctx;
   }
 
   /* The other wordings of a row: the bank's, filled for the same fact, or
      the other frame of a quoted answer. [{ id, text, used, usedTip }]. */
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {QnRow} row
+   */
   function wordsWays(env, row) {
-    var a = H.wordsAnswers(env.f).find(function (x) {
+    var a = H.wordsAnswers(env.f).find(function (/** @type {{ key: string }} */ x) {
       return x.key === row.words;
     });
     if (!a) return [];
@@ -93,16 +123,22 @@ export const ReportWcEnv = (function () {
         return w.text !== row.text;
       });
   }
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {number} ri
+   * @param {QnRow} row
+   * @returns {import('../types/strict/L1-17').WcWay[]}
+   */
   function bankWays(env, ri, row) {
-    var taken = {};
+    var taken = /** @type {Record<string, boolean>} */ ({});
     env.rows.forEach(function (r) {
       taken[r.id] = true;
     });
     var ctx = ctxForRow(env, row);
-    var fill = function (s) {
+    var fill = function (/** @type {CbSentence} */ s) {
       return CommentBank.fill(s, ctx, { first: ri === 0 });
     };
-    var ways = H.alternatives(row, ctx, env.usage, taken, 4).map(function (s) {
+    var ways = H.alternatives(row, ctx, env.usage, taken, 4).map(function (/** @type {CbSentence} */ s) {
       var n = env.usage[s.id] || 0;
       return {
         id: s.id,
@@ -111,9 +147,14 @@ export const ReportWcEnv = (function () {
         usedTip: 'Used for ' + n + ' other students in this class',
       };
     });
-    if (row.edited) ways.push({ id: row.id, text: fill(row.s), used: '', usedTip: '' });
+    if (row.edited) ways.push({ id: row.id, text: fill(/** @type {CbSentence} */ (row.s)), used: '', usedTip: '' });
     return ways;
   }
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {number} ri
+   * @returns {import('../types/strict/L1-17').WcWay[]}
+   */
   function waysFor(env, ri) {
     var row = env.rows[ri];
     if (!row) return [];
@@ -122,10 +163,19 @@ export const ReportWcEnv = (function () {
   }
 
   /* One row of the comment as a line in its box. */
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {import('../types/strict/L0-08').WcMine} x
+   * @returns {import('../types/strict/L1-17').WcLineDrawn}
+   */
   function lineOf(env, x) {
     var row = x.row;
     var fixed = '';
-    if (row.classLine) fixed = { closer: 'editClosing', lateWork: 'editLate', support: 'supportMenu' }[row.step] || '';
+    if (row.classLine)
+      fixed =
+        /** @type {Record<string, string>} */ ({ closer: 'editClosing', lateWork: 'editLate', support: 'supportMenu' })[
+          /** @type {string} */ (row.step)
+        ] || '';
     var claims = env.claims.filter(function (c) {
       return c.row === x.ri;
     });
@@ -161,6 +211,11 @@ export const ReportWcEnv = (function () {
 
   /* ── The facts of each box ───────────────────────────────── */
 
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {FvStudent} st
+   * @param {CbFacts} f
+   */
   function habitFacts(env, st, f) {
     var stored = H.habitsStored(st);
     var rated = CommentBank.HABITS.filter(function (h) {
@@ -188,12 +243,21 @@ export const ReportWcEnv = (function () {
       });
   }
 
-  var VOICE_KEYS = { Goal: 'goal', 'Good at': 'good', 'Hard right now': 'hard', 'Wants to get better at': 'better' };
+  var VOICE_KEYS = /** @type {Record<string, string>} */ ({
+    Goal: 'goal',
+    'Good at': 'good',
+    'Hard right now': 'hard',
+    'Wants to get better at': 'better',
+  });
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {CbFacts} f
+   */
   function voiceFacts(env, f) {
-    var words = H.wordsAnswers(f).map(function (a) {
+    var words = H.wordsAnswers(f).map(function (/** @type {{ key: string }} */ a) {
       return a.key;
     });
-    env.voice = H.voiceRows(f).map(function (r) {
+    env.voice = H.voiceRows(f).map(function (/** @type {import('../types/strict/L1-17').VoiceRow} */ r) {
       var key = VOICE_KEYS[r.label];
       return Object.assign({}, r, {
         key: key || r.label,
@@ -201,7 +265,7 @@ export const ReportWcEnv = (function () {
         priv: !!r.priv,
       });
     });
-    var has = function (k) {
+    var has = function (/** @type {string} */ k) {
       return env.voice.some(function (v) {
         return (!k || v.key === k) && v.text;
       });
@@ -209,6 +273,10 @@ export const ReportWcEnv = (function () {
     env.voiceHead = has('goal') ? 'Goal Check-In' : has('') ? 'About Me' : 'No Answers Yet';
   }
 
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {CbFacts} f
+   */
   function skillFacts(env, f) {
     var cid = env.cid;
     env.comps = f.comps || [];
@@ -243,6 +311,11 @@ export const ReportWcEnv = (function () {
     };
   }
 
+  /**
+   * @param {FvStudent} st
+   * @param {CbFacts} f
+   * @param {QnRow[]} rows
+   */
   function base(st, f, rows) {
     var cid = H.cid();
     var path = CommentBank.reportPath(f);
@@ -263,11 +336,11 @@ export const ReportWcEnv = (function () {
       piecesAll: ui.piecesAll,
       seeMissing: ui.seeMissing,
       isBest: H.isBest,
-      required: function (row) {
+      required: function (/** @type {QnRow} */ row) {
         return !!path && (H.isRequired(row.step, path) || rows.indexOf(row) === H.meetingRowAt(rows, path));
       },
       justAdded: H.justAdded,
-      dupe: function (ri) {
+      dupe: function (/** @type {number} */ ri) {
         var n = 0;
         for (var k = 0; k < ri; k++) if (rows[k].id === rows[ri].id) n++;
         return n;
@@ -276,26 +349,33 @@ export const ReportWcEnv = (function () {
       gradeNote: H.gradeNote(st, f),
       close: H.closeNext(f, rows),
       bestOrder: CommentBank.bestOrderOf(f) || [],
-      pieceMark: function (w) {
+      pieceMark: function (/** @type {CbWork} */ w) {
         return H.pieceMark(f, w);
       },
       obsList: H.studentObs(st),
       missing: H.missingAndLate(st),
       recordTotal: (f.record && f.record.total) || 0,
-      openOf: function (key) {
+      openOf: function (/** @type {string} */ key) {
         return !!ui.open[key];
       },
-      requiredHtml: function (key) {
+      requiredHtml: function (/** @type {string} */ key) {
         return H.requiredHtml(st, f, rows, path, key);
       },
-      fitCount: function (part) {
+      fitCount: function (/** @type {string} */ part) {
         return H.fitCount(part, ctx);
       },
     };
   }
 
+  /**
+   * @param {FvStudent} st
+   * @param {CbFacts} f
+   * @param {(env: import('../types/strict/L2-24').WcEnv, d: import('../types/strict/L0-08').WcSayData) => boolean} canSay
+   * @returns {import('../types/strict/L2-24').WcEnv}
+   */
   function make(st, f, canSay) {
-    var env = base(st, f, H.rows(st, f));
+    // base() fills the first half of the env; the rest is added below, before anything reads it.
+    var env = /** @type {import('../types/strict/L2-24').WcEnv} */ (base(st, f, H.rows(st, f)));
     habitFacts(env, st, f);
     voiceFacts(env, f);
     skillFacts(env, f);
@@ -329,6 +409,10 @@ export const ReportWcEnv = (function () {
 
   /* The same, for the comment box's Add to My Bank: row r of the student's
      comment. */
+  /**
+   * @param {FvStudent} st
+   * @param {number} r
+   */
   function rowInBank(st, r) {
     var f = H.facts(st);
     var row = (H.rows(st, f) || [])[r];

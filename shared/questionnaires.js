@@ -9,18 +9,24 @@
    signed-in class never falls back to a device copy, so no local id ever
    reaches the database. The templates come from the server, or from
    shared/questionnaire-templates.js when it can't be read. */
+/**
+ * @typedef {{ id?: string | null, kind?: string | null, title?: string, template_id?: string | null, theme?: string | null, report_period?: number | null, parent_id?: string | null, opens_on?: string | null, closes_on?: string | null, is_on?: boolean, myed_comment?: string | null, questions?: RfQuestion[] | null }} QuestionnaireInput
+ * @typedef {{ id: string, kind?: string, title?: string, theme?: string | null, myed_comment?: string | null, questions: RfQuestion[] }} QuestionnaireTemplate
+ */
 export var Questionnaires = (function () {
   'use strict';
 
-  var _byCourse = {}; // cid -> [questionnaire]
-  var _loading = {}; // cid -> Promise
-  var _at = {}; // cid -> when the server copy was last read
-  var _templates = null;
+  var /** @type {Record<string, RfQuestionnaire[]>} */ _byCourse = {}; // cid -> [questionnaire]
+  var /** @type {Partial<Record<string, Promise<RfQuestionnaire[]>>>} */ _loading = {}; // cid -> Promise
+  var /** @type {Record<string, number>} */ _at = {}; // cid -> when the server copy was last read
+  var /** @type {QuestionnaireTemplate[] | null} */ _templates = null;
 
+  /** @param {string} cid */
   function _localKey(cid) {
     return 'gb-questionnaires-' + cid;
   }
 
+  /** @param {string} cid @returns {RfQuestionnaire[]} */
   function _readLocal(cid) {
     try {
       var raw = localStorage.getItem(_localKey(cid));
@@ -31,6 +37,7 @@ export var Questionnaires = (function () {
     }
   }
 
+  /** @param {string} cid @param {RfQuestionnaire[]} list */
   function _writeLocal(cid, list) {
     try {
       localStorage.setItem(_localKey(cid), JSON.stringify(list));
@@ -39,14 +46,17 @@ export var Questionnaires = (function () {
     }
   }
 
+  /** @param {string} prefix */
   function _localId(prefix) {
     return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
+  /** @returns {QuestionnaireTemplate[]} */
   function templates() {
     return _templates || (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined' ? QUESTIONNAIRE_TEMPLATES : []);
   }
 
+  /** @param {string | null | undefined} id @returns {QuestionnaireTemplate | null} */
   function template(id) {
     return (
       templates().find(function (t) {
@@ -57,11 +67,13 @@ export var Questionnaires = (function () {
 
   /* The reflection template for a grade and reporting period (1 November,
      2 March, 3 June). */
+  /** @param {number | string} grade @param {number | string} period */
   function reflectionTemplate(grade, period) {
     return template('core-' + grade + '-' + period);
   }
 
   /* The class's grade as a number 8–12, or null for a range or none. */
+  /** @param {{ gradeLevel?: string | number | null } | null | undefined} course */
   function courseGrade(course) {
     var m = /^\s*(\d{1,2})\s*$/.exec(String((course && course.gradeLevel) || ''));
     var g = m ? Number(m[1]) : null;
@@ -70,6 +82,7 @@ export var Questionnaires = (function () {
 
   /* The reporting period a date falls in: September–December November's,
      January–March March's, April onward June's. */
+  /** @param {Date} [date] */
   function periodFor(date) {
     var m = (date || new Date()).getMonth() + 1;
     if (m >= 9) return 1;
@@ -77,16 +90,19 @@ export var Questionnaires = (function () {
     return 3;
   }
 
+  /** @param {string} cid @returns {RfQuestionnaire[]} */
   function list(cid) {
     return _byCourse[cid] || [];
   }
 
+  /** @param {string} cid */
   function loaded(cid) {
     return Object.prototype.hasOwnProperty.call(_byCourse, cid);
   }
 
   /* Reads the class's questionnaires (and the templates, once). Resolves
      with the list; calls onChange when anything new arrived. */
+  /** @param {string} cid @param {(cid: string) => void} [onChange] @returns {Promise<RfQuestionnaire[]>} */
   function load(cid, onChange) {
     if (!cid) return Promise.resolve([]);
     if (_demo()) {
@@ -118,6 +134,7 @@ export var Questionnaires = (function () {
 
   /* How long ago the class's copy was read from the server (Infinity
      before the first read). Demo Mode reads this device every time. */
+  /** @param {string} cid */
   function age(cid) {
     if (_demo()) return 0;
     return _at[cid] ? Date.now() - _at[cid] : Infinity;
@@ -125,16 +142,19 @@ export var Questionnaires = (function () {
 
   /* Reads the class again when the copy is older than `ms`, so answers sent
      since show when a teacher opens the page again; onChange after. */
+  /** @param {string} cid @param {number} ms @param {(cid: string) => void} [onChange] */
   function refreshIfStale(cid, ms, onChange) {
     if (!cid || _demo() || _loading[cid] || !loaded(cid) || age(cid) < ms) return false;
     load(cid, onChange);
     return true;
   }
 
+  /** @param {string} cid @param {(q: RfQuestionnaire) => boolean} pred */
   function find(cid, pred) {
     return list(cid).find(pred) || null;
   }
 
+  /** @param {string} cid @param {RfQuestionnaire} q */
   function _replace(cid, q) {
     var all = list(cid).filter(function (x) {
       return x.id !== q.id;
@@ -145,6 +165,7 @@ export var Questionnaires = (function () {
     return q;
   }
 
+  /** @param {QuestionnaireTemplate | null} tpl */
   function _questionsFrom(tpl) {
     return ((tpl && tpl.questions) || []).map(function (q, i) {
       return Object.assign(
@@ -165,6 +186,7 @@ export var Questionnaires = (function () {
   /* Saves a whole questionnaire: { id?, kind, title, template_id, theme,
      report_period, parent_id, opens_on, closes_on, is_on, myed_comment,
      questions }. questions null on a new one copies its template's. */
+  /** @param {string} cid @param {QuestionnaireInput} q @returns {Promise<RfQuestionnaire | null>} */
   function save(cid, q) {
     if (_demo()) {
       var tpl = q.template_id ? template(q.template_id) : null;
@@ -186,21 +208,21 @@ export var Questionnaires = (function () {
         updated_at: now,
         created_at: (prev && prev.created_at) || now,
       });
-      return Promise.resolve(_replace(cid, saved));
+      return Promise.resolve(_replace(cid, /** @type {RfQuestionnaire} */ (saved)));
     }
     var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     if (!v2.upsertQuestionnaire) return Promise.resolve(null);
     var serverQs = Array.isArray(q.questions)
       ? q.questions.map(function (x) {
-          var out = {
-            prompt: x.prompt,
-            kind: x.kind,
-            options: x.options || {},
-            core_ids: x.core_ids || [],
-            repeated_key: x.repeated_key || null,
-            teacher_only: !!x.teacher_only,
-            prompt_translations: x.prompt_translations || {},
-          };
+          var /** @type {RfQuestion} */ out = {
+              prompt: x.prompt,
+              kind: x.kind,
+              options: x.options || {},
+              core_ids: x.core_ids || [],
+              repeated_key: x.repeated_key || null,
+              teacher_only: !!x.teacher_only,
+              prompt_translations: x.prompt_translations || {},
+            };
           if (/^[0-9a-f-]{36}$/i.test(x.id || '')) out.id = x.id;
           return out;
         })
@@ -234,6 +256,7 @@ export var Questionnaires = (function () {
      contract"): kind custom, no template, report period or parent; its
      description is the theme. spec: { id?, title, theme, opens_on,
      closes_on, is_on, questions }. */
+  /** @param {string} cid @param {QuestionnaireInput} spec */
   function saveCustom(cid, spec) {
     return save(cid, {
       id: spec.id || null,
@@ -262,6 +285,7 @@ export var Questionnaires = (function () {
      The switch is the gate (reflect plan, "What changes" 2): nothing sets a
      closing date, and turning on one that is past its closing date (or not
      open yet) opens it today with no closing date. */
+  /** @param {string} cid @param {QuestionnaireInput} spec @param {string} [today] @returns {Promise<RfQuestionnaire | null>} */
   function turnOn(cid, spec, today) {
     var d = today || _todayIso();
     var existing = spec.id ? find(cid, x => x.id === spec.id) : null;
@@ -295,6 +319,7 @@ export var Questionnaires = (function () {
     });
   }
 
+  /** @param {string} cid @param {string | null | undefined} id @param {boolean} on @returns {Promise<RfQuestionnaire | null>} */
   function setOn(cid, id, on) {
     var q = find(cid, x => x.id === id);
     if (!q) return Promise.resolve(null);
@@ -311,6 +336,7 @@ export var Questionnaires = (function () {
      Resolves { deleted } or { refused } (someone has answered) or { error };
      only a delete the server took leaves the list. Demo Mode follows the
      same rule. */
+  /** @param {string} cid @param {string} id @returns {Promise<{ deleted?: boolean, refused?: boolean, error?: string }>} */
   function remove(cid, id) {
     var q = find(cid, x => x.id === id);
     if (!q) return Promise.resolve({ error: 'missing' });
@@ -335,6 +361,7 @@ export var Questionnaires = (function () {
 
   /* Copies a questionnaire into another class: the same title, description
      and questions (no question ids), saved there Off. */
+  /** @param {string} fromCid @param {string} id @param {string} toCid */
   function copyTo(fromCid, id, toCid) {
     var src = find(fromCid, x => x.id === id);
     if (!src || !toCid || toCid === fromCid) return Promise.resolve(null);
@@ -379,9 +406,10 @@ export var Questionnaires = (function () {
 
   /* Off; on but not open yet; on but past its closing date (shown as Off);
      or in the students' Reflect tab, with until when. */
+  /** @param {{ id?: string, is_on?: boolean, opens_on?: string | null, closes_on?: string | null } | null | undefined} q @param {string} [today] */
   function status(q, today) {
     var d = today || _todayIso();
-    var fmt = function (iso) {
+    var fmt = /** @param {string} iso */ function (iso) {
       var t = new Date(iso + 'T12:00:00');
       return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
         ? iso
@@ -398,6 +426,7 @@ export var Questionnaires = (function () {
   }
 
   /* Whether students see it in their Reflect tab today. */
+  /** @param {{ id?: string, is_on?: boolean, opens_on?: string | null, closes_on?: string | null } | null | undefined} q @param {string} [today] */
   function visible(q, today) {
     return status(q, today).state === 'open';
   }

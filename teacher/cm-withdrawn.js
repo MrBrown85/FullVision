@@ -8,12 +8,14 @@ export const CmWithdrawn = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var renderClassManager, state;
+  var /** @type {() => void} */ renderClassManager, /** @type {import('./dash-class-manager.js').CmState} */ state;
+  /** @param {{ renderClassManager: () => void, state: import('./dash-class-manager.js').CmState }} h */
   function configure(h) {
     if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
     if ('state' in h) state = h.state;
   }
 
+  /** @param {string} sid */
   function withdrawStudentUI(sid) {
     // The roster is rendered for cmSelectedCourse, which is not always the
     // dashboard's active course: cmSelectClass moves the manager's selection
@@ -24,9 +26,10 @@ export const CmWithdrawn = (function () {
     // already keys off cmSelectedCourse; this was the lone outlier.
     // Capture the id once so the confirm and undo callbacks stay pinned to the
     // course the row belonged to even if the selection moves meanwhile.
-    var cid = state.cmSelectedCourse;
+    const cid = state.cmSelectedCourse;
+    if (!cid) return;
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;
@@ -49,6 +52,7 @@ export const CmWithdrawn = (function () {
     );
   }
 
+  /** @param {string} sid */
   function cmReenrolStudent(sid) {
     if (!state.cmSelectedCourse) return;
     if (reenrolStudent(state.cmSelectedCourse, sid)) renderClassManager();
@@ -59,6 +63,7 @@ export const CmWithdrawn = (function () {
      delete reads as it always has, while the class's build switch is off or
      nothing has been sent. Send Work is not asked: photos sent before it was
      turned off still go. */
+  /** @param {string} cid */
   function _cmStudentsWithPhotos(cid) {
     return typeof CmStudentPage !== 'undefined' && CmStudentPage.studentsWithPhotos
       ? CmStudentPage.studentsWithPhotos(cid)
@@ -70,30 +75,35 @@ export const CmWithdrawn = (function () {
      else), then then(who, maybe): maybe is true when that read failed, and
      the warning says photos go rather than miss them. At once when nothing
      needs reading. */
+  /** @param {string} cid @param {(who: Record<string, boolean>, maybe: boolean) => unknown} then */
   function _cmPhotosBeforeDelete(cid, then) {
     var read = typeof readStudentWorkForDelete === 'function' ? readStudentWorkForDelete(cid) : null;
     if (!read) return then(_cmStudentsWithPhotos(cid), false);
-    return read.then(function (res) {
+    return read.then(function (/** @type {{ known: boolean }} */ res) {
       return then(_cmStudentsWithPhotos(cid), !(res && res.known));
     });
   }
 
   /* The second step: only a withdrawn student can be deleted, and the
      delete cannot be undone, so there is no Undo. */
+  /** @param {string} sid */
   function cmDeleteWithdrawn(sid) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
     // Photos of their work go too (S8-F1, Colin's ruling 102).
     return _cmPhotosBeforeDelete(cid, function (who, maybe) {
       if (state.cmSelectedCourse !== cid) return;
-      _cmConfirmDeleteWithdrawn(cid, sid, maybe || !!who[sid]);
+      _cmConfirmDeleteWithdrawn(/** @type {string} */ (cid), sid, maybe || !!who[sid]);
     });
   }
 
+  /** @param {string} cid @param {string} sid @param {boolean} photos */
   function _cmConfirmDeleteWithdrawn(cid, sid, photos) {
-    var entry = getWithdrawnStudents(cid).find(function (w) {
-      return w && w.student && w.student.id === sid;
-    });
+    var entry = getWithdrawnStudents(cid).find(
+      function (/** @type {import('../types/strict/L1-15').WithdrawnEntry} */ w) {
+        return w && w.student && w.student.id === sid;
+      },
+    );
     if (!entry) return;
     var name = fullName(entry.student);
     showConfirm(
@@ -125,16 +135,24 @@ export const CmWithdrawn = (function () {
       '</span>' +
       '<button type="button" class="cm-action-btn" id="cm-keep-copy-btn">Download Records</button>';
     /** @type {any} */ (card).insertBefore(keep, actions);
-    /** @type {any} */ (keep.querySelector('#cm-keep-copy-btn')).addEventListener('click', function (e) {
-      e.preventDefault();
-      _cmDownloadWithdrawnRecords(cid, entry, e.currentTarget);
-    });
+    /** @type {any} */ (keep.querySelector('#cm-keep-copy-btn')).addEventListener(
+      'click',
+      function (/** @type {Event} */ e) {
+        e.preventDefault();
+        _cmDownloadWithdrawnRecords(
+          cid,
+          /** @type {import('../types/strict/L1-15').WithdrawnEntry} */ (entry), // checked above
+          /** @type {HTMLButtonElement | null} */ (e.currentTarget),
+        );
+      },
+    );
   }
 
   /* The withdrawn student's records as CSV rows. This device's copy when it
      has one (it withdrew them, or Demo Mode); else the server's. */
   /* A score as the download shows it, the same whichever way the records
      came: "8 / 10", "Complete" or "Incomplete", or a proficiency ("3+"). */
+  /** @param {string} mode @param {string | number | null | undefined} value @param {number | null | undefined} maxPoints @param {unknown} mod */
   function _cmRecordScoreText(mode, value, maxPoints, mod) {
     if (value == null || value === '') return '';
     if (mode === 'complete') return Number(value) > 0 ? 'Complete' : 'Incomplete';
@@ -156,16 +174,19 @@ export const CmWithdrawn = (function () {
     return pieceTotal({ scoreMode: r.score_mode, maxPoints: r.max_points, quizDroppedPoints: dropped });
   }
 
+  /** @param {string} cid @param {import('../types/strict/L1-15').WithdrawnEntry} entry @returns {Promise<string[][]>} */
   function _cmWithdrawnRecordRows(cid, entry) {
     var rec = entry.records || {};
     var hasLocal = (rec.scores && rec.scores.length) || (rec.observations && rec.observations.length);
     if (hasLocal || !window.v2 || !window.v2.getWithdrawnStudentRecords) {
+      /** @type {Record<string, FvAssessment>} */
       var assess = {};
-      getAssessments(cid).forEach(function (a) {
+      getAssessments(cid).forEach(function (/** @type {FvAssessment} */ a) {
         assess[a.id] = a;
       });
+      /** @type {Record<string, FvTag>} */
       var tags = {};
-      getAllTags(cid).forEach(function (t) {
+      getAllTags(cid).forEach(function (/** @type {FvTag} */ t) {
         tags[t.id] = t;
       });
       var rows = (rec.scores || []).map(function (sc) {
@@ -195,53 +216,62 @@ export const CmWithdrawn = (function () {
       });
       return Promise.resolve(rows);
     }
-    return /** @type {any} */ (window.v2).getWithdrawnStudentRecords(entry.student.id).then(function (res) {
-      if (res.error || !res.data) throw res.error || new Error('No records came back.');
-      var d = res.data;
-      var day = function (v) {
-        return v ? String(v).slice(0, 10) : '';
-      };
-      var rows = [];
-      (d.scores || []).forEach(function (r) {
-        rows.push([
-          'Score',
-          day(r.date),
-          r.assessment || '',
-          '',
-          _cmRecordScoreText(r.score_mode || 'proficiency', r.value, _cmServerOutOf(cid, r), r.modifier),
-          r.status || '',
-          r.comment || '',
-        ]);
-      });
-      (d.tag_scores || []).forEach(function (r) {
-        rows.push([
-          'Competency Score',
-          day(r.date),
-          r.assessment || '',
-          r.competency || '',
-          formatScoreLevel(r.value, r.modifier),
-          '',
-          '',
-        ]);
-      });
-      (d.rubric_scores || []).forEach(function (r) {
-        rows.push([
-          'Rubric Score',
-          day(r.date),
-          r.assessment || '',
-          r.criterion || '',
-          formatScoreLevel(r.value, r.modifier),
-          '',
-          r.comment || '',
-        ]);
-      });
-      (d.observations || []).forEach(function (r) {
-        rows.push(['Observation', day(r.date), '', '', '', r.sentiment || '', r.body || '']);
-      });
-      return rows;
-    });
+    return /** @type {any} */ (window.v2)
+      .getWithdrawnStudentRecords(entry.student.id)
+      .then(
+        function (
+          /** @type {{ error?: Error | null, data?: import('../types/strict/L1-15').WithdrawnServerRecords | null }} */ res,
+        ) {
+          if (res.error || !res.data) throw res.error || new Error('No records came back.');
+          var d = res.data;
+          /** @param {string | null | undefined} v */
+          var day = function (v) {
+            return v ? String(v).slice(0, 10) : '';
+          };
+          /** @type {string[][]} */
+          var rows = [];
+          (d.scores || []).forEach(function (r) {
+            rows.push([
+              'Score',
+              day(r.date),
+              r.assessment || '',
+              '',
+              _cmRecordScoreText(r.score_mode || 'proficiency', r.value, _cmServerOutOf(cid, r), r.modifier),
+              r.status || '',
+              r.comment || '',
+            ]);
+          });
+          (d.tag_scores || []).forEach(function (r) {
+            rows.push([
+              'Competency Score',
+              day(r.date),
+              r.assessment || '',
+              r.competency || '',
+              formatScoreLevel(r.value, r.modifier),
+              '',
+              '',
+            ]);
+          });
+          (d.rubric_scores || []).forEach(function (r) {
+            rows.push([
+              'Rubric Score',
+              day(r.date),
+              r.assessment || '',
+              r.criterion || '',
+              formatScoreLevel(r.value, r.modifier),
+              '',
+              r.comment || '',
+            ]);
+          });
+          (d.observations || []).forEach(function (r) {
+            rows.push(['Observation', day(r.date), '', '', '', r.sentiment || '', r.body || '']);
+          });
+          return rows;
+        },
+      );
   }
 
+  /** @param {string} cid @param {import('../types/strict/L1-15').WithdrawnEntry} entry @param {HTMLButtonElement | null} btn */
   function _cmDownloadWithdrawnRecords(cid, entry, btn) {
     if (btn) btn.disabled = true;
     _cmWithdrawnRecordRows(cid, entry)
@@ -286,10 +316,13 @@ export const CmWithdrawn = (function () {
 
   /* Withdrawn students, under the roster: when they left, Re-enrol, and
      the permanent delete. */
+  /** @param {string} cid */
   function renderWithdrawnList(cid) {
-    var list = getWithdrawnStudents(cid).filter(function (w) {
-      return w && w.student && w.student.id;
-    });
+    var list = getWithdrawnStudents(cid).filter(
+      function (/** @type {import('../types/strict/L1-15').WithdrawnEntry} */ w) {
+        return w && w.student && w.student.id;
+      },
+    );
     if (!list.length) return '';
     var html =
       '<div class="cm-section cm-withdrawn" id="cm-withdrawn">' +
@@ -298,7 +331,7 @@ export const CmWithdrawn = (function () {
       ')</span></div>' +
       '<p class="cm-withdrawn-help">Their scores, observations and reports are kept. Re-enrol brings everything back.</p>' +
       '<div class="cm-student-list">';
-    list.forEach(function (w) {
+    list.forEach(function (/** @type {import('../types/strict/L1-15').WithdrawnEntry} */ w) {
       var st = w.student;
       var when = w.withdrawnAt ? _cmWithdrawnDate(w.withdrawnAt) : '';
       html +=
@@ -323,6 +356,7 @@ export const CmWithdrawn = (function () {
     return html + '</div></div>';
   }
 
+  /** @param {string} iso */
   function _cmWithdrawnDate(iso) {
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';

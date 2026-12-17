@@ -6,6 +6,7 @@ export const ReportPreview = (function () {
   /* Lays the students into #rb-preview. opts.students is the list to
      show; without it, selectedStudentIds filters the class (null means
      everyone). opts.layout: One Report's layout (ReportOne.layoutWith). */
+  /** @param {{ cid: string, students?: FvStudent[], selectedStudentIds?: string[] | null, paper?: string, layout: RsLayoutFn, onSheets?: (summary: RsSummary) => void }} opts */
   function renderReportPreview(opts) {
     var preview = document.getElementById('rb-preview');
     if (!preview) return;
@@ -15,8 +16,8 @@ export const ReportPreview = (function () {
       ? opts.students
       : opts.selectedStudentIds === null || opts.selectedStudentIds === undefined
         ? allStudents
-        : allStudents.filter(function (s) {
-            return opts.selectedStudentIds.includes(s.id);
+        : allStudents.filter(function (/** @type {{ id: string }} */ s) {
+            return /** @type {string[]} */ (opts.selectedStudentIds).includes(s.id);
           });
     // The set the report is drawn from: a class whose every grade is still a draft has no report data yet.
     var allScoresObj = ReportScores.getScores(cid);

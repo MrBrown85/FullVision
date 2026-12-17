@@ -5,6 +5,7 @@
    on 2026-11-13 (move only; the split plan is docs/plans/questionnaire-file-map.md).
    It keeps no state of its own and reads the bank (CommentBank) and the grade
    scale (BC_LETTER_BANDS, PROF_LABELS) as globals. */
+/** @typedef {Omit<QnSentence, 'when'> & { when?: Record<string, string | number> }} QnBrowseSentence A bank sentence, its `when` words being numbers or words. */
 export const ReportQnBrowseCases = (function () {
   'use strict';
 
@@ -22,6 +23,7 @@ export const ReportQnBrowseCases = (function () {
      Headings are plain words in Title Case: no competency codes, no
      pronouns. */
   var FAMILY_ORDER = ['socials', 'science', 'math', 'ela', 'arts', 'pe', 'adst', 'career', 'languages'];
+  /** @type {Record<string, string>} */
   var FAMILY_NAMES = {
     socials: 'Social Studies',
     science: 'Science',
@@ -33,6 +35,7 @@ export const ReportQnBrowseCases = (function () {
     career: 'Career Education',
     languages: 'Languages',
   };
+  /** @type {Record<string, string>} */
   var LEVEL_WORDS = { 4: 'Consistently', 3: 'Usually', 2: 'Sometimes', 1: 'Rarely' };
   // The letter grades by standing (the Letter Grades Order), and the next
   // letter up for the "close to" frames; A has none.
@@ -41,6 +44,7 @@ export const ReportQnBrowseCases = (function () {
   }).map(function (b) {
     return b.label;
   });
+  /** @type {Record<string, string>} */
   var NEXT_LETTER = {};
   LETTERS.forEach(function (l, i) {
     if (i > 0) NEXT_LETTER[l] = LETTERS[i - 1];
@@ -72,6 +76,7 @@ export const ReportQnBrowseCases = (function () {
   ];
   var MISSING_CASES = ['one', 'two', 'count', 'group'];
 
+  /** @param {string} w */
   function _titleCase(w) {
     return String(w || '').replace(/\b[a-z]/g, function (c) {
       return c.toUpperCase();
@@ -79,6 +84,7 @@ export const ReportQnBrowseCases = (function () {
   }
   /* A grade case from a standing: a letter (A to C-), a Letter Grades
      Order word or a proficiency word; '' when it is none of them. */
+  /** @param {string} w */
   function _standingCase(w) {
     var s = String(w || '').trim();
     if (CommentBank.STANDING[s]) s = CommentBank.STANDING[s];
@@ -94,6 +100,7 @@ export const ReportQnBrowseCases = (function () {
   }
   /* A habit rating as the stored scale, 1 Rarely to 4 Consistently, from a
      number or its word; 0 when it is neither. */
+  /** @param {string | number | null | undefined} v */
   function _levelNum(v) {
     var n = Number(v);
     if (n >= 1 && n <= 4) return n;
@@ -103,6 +110,7 @@ export const ReportQnBrowseCases = (function () {
     });
     return k ? Number(k) : 0;
   }
+  /** @param {string} id */
   function _storyCase(id) {
     return STORIES.some(function (x) {
       return x[0] === id;
@@ -110,6 +118,7 @@ export const ReportQnBrowseCases = (function () {
       ? id
       : 'steady';
   }
+  /** @param {string} key */
   function _familyOfSkill(key) {
     return (
       FAMILY_ORDER.find(function (fam) {
@@ -122,9 +131,11 @@ export const ReportQnBrowseCases = (function () {
 
   /* The cases of a part, in their fixed order: [{ id, label }]. Support and
      Closing list the class's own lines and have no bank cases. */
+  /** @param {string} part */
   function browseCases(part) {
+    /** @type {{ id: string, label: string }[]} */
     var out = [];
-    var add = function (id, label) {
+    var add = function (/** @type {string} */ id, /** @type {string} */ label) {
       out.push({ id: id, label: label });
     };
     if (part === 'grade') {
@@ -208,18 +219,22 @@ export const ReportQnBrowseCases = (function () {
 
   /* The cases a bank sentence is for, within a part: one, or every case a
      frame with a slot can serve. */
+  /**
+   * @param {string} part
+   * @param {QnBrowseSentence} s
+   */
   function browseCase(part, s) {
     if (s.setCase) return [s.setCase];
     var when = s.when || {};
     var needs = s.needs || [];
-    var has = function (k) {
+    var has = function (/** @type {string} */ k) {
       return needs.indexOf(k) >= 0;
     };
     var fam = s.subjects && s.subjects.length === 1 ? s.subjects[0] : '';
-    var step = CommentBank.stepOf(s);
+    var step = CommentBank.stepOf(/** @type {CbSentence} */ (s));
     if (part === 'grade') {
       if (s.standing) return [_standingCase(s.standing) || 'other'];
-      var g = when.grade;
+      var g = /** @type {string | undefined} */ (when.grade);
       if (g === 'letter')
         return LETTERS.slice(0, 4).map(function (l) {
           return 'w:' + l;
@@ -244,7 +259,7 @@ export const ReportQnBrowseCases = (function () {
       // A frame for the strongest skill, or for a strength among a tie at
       // the top (`when.topSkill`), under its kind of class; an even-results
       // frame under the word its verb is bound to.
-      var skillKey = when.strongSkill || when.topSkill;
+      var skillKey = /** @type {string | undefined} */ (when.strongSkill || when.topSkill);
       if (skillKey) {
         var sf = fam || _familyOfSkill(skillKey);
         return [sf ? 'skill:' + sf + ':' + skillKey : 'other'];
@@ -313,6 +328,11 @@ export const ReportQnBrowseCases = (function () {
      in: another letter's grade words, or a slot left blank (shown as …)
      for attendance or missing work the student does not have. null when
      the preview needs no change. */
+  /**
+   * @param {string} part
+   * @param {string} id
+   * @param {QnBrowseSentence} s
+   */
   function _caseFill(part, id, s) {
     if (part === 'grade') {
       var m = /^w:(.+)$/.exec(id);
@@ -338,8 +358,13 @@ export const ReportQnBrowseCases = (function () {
      whether the best piece has a note, the term's story, standing and kind
      of class, each habit's rating, the attendance entered, how much work is
      not handed in, and the next step's skill. */
+  /**
+   * @param {string} part
+   * @param {QnCtx} ctx
+   */
   function browseOwn(part, ctx) {
-    var f = ctx._f || {};
+    var f = /** @type {CbFacts} */ (ctx._f || {});
+    /** @type {string[]} */
     var out = [];
     var fam = ctx._family || '';
     if (part === 'grade') {

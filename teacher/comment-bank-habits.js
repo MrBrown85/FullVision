@@ -31,6 +31,7 @@ export const CommentBankHabits = (function () {
      The choice is { on: [keys], off: [keys] }, kept with the comment's
      record (draft_meta.habit_choice). The plan with a choice names every
      habit switched on that a sentence can hold and none switched off. */
+  /** @type {Record<string, string[]>} */
   var HABIT_FORM_SLOTS = {
     well: ['habitsStrong', 'habitsStrongMore'],
     usual: ['habitsUsually', 'habitsUsuallyMore'],
@@ -38,37 +39,44 @@ export const CommentBankHabits = (function () {
     help: ['habitHelpOne'],
   };
   // The forms a habit at a rating can be named in, the first that has room.
+  /** @type {Record<number, string[]>} */
   var HABIT_FORMS_AT = { 4: ['well'], 3: ['usual'], 2: ['help', 'some'], 1: ['help'] };
+  /** @type {Record<string, number>} */
   var HABIT_MOST = { well: 3, usual: 3, some: SOME_MOST, help: 2 };
+  /** @param {unknown} c @returns {import('../types/strict/L0-06').HabitChoice} */
   function habitChoiceOf(c) {
-    var ok = function (xs) {
+    var ok = function (/** @type {unknown} */ xs) {
       return (Array.isArray(xs) ? xs : []).filter(function (k) {
-        return C().HABITS.some(function (h) {
+        return C().HABITS.some(function (/** @type {{ key: string }} */ h) {
           return h.key === k;
         });
       });
     };
-    return { on: ok(c && c.on), off: ok(c && c.off) };
+    return {
+      on: ok(c && /** @type {{ on?: unknown }} */ (c).on),
+      off: ok(c && /** @type {{ off?: unknown }} */ (c).off),
+    };
   }
-  function habitChosen(c) {
+  function habitChosen(/** @type {unknown} */ c) {
     var x = habitChoiceOf(c);
     return x.on.length + x.off.length > 0;
   }
-  function _formOfSlot(slot) {
+  function _formOfSlot(/** @type {string} */ slot) {
     return C().HABIT_SLOTS[slot] ? C().HABIT_SLOTS[slot].form : '';
   }
-  function _inGridOrder(keys) {
+  function _inGridOrder(/** @type {string[]} */ keys) {
     return C()
-      .HABITS.map(function (h) {
+      .HABITS.map(function (/** @type {{ key: string }} */ h) {
         return h.key;
       })
-      .filter(function (k) {
+      .filter(function (/** @type {string} */ k) {
         return keys.indexOf(k) >= 0;
       });
   }
   /* Parts ({ slot, keys }) with a habit named in one of them, else with a
      part of its own; null when no sentence can hold it (the forms for its
      rating are full or it is unrated). */
+  /** @param {import('../types/strict/L0-06').HabitPart[] | null | undefined} parts @param {Record<string, number> | null | undefined} habits @param {string} family @param {string} key @param {string[]} [taken] @returns {import('../types/strict/L0-06').HabitPart[] | null} */
   function habitAdd(parts, habits, family, key, taken) {
     var out = (parts || []).map(function (p) {
       return Object.assign({}, p, { keys: p.keys.slice() });
@@ -81,7 +89,7 @@ export const CommentBankHabits = (function () {
     if (named) return out;
     var forms = HABIT_FORMS_AT[(habits || {})[key]];
     if (!forms) return null;
-    var fit = function (form, keys) {
+    var fit = function (/** @type {string} */ form, /** @type {string[]} */ keys) {
       return (
         form === 'help' ||
         d.fit(keys, C().HABIT_SLOTS[HABIT_FORM_SLOTS[form][0]].form, family, HABIT_MOST[form], LIST_WORDS).length ===
@@ -101,15 +109,17 @@ export const CommentBankHabits = (function () {
     }
     for (var j = 0; j < forms.length; j++) {
       var slot = HABIT_FORM_SLOTS[forms[j]].find(function (sl) {
-        return !out
-          .concat(
-            held.map(function (h) {
-              return { slot: h };
-            }),
-          )
-          .some(function (x) {
-            return x.slot === sl || (sl === 'habitsUsually' && x.slot === 'habitsSteady');
-          });
+        return !(
+          /** @type {{ slot: string }[]} */ (out)
+            .concat(
+              held.map(function (h) {
+                return { slot: h };
+              }),
+            )
+            .some(function (x) {
+              return x.slot === sl || (sl === 'habitsUsually' && x.slot === 'habitsSteady');
+            })
+        );
       });
       if (slot && fit(forms[j], [key])) {
         out.push({ slot: slot, keys: [key] });
@@ -120,6 +130,7 @@ export const CommentBankHabits = (function () {
   }
   /* Parts with a habit taken out of the one that names it; a part left
      with none goes, and the help sentence changes its slot with its count. */
+  /** @param {import('../types/strict/L0-06').HabitPart[] | null | undefined} parts @param {string} key @returns {import('../types/strict/L0-06').HabitPart[]} */
   function habitRemove(parts, key) {
     return (parts || [])
       .map(function (p) {
@@ -133,15 +144,21 @@ export const CommentBankHabits = (function () {
         return p.keys.length;
       });
   }
+  /** @type {Record<string, number>} */
   var LEAD_SLOTS = { habitsStrong: 1, habitsUsually: 1, habitsSteady: 1, habitsSomeDays: 1 };
+  /** @type {Record<string, number>} */
   var MORE_SLOTS = { habitsStrongMore: 1, habitsUsuallyMore: 1 };
+  /** @type {Record<string, string>} */
   var LEAD_OF_MORE = { habitsStrongMore: 'habitsStrong', habitsUsuallyMore: 'habitsUsually' };
+  /** @param {import('../types/strict/L0-06').HabitPlan} plan @param {Record<string, number> | null | undefined} habits @param {string} family @param {unknown} choice @returns {import('../types/strict/L0-06').HabitPlan} */
   function chosenPlan(plan, habits, family, choice) {
     var c = habitChoiceOf(choice);
     if (!c.on.length && !c.off.length) return plan;
-    var parts = [plan.lead, plan.more].filter(Boolean).map(function (p) {
-      return { slot: p.slot, keys: p.keys.slice() };
-    });
+    var parts = /** @type {import('../types/strict/L0-06').HabitPart[]} */ ([plan.lead, plan.more].filter(Boolean)).map(
+      function (p) {
+        return { slot: p.slot, keys: p.keys.slice() };
+      },
+    );
     if (plan.help.length)
       parts.push({ slot: plan.help.length === 1 ? 'habitHelpOne' : 'habitsHelpTwo', keys: plan.help });
     c.off.forEach(function (k) {
@@ -178,9 +195,11 @@ export const CommentBankHabits = (function () {
   /* A context with one habit slot said for these habits (a sentence
      rewritten to name another habit, or a new one for it): the slot's
      words, tokens and facts, as the context builds them for the plan. */
+  /** @param {CbCtx} ctx @param {string} slot @param {string[]} keys @returns {CbCtx} */
   function withHabitPart(ctx, slot, keys) {
     var def = C().HABIT_SLOTS[slot];
     if (!def) return ctx;
+    /** @type {Partial<CbFacts>} */
     var f = ctx._f || {};
     var toks = d.tokens(keys, def.form, f.family || '');
     var out = Object.assign({}, ctx);
@@ -200,6 +219,7 @@ export const CommentBankHabits = (function () {
   }
   /* The habit slot a sentence is made for ('' for any other sentence): a {slot} in its words
      or a slot it needs. */
+  /** @param {{ text?: string, needs?: string[] } | null | undefined} s */
   function habitSlotOf(s) {
     var slots = ((s && s.text && String(s.text).match(/\{\w+\}/g)) || [])
       .map(function (t) {
@@ -213,17 +233,18 @@ export const CommentBankHabits = (function () {
     );
   }
   /* The step a habit slot's sentence fills. */
-  function habitStepOf(slot) {
+  function habitStepOf(/** @type {string} */ slot) {
     return /More$/.test(slot) ? 'habitsMore' : _formOfSlot(slot) === 'help' ? 'habitsBuild' : 'habits';
   }
   /* The most habits a sentence of this slot names. */
-  function habitMostOf(slot) {
+  function habitMostOf(/** @type {string} */ slot) {
     return HABIT_MOST[_formOfSlot(slot)] || 3;
   }
 
   /* Whether a sentence names the habits the plan has, each at the rating its slot
      says. With the teacher's choice (the Work Habits switches) it names any
      habits at that rating that are not switched off. */
+  /** @param {string[]} ids @param {number[]} ok @param {string[]} want @param {Record<string, number>} eff @param {unknown} choice */
   function ok(ids, ok, want, eff, choice) {
     var off = habitChoiceOf(choice).off;
     return (
@@ -249,7 +270,10 @@ export const CommentBankHabits = (function () {
     withPart: withHabitPart,
     formOf: _formOfSlot,
     ok: ok,
-    partOf: function (plan, slot) {
+    partOf: function (
+      /** @type {Partial<import('../types/strict/L0-06').HabitPlan>} */ plan,
+      /** @type {string} */ slot,
+    ) {
       return (
         (plan.extra || []).find(function (p) {
           return p.slot === slot;

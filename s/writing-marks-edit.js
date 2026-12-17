@@ -27,6 +27,8 @@ export const WritingMarkEdit = (function () {
     return t === 'sup' || t === 'sub';
   }
 
+  /** @typedef {{ x: string }} MarkRun One run of text in the writing; it may carry marks (bold, highlight, and so on). */
+
   /** The selection on the page as two {line, offset} points, or null. @param {any} sheet */
   function selection(sheet) {
     var sel = sheet.ownerDocument.getSelection();
@@ -42,6 +44,7 @@ export const WritingMarkEdit = (function () {
 
   /** A page point as an offset in the document's plain text (code points). @param {any} doc @param {any} at */
   function offsetIn(doc, at) {
+    /** @type {string[]} */
     var flat = [];
     M.lines(doc).forEach(function (/** @type {any[]} */ cells) {
       cells.forEach(function (runs) {
@@ -62,6 +65,7 @@ export const WritingMarkEdit = (function () {
 
   /** Each line's runs, as arrays the change can replace. @param {any} doc */
   function lineLists(doc) {
+    /** @type {{ c?: MarkRun[] }[]} */
     var out = [];
     doc.blocks.forEach(function (/** @type {any} */ b) {
       if (b.items) out.push.apply(out, b.items);
@@ -82,6 +86,7 @@ export const WritingMarkEdit = (function () {
     var at = 0;
     lineLists(out).forEach(function (holder, i) {
       if (i > 0) at++;
+      /** @type {MarkRun[]} */
       var runs = [];
       (holder.c || []).forEach(function (/** @type {any} */ r) {
         var chars = Array.from(r.x);

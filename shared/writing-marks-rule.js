@@ -23,11 +23,13 @@ export const WritingMarkRule = (function () {
   /** The colour drawn for each (shared/writing-marks.css draws the same). */
   var HEX = { y: '#fff176', g: '#b9f6ca', b: '#b3e5fc', p: '#f8bbd0' };
   /** The hue each stands for, for the nearest of four. */
+  /** @type {Record<string, number>} */
   var HUE = { p: 330, y: 60, g: 120, b: 210 };
   var KEYS = ['x', 'b', 'i', 'u', 'a'];
   var KEYS_ON = KEYS.concat(['h', 'sup', 'sub']);
   // Word's highlight colours (w:highlight w:val, and mso-highlight in Word's clipboard), each to the nearest.
   // Grey and black are a highlight with no hue: the student meant to highlight, so yellow, the usual one.
+  /** @type {Record<string, string>} */
   var WORD = {
     yellow: 'y',
     darkyellow: 'y',
@@ -45,6 +47,7 @@ export const WritingMarkRule = (function () {
     red: 'p',
     darkred: 'p',
   };
+  /** @type {Record<string, number[]>} */
   var CSS_NAMES = {
     yellow: [255, 255, 0],
     lime: [0, 255, 0],

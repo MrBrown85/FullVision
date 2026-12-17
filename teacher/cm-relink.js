@@ -7,20 +7,40 @@ import { esc } from '../shared/html.js';
 export const CmRelink = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-13').CmCand} CmCand */
+  /** @typedef {import('../types/strict/L1-13').CmReviewOpts} CmReviewOpts */
+  /** @typedef {import('../types/strict/L1-13').CmPairing} CmPairing */
+  /** @typedef {import('../types/strict/L1-13').CmCrosswalkPairs} CmCrosswalkPairs */
+  /** @typedef {import('../types/strict/L1-14').Crosswalk} Crosswalk */
+  /** @typedef {import('../types/strict/L1-14').CrosswalkRow} CrosswalkRow */
+  /** @typedef {import('./dash-class-manager.js').CmState} CmState */
+  /** @typedef {{ state: CmState, _cwCourseCounts: (tags: string[]) => { competencies: number, folders: number }, renderClassManager: () => void, _cmLoose: (s: unknown) => string, _cmNorm: (s: unknown) => string, _cmOpenCompReview: (cid: string, cands: CmCand[], opts: CmReviewOpts) => void, _cmRenderCompReview: (cid: string) => string, _cmStdCode: (tag: FvTag | undefined) => string }} RHost */
+
   /* Handed over by DashClassManager (configure). */
-  var _cwCourseCounts, renderClassManager, state, _cmLoose, _cmNorm, _cmOpenCompReview, _cmRenderCompReview, _cmStdCode;
+  var /** @type {RHost['_cwCourseCounts']} */ _cwCourseCounts,
+    /** @type {RHost['renderClassManager']} */ renderClassManager,
+    /** @type {RHost['state']} */ state,
+    /** @type {RHost['_cmLoose']} */ _cmLoose,
+    /** @type {RHost['_cmNorm']} */ _cmNorm,
+    /** @type {RHost['_cmOpenCompReview']} */ _cmOpenCompReview,
+    /** @type {RHost['_cmRenderCompReview']} */ _cmRenderCompReview,
+    /** @type {RHost['_cmStdCode']} */ _cmStdCode;
+  /** @param {Partial<RHost>} h */
   function configure(h) {
-    if ('_cwCourseCounts' in h) _cwCourseCounts = h._cwCourseCounts;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_cmLoose' in h) _cmLoose = h._cmLoose;
-    if ('_cmNorm' in h) _cmNorm = h._cmNorm;
-    if ('_cmOpenCompReview' in h) _cmOpenCompReview = h._cmOpenCompReview;
-    if ('_cmRenderCompReview' in h) _cmRenderCompReview = h._cmRenderCompReview;
-    if ('_cmStdCode' in h) _cmStdCode = h._cmStdCode;
+    if ('_cwCourseCounts' in h) _cwCourseCounts = /** @type {RHost['_cwCourseCounts']} */ (h._cwCourseCounts);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {RHost['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {RHost['state']} */ (h.state);
+    if ('_cmLoose' in h) _cmLoose = /** @type {RHost['_cmLoose']} */ (h._cmLoose);
+    if ('_cmNorm' in h) _cmNorm = /** @type {RHost['_cmNorm']} */ (h._cmNorm);
+    if ('_cmOpenCompReview' in h) _cmOpenCompReview = /** @type {RHost['_cmOpenCompReview']} */ (h._cmOpenCompReview);
+    if ('_cmRenderCompReview' in h)
+      _cmRenderCompReview = /** @type {RHost['_cmRenderCompReview']} */ (h._cmRenderCompReview);
+    if ('_cmStdCode' in h) _cmStdCode = /** @type {RHost['_cmStdCode']} */ (h._cmStdCode);
   }
 
   /* ── Re-link Curriculum ─────────────────────────────────── */
+  /** @param {string} cid */
   function cmStartRelink(cid) {
     state.cmRelinkCid = cid;
     state.cmRelinkStep = 1;
@@ -42,8 +62,9 @@ export const CmRelink = (function () {
   /* The courses Re-link starts with: the class's own, less any the bank
      dropped. A dropped course whose successors are settled (Humanities 8 →
      ELA 8 + SS 8) brings them in; the others are listed for the teacher. */
+  /** @param {string[]} tags @param {Crosswalk | null} cw */
   function _cmRelinkTags(tags, cw) {
-    var out = [];
+    var /** @type {string[]} */ out = [];
     tags.forEach(function (k) {
       var note = cw && cw.courses && cw.courses[k];
       if (/** @type {any} */ (CURRICULUM_INDEX)[k] || !note || !note.dropped) {
@@ -59,15 +80,17 @@ export const CmRelink = (function () {
   }
 
   /* The class's courses the bank no longer has, with what replaces them. */
+  /** @param {string} cid @returns {Array<{ key: string } & import('../types/strict/L1-14').CrosswalkCourse>} */
   function _cmDroppedCourses(cid) {
-    var cw = /** @type {any} */ (window)._CURRICULUM_CROSSWALK || state._cmCrosswalk;
+    var /** @type {Crosswalk | null | undefined} */ cw =
+        window._CURRICULUM_CROSSWALK || /** @type {Crosswalk | null} */ (state._cmCrosswalk);
     var tags = (COURSES[cid] && COURSES[cid].curriculumTags) || [];
     return tags
-      .filter(function (k) {
+      .filter(function (/** @type {string} */ k) {
         return CURRICULUM_INDEX && !CURRICULUM_INDEX[k] && cw && cw.courses && cw.courses[k] && cw.courses[k].dropped;
       })
-      .map(function (k) {
-        return Object.assign({ key: k }, cw.courses[k]);
+      .map(function (/** @type {string} */ k) {
+        return Object.assign({ key: k }, /** @type {Crosswalk} */ (cw).courses[k]);
       });
   }
 
@@ -87,6 +110,7 @@ export const CmRelink = (function () {
     });
   }
 
+  /** @param {string} cid */
   function renderCmRelinkPanel(cid) {
     var html = '';
 
@@ -100,10 +124,10 @@ export const CmRelink = (function () {
       } else {
         _cmDroppedCourses(cid).forEach(function (d) {
           var names = d.successors
-            .filter(function (k) {
+            .filter(function (/** @type {string} */ k) {
               return /** @type {any} */ (CURRICULUM_INDEX)[k];
             })
-            .map(function (k) {
+            .map(function (/** @type {string} */ k) {
               return /** @type {any} */ (CURRICULUM_INDEX)[k].course_name;
             });
           html +=
@@ -194,7 +218,7 @@ export const CmRelink = (function () {
           state.cwSelectedTags.forEach(function (tag) {
             var full = /** @type {any} */ (CURRICULUM_INDEX)[tag];
             if (full && full.categories) {
-              full.categories.forEach(function (cat) {
+              full.categories.forEach(function (/** @type {{ competencies?: unknown[] }} */ cat) {
                 totalComps += (cat.competencies || []).length;
               });
             }
@@ -224,10 +248,10 @@ export const CmRelink = (function () {
     return html;
   }
 
+  /** @returns {Promise<Crosswalk | null>} */
   function _cmLoadCrosswalk() {
-    if (/** @type {any} */ (window)._CURRICULUM_CROSSWALK)
-      return Promise.resolve((state._cmCrosswalk = /** @type {any} */ (window)._CURRICULUM_CROSSWALK));
-    if (state._cmCrosswalk) return Promise.resolve(state._cmCrosswalk);
+    if (window._CURRICULUM_CROSSWALK) return Promise.resolve((state._cmCrosswalk = window._CURRICULUM_CROSSWALK));
+    if (state._cmCrosswalk) return Promise.resolve(/** @type {Crosswalk} */ (state._cmCrosswalk));
     if (typeof fetch !== 'function') return Promise.resolve(null);
     return fetch('/curriculum_crosswalk.json')
       .then(function (res) {
@@ -249,25 +273,29 @@ export const CmRelink = (function () {
      has it. An old competency whose wording the Ministry kept (an "exact"
      row) isn't a replacement: the wording match takes it, and it's listed
      in exact so the review treats it as already matching. */
+  /** @param {string} cid @param {FvSection[]} secs @param {CmPairing} live @param {CmCand[]} cands @param {string[]} tags @returns {CmCrosswalkPairs} */
   function _cmCrosswalkPairs(cid, secs, live, cands, tags) {
-    var cw = /** @type {any} */ (window)._CURRICULUM_CROSSWALK || state._cmCrosswalk;
-    var out = { by: {}, exact: {}, match: {} };
+    const /** @type {Crosswalk | null | undefined} */ cw =
+        window._CURRICULUM_CROSSWALK || /** @type {Crosswalk | null} */ (state._cmCrosswalk);
+    var /** @type {CmCrosswalkPairs} */ out = { by: {}, exact: {}, match: {} };
     if (!cw || !cw.pairs) return out;
     var olds = ((COURSES[cid] && COURSES[cid].curriculumTags) || []).concat(tags);
-    var rows = [];
-    olds.forEach(function (k) {
-      if (cw.pairs[k] && rows.indexOf(cw.pairs[k]) < 0) rows.push(cw.pairs[k]);
+    var /** @type {CrosswalkRow[][]} */ lists = [];
+    olds.forEach(function (/** @type {string} */ k) {
+      if (cw.pairs[k] && lists.indexOf(cw.pairs[k]) < 0) lists.push(cw.pairs[k]);
     });
-    if (!rows.length) return out;
-    rows = [].concat.apply([], rows);
-    var freeCand = {};
-    cands.forEach(function (c, ci) {
+    if (!lists.length) return out;
+    var rows = lists.flat();
+    var /** @type {Record<string, number>} */ freeCand = {};
+    cands.forEach(function (/** @type {CmCand} */ c, /** @type {number} */ ci) {
       if (live.pairs[ci] == null && c.bank_id) freeCand[c.bank_id] = ci;
     });
+    /** @param {FvSection} sec */
     function wordsOf(sec) {
       var tag = sec.tags[0];
       return [_cmNorm(tag.source_text), _cmNorm(tag.text)].filter(Boolean);
     }
+    /** @param {FvSection} sec */
     function codeOf(sec) {
       return _cmNorm(_cmStdCode(sec.tags[0]));
     }
@@ -279,7 +307,7 @@ export const CmRelink = (function () {
         }) || null
       );
     });
-    var codeCount = {};
+    var /** @type {Record<string, number>} */ codeCount = {};
     secs.forEach(function (sec) {
       var code = codeOf(sec);
       if (code) codeCount[code] = (codeCount[code] || 0) + 1;
@@ -297,16 +325,16 @@ export const CmRelink = (function () {
       if (!row) return;
       var words = wordsOf(sec);
       var got = row.to
-        .map(function (id) {
+        .map(function (/** @type {string} */ id) {
           return freeCand[id];
         })
-        .filter(function (ci) {
+        .filter(function (/** @type {number} */ ci) {
           return ci != null;
         });
       if (!got.length) return;
       // The Ministry kept the wording: the same competency, matched here so
       // a trailing full stop can't split them.
-      var same = got.find(function (ci) {
+      var same = got.find(function (/** @type {number} */ ci) {
         return words.some(function (w) {
           return _cmLoose(w) === _cmLoose(cands[ci].text);
         });
@@ -314,17 +342,18 @@ export const CmRelink = (function () {
       if (same != null && (row.kind === 'exact' || row.to.length === 1)) {
         out.exact[si] = true;
         out.match[si] = same;
-        delete freeCand[cands[same].bank_id];
+        delete freeCand[/** @type {string} */ (cands[same].bank_id)];
         return;
       }
-      got.forEach(function (ci) {
-        delete freeCand[cands[ci].bank_id];
+      got.forEach(function (/** @type {number} */ ci) {
+        delete freeCand[/** @type {string} */ (cands[ci].bank_id)];
       });
       out.by[si] = got;
     });
     return out;
   }
 
+  /** @param {string[]} tags @returns {CmCand[]} */
   function _cmCurriculumCands(tags) {
     var built = buildLearningMapFromTags(tags) || { subjects: [], sections: [] };
     return (built.sections || []).map(function (sec) {
@@ -337,12 +366,12 @@ export const CmRelink = (function () {
         label: tag.label || '',
         text: tag.text || '',
         source_text: tag.source_text || '',
-        icans: (tag.i_can_statements || []).slice(),
+        icans: /** @type {string[]} */ ((tag.i_can_statements || []).slice()),
         bank_id: tag.bank_id || '',
         // Its Ministry folder, by name: the class's folder of that name
         // takes it.
         folder: group ? group.name : '',
-        section: sec,
+        section: /** @type {FvSection} */ (sec),
         subject: (built.subjects || []).find(function (s) {
           return s.id === sec.subject;
         }),

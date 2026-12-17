@@ -169,12 +169,19 @@ export const AssignRubricGrading = (function () {
       toastMsg = value ? 'Criterion filled' : 'Criterion cleared';
     } else if (scope === 'row') {
       var rubric = assess && assess.rubricId && getRubricById(cid, assess.rubricId);
-      if (!rubric || AssignGroupLines.fillRefused(cid, assess, critId)) return;
+      if (!rubric || AssignGroupLines.fillRefused(cid, assess, /** @type {string} */ (critId))) return;
       // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
       var rows = /** @type {FvCriterion[]} */ (rubric.criteria).map(function (crit) {
         return { id: crit.id, keys: rubricCriterionScoreKeys(crit) };
       });
-      selector = AssignGroupLines.fillRow(cid, assess, critId, value, rows, '.rsg-criterion-row');
+      selector = AssignGroupLines.fillRow(
+        cid,
+        /** @type {FvAssessment} */ (assess),
+        /** @type {string} */ (critId),
+        value,
+        rows,
+        '.rsg-criterion-row',
+      );
       toastMsg = value ? 'Row filled' : 'Row cleared';
     } else {
       if (!assess || !assess.rubricId) return;

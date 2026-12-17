@@ -38,7 +38,7 @@ export const MGradeLook = (function () {
     if (!unit.view) return displayName(unit.st);
     var students = getStudents(cid);
     var firsts = unit.view.members.map(function (/** @type {string} */ m) {
-      var st = students.find(function (x) {
+      var st = students.find(function (/** @type {FvStudent} */ x) {
         return x.id === m;
       });
       return st ? _first(st) : '';

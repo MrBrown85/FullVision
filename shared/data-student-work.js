@@ -1831,7 +1831,10 @@ export function _workUploadFile(path, blob) {
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   // A handout file goes to its own bucket (shared/data-handout-files.js).
-  var file = typeof _handoutFileUpload === 'function' ? _handoutFileUpload(sb, path, blob) : null;
+  var file =
+    typeof _handoutFileUpload === 'function'
+      ? _handoutFileUpload(/** @type {Parameters<typeof _handoutFileUpload>[0]} */ (sb), path, blob)
+      : null;
   // A picture on a quiz question goes to quiz-pictures (shared/data-quiz-pictures.js).
   if (!file && window.QuizPictures) file = window.QuizPictures.upload(sb, path, blob);
   if (file) return file;
@@ -2071,7 +2074,8 @@ export function _workServerTake(cid, sub) {
 export async function _workCommit(batch) {
   // A handout's pages (Handouts and Links) are handed in their own way.
   if (window.QuizPictures && window.QuizPictures.isBatch(batch)) return window.QuizPictures.commit(batch);
-  if (batch && batch.kind === 'handout') return _handoutCommit(batch);
+  if (batch && batch.kind === 'handout')
+    return _handoutCommit(/** @type {import('../types/strict/L3-25').ResBatch} */ (batch));
   var rec = _workUploadByBatch(batch.key);
   var files = (batch.files || [])
     .slice()

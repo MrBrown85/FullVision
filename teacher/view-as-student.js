@@ -27,6 +27,7 @@ export const ViewAsStudent = (function () {
   var _memo = null;
 
   // True when the class has its Student Page on (the switch alone, so a menu on every card reads no roster).
+  /** @param {string} cid */
   function offered(cid) {
     if (!cid || typeof PreviewStudent === 'undefined' || typeof getReturnSettings !== 'function') return false;
     if (_memo && _memo.cid === cid) return _memo.on;
@@ -38,6 +39,7 @@ export const ViewAsStudent = (function () {
   }
 
   // html-safe: the class id goes through esc; the label and classes are fixed
+  /** @param {string} cid @param {string} cls @param {string} [attrs] */
   function buttonHtml(cid, cls, attrs) {
     if (!offered(cid)) return '';
     return (
@@ -52,6 +54,7 @@ export const ViewAsStudent = (function () {
   }
 
   // The Bulletins page's, at the right end of its header: the preview opens on the Bulletins tab.
+  /** @param {string} cid */
   function bulletinsButtonHtml(cid) {
     if (!offered(cid) || !_student(cid)) return '';
     return buttonHtml(cid, 'btn sp-tint-btn bulletin-view-as', ' data-tab="bulletins"');
@@ -60,6 +63,7 @@ export const ViewAsStudent = (function () {
   // One more item for the assignment card's ⋯ menu (`item` is that menu's own item builder). A Draft
   // is in no student's page, so it has none.
   // html-safe: ids go through esc; the label and icon are fixed
+  /** @param {string} cid @param {FvAssessment | null | undefined} a @param {(attrs: string, icon: string, label: string) => string} item */
   function menuItemHtml(cid, a, item) {
     if (!a || a.isDraft || !offered(cid)) return '';
     return item('data-action="viewAsStudent" data-aid="' + esc(a.id) + '"', EYE_ICON, 'View as Student');
@@ -68,6 +72,7 @@ export const ViewAsStudent = (function () {
   // Where the student page would show a piece: its card on Assignments while it is to do, work sent and
   // waiting on My Learning, Your Feedback once it is returned (the page's own presses, so the same page
   // is drawn as when a student taps it). A piece the student has none of leaves the page as it opens.
+  /** @param {string} cid @param {string} sid @param {string | undefined} aid */
   function _uiFor(cid, sid, aid) {
     var ui = { tab: 'assignments' };
     if (!aid || typeof StudentView === 'undefined' || typeof StudentPageView === 'undefined') return ui;
@@ -85,6 +90,7 @@ export const ViewAsStudent = (function () {
   }
 
   // The student selected in the roster now, if this class has them.
+  /** @param {string} cid */
   function _student(cid) {
     var row = /** @type {HTMLElement | null} */ (document.querySelector('#gb-roster-list .student-row.selected'));
     var picked = row && row.dataset ? row.dataset.sid : '';
@@ -99,6 +105,7 @@ export const ViewAsStudent = (function () {
     return all.length ? all[0].id : null;
   }
 
+  /** @param {string} cid @param {Element | null | undefined} trigger @param {{ aid?: string, tab?: string, focusEl?: Element | null, returnId?: string } | undefined} [opts] */
   function open(cid, trigger, opts) {
     if (!offered(cid)) return false;
     var sid = _student(cid);

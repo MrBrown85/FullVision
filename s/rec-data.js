@@ -116,6 +116,7 @@ export const RecData = (function () {
   /** @param {any[]} row @param {number} i */
   function partFrom(row, i) {
     var ms = row[3] * 1000;
+    /** @type {RecPart} */
     var part = {
       id: 'dp-' + (i + 1),
       name: row[0].indexOf('Part ') === 0 ? '' : row[0],

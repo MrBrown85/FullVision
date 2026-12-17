@@ -148,12 +148,14 @@
   var DATA_URL_RE = /\bdata:[^\s"'<>()]*/gi;
   var BASE64_RE = /[A-Za-z0-9+/]{120,}={0,2}/g;
 
+  /** @param {string} text */
   function dropImages(text) {
     return text.replace(DATA_URL_RE, '[data]').replace(BASE64_RE, '[data]');
   }
 
   /* Ids, emails, tokens, slip codes, dates and student numbers, wherever
      they appear. */
+  /** @template T @param {T} text @returns {T | string} */
   function mask(text) {
     if (typeof text !== 'string') return text;
     return dropImages(text)
@@ -170,6 +172,7 @@
 
   // A quoted word that reads like code (a property, column or constraint
   // name) stays; anything else quoted could be a value someone typed.
+  /** @param {string} q @param {string} inner */
   function quoted(q, inner) {
     return /^[a-z_$][\w$]*$/.test(inner) ? q + inner + q : q + '[value]' + q;
   }
@@ -178,31 +181,35 @@
      quote the value that failed (invalid input syntax for type date:
      "2012-04-17", Unexpected token 'M', "Maya" is not valid JSON, Key
      (email)=(…)), and a rejected plain value is printed whole. */
+  /** @template T @param {T} text @returns {T | string} */
   function scrubText(text) {
     if (typeof text !== 'string') return text;
     return mask(
       dropImages(text)
         .replace(URL_RE, scrubUrl)
         .replace(/^(Non-Error (?:promise rejection|exception) captured with value: )[\s\S]*$/, '$1[value]')
-        .replace(/(captured as [a-z ]*with keys: )([\s\S]*)$/, function (m, lead, keys) {
-          return (
-            lead +
-            keys
-              .split(/,\s*/)
-              .map(function (k) {
-                return /^[a-z_$][\w$]*$/.test(k) ? k : '[key]';
-              })
-              .join(', ')
-          );
-        })
+        .replace(
+          /(captured as [a-z ]*with keys: )([\s\S]*)$/,
+          function (m, /** @type {string} */ lead, /** @type {string} */ keys) {
+            return (
+              lead +
+              keys
+                .split(/,\s*/)
+                .map(function (/** @type {string} */ k) {
+                  return /^[a-z_$][\w$]*$/.test(k) ? k : '[key]';
+                })
+                .join(', ')
+            );
+          },
+        )
         .replace(/(, )[\s\S]*( is not valid JSON)/, '$1"[value]"$2')
         .replace(/\)=\([^)]*\)/g, ')=([value])')
         .replace(/(Failing row contains )\([\s\S]*\)/, '$1([value])')
         .replace(/: "[^"]*"/g, ': "[value]"')
-        .replace(/"([^"]*)"/g, function (m, inner) {
+        .replace(/"([^"]*)"/g, function (m, /** @type {string} */ inner) {
           return quoted('"', inner);
         })
-        .replace(/(^|[^\w])'([^']*)'(?!\w)/g, function (m, lead, inner) {
+        .replace(/(^|[^\w])'([^']*)'(?!\w)/g, function (m, /** @type {string} */ lead, /** @type {string} */ inner) {
           return lead + quoted("'", inner);
         }),
     );
@@ -211,6 +218,7 @@
   /* A URL keeps its address and path only. The query and the #fragment hold
      student and class ids (/student?id=…&course=…), Supabase filters
      (?id=eq.…), sign-in tokens (#access_token=…) and slip codes (/s/#…). */
+  /** @template T @param {T} url @returns {T | string} */
   function scrubUrl(url) {
     if (typeof url !== 'string') return url;
     return mask(url.split(/[?#]/)[0]);
@@ -220,11 +228,13 @@
      the element's id and its aria-label, title, name and alt, and those
      carry student names ("Remove Maya Okafor" on an observation's student
      chip). Keep the tag and classes only. */
+  /** @template T @param {T} sel @returns {T | string} */
   function scrubSelector(sel) {
     if (typeof sel !== 'string') return sel;
     return scrubUrl(sel.replace(/\[(?:[^\]"']|"[^"]*"|'[^']*')*\]/g, '').replace(/#[^\s.>[:#]+/g, ''));
   }
 
+  /** @param {import('../types/strict/L0-04').SentryBreadcrumb | null} crumb */
   function scrubBreadcrumb(crumb) {
     // Console breadcrumbs go: the app's warnings log whole records (names,
     // notes, observation text).
@@ -234,6 +244,7 @@
       // A request keeps its method, path and status; a page change its from
       // and to paths. Anything else goes.
       var data = crumb.data;
+      /** @type {Record<string, unknown>} */
       var keep = {};
       if (data.method !== undefined) keep.method = data.method;
       if (data.status_code !== undefined) keep.status_code = data.status_code;
@@ -250,6 +261,7 @@
   var CONTEXTS_KEPT = ['browser', 'os', 'device', 'runtime'];
   var MECHANISM_KEPT = ['type', 'handled', 'synthetic', 'source', 'exception_id', 'parent_id', 'is_exception_group'];
 
+  /** @param {import('../types/strict/L0-04').SentryFrame} frame */
   function scrubFrame(frame) {
     frame.filename = scrubUrl(frame.filename);
     frame.abs_path = scrubUrl(frame.abs_path);
@@ -262,6 +274,7 @@
     delete frame.post_context;
   }
 
+  /** @param {import('../types/strict/L0-04').SentryEvent | null} event @param {{ attachments?: unknown } | null | undefined} hint */
   function scrubEvent(event, hint) {
     if (!event) return event;
     // No file rides along with a report: Sentry sends what is in
@@ -273,12 +286,14 @@
     delete event.extra;
     delete event.tags;
     if (event.contexts) {
+      /** @type {import('../types/strict/L0-04').SentryContexts} */
       var contexts = {};
       if (event.contexts.trace) {
         contexts.trace = { trace_id: event.contexts.trace.trace_id, span_id: event.contexts.trace.span_id };
       }
       CONTEXTS_KEPT.forEach(function (k) {
-        if (event.contexts[k]) contexts[k] = event.contexts[k];
+        if (/** @type {import('../types/strict/L0-04').SentryContexts} */ (event.contexts)[k])
+          contexts[k] = /** @type {import('../types/strict/L0-04').SentryContexts} */ (event.contexts)[k];
       });
       event.contexts = contexts;
     }
@@ -294,12 +309,14 @@
     event.message = scrubText(event.message);
     if (event.logentry) event.logentry = { message: scrubText(event.logentry.message) };
     if (event.exception && event.exception.values) {
-      event.exception.values.forEach(function (ex) {
+      event.exception.values.forEach(function (/** @type {import('../types/strict/L0-04').SentryException} */ ex) {
         ex.value = scrubText(ex.value);
         if (ex.mechanism) {
+          /** @type {Record<string, unknown>} */
           var mechanism = {};
           MECHANISM_KEPT.forEach(function (k) {
-            if (ex.mechanism[k] !== undefined) mechanism[k] = ex.mechanism[k];
+            if (/** @type {Record<string, unknown>} */ (ex.mechanism)[k] !== undefined)
+              mechanism[k] = /** @type {Record<string, unknown>} */ (ex.mechanism)[k];
           });
           ex.mechanism = mechanism;
         }

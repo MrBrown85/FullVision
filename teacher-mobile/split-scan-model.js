@@ -24,14 +24,17 @@
 export const MSplitScanModel = (function () {
   'use strict';
 
+  /** @param {string} cid @param {FvAssessment | null} a */
   function _offered(cid, a) {
     return !!window.AddWorkClass && AddWorkClass.offered(cid, a);
   }
 
+  /** @param {string} cid @param {FvAssessment} a */
   function _students(cid, a) {
     return window.AddWorkClass ? AddWorkClass.students(cid, a) : sortStudents(getStudents(cid) || [], 'lastName');
   }
 
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function _sub(cid, sid, aid) {
     return typeof getStudentSubmission === 'function' ? getStudentSubmission(cid, sid, aid) : null;
   }
@@ -40,13 +43,15 @@ export const MSplitScanModel = (function () {
      desktop offers it (AddWorkClass.offered), each with how many of its
      listed students have nothing in. Most Not In first; then the latest
      due date; then the title. → [{ a, notIn, students }]. */
+  /** @param {string} cid */
   function assessments(cid) {
     if (!cid || typeof getAssessments !== 'function') return [];
+    /** @type {{ a: FvAssessment, notIn: number, students: number, i: number }[]} */
     var out = [];
-    (getAssessments(cid) || []).forEach(function (a, i) {
+    (getAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a, /** @type {number} */ i) {
       if (!_offered(cid, a)) return;
       var list = _students(cid, a) || [];
-      var notIn = list.filter(function (st) {
+      var notIn = list.filter(function (/** @type {FvStudent} */ st) {
         return !_sub(cid, st.id, a.id);
       }).length;
       out.push({ a: a, notIn: notIn, students: list.length, i: i });
@@ -67,6 +72,7 @@ export const MSplitScanModel = (function () {
      listed student (a match is taken only when it is certain; anything
      else is offered as buttons to tap). Empty text takes no one. → the
      student's id, or ''. */
+  /** @param {FvStudent[] | undefined} list @param {string} text */
   function typed(list, text) {
     var all = AddWorkSplitModel.matches(list || [], text, {});
     return all.length === 1 ? all[0].id : '';
@@ -78,22 +84,26 @@ export const MSplitScanModel = (function () {
      'skip'), kept while the screen is open. → { stage, placed: [sid],
      refused: [sid], firsts: { staged piece id: its first page's number } }:
      refused when a student's pieces would pass 30 pages. */
+  /** @param {string} cid @param {string} aid @param {AwsModel} m @param {FvStudent[] | undefined} list @param {Record<string, string> | undefined} choices */
   function stageFor(cid, aid, m, list, choices) {
     choices = choices || {};
     var stage = AddWorkStage.stage(
-      (list || []).map(function (st) {
+      (list || []).map(function (/** @type {FvStudent} */ st) {
         return { id: st.id, had: _had(_sub(cid, st.id, aid)) };
       }),
     );
+    /** @type {string[]} */
     var placed = [];
+    /** @type {string[]} */
     var refused = [];
+    /** @type {Record<string, number>} */
     var firsts = {};
     m.pieces().forEach(function (p) {
       if (!p.sid) return;
       var res = stage.place(p.sid, {
         from: 'Scan, ' + (p.first === p.last ? 'page ' + p.first : 'pages ' + p.first + '–' + p.last),
         pages: p.nos.map(function (no) {
-          return m.page(no).page;
+          return /** @type {AwsSlot} */ (m.page(no)).page;
         }),
       });
       if (res.ok) {
@@ -111,8 +121,10 @@ export const MSplitScanModel = (function () {
   /* After Add Work: the pieces of the students whose work was added
      (sent: sid → true) leave the scan, with the blank pages between them;
      every other piece keeps its name. → the page numbers that left. */
+  /** @param {AwsModel} m @param {Record<string, boolean> | undefined} sent */
   function settle(m, sent) {
     sent = sent || {};
+    /** @type {{ first: number, sid: string }[]} */
     var keep = [];
     var any = false;
     m.pieces().forEach(function (p) {
@@ -134,6 +146,7 @@ export const MSplitScanModel = (function () {
       var p = _pieceAt(m, k.first);
       if (p) m.name(p.at, k.sid);
     });
+    /** @type {Record<number, boolean>} */
     var now = {};
     m.pages().forEach(function (pg) {
       now[pg.no] = true;
@@ -143,6 +156,7 @@ export const MSplitScanModel = (function () {
     });
   }
 
+  /** @param {AwsModel} m @param {number} first */
   function _pieceAt(m, first) {
     return (
       m.pieces().find(function (p) {

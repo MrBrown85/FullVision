@@ -692,7 +692,7 @@ export function returnForRevision(cid, sid, aid, request, key) {
     id: id,
     assessment_id: aid,
     enrollment_id: sid,
-    what_to_fix: req.what_to_fix,
+    what_to_fix: /** @type {string} */ (req.what_to_fix),
     revise_by: req.revise_by,
     criterion_ids: req.criterion_ids,
     keep_grade: req.keep_grade,

@@ -16,8 +16,8 @@ interface SdQuestion {
 
 /** A student's answer: words, a number, or JSON (a list, or a scale's levels and reasons). */
 interface SdAnswer {
-  text?: unknown;
-  num?: unknown;
+  text?: string | null;
+  num?: number | null;
   json?: any;
 }
 
@@ -30,8 +30,9 @@ interface SdItem {
 /** One submission (StudentVoice.entries). */
 interface SdEntry {
   qid: string;
-  kind?: string;
+  kind: string;
   title?: string;
+  period: number | null;
   at?: string;
   items: SdItem[];
 }

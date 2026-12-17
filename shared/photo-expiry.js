@@ -87,6 +87,7 @@ export const PhotoExpiry = (function () {
 
   /* The night the photos go: the first nightly run (10:27 UTC) after 365
      days from the last open, and never one already past. */
+  /** @param {string} lastOpened @param {number} now */
   function deletionAt(lastOpened, now) {
     var due = Date.parse(lastOpened) + YEAR;
     if (isNaN(due)) return null;
@@ -97,17 +98,20 @@ export const PhotoExpiry = (function () {
     return new Date(run);
   }
 
+  /** @param {Date} d */
   function _localDay(d) {
     return (
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     );
   }
 
+  /** @param {string} cid */
   function _name(cid) {
     var c = typeof COURSES !== 'undefined' && COURSES ? COURSES[cid] : null;
     return c && c.name ? c.name : '';
   }
 
+  /** @param {number | null} [now] */
   function lines(now) {
     now = now == null ? Date.now() : now;
     var active = typeof getActiveCourse === 'function' ? getActiveCourse() : null;
@@ -138,6 +142,7 @@ export const PhotoExpiry = (function () {
   }
 
   // The lines as HTML; '' when there are none.
+  /** @param {string} [where] @param {number | null} [now] */
   function html(where, now) {
     var all = lines(now);
     if (!all.length) return '';
@@ -163,6 +168,7 @@ export const PhotoExpiry = (function () {
     return out.join('');
   }
 
+  /** @param {string} [where] */
   function mount(where) {
     load();
     where = where === 'phone' ? 'phone' : 'dash';
@@ -177,6 +183,7 @@ export const PhotoExpiry = (function () {
     });
   }
 
+  /** @param {string} cid */
   function opened(cid) {
     if (!cid || _openedHere[cid]) return;
     _openedHere[cid] = true;
@@ -194,6 +201,7 @@ export const PhotoExpiry = (function () {
   }
 
   // For tests: forget what was asked and opened.
+  /** @param {typeof _rows} [rows] */
   function _reset(rows) {
     _rows = rows || null;
     _asked = !!rows;

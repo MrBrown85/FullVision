@@ -3,24 +3,32 @@
    fills the roster, flags, goals, reflections, hand-set levels and notes. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.js';
 
+/**
+ * @param {AnyMap[] | null | undefined} observations
+ */
 export function _normalizeProfileObservations(observations) {
   return (observations || [])
-    .map(function (ob) {
-      return {
-        id: ob.id || ob.observation_id || uid(),
-        text: ob.text || '',
-        dims: ob.dims || [],
-        sentiment: ob.sentiment || null,
-        context: ob.context || null,
-        created: ob.created || ob.created_at || ob.observed_at || new Date().toISOString(),
-        date: _localDayOf(ob.date || ob.observed_at || ob.created || ob.created_at),
-      };
-    })
+    .map(
+      /** @param {AnyMap} ob */ function (ob) {
+        return {
+          id: ob.id || ob.observation_id || uid(),
+          text: ob.text || '',
+          dims: ob.dims || [],
+          sentiment: ob.sentiment || null,
+          context: ob.context || null,
+          created: ob.created || ob.created_at || ob.observed_at || new Date().toISOString(),
+          date: _localDayOf(ob.date || ob.observed_at || ob.created || ob.created_at),
+        };
+      },
+    )
     .filter(function (ob) {
       return !!ob.text;
     });
 }
 
+/**
+ * @param {AnyMap | null | undefined} row
+ */
 export function _normalizeStudentProfileSummary(row) {
   row = row || {};
   var student = row.student || {};
@@ -74,68 +82,86 @@ export function _normalizeStudentProfileSummary(row) {
   };
 }
 
+/**
+ * @param {string} cid
+ * @param {AnyMap[] | null | undefined} rows
+ */
 export function _applyStudentProfileSummaries(cid, rows) {
+  /** @type {Record<string, ReturnType<typeof _normalizeStudentProfileSummary>>} */
   var summaries = {};
+  /** @type {Record<string, boolean>} */
   var flags = {};
+  /** @type {Record<string, unknown>} */
   var goals = {};
+  /** @type {Record<string, unknown>} */
   var reflections = {};
+  /** @type {Record<string, unknown>} */
   var overrides = {};
+  /** @type {Record<string, string>} */
   var notes = {};
   /** @type {Record<string, unknown> | null} */
   var noteIds = null;
 
-  (rows || []).forEach(function (row) {
-    var summary = _normalizeStudentProfileSummary(row);
-    if (!summary.id) return;
-    // get_student_profile returns note rows with ids; list_course_student_profiles
-    // has no notes at all and must not wipe ids learned earlier.
-    if (row && row.notes !== undefined) {
-      if (!noteIds) noteIds = {};
-      noteIds[summary.id] = (summary.notes || [])
-        .map(function (note) {
-          return note && note.id;
-        })
-        .filter(_isUuid);
-    }
-    summaries[summary.id] = summary;
-    if (summary.isFlagged) flags[summary.id] = true;
-    if (summary.goals && Object.keys(summary.goals).length > 0) goals[summary.id] = summary.goals;
-    if (summary.reflections && Object.keys(summary.reflections).length > 0)
-      reflections[summary.id] = summary.reflections;
-    if (summary.sectionOverrides && Object.keys(summary.sectionOverrides).length > 0) {
-      overrides[summary.id] = summary.sectionOverrides;
-    }
-    if (Array.isArray(summary.notes) && summary.notes.length > 0) {
-      notes[summary.id] = summary.notes
-        .map(function (note) {
-          return note.body || note.text || '';
-        })
-        .filter(Boolean)
-        .join('\n\n');
-    }
-  });
+  (rows || []).forEach(
+    /** @param {AnyMap} row */ function (row) {
+      var summary = _normalizeStudentProfileSummary(row);
+      if (!summary.id) return;
+      // get_student_profile returns note rows with ids; list_course_student_profiles
+      // has no notes at all and must not wipe ids learned earlier.
+      if (row && row.notes !== undefined) {
+        if (!noteIds) noteIds = {};
+        noteIds[summary.id] = (summary.notes || [])
+          .map(
+            /** @param {AnyMap | null} note */ function (note) {
+              return note && note.id;
+            },
+          )
+          .filter(_isUuid);
+      }
+      summaries[summary.id] = summary;
+      if (summary.isFlagged) flags[summary.id] = true;
+      if (summary.goals && Object.keys(summary.goals).length > 0) goals[summary.id] = summary.goals;
+      if (summary.reflections && Object.keys(summary.reflections).length > 0)
+        reflections[summary.id] = summary.reflections;
+      if (summary.sectionOverrides && Object.keys(summary.sectionOverrides).length > 0) {
+        overrides[summary.id] = summary.sectionOverrides;
+      }
+      if (Array.isArray(summary.notes) && summary.notes.length > 0) {
+        notes[summary.id] = summary.notes
+          .map(
+            /** @param {AnyMap} note */ function (note) {
+              return note.body || note.text || '';
+            },
+          )
+          .filter(Boolean)
+          .join('\n\n');
+      }
+    },
+  );
 
-  var students = (_cache.students[cid] || []).map(function (student) {
-    var summary = summaries[student.id];
-    if (!summary || !summary.student) return student;
-    return Object.assign({}, student, {
-      personId: summary.student.personId || student.personId || null,
-      firstName: summary.student.firstName || student.firstName || '',
-      lastName: summary.student.lastName || student.lastName || '',
-      preferred: summary.student.preferred || student.preferred || '',
-      pronouns: summary.student.pronouns || student.pronouns || '',
-      studentNumber: summary.student.studentNumber || student.studentNumber || '',
-      email: summary.student.email || student.email || '',
-      dateOfBirth: summary.student.dateOfBirth || student.dateOfBirth || '',
-      designations: summary.student.designations || student.designations || [],
-      sortName: summary.student.sortName || student.sortName || '',
-      rosterPosition:
-        summary.enrollment && summary.enrollment.rosterPosition != null
-          ? summary.enrollment.rosterPosition
-          : student.rosterPosition,
-      isFlagged: summary.isFlagged,
-    });
-  });
+  var students = (_cache.students[cid] || []).map(
+    /** @param {FvStudent} student */ function (student) {
+      var summary = summaries[student.id];
+      if (!summary || !summary.student) return student;
+      return Object.assign({}, student, {
+        personId: summary.student.personId || student.personId || null,
+        firstName: summary.student.firstName || student.firstName || '',
+        lastName: summary.student.lastName || student.lastName || '',
+        preferred: summary.student.preferred || student.preferred || '',
+        pronouns: summary.student.pronouns || student.pronouns || '',
+        studentNumber: summary.student.studentNumber || student.studentNumber || '',
+        email: summary.student.email || student.email || '',
+        dateOfBirth: summary.student.dateOfBirth || student.dateOfBirth || '',
+        designations: summary.student.designations || student.designations || [],
+        sortName: summary.student.sortName || student.sortName || '',
+        rosterPosition:
+          summary.enrollment && summary.enrollment.rosterPosition != null
+            ? summary.enrollment.rosterPosition
+            : student.rosterPosition,
+        isFlagged: summary.isFlagged,
+      });
+    },
+  );
   if (students.length > 0) _persistLoadedField(cid, 'students', students);
   _persistLoadedField(cid, 'studentProfileSummaries', summaries);
   _persistLoadedField(cid, 'flags', flags);
@@ -143,10 +169,17 @@ export function _applyStudentProfileSummaries(cid, rows) {
   _persistLoadedField(cid, 'reflections', reflections);
   _persistLoadedField(cid, 'overrides', overrides);
   if (Object.keys(notes).length > 0) _persistLoadedField(cid, 'notes', notes);
-  if (noteIds) _noteIds[cid] = Object.assign(_noteIds[cid] || {}, noteIds);
+  if (noteIds)
+    /** @type {Record<string, unknown>} */ (_noteIds)[cid] = Object.assign(
+      /** @type {Record<string, unknown>} */ (_noteIds)[cid] || {},
+      noteIds,
+    );
   return summaries;
 }
 
+/**
+ * @param {string} cid
+ */
 export function getStudentProfileSummaries(cid) {
   if (_cache.studentProfileSummaries[cid] !== undefined) return _cache.studentProfileSummaries[cid];
   try {
@@ -157,48 +190,71 @@ export function getStudentProfileSummaries(cid) {
   }
 }
 
+/**
+ * @param {AnyMap[] | null | undefined} rows
+ */
 export function _goalRowsToSummaryMap(rows) {
+  /** @type {Record<string, string>} */
   var out = {};
-  (rows || []).forEach(function (row) {
-    var sectionId = row.section_id || row.sectionId;
-    if (sectionId) out[sectionId] = row.body || row.text || '';
-  });
+  (rows || []).forEach(
+    /** @param {AnyMap} row */ function (row) {
+      var sectionId = row.section_id || row.sectionId;
+      if (sectionId) out[sectionId] = row.body || row.text || '';
+    },
+  );
   return out;
 }
 
+/**
+ * @param {AnyMap[] | null | undefined} rows
+ */
 export function _reflectionRowsToSummaryMap(rows) {
+  /** @type {Record<string, { confidence: number, text: string, date: string }>} */
   var out = {};
-  (rows || []).forEach(function (row) {
-    var sectionId = row.section_id || row.sectionId;
-    if (!sectionId) return;
-    out[sectionId] = {
-      confidence: row.confidence || 0,
-      text: row.body || row.text || '',
-      date: row.updated_at || row.date || '',
-    };
-  });
-  return out;
-}
-
-export function _overrideMapFromCompetencyTree(tree) {
-  var out = {};
-  ((tree && tree.subjects) || []).forEach(function (subject) {
-    (subject.sections || []).forEach(function (section) {
-      var override = section.override;
-      if (!override || !section.id) return;
-      out[section.id] = {
-        level: override.level || 0,
-        reason: override.reason || '',
-        date: override.updated_at || override.date || '',
-        // Worked out on the client (_fillOverrideCalculated); the server no
-        // longer calculates levels.
-        calculated: null,
+  (rows || []).forEach(
+    /** @param {AnyMap} row */ function (row) {
+      var sectionId = row.section_id || row.sectionId;
+      if (!sectionId) return;
+      out[sectionId] = {
+        confidence: row.confidence || 0,
+        text: row.body || row.text || '',
+        date: row.updated_at || row.date || '',
       };
-    });
-  });
+    },
+  );
   return out;
 }
 
+/**
+ * @param {AnyMap | null | undefined} tree
+ */
+export function _overrideMapFromCompetencyTree(tree) {
+  /** @type {Record<string, { level: number, reason: string, date: string, calculated: number | null }>} */
+  var out = {};
+  ((tree && tree.subjects) || []).forEach(
+    /** @param {AnyMap} subject */ function (subject) {
+      (subject.sections || []).forEach(
+        /** @param {AnyMap} section */ function (section) {
+          var override = section.override;
+          if (!override || !section.id) return;
+          out[section.id] = {
+            level: override.level || 0,
+            reason: override.reason || '',
+            date: override.updated_at || override.date || '',
+            // Worked out on the client (_fillOverrideCalculated); the server no
+            // longer calculates levels.
+            calculated: null,
+          };
+        },
+      );
+    },
+  );
+  return out;
+}
+
+/**
+ * @param {AnyMap} profile
+ */
 export function _studentProfileToSummaryRow(profile) {
   profile = _rpcObject(profile) || profile || {};
   var enrollment = profile.enrollment || {};
@@ -217,8 +273,12 @@ export function _studentProfileToSummaryRow(profile) {
   };
 }
 
+/**
+ * @param {string} cid
+ */
 export async function _loadStudentProfileSummariesIndividually(cid) {
   var students = _cache.students[cid] || [];
+  /** @type {ReturnType<typeof _studentProfileToSummaryRow>[]} */
   var rows = [];
   var batchSize = 6;
   // Each per-student fetch is bounded by a 30s timeout so a single hung
@@ -228,18 +288,20 @@ export async function _loadStudentProfileSummariesIndividually(cid) {
   for (var i = 0; i < students.length; i += batchSize) {
     var batch = students.slice(i, i + batchSize);
     var results = await Promise.all(
-      batch.map(function (student) {
-        if (!student || !_isUuid(student.id)) {
-          return Promise.resolve(null);
-        }
-        return _withTimeout(
-          window.v2.getStudentProfile(student.id).catch(function (e) {
-            return { error: e };
-          }),
-          perCallTimeoutMs,
-          'get_student_profile(' + student.id + ')',
-        );
-      }),
+      batch.map(
+        /** @param {FvStudent} student */ function (student) {
+          if (!student || !_isUuid(student.id)) {
+            return Promise.resolve(null);
+          }
+          return _withTimeout(
+            window.v2.getStudentProfile(student.id).catch(function (e) {
+              return { error: e };
+            }),
+            perCallTimeoutMs,
+            'get_student_profile(' + student.id + ')',
+          );
+        },
+      ),
     );
     results.forEach(function (res) {
       if (!res || res.error) {
@@ -252,6 +314,9 @@ export async function _loadStudentProfileSummariesIndividually(cid) {
   return _applyStudentProfileSummaries(cid, rows);
 }
 
+/**
+ * @param {string} cid
+ */
 export async function loadStudentProfileSummaries(cid) {
   if (!cid) return {};
   if (!_useSupabase) {

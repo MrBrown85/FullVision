@@ -1,9 +1,9 @@
 {
-  "lines": 550,
+  "lines": 579,
   "functions": {
     "kindEditor": 57,
     "listEditor": 58,
-    "menuHtml": 56,
+    "menuHtml": 62,
     "viewBody": 64
   }
 }

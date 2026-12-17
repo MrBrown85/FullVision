@@ -146,7 +146,7 @@ export const RubricCommentLines = (function () {
     var uses = _usesFor(b, cid, c);
     var open = b.cmOpen === c.id;
     return _linesHtml({
-      texts: _entriesAt(c, lv).map(function (x) {
+      texts: _entriesAt(c, lv).map(function (/** @type {{ text?: unknown }} */ x) {
         return String(x.text == null ? '' : x.text);
       }),
       open: open,
@@ -177,7 +177,7 @@ export const RubricCommentLines = (function () {
     var texts = _overallOf(b.draft).map(String);
     if (
       !open &&
-      !texts.some(function (t) {
+      !texts.some(function (/** @type {string} */ t) {
         return t.trim();
       })
     )
@@ -229,9 +229,12 @@ export const RubricCommentLines = (function () {
   /* Three passes over every line in the given rows, so the page is laid out once, not once a line. */
   /** @param {ArrayLike<Element>} trs */
   function size(trs) {
+    /** @type {HTMLTextAreaElement[]} */
     var boxes = [];
     Array.prototype.forEach.call(trs, function (/** @type {Element} */ tr) {
-      boxes = boxes.concat(Array.from(tr.querySelectorAll('.af-cm-field')));
+      boxes = boxes.concat(
+        Array.from(/** @type {NodeListOf<HTMLTextAreaElement>} */ (tr.querySelectorAll('.af-cm-field'))),
+      );
     });
     boxes.forEach(function (t) {
       t.style.height = 'auto';

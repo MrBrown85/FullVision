@@ -16,10 +16,14 @@ import { Questionnaires } from './questionnaires.js';
 export var StudentVoice = (function () {
   'use strict';
 
+  /** @type {Record<string, import('../types/strict/L1-09').SvResponsesByQ>} */
   var _resp = {}; // cid -> {questionnaire id: {enrollment id: [response]}}
+  /** @type {Record<string, Promise<void> | undefined>} */
   var _loading = {};
+  /** @type {Record<string, number>} */
   var _at = {}; // cid -> when the answers were last read
 
+  /** @param {string} cid @returns {import('../types/strict/L1-09').SvResponsesByQ} */
   function _readLocal(cid) {
     try {
       var v = JSON.parse(localStorage.getItem('gb-responses-' + cid) || '{}');
@@ -31,6 +35,7 @@ export var StudentVoice = (function () {
 
   /* Demo Mode reads this device every time (nothing to wait for, and the
      demo seed may land after the first draw). */
+  /** @param {string} cid */
   function loaded(cid) {
     if (_demo()) {
       Questionnaires.load(cid);
@@ -41,6 +46,7 @@ export var StudentVoice = (function () {
 
   /* Reads the class's questionnaires and answers once; onChange when they
      arrive. */
+  /** @param {string} cid @param {(cid: string) => void} [onChange] @returns {Promise<void>} */
   function load(cid, onChange) {
     if (!cid) return Promise.resolve();
     if (_demo()) {
@@ -68,6 +74,7 @@ export var StudentVoice = (function () {
 
   /* Reads the answers again when they are older than `ms`, so a student's
      answer sent since shows when the teacher opens the page again. */
+  /** @param {string} cid @param {number} ms @param {(cid: string) => void} [onChange] */
   function refreshIfStale(cid, ms, onChange) {
     if (!cid || _demo() || _loading[cid] || !loaded(cid)) return false;
     if (_at[cid] && Date.now() - _at[cid] < ms) return false;
@@ -76,6 +83,7 @@ export var StudentVoice = (function () {
     return true;
   }
 
+  /** @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v */
   function _has(v) {
     if (!v) return false;
     if (v.num != null) return true;
@@ -91,10 +99,12 @@ export var StudentVoice = (function () {
   /* A class's answers to one questionnaire: {enrollment id: the student's
      newest submission}, as list_course_responses gives them (Demo Mode:
      this device). See Answers counts these. */
+  /** @param {string} cid @param {string} qid @returns {Record<string, import('../types/strict/L1-09').SvResponse>} */
   function responses(cid, qid) {
     if (_demo()) Questionnaires.load(cid);
     var byQ = _demo() ? _readLocal(cid) : _resp[cid] || {};
     var mine = byQ[qid] || {};
+    /** @type {Record<string, import('../types/strict/L1-09').SvResponse>} */
     var out = {};
     Object.keys(mine).forEach(function (eid) {
       var subs = (Array.isArray(mine[eid]) ? mine[eid] : []).slice().sort(function (a, b) {
@@ -109,18 +119,23 @@ export var StudentVoice = (function () {
      report_period, at, items: [{q, v}]} with every live question in order
      (v null when skipped), then any answer to a question since removed
      (with its words when the list still carries it, archived). */
+  /** @param {string} cid @param {string} enrollmentId @returns {import('../types/strict/L1-09').SvEntry[]} */
   function entries(cid, enrollmentId) {
     if (_demo()) Questionnaires.load(cid);
     var byQ = _demo() ? _readLocal(cid) : _resp[cid] || {};
+    /** @type {import('../types/strict/L1-09').SvEntry[]} */
     var out = [];
     Questionnaires.list(cid).forEach(function (q) {
       var mine = (byQ[q.id] && byQ[q.id][enrollmentId]) || [];
       mine.forEach(function (r) {
         var answers = r.answers || {};
+        /** @type {Record<string, boolean>} */
         var seen = {};
+        /** @type {Record<string, import('../types/strict/L1-09').SvQuestion>} */
         var gone = {};
+        /** @type {import('../types/strict/L1-09').SvEntryItem[]} */
         var items = [];
-        (q.questions || []).forEach(function (x) {
+        /** @type {import('../types/strict/L1-09').SvQuestion[]} */ (q.questions || []).forEach(function (x) {
           if (x.archived) {
             gone[x.id] = x;
             return;
@@ -159,6 +174,7 @@ export var StudentVoice = (function () {
   }
 
   // A Goal Check-In belongs to the reporting period of the reflection it follows.
+  /** @param {string} cid @param {RfQuestionnaire} q @returns {number | null} */
   function _period(cid, q) {
     if (q.report_period != null) return q.report_period;
     if (!q.parent_id) return null;
@@ -172,8 +188,11 @@ export var StudentVoice = (function () {
      period: {COL: {level, text, goal, at}}. The step and why come from the
      reflection's self-assessment, the goal from the Goal Check-In's
      competency pick; a newer answer replaces an older one. */
+  /** @param {import('../types/strict/L1-09').SvEntry[]} list @param {number | null | undefined} period @returns {Record<string, import('../types/strict/L1-09').SvCoreSelf>} */
   function coreSelf(list, period) {
+    /** @type {Record<string, import('../types/strict/L1-09').SvCoreSelf>} */
     var out = {};
+    /** @param {string} k @param {string | undefined} at */
     var slot = function (k, at) {
       if (!out[k]) out[k] = { level: null, text: '', goal: '', at: at, fromStudent: true };
       if (String(at || '') > String(out[k].at || '')) out[k].at = at;
@@ -189,8 +208,10 @@ export var StudentVoice = (function () {
         if (e.kind === 'core_reflection') {
           e.items.forEach(function (it) {
             if (it.q.kind !== 'scale4' || !it.v) return;
-            var j = it.v.json || {};
+            var j = /** @type {import('../types/strict/L1-09').SvJsonObject} */ (it.v.json || {});
+            /** @type {Record<string, number | string>} */
             var levels = j.levels || {};
+            /** @type {Record<string, string>} */
             var why = j.why && typeof j.why === 'object' ? j.why : {};
             (it.q.core_ids || []).forEach(function (k) {
               if (!levels[k] && !why[k]) return;
@@ -209,6 +230,7 @@ export var StudentVoice = (function () {
     return out;
   }
 
+  /** @param {import('../types/strict/L1-09').SvEntryItem[]} items @param {(q: import('../types/strict/L1-09').SvQuestion) => unknown} pred */
   function _find(items, pred) {
     for (var i = 0; i < items.length; i++) if (pred(items[i].q)) return items[i];
     return null;
@@ -217,6 +239,7 @@ export var StudentVoice = (function () {
   /* The Goal Check-In's parts by position, as the phone groups them: the
      goal status and the question after it (the next step); the Core
      Competency pick and the two after it (the goal, this week's step). */
+  /** @param {import('../types/strict/L1-09').SvEntry | null | undefined} entry */
   function _checkin(entry) {
     if (!entry) return null;
     var items = entry.items;
@@ -244,6 +267,7 @@ export var StudentVoice = (function () {
 
   /* What the Learner Profile places by name. Everything else in About Me
      comes back in `about.rest` so no answer goes unshown. */
+  /** @param {import('../types/strict/L1-09').SvEntry[]} list */
   function profile(list) {
     var about = list.find(function (e) {
       return e.kind === 'about_me';
@@ -251,7 +275,9 @@ export var StudentVoice = (function () {
     /** @type {Record<string, unknown> | null} */ var a = null;
     if (about) {
       var items = about.items;
+      /** @type {Record<string, boolean>} */
       var used = {};
+      /** @param {(q: import('../types/strict/L1-09').SvQuestion) => unknown} pred */
       var take = function (pred) {
         var it = _find(items, function (q) {
           return !used[q.id] && pred(q);
@@ -312,6 +338,7 @@ export var StudentVoice = (function () {
      statement. A kind it doesn't know says whatever was stored. These are
      the student's own words and self-ratings, never a grade. */
 
+  /** @param {unknown} iso */
   function dateWords(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
     if (!m) return String(iso || '');
@@ -321,17 +348,20 @@ export var StudentVoice = (function () {
       : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
+  /** @param {unknown} x */
   function _str(x) {
     return x == null ? '' : String(x).trim();
   }
 
   // The levels a rating has: a whole number 2 to 10, 5 when absent.
+  /** @param {RfQuestion | null | undefined} q */
   function ratingLevels(q) {
     var n = Number(((q && q.options) || {}).levels);
     return Number.isInteger(n) && n >= 2 && n <= 10 ? n : 5;
   }
 
   // A rating's number: value_num, or the stored text when it is one.
+  /** @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v */
   function ratingOf(v) {
     if (!v) return null;
     var n = v.num != null ? Number(v.num) : Number(_str(v.text));
@@ -339,6 +369,7 @@ export var StudentVoice = (function () {
   }
 
   // A ranking's order: value_json, or "1. A · 2. B" read back.
+  /** @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v @returns {string[]} */
   function rankingOf(v) {
     if (!v) return [];
     if (Array.isArray(v.json)) return v.json.map(_str).filter(Boolean);
@@ -351,10 +382,12 @@ export var StudentVoice = (function () {
   }
 
   // A grid's answers, {statement: choice}: value_json, or "s: c · …" read back.
+  /** @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v @returns {Record<string, unknown>} */
   function likertOf(v) {
     if (!v) return {};
     var j = v.json;
     if (j && typeof j === 'object' && !Array.isArray(j)) return j;
+    /** @type {Record<string, string>} */
     var out = {};
     _str(v.text)
       .split(/\s*·\s*/)
@@ -365,6 +398,7 @@ export var StudentVoice = (function () {
     return out;
   }
 
+  /** @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v */
   function _anyText(v) {
     if (!v) return '';
     if (v.text != null && _str(v.text)) return String(v.text);
@@ -373,13 +407,14 @@ export var StudentVoice = (function () {
     if (j && typeof j === 'object')
       return Object.keys(j)
         .map(function (k) {
-          var x = j[k];
+          var x = /** @type {import('../types/strict/L1-09').SvJsonObject} */ (j)[k];
           return k + ': ' + (x && typeof x === 'object' ? JSON.stringify(x) : _str(x));
         })
         .join('\n');
     return v.num != null ? String(v.num) : '';
   }
 
+  /** @param {RfQuestion | null | undefined} q @param {import('../types/strict/L1-09').SvAnswer | null | undefined} v */
   function answerText(q, v) {
     if (!v || !q) return '';
     var o = q.options || {};
@@ -451,5 +486,5 @@ if (typeof window !== 'undefined') window.StudentVoice = StudentVoice;
 
 /**
  * One answered question in a check-in (only what this file reads).
- * @typedef {{ q: { kind: string }, v?: { text?: string } }} StudentVoiceItem
+ * @typedef {import('../types/strict/L1-09').SvEntryItem} StudentVoiceItem
  */

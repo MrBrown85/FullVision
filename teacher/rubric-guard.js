@@ -12,8 +12,12 @@ export const RubricGuard = (function () {
   'use strict';
 
   /* The assessments of a class that grade with this rubric. */
+  /**
+   * @param {string} cid
+   * @param {string} rubricId
+   */
   function rubricAssessments(cid, rubricId) {
-    return (getAssessments(cid) || []).filter(function (a) {
+    return (getAssessments(cid) || []).filter(function (/** @type {FvAssessment} */ a) {
       return a && (a.rubricId || a.rubric_id) === rubricId;
     });
   }
@@ -21,26 +25,32 @@ export const RubricGuard = (function () {
   /* How many students have a score on each criterion of `rubric`, as
      { criterionId: count }. A score counts once per student however many
      competencies the criterion feeds. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric | null | undefined} rubric
+   */
   function scoredStudentsByCriterion(cid, rubric) {
+    /** @type {Record<string, number>} */
     var counts = {};
     if (!rubric || !rubric.criteria) return counts;
+    /** @type {Record<string, boolean>} */
     var assessIds = {};
-    rubricAssessments(cid, rubric.id).forEach(function (a) {
+    rubricAssessments(cid, rubric.id).forEach(function (/** @type {FvAssessment} */ a) {
       assessIds[a.id] = true;
     });
     var scores = getScores(cid) || {};
-    rubric.criteria.forEach(function (crit) {
+    rubric.criteria.forEach(function (/** @type {FvCriterion} */ crit) {
       if (!crit) return;
       var keys = rubricCriterionScoreKeys(crit);
       var n = 0;
       Object.keys(scores).forEach(function (sid) {
-        var hit = (scores[sid] || []).some(function (entry) {
+        var hit = (scores[sid] || []).some(function (/** @type {FvScoreEntry} */ entry) {
           return (
             entry &&
-            assessIds[entry.assessmentId] &&
-            keys.indexOf(entry.tagId) >= 0 &&
+            assessIds[/** @type {string} */ (entry.assessmentId)] &&
+            keys.indexOf(/** @type {string} */ (entry.tagId)) >= 0 &&
             entry.score != null &&
-            entry.score !== ''
+            /** @type {number | string} */ (entry.score) !== ''
           );
         });
         if (hit) n++;
@@ -52,11 +62,12 @@ export const RubricGuard = (function () {
 
   /* The top point value of a criterion as the editor stores it: the level
      overrides when set, else the default 4. */
+  /** @param {FvCriterion | null | undefined} crit */
   function topValue(crit) {
     var lv = (crit && crit.levelValues) || {};
     var max = 0;
     [1, 2, 3, 4].forEach(function (l) {
-      var v = lv[l] != null && lv[l] !== '' ? Number(lv[l]) : l;
+      var v = lv[l] != null && /** @type {number | string} */ (lv[l]) !== '' ? Number(lv[l]) : l;
       if (!isNaN(v) && v > max) max = v;
     });
     return max;
@@ -66,14 +77,24 @@ export const RubricGuard = (function () {
      (`after`). `counts` comes from scoredStudentsByCriterion(before).
      Returns { removed: [{ id, name, students }], topChanged: [{ id, name,
      from, to, students }] }, listing only criteria that have scores. */
+  /**
+   * @param {FvRubric | null | undefined} before
+   * @param {FvRubric | null | undefined} after
+   * @param {Record<string, number>} counts
+   */
   function reviewEdit(before, after, counts) {
-    var out = { removed: /** @type {object[]} */ ([]), topChanged: /** @type {object[]} */ ([]) };
+    var out = {
+      removed: /** @type {{ id: string, name: string | undefined, students: number }[]} */ ([]),
+      topChanged:
+        /** @type {{ id: string, name: string | undefined, from: number, to: number, students: number }[]} */ ([]),
+    };
     if (!before || !before.criteria) return out;
+    /** @type {Record<string, FvCriterion>} */
     var afterById = {};
-    ((after && after.criteria) || []).forEach(function (c) {
+    ((after && after.criteria) || []).forEach(function (/** @type {FvCriterion} */ c) {
       if (c) afterById[c.id] = c;
     });
-    before.criteria.forEach(function (crit) {
+    before.criteria.forEach(function (/** @type {FvCriterion} */ crit) {
       if (!crit) return;
       var students = counts[crit.id] || 0;
       if (!students) return;
@@ -89,11 +110,19 @@ export const RubricGuard = (function () {
     return out;
   }
 
+  /**
+   * @param {number} n
+   * @param {string} word
+   */
   function plural(n, word) {
     return n + ' ' + word + (n === 1 ? '' : 's');
   }
 
   /* The question asked before a scored criterion is removed. */
+  /**
+   * @param {FvCriterion | null | undefined} crit
+   * @param {number} students
+   */
   function removeMessage(crit, students) {
     return (
       '"' +
@@ -106,11 +135,12 @@ export const RubricGuard = (function () {
 
   /* The note shown while a scored criterion's top value differs from the
      saved one, or '' when nothing changed. */
+  /** @param {{ topChanged?: { name: string | undefined, from: number, to: number }[] } | null | undefined} review */
   function topChangeNote(review) {
     var list = (review && review.topChanged) || [];
     if (!list.length) return '';
     var names = list
-      .map(function (c) {
+      .map(function (/** @type {{ name: string | undefined, from: number, to: number }} */ c) {
         return '"' + c.name + '" (' + c.from + ' to ' + c.to + ' points)';
       })
       .join(', ');

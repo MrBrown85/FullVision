@@ -5,6 +5,20 @@
 import { ClassCopies } from './class-copies.js';
 import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.js';
 
+/** @typedef {import('../types/strict/L3-25').ResRow} ResRow */
+/** @typedef {import('../types/strict/L3-25').ResStore} ResStore */
+/** @typedef {import('../types/strict/L3-25').ResUploadRec} ResUploadRec */
+/** @typedef {import('../types/strict/L3-25').ResBatch} ResBatch */
+/** @typedef {import('../types/strict/L3-25').ResQueuedPage} ResQueuedPage */
+/** @typedef {import('../types/strict/L3-25').ResOut} ResOut */
+/** @typedef {import('../types/strict/L3-25').ServerRes} ServerRes */
+/** @typedef {import('../types/strict/L3-25').ResCaches} ResCaches */
+/** @typedef {{ ok: boolean, reason?: string, resource?: ResOut }} ResAnswer */
+
+/**
+ * @param {string} cid
+ * @returns {ResStore}
+ */
 export function _resStored(cid) {
   /** @type {string | null} */
   var raw = null;
@@ -13,9 +27,9 @@ export function _resStored(cid) {
   } catch (e) {
     raw = null;
   }
-  var memo = _resMemo[cid];
+  var memo = /** @type {ResCaches['memo']} */ (_resMemo)[cid];
   if (memo && memo.raw === raw) return memo.value;
-  /** @type {Record<string, any> | null} */
+  /** @type {ResStore | { rows?: undefined, gone?: undefined } | null} */
   var value = null;
   try {
     value = raw ? JSON.parse(raw) : null;
@@ -24,31 +38,39 @@ export function _resStored(cid) {
   }
   if (!_plainObject(value)) value = {};
   // value is an object here: _plainObject said so, or it was set to {} above.
-  value = {
+  value = /** @type {ResStore} */ ({
     rows: Array.isArray(/** @type {Record<string, any>} */ (value).rows)
       ? /** @type {Record<string, any>} */ (value).rows.filter(_plainObject)
       : [],
     gone: Array.isArray(/** @type {Record<string, any>} */ (value).gone)
-      ? /** @type {Record<string, any>} */ (value).gone.filter(function (id) {
+      ? /** @type {Record<string, any>} */ (value).gone.filter(function (/** @type {unknown} */ id) {
           return typeof id === 'string';
         })
       : [],
-  };
-  _resMemo[cid] = { raw: raw, value: value };
+  });
+  /** @type {ResCaches['memo']} */ (_resMemo)[cid] = { raw: raw, value: value };
   return value;
 }
 
+/**
+ * @param {string} cid
+ * @param {ResStore} value
+ */
 export function _resWrite(cid, value) {
   var raw = JSON.stringify(value);
   _saveCopy('assessment-resources', cid, raw);
-  _resMemo[cid] = { raw: raw, value: value };
+  /** @type {ResCaches['memo']} */ (_resMemo)[cid] = { raw: raw, value: value };
 }
 
 // A copy of the class's store to change.
+/**
+ * @param {string} cid
+ * @returns {ResStore}
+ */
 export function _resDraft(cid) {
   var s = _resStored(cid);
   return {
-    rows: s.rows.map(function (r) {
+    rows: s.rows.map(function (/** @type {ResRow} */ r) {
       return Object.assign({}, r, { pages: Array.isArray(r.pages) ? r.pages.slice() : null });
     }),
     gone: s.gone.slice(),
@@ -59,7 +81,10 @@ export function _resDraft(cid) {
    no scheme gets https://), at most 2,000 characters, with a host that has
    a dot in it or is localhost. → { ok: true, url, host } or { ok: false,
    reason: 'empty' | 'not_web' | 'too_long' }. */
-/** @returns {{ ok: true, url: string, host: string } | { ok: false, reason: string }} */
+/**
+ * @param {unknown} address
+ * @returns {{ ok: true, url: string, host: string } | { ok: false, reason: string }}
+ */
 export function assessmentLinkCheck(address) {
   var s = String(address == null ? '' : address).trim();
   if (!s) return { ok: false, reason: 'empty' };
@@ -86,6 +111,7 @@ export function assessmentLinkCheck(address) {
 
 /* The site a link goes to, as a student reads it: its host without www.
    (britannica.com). '' for anything that is not an http(s) address. */
+/** @param {unknown} url */
 export function resourceHost(url) {
   try {
     var u = new URL(String(url || ''));
@@ -98,6 +124,7 @@ export function resourceHost(url) {
 
 /* The name a link with none is given: its address without https:// and
    www. (britannica.com/science/density), at most 200 characters. */
+/** @param {unknown} url */
 export function _resLinkTitle(url) {
   var s = String(url || '')
     .replace(/^https?:\/\//i, '')
@@ -106,6 +133,10 @@ export function _resLinkTitle(url) {
   return s.length > RESOURCE_TITLE_MAX ? s.slice(0, RESOURCE_TITLE_MAX - 1) + '…' : s;
 }
 
+/**
+ * @param {unknown} title
+ * @param {string} [fallback]
+ */
 export function _resTitle(title, fallback) {
   var t = String(title == null ? '' : title)
     .replace(/\s+/g, ' ')
@@ -118,6 +149,7 @@ export function _resLocalId() {
   return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
+/** @param {string | null | undefined} cid */
 export function _resLive(cid) {
   return !!cid && !_isDemoSession() && _serverKeepsRows(cid);
 }
@@ -125,12 +157,17 @@ export function _resLive(cid) {
 /* Can class `cid` have handouts and links? Demo Mode, or a signed-in class
    the server keeps student-page rows for, once the server has the calls.
    The form shows the field only where the student page is on as well. */
+/** @param {string | null | undefined} cid */
 export function assessmentResourcesOffered(cid) {
   if (!cid) return false;
   if (_isDemoSession()) return true;
   return _resLive(cid) && !_resMissing;
 }
 
+/**
+ * @param {ResRow} r
+ * @returns {ResOut}
+ */
 export function _resRowOut(r) {
   var kind = r.kind === 'pdf' || _resIsFileKind(r.kind) ? r.kind : 'link';
   var pages = Array.isArray(r.pages) ? r.pages : null;
@@ -149,8 +186,13 @@ export function _resRowOut(r) {
   };
 }
 
+/**
+ * @template {Partial<ResRow>} T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
 export function _resSorted(rows) {
-  return rows.slice().sort(function (x, y) {
+  return rows.slice().sort(function (/** @type {Partial<ResRow>} */ x, /** @type {Partial<ResRow>} */ y) {
     return (
       (Number(x.position) || 0) - (Number(y.position) || 0) ||
       String(x.created_at || '').localeCompare(String(y.created_at || ''))
@@ -162,33 +204,48 @@ export function _resSorted(rows) {
    added: [ { id, assessmentId, kind, title, url, host, pageCount, status,
    position } ]. opts.ready: only those students can open (a handout still
    uploading is left out). */
+/**
+ * @param {string | null | undefined} cid
+ * @param {string | null | undefined} aid
+ * @param {{ ready?: boolean }} [opts]
+ */
 export function getAssessmentResources(cid, aid, opts) {
   if (!cid || !aid) return [];
   var ready = !!(opts && opts.ready);
   return _resSorted(
-    _resStored(cid).rows.filter(function (r) {
+    _resStored(cid).rows.filter(function (/** @type {ResRow} */ r) {
       return r && String(r.assessment_id) === String(aid) && (!ready || r.status !== 'uploading');
     }),
   ).map(_resRowOut);
 }
 
+/**
+ * @param {ResRow[]} rows
+ * @param {string} aid
+ */
 export function _resNextPosition(rows, aid) {
   var top = 0;
-  rows.forEach(function (r) {
+  rows.forEach(function (/** @type {ResRow} */ r) {
     if (r && String(r.assessment_id) === String(aid)) top = Math.max(top, Number(r.position) || 0);
   });
   return top + 1;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} rid
+ * @returns {ResRow | null}
+ */
 export function _resFind(cid, rid) {
   return (
-    _resStored(cid).rows.filter(function (r) {
+    _resStored(cid).rows.filter(function (/** @type {ResRow} */ r) {
       return r && r.id === rid;
     })[0] || null
   );
 }
 
 // Screens that show handouts and links draw again.
+/** @param {string} cid */
 export function _resChanged(cid) {
   if (typeof document === 'undefined') return;
   if (typeof document.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
@@ -197,10 +254,15 @@ export function _resChanged(cid) {
 }
 
 // A row the server sent, as it is kept here, or null.
+/**
+ * @param {ServerRes} row
+ * @returns {ResRow | null}
+ */
 export function _resFromServer(row) {
   if (!_plainObject(row) || !_isUuid(row.id) || !_isUuid(row.assessment_id)) return null;
   var kind = row.kind === 'pdf' || row.kind === 'link' || _resIsFileKind(row.kind) ? row.kind : null;
   if (!kind) return null;
+  /** @type {ResRow} */
   var out = {
     id: String(row.id).toLowerCase(),
     assessment_id: String(row.assessment_id).toLowerCase(),
@@ -217,7 +279,7 @@ export function _resFromServer(row) {
     original: _resOriginalOf(kind, row),
   };
   if (kind === 'pdf' && Array.isArray(row.paths)) {
-    out.pages = row.paths.filter(function (p) {
+    out.pages = row.paths.filter(function (/** @type {unknown} */ p) {
       return typeof p === 'string';
     });
   }
@@ -229,6 +291,13 @@ export function _resFromServer(row) {
 /* Add a link to assessment `aid`. `title` is the name students see; with
    none they see the address. → Promise of { ok: true, resource } or { ok:
    false, reason } (the reasons of assessmentLinkCheck, or 'not_available'). */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {unknown} address
+ * @param {unknown} title
+ * @returns {Promise<ResAnswer>}
+ */
 export function addAssessmentLink(cid, aid, address, title) {
   var check = assessmentLinkCheck(address);
   if (!check.ok) return Promise.resolve(check);
@@ -267,6 +336,14 @@ export function addAssessmentLink(cid, aid, address, title) {
    'too_many_pages' | 'no_pages' | 'storage_full' | 'store_failed' |
    'no_photo_store' | 'not_available' }. `original`: the PDF itself, kept
    beside the pages when it can be (data-handout-files.js, "A PDF handout's original"). */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {unknown} title
+ * @param {{ blob: Blob, mime: string }[]} pages
+ * @param {Blob | null | undefined} [original]
+ * @returns {Promise<ResAnswer>}
+ */
 export function addAssessmentHandout(cid, aid, title, pages, original) {
   if (!Array.isArray(pages) || !pages.length) return Promise.resolve({ ok: false, reason: 'no_pages' });
   if (pages.length > RESOURCE_MAX_PAGES) return Promise.resolve({ ok: false, reason: 'too_many_pages' });
@@ -278,12 +355,16 @@ export function addAssessmentHandout(cid, aid, title, pages, original) {
   var name = _resTitle(title, 'Handout');
   return Promise.resolve(q.addHandout({ course: cid, assessment: aid, resource: rid }, pages))
     .then(
-      /** @returns {Promise<{ ok: boolean, reason?: string, resource?: any }> | { ok: boolean, reason?: string, resource?: any }} */ function (
-        res,
-      ) {
+      /** @returns {Promise<ResAnswer> | ResAnswer} */ function (res) {
         if (!res || !res.ok)
           return { ok: false, reason: res && res.reason === 'storage_full' ? 'storage_full' : 'store_failed' };
-        return _handoutOriginalQueue(q, cid, aid, rid, original).then(function (kept) {
+        return _handoutOriginalQueue(
+          /** @type {import('./data-handout-files.js').HandoutQueueAdder} */ (/** @type {unknown} */ (q)), // addHandout was checked above; PhotoQueue's type does not list it
+          cid,
+          aid,
+          rid,
+          original,
+        ).then(function (kept) {
           var draft = _resDraft(cid);
           var row = {
             id: rid,
@@ -295,10 +376,10 @@ export function addAssessmentHandout(cid, aid, title, pages, original) {
             status: live ? 'uploading' : 'ready',
             position: _resNextPosition(draft.rows, aid),
             created_at: new Date().toISOString(),
-            pages: res.ids.map(function (id) {
+            pages: res.ids.map(function (/** @type {string} */ id) {
               return 'photo-queue:' + id;
             }),
-            original: kept ? 'photo-queue:' + kept.ids[0] : null,
+            original: kept ? 'photo-queue:' + /** @type {string[]} */ (kept.ids)[0] : null,
           };
           draft.rows.push(row);
           _resWrite(cid, draft);
@@ -313,11 +394,12 @@ export function addAssessmentHandout(cid, aid, title, pages, original) {
     });
 }
 
+/** @param {Partial<ResRow> | null | undefined} row */
 export function _resQueueIds(row) {
   return ((row && row.pages) || [])
     .concat(row && typeof row.file === 'string' ? [row.file] : [])
     .concat(row && typeof row.original === 'string' ? [row.original] : [])
-    .map(function (p) {
+    .map(function (/** @type {unknown} */ p) {
       var m = typeof p === 'string' ? _STUDENT_WORK_QUEUE_PATH.exec(p) : null;
       return m && !m[2] ? m[1] : null;
     })
@@ -326,11 +408,16 @@ export function _resQueueIds(row) {
 
 /* Take a handout or link off its assessment. Its pages still on this
    device go too. → Promise of { ok }. */
+/**
+ * @param {string} cid
+ * @param {string} rid
+ * @returns {Promise<{ ok: boolean, reason?: string }>}
+ */
 export function removeAssessmentResource(cid, rid) {
   var row = _resFind(cid, rid);
   if (!row) return Promise.resolve({ ok: false, reason: 'not_found' });
   var draft = _resDraft(cid);
-  draft.rows = draft.rows.filter(function (r) {
+  draft.rows = draft.rows.filter(function (/** @type {ResRow} */ r) {
     return r.id !== rid;
   });
   var live = _resLive(cid);
@@ -356,10 +443,21 @@ export function removeAssessmentResource(cid, rid) {
    Mode's are all here. Rows this device added that have not landed, and
    rows removed here whose removal has not, are kept as this device has
    them. Resolves when done; never rejects. */
+/**
+ * @param {string} cid
+ * @param {boolean} [force]
+ * @returns {Promise<void>}
+ */
 export function refreshAssessmentResources(cid, force) {
   if (!_resLive(cid) || _resMissing) return Promise.resolve();
-  if (_resReading[cid]) return _resReading[cid];
-  if (!force && _resReadAt[cid] && Date.now() - _resReadAt[cid] < _RES_REFRESH_MS) return Promise.resolve();
+  if (/** @type {ResCaches['reading']} */ (_resReading)[cid])
+    return /** @type {Promise<void>} */ (/** @type {ResCaches['reading']} */ (_resReading)[cid]); // just checked
+  if (
+    !force &&
+    /** @type {ResCaches['readAt']} */ (_resReadAt)[cid] &&
+    Date.now() - /** @type {ResCaches['readAt']} */ (_resReadAt)[cid] < _RES_REFRESH_MS
+  )
+    return Promise.resolve();
   var run = Promise.resolve()
     .then(function () {
       return _callRpcWithAuthGuard(
@@ -376,7 +474,7 @@ export function refreshAssessmentResources(cid, force) {
         }
         return;
       }
-      _resReadAt[cid] = Date.now();
+      /** @type {ResCaches['readAt']} */ (_resReadAt)[cid] = Date.now();
       var data = res.data;
       var list =
         _plainObject(data) && Array.isArray(/** @type {Record<string, any>} */ (data).resources)
@@ -388,40 +486,47 @@ export function refreshAssessmentResources(cid, force) {
       console.warn('list_course_resources failed:', e);
     })
     .then(function () {
-      delete _resReading[cid];
+      delete (/** @type {ResCaches['reading']} */ (_resReading)[cid]);
     });
-  _resReading[cid] = run;
+  /** @type {ResCaches['reading']} */ (_resReading)[cid] = run;
   return run;
 }
 
+/**
+ * @param {string} cid
+ * @param {ResRow[]} serverRows
+ */
 export function _resTakeServer(cid, serverRows) {
   var before = _resStored(cid);
-  var gone = before.gone.filter(function (id) {
+  var gone = before.gone.filter(function (/** @type {string} */ id) {
     // Still waiting to land: kept out of what the server says.
     return _isPendingLocalId(id) || _resRemovalQueued(id);
   });
   var uploads = _handoutUploads();
+  /** @type {Record<string, boolean>} */
   var mine = {}; // rows with an upload on this device keep their pages here
   Object.keys(uploads).forEach(function (k) {
     if (uploads[k] && uploads[k].cid === cid) mine[uploads[k].rid] = true;
   });
+  /** @type {Record<string, ResRow>} */
   var byId = {};
-  before.rows.forEach(function (r) {
+  before.rows.forEach(function (/** @type {ResRow} */ r) {
     byId[r.id] = r;
   });
+  /** @type {Record<string, boolean>} */
   var onServer = {};
   var rows = serverRows
-    .filter(function (r) {
+    .filter(function (/** @type {ResRow} */ r) {
       onServer[r.id] = true;
       return gone.indexOf(r.id) < 0;
     })
-    .map(function (r) {
+    .map(function (/** @type {ResRow} */ r) {
       var had = byId[r.id];
-      if (had && mine[r.id]) return _resKeepOwn(r, had);
+      if (had && mine[r.id]) return /** @type {ResRow} */ (_resKeepOwn(r, had)); // r with had's pages, status and original
       if (had && !r.pages && had.pages && had.status === 'ready') return Object.assign({}, r, { pages: had.pages });
       return r;
     });
-  before.rows.forEach(function (r) {
+  before.rows.forEach(function (/** @type {ResRow} */ r) {
     // Not on the server yet: added here, waiting in the outbox.
     if (!onServer[r.id] && (!_isUuid(r.id) || mine[r.id])) rows.push(r);
   });
@@ -431,13 +536,16 @@ export function _resTakeServer(cid, serverRows) {
   _resChanged(cid);
 }
 
+/** @param {string} rid */
 export function _resRemovalQueued(rid) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function') return false;
   try {
-    return q.queued('remove_assessment_resource').some(function (e) {
-      return e && e.payload && e.payload.p_resource_id === rid;
-    });
+    return q
+      .queued('remove_assessment_resource')
+      .some(function (/** @type {{ payload?: { p_resource_id?: string } }} */ e) {
+        return e && e.payload && e.payload.p_resource_id === rid;
+      });
   } catch (e) {
     return false;
   }
@@ -445,10 +553,12 @@ export function _resRemovalQueued(rid) {
 
 /* ── A handout's upload (signed in) ── */
 
+/** @returns {Record<string, ResUploadRec>} */
 export function _handoutUploads() {
   var all = _safeParseLS(_HANDOUT_UPLOADS_KEY, null);
   return _plainObject(all) ? all : {};
 }
+/** @param {Record<string, ResUploadRec>} all */
 export function _handoutUploadsSave(all) {
   if (!Object.keys(all).length) {
     try {
@@ -464,6 +574,15 @@ export function _handoutUploadsSave(all) {
 /* start_handout_upload (a PDF's pages) or, for a handout file (`file`: {
    kind, bytes }), start_handout_file, through the outbox, keyed so a retry
    is the same start. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string} rid
+ * @param {string} title
+ * @param {{ ids: string[], batch?: unknown }} queued
+ * @param {{ kind: string, bytes: number } | null | undefined} file
+ * @param {{ ids?: string[], batch?: unknown, bytes?: number } | null | undefined} [original]
+ */
 export function _handoutStart(cid, aid, rid, title, queued, file, original) {
   var key = _newEntryId();
   var all = _handoutUploads();
@@ -490,7 +609,7 @@ export function _handoutStart(cid, aid, rid, title, queued, file, original) {
         { p_assessment_id: aid, p_title: title, p_page_count: queued.ids.length, p_idempotency_key: key },
         { entryId: key },
       )
-  ).then(function (res) {
+  ).then(function (/** @type {{ data?: unknown, error?: unknown } | null | undefined} */ res) {
     if (res && !res.error && res.data != null) _handoutStarted(key, res.data);
   });
 }
@@ -500,6 +619,11 @@ export function _handoutStart(cid, aid, rid, title, queued, file, original) {
    server's resource id and the path named for it, in page order, and
    goes up. A path that is not this class's and this handout's, or a count
    that does not match, gives the upload up. Runs once per start. */
+/**
+ * @param {string} key
+ * @param {unknown} data
+ * @returns {Promise<null>}
+ */
 export function _handoutStarted(key, data) {
   var rec = _handoutUploads()[key];
   if (!rec || rec.placed) return Promise.resolve(null);
@@ -515,7 +639,7 @@ export function _handoutStarted(key, data) {
     return _handoutGiveUp(rec, true);
   }
   // In page order: by the number in each path's name.
-  var numbered = paths.slice().sort(function (x, y) {
+  var numbered = paths.slice().sort(function (/** @type {string} */ x, /** @type {string} */ y) {
     return Number((/\/(\d+)\.jpg$/.exec(x) || [])[1]) - Number((/\/(\d+)\.jpg$/.exec(y) || [])[1]);
   });
   return Promise.resolve(q.ready && q.ready())
@@ -526,8 +650,9 @@ export function _handoutStarted(key, data) {
     })
     .then(function (out) {
       if (!out || !out.ok) return { ok: false };
+      /** @type {Record<string, string>} */
       var map = {};
-      rec.ids.forEach(function (qid, i) {
+      rec.ids.forEach(function (/** @type {string} */ qid, /** @type {number} */ i) {
         map[qid] = numbered[i];
       });
       return /** @type {Window['PhotoQueue']} */ (q).placeHandout(map);
@@ -537,7 +662,7 @@ export function _handoutStarted(key, data) {
       var now = _handoutUploads();
       if (now[key]) {
         now[key].placed = true;
-        now[key].rid = id;
+        now[key].rid = /** @type {string} */ (id); // a missing id returned above
         _handoutUploadsSave(now);
       }
       /** @type {Window['PhotoQueue']} */ (q).send();
@@ -552,6 +677,10 @@ export function _handoutStarted(key, data) {
 /* The upload is given up: its pages leave the device and the handout is
    taken off the assessment here. `refused`: the server said no after the
    form had closed, so the sync dot says photos were dropped. */
+/**
+ * @param {ResUploadRec} rec
+ * @param {boolean} [refused]
+ */
 export function _handoutGiveUp(rec, refused) {
   var all = _handoutUploads();
   delete all[rec.key];
@@ -569,6 +698,7 @@ export function _handoutGiveUp(rec, refused) {
   });
 }
 
+/** @param {unknown} batch */
 export function _handoutUploadByBatch(batch) {
   var all = _handoutUploads();
   var keys = Object.keys(all);
@@ -581,6 +711,7 @@ export function _handoutUploadByBatch(batch) {
    error } as the queue reads it: none once it is ready (or the handout is
    gone, so its pages are let go), a passing one while the server still
    misses a page (each is sent again), a lasting one for anything else. */
+/** @param {ResBatch} batch */
 export async function _handoutCommit(batch) {
   var rid = batch && batch.ids && batch.ids.resource;
   if (!_isUuid(rid)) return { error: { message: 'no resource id', status: 422 } };
@@ -601,13 +732,13 @@ export async function _handoutCommit(batch) {
     draft.rows.forEach(function (r) {
       if (r.id !== rid) return;
       r.status = 'ready';
-      if (fileKind) return _handoutFileReady(r, batch, row);
+      if (fileKind) return _handoutFileReady(/** @type {{ file?: string, bytes?: number }} */ (r), batch, row); // it only sets the two
       r.pages = (batch.files || [])
         .slice()
-        .sort(function (x, y) {
+        .sort(function (/** @type {{ order?: number }} */ x, /** @type {{ order?: number }} */ y) {
           return (x.order || 0) - (y.order || 0);
         })
-        .map(function (f) {
+        .map(function (/** @type {{ path: string }} */ f) {
           return f.path;
         });
     });
@@ -660,6 +791,12 @@ export async function _handoutCommit(batch) {
 }
 
 /* The outbox's word on a handouts-and-links write (_onOutboxEvent). */
+/**
+ * @param {string} kind
+ * @param {string} endpoint
+ * @param {{ p_idempotency_key?: string, p_resource_id?: string, p_course_id?: string, p_assessment_id?: string } | null | undefined} payload
+ * @param {unknown} data
+ */
 export function _onResourceWriteEvent(kind, endpoint, payload, data) {
   // Adding or removing one does not move the class's sync version: the class is read again after each write lands.
   if (kind === 'flush:success') _resReadAfterWrite(payload);
@@ -730,6 +867,7 @@ export function _onResourceWriteEvent(kind, endpoint, payload, data) {
 /* After one of this device's writes landed: the class it was in is read
    again (list_course_resources), a tick later so the write's own follow-up
    is in first. A removal names no class: each class read before is. */
+/** @param {{ p_course_id?: string, p_assessment_id?: string } | null | undefined} payload */
 export function _resReadAfterWrite(payload) {
   var cid =
     (payload && payload.p_course_id) ||
@@ -744,6 +882,11 @@ export function _resReadAfterWrite(payload) {
 
 /* A resource's local id became the server's (_rekey 'resource'): the row,
    the removal list, the upload on its way and its waiting pages take it. */
+/**
+ * @param {string} cid
+ * @param {string} localId
+ * @param {string} serverId
+ */
 export function _rekeyResource(cid, localId, serverId) {
   var s = _resStored(cid);
   var hit =
@@ -775,6 +918,7 @@ export function _rekeyResource(cid, localId, serverId) {
 }
 
 // A new assessment's id became the server's: its handouts and links follow it.
+/** @param {{ detail: { kind: string, cid: string, from: string, to: string } }} e */
 export function _resAssessmentRekeyed(e) {
   var d = e && e.detail;
   if (!d || d.kind !== 'assessment' || !d.cid || !_isUuid(d.to)) return;

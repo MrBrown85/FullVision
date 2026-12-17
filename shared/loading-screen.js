@@ -17,51 +17,53 @@
    starts the lines with FVLoading.start(). The lines stop by themselves
    once the screen leaves the page. Styles: shared/loading-screen.css. */
 (function () {
-  var LINES = {
-    teacher: [
-      'Sharpening the pencils…',
-      'Taking attendance…',
-      'Counting heads twice…',
-      'Finding the missing permission slips…',
-      'Hunting for a whiteboard marker that works…',
-      'Unjamming the photocopier…',
-      'Collecting the late work…',
-      'Putting the date on the board…',
-      'Rounding up the stragglers from recess…',
-      'Topping up the coffee…',
-      'Untangling the projector cable…',
-      'Waiting for the bell…',
-      'Shushing the back row…',
-      'Handing out the name tags…',
-      'Checking under the desks for gum…',
-      'Stacking the chairs…',
-    ],
-    // For students in grades 8 to 12: kind, short, and never about marks.
-    student: [
-      'Finding your teacher’s questions…',
-      'Saving you a seat…',
-      'Untangling your earbuds…',
-      'Turning to the right page…',
-      'Opening your locker on the first try…',
-      'Warming up the feedback…',
-      'Making room for your ideas…',
-      'Reading your teacher’s handwriting…',
-      'Folding your report into a paper airplane…',
-      'Finding a quiet spot to think…',
-      'Lining up the questions…',
-      'Sharpening a pencil for you…',
-      'Dusting off your notebook…',
-      'Finding the good pen…',
-      'Smoothing out the creases…',
-      'Taking a deep breath with you…',
-    ],
-  };
+  var /** @type {Record<string, string[]>} */ LINES = {
+      teacher: [
+        'Sharpening the pencils…',
+        'Taking attendance…',
+        'Counting heads twice…',
+        'Finding the missing permission slips…',
+        'Hunting for a whiteboard marker that works…',
+        'Unjamming the photocopier…',
+        'Collecting the late work…',
+        'Putting the date on the board…',
+        'Rounding up the stragglers from recess…',
+        'Topping up the coffee…',
+        'Untangling the projector cable…',
+        'Waiting for the bell…',
+        'Shushing the back row…',
+        'Handing out the name tags…',
+        'Checking under the desks for gum…',
+        'Stacking the chairs…',
+      ],
+      // For students in grades 8 to 12: kind, short, and never about marks.
+      student: [
+        'Finding your teacher’s questions…',
+        'Saving you a seat…',
+        'Untangling your earbuds…',
+        'Turning to the right page…',
+        'Opening your locker on the first try…',
+        'Warming up the feedback…',
+        'Making room for your ideas…',
+        'Reading your teacher’s handwriting…',
+        'Folding your report into a paper airplane…',
+        'Finding a quiet spot to think…',
+        'Lining up the questions…',
+        'Sharpening a pencil for you…',
+        'Dusting off your notebook…',
+        'Finding the good pen…',
+        'Smoothing out the creases…',
+        'Taking a deep breath with you…',
+      ],
+    };
 
+  /** @param {string} kind */
   function lines(kind) {
     return LINES[kind] || LINES.teacher;
   }
 
   // html-safe: fixed markup; the one line of text goes through esc.
+  /** @param {string} kind */
   function inner(kind) {
     var list = lines(kind);
     return (
@@ -86,6 +88,7 @@
      `label` is what a screen reader hears; `inline` keeps it in the page's
      flow instead of covering the window. */
   // html-safe: fixed markup; label goes through esc.
+  /** @param {string} kind @param {string | null} [label] @param {boolean} [inline] */
   function html(kind, label, inline) {
     return (
       '<div class="app-loading' +
@@ -99,8 +102,9 @@
   }
 
   // A new line every couple of seconds while `root`'s screen is on the page.
+  /** @param {ParentNode | null | undefined} root @param {string} kind */
   function start(root, kind) {
-    var el = root && root.querySelector ? root.querySelector('.app-loading-text') : null;
+    const el = root && root.querySelector ? root.querySelector('.app-loading-text') : null;
     if (!el || el.getAttribute('data-rotating')) return;
     el.setAttribute('data-rotating', '1');
     var list = lines(kind);
@@ -126,7 +130,7 @@
       var el = els[n];
       if (el.firstChild && !el.hasAttribute('data-fv-drawn')) continue;
       el.removeAttribute('data-fv-drawn');
-      var kind = el.getAttribute('data-fv-loading');
+      var kind = /** @type {string} */ (el.getAttribute('data-fv-loading'));
       el.classList.add('app-loading');
       // html-safe: inner() is fixed markup with one escaped line.
       el.innerHTML = inner(kind);

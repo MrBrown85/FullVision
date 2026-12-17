@@ -1,7 +1,7 @@
 {
-  "lines": 1315,
+  "lines": 1386,
   "functions": {
     "freshState": 59,
-    "verifyIdentity": 87
+    "verifyIdentity": 88
   }
 }

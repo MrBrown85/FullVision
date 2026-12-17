@@ -11,6 +11,7 @@
    - Went Beyond, single-point rubrics only: rubric_score.beyond, cached as
      `critBeyond`.
    Each is set on every score key the criterion fans out to. */
+/** @type {Record<string, string>} */
 export var _CRITERION_NOTE_PARAMS = { critNote: 'p_comment', critBeyond: 'p_beyond' };
 /* The line for one student on pair or group work: rubric_score.own_comment,
    cached as `critOwn`, saved for that student only (never through
@@ -18,6 +19,13 @@ export var _CRITERION_NOTE_PARAMS = { critNote: 'p_comment', critBeyond: 'p_beyo
    sent only when there is one, or when it is being cleared: the server
    keeps its own when the param is left out. */
 export var _CRITERION_OWN_PARAM = 'p_own_comment';
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} tid
+ * @param {Record<string, unknown>} params
+ */
 export function _withOwnLine(cid, sid, aid, tid, params) {
   var own = _rubricCriterionNoteFor(cid, sid, aid, tid, 'critOwn');
   if (own) params[_CRITERION_OWN_PARAM] = own;
@@ -25,18 +33,38 @@ export function _withOwnLine(cid, sid, aid, tid, params) {
 }
 
 /* The cached note (`field`) for the criterion holding score key `tid`. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} tid
+ * @param {string} field
+ */
 export function _rubricCriterionNoteFor(cid, sid, aid, tid, field) {
   var entries = getScores(cid)[sid] || [];
-  var entry = entries.find(function (e) {
+  var entry = entries.find(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid && e.tagId === tid;
   });
   return entry && entry[field] ? entry[field] : '';
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} tid
+ */
 export function _rubricCriterionCommentFor(cid, sid, aid, tid) {
   return _rubricCriterionNoteFor(cid, sid, aid, tid, 'critNote');
 }
 
 /* The criterion's note, from whichever of its keys holds one. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {{ id?: string } | null | undefined} criterion
+ * @param {string} field
+ */
 export function _getRubricCriterionNote(cid, sid, aid, criterion, field) {
   var keys = rubricCriterionScoreKeys(criterion);
   for (var i = 0; i < keys.length; i++) {
@@ -45,12 +73,30 @@ export function _getRubricCriterionNote(cid, sid, aid, criterion, field) {
   }
   return '';
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {{ id?: string } | null | undefined} criterion
+ */
 export function getRubricCriterionComment(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critNote');
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {{ id?: string } | null | undefined} criterion
+ */
 export function getRubricCriterionBeyond(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critBeyond');
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {{ id?: string } | null | undefined} criterion
+ */
 export function getRubricCriterionOwn(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critOwn');
 }
@@ -62,6 +108,14 @@ export function getRubricCriterionOwn(cid, sid, aid, criterion) {
    outbox keeps only the newest write to a criterion, so a Work On sent alone
    was lost behind a Went Beyond saved before it went. With none cached it is
    sent as null, which keeps the server's. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} criterionId
+ * @param {unknown} text
+ * @param {string} field
+ */
 export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field) {
   var assessment = _assessmentById(cid, aid);
   var criterion = _rubricCriterionById(cid, assessment, criterionId);
@@ -74,7 +128,7 @@ export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field
   var mod = 0;
   var changed = false;
   rubricCriterionScoreKeys(criterion).forEach(function (tid) {
-    var entry = scores[sid].find(function (e) {
+    var entry = scores[sid].find(function (/** @type {FvScoreEntry} */ e) {
       return e && e.assessmentId === aid && e.tagId === tid;
     });
     if (!entry) {
@@ -106,6 +160,7 @@ export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field
   _gradeAfter(cid, gradesWere, scores);
   _markLocalWrite('scores', cid);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid) && _isSendableId(criterionId)) {
+    /** @type {Record<string, unknown>} */
     var params = {
       p_enrollment_id: sid,
       p_assessment_id: aid,
@@ -113,14 +168,14 @@ export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field
       p_value: level || null,
       p_modifier: mod,
     };
-    Object.keys(_CRITERION_NOTE_PARAMS).forEach(function (f) {
+    Object.keys(_CRITERION_NOTE_PARAMS).forEach(function (/** @type {string} */ f) {
       params[_CRITERION_NOTE_PARAMS[f]] =
         f === field ? note : _getRubricCriterionNote(cid, sid, aid, criterion, f) || null;
     });
     var own = field === 'critOwn' ? note : _getRubricCriterionNote(cid, sid, aid, criterion, 'critOwn');
     if (own || field === 'critOwn') params[_CRITERION_OWN_PARAM] = own;
     _trackPendingSync(
-      _writeRpc('upsert_rubric_score', params).then(function (res) {
+      _writeRpc('upsert_rubric_score', params).then(function (/** @type {B20WriteResult} */ res) {
         if (res.error) _reportScoreWriteFailure('upsert_rubric_score', res.error);
       }),
     );
@@ -131,14 +186,35 @@ export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field
   _broadcastChange(cid, 'scores');
   return lsOk;
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} criterionId
+ * @param {unknown} text
+ */
 export function _saveRubricCriterionCommentOne(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critNote');
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} criterionId
+ * @param {unknown} text
+ */
 export function _saveRubricCriterionBeyondOne(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critBeyond');
 }
 /* The line for one student under a group's criterion comment: theirs
    alone, so it is not a group write. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} criterionId
+ * @param {unknown} text
+ */
 export function saveRubricCriterionOwn(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critOwn');
 }
@@ -147,19 +223,32 @@ export function saveRubricCriterionOwn(cid, sid, aid, criterionId, text) {
    Feedback on one competency of work scored by competency levels (no
    rubric). It lives on tag_score.comment and, in the cache, as `critNote`
    on that competency's score entry, like a criterion's comment. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} tagId
+ */
 export function getTagComment(cid, sid, aid, tagId) {
   return _rubricCriterionCommentFor(cid, sid, aid, tagId);
 }
 
 /* Save (or clear, with '') a competency's comment. With no level yet the
    server row holds only the comment (tag_score.value null). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} tagId
+ * @param {unknown} text
+ */
 export function _saveTagCommentOne(cid, sid, aid, tagId, text) {
   var assessment = _assessmentById(cid, aid);
   var note = (text == null ? '' : String(text)).trim();
   var scores = getScores(cid);
   if (!scores[sid]) scores[sid] = [];
   var cellWas = _cellEntries(scores, sid, aid);
-  var entry = scores[sid].find(function (e) {
+  var entry = scores[sid].find(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid && e.tagId === tagId;
   });
   if ((entry && entry.critNote ? entry.critNote : '') === note) return true;
@@ -193,7 +282,7 @@ export function _saveTagCommentOne(cid, sid, aid, tagId, text) {
         p_value: level || null,
         p_modifier: level ? normalizeScoreMod(level, entry.mod) : 0,
         p_comment: note,
-      }).then(function (res) {
+      }).then(function (/** @type {B20WriteResult} */ res) {
         if (res.error) _reportScoreWriteFailure('upsert_tag_score', res.error);
       }),
     );
@@ -207,8 +296,13 @@ export function _saveTagCommentOne(cid, sid, aid, tagId, text) {
    The teacher's comment on a whole piece of work: score.comment on the
    server and, in the cache, the `note` every score entry of that student
    and assessment carries. The rubric handout prints it. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ */
 export function getScoreComment(cid, sid, aid) {
-  var entry = (getScores(cid)[sid] || []).find(function (e) {
+  var entry = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid && e.note;
   });
   return entry ? String(entry.note) : '';
@@ -220,11 +314,17 @@ export function getScoreComment(cid, sid, aid) {
    save_score_comment makes the score row (value null) when there is none.
    On points and Complete/Incomplete work the entry's score is null, since
    a 0 there is a score. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {unknown} text
+ */
 export function _saveScoreCommentOne(cid, sid, aid, text) {
   var note = (text == null ? '' : String(text)).trim();
   var scores = getScores(cid);
   var cellWas = _cellEntries(scores, sid, aid);
-  var entries = (scores[sid] || []).filter(function (e) {
+  var entries = (scores[sid] || []).filter(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid;
   });
   if (!entries.length) {
@@ -247,7 +347,7 @@ export function _saveScoreCommentOne(cid, sid, aid, text) {
     entries = [entry];
   }
   if (getScoreComment(cid, sid, aid) === note) return true;
-  entries.forEach(function (e) {
+  entries.forEach(function (/** @type {FvScoreEntry} */ e) {
     e.note = note;
   });
   _cache.scores[cid] = scores;
@@ -261,11 +361,11 @@ export function _saveScoreCommentOne(cid, sid, aid, text) {
         p_enrollment_id: sid,
         p_assessment_id: aid,
         p_comment: note,
-      }).then(function (res) {
+      }).then(function (/** @type {B20WriteResult} */ res) {
         if (res.error) _reportScoreWriteFailure('save_score_comment', res.error);
       }),
     );
-    entries.forEach(function (e) {
+    entries.forEach(function (/** @type {FvScoreEntry} */ e) {
       _rememberScoreCell(cid, sid, aid, e.tagId, scores);
     });
   }
@@ -281,8 +381,13 @@ export function _saveScoreCommentOne(cid, sid, aid, text) {
    Never printed on the rubric handout. At most 300 characters. */
 export var REPORT_NOTE_MAX = 300;
 
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ */
 export function getScoreReportNote(cid, sid, aid) {
-  var entry = (getScores(cid)[sid] || []).find(function (e) {
+  var entry = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid && e.reportNote;
   });
   return entry ? String(entry.reportNote) : '';
@@ -290,10 +395,16 @@ export function getScoreReportNote(cid, sid, aid) {
 
 /* Change (or clear, with '') the note on work the student has a score
    entry for. With no entry there is nothing to write it on. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {unknown} text
+ */
 export function saveScoreReportNote(cid, sid, aid, text) {
   var note = (text == null ? '' : String(text)).replace(/\s+/g, ' ').trim().slice(0, REPORT_NOTE_MAX).trim();
   var scores = getScores(cid);
-  var entries = (scores[sid] || []).filter(function (e) {
+  var entries = (scores[sid] || []).filter(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid;
   });
   if (!entries.length) return false;
@@ -307,7 +418,7 @@ export function saveScoreReportNote(cid, sid, aid, text) {
     rows[aid][sid] = heldRow;
     _saveGradeReturns(cid, rows);
   }
-  entries.forEach(function (e) {
+  entries.forEach(function (/** @type {FvScoreEntry} */ e) {
     if (note) e.reportNote = note;
     else delete e.reportNote;
   });
@@ -321,11 +432,11 @@ export function saveScoreReportNote(cid, sid, aid, text) {
         p_enrollment_id: sid,
         p_assessment_id: aid,
         p_note: note || null,
-      }).then(function (res) {
+      }).then(function (/** @type {B20WriteResult} */ res) {
         if (res.error) _reportScoreWriteFailure('save_score_report_note', res.error);
       }),
     );
-    entries.forEach(function (e) {
+    entries.forEach(function (/** @type {FvScoreEntry} */ e) {
       _rememberScoreCell(cid, sid, aid, e.tagId, scores);
     });
   }
@@ -337,17 +448,25 @@ export function saveScoreReportNote(cid, sid, aid, text) {
    The Overall Comment and Note for the Report aren't the score, so they
    stay, on an entry with no score under the first key, as the server's
    clear_score keeps them on the score row. */
+/**
+ * @param {string} cid
+ * @param {Record<string, FvScoreEntry[]>} scores
+ * @param {string} sid
+ * @param {FvAssessment} assessment
+ * @param {(string | undefined)[]} keys
+ */
 export function clearScoreEntries(cid, scores, sid, assessment, keys) {
   var aid = assessment.id;
   var note = getScoreComment(cid, sid, aid);
   var reportNote = getScoreReportNote(cid, sid, aid);
-  scores[sid] = (scores[sid] || []).filter(function (e) {
+  scores[sid] = (scores[sid] || []).filter(function (/** @type {FvScoreEntry} */ e) {
     return !(e && e.assessmentId === aid && keys.indexOf(e.tagId) >= 0);
   });
-  var left = scores[sid].some(function (e) {
+  var left = scores[sid].some(function (/** @type {FvScoreEntry} */ e) {
     return e && e.assessmentId === aid;
   });
   if ((note || reportNote) && !left) {
+    /** @type {FvScoreEntry} */
     var entry = {
       id: sid + ':' + aid + ':' + keys[0],
       assessmentId: aid,
@@ -364,11 +483,19 @@ export function clearScoreEntries(cid, scores, sid, assessment, keys) {
   return scores;
 }
 
+/**
+ * @param {string} sid
+ * @param {FvScoreEntry | null | undefined} entry
+ */
 export function _scoreEntryKey(sid, entry) {
   if (!sid || !entry || !entry.assessmentId) return null;
   return [sid, entry.assessmentId, entry.tagId || ''].join(':');
 }
 
+/**
+ * @param {FvScoreEntry | null | undefined} a
+ * @param {FvScoreEntry | null | undefined} b
+ */
 export function _scoreEntryRemoteChanged(a, b) {
   if (!a || !b) return true;
   return (
@@ -381,24 +508,36 @@ export function _scoreEntryRemoteChanged(a, b) {
   );
 }
 
+/** @param {Record<string, FvScoreEntry[]>} blob */
 export function _scoreEntriesByKey(blob) {
+  /** @type {Record<string, { sid: string, entry: FvScoreEntry & { assessmentId: string } }>} */
   var out = {};
-  Object.keys(blob || {}).forEach(function (sid) {
-    (blob[sid] || []).forEach(function (entry) {
+  Object.keys(blob || {}).forEach(function (/** @type {string} */ sid) {
+    (blob[sid] || []).forEach(function (/** @type {FvScoreEntry} */ entry) {
       var key = _scoreEntryKey(sid, entry);
-      if (key) out[key] = { sid: sid, entry: entry };
+      if (key) out[key] = { sid: sid, entry: /** @type {FvScoreEntry & { assessmentId: string }} */ (entry) };
     });
   });
   return out;
 }
 
+/**
+ * @param {string} cid
+ * @param {Record<string, FvScoreEntry[]> | null | undefined} prevBlob
+ * @param {Record<string, FvScoreEntry[]> | null | undefined} nextBlob
+ */
 export function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
   if (!_writesEnabled()) return;
   var prevByKey = _scoreEntriesByKey(prevBlob || {});
   var nextByKey = _scoreEntriesByKey(nextBlob || {});
   // A points assessment stores one value per cell, mirrored onto every tag
   // entry locally. Send it once per cell, not once per tag.
+  /** @type {Record<string, boolean>} */
   var pointsCellsSent = {};
+  /**
+   * @param {string} sid
+   * @param {string} aid
+   */
   function firstForPointsCell(sid, aid) {
     var a = _assessmentById(cid, aid);
     if (!isPointsScored(a)) return true;
@@ -408,7 +547,7 @@ export function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
     return true;
   }
 
-  Object.keys(nextByKey).forEach(function (key) {
+  Object.keys(nextByKey).forEach(function (/** @type {string} */ key) {
     var next = nextByKey[key];
     var prev = prevByKey[key];
     if (prev && !_scoreEntryRemoteChanged(prev.entry, next.entry)) return;
@@ -417,14 +556,14 @@ export function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
       cid,
       next.sid,
       next.entry.assessmentId,
-      next.entry.tagId,
+      /** @type {string} */ (next.entry.tagId),
       next.entry.score,
       next.entry.note || '',
       next.entry.mod,
     );
   });
 
-  Object.keys(prevByKey).forEach(function (key) {
+  Object.keys(prevByKey).forEach(function (/** @type {string} */ key) {
     if (nextByKey[key]) return;
     var prev = prevByKey[key];
     if (!firstForPointsCell(prev.sid, prev.entry.assessmentId)) return;
@@ -434,13 +573,19 @@ export function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
       window.upsertCellScore(cid, prev.sid, prev.entry.assessmentId, null);
       return;
     }
-    _persistScoreToCanonical(cid, prev.sid, prev.entry.assessmentId, prev.entry.tagId, 0, '');
+    _persistScoreToCanonical(cid, prev.sid, prev.entry.assessmentId, /** @type {string} */ (prev.entry.tagId), 0, '');
   });
 }
 
 /* Overall per-cell score — writes to score.value (Phase 3.5 HANDOFF target).
    Used by UI paths that enter a top-level proficiency/points value for a
    (student, assessment) cell, independent of tag/criterion breakdown. */
+/**
+ * @param {string} cid
+ * @param {string} enrollmentId
+ * @param {string} assessmentId
+ * @param {unknown} value
+ */
 export const upsertCellScore = function (cid, enrollmentId, assessmentId, value) {
   if (!_isSendableId(enrollmentId) || !_isSendableId(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
@@ -451,7 +596,7 @@ export const upsertCellScore = function (cid, enrollmentId, assessmentId, value)
       p_enrollment_id: enrollmentId,
       p_assessment_id: assessmentId,
       p_value: v,
-    }).then(function (res) {
+    }).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) _reportScoreWriteFailure('upsert_score', res.error);
       return res;
     }),
@@ -460,6 +605,11 @@ export const upsertCellScore = function (cid, enrollmentId, assessmentId, value)
 
 /* Fill every criterion of a rubric assessment with one level value (§9.6).
    Returns the number of criteria updated. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} assessmentId
+ * @param {unknown} value
+ */
 export const fillRubric = function (enrollmentId, assessmentId, value) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
@@ -470,7 +620,7 @@ export const fillRubric = function (enrollmentId, assessmentId, value) {
       p_enrollment_id: enrollmentId,
       p_assessment_id: assessmentId,
       p_value: v,
-    }).then(function (res) {
+    }).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) console.warn('fill_rubric failed:', res.error);
       return res;
     }),
@@ -481,6 +631,10 @@ export const fillRubric = function (enrollmentId, assessmentId, value) {
    the RubricScore and TagScore rows. The score row stays while it holds a
    status, an Overall Comment or a Note for the Report
    (migrations/20261103_clear_score_keeps_comment.sql). */
+/**
+ * @param {string} enrollmentId
+ * @param {string} assessmentId
+ */
 export const clearScore = function (enrollmentId, assessmentId) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
@@ -489,7 +643,7 @@ export const clearScore = function (enrollmentId, assessmentId) {
     _writeRpc('clear_score', {
       p_enrollment_id: enrollmentId,
       p_assessment_id: assessmentId,
-    }).then(function (res) {
+    }).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) console.warn('clear_score failed:', res.error);
       return res;
     }),
@@ -498,6 +652,10 @@ export const clearScore = function (enrollmentId, assessmentId) {
 
 /* Clear every score this student has in the course — the "remove all of this
    student's grades" action. Returns audit-row count. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} courseId
+ */
 export const clearRowScores = function (enrollmentId, courseId) {
   if (!_isUuid(enrollmentId) || !_isUuid(courseId)) return Promise.resolve();
   var sb = getSupabase();
@@ -506,7 +664,7 @@ export const clearRowScores = function (enrollmentId, courseId) {
     _writeRpc('clear_row_scores', {
       p_enrollment_id: enrollmentId,
       p_course_id: courseId,
-    }).then(function (res) {
+    }).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) console.warn('clear_row_scores failed:', res.error);
       return res;
     }),
@@ -515,19 +673,29 @@ export const clearRowScores = function (enrollmentId, courseId) {
 
 /* Clear every student's score on a single assessment — the "reset this column"
    action. Returns audit-row count. */
+/**
+ * @param {string} assessmentId
+ */
 export const clearColumnScores = function (assessmentId) {
   if (!_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   return _trackPendingSync(
-    _writeRpc('clear_column_scores', { p_assessment_id: assessmentId }).then(function (res) {
-      if (res.error) console.warn('clear_column_scores failed:', res.error);
-      return res;
-    }),
+    _writeRpc('clear_column_scores', { p_assessment_id: assessmentId }).then(
+      function (/** @type {B20WriteResult} */ res) {
+        if (res.error) console.warn('clear_column_scores failed:', res.error);
+        return res;
+      },
+    ),
   );
 };
 
 /* Status pills (NS / EXC / LATE / null). Uses set_score_status RPC per §9.3. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} assessmentId
+ * @param {string | null | undefined} status
+ */
 export const setCellStatus = function (enrollmentId, assessmentId, status) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
@@ -537,7 +705,7 @@ export const setCellStatus = function (enrollmentId, assessmentId, status) {
       p_enrollment_id: enrollmentId,
       p_assessment_id: assessmentId,
       p_status: status || null,
-    }).then(function (res) {
+    }).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) console.warn('set_score_status failed:', res.error);
       return res;
     }),

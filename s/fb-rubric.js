@@ -84,20 +84,26 @@ export const FbRubric = (function () {
   function openLevels(row) {
     let all = levelsOf(row);
     let at = -1;
-    all.forEach(function (l, i) {
-      if (l.you) at = i;
-    });
+    all.forEach(
+      /** @param {import('../types/strict/L1-09').SvWhole} l @param {number} i */ function (l, i) {
+        if (l.you) at = i;
+      },
+    );
     /** @type {Record<number, boolean>} */
     let open = {};
     if (at < 0) return open;
     open[at] = true;
     open[at > 0 ? at - 1 : at + 1] = true;
-    all.forEach(function (l, i) {
-      let ticked = (l.checks || []).some(function (k) {
-        return k.ticked;
-      });
-      if (ticked || (row.wasLevel && !row.six && l.level === row.wasLevel)) open[i] = true;
-    });
+    all.forEach(
+      /** @param {import('../types/strict/L1-09').SvWhole} l @param {number} i */ function (l, i) {
+        let ticked = (l.checks || []).some(
+          /** @param {{ ticked?: boolean }} k */ function (k) {
+            return k.ticked;
+          },
+        );
+        if (ticked || (row.wasLevel && !row.six && l.level === row.wasLevel)) open[i] = true;
+      },
+    );
     return open;
   }
 
@@ -192,24 +198,26 @@ export const FbRubric = (function () {
     let open = openLevels(row);
     let said = saidHtml(row);
     let given = false;
-    let out = levelsOf(row).map(function (l, i) {
-      let bare = !l.descriptor && !(l.checks || []).length;
-      if (!l.you && !bare && !open[i]) return foldedHtml(pid, row, l, i);
-      let was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
-      if (l.you) given = true;
-      return (
-        '<li class="sp-fbr-level sp-fbr-c' +
-        lvClass(l.level) +
-        (l.you ? ' sp-fbr-you' : '') +
-        (was ? ' sp-fbr-was' : '') +
-        (bare ? ' sp-fbr-bare' : '') +
-        '">' +
-        nameHtml(row, l) +
-        wordsHtml(row, l) +
-        '</li>' +
-        (l.you && said ? '<li class="sp-fbr-saidrow">' + said + '</li>' : '')
-      );
-    });
+    let out = levelsOf(row).map(
+      /** @param {import('../types/strict/L1-09').SvWhole} l @param {number} i */ function (l, i) {
+        let bare = !l.descriptor && !(l.checks || []).length;
+        if (!l.you && !bare && !open[i]) return foldedHtml(pid, row, l, i);
+        let was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
+        if (l.you) given = true;
+        return (
+          '<li class="sp-fbr-level sp-fbr-c' +
+          lvClass(l.level) +
+          (l.you ? ' sp-fbr-you' : '') +
+          (was ? ' sp-fbr-was' : '') +
+          (bare ? ' sp-fbr-bare' : '') +
+          '">' +
+          nameHtml(row, l) +
+          wordsHtml(row, l) +
+          '</li>' +
+          (l.you && said ? '<li class="sp-fbr-saidrow">' + said + '</li>' : '')
+        );
+      },
+    );
     // No level given: the teacher's words sit under the criterion's name.
     return (given || !said ? '' : said) + '<ul class="sp-fbr-levels">' + out.join('') + '</ul>';
   }
@@ -242,21 +250,23 @@ export const FbRubric = (function () {
     return (
       '<div class="sp-fbr-cards">' +
       p.rubric.rows
-        .map(function (row) {
-          row = Object.assign({}, row, { six: !!six && sixRow(row) });
-          let mine = fix.indexOf(row.name) >= 0;
-          return (
-            '<section class="sp-fbr-card' +
-            (mine ? ' sp-fbr-fix' : '') +
-            '"><div class="sp-fbr-head"><h3 class="sp-fbr-name">' +
-            esc(row.name) +
-            '</h3>' +
-            cornerHtml(row, mine) +
-            '</div>' +
-            levelsHtml(p.id, row) +
-            '</section>'
-          );
-        })
+        .map(
+          /** @param {SvRow & { six?: boolean }} row */ function (row) {
+            row = Object.assign({}, row, { six: !!six && sixRow(row) });
+            let mine = fix.indexOf(row.name) >= 0;
+            return (
+              '<section class="sp-fbr-card' +
+              (mine ? ' sp-fbr-fix' : '') +
+              '"><div class="sp-fbr-head"><h3 class="sp-fbr-name">' +
+              esc(row.name) +
+              '</h3>' +
+              cornerHtml(row, mine) +
+              '</div>' +
+              levelsHtml(p.id, row) +
+              '</section>'
+            );
+          },
+        )
         .join('') +
       '</div>'
     );
@@ -289,6 +299,7 @@ export const FbRubric = (function () {
   /** @param {any} ui @param {any} p */
   function switchHtml(ui, p) {
     let work = !!(ui && ui.work === p.id);
+    /** @param {boolean} on @param {string} act @param {string} icon @param {string} word */
     let btn = function (on, act, icon, word) {
       return (
         '<button type="button" class="sp-segment sp-fbr-tab' +

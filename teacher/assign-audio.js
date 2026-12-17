@@ -50,7 +50,7 @@ export const AssignAudio = (function () {
     var own = w.RecordingData.of(cid, aid, sid);
     if (own && own.parts && own.parts.length) return own;
     var g = typeof w.getStudentWorkGroup === 'function' ? w.getStudentWorkGroup(cid, sid, aid) : null;
-    var found = null;
+    var /** @type {object | null} */ found = null;
     ((g && g.members) || []).forEach(function (/** @type {string} */ m) {
       var r = !found && m !== sid ? w.RecordingData.of(cid, aid, m) : null;
       if (r && r.parts && r.parts.length) found = r;

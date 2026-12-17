@@ -226,7 +226,7 @@ export const AudioSqueeze = (function () {
     return run.done;
   }
 
-  /** @param {Blob} file @param {any} o */
+  /** @param {Blob} file @param {any} o @param {Awaited<ReturnType<typeof sqHeader>>} header */
   async function sqViaSlices(file, o, header) {
     o.base = 0;
     return sqInWorker(o, (w, id) =>

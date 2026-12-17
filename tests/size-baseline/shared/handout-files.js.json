@@ -1,7 +1,7 @@
 {
-  "lines": 456,
+  "lines": 483,
   "functions": {
-    "inlinePictures": 67,
+    "inlinePictures": 69,
     "prepare": 103,
     "prepare > then callback 1": 62,
     "prepare > then callback 1 > reduce callback 1": 51

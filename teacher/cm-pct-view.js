@@ -15,6 +15,8 @@ import { CmGradingBars } from './cm-grading-bars.js';
 import { CmPtsEdit } from './cm-pts-edit.js';
 import { esc } from '../shared/html.js';
 
+/** @typedef {{ name?: string, weight?: number | string | null, id?: string, calcMode?: string, calc_mode?: string }} CatRow */
+
 export const CmPctView = (function () {
   'use strict';
 
@@ -22,6 +24,7 @@ export const CmPctView = (function () {
   function A() {
     return /** @type {any} */ (window).CmEditActions;
   }
+  /** @param {string | null} cid */
   function editing(cid) {
     return !!cid && CmPtsEdit.editing(cid);
   }
@@ -37,6 +40,7 @@ export const CmPctView = (function () {
     '<div class="cm-hint cm-cat-mode-hint">Total Points adds up every assessment’s points, so a rubric with more criteria counts more. Average of Percentages makes each assessment count the same. Factor still counts an assessment more than once.</div>';
 
   // Edit at rest; Cancel and Save while editing: Points and Proficiency's buttons, for the same edit.
+  /** @param {string} cid */
   function headHtml(cid) {
     var buttons = editing(cid)
       ? '<button type="button" class="cm-action-btn" id="cm-pct-cancel" data-action="cmPtsCancel">Cancel</button>' +
@@ -53,6 +57,7 @@ export const CmPctView = (function () {
   }
 
   // The weight bar, the categories and Show the % As.
+  /** @param {string} cid */
   function bodyHtml(cid) {
     var ed = editing(cid);
     return (
@@ -66,6 +71,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {string | null} cid @param {boolean} ed */
   function categoriesHtml(cid, ed) {
     if (!cid) return '';
     var st = A()._cmCatState(cid);
@@ -73,7 +79,7 @@ export const CmPctView = (function () {
     CmPctEdit.settle(cid);
     var rows = st.rows || [];
     var list = rows
-      .map(function (row, idx) {
+      .map(function (/** @type {CatRow} */ row, /** @type {number} */ idx) {
         if (!ed) return restRowHtml(row);
         return st.moving && st.moving.idx === idx ? moveHtml(cid, row, idx) : editRowHtml(row, idx);
       })
@@ -94,6 +100,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {boolean} ed */
   function emptyHtml(ed) {
     return (
       '<div class="cm-hint" style="padding:6px 0">No categories yet. Letter grades use total points earned out of total points possible. ' +
@@ -102,6 +109,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {CatRow} row */
   function modeLabel(row) {
     var mode = categoryCalcMode(row);
     var m = CM_CAT_MODES.find(function (x) {
@@ -111,6 +119,7 @@ export const CmPctView = (function () {
   }
 
   // At rest: a line of text, not a field.
+  /** @param {CatRow} row */
   function restRowHtml(row) {
     return (
       '<div class="cm-cat-row is-rest">' +
@@ -126,6 +135,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {CatRow} row @param {number} idx */
   function editRowHtml(row, idx) {
     return (
       '<div class="cm-cat-row"' +
@@ -151,6 +161,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {CatRow} row @param {number} idx */
   function modeSelectHtml(row, idx) {
     var mode = categoryCalcMode(row);
     return (
@@ -166,18 +177,20 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {string} cid @param {string | null} [exceptId] */
   function optionsHtml(cid, exceptId) {
     return A()
       ._cmCatState(cid)
-      .rows.filter(function (r) {
+      .rows.filter(function (/** @type {CatRow} */ r) {
         return r.id && r.id !== exceptId;
       })
-      .map(function (r) {
+      .map(function (/** @type {CatRow} */ r) {
         return '<option value="' + esc(r.id) + '">' + esc(r.name || 'Unnamed') + '</option>';
       })
       .join('');
   }
 
+  /** @param {string} cid @param {CatRow} row @param {number} idx */
   function moveHtml(cid, row, idx) {
     var n = A()._cmAssessmentsInCategory(cid, row.id).length;
     return (
@@ -199,6 +212,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {string} cid @param {boolean} ed */
   function uncategorizedHtml(cid, ed) {
     var n = A()._cmUncategorizedAssessments(cid).length;
     if (n === 0) return '';
@@ -225,6 +239,7 @@ export const CmPctView = (function () {
     );
   }
 
+  /** @param {string} cid */
   function footerHtml(cid) {
     return (
       '<div class="cm-cat-footer">' +
@@ -242,6 +257,7 @@ export const CmPctView = (function () {
   }
 
   // Show the % As: a menu while editing, its words at rest.
+  /** @param {string} cid @param {boolean} ed */
   function roundHtml(cid, ed) {
     var whole = ed ? CmPctEdit.roundOf(cid) : getRoundWholePercent(cid);
     var value = ed

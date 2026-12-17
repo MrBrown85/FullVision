@@ -10,6 +10,8 @@
    that showed one level's words on hover. */
 import { esc } from '../shared/html.js';
 
+/** @typedef {{ levels?: Record<string, string> | null } | null | undefined} WordsCriterion */
+
 export const RubricWords = (function () {
   'use strict';
 
@@ -24,7 +26,7 @@ export const RubricWords = (function () {
       return '';
     }
   }
-  function _save(v) {
+  function _save(/** @type {string} */ v) {
     try {
       localStorage.setItem(KEY, v);
     } catch (e) {
@@ -42,23 +44,31 @@ export const RubricWords = (function () {
   }
 
   // What the teacher wrote for one level of a criterion.
-  function words(crit, lv) {
+  function words(/** @type {WordsCriterion} */ crit, /** @type {number} */ lv) {
     var l = crit && crit.levels;
     return (l && (l[lv] || l[String(lv)])) || '';
   }
-  function hasWords(crit, order) {
+  function hasWords(/** @type {WordsCriterion} */ crit, /** @type {number[]} */ order) {
     return order.some(function (lv) {
       return !!words(crit, lv);
     });
   }
 
   // html-safe: each level's words go through esc
-  function panelHtml(crit, order, chosen) {
+  function panelHtml(
+    /** @type {WordsCriterion} */ crit,
+    /** @type {number[]} */ order,
+    /** @type {number | string | null | undefined} */ chosen,
+  ) {
     if (!shown()) return '';
     return _panel(crit, order, chosen);
   }
   // html-safe: as panelHtml
-  function _panel(crit, order, chosen) {
+  function _panel(
+    /** @type {WordsCriterion} */ crit,
+    /** @type {number[]} */ order,
+    /** @type {number | string | null | undefined} */ chosen,
+  ) {
     if (!hasWords(crit, order)) return '';
     return (
       '<div class="rsg-words">' +
@@ -84,12 +94,16 @@ export const RubricWords = (function () {
      chose to show them (teacher/grader.css). ⋯ › Level Words is the same choice as the
      Assignments page's Show Level Words: one setting on this device. */
   // html-safe: as panelHtml
-  function graderHtml(crit, order, chosen) {
+  function graderHtml(
+    /** @type {WordsCriterion} */ crit,
+    /** @type {number[]} */ order,
+    /** @type {number | string | null | undefined} */ chosen,
+  ) {
     return _panel(crit, order, chosen);
   }
 
   // Shown now in this dialog: chosen, or not hidden and the column wide enough.
-  function _showing(dialog) {
+  function _showing(/** @type {Element} */ dialog) {
     var st = _state();
     if (st) return st === 'show';
     var col = dialog.querySelector('.grader-panel-col');
@@ -97,7 +111,7 @@ export const RubricWords = (function () {
   }
 
   // After each draw, and as the column changes width: the dialog's class and the menu's tick.
-  function graderApply(dialog) {
+  function graderApply(/** @type {Element | null} */ dialog) {
     if (!dialog) return;
     var st = _state();
     dialog.classList.toggle('words-always', st === 'show');
@@ -108,7 +122,7 @@ export const RubricWords = (function () {
     });
   }
 
-  function _graderToggle(b) {
+  function _graderToggle(/** @type {Element} */ b) {
     var dialog = b.closest('.grader-dialog');
     _save(dialog && _showing(dialog) ? 'hide' : 'show');
     graderApply(dialog);

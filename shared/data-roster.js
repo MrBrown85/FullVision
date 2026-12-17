@@ -6,7 +6,11 @@ import { ClassCopies } from './class-copies.js';
 import { _changedPatch } from './data-assessments.js';
 import { _isUuid } from './data-utilities.js';
 import { migrateStudent } from './data-shape-upgrades.js';
+/** @typedef {import('../types/strict/L5-29').WriteResult} WriteResult */
 
+/**
+ * @param {string} cid
+ */
 export function getStudents(cid) {
   if (_cache.students[cid] !== undefined) return _cache.students[cid];
   try {
@@ -16,6 +20,10 @@ export function getStudents(cid) {
     return [];
   }
 }
+/**
+ * @param {string} cid
+ * @param {FvStudent[] | null | undefined} arr
+ */
 export function saveStudents(cid, arr) {
   var prev = _loadPersistedCourseFieldSnapshot('students', cid, _cache.students[cid] || []).map(migrateStudent);
   _saveCourseField('students', cid, arr);
@@ -37,7 +45,9 @@ export function saveStudents(cid, arr) {
    be sent offline, so a row removed before its create landed came back after
    a reload. _studentSaveQueue still settles when every save so far has
    landed, for callers that need the server to have them. */
+/** @type {Record<string, Promise<unknown>>} */
 export var _studentSaveQueue = {}; // cid → Promise of every save so far landing
+/** @type {Record<string, Promise<void>>} */
 export var _studentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
 
 /* Diff arr vs prev and translate to canonical RPC calls.
@@ -45,6 +55,11 @@ export var _studentDispatchQueue = {}; // cid → Promise of the last diff being
    - student.id local (uid) → new → enroll_student → patches local cache id to canonical
    - prev student missing from arr → withdraw_student (Class Settings
      withdraws through withdrawStudent, which keeps the baseline in step) */
+/**
+ * @param {string} cid
+ * @param {FvStudent[]} prev
+ * @param {FvStudent[]} arr
+ */
 export function _persistStudentsToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb) return;
@@ -52,17 +67,22 @@ export function _persistStudentsToCanonical(cid, prev, arr) {
   /** @type {Promise<unknown> | null} */
   var landed = null;
   var dispatched = tail.then(function () {
+    /** @type {FvStudent[]} */
     var before = _serverStateOr('students', cid, prev);
+    /** @type {FvStudent[]} */
     var after = _cache.students[cid] || arr;
+    /** @type {Record<string, FvStudent>} */
     var prevById = {};
     before.forEach(function (s) {
       if (s && s.id) prevById[s.id] = s;
     });
+    /** @type {Record<string, FvStudent>} */
     var arrById = {};
     after.forEach(function (s) {
       if (s && s.id) arrById[s.id] = s;
     });
 
+    /** @type {Promise<unknown>[]} */
     var ops = [];
 
     // Adds (any id not in prev)
@@ -115,6 +135,12 @@ export function _persistStudentsToCanonical(cid, prev, arr) {
   return _studentSaveQueue[cid];
 }
 
+/**
+ * @param {number} idx
+ * @param {FvStudent[]} prevArr
+ * @param {FvStudent} prevStudent
+ * @param {FvStudent} newStudent
+ */
 export function _studentRosterPositionChanged(idx, prevArr, prevStudent, newStudent) {
   // Detect a real reorder: prev index of this student differs from new index
   var prevIdx = prevArr.findIndex(function (p) {
@@ -126,6 +152,12 @@ export function _studentRosterPositionChanged(idx, prevArr, prevStudent, newStud
 /* v2 create_student_and_enroll(p_course_id, p_first_name, p_last_name,
    p_preferred_name, p_pronouns, p_student_number, p_email, p_date_of_birth,
    p_designations, p_existing_student_id) → { student_id, enrollment_id } */
+/**
+ * @param {unknown} sb
+ * @param {string} cid
+ * @param {FvStudent} s
+ * @param {number} idx
+ */
 export function _canonicalEnrollStudent(sb, cid, s, idx) {
   var localId = s.id;
   var existingStudentId = _isUuid(s.personId) ? s.personId : null;
@@ -147,7 +179,7 @@ export function _canonicalEnrollStudent(sb, cid, s, idx) {
       p_existing_student_id: existingStudentId,
     },
     { entryId: rec ? rec.entryId : undefined },
-  ).then(function (res) {
+  ).then(function (/** @type {WriteResult} */ res) {
     if (res.error) {
       if (!res.error.cancelled) console.warn('create_student_and_enroll failed:', res.error, s);
       return;
@@ -161,6 +193,10 @@ export function _canonicalEnrollStudent(sb, cid, s, idx) {
 /* A save registered this local row, but the diff found it already in the
    baseline, so no create goes out: the row is a leftover from before the
    id map. Forget the record, or writes on the row would wait forever. */
+/**
+ * @param {string} kind
+ * @param {string} localId
+ */
 export function _dropUnqueuedPending(kind, localId) {
   if (_isUuid(localId)) return;
   var rec = _pendingCreateFor(kind, localId);
@@ -173,6 +209,11 @@ export function _dropUnqueuedPending(kind, localId) {
    landed with its answer lost), return the id to delete by: the server id
    when known, else the local id; the removal then waits for the create and
    the outbox re-keys it when the create lands. */
+/**
+ * @param {string} cid
+ * @param {string} kind
+ * @param {string} localId
+ */
 export function _cancelPendingCreateOrResolve(cid, kind, localId) {
   if (_isUuid(localId)) return localId;
   var known = _resolveKnownId(kind, localId);
@@ -194,6 +235,14 @@ export function _cancelPendingCreateOrResolve(cid, kind, localId) {
    The server leaves alone every key left out. With `base` (the server
    baseline row) only the keys that differ from it are sent, plus
    roster_position when `moved`. Without `base`, all of them. */
+/**
+ * @param {unknown} sb
+ * @param {string} enrollmentId
+ * @param {FvStudent} s
+ * @param {number} idx
+ * @param {FvStudent | null} base
+ * @param {boolean} moved
+ */
 export function _canonicalUpdateEnrollment(sb, enrollmentId, s, idx, base, moved) {
   /** @type {Record<string, unknown>} */
   var patch = _enrollmentPatchOf(s, idx);
@@ -203,12 +252,20 @@ export function _canonicalUpdateEnrollment(sb, enrollmentId, s, idx, base, moved
     if (moved) patch.roster_position = idx;
     if (!Object.keys(patch).length) return Promise.resolve();
   }
-  return _writeRpc('update_enrollment', { p_id: enrollmentId, p_patch: patch }).then(function (res) {
-    if (res.error) console.warn('update_enrollment failed:', res.error, enrollmentId);
-  });
+  return _writeRpc('update_enrollment', { p_id: enrollmentId, p_patch: patch }).then(
+    function (/** @type {WriteResult} */ res) {
+      if (res.error) console.warn('update_enrollment failed:', res.error, enrollmentId);
+    },
+  );
 }
 
+/**
+ * @param {FvStudent} s
+ * @param {number} idx
+ * @returns {Record<string, unknown>}
+ */
 export function _enrollmentPatchOf(s, idx) {
+  /** @type {Record<string, unknown>} */
   var patch = {
     designations: s.designations || [],
     roster_position: idx,
@@ -234,6 +291,12 @@ export function _personIdOf(s) {
    student_number, email, date_of_birth. The server leaves alone every key
    left out. With `base` (the server baseline row) only the keys that differ
    from it are sent; without it, all of them. */
+/**
+ * @param {unknown} sb
+ * @param {string | null} studentId
+ * @param {FvStudent} s
+ * @param {FvStudent | null} base
+ */
 export function _canonicalUpdateStudent(sb, studentId, s, base) {
   /** @type {Record<string, unknown>} */
   var patch = _studentPatchOf(s);
@@ -241,11 +304,17 @@ export function _canonicalUpdateStudent(sb, studentId, s, base) {
     patch = _changedPatch(patch, _studentPatchOf(base));
     if (!Object.keys(patch).length) return Promise.resolve();
   }
-  return _writeRpc('update_student', { p_id: studentId, p_patch: patch }).then(function (res) {
-    if (res.error) console.warn('update_student failed:', res.error, studentId);
-  });
+  return _writeRpc('update_student', { p_id: studentId, p_patch: patch }).then(
+    function (/** @type {WriteResult} */ res) {
+      if (res.error) console.warn('update_student failed:', res.error, studentId);
+    },
+  );
 }
 
+/**
+ * @param {FvStudent} s
+ * @returns {Record<string, unknown>}
+ */
 export function _studentPatchOf(s) {
   return {
     first_name: s.firstName || '',
@@ -259,10 +328,16 @@ export function _studentPatchOf(s) {
 }
 
 /* v2 withdraw_student(p_enrollment_id) — sets withdrawn_at; nothing is deleted. */
+/**
+ * @param {unknown} sb
+ * @param {string} enrollmentId
+ */
 export function _canonicalWithdrawEnrollment(sb, enrollmentId) {
-  return _writeRpc('withdraw_student', { p_enrollment_id: enrollmentId }).then(function (res) {
-    if (res.error) console.warn('withdraw_student failed:', res.error, enrollmentId);
-  });
+  return _writeRpc('withdraw_student', { p_enrollment_id: enrollmentId }).then(
+    function (/** @type {WriteResult} */ res) {
+      if (res.error) console.warn('withdraw_student failed:', res.error, enrollmentId);
+    },
+  );
 }
 
 /* ── Public v2 student/enrollment helpers (Phase 4.1) ─────────────────── */
@@ -274,7 +349,7 @@ export const reorderRoster = function (enrollmentIds) {
   if (!sb) return Promise.resolve();
   var ids = (enrollmentIds || []).filter(_isUuid);
   if (ids.length === 0) return Promise.resolve();
-  return _writeRpc('reorder_roster', { p_ids: ids }).then(function (res) {
+  return _writeRpc('reorder_roster', { p_ids: ids }).then(function (/** @type {RpcResult<'reorder_roster'>} */ res) {
     if (res.error) console.warn('reorder_roster failed:', res.error);
     return res;
   });
@@ -287,10 +362,12 @@ export const bulkApplyPronouns = function (studentIds, pronouns) {
   if (!sb) return Promise.resolve();
   var ids = (studentIds || []).filter(_isUuid);
   if (ids.length === 0) return Promise.resolve();
-  return _writeRpc('bulk_apply_pronouns', { p_student_ids: ids, p_pronouns: pronouns || null }).then(function (res) {
-    if (res.error) console.warn('bulk_apply_pronouns failed:', res.error);
-    return res;
-  });
+  return _writeRpc('bulk_apply_pronouns', { p_student_ids: ids, p_pronouns: pronouns || null }).then(
+    function (/** @type {RpcResult<'bulk_apply_pronouns'>} */ res) {
+      if (res.error) console.warn('bulk_apply_pronouns failed:', res.error);
+      return res;
+    },
+  );
 };
 
 /* CSV import — rows are objects mirroring the RPC's expected keys:
@@ -304,7 +381,7 @@ export const importRosterCsv = function (cid, rows) {
   return _writeRpc(
     'import_roster_csv',
     _stampIdempotencyKey('import_roster_csv', { p_course_id: cid, p_rows: rows || [] }),
-  ).then(function (res) {
+  ).then(function (/** @type {RpcResult<'import_roster_csv'>} */ res) {
     if (res.error) console.warn('import_roster_csv failed:', res.error);
     return res;
   });
@@ -319,7 +396,7 @@ export const setEnrollmentFlag = function (enrollmentId, flagged) {
   return _writeRpc('update_enrollment', {
     p_id: enrollmentId,
     p_patch: { is_flagged: !!flagged },
-  }).then(function (res) {
+  }).then(function (/** @type {RpcResult<'update_enrollment'>} */ res) {
     if (res.error) console.warn('update_enrollment (flag) failed:', res.error);
     return res;
   });

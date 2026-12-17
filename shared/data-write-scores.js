@@ -13,19 +13,21 @@
    reads the same on the other and after a reload. */
 import { _addScoreParams } from './score-own-total.js';
 
+/** @param {Partial<FvAssessment> | null | undefined} assessment */
 export function scoreTypeFor(assessment) {
   if (!assessment) return 'summative';
   if (getAssessmentCategoryId(assessment)) return 'summative';
   return assessment.type || 'formative';
 }
 
+/** @param {string} cid @param {string} sid @param {string} aid @param {string} tid @param {number | null} scoreVal @param {string} [date] @param {string} [type] @param {string} [note] @param {number | null} [mod] @returns {boolean | undefined} */
 export function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
   var nextMod = normalizeScoreMod(scoreVal, mod);
   // Update cache blob
   const scores = getScores(cid);
   if (!scores[sid]) scores[sid] = [];
   var cellWas = _cellEntries(scores, sid, aid); // for the Draft and Returned rule
-  const existing = scores[sid].find(function (e) {
+  const existing = scores[sid].find(function (/** @type {FvScoreEntry} */ e) {
     return e.assessmentId === aid && e.tagId === tid;
   });
   if (existing) {
@@ -38,6 +40,7 @@ export function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, 
     // overall comment (saveScoreComment is how it changes or clears).
     if (note) existing.note = note;
   } else {
+    /** @type {FvScoreEntry} */
     var entry = {
       id: sid + ':' + aid + ':' + tid,
       assessmentId: aid,
@@ -73,13 +76,14 @@ export function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, 
 
 /* Advance the scores baseline for one cell only. Taking the whole cache
    would also mark as sent any other cell whose write was rejected. */
+/** @param {string} cid @param {string} sid @param {string} aid @param {string | undefined} tid @param {Record<string, FvScoreEntry[]>} scores */
 export function _rememberScoreCell(cid, sid, aid, tid, scores) {
   if (!_hasServerState('scores', cid)) return;
   var base = _serverState.scores[cid];
-  var entries = (base[sid] || []).filter(function (e) {
+  var entries = (base[sid] || []).filter(function (/** @type {FvScoreEntry} */ e) {
     return !(e && e.assessmentId === aid && e.tagId === tid);
   });
-  (scores[sid] || []).forEach(function (e) {
+  (scores[sid] || []).forEach(function (/** @type {FvScoreEntry} */ e) {
     if (e && e.assessmentId === aid && e.tagId === tid) entries.push(_cloneValue(e));
   });
   if (entries.length) base[sid] = entries;
@@ -88,6 +92,7 @@ export function _rememberScoreCell(cid, sid, aid, tid, scores) {
 
 /* A toast here confused teachers more than it helped (Oct 2026); failed
    writes stay in the outbox and the console. */
+/** @param {string} rpc @param {unknown} error */
 export function _reportScoreWriteFailure(rpc, error) {
   console.warn(rpc + ' failed:', error);
 }
@@ -106,6 +111,7 @@ export function _reportScoreWriteFailure(rpc, error) {
    when intVal is null (only reachable from non-UI callers with explicit
    nulls, e.g. test fixtures) there's no value to write. Both conditions
    together represent "skip dispatch, but cache + LS still wrote correctly". */
+/** @param {string} cid @param {string} sid @param {string} aid @param {string} tid @param {number | string | null | undefined} scoreVal @param {string | null | undefined} note @param {number | null | undefined} [mod] */
 export function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
   // A local id whose create is queued is sent too: the write waits behind
   // the create in the outbox and is re-keyed when it lands.
@@ -182,7 +188,7 @@ export function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod
     }
     ops.forEach(function (op) {
       _trackPendingSync(
-        _writeRpc(op.rpc, op.params).then(function (res) {
+        _writeRpc(op.rpc, op.params).then(function (/** @type {{ error?: unknown }} */ res) {
           if (res.error) _reportScoreWriteFailure(op.rpc, res.error);
         }),
       );
@@ -198,16 +204,18 @@ export function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod
         p_enrollment_id: sid,
         p_assessment_id: aid,
         p_comment: note,
-      }).then(function (res) {
+      }).then(function (/** @type {{ error?: unknown }} */ res) {
         if (res.error) console.warn('save_score_comment failed:', res.error);
       }),
     );
   }
 }
 
+/** @param {Record<string, string | null> | null | undefined} prev @param {Record<string, string | null> | null | undefined} next */
 export function _persistStatusDiffToCanonical(prev, next) {
   var sb = getSupabase();
   if (!sb) return;
+  /** @type {Record<string, boolean>} */
   var keys = {};
   Object.keys(prev || {}).forEach(function (key) {
     keys[key] = true;
@@ -229,7 +237,7 @@ export function _persistStatusDiffToCanonical(prev, next) {
         p_enrollment_id: enrollmentId,
         p_assessment_id: assessmentId,
         p_status: after || null,
-      }).then(function (res) {
+      }).then(function (/** @type {{ error?: unknown }} */ res) {
         if (res.error) console.warn('set_score_status RPC failed:', res.error);
       }),
     );

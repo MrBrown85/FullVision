@@ -126,6 +126,7 @@ export const DashRowFit = (function () {
     return best;
   }
 
+  /** @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean, head?: number, line?: number }} i */
   function inboxPlan(i) {
     var fixed = K.TILE_Y + (i.head || K.HEAD) + K.BAND + 8 + K.TITLE + K.TILE_Y + (i.hasReturn ? K.RETURN_EXTRA : 0);
     var L = questionLines(i.share - fixed, i.qn, i.line);
@@ -133,7 +134,7 @@ export const DashRowFit = (function () {
     var G = i.IW < 720 ? 16 : 24;
     /** Columns for a page height: as many whole steady-size cards as fit, which then share the
      * spare width, so a card only ever grows to fill the row (never shrinks to squeeze one more in).
-     * @param {number} h */
+     * @param {number} h @param {number} [max] */
     var lay = function (h, max) {
       var S = clamp(Math.round(h * 0.76), K.STACK_MIN, max || K.STACK_MAX);
       return { S: S, cols: Math.max(1, Math.floor((i.IW + G) / (S + G))) };

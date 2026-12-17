@@ -11,7 +11,7 @@ export const ReportWcDraw = (function () {
   'use strict';
 
   var host = /** @type {any} */ (null);
-  function configure(h) {
+  function configure(/** @type {import('../types/strict/L1-17').WcDrawHost} */ h) {
     host = h;
   }
 
@@ -20,14 +20,23 @@ export const ReportWcDraw = (function () {
   var CHEV =
     '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg>';
 
-  function tile(b) {
+  function tile(/** @type {{ tint: string, icon: string }} */ b) {
     return `<span class="wc-tile" style="background:${b.tint}" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${b.icon}"></path></svg></span>`;
   }
+  /**
+   * @param {unknown} text
+   * @param {string} [cls]
+   * @param {unknown} [title]
+   */
   function chip(text, cls, title) {
     return text
       ? `<span class="wc-chip${cls ? ' ' + cls : ''}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`
       : '';
   }
+  /**
+   * @param {import('../types/strict/L1-17').WcButtonDrawn} b
+   * @param {string} [cls]
+   */
   function button(b, cls) {
     if (b.href)
       return `<a role="link" tabindex="0" data-href="${esc(b.href)}" class="${cls || 'wc-link'}" title="${esc(b.title || '')}">${esc(b.label)}</a>`;
@@ -46,7 +55,7 @@ export const ReportWcDraw = (function () {
   /* ── One sentence of the comment, in its box ─────────────── */
 
   // html-safe: the text and every label esc()'d; indexes are numbers
-  function line(l) {
+  function line(/** @type {import('../types/strict/L1-17').WcLineDrawn} */ l) {
     var badge = l.yours ? chip('Yours', 'own') : '';
     if (l.last) badge += chip('In Last Report', 'warn', 'This sentence was in the last report.');
     var edit = l.fixed
@@ -75,7 +84,7 @@ export const ReportWcDraw = (function () {
       ${l.waysOpen ? waysHtml(l) : ''}${l.own || ''}${l.claimHtml || ''}${l.pronounNote || ''}
     </div>`;
   }
-  function waysHtml(l) {
+  function waysHtml(/** @type {import('../types/strict/L1-17').WcLineDrawn} */ l) {
     var items = (l.ways || [])
       .map(function (w) {
         return `<div class="wc-way"><span class="wc-way-text">${esc(w.text)}</span>${chip(w.used, '', w.usedTip)}<button type="button" class="wc-btn" data-action="tqSentences" data-do="wcUse" data-row="${l.ri}" data-sentence="${esc(w.id)}">Use</button></div>`;
@@ -88,10 +97,10 @@ export const ReportWcDraw = (function () {
 
   /* ── A fact ──────────────────────────────────────────────── */
 
-  function sliderHtml(f) {
+  function sliderHtml(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
     return f.slider ? host.habitSlider(f.slider) : '';
   }
-  function rightOf(f) {
+  function rightOf(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
     var out = '';
     if (f.up) out += chip(f.up, 'up');
     if (f.chip) out += chip(f.chip, f.chip === 'Private' ? 'priv' : '');
@@ -104,11 +113,11 @@ export const ReportWcDraw = (function () {
   }
   /* A habit's switch, In the Comment: on when a sentence names it. A habit the teacher's own
      sentence names stays on and cannot be switched; one with no rating cannot be added. */
-  function switchHtml(f) {
-    var sw = f.sw;
+  function switchHtml(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
+    var sw = /** @type {NonNullable<import('../types/strict/L1-17').WcFactDrawn['sw']>} */ (f.sw);
     return `<span class="gpd-switch wc-sw"><input type="checkbox" role="switch" aria-label="In the Comment" data-action="tqSentences" data-do="wcHabit" data-habit="${esc(f.id.replace(/^habit:/, ''))}"${sw.on ? ' checked' : ''}${sw.locked || sw.disabled ? ' disabled' : ''}><span class="gpd-switch-ui" aria-hidden="true"></span></span>`;
   }
-  function extraHtml(f) {
+  function extraHtml(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
     return f.extra.map(function (b) {
       return button(b, 'wc-btn');
     });
@@ -116,33 +125,39 @@ export const ReportWcDraw = (function () {
   /* The row of a fact: its name and what it rests on at the left, its
      marks and buttons at the right. */
   // html-safe: names, quotes, chips and marks esc()'d; markup from the host is built there with esc()
-  function factRow(f, box) {
+  function factRow(
+    /** @type {import('../types/strict/L1-17').WcFactDrawn} */ f,
+    /** @type {import('../types/strict/L1-17').WcDrawBox} */ box,
+  ) {
     if (f.html === 'att') return host.attFields(f, box) + sayButton(f);
     if (/^cls:/.test(f.html)) return f.look;
     var tag = f.tag ? `<span class="wc-tag" style="background:${esc(f.tagTint)}">${esc(f.tag)}</span>` : '';
     var main = `<span class="wc-fact-main"><span class="wc-fact-name"${f.tip ? ` title="${esc(f.tip)}"` : ''}>${esc(f.name)}</span>${f.quote ? `<span class="wc-fact-quote">${esc(f.quote)}</span>` : ''}</span>`;
     return tag + main + rightOf(f) + sayButton(f) + extraHtml(f).join('');
   }
-  function sayButton(f) {
+  function sayButton(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
     if (f.writeBox)
       // One piece, so on a narrow part the pair keeps together at the right.
       return `<span class="wc-say"><span class="wc-chip">No Sentence Yet</span><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWrite" data-box="${esc(f.writeBox)}" title="Write your own sentence for ${esc(f.name)}.">+ Write One</button></span>`;
     if (!f.sayData) return '';
     var data = Object.keys(f.sayData)
       .map(function (k) {
-        return ` data-${k}="${esc(f.sayData[k])}"`;
+        return ` data-${k}="${esc(/** @type {NonNullable<import('../types/strict/L1-17').WcFactDrawn['sayData']>} */ (f.sayData)[k])}"`;
       })
       .join('');
     return `<button type="button" class="wc-btn say" data-action="tqSentences" data-do="wcSay"${data}>${esc(f.sayLabel)}</button>`;
   }
-  function subsHtml(f) {
+  function subsHtml(/** @type {import('../types/strict/L1-17').WcFactDrawn} */ f) {
     return f.subs
       .map(function (m) {
         return `<div class="wc-sub"><span class="wc-sub-name">${esc(m.name)}</span>${chip(m.chip)}<button type="button" class="wc-btn" data-action="tqOpenGrader" data-aid="${esc(m.aid)}" title="Opens the grader on this piece. This page never changes the gradebook.">Open in Grader</button></div>`;
       })
       .join('');
   }
-  function factHtml(f, box) {
+  function factHtml(
+    /** @type {import('../types/strict/L1-17').WcFactDrawn} */ f,
+    /** @type {import('../types/strict/L1-17').WcDrawBox} */ box,
+  ) {
     if (f.loose) return `<div class="wc-fact-wrap" data-fact="${esc(f.id)}">${line(f.loose)}</div>`;
     if (f.html === 'obs') return `<div class="wc-fact-wrap">${host.obsHtml()}</div>`;
     return `<div class="wc-fact-wrap" data-fact="${esc(f.id)}">
@@ -153,11 +168,14 @@ export const ReportWcDraw = (function () {
 
   /* ── A box ───────────────────────────────────────────────── */
 
-  function writeHtml(w) {
+  function writeHtml(/** @type {{ text: string }} */ w) {
     return `<div class="wc-write"><input type="text" id="tq-wc-write" class="wc-write-input" aria-label="Your sentence" placeholder="Write a sentence" value="${esc(w.text)}" data-wc-write="1"><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWriteCancel">Cancel</button><button type="button" class="wc-btn wc-btn-main" data-action="tqSentences" data-do="wcWriteAdd">Add</button></div>`;
   }
   // html-safe: every text esc()'d; markup from the host is html the host built with esc()
-  function boxHtml(b, ui) {
+  function boxHtml(
+    /** @type {import('../types/strict/L1-17').WcDrawBox} */ b,
+    /** @type {import('../types/strict/L1-17').WcDrawUi} */ ui,
+  ) {
     var said = b.said ? chip(b.said + ' in the Comment', 'own') : '';
     var head = `<h2 class="wc-h"><button type="button" class="wc-head" id="wc-head-${b.key}" aria-expanded="${b.open}" data-action="tqSentences" data-do="wcToggle" data-box="${b.key}">
       ${tile(b)}<span class="wc-head-name">${esc(b.label)}</span>
@@ -168,7 +186,7 @@ export const ReportWcDraw = (function () {
       return `<section class="wc-box" data-bk="${b.key}" data-part="${b.key}" aria-label="${esc(b.label)}" style="--tint:${b.tint}">${head}</section>`;
     var write = ui.write && ui.write.box === b.key ? writeHtml(ui.write) : '';
     var foot = b.foot.map(function (x) {
-      return button(x, 'wc-link');
+      return button(/** @type {import('../types/strict/L1-17').WcButtonDrawn} */ (x), 'wc-link');
     });
     if (b.key !== 'yours' && b.key !== 'obs' && b.writable)
       foot.push(
@@ -194,7 +212,10 @@ export const ReportWcDraw = (function () {
   /* In a box of skills, the rows that hold a sentence come first; this names them. */
   var GROUP = '<h3 class="wc-group">In the Comment</h3>';
 
-  function boxes(list, ui) {
+  function boxes(
+    /** @type {import('../types/strict/L1-17').WcDrawBox[]} */ list,
+    /** @type {import('../types/strict/L1-17').WcDrawUi} */ ui,
+  ) {
     return list
       .map(function (b) {
         return boxHtml(b, ui);

@@ -34,10 +34,15 @@ import { esc } from '../shared/html.js';
 export const AddWorkSplitSetup = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-10').SplitSetupKept} Kept */
+  /** @typedef {import('../types/strict/L1-10').SplitSetupFresh} Fresh */
+  /** @typedef {import('../types/strict/L1-10').SplitSetupSet} SetupSet */
+
   var KEY = 'fv-add-work-split-setup';
 
   // Only these four fields are read or written; anything else (an `order`
   // kept by an earlier version of this key) is dropped.
+  /** @param {Record<string, unknown> | null} o @returns {Kept | null} */
   function _clean(o) {
     if (!o || typeof o !== 'object') return null;
     var per = Math.round(Number(o.per));
@@ -59,6 +64,7 @@ export const AddWorkSplitSetup = (function () {
     }
   }
 
+  /** @param {string} cid @param {string} aid @param {AwsModel} m */
   function save(cid, aid, m) {
     var o = _clean({ cid: cid, aid: aid, per: m.per(), leaveOut: m.leaveOut() });
     if (!o) return;
@@ -70,15 +76,18 @@ export const AddWorkSplitSetup = (function () {
   }
 
   // Whether the kept pages divide evenly among the students, 1 to 30 each.
+  /** @param {number} kept @param {number} students */
   function _fits(kept, students) {
     var max = window.AddWorkSplitModel ? AddWorkSplitModel.maxPiece() : 30;
     return !!students && kept > 0 && kept % students === 0 && kept / students <= max;
   }
 
+  /** @param {AwsState} s @param {Fresh} fresh */
   function apply(s, fresh) {
     s.setup = null;
     var last = load();
     if (!last) return false;
+    /** @type {SetupSet} */
     var set = {};
     if (last.leaveOut !== fresh.leaveOut) {
       s.m.setLeaveOut(last.leaveOut);
@@ -100,17 +109,20 @@ export const AddWorkSplitSetup = (function () {
   }
 
   // "2 pages per student, blank pages kept": only the choices given.
+  /** @param {SetupSet} c */
   function words(c) {
+    /** @type {string[]} */
     var out = [];
     if (c.per !== undefined) out.push(c.per + (c.per === 1 ? ' page' : ' pages') + ' per student');
     if (c.leaveOut !== undefined) out.push(c.leaveOut ? 'blank pages left out' : 'blank pages kept');
     return out.join(', ');
   }
 
+  /** @param {Kept} last */
   function _from(last) {
     var a =
       last.cid && last.aid && typeof getAssessments === 'function'
-        ? (getAssessments(last.cid) || []).find(function (x) {
+        ? (getAssessments(last.cid) || []).find(function (/** @type {FvAssessment} */ x) {
             return x && x.id === last.aid;
           })
         : null;
@@ -118,6 +130,7 @@ export const AddWorkSplitSetup = (function () {
   }
 
   // html-safe: the assessment's title and fixed words go through esc
+  /** @param {AwsState} s */
   function html(s) {
     if (!s.setup) return '';
     var w = words(s.setup.set);
@@ -132,6 +145,7 @@ export const AddWorkSplitSetup = (function () {
     );
   }
 
+  /** @param {AwsState} s @param {string} what @param {Element} btn @param {AwsCtx} ctx */
   function click(s, what, btn, ctx) {
     if (what !== 'fresh' || !s.setup) return false;
     var f = s.setup.fresh;

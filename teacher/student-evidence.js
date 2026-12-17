@@ -911,7 +911,7 @@ export const StudentEvidence = (function () {
     if (del) {
       e.preventDefault();
       e.stopPropagation();
-      var delId = del.getAttribute('data-obid');
+      var delId = /** @type {string} */ (del.getAttribute('data-obid')); // every delete button carries its observation
       // One with follow-ups asks first.
       ObsFollowUps.confirmDelete(_cid, delId, function () {
         deleteOb(delId);

@@ -19,6 +19,7 @@ export const RubricDraft = (function () {
   // rubric still fits the half and quarter sheet handouts.
   var MAX_PROFICIENT = 3;
 
+  /** @param {unknown} s */
   function _clean(s) {
     return String(s == null ? '' : s)
       .replace(/\s+/g, ' ')
@@ -29,6 +30,7 @@ export const RubricDraft = (function () {
   /* A competency's I-can statements: the list when the class has it (built
      from the curriculum index), else the newline-separated text the server
      keeps in tag.i_can_text. */
+  /** @param {Partial<FvTag> | null | undefined} tag */
   function statementsOf(tag) {
     if (!tag) return [];
     var list = tag.i_can_statements || tag.iCanStatements;
@@ -41,12 +43,14 @@ export const RubricDraft = (function () {
 
   /* "I can design for welding." → "design for welding". A statement that
      doesn't start with "I can" is kept as written. */
+  /** @param {unknown} statement */
   function actionOf(statement) {
     var s = _clean(statement);
     var m = s.match(/^i\s+(?:can|am able to)\s+(.+)$/i);
     return m ? m[1] : s;
   }
 
+  /** @param {string} s */
   function _sentence(s) {
     s = _clean(s);
     if (!s) return '';
@@ -54,6 +58,7 @@ export const RubricDraft = (function () {
   }
 
   /* Overlay a teacher's saved wording ({ 1..4: text }) on drafted levels. */
+  /** @param {import('../types/strict/L0-04').LevelDraft} draft @param {import('../types/strict/L0-04').SavedWording | null | undefined} saved */
   function _withSaved(draft, saved) {
     var used = false;
     if (saved) {
@@ -73,10 +78,12 @@ export const RubricDraft = (function () {
      (Emerging). `generic` is true when the competency has no I-can
      statements and the draft could only use the scale's words; `fromSaved`
      when the teacher's own wording replaced any level. */
+  /** @param {FvTag | null | undefined} tag @param {import('../types/strict/L0-04').SavedWording | null | undefined} [saved] */
   function draftLevels(tag, saved) {
     return _withSaved(_drafted(tag), saved);
   }
 
+  /** @param {FvTag | null | undefined} tag @returns {import('../types/strict/L0-04').LevelDraft} */
   function _drafted(tag) {
     var statements = statementsOf(tag);
     if (!statements.length) {
@@ -93,7 +100,7 @@ export const RubricDraft = (function () {
     var first = actionOf(statements[0]);
     var proficient = statements
       .slice(0, MAX_PROFICIENT)
-      .map(function (s) {
+      .map(function (/** @type {string} */ s) {
         return _sentence('I can ' + actionOf(s));
       })
       .join(' ');
@@ -108,12 +115,14 @@ export const RubricDraft = (function () {
     };
   }
 
+  /** @param {FvTag | null | undefined} tag */
   function _tagName(tag) {
     return _clean((tag && (tag.label || tag.name || tag.code)) || '') || 'Criterion';
   }
 
   /* A new criterion for one competency. `newId` makes the id (uid() in the
      app) so this stays pure. */
+  /** @param {FvTag | null | undefined} tag @param {() => string} newId @param {import('../types/strict/L0-04').SavedWording | null | undefined} [saved] */
   function draftCriterion(tag, newId, saved) {
     var d = draftLevels(tag, saved);
     return {
@@ -127,6 +136,7 @@ export const RubricDraft = (function () {
   }
 
   /* "Criterion 2", "Unnamed" or nothing: a name the teacher didn't choose. */
+  /** @param {unknown} name */
   function isDefaultName(name) {
     return /^(criterion \d+|unnamed|)$/i.test(_clean(name));
   }
@@ -134,6 +144,7 @@ export const RubricDraft = (function () {
   /* True for a criterion nobody has touched: the default name, no
      competencies, no descriptors and no checkboxes. A new rubric starts
      with one. */
+  /** @param {FvCriterion | null | undefined} crit */
   function isBlankCriterion(crit) {
     if (!crit) return false;
     return (
@@ -141,6 +152,7 @@ export const RubricDraft = (function () {
     );
   }
 
+  /** @param {FvCriterion | null | undefined} crit */
   function hasDescriptors(crit) {
     var levels = (crit && crit.levels) || {};
     return [1, 2, 3, 4].some(function (l) {
@@ -148,11 +160,13 @@ export const RubricDraft = (function () {
     });
   }
 
+  /** @param {unknown} s */
   function _norm(s) {
     return _clean(s).toLowerCase();
   }
 
   // FNV-1a, 32 bits, base 36: short and the same in every browser.
+  /** @param {string} s */
   function _hash(s) {
     var h = 0x811c9dc5;
     for (var i = 0; i < s.length; i++) {
@@ -167,6 +181,7 @@ export const RubricDraft = (function () {
      section or next year's class finds it, and a same-named competency with
      different statements (Science 8 vs Science 9) doesn't. Never a tag id,
      which differs in every class. */
+  /** @param {Partial<FvTag> | null | undefined} tag */
   function competencyKey(tag) {
     var label = _norm((tag && (tag.label || tag.name || tag.code)) || '');
     if (!label) return '';
@@ -178,13 +193,15 @@ export const RubricDraft = (function () {
      one competency, every level whose text is the teacher's own (not the
      plain draft, not already saved). `getTag(id)` and `getSaved(key)` look
      things up so this stays pure. Returns [{ key, level, text }]. */
+  /** @param {FvRubric | null | undefined} rubric @param {(id: string) => FvTag | null | undefined} getTag @param {(key: string) => import('../types/strict/L0-04').SavedWording | null | undefined} getSaved */
   function savedEntries(rubric, getTag, getSaved) {
+    /** @type {{ key: string, level: number, text: string }[]} */
     var out = [];
     // A Six-Point rubric's levels are scores, not the four proficiency levels.
     if (rubric && Array.isArray(rubric.scale) && rubric.scale.length) return out;
     ((rubric && rubric.criteria) || []).forEach(function (crit) {
       if (!crit || (crit.tagIds || []).length !== 1) return;
-      var tag = getTag(crit.tagIds[0]);
+      var tag = getTag(/** @type {string[]} */ (crit.tagIds)[0]);
       var key = competencyKey(tag);
       if (!key) return;
       var plain = _drafted(tag).levels;

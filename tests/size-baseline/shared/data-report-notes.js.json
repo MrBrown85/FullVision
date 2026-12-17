@@ -1,7 +1,7 @@
 {
-  "lines": 626,
+  "lines": 794,
   "functions": {
-    "_saveRubricCriterionNote": 69,
+    "_saveRubricCriterionNote": 70,
     "_saveScoreCommentOne": 52
   }
 }

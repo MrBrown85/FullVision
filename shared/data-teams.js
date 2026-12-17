@@ -28,6 +28,7 @@ export const TeamRequests = (function () {
   'use strict';
   'use strict';
 
+  /** @param {string} code */
   function refuse(code) {
     var err = /** @type {Error & { code: string }} */ (new Error(code));
     err.code = code;
@@ -51,6 +52,11 @@ export const TeamRequests = (function () {
     return /** @type {any} */ (window).TeamRequestsLive || null;
   }
 
+  /**
+   * @param {string} name
+   * @param {unknown[]} args
+   * @param {unknown} [offValue]
+   */
   function ask(name, args, offValue) {
     if (!flagOn()) return offValue === undefined ? refuse('off') : Promise.resolve(offValue);
     var L = live();
@@ -59,6 +65,11 @@ export const TeamRequests = (function () {
     return D()[name].apply(null, args);
   }
 
+  /**
+   * @param {string} name
+   * @param {unknown[]} args
+   * @param {unknown} [offValue]
+   */
   function now(name, args, offValue) {
     if (!flagOn()) return offValue;
     var L = live();

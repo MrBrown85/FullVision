@@ -51,14 +51,15 @@ export const CritBank = (function () {
   var _doc = null;
 
   /* ── What the bank holds ────────────────────────────────── */
-  /** @returns {any} */
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx @returns {FvRubric | null} */
   function _rubricOf(ctx) {
-    var a = (getAssessments(ctx.cid) || []).find(function (x) {
+    var a = (getAssessments(ctx.cid) || []).find(function (/** @type {FvAssessment} */ x) {
       return x && x.id === ctx.aid;
     });
     return a && a.rubricId ? getRubricById(ctx.cid, a.rubricId) : null;
   }
   // The criterion is read again each time: Add to Bank replaces the cached rubric.
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx @returns {import('../types/strict/L1-15').BankHeld} */
   function _bank(ctx) {
     var rubric = _rubricOf(ctx);
     if (ctx.kind === 'overall') {
@@ -67,10 +68,10 @@ export const CritBank = (function () {
         rubric: rubric,
         crit: null,
         list: list
-          .filter(function (t) {
+          .filter(function (/** @type {string} */ t) {
             return typeof t === 'string' && t !== '';
           })
-          .map(function (t) {
+          .map(function (/** @type {string} */ t) {
             return { level: 0, text: t };
           }),
       };
@@ -78,6 +79,7 @@ export const CritBank = (function () {
     var crit = _deps.criterion(ctx.aid, ctx.critId);
     return { rubric: rubric, crit: crit, list: crit ? _RC().all(crit) : [] };
   }
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx @returns {Record<string, number>} */
   function _uses(ctx) {
     var rubric = _rubricOf(ctx);
     if (!rubric) return {};
@@ -85,12 +87,14 @@ export const CritBank = (function () {
     var crit = _deps.criterion(ctx.aid, ctx.critId);
     return crit ? _RC().uses(ctx.cid, rubric.id, crit) : {};
   }
+  /** @param {import('../types/strict/L1-15').BankViewInst} inst @param {import('../types/strict/L1-15').BankEntry} e */
   function _count(inst, e) {
     return inst.uses[inst.ctx.kind === 'overall' ? e.text : e.level + '|' + e.text] || 0;
   }
   // Same text at two levels is one chip; it keeps the larger count.
+  /** @param {import('../types/strict/L1-15').BankViewInst} inst @param {import('../types/strict/L1-15').BankEntry[]} list @returns {import('../types/strict/L1-15').BankChip[]} */
   function _once(inst, list) {
-    /** @type {any[]} */
+    /** @type {import('../types/strict/L1-15').BankChip[]} */
     var out = [];
     list.forEach(function (e) {
       var n = _count(inst, e);
@@ -102,6 +106,7 @@ export const CritBank = (function () {
     });
     return out;
   }
+  /** @param {import('../types/strict/L1-15').BankChip[]} list @returns {import('../types/strict/L1-15').BankChip[]} */
   function _byUse(list) {
     return list
       .map(function (e, i) {
@@ -118,6 +123,7 @@ export const CritBank = (function () {
   /* What the row shows now: the chips (this level, most used first; while
      typing, those that contain the part being typed), and whether Add to
      Bank or In the Bank shows. */
+  /** @param {import('../types/strict/L1-15').BankViewInst} inst @returns {import('../types/strict/L1-15').BankView} */
   function _view(inst) {
     var ctx = inst.ctx;
     var text = inst.input.value;
@@ -132,6 +138,7 @@ export const CritBank = (function () {
     );
     var q = part.toLowerCase();
     var empty = !text.trim();
+    /** @type {import('../types/strict/L1-15').BankEntry[]} */
     var pool = [];
     if (empty) {
       pool = level
@@ -167,6 +174,7 @@ export const CritBank = (function () {
     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   // html-safe: the comment, filled with the student's name, through esc; the index is a number
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankEntry} e */
   function _chipHtml(inst, e) {
     var full = _RC().fill(e.text, inst.ctx.first);
     var i = inst.items.length;
@@ -184,6 +192,7 @@ export const CritBank = (function () {
     );
   }
   // html-safe: built by _chipHtml; the rest is ours
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankView} v */
   function _chipsHtml(inst, v) {
     return (
       v.chips
@@ -195,32 +204,41 @@ export const CritBank = (function () {
       (v.kept ? '<span class="rsg-crit-bank-kept">' + TICK + 'In the Bank</span>' : '')
     );
   }
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx @param {FvRubric | null} rubric */
   function _levelKeys(ctx, rubric) {
     var order = levelOrderFor(ctx.cid);
     var RS = /** @type {any} */ (window).RubricScale;
     return RS && rubric ? RS.keys(rubric, order) : order;
   }
+  /** @param {FvRubric | null} rubric @param {string | number} k */
   function _levelName(rubric, k) {
     var RS = /** @type {any} */ (window).RubricScale;
     return RS && rubric ? RS.name(rubric, k) : 'Level ' + k;
   }
+  /** @param {FvRubric | null} rubric @param {string | number} k */
   function _levelTone(rubric, k) {
     var RS = /** @type {any} */ (window).RubricScale;
     return RS && rubric ? RS.tone(rubric, k) : k;
   }
   // html-safe: level names and comments through esc; the rubric id through esc; tones are numbers
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankView} v */
   function _panelHtml(inst, v) {
     var ctx = inst.ctx;
     var rubric = v.b.rubric;
     var html = '';
+    /** @type {Record<string, boolean>} */
     var seen = {};
+    /** @type {{ label: string, tone: number, list: import('../types/strict/L1-15').BankChip[] }[]} */
     var rows = [];
     if (ctx.kind === 'overall') {
       rows.push({ label: '', tone: 0, list: _byUse(_once(inst, v.b.list)) });
     } else {
       var keys = _levelKeys(ctx, rubric);
-      var order = v.level && keys.indexOf(v.level) >= 0 ? [v.level].concat(keys.filter(l => l !== v.level)) : keys;
-      order.forEach(function (l) {
+      var order =
+        v.level && keys.indexOf(v.level) >= 0
+          ? [v.level].concat(keys.filter((/** @type {number} */ l) => l !== v.level))
+          : keys;
+      order.forEach(function (/** @type {number} */ l) {
         var here = _byUse(
           _once(
             inst,
@@ -258,9 +276,10 @@ export const CritBank = (function () {
     return html;
   }
 
-  // html-safe: built by _chipsHtml; the label and chevron are ours
   /* Drawn on every key while the teacher types, so the row and panel are put in again only when they change:
      a new row each key, on a long Assignments page, made typing lag on a slow computer (Nov 25, 2026). */
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankView} [view] @returns {import('../types/strict/L1-15').BankView} */
+  // html-safe: built by _chipsHtml; the label and chevron are ours
   function _render(inst, view) {
     var v = view || _view(inst);
     inst.items = [];
@@ -283,8 +302,10 @@ export const CritBank = (function () {
 
   /* The Bank row and its panel, as the editor draws them. */
   // html-safe: ours; built empty and filled by _render once wired
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx */
   function rowHtml(ctx) {
     if (!enabled()) return '';
+    /** @type {import('../types/strict/L1-15').BankViewInst} */
     var inst = { ctx: ctx, input: { value: '' }, items: [], uses: {}, open: false, kept: false };
     var v = _view(inst);
     return (
@@ -297,6 +318,7 @@ export const CritBank = (function () {
   }
 
   // html-safe: the assessment's title and the comment through esc
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx */
   function lastHtml(ctx) {
     if (!enabled() || ctx.group) return '';
     var crit = _deps.criterion(ctx.aid, ctx.critId);
@@ -312,6 +334,7 @@ export const CritBank = (function () {
   }
 
   /* ── Preview: the whole comment in the empty box, in grey ─ */
+  /** @param {HTMLInputElement | HTMLTextAreaElement} inp @param {string | null} full */
   function _grow(inp, full) {
     var was = inp.value;
     if (full != null) inp.value = full;
@@ -319,19 +342,21 @@ export const CritBank = (function () {
     if (inp.scrollHeight) inp.style.height = Math.min(inp.scrollHeight + 2, 220) + 'px';
     inp.value = was;
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {string} full */
   function _peek(inst, full) {
     if (!inst.input || inst.input.value.trim()) return;
     inst.input.setAttribute('placeholder', full);
     if (inst.ctx.kind === 'crit') _grow(inst.input, full);
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst */
   function _unpeek(inst) {
     if (!inst.input || inst.input.getAttribute('placeholder') === inst.placeholder) return; // no preview showing
     inst.input.setAttribute('placeholder', inst.placeholder);
     if (inst.ctx.kind === 'crit') _grow(inst.input, null);
   }
-  /** @returns {any[]} */
+  /** @param {import('../types/strict/L1-15').BankInst} inst @returns {HTMLElement[]} */
   function _steps(inst) {
-    /** @type {any[]} */
+    /** @type {HTMLElement[]} */
     var out = [];
     if (inst.ctx.kind === 'crit') {
       Array.prototype.forEach.call(inst.host.querySelectorAll('.rsg-crit-reuse'), function (r) {
@@ -346,6 +371,7 @@ export const CritBank = (function () {
     });
     return out;
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst */
   function _mark(inst) {
     var steps = _steps(inst);
     Array.prototype.forEach.call(inst.host.querySelectorAll('.is-hi'), function (c) {
@@ -361,6 +387,7 @@ export const CritBank = (function () {
   /* ── Picking ────────────────────────────────────────────── */
   // After what is written, one space between; in place of the part being
   // typed when that narrowed the row.
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {string} raw */
   function _joined(inst, raw) {
     var filled = _RC().fill(raw, inst.ctx.first);
     var cur = inst.input.value;
@@ -376,6 +403,7 @@ export const CritBank = (function () {
         : cur.replace(/\s+$/, '') + ' ' + filled;
     return next;
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {string} raw */
   function _pick(inst, raw) {
     var next = _joined(inst, raw).slice(0, _RC().MAX_TEXT);
     inst.open = false;
@@ -383,6 +411,7 @@ export const CritBank = (function () {
     _unpeek(inst);
     inst.host_.set(next);
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst */
   function _add(inst) {
     var v = _view(inst);
     if (!v.add) return;
@@ -401,6 +430,7 @@ export const CritBank = (function () {
     _render(inst);
     inst.host_.focus();
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst */
   function _toggle(inst) {
     inst.open = !inst.open;
     inst.hi = -1;
@@ -412,6 +442,7 @@ export const CritBank = (function () {
   /* ── One bank on one text box ───────────────────────────── */
   // host: the editor (or the Overall Comment's box) the bank sits in;
   // hostFns: set(text) writes and saves, save(), focus().
+  /** @param {import('../types/strict/L1-15').BankCtx} ctx @param {Element} input @param {Element} box @param {Element} host @param {import('../types/strict/L1-15').BankHostFns} hostFns */
   function _make(ctx, input, box, host, hostFns) {
     /** @type {any} */
     var inst = {
@@ -434,6 +465,7 @@ export const CritBank = (function () {
     return inst;
   }
   /* The box's own clicks, hovers and keys. `get` returns the live bank. */
+  /** @param {import('../types/strict/L1-15').BankHost} host @param {import('../types/strict/L1-15').BankHost} box @param {() => import('../types/strict/L1-15').BankInst | null} get */
   function _listen(host, box, get) {
     box.addEventListener('mousedown', function (e) {
       // Keeps the focus in the text box through a click on the bank.
@@ -441,7 +473,7 @@ export const CritBank = (function () {
     });
     box.addEventListener('click', function (e) {
       var inst = get();
-      var t = e.target && e.target.closest ? e.target : null;
+      var t = e.target && /** @type {HTMLElement['closest'] | undefined} */ (e.target.closest) ? e.target : null;
       if (!inst || !t) return;
       var edit = t.closest('.rsg-crit-bank-edit');
       if (edit) {
@@ -461,9 +493,13 @@ export const CritBank = (function () {
     // the pointer. So the chip's place before the move still counts as the
     // chip: the preview stays while the pointer is there, and a click there
     // picks the comment the preview shows.
+    /** @param {import('../types/strict/L1-15').BankEv} e @returns {HTMLElement | null} */
     function chipOf(e) {
-      return e.target && e.target.closest ? e.target.closest('.rsg-crit-reuse-chip, .rsg-crit-bank-chip') : null;
+      return e.target && e.target.closest
+        ? /** @type {HTMLElement} */ (e.target.closest('.rsg-crit-reuse-chip, .rsg-crit-bank-chip'))
+        : null;
     }
+    /** @param {{ left: number, right: number, top: number, bottom: number } | null | undefined} r @param {import('../types/strict/L1-15').BankEv} e */
     function within(r, e) {
       return (
         !!r &&
@@ -474,21 +510,25 @@ export const CritBank = (function () {
         e.clientY <= r.bottom
       );
     }
+    /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankEv} e */
     function holds(inst, e) {
       var h = inst.hover;
       return !!h && (within(h.r, e) || within(h.chip.getBoundingClientRect(), e));
     }
+    /** @param {import('../types/strict/L1-15').BankInst} inst */
     function clear(inst) {
       inst.hover = null;
       _mark(inst);
     }
+    /** @param {string} type @param {(inst: import('../types/strict/L1-15').BankInst, chip: HTMLElement, e: import('../types/strict/L1-15').BankEv) => void} fn */
     function on(type, fn) {
       host.addEventListener(type, function (e) {
         var inst = get();
         var chip = inst && chipOf(e);
-        if (chip) fn(inst, chip, e);
+        if (chip) fn(/** @type {import('../types/strict/L1-15').BankInst} */ (inst), chip, e);
       });
     }
+    /** @param {import('../types/strict/L1-15').BankInst} inst @param {HTMLElement} chip */
     function peek(inst, chip) {
       _peek(inst, chip.getAttribute('title') || '');
     }
@@ -525,6 +565,7 @@ export const CritBank = (function () {
   /* ── The criterion's editor ─────────────────────────────── */
   /* Wire the bank on the editor just drawn. ctx: { kind: 'crit', cid, aid,
      sid, critId, first, group }; hostFns: { set(text), save(), focus() }. */
+  /** @param {(HTMLElement & { _bankWired?: boolean }) | null} edit @param {import('../types/strict/L1-15').BankCtx} ctx @param {import('../types/strict/L1-15').BankHostFns} hostFns */
   function wire(edit, ctx, hostFns) {
     if (!enabled() || !edit) return;
     var input = edit.querySelector('.rsg-crit-input');
@@ -552,11 +593,13 @@ export const CritBank = (function () {
     _crit = null;
   }
   // Down, Up and Enter on the criterion's box. True when the key was the bank's.
+  /** @param {KeyboardEvent} e */
   function key(e) {
     var inst = _crit;
     if (!inst || !inst.input.isConnected || document.activeElement !== inst.input) return false;
     return _key(inst, e);
   }
+  /** @param {import('../types/strict/L1-15').BankInst} inst @param {KeyboardEvent} e */
   function _key(inst, e) {
     var steps = _steps(inst);
     if (e.key === 'ArrowDown' && !inst.input.value.trim() && steps.length) {
@@ -580,10 +623,12 @@ export const CritBank = (function () {
   }
 
   /* ── The Overall Comment ────────────────────────────────── */
+  /** @param {HTMLElement} input @param {string} type */
   function _fire(input, type) {
     var W = (input.ownerDocument && input.ownerDocument.defaultView) || window;
     input.dispatchEvent(new W.Event(type, { bubbles: true }));
   }
+  /** @param {HTMLTextAreaElement & { _bankWired?: boolean }} input */
   function _overallFocus(input) {
     if (!enabled() || !input.dataset || !input.dataset.aid || !input.dataset.sid) return;
     var cid = _deps.course();
@@ -593,10 +638,10 @@ export const CritBank = (function () {
     var isGroup = !!(group && group.view);
     var stu = isGroup
       ? null
-      : (getStudents(cid) || []).find(function (s) {
+      : (getStudents(cid) || []).find(function (/** @type {FvStudent} */ s) {
           return s.id === sid;
         });
-    /** @type {any} */
+    /** @type {import('../types/strict/L1-15').BankCtx} */
     var ctx = {
       kind: 'overall',
       cid: cid,
@@ -611,7 +656,7 @@ export const CritBank = (function () {
     var wrap = document.createElement('div');
     // html-safe: built by rowHtml
     wrap.innerHTML = rowHtml(ctx);
-    var box = wrap.firstChild;
+    var box = /** @type {HTMLElement | null} */ (wrap.firstChild);
     var parent = input.parentNode;
     if (!box || !parent) return;
     parent.appendChild(box);
@@ -657,6 +702,7 @@ export const CritBank = (function () {
       inst.box.parentNode.removeChild(inst.box);
     }
   }
+  /** @param {HTMLElement | null} el */
   function _isOverall(el) {
     return !!(el && el.classList && el.classList.contains('rsg-overall-comment'));
   }
@@ -666,7 +712,8 @@ export const CritBank = (function () {
     if (_doc === document) return;
     _doc = document;
     document.addEventListener('focusin', function (e) {
-      if (_isOverall(e.target)) _overallFocus(e.target);
+      if (_isOverall(/** @type {HTMLElement | null} */ (e.target)))
+        _overallFocus(/** @type {HTMLTextAreaElement} */ (e.target));
     });
     document.addEventListener('focusout', function (e) {
       var inst = _overall;
@@ -676,6 +723,7 @@ export const CritBank = (function () {
     });
   }
 
+  /** @param {Record<string, unknown>} deps */
   function configure(deps) {
     Object.keys(deps || {}).forEach(function (k) {
       _deps[k] = deps[k];

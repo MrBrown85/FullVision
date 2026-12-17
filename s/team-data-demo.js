@@ -37,11 +37,12 @@ export const TeamDataDemo = (function () {
   /** @type {any} */
   var world = null;
 
+  /** @param {number} min */
   function ago(min) {
     return new Date(clock() - min * MIN_MS).toISOString();
   }
 
-  /** @returns {DemoTeam} */
+  /** @param {string} code @param {string} state @param {string[]} ids @returns {DemoTeam} */
   function team(code, state, ids) {
     return {
       id: 'demo-team-' + code.toLowerCase(),
@@ -61,8 +62,11 @@ export const TeamDataDemo = (function () {
   }
 
   /** The world a preset starts from: what every piece answers until something changes it. */
+  /** @param {string} preset */
   function makeWorld(preset) {
-    var mine = { started: 'ok', waiting: 'asking', ok: 'ok', refused: 'no' }[preset];
+    var mine = /** @type {Record<string, string>} */ ({ started: 'ok', waiting: 'asking', ok: 'ok', refused: 'no' })[
+      preset
+    ];
     var teams = [fullTeam()];
     if (mine) teams.push(team('KTVM', mine, [ME, 'demo-jordan', 'demo-liam']));
     else teams.push(team('KTVM', 'asking', ['demo-noor', 'demo-sam']));
@@ -84,13 +88,14 @@ export const TeamDataDemo = (function () {
     return world;
   }
 
-  /** @returns {DemoTeam[]} the teams on one piece, made from the preset the first time it is asked */
+  /** @param {string} aid @returns {DemoTeam[]} the teams on one piece, made from the preset the first time it is asked */
   function teamsOf(aid) {
     var w = demoWorld();
     if (!w.byAid[aid]) w.byAid[aid] = JSON.parse(JSON.stringify(w.teams));
     return w.byAid[aid];
   }
 
+  /** @param {DemoTeam} t @param {string} id */
   function hasMember(t, id) {
     return t.members.some(function (m) {
       return m.id === id;
@@ -98,6 +103,7 @@ export const TeamDataDemo = (function () {
   }
 
   /** The student's group on a piece that still works, or the one the teacher said No to. */
+  /** @param {string} aid */
   function mineOn(aid) {
     var list = teamsOf(aid);
     var live = list.filter(function (t) {
@@ -111,11 +117,12 @@ export const TeamDataDemo = (function () {
     );
   }
 
+  /** @param {string} name */
   function initials(name) {
     return /** @type {any} */ (window).TeamData.initials(name);
   }
 
-  /** @returns {TeamMember} */
+  /** @param {DemoTeam} t @param {{ id: string, at: string }} m @returns {TeamMember} */
   function memberOut(t, m) {
     var name = NAMES[m.id] || 'A Student';
     return {
@@ -128,6 +135,7 @@ export const TeamDataDemo = (function () {
     };
   }
 
+  /** @param {string} aid */
   function demoGet(aid) {
     var w = demoWorld();
     var t = mineOn(aid);
@@ -150,6 +158,7 @@ export const TeamDataDemo = (function () {
 
   const refuse = /** @type {any} */ (window).TeamData.refuse;
 
+  /** @param {string} aid */
   function freeCode(aid) {
     var used = teamsOf(aid).map(function (t) {
       return t.code;
@@ -163,6 +172,7 @@ export const TeamDataDemo = (function () {
   }
 
   /** Why the student cannot start or join a group on this piece now, or ''. */
+  /** @param {string} aid */
   function cannotGroup(aid) {
     if (demoWorld().closed) return 'closed';
     var t = mineOn(aid);
@@ -170,6 +180,7 @@ export const TeamDataDemo = (function () {
     return demoWorld().sent ? 'already_sent' : '';
   }
 
+  /** @param {string} aid @param {string[]} ids */
   function newTeam(aid, ids) {
     var w = demoWorld();
     var t = /** @type {DemoTeam} */ ({
@@ -186,6 +197,7 @@ export const TeamDataDemo = (function () {
     return t;
   }
 
+  /** @param {string} aid */
   function demoStart(aid) {
     var why = cannotGroup(aid);
     if (why) return refuse(why);
@@ -197,7 +209,7 @@ export const TeamDataDemo = (function () {
   function triedTooOften() {
     var w = demoWorld();
     var now = clock();
-    w.tries = w.tries.filter(function (at) {
+    w.tries = w.tries.filter(function (/** @type {number} */ at) {
       return now - at < HOUR_MS;
     });
     if (w.tries.length >= TRIES_PER_HOUR) return true;
@@ -205,6 +217,7 @@ export const TeamDataDemo = (function () {
     return false;
   }
 
+  /** @param {string} aid @param {string} code */
   function demoJoin(aid, code) {
     if (triedTooOften()) return refuse('too_many_tries');
     var why = cannotGroup(aid);
@@ -222,6 +235,7 @@ export const TeamDataDemo = (function () {
     return Promise.resolve(demoGet(aid));
   }
 
+  /** @param {string} aid */
   function demoLeave(aid) {
     var t = mineOn(aid);
     if (!t || t.state === 'no') return refuse('not_in_group');
@@ -236,6 +250,7 @@ export const TeamDataDemo = (function () {
     return Promise.resolve(demoGet(aid));
   }
 
+  /** @param {string} aid @param {string} memberId */
   function demoRemove(aid, memberId) {
     var t = mineOn(aid);
     if (!t || t.state === 'no') return refuse('not_in_group');
@@ -248,6 +263,7 @@ export const TeamDataDemo = (function () {
     return Promise.resolve(demoGet(aid));
   }
 
+  /** @param {string} text */
   function cleanCode(text) {
     return /** @type {any} */ (window).TeamData.cleanCode(text);
   }

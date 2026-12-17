@@ -14,6 +14,7 @@ import { esc } from '../shared/html.js';
 export const PageStarters = (function () {
   'use strict';
 
+  /** @type {import('../types/strict/L2-23').DocListener[]} */
   var _listeners = [];
   /** @type {PageStartersEdit | null} */
   var _edit = null; // { id ('new' or the starter's id), text, sentiment, context, dims }
@@ -21,30 +22,34 @@ export const PageStarters = (function () {
   /** @type {string | null} */
   var _focus = null; // selector to focus after the next render
 
+  /** @param {string} type @param {import('../types/strict/L2-23').DocHandler} handler @param {boolean | AddEventListenerOptions} [options] */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     _listeners.push({ type: type, handler: handler, options: options });
   }
 
+  /** @param {string | null | undefined} a @param {string | null | undefined} b */
   function _sameId(a, b) {
     if (!a || !b) return false;
     if (a === b) return true;
     return resolveObservationTemplateId(null, a) === resolveObservationTemplateId(null, b);
   }
 
+  /** @param {string} id */
   function _find(id) {
-    return getObservationTemplates().find(function (t) {
+    return getObservationTemplates().find(function (/** @type {FvObsTemplate} */ t) {
       return _sameId(t.id, id);
     });
   }
 
+  /** @param {{ sentiment?: string | null, context?: string | null, dims?: string[] }} t */
   function _pillsHtml(t) {
     var h = '';
-    var s = t.sentiment && OBS_SENTIMENTS[t.sentiment];
+    var s = t.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[t.sentiment];
     if (s) h += '<span class="obs-pill obs-pill-type" data-sentiment="' + t.sentiment + '">' + esc(s.label) + '</span>';
-    var c = t.context && OBS_CONTEXTS[t.context];
+    var c = t.context && /** @type {Record<string, { label: string }>} */ (OBS_CONTEXTS)[t.context];
     if (c) h += '<span class="obs-pill obs-pill-context">' + esc(c.label) + '</span>';
-    (t.dims || []).forEach(function (k) {
+    (t.dims || []).forEach(function (/** @type {string} */ k) {
       var label = typeof resolveTag === 'function' ? resolveTag(k).label : k;
       var color = typeof obsTagColor === 'function' ? obsTagColor(k) : 'var(--text-3)';
       h +=
@@ -80,7 +85,7 @@ export const PageStarters = (function () {
         '"' +
         (ed.sentiment === k ? ' selected' : '') +
         '>' +
-        esc(OBS_SENTIMENTS[k].label) +
+        esc(/** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[k].label) +
         '</option>';
     });
     h +=
@@ -94,7 +99,7 @@ export const PageStarters = (function () {
         '"' +
         (ed.context === k ? ' selected' : '') +
         '>' +
-        esc(OBS_CONTEXTS[k].label) +
+        esc(/** @type {Record<string, { label: string }>} */ (OBS_CONTEXTS)[k].label) +
         '</option>';
     });
     h += '</select></div>';
@@ -135,6 +140,7 @@ export const PageStarters = (function () {
     return h;
   }
 
+  /** @param {FvObsTemplate} t @param {number} idx @param {number} count */
   function _rowHtml(t, idx, count) {
     var label = esc(t.text);
     return (
@@ -223,7 +229,7 @@ export const PageStarters = (function () {
       h +=
         '<section class="ms-table" aria-label="Sentence starters">' +
         '<div class="ms-row ms-row-head"><span>Starter</span><span class="ms-row-uses">Times Used</span><span></span></div>';
-      list.forEach(function (t, idx) {
+      list.forEach(function (/** @type {FvObsTemplate} */ t, /** @type {number} */ idx) {
         if (_edit && _sameId(_edit.id, t.id)) h += _editorHtml();
         else h += _rowHtml(t, idx, list.length);
       });
@@ -243,11 +249,13 @@ export const PageStarters = (function () {
     }
   }
 
+  /** @param {string | null | undefined} [focusSel] */
   function _render(focusSel) {
     _focus = focusSel || null;
     render();
   }
 
+  /** @param {unknown} ok */
   function _saved(ok) {
     _error = ok === false || ok === null ? 'Couldn’t save on this device. Its storage is full.' : '';
   }
@@ -258,6 +266,7 @@ export const PageStarters = (function () {
     _render('#ms-text');
   }
 
+  /** @param {string} id */
   function edit(id) {
     var t = _find(id);
     if (!t) return;
@@ -296,6 +305,7 @@ export const PageStarters = (function () {
     _render(focusId ? '[data-action="msEdit"][data-tplid="' + focusId + '"]' : null);
   }
 
+  /** @param {string} id */
   function remove(id) {
     var t = _find(id);
     if (!t) return;
@@ -312,11 +322,12 @@ export const PageStarters = (function () {
     );
   }
 
+  /** @param {string} id @param {number} dir */
   function move(id, dir) {
     _saved(moveObservationTemplate(null, id, dir));
     var cur = resolveObservationTemplateId(null, id);
     var list = getObservationTemplates();
-    var idx = list.findIndex(function (x) {
+    var idx = list.findIndex(function (/** @type {FvObsTemplate} */ x) {
       return _sameId(x.id, cur);
     });
     // Keep focus on the arrow that moved it, or on the other one at an end.
@@ -331,6 +342,7 @@ export const PageStarters = (function () {
     _render('[data-action="msAdd"]');
   }
 
+  /** @param {string} key */
   function toggleTag(key) {
     if (!_edit) return;
     var i = _edit.dims.indexOf(key);
@@ -340,6 +352,7 @@ export const PageStarters = (function () {
     _render('[data-action="msTag"][data-value="' + sel + '"]');
   }
 
+  /** @param {import('../types/strict/L2-23').ClickEv} e */
   function _handleClick(e) {
     var el = e.target.closest('[data-action]');
     if (!el) return;
@@ -357,6 +370,7 @@ export const PageStarters = (function () {
     else if (a === 'msTag') toggleTag(el.dataset.value);
   }
 
+  /** @param {Event & { target: HTMLInputElement }} e */
   function _handleInput(e) {
     var el = e.target;
     if (el && el.dataset && el.dataset.actionInput === 'msText' && _edit) {
@@ -366,6 +380,7 @@ export const PageStarters = (function () {
     }
   }
 
+  /** @param {Event & { target: HTMLSelectElement }} e */
   function _handleChange(e) {
     var el = e.target;
     if (!el || !el.dataset || !_edit) return;
@@ -374,6 +389,7 @@ export const PageStarters = (function () {
   }
 
   // In the editor Enter saves and Escape cancels.
+  /** @param {KeyboardEvent & { target: HTMLInputElement }} e */
   function _handleKeydown(e) {
     var el = e.target;
     if (!el || el.id !== 'ms-text' || e.isComposing) return;

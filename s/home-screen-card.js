@@ -40,6 +40,7 @@ export const HomeScreenCard = (function () {
   }
 
   /** True when the card is to be drawn: `env` is {nav, win, store}. */
+  /** @param {{ nav: Navigator | null, win: Window | null, store: Storage | null }} env */
   function shouldShow(env) {
     return inSafariOnIos(env.nav, env.win) && !isStandalone(env.nav, env.win) && !dismissed(env.store);
   }
@@ -49,7 +50,7 @@ export const HomeScreenCard = (function () {
   var PLUS =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
 
-  /** The card; `once` adds the line a signed-in student sees. */
+  /** The card; `once` adds the line a signed-in student sees. @param {boolean} once */
   function html(once) {
     return (
       '<section class="sp-a2hs" aria-label="Add to Home Screen">' +

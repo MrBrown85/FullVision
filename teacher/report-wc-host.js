@@ -10,10 +10,17 @@
 import { ReportWcCard } from './report-wc-card.js';
 import { ReportWcClass } from './report-wc-class.js';
 
+/** @typedef {import('../types/strict/L3-26').WcHostRq} Rq */
+/** @typedef {import('../types/strict/L3-26').WcHost} Hst */
+
 export const ReportWcHost = (function () {
   'use strict';
 
-  /* What the main file already has, passed through. */
+  /**
+   * What the main file already has, passed through.
+   * @param {Rq} rq
+   * @param {Hst} h
+   */
   function passThrough(rq, h) {
     h.current = rq.current;
     h.facts = rq.facts;
@@ -56,7 +63,7 @@ export const ReportWcHost = (function () {
   }
 
   /* What the facts and the class have, read for one student. */
-  function readers(rq, h) {
+  function readers(/** @type {Rq} */ rq, /** @type {Hst} */ h) {
     var cid = rq.cid;
     h.cid = cid;
     h.ctx = function (st, f) {
@@ -92,7 +99,7 @@ export const ReportWcHost = (function () {
   }
 
   /* What the gradebook and the record have. */
-  function record(rq, h) {
+  function record(/** @type {Rq} */ rq, /** @type {Hst} */ h) {
     var cid = rq.cid;
     h.gradeText = function (st, f) {
       return rq.headerGrade(cid(), st.id, f, rq.termId()).big;
@@ -142,7 +149,7 @@ export const ReportWcHost = (function () {
   }
 
   /* ── Changing the rows ───────────────────────────────────── */
-  function changers(rq, h) {
+  function changers(/** @type {Rq} */ rq, /** @type {Hst} */ h) {
     /* The rows set, written to the comment and saved. mark: a row to tint
        as just added; toast: an Undo for the change (the comment as it was). */
     h.setRows = function (st, rows, mark, toast) {
@@ -167,7 +174,7 @@ export const ReportWcHost = (function () {
       var rows = rq.rowsFor(st, rq.facts(st)).slice();
       var row = rows[ri];
       var m = /^words:(\w+):([01])$/.exec(String(id));
-      var next = null;
+      var /** @type {QnRow | null} */ next = null;
       if (m) {
         var a = rq.wordsAnswers(rq.facts(st)).find(function (x) {
           return x.key === (m || [])[1];
@@ -193,7 +200,7 @@ export const ReportWcHost = (function () {
   }
 
   /* Class lines and the wordings of a row. */
-  function wordings(rq, h) {
+  function wordings(/** @type {Rq} */ rq, /** @type {Hst} */ h) {
     h.classLineRow = function (st, f, kind) {
       var text = '';
       var step = { support: 'support', closing: 'closer', late: 'lateWork', lang: 'languageGoals' }[kind];
@@ -208,7 +215,7 @@ export const ReportWcHost = (function () {
   }
 
   /* The pieces beside the boxes and the class's lines. */
-  function pieces(rq, h) {
+  function pieces(/** @type {import('../types/strict/L3-26').WcPiecesRq} */ rq, /** @type {Hst} */ h) {
     h.headerHtml = function (st, f, q) {
       return ReportWcCard.header(rq, st, f, q);
     };
@@ -243,14 +250,14 @@ export const ReportWcHost = (function () {
     };
   }
 
-  function make(rq) {
-    var h = {};
+  function make(/** @type {Rq} */ rq) {
+    var h = /** @type {Hst} */ ({});
     passThrough(rq, h);
     readers(rq, h);
     record(rq, h);
     changers(rq, h);
     wordings(rq, h);
-    pieces(rq, h);
+    pieces(/** @type {import('../types/strict/L3-26').WcPiecesRq} */ (rq), h);
     return h;
   }
 

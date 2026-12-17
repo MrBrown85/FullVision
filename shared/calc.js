@@ -1423,7 +1423,7 @@ export function getCategoryWeights(cid) {
  * Its points earned and possible are multiplied in the course % (6 points at
  * 4x count as 24), and its scores count that many times toward competency
  * proficiency and level averages. Any kind of scoring can have one.
- * @param {CalcAssessment | null | undefined} assessment - Assessment object; its `weight` is the Factor, 1 when it has none
+ * @param {CalcAssessmentDraft | null | undefined} assessment - Assessment object; its `weight` is the Factor, 1 when it has none
  * @returns {number} Assessment Factor
  */
 export function getAssessmentWeight(assessment) {
@@ -1654,7 +1654,7 @@ export function _rubricAssessmentPoints(cid, studentId, assessment) {
    counts out of. When every criterion weighs 0 they count equally. */
 /**
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function _rubricFullPoints(cid, assessment) {
   // assessment.rubric: a rubric not saved yet (the assessment form's draft).
@@ -2169,7 +2169,7 @@ export function getAssessmentGroupPercentage(cid, studentId, assessments, calcMo
 /**
  * @returns {CourseWorth | null}
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function assessmentCourseWorth(cid, assessment) {
   if (!assessment || isDibelsScored(assessment) || courseGradeMode(cid) === 'proficiency') return null;
@@ -2222,7 +2222,7 @@ export function assessmentCourseWorth(cid, assessment) {
    or null when no % is shown or the work counts toward no grade. */
 /**
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function assessmentCategoryShare(cid, assessment) {
   var worth = assessmentCourseWorth(cid, assessment);
@@ -2231,7 +2231,7 @@ export function assessmentCategoryShare(cid, assessment) {
   var hasCategories = ((typeof getCategories === 'function' && getCategories(cid)) || []).length > 0;
   var categoryId = assessment.categoryId || assessment.category_id || null;
   var selfId = assessment.id || null;
-  var weightOf = function (/** @type {CalcAssessment} */ a, /** @type {CourseWorth | null} */ w) {
+  var weightOf = function (/** @type {CalcAssessmentDraft} */ a, /** @type {CourseWorth | null} */ w) {
     if (averaged) return getAssessmentWeight(a);
     return w && w.kind === 'points' ? w.points : 0;
   };
@@ -3063,7 +3063,7 @@ export function rubricWholeTagIds(cid, assessment) {
    order, then the whole rubric's (rubric.tagIds). Every view that lists a
    rubric's competencies reads them here. */
 /**
- * @param {CalcRubric} rubric
+ * @param {CalcRubric | null | undefined} rubric
  */
 export function rubricScoredTagIds(rubric) {
   /** @type {any[]} */

@@ -49,7 +49,7 @@ export const AssignCollab = (function () {
   }
 
   function getCollabStudents() {
-    return /** @type {FvStudent[]} */ (sortStudents(getStudents(_activeCourse), 'lastName'));
+    return _activeCourse ? /** @type {FvStudent[]} */ (sortStudents(getStudents(_activeCourse), 'lastName')) : [];
   }
   // The students it's for: pairs and groups are made from these only.
   function _includedStudents() {

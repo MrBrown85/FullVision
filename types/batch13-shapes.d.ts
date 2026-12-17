@@ -443,7 +443,7 @@ type GsRows = Record<string, Record<string, GsRow>>;
 /** The settings of a class that matter to the rule. */
 interface GsClass {
   student_page?: boolean;
-  return_grades?: string;
+  return_grades?: string | null;
 }
 
 /** What the work is scored by now (partInUse). */

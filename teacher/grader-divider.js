@@ -25,6 +25,13 @@ export const GraderDivider = (function () {
   var WORK_OVER = 360; // Over, at least this much of the work stays in view
   var SMALL = 464;
 
+  /** @typedef {import('../types/strict/L0-07').L007DivWork} DivWork */
+  /** @typedef {import('../types/strict/L0-07').L007DivDialog} DivDialog */
+  /** @typedef {import('../types/strict/L0-07').L007DivHandle} DivHandle */
+  /** @typedef {import('../types/strict/L0-07').L007DivCol} DivCol */
+  /** @typedef {import('../types/strict/L0-07').L007DivDrag} DivDrag */
+
+  /** @param {string} key @param {unknown} value */
   function _write(key, value) {
     try {
       if (value == null) localStorage.removeItem(key);
@@ -36,8 +43,9 @@ export const GraderDivider = (function () {
 
   /* The widths dragged to, Beside and Over, or null for the large or small size. */
   function widthsSaved() {
+    /** @type {Record<string, number | null>} */
     var out = {};
-    ['beside', 'over'].forEach(function (p) {
+    ['beside', 'over'].forEach(function (/** @type {string} */ p) {
       var n = Math.round(Number(_read(WIDTH_KEY + p)));
       out[p] = n >= MIN ? n : null;
     });
@@ -52,23 +60,28 @@ export const GraderDivider = (function () {
   }
 
   // The widest the rubric may be: Beside, 70% and the work's room; Over, the work's room in view.
+  /** @param {DivDialog} dialog @param {string} place */
   function _max(dialog, place) {
     var d = dialog.getBoundingClientRect().width;
     return place === 'over' ? d - WORK_OVER - 16 : Math.min(d * MAX_SHARE, d - WORK_BESIDE);
   }
+  /** @param {DivDialog} dialog @param {string} place @param {number} px */
   function _clamp(dialog, place, px) {
     var max = _max(dialog, place);
     return Math.round(Math.max(Math.min(MIN, max), Math.min(max, px)));
   }
+  /** @param {DivDialog} dialog */
   function _now(dialog) {
     var col = dialog.querySelector('.grader-panel-col');
     return col ? Math.round(col.getBoundingClientRect().width) : MIN;
   }
   // The work laid out top to bottom (an iPad upright, a narrow window): no edge to drag.
+  /** @param {DivDialog} dialog */
   function _stacked(dialog) {
     var split = dialog.querySelector('.grader-split');
     return !!split && getComputedStyle(split).gridTemplateRows.trim().split(/\s+/).length > 1;
   }
+  /** @param {string} place @param {number} px */
   function _cssWidth(place, px) {
     return place === 'over'
       ? 'min(' + px + 'px, calc(100% - ' + (WORK_OVER + 16) + 'px))'
@@ -77,6 +90,7 @@ export const GraderDivider = (function () {
 
   /* The dialog drawn as the work state says: the place, its width, the
      ⋯ menu's Rubric Over the Work and the handle's values. */
+  /** @param {DivDialog | null} dialog @param {DivWork | null} w */
   function apply(dialog, w) {
     if (!dialog || !w) return;
     var before = dialog._placeDrawn;
@@ -86,12 +100,12 @@ export const GraderDivider = (function () {
     dialog.classList.toggle('is-over', w.place === 'over');
     if (px) dialog.style.setProperty('--rubric-w', _cssWidth(w.place, px));
     else dialog.style.removeProperty('--rubric-w');
-    dialog.querySelectorAll('[data-place-toggle]').forEach(function (b) {
+    dialog.querySelectorAll('[data-place-toggle]').forEach(function (/** @type {Element} */ b) {
       b.setAttribute('aria-checked', String(w.place === 'over'));
     });
     _bind(dialog, w);
     _values(dialog, w);
-    var work = dialog.querySelector('.grader-work');
+    var work = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-work'));
     if (window.GraderTools && work) GraderTools.fitBars(work);
     _watchCol(dialog, work);
     // A new place or width: the pages fit the room they now have (Over with Whole Page or Side by Side).
@@ -101,8 +115,9 @@ export const GraderDivider = (function () {
 
   /* Over, the rubric's own width (gliding to a size, or opening) is what
      the bars fit beside: they fit again as it changes. */
+  /** @param {DivDialog} dialog @param {HTMLElement | null} work */
   function _watchCol(dialog, work) {
-    var col = dialog.querySelector('.grader-panel-col');
+    var col = /** @type {DivCol | null} */ (dialog.querySelector('.grader-panel-col'));
     if (!col || !work || col._fitWatched || typeof ResizeObserver !== 'function') return;
     col._fitWatched = true;
     new ResizeObserver(function () {
@@ -111,8 +126,9 @@ export const GraderDivider = (function () {
   }
 
   // The handle is a separator with its width: the size it is, and its limits.
+  /** @param {DivDialog} dialog @param {DivWork} w */
   function _values(dialog, w) {
-    var h = dialog.querySelector('.grader-handle');
+    var h = /** @type {DivHandle | null} */ (dialog.querySelector('.grader-handle'));
     if (!h || !dialog.isConnected) return;
     var now = _now(dialog);
     h.setAttribute('aria-valuemin', String(MIN));
@@ -123,14 +139,15 @@ export const GraderDivider = (function () {
     // Gliding to a new size: say the size it lands at.
     if (dialog.classList.contains('rubric-glide') && !h._again) {
       h._again = setTimeout(function () {
-        h._again = null;
+        /** @type {DivHandle} */ (h)._again = null;
         _values(dialog, w);
       }, 260);
     }
   }
 
+  /** @param {DivDialog} dialog @param {DivWork} w0 */
   function _bind(dialog, w0) {
-    var handle = dialog.querySelector('.grader-handle');
+    var handle = /** @type {DivHandle | null} */ (dialog.querySelector('.grader-handle'));
     var work = function () {
       return _work(dialog) || w0;
     };
@@ -146,6 +163,7 @@ export const GraderDivider = (function () {
   }
 
   // A width kept for the place: on the work state, on this device, and drawn.
+  /** @param {DivDialog} dialog @param {DivWork} w @param {number} px */
   function _keep(dialog, w, px) {
     w.widths[w.place] = _clamp(dialog, w.place, px);
     _write(WIDTH_KEY + w.place, w.widths[w.place]);
@@ -156,8 +174,10 @@ export const GraderDivider = (function () {
      eased; let go, the rubric stays where it was let go (or at the nearest
      limit). A press that hardly moves (8 px for a finger) is the handle's
      click. Escape puts the width back. */
+  /** @param {DivDialog} dialog @param {DivHandle} handle @param {() => DivWork} work */
   function _bindDrag(dialog, handle, work) {
     /** @type {any} */ var drag = null;
+    /** @param {boolean} keep */
     var stop = function (keep) {
       var d = drag;
       drag = null;
@@ -173,6 +193,7 @@ export const GraderDivider = (function () {
       if (keep) _keep(dialog, work(), d.w);
       else apply(dialog, work());
     };
+    /** @param {KeyboardEvent} e */
     var onKey = function (e) {
       if (e.key !== 'Escape' || !drag) return;
       e.preventDefault();
@@ -202,6 +223,7 @@ export const GraderDivider = (function () {
   }
 
   // The edge where the pointer is, one to one, once it has moved past a click (a finger's tap may move 8 px).
+  /** @param {DivDialog} dialog @param {DivDrag} drag @param {DivWork} w @param {number} x */
   function _follow(dialog, drag, w, x) {
     var dx = x - drag.x;
     if (!drag.moved && Math.abs(dx) < (drag.touch ? 8 : 4)) return;
@@ -209,12 +231,13 @@ export const GraderDivider = (function () {
     dialog.classList.add('is-dragging');
     drag.w = _clamp(dialog, w.place, drag.from - dx);
     dialog.style.setProperty('--rubric-w', drag.w + 'px');
-    var work = dialog.querySelector('.grader-work');
+    var work = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-work'));
     if (work) GraderTools.fitBars(work);
   }
 
   /* A finger's tap is the handle's click, made here: a browser may give none
      after a touch that moved a little, so the one it does give is let go. */
+  /** @param {DivHandle} handle */
   function _tap(handle) {
     handle._tapped = true;
     handle.click();
@@ -226,6 +249,7 @@ export const GraderDivider = (function () {
   /* A drag is not a click. A click after a drag goes to the other size from
      the width it has (wider than small: small; else large) and lets the
      dragged width go; otherwise it swaps the sizes (the grader's work-focus). */
+  /** @param {DivDialog} dialog @param {DivHandle} handle @param {() => DivWork} work */
   function _bindClick(dialog, handle, work) {
     handle.addEventListener(
       'click',
@@ -248,6 +272,7 @@ export const GraderDivider = (function () {
   }
 
   // ← → widen and narrow the rubric by 16 px; Enter or Space swap the sizes.
+  /** @param {DivDialog} dialog @param {DivHandle} handle @param {() => DivWork} work */
   function _bindKeys(dialog, handle, work) {
     handle.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -264,6 +289,7 @@ export const GraderDivider = (function () {
   }
 
   // ⋯ › Rubric Over the Work: over, or beside again; each place keeps its own width, and the change glides.
+  /** @param {DivDialog} dialog @param {() => DivWork} work */
   function _bindPlace(dialog, work) {
     dialog.addEventListener('click', function (e) {
       var t = /** @type {any} */ (e.target);
@@ -278,6 +304,7 @@ export const GraderDivider = (function () {
   }
 
   // The work state the grader holds for this dialog (set as it draws).
+  /** @param {DivDialog} dialog */
   function _work(dialog) {
     return dialog._graderWork || null;
   }

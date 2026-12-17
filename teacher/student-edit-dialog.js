@@ -6,15 +6,15 @@
 import { SidebarKeep } from './sidebar-keep.js';
 import { esc } from '../shared/html.js';
 
-/** @typedef {HTMLDivElement & { _onSaved: (() => void) | null, _opener: Element | null, _dirty: boolean, _guardianEmails: string[], _escHandler: (e: KeyboardEvent) => void }} StudentEditDialogOverlay */
+/** @typedef {HTMLDivElement & { dataset: { cid: string, sid: string }, _onSaved: (() => void) | null, _opener: Element | null, _dirty: boolean, _guardianEmails: string[], _escHandler: (e: KeyboardEvent) => void }} StudentEditDialogOverlay */
 export const StudentEditDialog = (function () {
   'use strict';
 
   /* Handed over by PageStudent (configure). */
-  var activeCourse;
-  var studentId;
+  var /** @type {string} */ activeCourse;
+  var /** @type {string} */ studentId;
   var _render = /** @type {() => void} */ (/** @type {unknown} */ (null)); // set by configure(), which PageStudent calls before any Edit Student press
-  function configure(opts) {
+  function configure(/** @type {{ activeCourse: string, studentId: string, render: () => void }} */ opts) {
     activeCourse = opts.activeCourse;
     studentId = opts.studentId;
     _render = opts.render;
@@ -28,11 +28,16 @@ export const StudentEditDialog = (function () {
      Questionnaire's Edit Student icon): `cid` and `sid` name the student
      and `onSaved` runs after a save in place of this page's redraw. The
      dialog handles its own buttons, so it works on any page. */
+  /**
+   * @param {string} [cidArg]
+   * @param {string} [sidArg]
+   * @param {() => void} [onSaved]
+   */
   function openEditStudent(cidArg, sidArg, onSaved) {
     var cid = cidArg || activeCourse;
     var sid = sidArg || studentId;
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;
@@ -66,6 +71,13 @@ export const StudentEditDialog = (function () {
     });
 
     // A field: label over a 44 px box; `extra` is the input's other attributes.
+    /**
+     * @param {string} id
+     * @param {string} label
+     * @param {string | undefined} value
+     * @param {string} [extra]
+     * @param {string} [tail]
+     */
     function field(id, label, value, extra, tail) {
       return (
         '<div class="es-field"><label class="es-label" for="' +
@@ -84,7 +96,7 @@ export const StudentEditDialog = (function () {
       );
     }
     // A designation or support flag as a row that turns blue when chosen.
-    function toggles(map) {
+    function toggles(/** @type {Record<string, { name: string, desc?: string }>} */ map) {
       return Object.entries(map)
         .map(function (e) {
           var on = (st.designations || []).indexOf(e[0]) >= 0;
@@ -105,7 +117,7 @@ export const StudentEditDialog = (function () {
         .join('');
     }
     var emailHint = ' type="email" placeholder="No email on file"';
-    var errLine = function (id, text) {
+    var errLine = function (/** @type {string} */ id, /** @type {string} */ text) {
       return '<div class="es-err" id="' + id + '-err" hidden>' + text + '</div>';
     };
     var badEmail = 'Enter an email address, or leave it blank.';
@@ -180,7 +192,7 @@ export const StudentEditDialog = (function () {
     // Parent emails come from the class's guardians, loaded once per class.
     overlay._guardianEmails = ['', ''];
     if (window.DashClassManager && DashClassManager.guardianEmails) {
-      DashClassManager.guardianEmails(cid, st.id).then(function (emails) {
+      DashClassManager.guardianEmails(cid, st.id).then(function (/** @type {string[]} */ emails) {
         // A dialog closed before the load came back must not fill the
         // next student's boxes (they share the same ids).
         if (!overlay.isConnected) return;
@@ -224,7 +236,7 @@ export const StudentEditDialog = (function () {
     document.addEventListener('keydown', overlay._escHandler);
   }
 
-  function _trapEditFocus(overlay, e) {
+  function _trapEditFocus(/** @type {HTMLElement} */ overlay, /** @type {KeyboardEvent} */ e) {
     var boxes = Array.from(
       /** @type {NodeListOf<HTMLInputElement>} */ (overlay.querySelectorAll('input, select, textarea, button')),
     ).filter(function (el) {
@@ -245,7 +257,7 @@ export const StudentEditDialog = (function () {
 
   // Marks a field as needing a fix: a red edge and the line under it, until
   // it is typed in.
-  function _editFieldError(el) {
+  function _editFieldError(/** @type {HTMLInputElement} */ el) {
     var msg = document.getElementById(el.id + '-err');
     el.classList.add('es-bad');
     el.setAttribute('aria-invalid', 'true');
@@ -267,7 +279,7 @@ export const StudentEditDialog = (function () {
     var changed = overlay._dirty;
     closeEditStudent();
     if (!changed || typeof showUndoToast !== 'function') return;
-    var st = getStudents(overlay.dataset.cid).find(function (s) {
+    var st = getStudents(overlay.dataset.cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === overlay.dataset.sid;
     });
     showUndoToast('Changes to ' + (st ? displayNameFirst(st) : 'the student') + ' not saved', function () {
@@ -291,12 +303,12 @@ export const StudentEditDialog = (function () {
 
   // The button that opened the dialog, or this page's Edit Student after a
   // redraw replaced it.
-  function _focusEditOpener(opener) {
+  function _focusEditOpener(/** @type {Element | null | undefined} */ opener) {
     var target =
       opener && opener.isConnected && opener !== document.body
         ? opener
         : document.querySelector('[data-action="openEditStudent"]');
-    if (target && target.focus) target.focus();
+    if (target && /** @type {HTMLElement} */ (target).focus) /** @type {HTMLElement} */ (target).focus();
   }
 
   function saveEditStudent() {
@@ -330,7 +342,7 @@ export const StudentEditDialog = (function () {
     var dateOfBirth = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-dob'))).value || '').trim();
     var designations = Array.from(document.querySelectorAll('#edit-modal-overlay .es-toggle[aria-pressed="true"]')).map(
       function (btn) {
-        return /** @type {HTMLElement} */ (btn).dataset.code;
+        return /** @type {string} */ (/** @type {HTMLElement} */ (btn).dataset.code);
       },
     );
     var parentEmails = ['edit-g0', 'edit-g1'].map(function (id) {
@@ -338,7 +350,7 @@ export const StudentEditDialog = (function () {
     });
 
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;

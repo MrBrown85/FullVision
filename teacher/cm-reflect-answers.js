@@ -19,6 +19,21 @@ import { esc } from '../shared/html.js';
 export var CmReflectAnswers = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-14').RaOptions} RaOptions */
+  /** @typedef {import('../types/strict/L1-14').RaQuestion} RaQuestion */
+  /** @typedef {import('../types/strict/L1-14').RaForm} RaForm */
+  /** @typedef {import('../types/strict/L1-14').RaValue} RaValue */
+  /** @typedef {import('../types/strict/L1-14').RaResponse} RaResponse */
+  /** @typedef {import('../types/strict/L1-14').RaRow} RaRow */
+  /** @typedef {import('../types/strict/L1-14').RaBar} RaBar */
+  /** @typedef {import('../types/strict/L1-14').RaTextItem} RaTextItem */
+  /** @typedef {import('../types/strict/L1-14').RaOther} RaOther */
+  /** @typedef {import('../types/strict/L1-14').RaGrid} RaGrid */
+  /** @typedef {import('../types/strict/L1-14').RaCell} RaCell */
+  /** @typedef {import('../types/strict/L1-14').RaSummary} RaSummary */
+  /** @typedef {import('../types/strict/L1-14').RaItem} RaItem */
+  /** @typedef {import('../types/strict/L1-14').RaModel} RaModel */
+
   // The other parts of the app this reads, as the page has them.
   var G = /** @type {any} */ (typeof window !== 'undefined' ? window : globalThis);
 
@@ -27,19 +42,20 @@ export var CmReflectAnswers = (function () {
   var PRINT_ROOT = 'ra-print-root';
   var PRINT_STYLE = 'ra-print-page';
 
-  var _view = {}; // qid -> 'summary' | 'student'
-  var _sid = {}; // qid -> the student By Student shows
-  var _all = {}; // qid|key -> every text answer shown
-  var _pick = {}; // qid|key -> the bar or cell whose students show
+  var /** @type {Record<string, string>} */ _view = {}; // qid -> 'summary' | 'student'
+  var /** @type {Record<string, string | undefined>} */ _sid = {}; // qid -> the student By Student shows
+  var /** @type {Record<string, boolean>} */ _all = {}; // qid|key -> every text answer shown
+  var /** @type {Record<string, string | undefined>} */ _pick = {}; // qid|key -> the bar or cell whose students show
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
+  /** @param {string | string[]} [focusSel] */
   function _rerender(focusSel) {
     if (typeof G.DashClassManager !== 'undefined' && G.DashClassManager.renderClassManager) {
       G.DashClassManager.renderClassManager();
     }
     // The first of these still on the page takes the focus back.
-    var sels = focusSel ? [].concat(focusSel) : [];
+    var sels = focusSel ? /** @type {string[]} */ ([]).concat(focusSel) : [];
     for (var i = 0; i < sels.length && typeof document !== 'undefined'; i++) {
       var el = /** @type {HTMLElement | null} */ (document.querySelector(sels[i]));
       if (el && el.focus) {
@@ -49,30 +65,36 @@ export var CmReflectAnswers = (function () {
     }
   }
 
+  /** @param {HTMLElement | null | undefined} el @returns {HTMLElement | null} */
   function _box(el) {
-    return el && el.closest ? el.closest('.ra[data-qid]') : null;
+    return el && el.closest ? /** @type {HTMLElement | null} */ (el.closest('.ra[data-qid]')) : null;
   }
 
+  /** @param {unknown} x */
   function _str(x) {
     return x == null ? '' : String(x).trim();
   }
 
+  /** @param {FvStudent} st */
   function _shortName(st) {
     var first = _str(st.preferred || st.firstName);
     var last = _str(st.lastName);
     return (first + (last ? ' ' + last.charAt(0) + '.' : '')).trim() || 'Student';
   }
 
+  /** @param {FvStudent} st */
   function _longName(st) {
     return typeof displayNameWithLast === 'function'
       ? displayNameWithLast(st)
       : (_str(st.preferred || st.firstName) + ' ' + _str(st.lastName)).trim();
   }
 
+  /** @param {string} id */
   function _coreName(id) {
     return typeof G.LearnerProfile !== 'undefined' && G.LearnerProfile.coreName ? G.LearnerProfile.coreName(id) : id;
   }
 
+  /** @param {string | null | undefined} iso */
   function _day(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
@@ -83,12 +105,14 @@ export var CmReflectAnswers = (function () {
     return G.StudentVoice || null;
   }
 
+  /** @param {RaValue | null | undefined} v */
   function _has(v) {
     var sv = _sv();
     if (sv && sv.hasAnswer) return sv.hasAnswer(v);
     return !!(v && (v.num != null || _str(v.text) || v.json));
   }
 
+  /** @param {Partial<RaQuestion>} q @param {RaValue | null | undefined} v */
   function _words(q, v) {
     var sv = _sv();
     if (sv && sv.answerText) return sv.answerText(q, v);
@@ -99,6 +123,7 @@ export var CmReflectAnswers = (function () {
      rows: [{ sid, v, at }], one per student who answered it. */
 
   // The texts a choice answer chose: value_json, or value_text as one.
+  /** @param {RaValue | null | undefined} v @returns {string[]} */
   function _chosen(v) {
     if (!v) return [];
     if (Array.isArray(v.json)) return v.json.map(_str).filter(Boolean);
@@ -106,10 +131,11 @@ export var CmReflectAnswers = (function () {
     return t ? [t] : [];
   }
 
+  /** @param {string[]} labels @param {RaRow[]} rows @param {(r: RaRow) => number[]} keyOf @returns {RaBar[]} */
   function _bars(labels, rows, keyOf) {
-    var bars = labels.map(function (label) {
-      return { label: label, n: 0, sids: [] };
-    });
+    var /** @type {RaBar[]} */ bars = labels.map(function (label) {
+        return { label: label, n: 0, sids: [] };
+      });
     rows.forEach(function (r) {
       keyOf(r).forEach(function (i) {
         if (i < 0 || !bars[i]) return;
@@ -120,6 +146,7 @@ export var CmReflectAnswers = (function () {
     return bars;
   }
 
+  /** @param {RaBar[]} bars */
   function _byCount(bars) {
     return bars
       .map(function (b, i) {
@@ -133,6 +160,7 @@ export var CmReflectAnswers = (function () {
       });
   }
 
+  /** @param {RaRow[]} rows @param {(r: RaRow) => string} textOf @returns {RaTextItem[]} */
   function _textList(rows, textOf) {
     return rows
       .map(function (r) {
@@ -146,6 +174,7 @@ export var CmReflectAnswers = (function () {
       });
   }
 
+  /** @param {Partial<RaQuestion> | null | undefined} q @param {RaRow[] | null | undefined} rows @returns {RaSummary} */
   function summarise(q, rows) {
     q = q || {};
     rows = rows || [];
@@ -175,7 +204,7 @@ export var CmReflectAnswers = (function () {
       }
       case 'choice': {
         var choices = (Array.isArray(o.choices) ? o.choices : []).map(_str);
-        var other = [];
+        var /** @type {RaOther[]} */ other = [];
         var bars = _bars(choices, rows, function (r) {
           return _chosen(r.v).map(function (t) {
             var i = choices.indexOf(t);
@@ -198,7 +227,7 @@ export var CmReflectAnswers = (function () {
       }
       case 'rating': {
         var levels = sv && sv.ratingLevels ? sv.ratingLevels(q) : Number(o.levels) || 5;
-        var names = [];
+        var /** @type {string[]} */ names = [];
         for (var n = levels; n >= 1; n--) {
           var end = n === levels ? _str(o.high) : n === 1 ? _str(o.low) : '';
           names.push(n + (end ? ' · ' + end : ''));
@@ -212,7 +241,7 @@ export var CmReflectAnswers = (function () {
         };
       }
       case 'date': {
-        var days = [];
+        var /** @type {string[]} */ days = [];
         rows.forEach(function (r) {
           var d = _str(r.v && r.v.text);
           if (d && days.indexOf(d) < 0) days.push(d);
@@ -231,11 +260,12 @@ export var CmReflectAnswers = (function () {
       }
       case 'ranking': {
         var items = (Array.isArray(o.choices) ? o.choices : []).map(_str);
-        var acc = items.map(function (label) {
-          return { label: label, sum: 0, count: 0, first: 0, firstSids: [] };
-        });
+        var /** @type {Array<{ label: string, sum: number, count: number, first: number, firstSids: string[] }>} */ acc =
+            items.map(function (label) {
+              return { label: label, sum: 0, count: 0, first: 0, firstSids: [] };
+            });
         rows.forEach(function (r) {
-          var order = sv && sv.rankingOf ? sv.rankingOf(r.v) : [];
+          var /** @type {string[]} */ order = sv && sv.rankingOf ? sv.rankingOf(r.v) : [];
           order.forEach(function (c, pos) {
             var i = items.indexOf(c);
             if (i < 0) return;
@@ -266,14 +296,14 @@ export var CmReflectAnswers = (function () {
       case 'likert': {
         var statements = (Array.isArray(o.statements) ? o.statements : []).map(_str);
         var columns = (Array.isArray(o.choices) ? o.choices : []).map(_str);
-        var cells = statements.map(function () {
-          return columns.map(function () {
-            return { n: 0, sids: [] };
+        var /** @type {RaCell[][]} */ cells = statements.map(function () {
+            return columns.map(function () {
+              return { n: 0, sids: [] };
+            });
           });
-        });
         var max = 0;
         rows.forEach(function (r) {
-          var got = sv && sv.likertOf ? sv.likertOf(r.v) : {};
+          var /** @type {Record<string, string>} */ got = sv && sv.likertOf ? sv.likertOf(r.v) : {};
           statements.forEach(function (s, si) {
             var ci = columns.indexOf(_str(got[s]));
             if (ci < 0) return;
@@ -359,10 +389,12 @@ export var CmReflectAnswers = (function () {
 
   /* ── The reflection and its answers ────────────────────────── */
 
+  /** @param {string} cid @returns {FvStudent[]} */
   function _students(cid) {
     return typeof getStudents === 'function' ? getStudents(cid) || [] : [];
   }
 
+  /** @param {string} cid @returns {RaForm[]} */
   function _questionnaires(cid) {
     if (typeof G.Questionnaires === 'undefined') return [];
     // Demo Mode reads this device each time (G.StudentVoice.loaded does).
@@ -375,6 +407,7 @@ export var CmReflectAnswers = (function () {
      again when the copy is older than FRESH_MS; the view redraws when they
      arrive. True while they are on their way. */
   var FRESH_MS = 15000;
+  /** @param {string} cid */
   function _waiting(cid) {
     var sv = _sv();
     if (!sv || !sv.load || !sv.loaded) return false;
@@ -394,6 +427,7 @@ export var CmReflectAnswers = (function () {
      {sid: response}} }. An item is { q, num, rows, sum }. A Goal Check-In
      (a questionnaire whose parent_id is this one) follows as a form of its
      own; only students on the class list are counted. */
+  /** @param {string} cid @param {string} qid @returns {RaModel | null} */
   function model(cid, qid) {
     var list = _questionnaires(cid);
     var q = list.find(function (x) {
@@ -401,27 +435,27 @@ export var CmReflectAnswers = (function () {
     });
     if (!q) return null;
     var students = _students(cid);
-    var byId = {};
+    var /** @type {Record<string, FvStudent>} */ byId = {};
     students.forEach(function (s) {
       byId[s.id] = s;
     });
     var sv = _sv();
     var forms = [q].concat(
       list.filter(function (x) {
-        return x.parent_id === q.id;
+        return x.parent_id === /** @type {RaForm} */ (q).id;
       }),
     );
-    var resp = {};
+    var /** @type {Record<string, Record<string, RaResponse>>} */ resp = {};
     var num = 0;
     var out = forms.map(function (form) {
-      var all = sv && sv.responses ? sv.responses(cid, form.id) : {};
-      var mine = {};
+      var /** @type {Record<string, RaResponse>} */ all = sv && sv.responses ? sv.responses(cid, form.id) : {};
+      var /** @type {Record<string, RaResponse>} */ mine = {};
       students.forEach(function (s) {
         if (all[s.id]) mine[s.id] = all[s.id];
       });
       resp[form.id] = mine;
-      var rowsFor = function (id) {
-        var rows = [];
+      var rowsFor = function (/** @type {string} */ id) {
+        var /** @type {RaRow[]} */ rows = [];
         students.forEach(function (s) {
           var r = mine[s.id];
           var v = r && r.answers ? r.answers[id] : null;
@@ -429,9 +463,9 @@ export var CmReflectAnswers = (function () {
         });
         return rows;
       };
-      var live = {};
-      var archived = {};
-      var items = [];
+      var /** @type {Record<string, boolean>} */ live = {};
+      var /** @type {Record<string, RaQuestion>} */ archived = {};
+      var /** @type {RaItem[]} */ items = [];
       (form.questions || []).forEach(function (x) {
         if (x.archived) {
           archived[x.id] = x;
@@ -446,10 +480,15 @@ export var CmReflectAnswers = (function () {
       // class the list never has it: the server's _questionnaire_json leaves
       // archived questions out, so `archived[id]` is never found and such an
       // answer shows as "A question since removed", read as text.
-      var goneIds = [];
+      var /** @type {string[]} */ goneIds = [];
       Object.keys(mine).forEach(function (sid) {
         Object.keys(mine[sid].answers || {}).forEach(function (id) {
-          if (!live[id] && goneIds.indexOf(id) < 0 && _has(mine[sid].answers[id])) goneIds.push(id);
+          if (
+            !live[id] &&
+            goneIds.indexOf(id) < 0 &&
+            _has(/** @type {Record<string, RaValue>} */ (mine[sid].answers)[id])
+          )
+            goneIds.push(id);
         });
       });
       var removed = goneIds.map(function (id) {
@@ -461,7 +500,7 @@ export var CmReflectAnswers = (function () {
     });
     var answered = students
       .filter(function (s) {
-        return !!resp[q.id][s.id];
+        return !!resp[/** @type {RaForm} */ (q).id][s.id];
       })
       .map(function (s) {
         return s.id;
@@ -474,7 +513,7 @@ export var CmReflectAnswers = (function () {
       byId: byId,
       answered: answered,
       missing: students.filter(function (s) {
-        return !resp[q.id][s.id];
+        return !resp[/** @type {RaForm} */ (q).id][s.id];
       }),
       resp: resp,
     };
@@ -483,6 +522,7 @@ export var CmReflectAnswers = (function () {
   /* ── Drawing: shared pieces ────────────────────────────────── */
 
   // A student's name, leading to their page (on paper, just the name).
+  /** @param {RaModel} m @param {string} sid @param {boolean} [print] */
   function _name(m, sid, print) {
     var st = m.byId[sid];
     if (!st) return '';
@@ -498,6 +538,7 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {RaModel} m @param {string[]} sids @param {boolean} [print] */
   function _names(m, sids, print) {
     return sids
       .map(function (sid) {
@@ -507,6 +548,7 @@ export var CmReflectAnswers = (function () {
       .join('<span class="ra-sep">, </span>');
   }
 
+  /** @param {RaForm} q */
   function _status(q) {
     if (typeof G.Questionnaires === 'undefined' || !G.Questionnaires.status) return '';
     var s = G.Questionnaires.status(q);
@@ -514,6 +556,7 @@ export var CmReflectAnswers = (function () {
     return s.text || '';
   }
 
+  /** @param {RaItem} it @param {number | null} count */
   function _questionHead(it, count) {
     var q = it.q;
     var sub = q.options && q.options.subtitle;
@@ -530,11 +573,13 @@ export var CmReflectAnswers = (function () {
 
   /* ── Summary ───────────────────────────────────────────────── */
 
+  /** @param {RaModel} m @param {string} k */
   function _key(m, k) {
     return m.q.id + '|' + k;
   }
 
   // The students behind a picked bar or cell, under the chart.
+  /** @param {RaModel} m @param {string} label @param {string[]} sids @param {boolean} [print] */
   function _who(m, label, sids, print) {
     return (
       '<div class="ra-who" role="status"><strong>' +
@@ -545,6 +590,7 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {RaModel} m @param {string} k @param {RaBar[]} bars @param {boolean} [print] */
   function _barsHtml(m, k, bars, print) {
     var max = 0;
     bars.forEach(function (b) {
@@ -587,6 +633,7 @@ export var CmReflectAnswers = (function () {
     return html;
   }
 
+  /** @param {RaModel} m @param {string} k @param {RaTextItem[]} items @param {boolean} [print] */
   function _listHtml(m, k, items, print) {
     if (!items.length) return '<div class="ra-none">No answers yet.</div>';
     var open = print || _all[_key(m, k)];
@@ -614,12 +661,14 @@ export var CmReflectAnswers = (function () {
 
   // Tints of the one blue: darker means more, the darkest with white text
   // (every step keeps its number at 4.5:1 or better).
+  /** @param {number} n @param {number} max */
   function _tint(n, max) {
     if (!n || !max) return 0;
     var r = n / max;
     return r > 0.9 ? 6 : r > 0.75 ? 5 : r > 0.5 ? 4 : r > 0.4 ? 3 : r > 0.15 ? 2 : 1;
   }
 
+  /** @param {RaModel} m @param {string} k @param {RaGrid} s @param {boolean} [print] */
   function _gridHtml(m, k, s, print) {
     if (!s.statements.length || !s.columns.length) return '<div class="ra-none">No answers yet.</div>';
     var picked = print ? null : _pick[_key(m, k)];
@@ -658,7 +707,15 @@ export var CmReflectAnswers = (function () {
     html += '</tbody></table>';
     var pm = picked && /^g(\d+)-(\d+)$/.exec(picked);
     var pc = pm && s.cells[Number(pm[1])] ? s.cells[Number(pm[1])][Number(pm[2])] : null;
-    if (pc) html += _who(m, s.statements[Number(pm[1])] + ': ' + s.columns[Number(pm[2])], pc.sids, print);
+    if (pc)
+      html += _who(
+        m,
+        s.statements[Number(/** @type {RegExpExecArray} */ (pm)[1])] +
+          ': ' +
+          s.columns[Number(/** @type {RegExpExecArray} */ (pm)[2])],
+        pc.sids,
+        print,
+      );
     html +=
       '<div class="ra-hint">Each number is how many students chose it. Darker means more.' +
       (print ? '' : ' Click a number to see who chose it.') +
@@ -666,6 +723,7 @@ export var CmReflectAnswers = (function () {
     return html;
   }
 
+  /** @param {RaModel} m @param {string} k @param {Extract<RaSummary, { type: 'ranking' }>} s @param {boolean} [print] */
   function _rankingHtml(m, k, s, print) {
     var picked = print ? null : _pick[_key(m, k)];
     var html =
@@ -705,6 +763,7 @@ export var CmReflectAnswers = (function () {
     return html;
   }
 
+  /** @param {RaModel} m @param {RaOther[] | undefined} other @param {boolean} [print] */
   function _otherHtml(m, other, print) {
     if (!other || !other.length) return '';
     return (
@@ -718,6 +777,7 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {RaModel} m @param {RaItem} it @param {boolean} [print] */
   function _cardHtml(m, it, print) {
     var s = it.sum;
     var k = it.q.id;
@@ -774,6 +834,7 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {RaModel} m @param {boolean} [print] */
   function _missingHtml(m, print) {
     if (!m.students.length) return '';
     if (!m.missing.length) return '<div class="ra-missing"><strong>Everyone has answered.</strong></div>';
@@ -792,9 +853,10 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {RaModel} m @param {boolean} [print] */
   function summaryHtml(m, print) {
     var html = _missingHtml(m, print);
-    var removed = [];
+    var /** @type {RaItem[]} */ removed = [];
     m.forms.forEach(function (f, i) {
       if (i > 0) html += '<h3 class="ra-form">' + esc(f.form.title || 'Goal Check-In') + '</h3>';
       if (!f.items.length) html += '<div class="ra-none">This reflection has no questions.</div>';
@@ -824,12 +886,14 @@ export var CmReflectAnswers = (function () {
 
   /* ── By Student ────────────────────────────────────────────── */
 
+  /** @param {RaModel} m @returns {string | null} */
   function _current(m) {
     var sid = _sid[m.q.id];
     if (sid && m.byId[sid]) return sid;
     return m.answered[0] || (m.students[0] && m.students[0].id) || null;
   }
 
+  /** @param {RaQuestion} q @param {RaValue | null} v */
   function _answerHtml(q, v) {
     if (!v) return '<div class="ra-none">No answer</div>';
     var o = q.options || {};
@@ -837,7 +901,9 @@ export var CmReflectAnswers = (function () {
       var j = v.json || {};
       var levels = j.levels || {};
       var why = j.why;
-      var cores = (q.core_ids || []).length ? q.core_ids : [null];
+      var /** @type {Array<string | null>} */ cores = (q.core_ids || []).length
+          ? /** @type {string[]} */ (q.core_ids)
+          : [null];
       return cores
         .map(function (k) {
           var lv = Number(k ? levels[k] : v.num);
@@ -876,7 +942,7 @@ export var CmReflectAnswers = (function () {
         '<ol class="ra-ans-rank">' +
         sv
           .rankingOf(v)
-          .map(function (c) {
+          .map(function (/** @type {string} */ c) {
             return '<li>' + esc(c) + '</li>';
           })
           .join('') +
@@ -899,11 +965,12 @@ export var CmReflectAnswers = (function () {
     return '<div class="ra-ans">' + esc(_words(q, v) || 'No answer') + '</div>';
   }
 
+  /** @param {RaModel} m @param {string} sid */
   function _raSheetHtml(m, sid) {
     var st = m.byId[sid];
     if (!st) return '<div class="ra-none">No students in this class yet.</div>';
     var html = '';
-    var removed = [];
+    var /** @type {Array<{ it: RaItem, v: RaValue | null }>} */ removed = [];
     m.forms.forEach(function (f, i) {
       var r = m.resp[f.form.id][sid];
       if (i > 0) html += '<h3 class="ra-form">' + esc(f.form.title || 'Goal Check-In') + '</h3>';
@@ -932,14 +999,15 @@ export var CmReflectAnswers = (function () {
     return html;
   }
 
+  /** @param {RaModel} m */
   function studentHtml(m) {
     if (!m.students.length) return '<div class="ra-none">No students in this class yet.</div>';
-    var sid = _current(m);
+    var sid = /** @type {string} */ (_current(m));
     var idx = m.students.findIndex(function (s) {
       return s.id === sid;
     });
     var st = m.byId[sid];
-    var answered = {};
+    var /** @type {Record<string, boolean>} */ answered = {};
     m.answered.forEach(function (id) {
       answered[id] = true;
     });
@@ -976,8 +1044,9 @@ export var CmReflectAnswers = (function () {
 
   /* ── The view ──────────────────────────────────────────────── */
 
+  /** @param {RaModel} m @param {string} view */
   function _headHtml(m, view) {
-    var seg = function (v, label) {
+    var seg = function (/** @type {string} */ v, /** @type {string} */ label) {
       return (
         '<button type="button" role="radio" class="seg-btn" id="ra-view-' +
         v +
@@ -1006,6 +1075,7 @@ export var CmReflectAnswers = (function () {
   }
 
   // html-safe: every name, prompt and answer goes through esc; ids are escaped too.
+  /** @param {string} cid @param {string} qid */
   function render(cid, qid) {
     if (_waiting(cid)) {
       return (
@@ -1043,24 +1113,26 @@ export var CmReflectAnswers = (function () {
 
   /* ── Print ─────────────────────────────────────────────────── */
 
+  /** @param {string} cid */
   function _course(cid) {
     return typeof COURSES !== 'undefined' && COURSES ? COURSES[cid] : null;
   }
 
   // html-safe: every name, prompt and answer goes through esc.
+  /** @param {RaModel} m @param {string} view */
   function printHtml(m, view) {
     var course = _course(m.cid);
     var cls = typeof G.printClassName === 'function' ? G.printClassName(course) : (course && course.name) || '';
     var head = '<header class="ra-p-head"><h1>' + esc(m.q.title || 'Reflection') + '</h1><div>' + esc(cls) + '</div>';
     if (view === 'student') {
       var sid = _current(m);
-      var st = m.byId[sid];
+      var st = sid ? m.byId[sid] : null;
       return (
         head +
         '<div class="ra-p-who">' +
         esc(st ? _longName(st) : '') +
         '</div></header><div class="ra-sheet">' +
-        _raSheetHtml(m, sid) +
+        _raSheetHtml(m, sid || '') +
         '</div>'
       );
     }
@@ -1073,6 +1145,7 @@ export var CmReflectAnswers = (function () {
     );
   }
 
+  /** @param {string} cid @param {string} qid */
   function print(cid, qid) {
     var m = model(cid, qid);
     if (!m || typeof document === 'undefined') return false;
@@ -1088,7 +1161,8 @@ export var CmReflectAnswers = (function () {
     root.innerHTML = printHtml(m, view);
     var course = _course(cid);
     var cls = typeof G.printClassName === 'function' ? G.printClassName(course) : (course && course.name) || '';
-    var st = view === 'student' ? m.byId[_current(m)] : null;
+    var current = _current(m);
+    var st = view === 'student' && current ? m.byId[current] : null;
     var parts = [m.q.title || 'Reflection', st ? _longName(st) : 'Summary', cls];
     if (typeof G.setPrintMode === 'function')
       G.setPrintMode(PRINT_STYLE, 'ra-print-active', 'letter portrait', '0.5in');
@@ -1107,6 +1181,7 @@ export var CmReflectAnswers = (function () {
 
   /* ── Events ────────────────────────────────────────────────── */
 
+  /** @param {string} cid @param {string} qid @param {number} by */
   function _step(cid, qid, by) {
     var m = model(cid, qid);
     if (!m || !m.students.length) return;
@@ -1118,9 +1193,10 @@ export var CmReflectAnswers = (function () {
     _sid[qid] = next.id;
   }
 
+  /** @param {string | undefined} key @param {string | undefined} pick @returns {HTMLElement | null} */
   function _pickSel(key, pick) {
     var sel = '[data-action="sqAnsPick"][data-pick="' + pick + '"]';
-    /** @type {any} */
+    /** @type {NodeListOf<HTMLElement> | HTMLElement[]} */
     var all = typeof document !== 'undefined' ? document.querySelectorAll(sel) : [];
     for (var i = 0; i < all.length; i++) {
       if (all[i].dataset.key === key) return all[i];
@@ -1128,12 +1204,13 @@ export var CmReflectAnswers = (function () {
     return null;
   }
 
+  /** @param {string} action @param {HTMLElement} el */
   function handleAction(action, el) {
     if (!/^sqAns/.test(action || '') || action === 'sqAnsBack') return false;
     var box = _box(el);
     if (!box) return false;
-    var cid = box.dataset.cid;
-    var qid = box.dataset.qid;
+    var cid = /** @type {string} */ (box.dataset.cid);
+    var qid = /** @type {string} */ (box.dataset.qid);
     switch (action) {
       case 'sqAnsView':
         _view[qid] = el.dataset.view === 'student' ? 'student' : 'summary';
@@ -1170,11 +1247,12 @@ export var CmReflectAnswers = (function () {
     return false;
   }
 
+  /** @param {HTMLElement & { value?: string }} el */
   function handleChange(el) {
     if (!el || !el.dataset || el.dataset.actionChange !== 'sqAnsStudent') return false;
     var box = _box(el);
     if (!box) return false;
-    _sid[box.dataset.qid] = el.value;
+    _sid[/** @type {string} */ (box.dataset.qid)] = el.value;
     _rerender('#ra-stu-pick');
     return true;
   }

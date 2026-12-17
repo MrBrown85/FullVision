@@ -29,6 +29,10 @@
 export const AddWorkFiles = (function () {
   'use strict';
 
+  /** @typedef {{ pages: PsPage[], said: string, writing?: unknown, original?: File | null }} AddWorkPrepared */
+  /** @typedef {{ ok: false, reason: string } | { ok: true, doc: unknown, pictures: { type: string, bytes: Uint8Array<ArrayBuffer> }[] }} WordResult What WordWriting.convert answers. */
+
+  /** @param {{ reason?: unknown, kind?: unknown, locked?: unknown } | null | undefined} res */
   function refusal(res) {
     var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (res && res.reason === R.OFFICE) return 'Save it as a PDF first.';
@@ -45,6 +49,7 @@ export const AddWorkFiles = (function () {
   }
 
   // A Word file that can't become writing: what to do instead (the student page's steps, for the teacher).
+  /** @type {Record<string, string>} */
   var WORD = {
     pages: 'That is a Pages file. Export it from Pages as a Word file, then add it.',
     old_doc: 'That is an older Word file (.doc). Save it as a Word Document (.docx), then add it.',
@@ -55,10 +60,12 @@ export const AddWorkFiles = (function () {
     too_big: 'That Word file is over 20 MB. Save it as a PDF, then add it.',
     no_reader: "The Word file reader couldn't load. Check the connection and try again.",
   };
+  /** @param {{ reason: string }} res */
   function wordRefusal(res) {
     return WORD[res && res.reason] || "That file couldn't be read as a Word file. Try another file.";
   }
   var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
+  /** @param {File} file */
   function isWord(file) {
     if (window.WordWriting) return window.WordWriting.isWordish(file);
     return (
@@ -95,16 +102,22 @@ export const AddWorkFiles = (function () {
   }
 
   /* One Word file: { writing, pages } or { said }. Its pictures become pages, as a photo's would. */
+  /** @param {File} file @returns {Promise<{ said?: string, writing?: unknown, pages?: PsPage[], original?: File }>} */
   function fromWord(file) {
     return converter()
       .then(function () {
         return window.WordWriting ? window.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
       })
-      .then(function (res) {
+      .then(function (/** @type {WordResult} */ res) {
         if (!res.ok) return { said: wordRefusal(res) };
+        /** @type {PsPage[]} */
         var pages = [];
         return res.pictures
-          .reduce(function (p, pic, i) {
+          .reduce(function (
+            /** @type {Promise<void>} */ p,
+            /** @type {{ type: string, bytes: Uint8Array<ArrayBuffer> }} */ pic,
+            /** @type {number} */ i,
+          ) {
             return p.then(function () {
               var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
               var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
@@ -124,18 +137,22 @@ export const AddWorkFiles = (function () {
   }
 
   /* New work from what prepare gave: the writing, then its pages added to it. */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {AddWorkPrepared} got */
   function hand(cid, sid, aid, got) {
     if (!got.writing) return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
-    return addStudentWorkWriting(cid, sid, aid, got.writing, { mode: 'new' }).then(function (res) {
-      if (res.result !== 'sent') return res;
-      // The Word file itself, kept for the teacher (Colin, Dec 1 2026): quietly, beside the rest.
-      if (got.original && res.submission && res.submission.id)
-        keepStudentWorkOriginal(cid, String(res.submission.id), got.original);
-      if (!got.pages.length) return res;
-      return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'add' });
-    });
+    return addStudentWorkWriting(cid, sid, aid, got.writing, { mode: 'new' }).then(
+      function (/** @type {{ result: string, submission?: { id?: unknown } | null }} */ res) {
+        if (res.result !== 'sent') return res;
+        // The Word file itself, kept for the teacher (Colin, Dec 1 2026): quietly, beside the rest.
+        if (got.original && res.submission && res.submission.id)
+          keepStudentWorkOriginal(cid, String(res.submission.id), got.original);
+        if (!got.pages.length) return res;
+        return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'add' });
+      },
+    );
   }
 
+  /** @param {{ result?: string }} res */
   function answer(res) {
     if (res.result === 'has_writing') return 'This work has writing already. Delete it first to add a Word file.';
     if (res.result === 'offline') return 'Connect to the internet to add a Word file.';
@@ -154,10 +171,14 @@ export const AddWorkFiles = (function () {
   }
 
   /* Each file shrunk in turn, its pages kept in order; with opts.word, one Word file becomes writing. */
+  /** @param {File[]} files @param {{ word?: boolean }} [opts] @returns {Promise<AddWorkPrepared>} */
   function prepare(files, opts) {
+    /** @type {PsPage[]} */
     var pages = [];
     var said = '';
+    /** @type {unknown} */
     var writing = null;
+    /** @type {File | null | undefined} */
     var original = null;
     var word = !!(opts && opts.word);
     if (
@@ -178,7 +199,7 @@ export const AddWorkFiles = (function () {
               else {
                 writing = got.writing;
                 original = got.original;
-                pages = pages.concat(got.pages);
+                pages = pages.concat(/** @type {PsPage[]} */ (got.pages));
               }
             });
           }

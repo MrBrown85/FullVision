@@ -144,6 +144,7 @@ export function addStudentWorkWriting(cid, sid, aid, doc, opts) {
      grader's reader said (got.original from get_submission_writing's original_bytes); else null.
    studentWorkOriginalLink(cid, sub)   → Promise of { url, name } that downloads it, or null. Signed in, a
      60-second link the edge function makes (teacher-original-link), served as a download, never shown. */
+/** @type {Record<string, { blob: Blob; name: string }>} */
 export var _demoOriginals = {}; // submission id → { blob, name }, Demo Mode only, gone with the tab
 export var _DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 

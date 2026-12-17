@@ -18,7 +18,14 @@
    too, beside opening a file. Loaded after shared/data-student-work.js,
    wherever the data layer is. */
 
+/** @typedef {{ ok?: boolean, ids?: string[], batch?: unknown, reason?: string }} HandoutQueueAdded */
+/** @typedef {{ addHandout: (where: { course: string, assessment: string, resource: string }, files: { blob: Blob, mime: string }[]) => Promise<HandoutQueueAdded | null | undefined> }} HandoutQueueAdder */
+/** @typedef {{ key: string, cid: string, rid: string, local?: string, title?: string, kind: string, ids?: string[], batch?: unknown, bytes?: number, placed?: boolean }} HandoutUploadRec */
+/** @typedef {{ ids?: string[], batch?: unknown, bytes?: number }} HandoutOriginalRec */
+/** @typedef {{ key: string, ids: { resource: string, course: string }, files?: { path?: string }[] }} HandoutBatch */
+
 // A handout file's kinds, each with the one type it is kept and sent as, and its limit (the bucket's).
+/** @type {Record<string, string>} */
 export var RESOURCE_FILE_KINDS = { html: 'text/html', txt: 'text/plain', epub: 'application/epub+zip' };
 export var RESOURCE_FILE_MAX_BYTES = 20971520;
 /** @param {unknown} kind */
@@ -36,6 +43,13 @@ export var _HANDOUT_FILE_STORAGE_PATH =
    is the name students see. → Promise of { ok: true, resource } or { ok:
    false, reason: 'not_a_file_kind' | 'empty' | 'too_large' |
    'storage_full' | 'store_failed' | 'no_photo_store' | 'not_available' }. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string} title
+ * @param {string} kind
+ * @param {Blob} blob
+ */
 export function addAssessmentHandoutFile(cid, aid, title, kind, blob) {
   if (!_resIsFileKind(kind)) return Promise.resolve({ ok: false, reason: 'not_a_file_kind' });
   if (!blob || !(blob.size > 0)) return Promise.resolve({ ok: false, reason: 'empty' });
@@ -80,6 +94,12 @@ export function addAssessmentHandoutFile(cid, aid, title, kind, blob) {
 
 /* start_handout_file through the outbox, keyed so a retry is the same start
    (data.js _handoutStart; named as written, so scripts/check-db-drift.mjs sees it). */
+/**
+ * @param {string} aid
+ * @param {string} title
+ * @param {{ kind: string, bytes: number }} file
+ * @param {string} key
+ */
 export function _handoutFileStartCall(aid, title, file, key) {
   return _rpcOrNoop(
     'start_handout_file',
@@ -90,22 +110,37 @@ export function _handoutFileStartCall(aid, title, file, key) {
 
 /* start_handout_file answered: the one path a file goes to, <class>/<resource>.<kind>
    of the kind it was started as, or none (the upload is given up). */
+/**
+ * @param {{ cid: string, kind: string }} rec
+ * @param {{ path?: string } | null | undefined} res
+ * @param {string | null | undefined} id
+ */
 export function _handoutFilePaths(rec, res, id) {
   var expected = id ? String(rec.cid).toLowerCase() + '/' + id + '.' + rec.kind : '';
   return id && res && res.path === expected ? [expected] : [];
 }
 
 // The photo queue's batch is a handout file's: its kind ('pdf' is a PDF handout's original), or '' (a PDF's pages are .jpg).
+/** @param {HandoutBatch | null | undefined} batch */
 export function _handoutFileKindOf(batch) {
   var path = String((((batch && batch.files) || [])[0] || {}).path || '');
   return (/\.(html|txt|epub|pdf)$/.exec(path) || [])[1] || '';
 }
 
+/**
+ * @param {Record<string, unknown>} finish
+ * @param {Record<string, unknown>} [quiet]
+ */
 export function _handoutFileFinishCall(finish, quiet) {
   return _callRpcWithAuthGuard('finish_handout_file', finish, quiet);
 }
 
 // finish_handout_file said ready: the row keeps the file's path and its stored size.
+/**
+ * @param {{ file?: string, bytes?: number }} r
+ * @param {{ files: { path?: string }[] }} batch
+ * @param {{ bytes?: unknown }} row
+ */
 export function _handoutFileReady(r, batch, row) {
   r.file = String(batch.files[0].path);
   if (Number(row.bytes) > 0) r.bytes = Number(row.bytes);
@@ -114,12 +149,18 @@ export function _handoutFileReady(r, batch, row) {
 /* The photo queue's upload for a handout file (data-student-work.js
    _workUploadFile): to the bucket handout-files with its kind's type,
    never upsert. null for any other path (a JPEG page in student-photos). */
+/** @type {Record<string, string>} */
 export var _HANDOUT_FILE_UPLOAD_TYPES = {
   html: 'text/html',
   txt: 'text/plain',
   epub: 'application/epub+zip',
   pdf: 'application/pdf',
 };
+/**
+ * @param {{ storage: { from: (bucket: string) => { upload: (path: string, blob: Blob, options: object) => Promise<{ error?: unknown } | null | undefined> } } }} sb
+ * @param {string} path
+ * @param {Blob} blob
+ */
 export function _handoutFileUpload(sb, path, blob) {
   var m = _HANDOUT_FILE_STORAGE_PATH.exec(String(path || ''));
   if (!m) return null;
@@ -143,11 +184,15 @@ export function _handoutFileUpload(sb, path, blob) {
    at this class's and this handout's own name. The blob always carries its
    kind's type. What is inside is the teacher's: show it only through
    HandoutViewer (shared/handout-viewer.js). */
+/**
+ * @param {string} cid
+ * @param {string} rid
+ */
 export function openAssessmentHandoutFile(cid, rid) {
-  var row = _resFind(cid, rid);
+  const row = _resFind(cid, rid);
   if (!row || !_resIsFileKind(row.kind)) return Promise.resolve(null);
   var mime = RESOURCE_FILE_KINDS[row.kind];
-  var done = function (blob) {
+  var done = function (/** @type {Blob | null | undefined} */ blob) {
     return blob ? { kind: row.kind, title: String(row.title || ''), blob: new Blob([blob], { type: mime }) } : null;
   };
   var name = typeof row.file === 'string' ? row.file : '';
@@ -207,6 +252,13 @@ export function openAssessmentHandoutFile(cid, rid) {
 /* Queue `original` (the PDF as the teacher picked it) beside a handout's pages.
    → Promise of { ids, batch, bytes }, or null when it is not kept (none, empty,
    over 20 MB, no room on this device). Never rejects. */
+/**
+ * @param {HandoutQueueAdder} q
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string} rid
+ * @param {Blob | null | undefined} original
+ */
 export function _handoutOriginalQueue(q, cid, aid, rid, original) {
   if (!original || !(original.size > 0) || original.size > RESOURCE_FILE_MAX_BYTES) return Promise.resolve(null);
   var typed = original.type === 'application/pdf' ? original : new Blob([original], { type: 'application/pdf' });
@@ -225,15 +277,24 @@ export function _handoutOriginalQueue(q, cid, aid, rid, original) {
 }
 
 // The original's name in handout-files: <class>/<resource>.pdf.
+/**
+ * @param {string} cid
+ * @param {string} rid
+ */
 export function _handoutOriginalPath(cid, rid) {
   return String(cid).toLowerCase() + '/' + String(rid).toLowerCase() + '.pdf';
 }
 
 // Change what the row keeps of its original: a path, 'photo-queue:<id>', or null.
+/**
+ * @param {string} cid
+ * @param {string} rid
+ * @param {string | null} value
+ */
 export function _handoutOriginalMark(cid, rid, value) {
   var draft = _resDraft(cid);
   var changed = false;
-  draft.rows.forEach(function (r) {
+  draft.rows.forEach(function (/** @type {{ id?: string, original?: string | null }} */ r) {
     if (r.id === rid && (r.original || null) !== value) {
       r.original = value;
       changed = true;
@@ -248,6 +309,10 @@ export function _handoutOriginalMark(cid, rid, value) {
    handout stays, and keeps working from its pages. `path`: the original is
    on the server after all (a start answered ready). Never noted on the sync
    dot: nothing the teacher added is lost. */
+/**
+ * @param {HandoutUploadRec} rec
+ * @param {string | null} path
+ */
 export function _handoutOriginalGiveUp(rec, path) {
   var all = _handoutUploads();
   delete all[rec.key];
@@ -259,12 +324,13 @@ export function _handoutOriginalGiveUp(rec, path) {
 }
 
 // The pages are ready: the original's start goes through the outbox, keyed so a retry is the same start.
+/** @param {HandoutUploadRec} rec */
 export function _handoutOriginalStart(rec) {
   _rpcOrNoop(
     'start_handout_original',
     { p_resource_id: rec.rid, p_bytes: rec.bytes, p_idempotency_key: rec.key },
     { entryId: rec.key },
-  ).then(function (res) {
+  ).then(function (/** @type {{ error?: unknown, data?: unknown } | null | undefined} */ res) {
     if (res && !res.error && res.data != null) _handoutOriginalStarted(rec.key, res.data);
   });
 }
@@ -274,6 +340,10 @@ export function _handoutOriginalStart(rec) {
    'uploading' at this class's and this handout's own name goes on: the
    waiting file takes the path and goes up. Anything else gives it up. Runs
    once per start. */
+/**
+ * @param {string} key
+ * @param {unknown} data
+ */
 export function _handoutOriginalStarted(key, data) {
   var rec = _handoutUploads()[key];
   if (!rec || rec.placed || rec.kind !== 'pdf-original') return Promise.resolve(null);
@@ -291,6 +361,7 @@ export function _handoutOriginalStarted(key, data) {
   ) {
     return _handoutOriginalGiveUp(rec, null);
   }
+  /** @type {Record<string, string>} */
   var map = {};
   map[rec.ids[0]] = want;
   return Promise.resolve(q.ready && q.ready())
@@ -314,11 +385,19 @@ export function _handoutOriginalStarted(key, data) {
 }
 
 // A PDF's original, once the server says it is ready: its name in handout-files, else null.
+/**
+ * @param {string} kind
+ * @param {{ original?: unknown, original_path?: unknown }} row
+ */
 export function _resOriginalOf(kind, row) {
   return kind === 'pdf' && row.original === 'ready' && typeof row.original_path === 'string' ? row.original_path : null;
 }
 
 // A row with an upload on this device, as the server lists it: its pages, status and original stay as they are here.
+/**
+ * @param {{ original?: unknown }} row
+ * @param {{ pages?: unknown, status?: unknown, original?: unknown }} had
+ */
 export function _resKeepOwn(row, had) {
   return Object.assign({}, row, {
     pages: had.pages,
@@ -329,6 +408,12 @@ export function _resKeepOwn(row, had) {
 
 /* The pages are ready (data.js _handoutCommit): the record of the original waiting beside them, put
    in `all` for its start, or null when there is none. */
+/**
+ * @param {Record<string, HandoutUploadRec>} all
+ * @param {{ title?: string, original?: HandoutOriginalRec | null }} rec
+ * @param {string} cid
+ * @param {string} rid
+ */
 export function _handoutOriginalNext(all, rec, cid, rid) {
   if (!rec.original) return null;
   var key = _newEntryId();
@@ -349,6 +434,7 @@ export function _handoutOriginalNext(all, rec, cid, rid) {
 /* The photo queue's word (a subscriber, wired in _wireWorkQueue): an original the storage refused (the two hours
    ran out, a wrong type) is marked failed and would stay, on the sync dot and on this device. It is optional, so
    its record and its bytes go quietly and the handout works from its pages. */
+/** @param {{ kind?: string, meta?: { ids?: unknown } } | null | undefined} evt */
 export function _handoutOriginalWatch(evt) {
   var ids = evt && evt.kind === 'failed' && evt.meta && Array.isArray(evt.meta.ids) ? evt.meta.ids : [];
   if (!ids.length) return;
@@ -358,7 +444,7 @@ export function _handoutOriginalWatch(evt) {
     if (
       rec &&
       rec.kind === 'pdf-original' &&
-      (rec.ids || []).some(function (id) {
+      (rec.ids || []).some(function (/** @type {string} */ id) {
         return ids.indexOf(id) >= 0;
       })
     ) {
@@ -370,6 +456,11 @@ export function _handoutOriginalWatch(evt) {
 /* The outbox's word on start_handout_original: refused or lost, the original is given up
    quietly (refused for a removed handout, an over-size file, anything): no dead letter stays; the handout works
    from its pages. */
+/**
+ * @param {string} kind
+ * @param {string} key
+ * @param {unknown} data
+ */
 export function _handoutOriginalEvent(kind, key, data) {
   if (kind === 'flush:success') return _handoutOriginalStarted(key, data);
   var rec = _handoutUploads()[key];
@@ -383,6 +474,7 @@ export function _handoutOriginalEvent(kind, key, data) {
 /* The photo queue's commit for the original: it is in storage; finish_handout_original
    marks it ready under the batch's key. Answers { error } as the queue reads it: none once
    it is ready or given up, a passing one while the server says it is missing (sent again). */
+/** @param {HandoutBatch} batch */
 export async function _handoutOriginalCommit(batch) {
   var rid = batch && batch.ids && batch.ids.resource;
   if (!_isUuid(rid)) return { error: { message: 'no resource id', status: 422 } };
@@ -409,10 +501,10 @@ export async function _handoutOriginalCommit(batch) {
     var pages = q && typeof q.pages === 'function' ? q.pages() : [];
     await Promise.all(
       pages
-        .filter(function (p) {
+        .filter(function (/** @type {{ id: string, batch: string }} */ p) {
           return p.batch === batch.key;
         })
-        .map(function (p) {
+        .map(function (/** @type {{ id: string, batch: string }} */ p) {
           return Promise.resolve(q.retry(p.id, { again: true })).then(null, function () {});
         }),
     );
@@ -429,10 +521,14 @@ export async function _handoutOriginalCommit(batch) {
    is none. One still on this device comes from the photo queue; one on the server
    through a link signed for 300 seconds in handout-files, only at this class's and
    this handout's own name. */
+/**
+ * @param {string} cid
+ * @param {string} rid
+ */
 export function openAssessmentHandoutOriginal(cid, rid) {
-  var row = _resFind(cid, rid);
+  const row = _resFind(cid, rid);
   if (!row || row.kind !== 'pdf' || typeof row.original !== 'string' || !row.original) return Promise.resolve(null);
-  var done = function (blob) {
+  var done = function (/** @type {Blob | null | undefined} */ blob) {
     return blob ? { title: String(row.title || ''), blob: new Blob([blob], { type: 'application/pdf' }) } : null;
   };
   var name = row.original;
@@ -491,6 +587,11 @@ export var _HANDOUT_STORAGE_PATH =
    the server through a link signed for 300 seconds, fetched, and shown
    from a blob: address. Only a path in this class's own handouts folder,
    under this handout. */
+/**
+ * @param {string} cid
+ * @param {string} rid
+ * @param {number} i
+ */
 export function openAssessmentHandoutPage(cid, rid, i) {
   var row = _resFind(cid, rid);
   var n = Number(i);
@@ -544,6 +645,7 @@ export function openAssessmentHandoutPage(cid, rid, i) {
 }
 
 // A picture shown from a blob: address, with the way to let it go.
+/** @param {Blob} blob */
 export function _resPicture(blob) {
   // Always a picture: what is handed back is shown in an <img> and nothing else.
   var url = URL.createObjectURL(new Blob([blob], { type: 'image/jpeg' }));

@@ -152,6 +152,7 @@ export const AssignAudioModel = (function () {
       @returns {{ sid: string, rec: any }[]} a pair or group's recording is listed once */
   function queue(order, recOf, waiting) {
     var seen = /** @type {Record<string, boolean>} */ ({});
+    /** @type {{ sid: string, rec: Recording }[]} */
     var out = [];
     order.forEach(function (sid) {
       var rec = recOf(sid);

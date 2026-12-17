@@ -720,7 +720,7 @@ export const PreviewStudent = (function () {
       return;
     }
     if (act === 'handout-print' || act === 'handout-save') return _handoutOut(act === 'handout-print');
-    if (PreviewSend.press(act, el, built.view)) return;
+    if (el && PreviewSend.press(act, /** @type {HTMLElement} */ (el), built.view)) return;
     if (act === 'quiz-open') return _openQuiz(el && el.getAttribute('data-piece'));
     if (_open.quiz && /^quiz-/.test(act)) return _pressQuiz(act, el, built);
     // A bulletin's link asks first, as on the student's phone (shared/website-ask.js); a reaction sends nothing here.

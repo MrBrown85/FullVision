@@ -74,6 +74,7 @@ export var CmRosterFile = (function () {
       ],
     ],
   ];
+  /** @type {Record<string, string[]>} */
   var ROSTER_HEADER_ALIASES = {
     lastName: ['last', 'last name', 'lastname', 'surname', 'legal surname', 'legal last name', 'family name'],
     firstName: ['first', 'first name', 'firstname', 'given name', 'legal first name', 'legal given name'],
@@ -144,6 +145,7 @@ export var CmRosterFile = (function () {
   /* A header as the alias lists spell it. A format note in brackets at the
      end is dropped, so MyEd's "Date of birth (mm/dd/yyyy)" reads as Date of
      Birth. */
+  /** @param {unknown} header */
   function _rosterHeaderKey(header) {
     return String(header || '')
       .trim()
@@ -153,6 +155,7 @@ export var CmRosterFile = (function () {
       .replace(/\s+/g, ' ');
   }
 
+  /** @param {unknown} header */
   function rosterFieldFor(header) {
     var k = _rosterHeaderKey(header);
     var found = '';
@@ -167,6 +170,7 @@ export var CmRosterFile = (function () {
      "quoted, cells", "" for a quote inside one, CRLF or LF, a leading BOM.
      Each row remembers its place in the file (row.line, 1 for the first),
      so a problem can say "Row 6", as the spreadsheet does. */
+  /** @param {string} text @returns {import('../types/strict/L1-15').RosterCells[]} */
   function parseRosterCsv(text) {
     text = String(text || '').replace(/^﻿/, '');
     var first = text.split(/\r?\n/)[0] || '';
@@ -201,6 +205,7 @@ export var CmRosterFile = (function () {
       row.push(cell);
       rows.push(row);
     }
+    /** @type {import('../types/strict/L1-15').RosterCells[]} */
     var out = [];
     rows.forEach(function (r, n) {
       var cells = r.map(function (s) {
@@ -213,12 +218,14 @@ export var CmRosterFile = (function () {
     return out;
   }
 
+  /** @param {string} v */
   function _rosterEmailOk(v) {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
   }
 
   var _ROSTER_HOME_MAIL = /@(gmail|hotmail|outlook|live|yahoo|icloud|me|shaw|telus|msn|aol|protonmail|mail)\./i;
 
+  /** @param {unknown} v */
   function _rosterCodes(v) {
     return String(v || '')
       .toUpperCase()
@@ -226,18 +233,22 @@ export var CmRosterFile = (function () {
       .filter(Boolean);
   }
 
+  /** @param {string} code */
   function _rosterIsCode(code) {
     return !!(BC_DESIGNATIONS[code] || SUPPORT_FLAGS[code]);
   }
 
   /* A field for a column with no header FullVision knows, from its values,
      or '' for none. `used` holds the fields other columns already fill. */
+  /** @param {string[]} values @param {Record<string, boolean>} used @param {string} header @returns {{ field: string, suggest?: string }} */
   function _rosterGuess(values, used, header) {
     if (!values.length) return { field: '' };
+    /** @param {(v: string) => boolean} test */
     var all = function (test) {
       return values.every(test);
     };
     if (all(_rosterEmailOk)) {
+      /** @type {Record<string, boolean>} */
       var domains = {};
       values.forEach(function (v) {
         domains[v.split('@')[1].toLowerCase()] = true;
@@ -259,6 +270,7 @@ export var CmRosterFile = (function () {
         return /^[A-Z]{0,4}-?\d{3,10}$/i.test(v);
       })
     ) {
+      /** @type {Record<string, boolean>} */
       var seen = {};
       values.forEach(function (v) {
         seen[v.toLowerCase()] = true;
@@ -306,6 +318,7 @@ export var CmRosterFile = (function () {
      a known name), 'guess' (read from its values), 'order' (the old fixed
      order, no headers) or 'chosen' (the teacher chose it); suggest[i] is a
      field offered but not chosen; dateOrder[i] is a date column's order. */
+  /** @param {string} text @returns {import('../types/strict/L1-15').RosterTable} */
   function rosterImportTable(text) {
     var rows = parseRosterCsv(text);
     /** @type {{ headers: string[], body: string[][], map: string[], how: string[], suggest: string[], dateOrder: string[], myEd: boolean }} */
@@ -322,6 +335,7 @@ export var CmRosterFile = (function () {
       );
       // Headers FullVision doesn't know (words over columns of numbers,
       // dates or addresses): guess every column from its values.
+      /** @param {string} v */
       var wordsOnly = function (v) {
         return !v || (/[a-z]/i.test(v) && v.indexOf('@') < 0);
       };
@@ -399,6 +413,7 @@ export var CmRosterFile = (function () {
 
   /* Each date column's order, from its dates, or from its header's format
      note when the dates could run either way. */
+  /** @param {import('../types/strict/L1-15').RosterTable} table @returns {string[]} */
   function _rosterDateOrders(table) {
     return table.map.map(function (f, i) {
       if (f !== 'dateOfBirth') return '';
@@ -408,6 +423,7 @@ export var CmRosterFile = (function () {
   }
 
   /* Column i's filled-in cells. */
+  /** @param {import('../types/strict/L1-15').RosterTable} table @param {number} i @returns {string[]} */
   function _rosterColumn(table, i) {
     return table.body
       .map(function (r) {
@@ -419,6 +435,7 @@ export var CmRosterFile = (function () {
   /* Every column read by its header (or one FullVision leaves out on
      purpose), a name among them, and no date order to ask about: the file
      goes straight to Ready to Add with nothing to match. */
+  /** @param {import('../types/strict/L1-15').RosterTable | null} table */
   function rosterImportReady(table) {
     if (!table || !table.headers.some(Boolean)) return false;
     var named = false;
@@ -433,6 +450,7 @@ export var CmRosterFile = (function () {
     return ok && named;
   }
 
+  /** @param {string} v */
   function _rosterSplitName(v) {
     if (v.indexOf(',') >= 0) {
       var parts = v.split(',');
@@ -455,14 +473,20 @@ export var CmRosterFile = (function () {
        skipped   { dates, emails, codes } counts, as before.
      A blank cell never clears anything; codes that aren't BC designations
      are left out. */
+  /** @param {import('../types/strict/L1-15').RosterTable} table @param {import('../types/strict/L1-15').RosterFixes} [fixes] */
   function rosterRowsFromTable(table, fixes) {
     fixes = fixes || {};
+    /** @type {import('../types/strict/L1-15').RosterRow[]} */
     var out = [];
+    /** @type {import('../types/strict/L1-15').RosterProblem[]} */
     var problems = [];
+    /** @type {import('../types/strict/L1-15').RosterUnnamed[]} */
     var unnamed = [];
+    /** @type {Record<string, number>} */
     var waiting = {};
     var skipped = { dates: 0, emails: 0, codes: 0 };
     var named = !table.headers.length || table.headers.some(Boolean);
+    /** @param {import('../types/strict/L1-15').RosterRow} p @param {string} code */
     var addCode = function (p, code) {
       p.designations = p.designations || [];
       if (p.designations.indexOf(code) < 0) p.designations.push(code);
@@ -470,7 +494,7 @@ export var CmRosterFile = (function () {
     table.body.forEach(function (r, idx) {
       var line = r.line || idx + (named ? 2 : 1);
       var fix = fixes[line] || {};
-      /** @type {{ parentEmails: string[], [key: string]: unknown }} */ var p = { parentEmails: [] };
+      /** @type {import('../types/strict/L1-15').RosterRow} */ var p = { parentEmails: [] };
       Object.defineProperty(p, 'line', { value: line, enumerable: false, writable: true });
       table.map.forEach(function (field, i) {
         var v = (r[i] || '').trim();
@@ -534,6 +558,7 @@ export var CmRosterFile = (function () {
     });
     // The same student number twice: the first row keeps it, later ones go
     // in without a number until it's fixed (MyEd has the right one).
+    /** @type {Record<string, import('../types/strict/L1-15').RosterRow>} */
     var byNumber = {};
     out.forEach(function (p) {
       var key = String(p.studentNumber || '')
@@ -543,9 +568,9 @@ export var CmRosterFile = (function () {
       if (byNumber[key]) {
         problems.push({
           kind: 'number',
-          line: p.line,
+          line: /** @type {number} */ (p.line),
           field: 'studentNumber',
-          value: p.studentNumber,
+          value: /** @type {string} */ (p.studentNumber),
           other: byNumber[key],
           p: p,
         });

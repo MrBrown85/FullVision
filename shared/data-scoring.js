@@ -169,7 +169,7 @@ export function applyAssignmentStatus(cid, sid, aid, status) {
  * @param {string} aid
  */
 export function getPointsScore(cid, sid, aid) {
-  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  const scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   const entries = scores[sid] || [];
   const entry = entries.find(e => e.assessmentId === aid && e.score != null && /** @type {any} */ (e.score) !== '');
   return entry ? Number(entry.score) : null;
@@ -194,7 +194,7 @@ export function getCompletionMark(cid, sid, aid) {
 export function _setCompletionMarkOne(cid, sid, aid, mark) {
   if (mark === 'complete') return setPointsScore(cid, sid, aid, COMPLETE_MAX_POINTS);
   if (mark === 'incomplete') return setPointsScore(cid, sid, aid, 0);
-  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  const scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   const before = (scores[sid] || []).length;
   scores[sid] = (scores[sid] || []).filter(e => e.assessmentId !== aid);
   if (scores[sid].length !== before) saveScores(cid, scores);
@@ -212,7 +212,7 @@ export function _setPointsScoreOne(cid, sid, aid, rawScore, outOf) {
   const assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(a => a.id === aid);
   if (!assess) return;
   const tagIds = scoreTagIds(assess);
-  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  const scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   if (!scores[sid]) scores[sid] = [];
   if (rawScore == null || rawScore === '') {
     const kept = scores[sid].filter(e => e.assessmentId !== aid);
@@ -430,7 +430,7 @@ export function backToGroupGradeSource(cid, aid, sid) {
  */
 export function _groupGradeHolder(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
-  var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  var scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   var split = _groupRowSplit(cid, a); // shared/data-group-rows.js: the rows that are a member's own
   if (split === _GROUP_ROWS_UNKNOWN) return null; // nothing is copied while the rows cannot be worked out
   var peers = _linkedGroupPeers(cid, a, sid).filter(function (m) {
@@ -454,7 +454,7 @@ export function _groupGradeHolder(cid, aid, sid) {
 export function _holdsGroupCopy(cid, aid, sid) {
   var from = _groupGradeHolder(cid, aid, sid);
   if (!from) return true;
-  var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  var scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   var skip = _groupRowSkip(_groupRowSplit(cid, _assessmentById(cid, aid)), sid, from);
   return _groupGradeKey(scores, sid, aid, skip) === _groupGradeKey(scores, from, aid, skip);
 }
@@ -482,7 +482,7 @@ export function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
   if (!targets.length || _groupRowsBlocked(cid, a)) return;
   _groupWriteDepth++;
   try {
-    var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+    var scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
     var split = _groupRowSplit(cid, a);
     if (prior != null) {
       var own = targets.filter(function (m) {
@@ -528,7 +528,7 @@ export function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
           else if (field === 'critNote') saveTagComment(cid, m, aid, /** @type {string} */ (e.tagId), '');
         });
       });
-      scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+      scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
       _replaceGroupEntries(cid, scores, a, m, source, skip);
       changed = true;
     });
@@ -551,9 +551,10 @@ export function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
 export function _copyGroupGradeTo(cid, aid, sid) {
   var from = backToGroupGradeSource(cid, aid, sid);
   var a = _assessmentById(cid, aid);
-  var skip = _groupRowSkip(_groupRowSplit(cid, a), sid, from);
+  var skip = _groupRowSkip(_groupRowSplit(cid, a), sid, from || sid);
   if (
-    (!from || _groupGradeEmpty(/** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid)), a, from, skip)) &&
+    (!from ||
+      _groupGradeEmpty(/** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid)), a, from, skip)) &&
     _restoreGroupGradeAside(cid, aid, sid)
   )
     return;
@@ -611,7 +612,7 @@ export function _restoreGroupGradeAside(cid, aid, sid) {
   var holder = at.members.find(function (m) {
     return /** @type {NonNullable<typeof at>} */ (at).stored.groupGradeAside[m];
   });
-  var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  var scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   var own = _groupRowSkip(_groupRowSplit(cid, a), sid, sid); // the rows that are sid's own stay as they are
   if (!holder || !_groupGradeEmpty(scores, a, sid, own)) return false;
   var saved = at.stored.groupGradeAside[holder];
@@ -644,7 +645,7 @@ export function _clearGroupCopy(cid, aid, sid) {
   var own = _groupRowSkip(split, sid, sid);
   var checks = _groupCheckIds(cid, a, sid, own);
   var from = _groupGradeHolder(cid, aid, sid);
-  var held = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+  var held = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
   var fromEmpty = !from || _groupGradeEmpty(held, a, from, _groupRowSkip(split, sid, from));
   if (fromEmpty && (!_groupGradeEmpty(held, a, sid, own) || checks.length)) {
     var mine = _groupGradeSnap(held, sid, aid);
@@ -653,7 +654,7 @@ export function _clearGroupCopy(cid, aid, sid) {
   _groupWriteDepth++;
   try {
     if (getScoreComment(cid, sid, aid)) saveScoreComment(cid, sid, aid, '');
-    var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+    var scores = /** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid));
     if (own || _groupGradeKey(scores, sid, aid) !== '[]') {
       _replaceGroupEntries(cid, scores, a, sid, [], own);
       saveScores(cid, scores);
@@ -704,7 +705,7 @@ export function _groupWrite(cid, sid, aid, write, args) {
   var outer = _groupWriteDepth === 0;
   var prior =
     outer && isLinkedGroupMember(cid, aid, sid)
-      ? _groupGradeSnap(/** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid)), sid, aid)
+      ? _groupGradeSnap(/** @type {import('../types/strict/L2-19').GroupScores} */ (getScores(cid)), sid, aid)
       : null;
   _groupWriteDepth++;
   var out;
@@ -816,7 +817,7 @@ export function setRubricCheck(cid, sid, aid, checkId, on) {
    has no group work. */
 /**
  * @param {string} cid
- * @param {Record<string, FvScoreEntry[]>} scores
+ * @param {import('../types/strict/L2-19').GroupScores} scores
  */
 export function _groupGradesIn(cid, scores) {
   /** @type {{ aid: string, sid: string, group: string[], snap: any, own: any }[]} */
@@ -848,7 +849,11 @@ export function _syncChangedGroups(cid, before, scores) {
   var synced = [];
   before.forEach(function (l) {
     if (synced.indexOf(l.group) >= 0 || isGroupWithheld(cid, l.sid, l.aid)) return;
-    if (_groupGradeKey(scores, l.sid, l.aid, l.own) === _groupPriorKey(l.snap, l.aid, l.own)) return;
+    if (
+      _groupGradeKey(/** @type {import('../types/strict/L2-19').GroupScores} */ (scores), l.sid, l.aid, l.own) ===
+      _groupPriorKey(l.snap, l.aid, l.own)
+    )
+      return;
     synced.push(l.group);
     _syncGroupFrom(cid, l.aid, l.sid, l.snap);
   });

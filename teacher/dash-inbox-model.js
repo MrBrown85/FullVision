@@ -24,7 +24,7 @@ export const DashInboxModel = (function () {
   function gradeOrder(cid, aid) {
     var GW = _gw();
     if (!GW) return [];
-    var ids = (getStudents(cid) || []).map(function (s) {
+    var ids = (getStudents(cid) || []).map(function (/** @type {{ id: string }} */ s) {
       return s.id;
     });
     var counts = GW.workCounts(cid, aid, ids);

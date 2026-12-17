@@ -355,8 +355,8 @@ interface GvWork {
   zoom: number;
   turns: Record<string, number>;
   focus: boolean;
-  widths: unknown;
-  place: unknown;
+  widths: Record<string, number | null>;
+  place: 'beside' | 'over';
 }
 
 /** The point under the pane's centre: the page, and where on it. */

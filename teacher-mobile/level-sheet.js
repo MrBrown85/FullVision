@@ -17,6 +17,7 @@ export const MLevelSheet = (function () {
   /** @type {{ btn: Element, x: number, y: number, shown: boolean, timer: any } | null} */
   var _hold = null;
 
+  /** @param {string} cid @param {{ label?: string, code?: string }} tag @param {number} level */
   function _levelSheetHtml(cid, tag, level) {
     var l = W.CompetencyWording.lines(tag, level);
     if (!l) return '';
@@ -34,7 +35,7 @@ export const MLevelSheet = (function () {
       (l.iCans.length
         ? '<p><b>Proficient means:</b></p><ul>' +
           l.iCans
-            .map(function (x) {
+            .map(function (/** @type {string} */ x) {
               return '<li>' + MC.esc(x) + '</li>';
             })
             .join('') +
@@ -56,17 +57,19 @@ export const MLevelSheet = (function () {
     MC.presentSheet(html, { half: true });
     var l = W.CompetencyWording.lines(tag, level);
     if (l && !l.ready)
-      W.CompetencyWording.loadBank().then(function (ok) {
+      W.CompetencyWording.loadBank().then(function (/** @type {boolean} */ ok) {
         var box = document.querySelector('#m-sheet-container .m-level-sheet');
         // html-safe: _levelSheetHtml escapes the label, level word, descriptor, I Can statements and step (MC.esc)
         if (ok && box) box.outerHTML = _levelSheetHtml(cid, tag, level);
       });
   }
 
+  /** @param {PointerEvent} e */
   function _holdDown(e) {
     // A finger or pen: a mouse's slow click still scores.
     if (e.pointerType === 'mouse') return;
-    var btn = e.target.closest && e.target.closest('.m-score-btn[data-tid]');
+    var btn =
+      /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('.m-score-btn[data-tid]');
     if (!btn) return;
     if (_hold) clearTimeout(_hold.timer);
     /** @type {NonNullable<typeof _hold>} */
@@ -74,9 +77,10 @@ export const MLevelSheet = (function () {
     _hold = hold;
     hold.timer = setTimeout(function () {
       hold.shown = true;
-      showLevelSheet(btn);
+      showLevelSheet(/** @type {Element} */ (btn));
     }, HOLD_MS);
   }
+  /** @param {PointerEvent} e */
   function _holdMove(e) {
     if (!_hold || _hold.shown) return;
     if (Math.abs(e.clientX - _hold.x) + Math.abs(e.clientY - _hold.y) > 10) {
@@ -90,9 +94,10 @@ export const MLevelSheet = (function () {
     if (!_hold.shown) _hold = null;
   }
   // The click that ends a hold is swallowed, so the level isn't scored.
+  /** @param {MouseEvent} e */
   function _holdClick(e) {
     if (!_hold) return;
-    var held = _hold.shown && _hold.btn.contains(e.target);
+    var held = _hold.shown && _hold.btn.contains(/** @type {Node} */ (e.target));
     _hold = null;
     if (!held) return;
     e.preventDefault();

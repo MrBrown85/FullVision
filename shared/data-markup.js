@@ -43,8 +43,10 @@ export var MARKUP_MAX_BYTES = 256 * 1024;
 export var MARKUP_NOTE_MAX = 500;
 export var _MARKUP_TYPES = ['pen', 'highlight', 'note', 'tick', 'cross'];
 export var _IDEM_KEPT = 200; // remembered answers per class, newest kept
-export var _studentFeedback = {}; // cid → { raw, value }: the stored feedback (Demo Mode) as last read
+export var /** @type {Record<string, { raw: string | null, value: import('../types/strict/L6-30').FeedbackStore | null }>} */ _studentFeedback =
+    {}; // cid → { raw, value }: the stored feedback (Demo Mode) as last read
 
+/** @param {string} cid */
 export function _studentFeedbackStored(cid) {
   if (!cid || !_isDemoSession()) return null;
   /** @type {string | null} */
@@ -68,6 +70,7 @@ export function _studentFeedbackStored(cid) {
 }
 
 // A copy of the class's stored feedback to change, or an empty one.
+/** @param {string} cid @returns {import('../types/strict/L6-30').FeedbackStore} */
 export function _studentFeedbackDraft(cid) {
   var stored = _studentWorkCopy(_studentFeedbackStored(cid));
   if (!_plainObject(stored)) stored = {};
@@ -81,6 +84,7 @@ export function _studentFeedbackDraft(cid) {
   };
 }
 
+/** @param {string} cid @param {import('../types/strict/L6-30').FeedbackStore} draft */
 export function _studentFeedbackWrite(cid, draft) {
   var raw = JSON.stringify(draft);
   _safeLSSet('gb-student-feedback-' + cid, raw);
@@ -90,11 +94,13 @@ export function _studentFeedbackWrite(cid, draft) {
 /* A remembered answer for `key` (what the server keeps under
    p_idempotency_key), or undefined. `what` keeps one function's keys from
    answering for another's. */
+/** @param {string} cid @param {string} what @param {string} key */
 export function _feedbackRemembered(cid, what, key) {
   var stored = _studentFeedbackStored(cid);
   var hit = stored && _plainObject(stored.idem) ? stored.idem[what + ':' + key] : undefined;
   return hit === undefined ? undefined : _studentWorkCopy(hit);
 }
+/** @param {import('../types/strict/L6-30').FeedbackStore} draft @param {string} what @param {string} key @param {unknown} answer */
 export function _feedbackRemember(draft, what, key, answer) {
   var k = what + ':' + key;
   draft.idem[k] = _studentWorkCopy(answer);
@@ -102,18 +108,21 @@ export function _feedbackRemember(draft, what, key, answer) {
     return x !== k;
   });
   draft.idem_order.push(k);
-  while (draft.idem_order.length > _IDEM_KEPT) delete draft.idem[draft.idem_order.shift()];
+  while (draft.idem_order.length > _IDEM_KEPT) delete draft.idem[/** @type {string} */ (draft.idem_order.shift())];
 }
 
+/** @param {unknown} key */
 export function _idemKeyOk(key) {
   return typeof key === 'string' && key.length > 0 && key.length <= 100;
 }
 
+/** @param {string} s */
 export function _markupBytes(s) {
   return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length;
 }
 
 /* True when `marks` is a page's marks as save_markup takes them. */
+/** @param {import('../types/strict/L6-30').MarkPage} marks */
 export function _markupValid(marks) {
   if (!_plainObject(marks) || marks.v !== 1 || !Array.isArray(marks.marks)) return false;
   if (marks.marks.length > MARKUP_MAX_MARKS) return false;
@@ -127,6 +136,7 @@ export function _markupValid(marks) {
 
 /* The handed-in page `fileId` in the class: { file, submission }, or null
    (a page not handed in, unsent, deleted, or of a deleted piece). */
+/** @param {string} cid @param {string | null | undefined} fileId */
 export function _markupPage(cid, fileId) {
   if (!fileId) return null;
   // A signed-in class's page still uploading has a local id and no marks.
@@ -144,12 +154,14 @@ export function _markupPage(cid, fileId) {
 }
 
 /* A class whose marks wait for a Return, as its grades do. */
+/** @param {string} cid */
 export function _markupHeld(cid) {
   return typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid));
 }
 
 /* Every page's marks of the class by file id: Demo Mode's own, or a
    signed-in class's from the server (_fbMarkupKept). */
+/** @param {string} cid @returns {Record<string, import('../types/strict/L6-30').KeptMarkup>} */
 export function _markupKeptMap(cid) {
   if (_fbOn(cid)) return _fbMarkupKept(cid);
   var stored = _studentFeedbackStored(cid);
@@ -157,6 +169,7 @@ export function _markupKeptMap(cid) {
 }
 
 // list_assessment_markup's row for one page.
+/** @param {string} fileId @param {string} enrollmentId @param {import('../types/strict/L6-30').KeptMarkup | null | undefined} kept @returns {import('../types/strict/L6-30').MarkupRow} */
 export function _markupRow(fileId, enrollmentId, kept) {
   var k = kept || {};
   var rev = k.rev || 0;
@@ -177,6 +190,7 @@ export function _markupRow(fileId, enrollmentId, kept) {
 /* One page's marks for the teacher: list_assessment_markup's row, both
    copies. A handed-in page with no marks yet has rev 0 and no marks; a page
    not handed in (or signed in, for now) is null. */
+/** @param {string} cid @param {string} fileId */
 export function getPageMarkup(cid, fileId) {
   var page = _markupPage(cid, fileId);
   if (!page) return null;
@@ -184,6 +198,7 @@ export function getPageMarkup(cid, fileId) {
 }
 
 // Whether any page of the class has marks: none, and the readers below answer at once.
+/** @param {Record<string, unknown>} kept */
 export function _markupAny(kept) {
   for (var k in kept) return true;
   return false;
@@ -191,12 +206,14 @@ export function _markupAny(kept) {
 
 /* list_assessment_markup: a row for every handed-in page of `aid` that
    has been marked, in the order of the students' work, each page in order. */
+/** @param {string} cid @param {string} aid */
 export function getAssessmentMarkup(cid, aid) {
   var kept = _markupKeptMap(cid);
+  /** @type {import('../types/strict/L6-30').MarkupRow[]} */
   var out = [];
   if (!_markupAny(kept)) return out;
-  _workSentIn(cid, 'piece', aid).forEach(function (s) {
-    _workPagesInOrder(s).forEach(function (f) {
+  _workSentIn(cid, 'piece', aid).forEach(function (/** @type {{ enrollment_id: string }} */ s) {
+    _workPagesInOrder(s).forEach(function (/** @type {{ id: string }} */ f) {
       if (f && kept[f.id]) out.push(_markupRow(f.id, s.enrollment_id, kept[f.id]));
     });
   });
@@ -204,9 +221,11 @@ export function getAssessmentMarkup(cid, aid) {
 }
 
 // save_markup's answers.
+/** @param {string} fileId @param {import('../types/strict/L6-30').KeptMarkup} kept */
 export function _markupSaved(fileId, kept) {
   return { result: 'saved', file_id: fileId, rev: kept.rev, given: kept.given_rev === kept.rev };
 }
+/** @param {string} fileId @param {import('../types/strict/L6-30').KeptMarkup | null | undefined} kept */
 export function _markupChanged(fileId, kept) {
   var k = kept || {};
   return {
@@ -231,6 +250,7 @@ export function _markupChanged(fileId, kept) {
      server refused it;
    { result: 'not_available' }  a class that keeps no student-page rows.
    Signed in it is save_markup through the outbox (_saveMarkupLive). */
+/** @param {string} cid @param {string} fileId @param {import('../types/strict/L6-30').MarkPage} marks @param {number | null | undefined} baseRev @param {string} key */
 export function saveMarkup(cid, fileId, marks, baseRev, key) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return Promise.resolve({ result: 'not_available' });
   if (!_markupValid(marks) || !_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
@@ -267,6 +287,7 @@ export function saveMarkup(cid, fileId, marks, baseRev, key) {
 /* True when one of the student's pages of `aid` has marks the student has
    not been given (list_assessment_markup's waiting): what To Return should
    count beside drafts. */
+/** @param {string} cid @param {string} sid @param {string} aid */
 export function studentMarkupWaiting(cid, sid, aid) {
   // Comments pinned to writing wait the same way (shared/data-writing-comments.js).
   return (
@@ -283,6 +304,7 @@ export function studentMarkupWaiting(cid, sid, aid) {
    2b; Colin, Nov 11). A page whose marks were all erased does not count;
    a group-mate's pages do not count for this student. Signed in there are
    no marks here (getAssessmentMarkup reads none). */
+/** @param {string} cid @param {string} sid @param {string} aid @param {string} [submissionId] */
 export function _teacherMarksOnWork(cid, sid, aid, submissionId) {
   // A comment pinned to the writing counts as a mark (shared/data-writing-comments.js).
   return (
@@ -303,6 +325,7 @@ export function _teacherMarksOnWork(cid, sid, aid, submissionId) {
    enrollment_ids, returned_at } plus marks_given (pages) and
    marks_enrollment_ids. Signed in it is return_work: each student's grade
    and marks in one call (_returnWorkLive). */
+/** @param {string} cid @param {string} aid @param {string | string[] | null | undefined} studentIds */
 export function returnWork(cid, aid, studentIds) {
   var ids = Array.isArray(studentIds) ? studentIds : studentIds ? [studentIds] : [];
   if (!_isDemoSession() && _fbOn(cid)) return _returnWorkLive(cid, aid, ids);
@@ -311,6 +334,7 @@ export function returnWork(cid, aid, studentIds) {
     marks_enrollment_ids: /** @type {string[]} */ ([]),
   });
   // Signed in there are no marks to give (getAssessmentMarkup reads none).
+  /** @type {Record<string, boolean>} */
   var listed = {};
   ids.forEach(function (sid) {
     if (typeof sid === 'string') listed[sid] = true;
@@ -338,6 +362,7 @@ export function returnWork(cid, aid, studentIds) {
    saved as the teacher's working copy and given to the student, as a class
    that does not hold grades gives them. Refused (false) outside Demo Mode,
    for a page not handed in, or for marks of the wrong shape. */
+/** @param {string} cid @param {Record<string, import('../types/strict/L6-30').MarkPage>} pages */
 export function saveDemoMarkup(cid, pages) {
   if (!cid || !_isDemoSession() || !_plainObject(pages)) return false;
   var ids = Object.keys(pages);

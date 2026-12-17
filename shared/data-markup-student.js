@@ -10,6 +10,7 @@ import { _fbReads } from './data-feedback-live.js';
 import { _markupAny, _markupKeptMap } from './data-markup.js';
 import { _studentWorkCopy, _workPagesInOrder, _workSentIn } from './data-student-work.js';
 
+/** @param {string} cid @param {string} sid @param {string} aid @returns {import('../types/strict/L7-31').StudentMarkupFile[] | null} */
 export function _studentMarkupFiles(cid, sid, aid) {
   if (!_assessmentById(cid, aid)) return null;
   if (getAssessmentStudentWork(cid, aid).students_see_markup === false) return [];
@@ -17,10 +18,11 @@ export function _studentMarkupFiles(cid, sid, aid) {
   // A piece taken back (2026121701) shows the student none of its marks until the next Return.
   if (status === 'NS' || status === 'EXC' || (getGradeReturn(cid, sid, aid) || {}).taken_back_at) return [];
   var kept = _markupKeptMap(cid);
+  /** @type {import('../types/strict/L7-31').StudentMarkupFile[]} */
   var out = [];
   if (!_markupAny(kept)) return out;
-  _workSentIn(cid, 'pair', aid, sid).forEach(function (s) {
-    _workPagesInOrder(s).forEach(function (f) {
+  _workSentIn(cid, 'pair', aid, sid).forEach(function (/** @type {unknown} */ s) {
+    _workPagesInOrder(s).forEach(function (/** @type {{ id: string }} */ f) {
       var k = f && kept[f.id];
       if (k && k.given) out.push({ file_id: f.id, marks: _studentWorkCopy(k.given), given_at: k.given_at || null });
     });
@@ -32,6 +34,7 @@ export function _studentMarkupFiles(cid, sid, aid) {
    markup(...)): { ok: true, files: [{ file_id, marks, given_at }] }, the
    given copy only. { ok: false, error: 'not_found' } for a piece not in
    the class. A class that keeps no student-page rows: { ok: true, files: [] }. */
+/** @param {string} cid @param {string} sid @param {string} aid */
 export function getStudentMarkup(cid, sid, aid) {
   if (!_fbReads(cid)) return { ok: true, files: [] };
   var files = _studentMarkupFiles(cid, sid, aid);
@@ -41,6 +44,7 @@ export function getStudentMarkup(cid, sid, aid) {
 /* "3 notes on your work": feedback(...).marks for one student and piece,
    { pages, notes } over the given marks the student sees, or null when
    there are none (not yet returned with marks, hidden). */
+/** @param {string} cid @param {string} sid @param {string} aid */
 export function getStudentMarkCounts(cid, sid, aid) {
   if (!_fbReads(cid)) return null;
   var files = (_studentMarkupFiles(cid, sid, aid) || []).filter(function (f) {
@@ -50,7 +54,7 @@ export function getStudentMarkCounts(cid, sid, aid) {
   var notes = 0;
   files.forEach(function (f) {
     f.marks.marks.forEach(function (m) {
-      if (m && m.type === 'note') notes++;
+      if (m && /** @type {{ type?: string }} */ (m).type === 'note') notes++;
     });
   });
   return { pages: files.length, notes: notes };

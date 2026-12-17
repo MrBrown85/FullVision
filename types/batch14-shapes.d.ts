@@ -67,7 +67,7 @@ interface AwsPiece {
   sid: string;
   typed: boolean;
   spans: number[][];
-  sticker: { sid?: string; why?: string; code?: string; also?: string } | null;
+  sticker: { sid?: string; why?: string; code?: string; also: number[] } | null;
   bySticker: boolean;
   clash: number;
   clashFrom: number[];
@@ -97,7 +97,7 @@ interface AwsHanded {
 /** The model (teacher/add-work-split-model.js): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
 interface AwsModel {
   pages(): AwsSlot[];
-  page(no: number): AwsSlot;
+  page(no: number): AwsSlot | null;
   out(p: AwsSlot): boolean;
   pieces(): AwsPiece[];
   per(): number;

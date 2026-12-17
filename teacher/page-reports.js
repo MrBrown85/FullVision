@@ -938,7 +938,7 @@ export const PageReports = (function () {
     sel.innerHTML =
       '<option value="">Live</option>' +
       issues
-        .map(function (/** @type {{ id: string }} */ e) {
+        .map(function (/** @type {import('../types/strict/L2-23').RiEntry} */ e) {
           return '<option value="' + esc(e.id) + '">' + esc(ReportIssues.label(e)) + '</option>';
         })
         .join('');

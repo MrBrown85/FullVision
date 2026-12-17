@@ -27,6 +27,7 @@ export const RubricComments = (function () {
   }
 
   /* The texts a criterion keeps at one level, in order. */
+  /** @param {FvCriterion | null | undefined} criterion @param {unknown} level */
   function at(criterion, level) {
     return all(criterion)
       .filter(function (c) {
@@ -38,6 +39,7 @@ export const RubricComments = (function () {
   }
 
   /* Every comment a criterion keeps, in the order shown. */
+  /** @param {FvCriterion | null | undefined} criterion */
   function all(criterion) {
     var list = criterion && Array.isArray(criterion.comments) ? criterion.comments : [];
     return list
@@ -50,6 +52,7 @@ export const RubricComments = (function () {
   }
 
   /* The text with [Name] filled with the student's first name. With no name the slot stays. */
+  /** @param {unknown} text @param {unknown} firstName */
   function fill(text, firstName) {
     var name = _str(firstName).trim();
     var t = _str(text);
@@ -58,6 +61,7 @@ export const RubricComments = (function () {
   }
 
   /* The text with the first name (a whole word, so "Al" inside "Also" stays) put back to [Name]. */
+  /** @param {unknown} text @param {unknown} firstName */
   function slot(text, firstName) {
     var name = _str(firstName).trim();
     var t = _str(text);
@@ -67,6 +71,7 @@ export const RubricComments = (function () {
   }
 
   /* What is left of the text once every banked text (filled) is taken out, trimmed. */
+  /** @param {unknown} text @param {string[] | null | undefined} bankTexts @param {unknown} firstName */
   function newPart(text, bankTexts, firstName) {
     var rest = _str(text);
     var pieces = (bankTexts || [])
@@ -85,8 +90,9 @@ export const RubricComments = (function () {
     return rest.replace(/\s+/g, ' ').trim();
   }
 
+  /** @param {string} cid @param {string} rubricId */
   function _rubricAssessments(cid, rubricId) {
-    return (getAssessments(cid) || []).filter(function (a) {
+    return (getAssessments(cid) || []).filter(function (/** @type {CalcAssessment} */ a) {
       return a && a.rubricId === rubricId;
     });
   }
@@ -94,6 +100,7 @@ export const RubricComments = (function () {
   /* How many students in the class have a criterion comment, on any assessment using this
      rubric, that contains the text (filled with their first name): { '<level>|<text>': n }.
      One pass over the class. A student counts once per bank comment, however often it appears. */
+  /** @param {string} cid @param {string} rubricId @param {FvCriterion} criterion */
   function uses(cid, rubricId, criterion) {
     var bank = all(criterion);
     /** @type {Record<string, number>} */
@@ -103,10 +110,11 @@ export const RubricComments = (function () {
     });
     if (!bank.length) return out;
     var assessments = _rubricAssessments(cid, rubricId);
-    (getStudents(cid) || []).forEach(function (st) {
+    (getStudents(cid) || []).forEach(function (/** @type {CalcStudent} */ st) {
       var first = displayNameFirst(st);
+      /** @type {string[]} */
       var notes = [];
-      assessments.forEach(function (a) {
+      assessments.forEach(function (/** @type {CalcAssessment} */ a) {
         var note = getRubricCriterionComment(cid, st.id, a.id, criterion);
         if (note) notes.push(note);
       });
@@ -126,25 +134,27 @@ export const RubricComments = (function () {
   }
 
   /* The same for the rubric's overall comments, from each student's overall comment: { '<text>': n }. */
+  /** @param {string} cid @param {string} rubricId */
   function overallUses(cid, rubricId) {
     var rubric = getRubricById(cid, rubricId);
     var bank = rubric && Array.isArray(rubric.overallComments) ? rubric.overallComments : [];
     /** @type {Record<string, number>} */
     var out = {};
-    bank.forEach(function (t) {
+    bank.forEach(function (/** @type {string} */ t) {
       out[t] = 0;
     });
     if (!bank.length) return out;
     var assessments = _rubricAssessments(cid, rubricId);
-    (getStudents(cid) || []).forEach(function (st) {
+    (getStudents(cid) || []).forEach(function (/** @type {CalcStudent} */ st) {
       var first = displayNameFirst(st);
+      /** @type {string[]} */
       var notes = [];
-      assessments.forEach(function (a) {
+      assessments.forEach(function (/** @type {CalcAssessment} */ a) {
         var note = getScoreComment(cid, st.id, a.id);
         if (note) notes.push(note);
       });
       if (!notes.length) return;
-      bank.forEach(function (t) {
+      bank.forEach(function (/** @type {string} */ t) {
         var want = fill(t, first);
         if (
           notes.some(function (n) {
@@ -161,18 +171,19 @@ export const RubricComments = (function () {
   /* The student's most recent non-empty comment on this criterion's competencies, from an
      EARLIER assessment (its date is before this one's; undated ones are ignored): { text, title }
      or null. A criterion with no competencies has none. */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {FvCriterion | null | undefined} criterion */
   function lastTime(cid, sid, aid, criterion) {
     var tags = criterion && Array.isArray(criterion.tagIds) ? criterion.tagIds : [];
     if (!tags.length) return null;
     var assessments = getAssessments(cid) || [];
-    var here = assessments.find(function (a) {
+    var here = assessments.find(function (/** @type {CalcAssessment} */ a) {
       return a && a.id === aid;
     });
     var hereDate = here && here.date ? String(here.date) : '';
     if (!hereDate) return null;
     /** @type {any} */
     var best = null;
-    assessments.forEach(function (a) {
+    assessments.forEach(function (/** @type {CalcAssessment} */ a) {
       if (!a || a.id === aid || !a.rubricId || !a.date) return;
       var date = String(a.date);
       if (date >= hereDate) return;
@@ -180,9 +191,9 @@ export const RubricComments = (function () {
       var rubric = getRubricById(cid, a.rubricId);
       if (!rubric) return;
       var text = '';
-      (rubric.criteria || []).forEach(function (crit) {
+      (rubric.criteria || []).forEach(function (/** @type {FvCriterion} */ crit) {
         if (text || !crit) return;
-        var shared = (crit.tagIds || []).some(function (t) {
+        var shared = (crit.tagIds || []).some(function (/** @type {string} */ t) {
           return tags.indexOf(t) >= 0;
         });
         if (!shared) return;
@@ -196,6 +207,7 @@ export const RubricComments = (function () {
 
   /* ── The two writes ─────────────────────────────────────────── */
 
+  /** @param {unknown} text */
   function _cleanText(text) {
     var t = _str(text).trim();
     return t.length > MAX_TEXT ? t.slice(0, MAX_TEXT).trim() : t;
@@ -204,9 +216,10 @@ export const RubricComments = (function () {
   /* Apply a change to the rubric in the cache and in the server baseline; the baseline moves
      with it so the next saveRubrics does not see an unsent rubric edit. Returns the changed
      rubric (the cached one) or null when nothing changed. */
+  /** @param {string} cid @param {string} rubricId @param {(rubric: FvRubric) => boolean} change */
   function _keep(cid, rubricId, change) {
     var rubrics = getRubrics(cid);
-    var idx = rubrics.findIndex(function (r) {
+    var idx = rubrics.findIndex(function (/** @type {FvRubric} */ r) {
       return r && r.id === rubricId;
     });
     if (idx < 0) return null;
@@ -216,18 +229,20 @@ export const RubricComments = (function () {
     list[idx] = next;
     _saveCourseField('rubrics', cid, list);
     if (_hasServerState('rubrics', cid)) {
-      var held = _serverStateOr('rubrics', cid, []).find(function (r) {
+      var held = _serverStateOr('rubrics', cid, []).find(function (/** @type {FvRubric} */ r) {
         return r && r.id === rubricId;
       });
       if (held) change(held);
     }
     return next;
   }
+  /** @template T @param {T} v @returns {T} */
   function _clone(v) {
     return JSON.parse(JSON.stringify(v));
   }
 
   /* Keep one comment on a criterion at a level. No empty text, no duplicate, at most 40. */
+  /** @param {string} cid @param {string} rubricId @param {string} criterionId @param {unknown} level @param {unknown} text */
   function addCriterionComment(cid, rubricId, criterionId, level, text) {
     var clean = _cleanText(text);
     var lvl = Number(level);
@@ -263,6 +278,7 @@ export const RubricComments = (function () {
   }
 
   /* Keep one overall comment on a rubric. No empty text, no duplicate, at most 40. */
+  /** @param {string} cid @param {string} rubricId @param {unknown} text */
   function addOverallComment(cid, rubricId, text) {
     var clean = _cleanText(text);
     if (!clean) return false;
