@@ -229,7 +229,7 @@ export const AssignList = (function () {
   }
 
   /* One field of a piece, as the form writes it. */
-  function _setField(a: FvAssessment, field: string, value: any) {
+  function _setField(a: FvAssessment, field: string, value: string) {
     if (field === 'title') a.title = value;
     else if (field === 'module') a.moduleId = value || undefined;
     else if (field === 'category') {

@@ -676,7 +676,7 @@ export const AssignGraderWork = (function () {
     render();
     var said = '';
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got: any) {
+      .then(function (got) {
         said = got.said;
         if (said || (!got.pages.length && !got.writing)) return { result: 'refused' };
         return AddWorkFiles.hand(cid, sid, aid, got);

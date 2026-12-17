@@ -4,7 +4,7 @@
    is working in. AssignAudioPlay (assign-audio-play.js) paints it. */
 export const AssignAudioBar = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
   var ID = 'aa-bar';
 
   var NEXT =

@@ -251,7 +251,7 @@ export const AssignFormEach = (function () {
     return !held.length;
   }
   /* The drawn rows Save would write: each the teacher changed, and each a copy takes from its original. */
-  function pending(s: any, a: any) {
+  function pending(s: any, a: FvAssessment) {
     return (a.rubricId ? s.drawn.rubric : s.drawn.tags).filter(function (id: string) {
       return id in s.changes || (!s.base[id] && isOn(s, id));
     });
@@ -262,7 +262,7 @@ export const AssignFormEach = (function () {
     return !!a.rubricId && (!sel || !sel.value || sel.value === a.rubricId) && groupRowIds(cid, a) === null;
   }
 
-  function rowName(cid: string, a: any, id: string) {
+  function rowName(cid: string, a: FvAssessment, id: string) {
     // A rubric made on the form is held, not yet in the class's rubrics, until the save (assign-crud.js).
     var held = _ps && _ps._pendingFormRubric;
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) || (held && held.id === a.rubricId ? held : null) : null;

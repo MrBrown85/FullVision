@@ -13,7 +13,7 @@ import { esc } from '../shared/html.ts';
 
 export const AssignFormCard = (function () {
   'use strict';
-  var win = window as any;
+  var win = window;
 
   var SVG =
     '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
@@ -55,7 +55,7 @@ export const AssignFormCard = (function () {
 
   /** What the piece takes, as the form stands. Recording and Link only where the recording rows are on.
    */
-  function kinds(w: any): Record<string, boolean> {
+  function kinds(w: AssignFormWorkState): Record<string, boolean> {
     var rec = 'takes_recording' in w;
     var live = kindsLive();
     return {

@@ -4,7 +4,7 @@
    so a redrawn row needs no wiring. Nothing happens with the 'recordings' flag off: no control is drawn. */
 (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   var KEYS = [
     ['Space', 'Play or Pause'],

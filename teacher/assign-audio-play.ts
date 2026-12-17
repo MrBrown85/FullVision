@@ -192,7 +192,7 @@ export const AssignAudioPlay = (function () {
    * Listen to All: the recordings still to grade, in the page's order.
    **/
   function listenAll(cid: string, aid: string) {
-    var order = W.sortStudents(W.getStudents(cid), 'lastName').map(function (s: any) {
+    var order = W.sortStudents(W.getStudents(cid), 'lastName').map(function (s) {
       return s.id;
     });
     var list = M.queue(

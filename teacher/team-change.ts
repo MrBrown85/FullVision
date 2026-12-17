@@ -61,7 +61,7 @@ export const TeamChangeDialog = (function () {
     var students = sortStudents(getStudents(cid) || [], 'lastName').filter(function (s) {
       return (a.excludedStudents || []).indexOf(s.id) < 0;
     });
-    students.forEach(function (s: any) {
+    students.forEach(function (s) {
       out.push(s.id);
     });
     var lists = a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : [];
@@ -88,7 +88,7 @@ export const TeamChangeDialog = (function () {
       focus: '',
       saving: false,
     };
-    students.forEach(function (s: any) {
+    students.forEach(function (s) {
       S.sent[s.id] = TeamTeacherModel.sentOf(cid, aid, s.id);
       if (S.sent[s.id].graded) S.locked[s.id] = true;
     });

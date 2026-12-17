@@ -126,7 +126,7 @@ export const GradebookToolbar = (function () {
         out.push(_chip('toggleModuleFilter', ' data-moduleid="' + G.esc(u.id) + '"', u.name));
     });
     c.folders.forEach(function (g) {
-      var on = g.secs.filter(function (k: any) {
+      var on = g.secs.filter(function (k) {
         return f.secs.indexOf(k.id) >= 0;
       });
       if (on.length && on.length === g.secs.length)
@@ -299,7 +299,7 @@ export const GradebookToolbar = (function () {
     return (
       c.folders
         .map(function (g) {
-          var n = g.secs.filter(function (k: any) {
+          var n = g.secs.filter(function (k) {
             return ticked.indexOf(k.id) >= 0;
           }).length;
           var open = !!_openFolders[g.id];

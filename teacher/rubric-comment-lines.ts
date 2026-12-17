@@ -241,15 +241,15 @@ export const RubricCommentLines = (function () {
   /* A line left empty is nothing to save. Works on a held copy of the rubric. */
   function dropBlank(rubric: FvRubric) {
     if (!rubric) return;
-    (rubric.criteria || []).forEach(function (c: any) {
+    (rubric.criteria || []).forEach(function (c) {
       if (c && Array.isArray(c.comments)) {
-        c.comments = c.comments.filter(function (x: any) {
+        c.comments = c.comments.filter(function (x) {
           return x && String(x.text == null ? '' : x.text).trim();
         });
       }
     });
     if (Array.isArray(rubric.overallComments)) {
-      rubric.overallComments = rubric.overallComments.filter(function (t: any) {
+      rubric.overallComments = rubric.overallComments.filter(function (t) {
         return String(t == null ? '' : t).trim();
       });
     }

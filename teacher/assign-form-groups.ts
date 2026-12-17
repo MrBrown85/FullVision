@@ -10,7 +10,7 @@ import { esc } from '../shared/html.ts';
 
 export const AssignFormGroups = (function () {
   'use strict';
-  var win = window as any;
+  var win = window;
   // Where a size starts when the teacher first asks for one (the board's 3).
   var START_GROUP = 3;
   var PEOPLE =
@@ -22,7 +22,7 @@ export const AssignFormGroups = (function () {
   }
 
   /** Is the row offered for these answers?*/
-  function offered(w: any) {
+  function offered(w: AssignFormWorkState) {
     var quiz = win.QuizBuilder && win.QuizBuilder.picked();
     return !!w && 'self_groups' in w && w.students_send !== 'nothing' && !quiz;
   }
@@ -47,7 +47,7 @@ export const AssignFormGroups = (function () {
     );
   }
 
-  function sizeRow(w: any) {
+  function sizeRow(w: AssignFormWorkState) {
     var n = w.self_group_max;
     return (
       '<div class="af-own-row is-sub"><label class="af-own-name" for="af-own-max">How Many in a Group?</label>' +

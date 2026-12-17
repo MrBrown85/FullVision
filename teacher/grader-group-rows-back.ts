@@ -146,7 +146,7 @@ export const GraderRowBack = (function () {
 
   /* The rows `sid` is apart on, by name, in the rubric's order. */
   function _apartRows(cid: string, a: FvAssessment, sid: string) {
-    var split: any = _groupRowSplit(cid, a);
+    var split = _groupRowSplit(cid, a);
     var mine = (split && !split.unknown && split.apart[sid]) || {};
     return (groupRowIds(cid, a) || [])
       .filter(function (id: string) {

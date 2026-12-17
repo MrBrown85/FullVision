@@ -660,7 +660,7 @@ export const AssignBlankRubric = (function () {
     // A level's name, typed in its header; Counts As, picked in its menu.
     if (kind === 'colname' || kind === 'colcounts') {
       pageState._blank.touched = true;
-      var k = Number(t.dataset.k) as any;
+      var k = Number(t.dataset.k);
       if (kind === 'colname') {
         var was = window.RubricScale && RubricScale.has(d);
         RubricScale.renameLevel(d, k, t.value);

@@ -54,7 +54,7 @@ export const GraderAudioPlay = (function () {
     return by;
   }
 
-  function open(cid: string, a: any, st: any, rec: any, key: string) {
+  function open(cid: string, a: FvAssessment, st: FvStudent, rec: any, key: string) {
     var segs = RM.segments(rec.parts);
     var s: import('../types/strict/L1-15').OpenRecording = {
       key: key,

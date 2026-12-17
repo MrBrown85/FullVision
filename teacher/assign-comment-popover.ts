@@ -179,10 +179,10 @@ export const AssignCommentPopover = (function () {
       // Enter saves, Shift+Enter starts a new line, Escape cancels the edit
       // without closing the dialog.
       input.addEventListener('keydown', function (e: KeyboardEvent) {
-        if ((e as any).key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           saveCommentEdit();
-        } else if ((e as any).key === 'Escape') {
+        } else if (e.key === 'Escape') {
           e.preventDefault();
           cancelCommentEdit();
         }

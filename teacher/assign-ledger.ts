@@ -676,7 +676,7 @@ export const AssignLedger = (function () {
       });
       // The grid's Missing | Excused | Late control.
       (row.querySelectorAll('.grader-status-btn') as NodeListOf<HTMLElement>).forEach(function (btn) {
-        var on = (btn as any).dataset.status === newStatus;
+        var on = btn.dataset.status === newStatus;
         btn.classList.remove('is-on', 'is-ns', 'is-exc', 'is-late');
         if (on) btn.classList.add('is-on', 'is-' + (newStatus as string).toLowerCase());
         btn.setAttribute('aria-pressed', String(on));

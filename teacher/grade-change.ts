@@ -30,13 +30,13 @@ export const GradeChange = (function () {
   // The fields each change writes, so Undo can put them back.
   var KEYS = { factor: ['weight'], category: ['categoryId', 'category_id'], date: ['date', 'dateAssigned'] };
 
-  function dateOf(a: any) {
+  function dateOf(a: FvAssessment) {
     return String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
   }
-  function categoryOf(a: any) {
+  function categoryOf(a: FvAssessment) {
     return (a && (a.categoryId || a.category_id)) || '';
   }
-  function valueOf(a: any, field: string) {
+  function valueOf(a: FvAssessment, field: string) {
     if (field === 'factor') return G.getAssessmentWeight(a);
     if (field === 'category') return categoryOf(a);
     return dateOf(a);
@@ -60,7 +60,7 @@ export const GradeChange = (function () {
   }
 
   /* Whether setting `field` to `value` on `a` moves grades. */
-  function moves(cid: string, a: any, field: string, value: string) {
+  function moves(cid: string, a: FvAssessment, field: string, value: string) {
     if (!a || G.isDibelsScored(a)) return false;
     if (field === 'factor') return Number(value) !== G.getAssessmentWeight(a);
     if (field === 'category') {
@@ -76,7 +76,7 @@ export const GradeChange = (function () {
     var c = id ? G.getCategoryById(cid, id) : null;
     return c ? c.name || 'Untitled' : 'No Category';
   }
-  function _sharePct(cid: string, a: any) {
+  function _sharePct(cid: string, a: FvAssessment) {
     var info = G.assessmentCategoryShare(cid, a);
     return info && info.kind === 'share' ? G.formatShare(info.share, true) : '';
   }
@@ -86,7 +86,7 @@ export const GradeChange = (function () {
 
   /* What one change does, in a sentence. `one` is the piece when there is
      one, else null and `n` pieces; `after` is the piece as it will be. */
-  function _sentence(cid: string, one: any, n: number, field: string, value: any, after?: any) {
+  function _sentence(cid: string, one: FvAssessment, n: number, field: string, value: any, after?: FvAssessment) {
     var name = one ? _quoted(one) : _assessmentCount(n);
     if (field === 'factor') {
       var msg = name + ' will count ' + G.formatFactor(value) + ' as much as work at Factor 1×.';

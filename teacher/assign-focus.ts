@@ -70,7 +70,7 @@ export const AssignFocus = (function () {
       SidebarKeep.draw(renderSidebar(pageState.activeCourse, pageState.focusStudentId, 'toggleFocusStudent'));
       return;
     }
-    var picked = null as any;
+    var picked = null;
     rows.forEach(function (r) {
       var on = (r as any).dataset.sid === pageState.focusStudentId;
       r.classList.toggle('selected', on);

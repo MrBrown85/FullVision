@@ -193,7 +193,7 @@ export const CritBank = (function () {
   }
   function _levelKeys(ctx: import('../types/strict/L1-15').BankCtx, rubric: FvRubric | null) {
     var order = levelOrderFor(ctx.cid);
-    var RS = (window as any).RubricScale;
+    var RS = window.RubricScale;
     return RS && rubric ? RS.keys(rubric, order) : order;
   }
   function _levelName(rubric: FvRubric | null, k: string | number) {

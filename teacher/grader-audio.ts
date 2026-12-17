@@ -92,7 +92,7 @@ export const GraderAudio = (function () {
   /**
    * The criteria of the piece's rubric.
    **/
-  function critsOf(cid: string, a: any): { id: string; name: string }[] {
+  function critsOf(cid: string, a: FvAssessment): { id: string; name: string }[] {
     var rubric = a && a.rubricId && typeof getRubricById === 'function' ? getRubricById(cid, a.rubricId) : null;
     return ((rubric && rubric.criteria) || []).map(function (c: any) {
       return { id: String(c.id), name: String(c.name || '') };

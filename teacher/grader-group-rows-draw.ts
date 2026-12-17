@@ -16,7 +16,7 @@ import { esc } from '../shared/html.ts';
 
 export const GraderRowDraw = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   var BLOCKED =
     'This rubric hasn’t loaded, so FullVision can’t tell which rows are the group’s and which are each student’s. ' +
