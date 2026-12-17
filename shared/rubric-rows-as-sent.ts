@@ -242,7 +242,7 @@ function readBack(recs: Array<Record<string, any>>): Promise<void> {
   return Promise.resolve()
     .then(() => _loadCanonicalRubrics(cid))
     .then(canonical => {
-      const rubric = (canonical || []).find((r: any) => r && r.id === recs[0]._serverRubricId);
+      const rubric = (canonical || []).find(r => r && r.id === recs[0]._serverRubricId);
       const sentRows: SentCriterion[] | undefined = Array.isArray(recs[0].sent) ? recs[0].sent : undefined;
       const pairs = rubric ? rubricRowsAsSent(sentRows, rubric.criteria) : null;
       const onDevice = [getRubrics(cid), _readCopy('rubrics', cid, [])];

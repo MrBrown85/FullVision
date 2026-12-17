@@ -9,7 +9,7 @@
 export const MLevelSheet = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var MC = W.MComponents;
 
   var HOLD_MS = 450;

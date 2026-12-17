@@ -15,7 +15,7 @@
 export const MGradeReader = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var MC = W.MComponents;
 
   var _s: { cid: string; sid: string; aid: string; at: number; opener: Element | null; model: any } | null = null;
@@ -215,7 +215,7 @@ export const MGradeReader = (function () {
       ids +
       '>' +
       files
-        .map(function (f: any, i: number) {
+        .map(function (f, i: number) {
           return (
             '<div class="m-reader-sheet"><img class="m-reader-page" alt="' +
             _esc('Page ' + (i + 1) + ' of ' + first + '’s work') +

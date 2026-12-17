@@ -23,7 +23,7 @@
 export const MBulletinBubbles = (function () {
   'use strict';
 
-  const W: any = window;
+  const W = window;
   const V = W.StudentBulletinsView;
   const MM = W.MBulletinsModel;
   const MC = W.MComponents;
@@ -158,7 +158,7 @@ export const MBulletinBubbles = (function () {
           : null
         : W.getBulletinPage(cid, hit.f, i);
       return Promise.resolve(ask).then(
-        function (pic: any) {
+        function (pic) {
           if (!pic || !pic.url || cid !== _cid) return '';
           (_urls[fid] = _urls[fid] || [])[i] = pic.url;
           return pic.url;

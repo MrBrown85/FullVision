@@ -26,7 +26,7 @@ export const MBulletinsModel = (function () {
    * week, else the date ("Fri, Nov 13"). Cards of one day share a heading.
    *
    */
-  function dayLabel(iso: string | null, now: Date) {
+  function dayLabel(iso: string | null, now?: Date) {
     if (!iso) return '';
     var at = new Date(iso);
     if (isNaN(at.getTime())) return '';
@@ -76,7 +76,7 @@ export const MBulletinsModel = (function () {
    * The feed: one card per bulletin, newest first, as the screen draws it.
    * @param list getBulletins' answer
    */
-  function feedModel(list: any[], now: Date) {
+  function feedModel(list: any[], now?: Date) {
     // Newest first (board T1): on the phone a pinned reminder is not lifted above a photo just posted.
     var sorted = (list || []).slice().sort(function (a, b) {
       var ta = Date.parse((a.waiting ? a.created_at : a.posted_at || a.created_at) || '') || 0;

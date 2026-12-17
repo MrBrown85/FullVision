@@ -29,7 +29,7 @@
 export const MBulletins = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var MC = W.MComponents;
   var REFRESH_MS = 15000;
   var MAX_PAGES = 20;
@@ -83,7 +83,7 @@ export const MBulletins = (function () {
 
   function _bulletinOf(cid: string, id: string) {
     return (
-      W.getBulletins(cid).filter(function (x: any) {
+      W.getBulletins(cid).filter(function (x) {
         return x.id === id;
       })[0] || null
     );
@@ -149,7 +149,7 @@ export const MBulletins = (function () {
     var cid = _cid;
     var list = _offered(cid) ? W.getBulletins(cid) : [];
     _adoptDeleteRefusals(
-      list.map(function (b: any) {
+      list.map(function (b) {
         return String(b.id);
       }),
     );
@@ -448,7 +448,7 @@ export const MBulletins = (function () {
     _drawCamera();
     var draft = { kind: 'announcement', body: cam.caption, reactions_on: false };
     var files = [{ kind: 'photo', title: 'Photo of the Board', pages: [cam.page] }];
-    return Promise.resolve(W.postBulletin(cam.cid, draft, files, { queue: true })).then(function (out: any) {
+    return Promise.resolve(W.postBulletin(cam.cid, draft, files, { queue: true })).then(function (out) {
       if (_cam !== cam) return out;
       if (out && out.ok) {
         closeCamera();
@@ -566,7 +566,7 @@ export const MBulletins = (function () {
   /** The bulletins not posted, each offered back. html-safe: their words and sentences go through esc.*/
   function _returnedHtml(cid: string) {
     return _returned(cid)
-      .map(function (e: any) {
+      .map(function (e) {
         var words = String((e.bulletin && e.bulletin.body) || '').trim();
         return (
           '<div class="m-bulletin-returned" role="status"><span>' +
@@ -584,7 +584,7 @@ export const MBulletins = (function () {
 
   function _putBack(key: string, tap: { x: number; y: number } | null) {
     var cid = _cid;
-    var e = _returned(cid).filter(function (x: any) {
+    var e = _returned(cid).filter(function (x) {
       return x.key === key;
     })[0];
     if (!e) return;
@@ -760,7 +760,7 @@ export const MBulletins = (function () {
       delete _drafts[cid];
       MC.dismissSheet();
     }
-    return Promise.resolve(W.postBulletin(cid, draft, files, { queue: true })).then(function (out: any) {
+    return Promise.resolve(W.postBulletin(cid, draft, files, { queue: true })).then(function (out) {
       if (files.length) {
         var cur = _draft(cid);
         cur.busy = false;
@@ -901,7 +901,7 @@ export const MBulletins = (function () {
    **/
   function _deleteNow(cid: string, id: string) {
     delete _notes[id];
-    Promise.resolve(W.deleteBulletin(cid, id)).then(function (out: any) {
+    Promise.resolve(W.deleteBulletin(cid, id)).then(function (out) {
       if (out && !out.ok && !out.gone) {
         _notes[id] = out.message || 'It could not be deleted.';
         _dismissDeleteRefusal(id);
@@ -958,7 +958,7 @@ export const MBulletins = (function () {
     });
     // A delete answered or given up by the outbox (after a reload too): the card goes, or comes back with its sentence.
     if (W.v2Queue && typeof W.v2Queue.subscribe === 'function') {
-      W.v2Queue.subscribe(function (evt: any) {
+      W.v2Queue.subscribe(function (evt) {
         if (_cid && evt && evt.meta && evt.meta.endpoint === 'delete_bulletin') _drawFeed();
       });
     }

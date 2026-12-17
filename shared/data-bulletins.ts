@@ -1353,7 +1353,7 @@ export function deleteBulletin(cid: string, id: string): Promise<BulletinWriteRe
 
 /** Put a bulletin back at the top of the student pages that have not seen it: every
     such student's, or only those in ids (migration 2026111809).*/
-export function showBulletinAgain(cid: string, id: string, ids: string[] | null): Promise<BulletinWriteResult> {
+export function showBulletinAgain(cid: string, id: string, ids?: string[] | null): Promise<BulletinWriteResult> {
   if (!cid || !id) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   if (_isDemoSession()) return _bltDemoAgain(cid, id, ids);
   if (!_bltOnServer(cid) || !_isUuid(id)) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });

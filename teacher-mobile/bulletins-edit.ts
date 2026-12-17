@@ -10,7 +10,7 @@
    Delete asks first, as before. A bulletin still on this phone has Take It Back instead, so no ⋯. */
 export const MBulletinsEdit = (function () {
   'use strict';
-  const W: any = window;
+  const W = window;
   const esc: (s: string) => string = W.MComponents.esc;
 
   // In a 24-unit box, as the Grade tab's row menu draws its icons.
@@ -216,7 +216,7 @@ export const MBulletinsEdit = (function () {
     delete kept[ed.id];
     delete host.notes[ed.id];
     if (!changed) return Promise.resolve(host.drawFeed());
-    return Promise.resolve(W.editBulletin(ed.cid, ed.id, patch)).then(function (out: any) {
+    return Promise.resolve(W.editBulletin(ed.cid, ed.id, patch)).then(function (out) {
       if (out && !out.ok && !out.gone) {
         ed.d.msg = ('Your edit was not saved. ' + (out.message || '')).trim();
         kept[ed.id] = ed.d;
@@ -237,7 +237,7 @@ export const MBulletinsEdit = (function () {
     d.msg = '';
     host.drawWrite();
     const adds = d.files.map((f: any) => ({ kind: f.kind, title: f.title, pages: f.pages }));
-    return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then((out: any) => {
+    return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then(out => {
       d.busy = false;
       if (out && out.ok) {
         if (editing === ed) stop(true);
@@ -262,7 +262,7 @@ export const MBulletinsEdit = (function () {
     const on = !b.pinned;
     if (on) W.MBulletinPinDone.forget(id);
     delete host.notes[id];
-    return Promise.resolve(W.setBulletinPinned(cid, id, on)).then(function (out: any) {
+    return Promise.resolve(W.setBulletinPinned(cid, id, on)).then(function (out) {
       if (out && !out.ok && !out.gone)
         host.notes[id] = out.message || (on ? 'It could not be pinned.' : 'It could not be unpinned.');
       if (cid === host.cid()) host.drawFeed();
