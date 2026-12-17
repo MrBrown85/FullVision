@@ -31,11 +31,32 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   set_bank_review_status: true,
   update_course: true, // 2026121608: a class's settings, setting by setting
   set_student_note: true,
+  // Take Back (migrations/2026121701): the three Return calls took the age, and take_back_return was born with it.
+  return_grades: true,
+  return_work: true,
+  return_for_revision: true,
+  take_back_return: true,
+  // 2026121716: Recently Deleted. A delete and a restore of one piece share one slot (SLOT_OF).
+  delete_assessment: true,
+  restore_assessment: true,
 });
 
 /* Step 2's functions never had a form without the age, so they always go with it: a first send that went without
    one would land as made now and beat every newer row. */
-const BORN_AGED = /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status))$/;
+const BORN_AGED =
+  /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status)|take_back_return|restore_assessment)$/;
+
+/* Calls that change one thing more than one way share one slot per record, so a send of one is placed no earlier than
+   this device's last send of another: a Return a second after a slow Take Back of one cell (Take Back's plan, section
+   6), a Restore a second after a slow Delete of one piece (Recently Deleted's plan, section 4). */
+const SLOT_OF = /** @type {Record<string, string>} */ ({
+  return_grades: 'return',
+  return_work: 'return',
+  return_for_revision: 'return',
+  take_back_return: 'return',
+  delete_assessment: 'assessment deleted',
+  restore_assessment: 'assessment deleted',
+});
 
 export const ChangeAge = {
   /** The server answered that it has no function taking the age (2026121601 stopped, or not there): for the rest
@@ -69,7 +90,7 @@ export const ChangeAge = {
     const born = BORN_AGED.test(entry.endpoint);
     if ((ChangeAge.refused && !born) || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
     const made = Date.parse(entry.made_at || entry.created_at);
-    const slot = entry.key ? entry.endpoint + ' ' + entry.key : null;
+    const slot = entry.key ? (SLOT_OF[entry.endpoint] || entry.endpoint) + ' ' + entry.key : null;
     const last = slot ? ChangeAge.placed.get(slot) : undefined;
     const sentAt = Date.now();
     let age = Math.max(0, sentAt - made) || 0;

@@ -204,6 +204,7 @@ const ONLY_HERE = [
   'gb-quizzes-',
   'gb-quiz-keys-',
   'gb-quiz-tries-',
+  'gb-deleted-', // Recently Deleted in Demo Mode (shared/data-recently-deleted.js)
   'gb-quiz-extras-',
   'gb-questionnaires-',
   'gb-responses-',
@@ -274,6 +275,8 @@ const VIEW = [
   'fv-s-pins-done',
   'fv-t-pins-done',
   'sp-a2hs-dismissed',
+  // Recently Deleted's count for a class, as its last load said: shows the ⋯ menu's item (shared/data-recently-deleted.js).
+  'gb-deleted-count-',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
   'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)
@@ -325,6 +328,8 @@ export const CLASS_ONLY_HERE = [
   'gb-quiz-unsent-',
   // Quiz results (shared/data-quiz-tries.js): Demo Mode's sent tries.
   'gb-quiz-tries-',
+  // Recently Deleted (shared/data-recently-deleted.js): Demo Mode's deleted pieces.
+  'gb-deleted-',
 ];
 
 /** Every row, longest key first, so gb-bulletins-pending- is found before gb-bulletins-. @type {StorageRow[]} */

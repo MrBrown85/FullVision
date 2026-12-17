@@ -5,6 +5,7 @@ import { Grader } from '../shared/grader.js';
 import { MCritOwn } from './crit-own.js';
 import { MGradeLook } from './grade-look.js';
 import { MGradeQuiz } from './grade-quiz.js';
+import { phoneTakeBackHtml } from './grade-take-back.js';
 import { MGroupMoves } from './grade-group-moves.js';
 import { MGroupRows } from './grade-group-rows.js';
 import { QuizPiece } from '../shared/quiz-piece.js';
@@ -183,7 +184,6 @@ export const MGrade = (function () {
       var waiting = GraderWork.draftsIn(cid, aid, sids);
       if (!waiting.length) return false;
       Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
-      clearProfCache();
       return true;
     }
 
@@ -1502,7 +1502,7 @@ export const MGrade = (function () {
         var on = area.returnedAt ? formatShortDate(area.returnedAt) : '';
         return {
           state: '<span class="m-returned-mark">' + MC.esc(on ? 'Returned ' + on : 'Returned') + '</span>',
-          act: '',
+          act: phoneTakeBackHtml(cid, a, unit, area),
         };
       }
       var given = area.given;
@@ -1754,10 +1754,9 @@ export const MGrade = (function () {
         var held = !!document.activeElement && act.contains(document.activeElement);
         // html-safe: built by _returnBarParts
         act.innerHTML = parts.act;
-        if (held)
-          /** @type {HTMLElement} */ (act.querySelector('button:not([disabled])') || bar).focus({
-            preventScroll: true,
-          });
+        // Never to Take Back: an Enter meant for Return and Next must not take a grade back.
+        var to = act.querySelector('button:not([disabled]):not([data-m-take-back])') || bar;
+        if (held) /** @type {HTMLElement} */ (to).focus({ preventScroll: true });
       }
       bar.classList.toggle('is-empty', !parts.state && !parts.act);
       // "Returned Nov 3" stands alone, with no button under it.
@@ -1819,7 +1818,6 @@ export const MGrade = (function () {
       if (!GraderWork.draftsIn(cid, a.id, ids).length) return _syncReturnBar();
       MGradeLook.hold(cid, a.id, unit, function (/** @type {boolean} */ late) {
         Grader.returnGrades(cid, a.id, ids);
-        clearProfCache();
         if (late) _syncReturnBar();
       });
       MC.haptic();
@@ -3002,7 +3000,6 @@ export const MGrade = (function () {
       var before = structuredClone(getScores(cid));
       var done = GraderWork.setToFromPaper(cid, aid, sid, level);
       var after = structuredClone(getScores(cid));
-      clearProfCache();
       _refreshCard(cid, sid, aid);
       _updateGraded(cid, aid, sid);
       _syncReturnBar();
@@ -3017,7 +3014,6 @@ export const MGrade = (function () {
         MC.showToast((st ? displayNameFirst(st) || displayName(st) : 'Student') + ' set to ' + _levelName(level), {
           onUndo: function () {
             Grader.undo(cid, before, after);
-            clearProfCache();
             if (_onScreen(cid, aid, sid)) {
               _refreshCard(cid, sid, aid);
               _updateGraded(cid, aid, sid);
@@ -3073,7 +3069,6 @@ export const MGrade = (function () {
         if (plusMinus) Grader.setPlusMinusOnPhone(cid, sid, aid, tid, level, mod || 0, '');
         else Grader.setLevelOnPhone(cid, sid, aid, tid, level, mod || 0);
       });
-      clearProfCache();
     }
 
     /* A competency row on rubric work is scored through the criteria that
@@ -3311,7 +3306,6 @@ export const MGrade = (function () {
       _undoStack.push({ cid: cid, sid: sid, aid: aid, tid: tid, prev: [JSON.parse(JSON.stringify(e))] });
       if (_undoStack.length > 20) _undoStack.shift();
       Grader.setPlusMinusOnPhone(cid, sid, aid, tid, e.score, next, e.note || '');
-      clearProfCache();
       MC.haptic();
       _syncModBtns(cid, sid, aid, tid);
       _syncReturnBar();
@@ -3347,7 +3341,6 @@ export const MGrade = (function () {
       if (cleared) score = 0;
 
       Grader.setLevelOnPhone(cid, sid, aid, tid, score);
-      clearProfCache();
       MC.haptic();
 
       // The row's buttons; when cleared (score=0) none is chosen.
@@ -3374,7 +3367,6 @@ export const MGrade = (function () {
       // The desktop's rule (data-scoring.js applyAssignmentStatus): NS on unscored
       // proficiency work writes a 0 for each competency; clearing NS restores nothing.
       var clearsScores = Grader.setStatus(cid, sid, aid, newStatus);
-      if (clearsScores) clearProfCache();
       MC.haptic();
 
       // The card draws again: its chip, and the levels dimmed (or cleared, as
@@ -3419,7 +3411,6 @@ export const MGrade = (function () {
       });
       allScores[entry.sid] = stScores;
       Grader.undoOnPhone(entry.cid, entry.sid, entry.aid, beforeScores, allScores);
-      clearProfCache();
 
       _syncModBtns(entry.cid, entry.sid, entry.aid, /** @type {string} */ (entry.tid));
       _updateGraded(entry.cid, entry.aid, entry.sid);
@@ -3447,7 +3438,6 @@ export const MGrade = (function () {
       );
       allScores[entry.sid] = stScores;
       Grader.undoOnPhone(entry.cid, entry.sid, entry.aid, beforeScores, allScores);
-      clearProfCache();
       _refreshCard(entry.cid, entry.sid, entry.aid);
       _updateGraded(entry.cid, entry.aid, entry.sid);
       MC.showToast('Score reverted');
@@ -3735,7 +3725,6 @@ export const MGrade = (function () {
     ) {
       var next = getCompletionMark(cid, sid, aid) === mark ? null : mark;
       Grader.setMark(cid, sid, aid, next);
-      clearProfCache();
       MC.haptic();
       var group = document.querySelector('.m-cmp-group[data-sid="' + sid + '"][data-aid="' + aid + '"]');
       if (group) group.innerHTML = _completionBtnsHtml(next);
@@ -3754,7 +3743,6 @@ export const MGrade = (function () {
       var current = getPointsScore(cid, sid, aid) || 0;
       var next = Math.max(0, Math.min(maxPts * POINTS_EXTRA_CREDIT_FACTOR, current + delta));
       Grader.setPoints(cid, sid, aid, next);
-      clearProfCache();
       MC.haptic();
       // Update display
       var el = /** @type {HTMLInputElement | null} */ (document.getElementById('m-pts-' + sid + '-' + aid));
@@ -3817,7 +3805,6 @@ export const MGrade = (function () {
       _updatePointsPct(sid, aid, raw, max);
       if (raw === prev) return;
       Grader.setPoints(cid, sid, aid, raw);
-      clearProfCache();
       _updateGraded(cid, aid, sid);
       _syncReturnBar();
     }

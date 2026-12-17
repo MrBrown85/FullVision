@@ -47,6 +47,9 @@
  *      logins, with the grants the migrations give them, hold no more than
  *      they need, and every route of the student page runs through the
  *      student-submit handler as fv_student_submit and does its job.
+ *   6b. Recently Deleted (tests/db/deleted-assessment-hidden.mjs). With
+ *      teacher A's pieces hidden, no function a teacher may run gives one
+ *      back, unless it is named there as a write or as one the app never calls.
  *   8. Owner only (tests/db/owner-only.mjs). Every function with no fixed
  *      search_path is listed there with its reason, and no role but its
  *      owner may run one: not PUBLIC, a visitor, a teacher, service_role or
@@ -65,6 +68,7 @@ import { KIND_BY_ARG, KIND_BY_FUNCTION, ASSESSMENT_BY_FUNCTION, VALUES, INERT } 
 import { testStudentRoutes } from './student-routes.mjs';
 import { HELPERS, ALLOWED, SAMPLE, ownershipCheck } from './definer-owners.mjs';
 import { NO_FIXED_SEARCH_PATH } from './owner-only.mjs';
+import { testDeletedHidden } from './deleted-assessment-hidden.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -891,6 +895,18 @@ async function main() {
     const o = testOwnerHealth();
     const c = testNoCreate();
     const g = testGradeAudit(seeded.a);
+    // A piece in Recently Deleted is in no teacher's answer (tests/db/deleted-assessment-hidden.mjs).
+    const h = testDeletedHidden({
+      fns,
+      ids: seeded,
+      planCall,
+      callSql,
+      attempt,
+      psql: sql => psql(url, sql),
+      say,
+      fail,
+      AS,
+    });
     // Last: it adds a class of teacher A's and signs its students in.
     const r = await testStudentRoutes(url, { fail, say }).catch(e => fail('student routes', `stopped: ${e.message}`));
     // After the routes: the edge-function logins hold the grants the migrations give them by now.
@@ -909,6 +925,7 @@ async function main() {
             owner: o,
             schemas: c,
             audit: g,
+            recentlyDeleted: h,
             routes: r,
             ownerOnly: op,
             failures,

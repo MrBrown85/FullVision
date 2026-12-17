@@ -583,7 +583,7 @@ export function sendStudentReply(cid, sid, aid, reply, from) {
   var f = _reflectionText(reply.follow_up, REFLECTION_TEXT_MAX);
   if (!f.ok || (f.value && reply.sense_now !== 'not_sure')) return { ok: false, error: 'invalid' };
   var kept = _reflectionKept(cid, sid, aid);
-  if (!kept) return { ok: false, error: 'not_found' };
+  if (!kept || !_feedbackReturned(cid, sid, aid)) return { ok: false, error: kept ? 'not_returned' : 'not_found' };
   if (!kept.answer) return { ok: false, error: 'not_answered' };
   if (kept.follow_up) return { ok: false, error: 'already_asked' };
   var draft = _studentFeedbackDraft(cid);
@@ -619,7 +619,7 @@ export function getStudentFeedback(cid, sid) {
   };
   if (!demo) return out;
   /** @type {FvAssessment[]} */ (getAssessments(cid) || []).forEach(function (a) {
-    if (!a || !a.id) return;
+    if (!a || !a.id || (getGradeReturn(cid, sid, a.id) || {}).taken_back_at) return; // taken back: none of it
     var marks = getStudentMarkCounts(cid, sid, a.id);
     var kept = on ? _reflectionKept(cid, sid, a.id) : null;
     var revision = getStudentRevision(cid, sid, a.id);

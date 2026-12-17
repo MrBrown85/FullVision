@@ -29,6 +29,7 @@
    nothing. Each answers a promise of { data, error }. In Demo Mode the
    cards are made and kept on this device (gb-student-cards-<cid>), by the
    same rules, and nothing is sent. */
+import { countSend } from './app-level.js';
 import { _gradesKept } from './data-draft-returned.js';
 
 export var _CARD_CODE_LETTERS = 'ABCDEFGHJKMNPQRTUVWXYZ2346789'; // the slip alphabet (shared/questionnaires.js)
@@ -504,17 +505,19 @@ export async function _teacherToken() {
  */
 export async function _askTeacherCards(url, token, body) {
   try {
-    var res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + token,
-        apikey: (window.__ENV && window.__ENV.SUPABASE_KEY) || '',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-      credentials: 'omit',
-    });
+    var res = await countSend(
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          apikey: (window.__ENV && window.__ENV.SUPABASE_KEY) || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        credentials: 'omit',
+      }),
+    );
     /** @type {{ replayed?: unknown; results?: unknown; error?: unknown } | null} */
     var json = null;
     try {

@@ -36,13 +36,13 @@ export function _serverGradeRows(list) {
         var copy = GradeState.copyOf(r[f]);
         if (copy) row[f] = copy;
       });
-      if (r.updated_at != null) row.updated_at = r.updated_at;
-      if (r.seen_at != null) row.seen_at = r.seen_at;
+      ['updated_at', 'seen_at'].forEach(f => r[f] != null && (row[f] = r[f]));
       // Batch E, E3: the Note for the Report the returned grade went out with, while a regrade is open.
       if (typeof r.held_note_at === 'string') {
         row.held_note_at = r.held_note_at;
         if (typeof r.held_note === 'string' && r.held_note) row.held_note = r.held_note;
       }
+      if (typeof r.taken_back_at === 'string') row.taken_back_at = r.taken_back_at; // 2026121701
       of[sid] = row;
     });
     if (Object.keys(of).length) out[aid] = of;
@@ -78,7 +78,7 @@ export function _gradeRowsLook(rows) {
               var r = of[sid] || {};
               return [
                 sid,
-                !!r.is_draft,
+                r.taken_back_at ? 'taken back' : !!r.is_draft,
                 day(r.returned_at),
                 copy(r.returned_copy),
                 copy(r.previous_copy),
@@ -494,7 +494,7 @@ export function _returnGrades(cid, aid, studentIds, withMarks) {
     var cells = _gradeCells(getScores(cid), getRubricChecks(cid))[aid] || {};
     ids.forEach(function (sid) {
       var row = of[sid];
-      if (!row || !row.is_draft || done.indexOf(sid) >= 0) return;
+      if (!GradeState.waits(row) || done.indexOf(sid) >= 0) return;
       var kept = GradeState.afterReturn(
         row,
         cells[sid] ? _gradeOf(a, cells[sid].entries, cells[sid].checks) : null,

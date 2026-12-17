@@ -117,22 +117,3 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   await expect(page.locator('.af-card-work')).toHaveCount(0);
   expect(await page.evaluate(a => getAssessmentStudentWork('sci8', a).students_send, aid)).toBe('photos_files');
 });
-
-test('Delete Assessment names the students whose photos go with it, only when there are any', async ({ page }) => {
-  await demo(page);
-  await page.goto('/assignments?course=sci8');
-  await page.waitForSelector('#ac-sci8a1');
-  const ask = async aid => {
-    await page.evaluate(id => document.querySelector(`[data-action="deleteAssess"][data-aid="${id}"]`).click(), aid);
-    const msg = await page.locator('.confirm-overlay .confirm-message').textContent();
-    await page.locator('.confirm-overlay').getByRole('button', { name: 'Cancel' }).click();
-    return msg;
-  };
-  // Cell Microscope Lab: nine students sent pages; Ethan handed in paper.
-  expect(await ask('sci8a1')).toBe(
-    "Delete this assessment and all its scores? The photos 9 students sent for it are deleted too. Deleted photos can't come back.",
-  );
-  const other = await page.evaluate(() => getAssessments('sci8').find(a => a.id !== 'sci8a1').id);
-  expect(await ask(other)).toBe('Delete this assessment and all its scores?');
-  expect(await page.evaluate(() => getAssessments('sci8').some(a => a.id === 'sci8a1'))).toBe(true);
-});

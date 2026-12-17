@@ -350,7 +350,14 @@ test('switch on in Class Settings, a draft, Return, and a card for each student'
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   await expect.poll(async () => (await calls(page, 'return_grades')).length).toBe(1);
   const sent = (await calls(page, 'return_grades'))[0];
-  expect(Object.keys(sent).sort()).toEqual(['p_assessment_id', 'p_enrollment_ids', 'p_idempotency_key']);
+  // It carries its age, so the newer of a Return and a Take Back wins (shared/change-age.js).
+  expect(Object.keys(sent).sort()).toEqual([
+    'p_assessment_id',
+    'p_enrollment_ids',
+    'p_idempotency_key',
+    'p_made_ms_ago',
+  ]);
+  expect(sent.p_made_ms_ago).toEqual(expect.any(Number));
   expect(sent.p_assessment_id).toBe(LAB);
   expect(sent.p_enrollment_ids).toEqual([ALICE]);
   expect(sent.p_idempotency_key).toMatch(UUID);

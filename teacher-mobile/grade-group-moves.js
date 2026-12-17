@@ -209,7 +209,6 @@ export const MGroupMoves = (function () {
         low: true,
       });
     }
-    clearProfCache();
     _redraw(cid, aid);
   }
 

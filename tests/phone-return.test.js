@@ -529,11 +529,12 @@ describe('with the switch on and When I Return Them', () => {
       expect(returned).toHaveBeenCalledWith(CID, ESSAY, [BEN]);
       expect(state(BEN, ESSAY)).toBe('returned');
       expect(isDraft(DEV, ESSAY)).toBe(true);
-      // Back on Ben: Returned, with the day.
+      // Back on Ben: Returned, with the day, and Take Back (docs/plans/take-back-return-plan.md) its one button.
       slideDone();
       MGrade.jumpToStudent(1, true);
       expect(barState()).toBe('Returned Nov 10');
-      expect(barButton()).toBe(null);
+      expect(text(barButton())).toBe('Take Back');
+      expect(document.querySelectorAll('#m-grade-return-act button').length).toBe(1);
     });
 
     it('a second tap while the next card slides in returns nothing', () => {

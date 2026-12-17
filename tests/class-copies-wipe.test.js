@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import * as appLevel from '../shared/app-level.js';
+
+// shared/supabase.js imports these; run as text here, it reads them as globals.
+Object.assign(globalThis, appLevel);
 import { ClassCopies, sweepDatabase } from '../shared/class-copies.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -111,14 +111,6 @@ const ALLOWED = {
     why: "Demo Mode's notes on the sample class, saved with saveScores",
   },
   'teacher/page-gradebook.js: _restoreUndo': { how: 'saves', why: 'Cmd+Z of a cell: Grader.undoCell saves the list' },
-  'teacher/page-gradebook.js: _commitDeleteAssess': {
-    how: 'saves',
-    why: 'Delete Assignment: Grader.deleteAssessmentScores saves the list',
-  },
-  'teacher/assign-past.js: _confirmDeleteAssess': {
-    how: 'saves',
-    why: 'Delete Assignment: Grader.deleteAssessmentScores saves the list',
-  },
   'teacher-mobile/tab-grade.js: undoLastScore': {
     how: 'saves',
     why: "the phone's Undo: Grader.undoOnPhone saves the list",

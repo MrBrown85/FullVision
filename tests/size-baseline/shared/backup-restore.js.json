@@ -1,5 +1,5 @@
 {
-  "lines": 1028,
+  "lines": 1027,
   "functions": {
     "backupToPayload": 599,
     "backupToPayload > forEach callback 13": 62,

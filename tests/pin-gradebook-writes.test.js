@@ -601,29 +601,28 @@ describe('pin: the gradebook’s writes', () => {
       expect(toastText()).toBe(null);
     });
 
-    it('Delete Assessment writes nothing until its toast closes, then the work, the scores, the observations', async () => {
+    it('Delete Assessment sends delete_assessment at once and keeps the marks; Cmd+Z sends restore_assessment and puts them back', async () => {
       const essay = [entry(AVA, ESSAY, QUESTION, 3)];
       open({ scores: { [AVA]: essay.concat([entry(AVA, QUIZ, QUESTION, 8)]) }, statuses: late });
+      const before = structuredClone(entries(CID, AVA));
       columnMenu(QUIZ, 'deleteAssess');
       confirmOk();
       await settle();
       expect(toastText()).toBe('Deleted “Quiz”');
-      expect(writers.calls()).toEqual([]);
-      expect(session.sent()).toEqual([]);
+      // Its linked observations stay on the server, hidden with it: no delete_observation.
+      expect(writers.calls().map(c => c[0])).toEqual(['saveAssessments']);
+      expect(entries(CID, AVA)).toEqual(essay);
+      expect(session.sent()).toEqual([['delete_assessment', { p_id: QUIZ, p_idempotency_key: '<key>' }]]);
 
       dismissUndoToast();
+      cmdZ();
       await settle();
-      // saveAssessments has already dropped the work's statuses, so the
-      // gradebook's own saveAssignmentStatuses for them is never reached.
-      expect(writers.calls()).toEqual([
-        ['saveAssessments', CID, Object.values(WORK).filter(a => a.id !== QUIZ)],
-        ['saveScores', CID, { [AVA]: essay }],
-        ['deleteAssessmentObservations', CID, QUIZ],
+      const byPiece = list => list.slice().sort((x, y) => x.assessmentId.localeCompare(y.assessmentId));
+      expect(byPiece(entries(CID, AVA))).toEqual(byPiece(before));
+      expect(session.sent()).toEqual([
+        ['delete_assessment', { p_id: QUIZ, p_idempotency_key: '<key>' }],
+        ['restore_assessment', { p_id: QUIZ, p_idempotency_key: '<key>' }],
       ]);
-      expect(entries(CID, AVA)).toEqual(essay);
-      expect(getAssignmentStatuses(CID)).toEqual({});
-      // The server drops the work's scores and statuses with it.
-      expect(session.sent()).toEqual([['delete_assessment', { p_id: QUIZ }]]);
     });
   });
 

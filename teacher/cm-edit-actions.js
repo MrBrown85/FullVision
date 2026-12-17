@@ -945,7 +945,6 @@ export const CmEditActions = (function () {
     var cc = getCourseConfig(state.cmSelectedCourse);
     cc.roundPercent = val === 'whole';
     saveCourseConfig(state.cmSelectedCourse, cc);
-    if (typeof clearProfCache === 'function') clearProfCache();
     renderClassManager();
   }
 
@@ -1055,7 +1054,6 @@ export const CmEditActions = (function () {
     var cc = getCourseConfig(state.cmSelectedCourse);
     cc.foldersCountAsOne = on;
     saveCourseConfig(state.cmSelectedCourse, cc);
-    if (typeof clearProfCache === 'function') clearProfCache();
     renderClassManager();
   }
 
@@ -1086,7 +1084,6 @@ export const CmEditActions = (function () {
     var cc = getCourseConfig(state.cmSelectedCourse);
     cc.coursesCountEqually = on;
     saveCourseConfig(state.cmSelectedCourse, cc);
-    if (typeof clearProfCache === 'function') clearProfCache();
     renderClassManager();
   }
 
@@ -1130,7 +1127,6 @@ export const CmEditActions = (function () {
     if (!g) return;
     g.countsAsOne = on;
     saveLearningMap(cid, map);
-    if (typeof clearProfCache === 'function') clearProfCache();
     _cmRenderWithScroll();
   }
 

@@ -44,6 +44,7 @@ export const DESKTOP_LEFT_OUT = new Set([
   'shared/supabase.js',
   'shared/offline-queue.js',
   'shared/auto-update.js',
+  'shared/app-old.js',
   'shared/data-recordings-live.js',
   'shared/seed-recordings.js',
   'shared/seed-kept-file.js',

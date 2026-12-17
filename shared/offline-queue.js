@@ -18,7 +18,7 @@
  *
  * Entry shape:
  *   { id, created_at, owner, key, endpoint, payload, attempts, last_error, last_code, next_at, blocked_on, sent_at,
- *     guard, no_retry, until_reload, reloaded }
+ *     guard, no_retry, until_reload, reloaded, app }   (app: the number of the app that queued it, shared/app-level.js)
  *
  * Guard: what the sender needs to check before a write that waited may go
  *   (a category list is sent only over the list it was made for). Kept with
@@ -87,6 +87,8 @@
  *   failed, named another user, or the page left first) removes the entries
  *   unsent. Entries queued before the hold are untouched. A mark left by a
  *   tab that crashed is dropped after HOLD_STALE_MS.
+ * Too old: the database refused this copy of the app (shared/app-old.js, holdForReload()). This tab sends nothing
+ *   more: an entry that comes back refused stays as it was, and a newer tab, or this one after its reload, sends it.
  * Cap: 500 entries or (on localStorage) ~5 MB serialized, whichever first. An
  *   over-cap write is refused: push() resolves { error: { refused } } and sends
  *   nothing. On IndexedDB a full device keeps the save in the tab (storageFull).
@@ -158,6 +160,8 @@ export const v2Queue = (function () {
     return false;
   };
   var _signedOut = false; // paused until resume(): the session expired
+  let _tooOld = false; // until this page is reloaded (Too old, above)
+  let _appLevel = 0;
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
   /** @type {Record<string, Promise<void> | undefined>} */
   var _inFlight = {}; // entry id → Promise of its settle
@@ -203,6 +207,7 @@ export const v2Queue = (function () {
     if (typeof opts.send === 'function') _send = opts.send;
     if (typeof opts.isPaused === 'function') _isPaused = opts.isPaused;
     if (typeof opts.onSend === 'function') _onSend = opts.onSend;
+    if (opts.appLevel) _appLevel = opts.appLevel;
   }
 
   /* The record a write touches, so writes to one record stay in order. */
@@ -223,7 +228,7 @@ export const v2Queue = (function () {
     // same, and so are a student's Mark Up saves (shared/data.js gives each
     // the cell's key), so the marks a Return gives are the ones saved before it.
     if (
-      (endpoint === 'return_grades' || endpoint === 'return_work') &&
+      /^(return_grades|return_work|take_back_return)$/.test(endpoint) &&
       payload.p_assessment_id &&
       Array.isArray(payload.p_enrollment_ids) &&
       payload.p_enrollment_ids.length === 1
@@ -239,8 +244,8 @@ export const v2Queue = (function () {
   }
 
   /* Writes that act on a whole assessment column. */
-  /** @type {Record<string, boolean>} */
-  var BARRIER_ENDPOINTS = { clear_column_scores: true, delete_assessment: true };
+  /** @type {RegExp} */
+  var BARRIER_ENDPOINTS = /^(clear_column_scores|delete_assessment|restore_assessment|delete_assessment_forever)$/;
 
   /* The assessment an entry touches, or null. Read from the payload each time
      (not stored) so a local id that rewrite() replaces is followed. */
@@ -250,7 +255,7 @@ export const v2Queue = (function () {
    */
   function _assessmentOf(entry) {
     var p = entry.payload || {};
-    if (entry.endpoint === 'delete_assessment') return p.p_id || p.p_assessment_id || null;
+    if (BARRIER_ENDPOINTS.test(entry.endpoint) && entry.endpoint !== 'clear_column_scores') return p.p_id || null;
     return p.p_assessment_id || null;
   }
 
@@ -258,7 +263,7 @@ export const v2Queue = (function () {
    * @param {QueueEntry} entry
    */
   function _isBarrier(entry) {
-    return !!BARRIER_ENDPOINTS[entry.endpoint];
+    return BARRIER_ENDPOINTS.test(entry.endpoint);
   }
 
   /* A class restore (import_json_restore) writes a whole class, with ids
@@ -322,10 +327,8 @@ export const v2Queue = (function () {
    */
   function _returnOf(entry) {
     var p = entry.payload || {};
-    var gives =
-      entry.endpoint === 'return_grades' ||
-      entry.endpoint === 'return_work' ||
-      entry.endpoint === 'return_for_revision';
+    // Take Back (take_back_return) takes away what a cell gave, so it is held in the same order.
+    const gives = /^(return_grades|return_work|return_for_revision|take_back_return)$/.test(entry.endpoint);
     if (!gives || !p.p_assessment_id) return null;
     /** @type {QueueIdSet} */
     var ids = {};
@@ -929,6 +932,7 @@ export const v2Queue = (function () {
   /* Become the tab that sends, now or when the current owner lets go. Called
      at load and on pageshow; tests call it to hand the queue back. */
   function claim() {
+    if (_tooOld) return;
     _released = false;
     if (_owner || !_loaded) return; // _onLoaded claims
     if (!_usingLocks) {
@@ -1164,6 +1168,7 @@ export const v2Queue = (function () {
     if (opts && Array.isArray(opts.blockedOn) && opts.blockedOn.length) entry.blocked_on = opts.blockedOn.slice();
     if (opts && opts.guard && typeof opts.guard === 'object') entry.guard = opts.guard;
     if (_holding) entry.held = _tabId;
+    if (_appLevel) entry.app = _appLevel;
     // An id is one write's idempotency key. The same write asked again joins the one waiting; another is refused.
     var taken = opts && opts.id ? q.entries.filter(e => e.id === entry.id)[0] : null;
     var same = taken && taken.endpoint === endpoint && JSON.stringify(taken.payload) === JSON.stringify(entry.payload);
@@ -1381,6 +1386,7 @@ export const v2Queue = (function () {
     delete _inFlight[entry.id];
     _counts.processed++;
     if (_isGoneOnDelete(entry, res)) res = { data: null, error: null };
+    if (_tooOld && !(res && !res.error)) return _keepForReload(entry);
     if (res && !res.error) {
       _storeEntry(entry.id, null, true);
       _counts.succeeded++;
@@ -1462,6 +1468,21 @@ export const v2Queue = (function () {
     });
     _resolveWaiters(entry.id, /** @type {QueueResult} */ (res)); // not null: a missing result is transient, above
     _pump(false);
+  }
+
+  /* Refused as too old, whatever error came of it (a check the sender makes first may put its own in place): back as it
+     was, with no attempt counted. */
+  /** @param {QueueEntry} entry */
+  function _keepForReload(entry) {
+    delete entry.sent_at;
+    _storeEntry(entry.id, entry);
+  }
+  /* This tab starts nothing more. Once what it has out is settled it lets the next tab send: earlier, that tab could
+     send an entry again beside this one's. */
+  function holdForReload() {
+    if (_tooOld) return;
+    _tooOld = true;
+    _idle().then(release);
   }
 
   /* A write the server rejected twice, given up on. Sentry gets the
@@ -1555,7 +1576,7 @@ export const v2Queue = (function () {
   function _pump(force, dueBy) {
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false; // replaced while asleep
     if (!_owner) return _askOwner(force);
-    if (_signedOut || _isPaused() || !navigator.onLine) return;
+    if (_signedOut || _tooOld || _isPaused() || !navigator.onLine) return;
     var owner = currentOwner();
     var now = Math.max(Date.now(), dueBy || 0);
     /** @type {Record<string, boolean>} */
@@ -1729,6 +1750,7 @@ export const v2Queue = (function () {
       lastFlushAt: q.last_flush_at,
       online: !!navigator.onLine,
       flushing: _flushing,
+      signInHeld: _holding,
       owner: _owner,
       loaded: _loaded,
       storageFull: _mirror.storageFull(),
@@ -2146,6 +2168,7 @@ export const v2Queue = (function () {
     markReloaded: markReloaded,
     releaseDiscarded: releaseDiscarded,
     resume: resume,
+    holdForReload: holdForReload,
     hold: hold,
     unhold: unhold,
     dropHeld: dropHeld,

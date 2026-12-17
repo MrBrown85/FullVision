@@ -14,7 +14,8 @@ export function _studentMarkupFiles(cid, sid, aid) {
   if (!_assessmentById(cid, aid)) return null;
   if (getAssessmentStudentWork(cid, aid).students_see_markup === false) return [];
   var status = getAssignmentStatus(cid, sid, aid);
-  if (status === 'NS' || status === 'EXC') return [];
+  // A piece taken back (2026121701) shows the student none of its marks until the next Return.
+  if (status === 'NS' || status === 'EXC' || (getGradeReturn(cid, sid, aid) || {}).taken_back_at) return [];
   var kept = _markupKeptMap(cid);
   var out = [];
   if (!_markupAny(kept)) return out;
