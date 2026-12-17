@@ -7,6 +7,7 @@ import { AssignDraft } from './assign-draft.js';
 import { RubricWords } from './rubric-words.js';
 import { TeamHooks } from './team-hooks.js';
 import { ViewAsStudent } from './view-as-student.js';
+import { cardTakeBackHtml } from './take-back-ui.js';
 import { esc } from '../shared/html.js';
 
 export const AssignGraderQueue = (function () {
@@ -227,7 +228,7 @@ export const AssignGraderQueue = (function () {
     if (targets && (targets.sameCourse.length || targets.other.length))
       html += _cardMenuItem('data-action="copyAssessToClass" ' + aid, _ARROW_RIGHT_ICON, 'Copy to Another Class…');
     html +=
-      (a.isDraft ? '' : AssignDraft.menuItemsHtml(cid, a, _cardMenuItem)) +
+      (a.isDraft ? '' : AssignDraft.menuItemsHtml(cid, a, _cardMenuItem) + cardTakeBackHtml(cid, a, _cardMenuItem)) +
       '<span class="assess-menu-sep" role="separator"></span>' +
       _cardMenuItem('data-action="deleteAssess" ' + aid, LINE_ICONS.trash, 'Delete…', 'is-delete');
     return (

@@ -177,8 +177,8 @@ export const GraderFoot = (function () {
     watch(dialog);
   }
 
-  /* The foot's one row. Return & Next leads; its ▾ holds the plain Return
-     and Return for Revision, as menu items with their own actions. Drawn
+  /* The foot's one row. Return & Next leads; its ▾ holds the plain Return,
+     Return for Revision and Take Back, as menu items with their own actions. Drawn
      again only when the Return row was (its buttons are new then). */
   function arrange(dialog) {
     var box = dialog.querySelector('.grader-foot .grader-return');
@@ -203,7 +203,7 @@ export const GraderFoot = (function () {
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', 'Return');
     menu.hidden = true;
-    box.querySelectorAll('.grader-return-btn, .grader-revise-btn').forEach(function (b) {
+    box.querySelectorAll('.grader-return-btn, .grader-revise-btn, .grader-return-take-back').forEach(function (b) {
       b.classList.add('grader-menu-item');
       b.setAttribute('role', 'menuitem');
       // Its icon, as in the grader's other menus: send to return, the legend's ↺ for revision.
@@ -211,7 +211,7 @@ export const GraderFoot = (function () {
       b.insertAdjacentHTML(
         'afterbegin',
         '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' +
-          LINE_ICONS[b.classList.contains('grader-revise-btn') ? 'undo' : 'send'] +
+          LINE_ICONS[b.matches('.grader-revise-btn, .grader-return-take-back') ? 'undo' : 'send'] +
           '</span>',
       );
       menu.appendChild(b);

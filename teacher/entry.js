@@ -506,6 +506,7 @@ import './assign-audio-inbox.js';
 import './assign-audio-events.js';
 import './assign-grader-queue.js';
 import './assign-grader-notes.js';
+import './take-back-ui.js';
 import './assign-returns.js';
 import './assign-grader-work.js';
 import './assign-revisions.js';
