@@ -1,6 +1,6 @@
 /**
  * Until End of Term ('term') for a signed-in teacher, through the real data layer and outbox with the RPC layer
- * stubbed (slice C2, shared/late-work.js). The fake server keeps each piece's Late Work as the real one does: a
+ * stubbed (slice C2, shared/late-work.ts). The fake server keeps each piece's Late Work as the real one does: a
  * setting other than 'until' clears accept_until. What it receives is what these check.
  * The harness is tests/assign-form-rec-save.test.js's.
  */
@@ -15,8 +15,8 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -84,7 +84,7 @@ async function start(settings) {
   fake.calls.length = 0;
 }
 
-/* Bulk Edit's cell, driven as a click and keys do (teacher/assign-list-work.js), with the page's redraw stubbed. */
+/* Bulk Edit's cell, driven as a click and keys do (teacher/assign-list-work.ts), with the page's redraw stubbed. */
 function cell() {
   const handlers = {};
   AssignListWork.listen((type, fn) => (handlers[type] = handlers[type] || fn));

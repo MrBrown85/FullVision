@@ -15,7 +15,7 @@
 //   post-jsdoc      the JSDoc types now in the code come out of the comments; the words stay
 //   post-params     a parameter TypeScript calls an implicit any gets the type JavaScript gave it
 // Then scripts/types/to-ts-refs.mjs points the tests, scripts, pages and docs at the new names, and Prettier runs.
-// TypeScript 7 has no API for these fixes, so they run on typescript-5 (a dev dependency); the check stays on 7.
+// TypeScript 7 has no API for these fixes, so they run on TypeScript 5.9 (installed below); the check stays on 7.
 // scripts/types/prove-ts.mjs then proves each file runs the same code as its .js.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,6 +23,16 @@ import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
+// TypeScript 5.9 for its fixes, installed once in a temp folder: as a package of the repo its `tsc` would take the
+// place of TypeScript 7's.
+const ts5 = path.join(os.tmpdir(), 'fv-typescript-5.9.3');
+if (!fs.existsSync(path.join(ts5, 'node_modules/typescript/package.json')))
+  execFileSync(
+    'npm',
+    ['install', '--prefix', ts5, '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', 'typescript@5.9.3'],
+    { stdio: 'inherit' },
+  );
+process.env.FV_TS5 = path.join(ts5, 'node_modules/typescript');
 const steps = path.join(import.meta.dirname, 'to-ts');
 const run = (script, ...args) =>
   execFileSync(process.execPath, ['--max-old-space-size=8192', path.join(steps, script), ...args], {

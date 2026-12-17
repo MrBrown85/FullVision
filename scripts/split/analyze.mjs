@@ -3,7 +3,7 @@
 // assigns or changes in place. map.mjs prints it; cut.mjs and prove.mjs use it.
 //
 // A file is either one closure (`window.Name = (function () { … })();`, the
-// page files) or plain top-level code (`shared/data.js`). In a closure the
+// page files) or plain top-level code (`shared/data.ts`). In a closure the
 // "module" is the closure's body; in plain code it is the whole program.
 import fs from 'node:fs';
 import * as acorn from 'acorn';

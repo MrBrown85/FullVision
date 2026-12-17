@@ -1,5 +1,5 @@
 /**
- * The Reports toolbar in the Assignments bar's style (teacher/report-toolbar.js;
+ * The Reports toolbar in the Assignments bar's style (teacher/report-toolbar.ts;
  * Colin, Nov 25: "the Reporting bar in the same style"). Demo Mode, Science 8,
  * 27 students.
  *

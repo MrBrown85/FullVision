@@ -1,5 +1,5 @@
 /**
- * The realiser (teacher/comment-realiser.js, plan PR 9 "Sentence grammar"):
+ * The realiser (teacher/comment-realiser.ts, plan PR 9 "Sentence grammar"):
  * every rule it applies, then the draft passing through it.
  */
 import { appSource } from './helpers/app-source.js';

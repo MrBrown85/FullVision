@@ -1,6 +1,6 @@
 /**
- * The modules pilot (docs/plans/es-modules-plan.md, slice 2): shared/html.js is a module tag on the four pages that
- * load it, and teacher/dash-bulletins-strip.js a module that imports esc. Served through the production edge function
+ * The modules pilot (docs/plans/es-modules-plan.md, slice 2): shared/html.ts is a module tag on the four pages that
+ * load it, and teacher/dash-bulletins-strip.ts a module that imports esc. Served through the production edge function
  * (scripts/e2e-server.mjs), so the live site's nonce CSP applies. On each page: nothing is refused by the CSP, no
  * script error, the module tag carries the nonce, and the globals the classic files read are the module's own exports
  * (one module, run once, whether a tag or an import asked for it). Since slice 10's first part, the build gives each
@@ -65,20 +65,20 @@ async function expectPreloaded(page) {
 }
 
 /* `tag`: the module tag that loads html.js: since slice 10, the page's one entry (teacher-mobile/entry.js, s/entry.js,
-   teacher/entry.js, shared/login-entry.js). */
-async function expectModules(page, refused, { strip = false, tag = 'shared/html.js' } = {}) {
+   teacher/entry.js, shared/login-entry.ts). */
+async function expectModules(page, refused, { strip = false, tag = 'shared/html.ts' } = {}) {
   await expectPreloaded(page);
   const seen = await page.evaluate(
     async ({ strip, tag: src }) => {
       const tag = document.querySelector(`script[type="module"][src$="${src}"]`);
-      const html = await import('/shared/html.js');
+      const html = await import('/shared/html.ts');
       const out = {
         nonce: !!(tag && tag.nonce),
         same: window.esc === html.esc && window.icon16 === html.icon16 && window.ICON16_GRIP === html.ICON16_GRIP,
         esc: window.esc('<b>"x"</b>'),
       };
       if (strip) {
-        const m = await import('/teacher/dash-bulletins-strip.js');
+        const m = await import('/teacher/dash-bulletins-strip.ts');
         out.strip = window.DashBulletinsStrip === m.DashBulletinsStrip;
         out.empty = m.DashBulletinsStrip.html('c1', { mode: 'pageoff', offered: false }, '<i>Off</i>');
       }
@@ -102,7 +102,7 @@ test('sign-in: html.js is a module with the nonce, nothing refused', async ({ pa
   const refused = await watch(page);
   await page.goto('/login.html');
   await expect(page.locator('#demo-mode-btn')).toBeVisible();
-  await expectModules(page, refused, { tag: 'shared/login-entry.js' });
+  await expectModules(page, refused, { tag: 'shared/login-entry.ts' });
 });
 
 test('desktop: html.js and the Bulletins strip are modules, the Dashboard draws, nothing refused', async ({ page }) => {

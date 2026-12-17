@@ -1,6 +1,6 @@
 /**
  * The phone's student profile (docs/plans/phone-look-plan.md, L6):
- * teacher-mobile/student-detail.js. The student's own words first: who they
+ * teacher-mobile/student-detail.ts. The student's own words first: who they
  * are, the private note behind a tap, the goal, About Me, What You've
  * Noticed, Reflections, then All Work and Competencies. And the two small
  * surprises: the student's words quoted over a new note, and an open

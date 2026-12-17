@@ -1,5 +1,5 @@
 /**
- * Reflect on Feedback on the client (S10), in Demo Mode (shared/data.js,
+ * Reflect on Feedback on the client (S10), in Demo Mode (shared/data.ts,
  * "Reflect on Feedback"; shared/seed-data.js, seedDemoReflections).
  *
  * The answers have the server's shapes (batch-c-contract.md, PR 1043, not
@@ -338,7 +338,7 @@ describe('only the teacher reads them', () => {
     const family = readdirSync('teacher')
       .filter(f => /^(report|page-reports|qr-slips|myed)/.test(f) && f.endsWith('.js'))
       .map(f => 'teacher/' + f)
-      .concat(['shared/student-view.js']);
+      .concat(['shared/student-view.ts']);
     const teacherOnly = /\b(getCourseFeedback|getQuestionsWaiting|getStudentReflections|answerReflection)\b/;
     const reflections = /\b(getStudentFeedback|getStudentLastPlan|sendStudentReflection)\b/;
     family.forEach(f => {
@@ -349,7 +349,7 @@ describe('only the teacher reads them', () => {
         return;
       }
       expect(src, f).not.toMatch(teacherOnly);
-      if (f !== 'shared/student-view.js') expect(src, f).not.toMatch(reflections);
+      if (f !== 'shared/student-view.ts') expect(src, f).not.toMatch(reflections);
     });
   });
 });

@@ -1,6 +1,6 @@
 /**
- * The words and arithmetic of the teacher's group screens (teacher/team-teacher-model.js; artboards 58, 71, 72; the
- * hooks and the flag off: teacher/team-hooks.js, teacher-mobile/team-phone.js).
+ * The words and arithmetic of the teacher's group screens (teacher/team-teacher-model.ts; artboards 58, 71, 72; the
+ * hooks and the flag off: teacher/team-hooks.ts, teacher-mobile/team-phone.ts).
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';

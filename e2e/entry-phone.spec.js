@@ -43,8 +43,8 @@ const MODULES = new Set(ORDER);
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher-mobile/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
-   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.js. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.js'));
+   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.ts. */
+const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.ts'));
 
 test.use({ serviceWorkers: 'block' });
 
@@ -122,7 +122,7 @@ test('the entry runs the same files in the same order as the tags did', async ({
    files"): with a late file held back, the loading line shows, the outbox has opened its IndexedDB and the session's
    client is made (supabase.js restores the session from it), and nothing else has run. Let go, every file runs in
    the entry's order, each once, and DOMContentLoaded and load come after the last; a listener for load added by
-   shared/data.js as it runs (as its upload resume is) hears it. */
+   shared/data.ts as it runs (as its upload resume is) hears it. */
 const EARLY_FILES = entryImports(
   readFileSync('teacher-mobile/entry-early.js', 'utf-8'),
   'teacher-mobile/entry-early.js',
@@ -136,7 +136,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await markModules(page, {
-    'shared/data.js': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
+    'shared/data.ts': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
   });
   await page.addInitScript(() => {
     window.__fvOpened = [];
@@ -150,7 +150,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   });
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+  await page.route('**/teacher-mobile/tab-bar.ts', async route => {
     await held;
     await route.fallback();
   });
@@ -182,7 +182,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
 test('an early file that does not download: Could Not Open, one report', async ({ page }) => {
   needsSourceFiles(test, 'it fails a file of the early list');
   await watchSentry(page);
-  await page.route('**/shared/loading-screen.js', route => route.abort());
+  await page.route('**/shared/loading-screen.ts', route => route.abort());
   await openPhone(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
 });
@@ -192,11 +192,11 @@ test('an early file that arrives after Could Not Open is up leaves the screen as
   await watchSentry(page);
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/shared/loading-screen.js', async route => {
+  await page.route('**/shared/loading-screen.ts', async route => {
     await held;
     await route.continue();
   });
-  await page.route('**/teacher-mobile/tab-bar.js', route => route.abort());
+  await page.route('**/teacher-mobile/tab-bar.ts', route => route.abort());
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
@@ -213,7 +213,7 @@ test('an early file that throws as it runs: Could Not Open, reported once, throu
   await watchSentry(page);
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
-  await page.route('**/shared/loading-screen.js', async route => {
+  await page.route('**/shared/loading-screen.ts', async route => {
     const res = await route.fetch();
     await route.fulfill({
       response: res,
@@ -261,7 +261,7 @@ async function expectCouldNotOpen(page, why, hint = NETWORK) {
 test('a file that does not download: Could Not Open, one report, Try Again opens the app', async ({ page }) => {
   await watchSentry(page);
   let blocked = true;
-  await page.route(gone('teacher-mobile/tab-bar.js'), route => (blocked ? route.abort() : route.continue()));
+  await page.route(gone('teacher-mobile/tab-bar.ts'), route => (blocked ? route.abort() : route.continue()));
   await openPhone(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
@@ -282,7 +282,7 @@ test('a file that throws as it runs: Could Not Open, not blaming the network, an
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
   // The real file, with a throw after it: it loads and links, then stops as it runs.
-  await page.route('**/' + part('teacher-mobile/tab-bar.js'), async route => {
+  await page.route('**/' + part('teacher-mobile/tab-bar.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -330,7 +330,7 @@ test('behind Could Not Open after a throw, the page is inert and hears no key', 
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher-mobile/tab-bar.js', async route => {
+  await page.route('**/teacher-mobile/tab-bar.ts', async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -348,7 +348,7 @@ test('a throw after the app has started to open: Could Not Open stays when the a
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher-mobile/shell.js', async route => {
+  await page.route('**/teacher-mobile/shell.ts', async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('after boot');\n" });
   });
@@ -362,7 +362,7 @@ test('a throw after the app has started to open: Could Not Open stays when the a
 
 test('behind Could Not Open after a failed download, the page is inert and hears no key', async ({ page }) => {
   await watchSentry(page);
-  await page.route(gone('teacher-mobile/tab-bar.js'), route => route.abort());
+  await page.route(gone('teacher-mobile/tab-bar.ts'), route => route.abort());
   await openPhone(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
   await expectQuietBehind(page);
@@ -413,7 +413,7 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
 }) => {
   needsSourceFiles(test, 'it holds module files back one at a time');
   await watchSentry(page);
-  const files = ['teacher-mobile/tab-bar.js', 'teacher-mobile/tab-grade.js', 'shared/calc.js', 'shared/data.js'];
+  const files = ['teacher-mobile/tab-bar.ts', 'teacher-mobile/tab-grade.ts', 'shared/calc.ts', 'shared/data.ts'];
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {
@@ -431,7 +431,7 @@ test('a file that never arrives: Could Not Open after 45 s with nothing, and the
   browserName,
 }) => {
   await watchSentry(page);
-  const late = part('teacher-mobile/tab-bar.js');
+  const late = part('teacher-mobile/tab-bar.ts');
   const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(page.locator('#m-loading')).not.toHaveClass(/is-failed/);

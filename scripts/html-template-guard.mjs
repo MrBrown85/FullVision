@@ -1,4 +1,4 @@
-// scripts/html-template-guard.mjs: new screen code builds its HTML with html`…` (shared/html.js, docs/screens.md),
+// scripts/html-template-guard.mjs: new screen code builds its HTML with html`…` (shared/html.ts, docs/screens.md),
 // not with strings joined around esc() and put in innerHTML.
 //
 // An app file "builds HTML by hand" when it calls esc() (esc, _esc, or a member such as MC.esc), or puts anything
@@ -26,7 +26,7 @@ import { isCodeFile, readCode } from './source-code.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = 'tests/html-template-baseline.json';
 // The file that defines esc and setHtml.
-const OWN = new Set(['shared/html.js']);
+const OWN = new Set(['shared/html.ts']);
 const ESC_NAMES = new Set(['esc', '_esc']);
 
 const propName = m =>
@@ -117,7 +117,7 @@ function main() {
   }
   if (fresh.length) {
     console.log(
-      "\nBuild a screen's HTML with html`…` and put it in the page with setHtml(el, view) (shared/html.js, " +
+      "\nBuild a screen's HTML with html`…` and put it in the page with setHtml(el, view) (shared/html.ts, " +
         'docs/screens.md). Fixed text in innerHTML is fine.',
     );
   }

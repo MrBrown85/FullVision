@@ -1,3 +1,3 @@
-// What s/page-work.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/page-work.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var StudentPageWork: typeof import('../../../s/page-work.js').StudentPageWork;
+declare var StudentPageWork: typeof import('../../../s/page-work.ts').StudentPageWork;

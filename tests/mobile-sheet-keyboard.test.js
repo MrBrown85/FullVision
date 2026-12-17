@@ -1,5 +1,5 @@
 /**
- * teacher-mobile/pin-page.js: a sheet stays above the on-screen keyboard. The
+ * teacher-mobile/pin-page.ts: a sheet stays above the on-screen keyboard. The
  * keyboard shrinks only the visual viewport, so a sheet fixed to the bottom
  * stayed under it with its field (Colin, Dec 6 2026, Write a Bulletin from the
  * Home Screen). pin-page.js sets --m-kb (how much of the bottom the keyboard
@@ -48,7 +48,7 @@ function phone() {
     requestAnimationFrame: fn => (fn(), 0),
   };
   win.window = win;
-  vm.runInNewContext(appSource('teacher-mobile/pin-page.js'), win);
+  vm.runInNewContext(appSource('teacher-mobile/pin-page.ts'), win);
   return { vv, vvOn, doc, docOn, props, classes, field, seen };
 }
 

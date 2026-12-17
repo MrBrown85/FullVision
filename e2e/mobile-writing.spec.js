@@ -1,6 +1,6 @@
 /**
  * A student's writing and the teacher's comments on the phone's grading card (Write Your Work, W8;
- * teacher-mobile/grade-writing.js), in Demo Mode with the build flag studentWriting on: Fatima's KMT & States of
+ * teacher-mobile/grade-writing.ts), in Demo Mode with the build flag studentWriting on: Fatima's KMT & States of
  * Matter Lab report (shared/seed-data.js), with two comments saved as the desktop grader saves them. The card
  * shows the writing before any photos, each commented passage tinted and numbered and each comment under its
  * paragraph; its line says Writing. Read-only. At 375 × 812, and in a wide font.

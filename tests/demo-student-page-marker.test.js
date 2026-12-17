@@ -1,6 +1,6 @@
 /**
  * Demo Mode starts with the student features on for the sample class however
- * it is entered (shared/data-demo.js, applyDemoStudentPage), so Bulletins has
+ * it is entered (shared/data-demo.ts, applyDemoStudentPage), so Bulletins has
  * something to show. A visitor's own change sticks, and Reset Demo Data turns
  * them on again.
  */

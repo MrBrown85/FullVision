@@ -1,8 +1,8 @@
 /**
  * Draft and Returned in the data layer (S0-F2,
- * docs/plans/student-page-build-plan.md 1.2): shared/data.js keeps one row
+ * docs/plans/student-page-build-plan.md 1.2): shared/data.ts keeps one row
  * per student per assessment beside the scores and runs the rule in
- * shared/grade-state.js on every score write.
+ * shared/grade-state.ts on every score write.
  *
  * - Every score writer leaves the right state. The list walked is the one
  *   in tests/grader-guard.test.js, so a writer added there needs a scenario
@@ -1588,7 +1588,7 @@ describe('review: a tick is part of a grade for the state a screen shows', () =>
 });
 
 /* ── The grader's own actions for the gradebook (S1-T1) ──────────
-   The gradebook and Class Results write through shared/grader.js now. Each
+   The gradebook and Class Results write through shared/grader.ts now. Each
    of those actions calls a data.js writer, where the rule runs, so each
    leaves the right state with nothing added to it. */
 const GRADER_SCENARIOS = {

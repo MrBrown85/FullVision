@@ -719,8 +719,8 @@ describe('dash-class-manager-duplicate-course', () => {
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 
   const SRC = '11111111-1111-4111-8111-111111111111';
@@ -1143,7 +1143,7 @@ describe('dash-comp-views', () => {
    * both grading styles, the default view per style and the remembered pick,
    * and the page's competency filter (the bar above the students, the cards
    * weakest first on the picked competency). competencyMonthlyAverages in
-   * shared/calc.js gives the Change view its months.
+   * shared/calc.ts gives the Change view its months.
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

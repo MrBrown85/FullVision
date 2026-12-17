@@ -1,5 +1,5 @@
 /**
- * Three branches of shared/calc.js that the independent review of S0-F1d
+ * Three branches of shared/calc.ts that the independent review of S0-F1d
  * found no test held: each could be changed and the whole suite still
  * passed. Tests only; no source changes with this file.
  *

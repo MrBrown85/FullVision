@@ -1,5 +1,5 @@
 /**
- * The pure parts of recordings on the Assignments page and in the Inbox (teacher/assign-audio-model.js,
+ * The pure parts of recordings on the Assignments page and in the Inbox (teacher/assign-audio-model.ts,
  * slice A6): the listening time's words, the part chips coloured by person, who plays next in Listen to
  * All, the bars of a waveform and where each part begins.
  */

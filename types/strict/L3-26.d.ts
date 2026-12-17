@@ -5,7 +5,7 @@ import type { WcClassRq } from './L2-24.js';
 import type { WcLine, WcMine, WcMissingPiece } from './L0-08.js';
 import type { VoiceFacts, VoiceRow } from './L1-17.js';
 
-/** What teacher/report-questionnaire.js hands ReportWcHost.make: its own functions the Write Comments page works with. */
+/** What teacher/report-questionnaire.ts hands ReportWcHost.make: its own functions the Write Comments page works with. */
 export interface WcHostRq {
   cid(): string;
   termId(): string;
@@ -186,18 +186,18 @@ export interface WcHost {
     cid: string,
     st: FvStudent,
     f: QnFacts,
-  ): ReturnType<typeof import('../../teacher/report-wc-card.js').ReportWcCard.parts>;
+  ): ReturnType<typeof import('../../teacher/report-wc-card.ts').ReportWcCard.parts>;
   habitNote(
     st: FvStudent,
     rows: QnRow[],
-  ): ReturnType<typeof import('../../teacher/report-wc-card.js').ReportWcCard.habitNote>;
+  ): ReturnType<typeof import('../../teacher/report-wc-card.ts').ReportWcCard.habitNote>;
   keepHabitNote(): void;
   classFacts(
     st: FvStudent,
     f: CbFacts,
     mine: WcMine[],
     line: (x: WcMine) => WcLine,
-  ): ReturnType<typeof import('../../teacher/report-wc-class.js').ReportWcClass.facts>;
+  ): ReturnType<typeof import('../../teacher/report-wc-class.ts').ReportWcClass.facts>;
   requiredHtml(st: FvStudent, f: CbFacts, rows: QnRow[], path: string | null | undefined, key: string): string;
 }
 

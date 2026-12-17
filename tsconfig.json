@@ -9,7 +9,8 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "strict": true,
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "types/**/*.d.ts",

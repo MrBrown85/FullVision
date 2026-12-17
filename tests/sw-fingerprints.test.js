@@ -85,9 +85,9 @@ describe('service worker fingerprints', () => {
 
   it('the files Reports and the other loaders fetch on demand are fingerprinted', () => {
     for (const url of [
-      '/teacher/page-reports.js',
-      '/teacher/report-one-panel.js',
-      '/shared/competency-wording.js',
+      '/teacher/page-reports.ts',
+      '/teacher/report-one-panel.ts',
+      '/shared/competency-wording.ts',
       '/shared/seed-data.js',
       '/shared/bank-sets.js',
     ]) {
@@ -107,17 +107,17 @@ describe('service worker fingerprints', () => {
 
   it('a changed file changes only its own fingerprint', () => {
     const other = withFingerprints(swSource, rel =>
-      rel === 'shared/calc.js' ? Buffer.concat([read(rel), Buffer.from('\n')]) : read(rel),
+      rel === 'shared/calc.ts' ? Buffer.concat([read(rel), Buffer.from('\n')]) : read(rel),
     );
     const next = fingerprintsIn(other);
     const differ = Object.keys(next).filter(url => next[url] !== prints[url]);
-    expect(differ).toEqual(['/shared/calc.js']);
+    expect(differ).toEqual(['/shared/calc.ts']);
   });
 
   it('a precached address with no file fails the build', () => {
     expect(() =>
       withFingerprints(swSource, rel => {
-        if (rel === 'shared/calc.js') throw new Error('ENOENT');
+        if (rel === 'shared/calc.ts') throw new Error('ENOENT');
         return read(rel);
       }),
     ).toThrow('ENOENT');
@@ -127,7 +127,7 @@ describe('service worker fingerprints', () => {
     const m = swSource.match(/async function sha256\(buffer\) \{[\s\S]*?\n\}/);
     expect(m).not.toBeNull();
     const sha256 = new Function('crypto', 'btoa', m[0] + '\nreturn sha256;')(webcrypto, btoa);
-    for (const url of ['/shared/calc.js', '/favicon.svg', '/assets/icons/apple-touch-icon.png']) {
+    for (const url of ['/shared/calc.ts', '/favicon.svg', '/assets/icons/apple-touch-icon.png']) {
       const bytes = read(fileFor(url));
       expect(await sha256(bytes)).toBe(prints[url]);
     }

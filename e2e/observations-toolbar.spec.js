@@ -1,6 +1,6 @@
 /**
  * The Observations feed's bar and filter panel, in the Assignments toolbar's
- * "Three Things" style (teacher/obs-toolbar.js; Colin, Nov 25: "Build it"):
+ * "Three Things" style (teacher/obs-toolbar.ts; Colin, Nov 25: "Build it"):
  * Search with Filter in its end, Show (All, Open Concerns with its count), a
  * chip for each filter that is on; the filter panel (Tag, Type, Date over
  * Context) floating over the feed; a card's

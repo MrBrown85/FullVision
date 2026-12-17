@@ -1,5 +1,5 @@
 /**
- * The Quiz card's guards (teacher/quiz-builder.js and shared/data-quizzes.js,
+ * The Quiz card's guards (teacher/quiz-builder.ts and shared/data-quizzes.ts,
  * slice Q2b), from the independent review of PR 1586:
  *
  * 1. A quiz goes only on a piece with no scores and no student work in, so
@@ -40,8 +40,8 @@ import {
 } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = U(1);
@@ -59,7 +59,7 @@ const settled = () => new Promise(r => setTimeout(r, 10));
 const form = () => document.getElementById('new-assess-form');
 const mount = () => document.getElementById('quiz-mount');
 
-/* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.js, newQuiz): the
+/* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.ts, newQuiz): the
    quiz answer left the Student Work card (docs/plans/student-work-card-plan.md, call 3). */
 const pickQuiz = () => {
   if (document.querySelector('.af-card-work')) AssignFormWork._setFormWork('students_send', 'quiz');
@@ -317,9 +317,9 @@ describe('in Demo Mode', () => {
     localStorage.setItem('gb-quiz-unsent-' + CID, '{}');
     _clearCourseLocalState(CID);
     expect(Object.keys(localStorage._store).filter(k => /quiz/.test(k) && k.endsWith(CID))).toEqual([]);
-    // Every quiz key starts gb-, so Sign Out's wipe of gb- keys takes them (shared/supabase.js).
+    // Every quiz key starts gb-, so Sign Out's wipe of gb- keys takes them (shared/supabase.ts).
     ['gb-quizzes-', 'gb-quiz-keys-', 'gb-quiz-unsent-'].forEach(k => expect(k.indexOf('gb-')).toBe(0));
-    expect(appSource(resolve(root, 'shared/supabase.js'))).toContain("key.startsWith('gb-')");
+    expect(appSource(resolve(root, 'shared/supabase.ts'))).toContain("key.startsWith('gb-')");
   });
 
   // Recently Deleted: Delete keeps the quiz, so a restore brings it back; Delete Forever (and the 30 days) forget it.
@@ -394,7 +394,7 @@ describe('signed in', () => {
   function plant(entries) {
     localStorage.setItem('gb-quiz-unsent-' + CID, JSON.stringify(entries));
   }
-  // A class loaded from the server this session (shared/data.js _classFresh), as a load that worked leaves it.
+  // A class loaded from the server this session (shared/data.ts _classFresh), as a load that worked leaves it.
   const S0 = (extra, after) => () => {
     seed(extra)();
     serverSaysStudentPageOn(CID, true);

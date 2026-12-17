@@ -1,3 +1,3 @@
-// What teacher/report-issues.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/report-issues.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var ReportIssues: typeof import('../../../teacher/report-issues.js').ReportIssues;
+declare var ReportIssues: typeof import('../../../teacher/report-issues.ts').ReportIssues;

@@ -1,6 +1,6 @@
 /**
- * Split Here's contract (tests/helpers/rec-split-contract.js) against the live half: RecData (s/rec-data.js,
- * s/rec-shape.js) over s/rec-data-live.js, asking the real student-submit handler (handler.ts, recording-routes.ts,
+ * Split Here's contract (tests/helpers/rec-split-contract.js) against the live half: RecData (s/rec-data.ts,
+ * s/rec-shape.ts) over s/rec-data-live.ts, asking the real student-submit handler (handler.ts, recording-routes.ts,
  * rec-shape.ts), whose database and bucket answer as migrations/2026120203_split_recording_part.sql does
  * (tests/helpers/fake-rec-database.js). The same suite the Demo half passes, so Edit a Part's split works live.
  */
@@ -20,12 +20,12 @@ const PHONE = 's'.repeat(64);
 describe('Split Here, the live half through the real edge function', () => {
   beforeAll(() => {
     [
-      's/rec-data-files.js',
-      's/rec-data-split.js',
-      's/rec-data.js',
-      's/rec-shape.js',
-      's/rec-words.js',
-      's/rec-data-live.js',
+      's/rec-data-files.ts',
+      's/rec-data-split.ts',
+      's/rec-data.ts',
+      's/rec-shape.ts',
+      's/rec-words.ts',
+      's/rec-data-live.ts',
     ].forEach(load);
   });
   afterEach(() => vi.unstubAllGlobals());

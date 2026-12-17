@@ -21,15 +21,15 @@ const STYLES = '<!--fv-styles-->';
      own (data-fv-guard-styles, linked after the page's inline styles) and the print-only one (media).
    - The early list goes (data-fv-early, which shared/entry-guard.js starts with import()): it names source files,
      and a bundle's first files are already in the entry.
-   - <html> gets data-fv-built, how the app knows it is a build: teacher/router.js and s/app.js then add no
+   - <html> gets data-fv-built, how the app knows it is a build: teacher/router.ts and s/app.ts then add no
      modulepreload hint for a source address, which a build does not have.
    After: Vite writes the entry's tag and the stylesheet's link at the end of <head>. They go back where the page had
    them, so the entry still runs after the deferred classic scripts before it and the sheets keep their place among
    the page's other styles; the entry's tag gets data-fv-entry back, which the guard looks for. The student page's
    <html> also gets data-fv-grade-files: the built file each of the two grade files it fetches after sign-in is in,
-   by the path s/app.js imports it by (GRADE_FILES), so the page can warm them on Is This You? and ask for one again
+   by the path s/app.ts imports it by (GRADE_FILES), so the page can warm them on Is This You? and ask for one again
    at a fresh address. */
-const GRADE_FILES = ['../shared/constants.js', '../shared/calc.js'];
+const GRADE_FILES = ['../shared/constants.ts', '../shared/calc.ts'];
 const pages = {
   name: 'fv-pages',
   transformIndexHtml: {
@@ -85,7 +85,7 @@ export default defineConfig({
     sourcemap: true, // a .map beside each file in bundle/, for Sentry (source code only; the repository is public)
     manifest: true, // dist-vite/.vite/manifest.json: what each page loads (the worker's list and the budgets read it)
     // The newest syntax the source uses, so the minifier writes nothing newer: `30_000` in
-    // shared/data-profile-summaries.js is ES2021 (measured Dec 15 2026; tests/vite-build.test.js holds it). The
+    // shared/data-profile-summaries.ts is ES2021 (measured Dec 15 2026; tests/vite-build.test.js holds it). The
     // stylesheets get the first browsers that run ES2021.
     target: 'es2021',
     cssTarget: ['chrome85', 'firefox79', 'safari14'],
@@ -94,7 +94,7 @@ export default defineConfig({
     rolldownOptions: {
       input: PAGES,
       // Files still reach each other through globals an earlier file set (the bridges, es-modules-plan.md), so they
-      // must run in the entry's order. A bundle runs each shared chunk whole, which put s/feedback.js ahead of the
+      // must run in the entry's order. A bundle runs each shared chunk whole, which put s/feedback.ts ahead of the
       // file that makes StudentPage, and the desktop did not open. This keeps the source's order across chunks, for
       // about 22 KB on the desktop (8 KB gzipped). It comes off when the bridges do (modules slice 11).
       output: { strictExecutionOrder: true },

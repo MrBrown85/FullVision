@@ -1,4 +1,4 @@
-// Shapes for shared/backup-restore.js, written so that file passes `tsc --strict`. Types only; no running code reads this.
+// Shapes for shared/backup-restore.ts, written so that file passes `tsc --strict`. Types only; no running code reads this.
 // A backup is JSON a teacher saved, so every field is optional and a few are read under two spellings
 // (camelCase as Download Class Backup writes it, snake_case from older files); both are listed.
 

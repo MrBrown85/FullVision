@@ -3,7 +3,7 @@
  * this device's old class settings.
  *
  * On start-up the saved class list and class are drawn first, so grades are
- * worked out and kept (shared/calc.js) under the settings this device last
+ * worked out and kept (shared/calc.ts) under the settings this device last
  * had. The server's list comes next and may carry a calculation method or
  * grade level changed on another computer. Its redraw read the kept grades,
  * so the old settings' grades stayed on screen.

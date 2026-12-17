@@ -3,7 +3,7 @@
  * quotes the student's own questionnaire answer exactly, offered first in
  * Add Here and never put in by Generate; its Options menu gives the other
  * frame and the student's other shared answers; a "To you only" answer is
- * never offered (teacher/report-questionnaire.js, WORDS_SOURCE).
+ * never offered (teacher/report-questionnaire.ts, WORDS_SOURCE).
  */
 import './setup.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

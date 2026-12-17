@@ -8,11 +8,11 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * Report, a cell's status (Missing, Excused, Late), Clear Score and
  * clearing a student's whole row.
  *
- * Production write path is window.Grader (shared/grader.js), the one module
+ * Production write path is window.Grader (shared/grader.ts), the one module
  * every grading screen writes through: setOverallComment →
  * save_score_comment, setReportNote → save_score_report_note, setStatus →
  * set_score_status, and the gradebook's Clear Score (clearScore, then
- * clearScoreOnServer → clear_score, as teacher/page-gradebook.js does).
+ * clearScoreOnServer → clear_score, as teacher/page-gradebook.ts does).
  * clear_row_scores is sent by window.clearRowScores; no screen calls it
  * today, so the test calls that helper.
  *
@@ -205,7 +205,7 @@ test.describe('Score feedback and clearing — persistence across sign-out', () 
     const before = await scoreRow(page, ctx.enrollmentId, aid);
     expect(Number(before.value)).toBe(4);
 
-    // The gradebook's Clear Score, as teacher/page-gradebook.js sends it.
+    // The gradebook's Clear Score, as teacher/page-gradebook.ts sends it.
     await page.evaluate(
       ({ cid, sid, aid }) => {
         const scores = window.getScores(cid);

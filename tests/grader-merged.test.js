@@ -46,13 +46,13 @@ describe('grader-arrows-step-students', () => {
   function openGrader() {
     mount(seed, { course: CID });
     realPage = window.PageAssignments;
-    runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appScript('teacher/crit-bank.ts'), { filename: 'teacher/crit-bank.ts' });
     if (!window.CritComment)
-      runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
-      filename: 'teacher/rubric-comment-lines.js',
+      runInThisContext(appScript('teacher/crit-comment.ts'), { filename: 'teacher/crit-comment.ts' });
+    runInThisContext(appScript('teacher/rubric-comment-lines.ts'), {
+      filename: 'teacher/rubric-comment-lines.ts',
     });
-    runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appScript('teacher/page-assignments.ts'), { filename: 'teacher/page-assignments.ts' });
     const cell = document.querySelector('.gb-scores-cell[data-aid="q1"][data-sid="s1"]');
     cell.classList.add('gb-focus');
     cell.focus();
@@ -105,9 +105,9 @@ describe('grader-return-area', () => {
    * The grader's Return area, one part both layouts fill (S11-T1,
    * docs/plans/student-page-build-plan.md S11).
    *
-   * GraderWork.returnArea (shared/grader.js) says what the place beside
+   * GraderWork.returnArea (shared/grader.ts) says what the place beside
    * Return shows for one student's piece; the desktop grader's row
-   * (teacher/page-assignments.js) and the phone's bar (teacher-mobile/
+   * (teacher/page-assignments.ts) and the phone's bar (teacher-mobile/
    * tab-grade.js) each draw it. The move changed nothing either draws:
    * tests/grader-dialog-return.test.js and tests/phone-return.test.js hold
    * their HTML to the byte, and tests/markup-desktop.test.js holds "Marks
@@ -240,13 +240,13 @@ describe('grader-tab-after-points', () => {
   function openGrader() {
     mount(seed, { course: CID });
     realPage = window.PageAssignments;
-    runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appScript('teacher/crit-bank.ts'), { filename: 'teacher/crit-bank.ts' });
     if (!window.CritComment)
-      runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
-      filename: 'teacher/rubric-comment-lines.js',
+      runInThisContext(appScript('teacher/crit-comment.ts'), { filename: 'teacher/crit-comment.ts' });
+    runInThisContext(appScript('teacher/rubric-comment-lines.ts'), {
+      filename: 'teacher/rubric-comment-lines.ts',
     });
-    runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appScript('teacher/page-assignments.ts'), { filename: 'teacher/page-assignments.ts' });
     const cell = document.querySelector('.gb-scores-cell[data-aid="q1"][data-sid="s1"]');
     cell.classList.add('gb-focus');
     cell.focus();

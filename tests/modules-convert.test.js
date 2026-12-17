@@ -35,7 +35,7 @@ describe('a plain file of top-level names (shared/leaf.js)', () => {
       '<script type="module" src="/shared/leaf.js"></script>\n    <script defer src="/shared/widget.js">',
     );
     expect(r.edits.get('tests/setup.js')).toContain(
-      "await loadModule('shared/html.js');\nawait loadModule('shared/leaf.js');\nload('shared/widget.js');",
+      "await loadModule('shared/html.ts');\nawait loadModule('shared/leaf.js');\nload('shared/widget.js');",
     );
   });
 
@@ -110,7 +110,7 @@ describe('what it refuses, writing nothing', () => {
   });
 
   it('a tag without defer, and a module', () => {
-    const r = convert(fixture, ['shared/sentry-init.js', 'shared/html.js']);
+    const r = convert(fixture, ['shared/sentry-init.js', 'shared/html.ts']);
     expect(r.plans[0].blockers).toEqual(['teacher/app.html loads it with src, not plain defer']);
     expect(r.plans[1].blockers).toEqual(['is a module already']);
   });

@@ -1,5 +1,5 @@
 /**
- * The table of a withdrawn student's records (shared/data.js) is built when
+ * The table of a withdrawn student's records (shared/data.ts) is built when
  * it is read, not while the file loads, so a getter can move to a file that
  * loads later. It must hold the same fields, in the same order, with the same
  * getters as the table it replaced.

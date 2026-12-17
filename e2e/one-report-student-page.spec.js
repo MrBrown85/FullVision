@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
 import { appBooted } from './app-booted.js';
 
-/* The Student Page on a printed report (teacher/report-student-page.js;
+/* The Student Page on a printed report (teacher/report-student-page.ts;
    DECISIONS, "The Student Page on a printed report", 2026-11-27): the
    Letterhead's Student Page Code, and the Student Page part. Both off at
    first. The code must scan as well as the printed card's: each square at

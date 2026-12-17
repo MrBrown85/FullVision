@@ -43,7 +43,7 @@ describe('the phone undo on Missing work', () => {
 
 describe('the gradebook Cmd+Z on Missing work', () => {
   it('skips an entry with a score when the cell is locked', () => {
-    const src = appSource('teacher/page-gradebook.js');
+    const src = appSource('teacher/page-gradebook.ts');
     expect(src).toContain('var undoLocked = isScoreLocked(undo.cid, undo.sid, undo.aid);');
     expect(src).toContain('if (prevEntry && undoLocked && isScoreEntered(undoAssess, prevEntry)) prevEntry = null;');
   });

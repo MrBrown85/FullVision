@@ -3,7 +3,7 @@
  * (docs/plans/student-page-build-plan.md 1.2, "The same rule in the
  * browser"). tests/fixtures/grade-state-cases.json is one file of worked
  * cases that runs through the SQL triggers and through
- * shared/grade-state.js, so the two cannot drift. This is the browser's run.
+ * shared/grade-state.ts, so the two cannot drift. This is the browser's run.
  *
  * The file is the server track's, copied unchanged. A case is data: this
  * runner knows the steps the file's own how_to_read lists, and fails on one
@@ -147,7 +147,7 @@ const CLASS_STEPS = {
 
 const KNOWN = Object.keys(WRITES).concat(Object.keys(CLASS_STEPS), ['return', 'take_back', 'seen']);
 
-/* A DIBELS benchmark has no Draft or Returned state, and shared/data.js
+/* A DIBELS benchmark has no Draft or Returned state, and shared/data.ts
    keeps no grade_return row for one. So a save on it (an Overall Comment,
    say) changes the working copy and nothing else, and a Return, a change of
    the class's settings and the student opening it do nothing. */
@@ -160,7 +160,7 @@ function runDibels(world, step) {
 /* What the file checks on a DIBELS piece. The state is the browser's own
    answer: GradeState.stateOf asks whether the piece is a DIBELS benchmark
    before it looks at anything saved on it. With no state there is nothing
-   to give the student (s/student-data.js leaves DIBELS pieces off the
+   to give the student (s/student-data.ts leaves DIBELS pieces off the
    student's page altogether). */
 function seenDibels(world, sid) {
   const cell = cellOf(world, sid);

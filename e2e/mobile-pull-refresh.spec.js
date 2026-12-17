@@ -74,7 +74,7 @@ test('a short pull follows the finger and springs back; a long one holds while t
   await expect.poll(() => pullState(page)).toEqual({ transform: '', height: '0px', ready: false });
 
   // The class reload waits for the test, so the hold is read while it runs. Demo Mode's own reload is only slow
-  // within 2 s of its sample class being saved (the refresh waits for a quiet class, shared/data.js
+  // within 2 s of its sample class being saved (the refresh waits for a quiet class, shared/data.ts
   // _waitForQuietCourse); a slower runner pulled after that, the reload took a few ms and the hold was never seen.
   await page.evaluate(() => {
     const w = /** @type {any} */ (window);

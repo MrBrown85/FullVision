@@ -1,4 +1,4 @@
-// Shapes shared/calc.js reads from the data layer, which does not type them
+// Shapes shared/calc.ts reads from the data layer, which does not type them
 // (getAssessments, getScores and the rest return untyped lists). Each has the
 // one field calc.js can rely on and lets the rest through, so a typo in a field
 // name is not caught; the data layer's own typing is the place to tighten them.

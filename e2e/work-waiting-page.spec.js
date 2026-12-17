@@ -5,7 +5,7 @@
  *
  * A signed-in class on a stand-in server (helpers.js `mockAuth`, the work
  * list and Storage answered here), because that is where a teacher waits:
- * shared/work-thumbs.js gives an img its source only once the picture is in.
+ * shared/work-thumbs.ts gives an img its source only once the picture is in.
  * Every picture is held back by the test, so each tile is caught waiting on
  * the student page's Work tab and on the Work Wall; then the pictures are let
  * through and take the page's place.

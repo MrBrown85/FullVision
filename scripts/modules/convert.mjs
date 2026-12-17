@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// scripts/modules/convert.mjs: turns classic app files into modules, as the pilot (#2541) turned shared/html.js
-// and teacher/dash-bulletins-strip.js (docs/plans/es-modules-plan.md, slice 3).
+// scripts/modules/convert.mjs: turns classic app files into modules, as the pilot (#2541) turned shared/html.ts
+// and teacher/dash-bulletins-strip.ts (docs/plans/es-modules-plan.md, slice 3).
 //
 //   node scripts/modules/convert.mjs shared/a.js shared/b.js [--dry]
 //   node scripts/modules/convert.mjs --prove origin/main shared/a.js shared/b.js
@@ -179,7 +179,7 @@ function offerPlan(S, info, words) {
   }
   for (const t of closed) notes.push(`window.${t.name} becomes export const ${t.name} (rule 1, CLOSURE_RETURNS)`);
   /* What the declaration file points at the module: the bridge, and a bridge line the file had already
-     (shared/quiz-picture-shrink.js's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
+     (shared/quiz-picture-shrink.ts's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
   const declared = exported.filter(n => bridge.includes(n) || shared.includes(n) || isOldBridgeName(info, n));
   return {
     exported,
@@ -198,7 +198,7 @@ function offerPlan(S, info, words) {
 
 const list = files => files.map(f => f.rel).join(', ');
 
-/* A `window.X = X;` line a classic file already has for its own top-level X (shared/constants.js): kept. */
+/* A `window.X = X;` line a classic file already has for its own top-level X (shared/constants.ts): kept. */
 const isOldBridge = (info, s) =>
   info.top.has(s.name) && s.node.right.type === 'Identifier' && s.node.right.name === s.name;
 const isOldBridgeName = (info, name) => info.windowSets.some(s => s.name === name && isOldBridge(info, s));
@@ -306,7 +306,7 @@ function importPlan(S, info, pages, from) {
        the moment the classic file set it before. */
     /* A name the file checks for before it uses it (window.X, typeof X) stays a global: an import would stop the
        whole file, and every page part that needs it, when the optional file fails to load (#2648: a failed
-       teacher/assign-audio.js kept the Assignments page from drawing). */
+       teacher/assign-audio.ts kept the Assignments page from drawing). */
     if (info.optional.has(name)) {
       late.push({ name, mod, optional: true });
       continue;
@@ -536,7 +536,7 @@ export function editsFor(repo, S, plans, rels) {
   return edits;
 }
 
-/** teacher/router-imports.js with a line for every file the router loads on demand that is a module, those of
+/** teacher/router-imports.ts with a line for every file the router loads on demand that is a module, those of
     `rels` included, in the router's order: `'/teacher/x.js': () => import('./x.js'),`. Only the object's lines are
     written; the rest of the file stays as it is. */
 export function routerImportsText(text, pages, rels) {

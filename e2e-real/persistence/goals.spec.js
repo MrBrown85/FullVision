@@ -128,7 +128,7 @@ test.describe('Goals — persistence across sign-out', () => {
     expect(row.body).toBe('Edited goal text.');
   });
 
-  // Remove Goal (teacher/page-student.js removeGoal) saves an empty body:
+  // Remove Goal (teacher/page-student.ts removeGoal) saves an empty body:
   // upsert_goal never deletes, so the row stays with body '' and every
   // reader treats an empty body as no goal. What must reach the database is
   // that no goal text is left.

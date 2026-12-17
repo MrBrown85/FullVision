@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, shot } from './student-card-fake.js';
 
-/* Returned writing with the teacher's comments on the student's page (Write Your Work, W7; s/writing-returned.js,
-   s/page-work.js), in Demo Mode at #demo-card-send with the build flag studentWriting on: Cece's Cell Microscope
+/* Returned writing with the teacher's comments on the student's page (Write Your Work, W7; s/writing-returned.ts,
+   s/page-work.ts), in Demo Mode at #demo-card-send with the build flag studentWriting on: Cece's Cell Microscope
    Lab came back with typed writing beside its photo and two comments. Your Work shows the writing first, each
    commented passage tinted and numbered; on a phone each comment sits under its paragraph, on a Chromebook in a
    column beside the sheet, level with its words; the photo with its marks follows. Nothing is asked of the server. */

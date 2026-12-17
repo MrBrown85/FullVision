@@ -6,13 +6,13 @@
 import './setup.js';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClassCopies } from '../shared/class-copies.js';
-import { ClassCache } from '../shared/class-copies-idb.js';
-import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME } from '../shared/storage-kinds.js';
-import { _classStateText, _classUnavailable } from '../shared/class-state.js';
-import { _saveClassMeta, _makeClassUnopenable } from '../shared/data-class-bundle.js';
-import { _hasLocalCopy } from '../shared/data.js';
-import { _evictOldestSavedCopy, _purgeStaleSavedCopies } from '../shared/saved-copy-cleanup.js';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { ClassCache } from '../shared/class-copies-idb.ts';
+import { CACHED_CLASS_COPIES, CACHED_PARTS_NAME } from '../shared/storage-kinds.ts';
+import { _classStateText, _classUnavailable } from '../shared/class-state.ts';
+import { _saveClassMeta, _makeClassUnopenable } from '../shared/data-class-bundle.ts';
+import { _hasLocalCopy } from '../shared/data.ts';
+import { _evictOldestSavedCopy, _purgeStaleSavedCopies } from '../shared/saved-copy-cleanup.ts';
 
 const DB = 'fv-class-copies';
 const CID = 'c0000000-0000-4000-8000-000000000001';

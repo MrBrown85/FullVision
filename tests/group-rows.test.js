@@ -1,7 +1,7 @@
 /**
  * Group work graded two ways, G1 (docs/plans/graded-for-plan.md, "Situations it must pass"): on a pair or group
  * piece each row is graded for The Group or for Each Student (assessment.eachStudent), and one member can be apart
- * on one row (assessment.apart). The group's copy (shared/data.js, shared/data-group-rows.js) carries and compares
+ * on one row (assessment.apart). The group's copy (shared/data.ts, shared/data-group-rows.ts) carries and compares
  * only the group's rows. One test per row of the plan's table, in its order; "No row Each Student, nobody apart" is
  * the existing group tests passing unchanged, with one check here that keys naming nothing are no keys. No screen
  * sets the keys in G1: the tests set them.
@@ -16,8 +16,8 @@ import { runInThisContext } from 'vm';
 
 // The outbox, as the app loads it: a write made offline waits in it.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = U(1);

@@ -1,6 +1,6 @@
 /* Demo Mode's sample Cell Microscope Lab (Science 8) has every student's
    grade returned: ten sent work, and the other seventeen were graded from
-   paper. GraderWork (shared/grader.js) counts a student graded from paper
+   paper. GraderWork (shared/grader.ts) counts a student graded from paper
    as Returned, not Not In, so on the sample class nobody is Not In on the
    Lab. The phone's not-in tests need students with nothing in: this takes
    the grades off the students who sent nothing (before the build switch is

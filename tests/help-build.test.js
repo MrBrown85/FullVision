@@ -120,7 +120,7 @@ describe('help site build', () => {
 });
 
 describe('Keyboard Shortcuts', () => {
-  it('lists every shortcut the app declares, once shared/constants.js has them', () => {
+  it('lists every shortcut the app declares, once shared/constants.ts has them', () => {
     const list = readShortcuts();
     const page = readFileSync(join(out, 'fragments', 'keyboard-shortcuts.html'), 'utf-8');
     if (!list) return; // the list arrives with the in-app shortcut sheet

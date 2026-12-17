@@ -18,7 +18,7 @@ import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR_Y = '22222222-2222-4222-8222-222222222222';
@@ -43,7 +43,7 @@ function setOnline(value) {
 var TABS = [];
 
 /**
- * Loads shared/offline-queue.js again, as a reload does: the copy that was
+ * Loads shared/offline-queue.ts again, as a reload does: the copy that was
  * current gives up the queue (its page is gone) and the new one takes it.
  * New in-memory state, the same localStorage. Leaves window.v2Queue pointing
  * at the new copy and returns it. The page is offline while the module loads
@@ -51,13 +51,13 @@ var TABS = [];
  */
 function loadQueueModule() {
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   TABS.push(window.v2Queue);
   return window.v2Queue;
 }
 
 /**
- * Loads shared/offline-queue.js as a second tab would: the current copy keeps
+ * Loads shared/offline-queue.ts as a second tab would: the current copy keeps
  * the queue and the new one waits behind it. Leaves window.v2Queue pointing
  * at the new copy (the page whose data layer the test drives) and returns it.
  */

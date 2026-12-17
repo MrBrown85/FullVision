@@ -1,3 +1,3 @@
-// What s/send-word-keep.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/send-word-keep.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var SendWordKeep: typeof import('../../../s/send-word-keep.js').SendWordKeep;
+declare var SendWordKeep: typeof import('../../../s/send-word-keep.ts').SendWordKeep;

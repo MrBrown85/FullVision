@@ -1,6 +1,6 @@
 /**
  * The Grade tab's row menu on the phone (S14 follow-up): Work Wall, which
- * opens shared/work-wall.js, and Add Work for the N Not In; and the phone
+ * opens shared/work-wall.ts, and Add Work for the N Not In; and the phone
  * grader in the order the wall shows (renderSwiper's `ids`). Demo Mode's
  * sample work (Science 8, Cell Microscope Lab).
  */
@@ -135,10 +135,10 @@ describe('the phone loads the Work Wall', () => {
   it('in its page; the shell opens it and grades in its order', () => {
     const html = readFileSync('teacher-mobile/index.html', 'utf-8');
     // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(phoneFiles()).toContain('shared/work-thumbs.js');
-    expect(phoneFiles()).toContain('shared/work-wall.js');
+    expect(phoneFiles()).toContain('shared/work-thumbs.ts');
+    expect(phoneFiles()).toContain('shared/work-wall.ts');
     expect(html).toContain('<link rel="stylesheet" href="../teacher/work-wall.css" />');
-    const shell = appSource('teacher-mobile/shell.js');
+    const shell = appSource('teacher-mobile/shell.ts');
     expect(shell).toContain("action === 'm-work-wall'");
     expect(shell).toContain('WorkWall.open(');
     expect(shell).toContain('onGrade:');

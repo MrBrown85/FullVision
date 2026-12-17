@@ -1,5 +1,5 @@
 /**
- * The student phone page (s/student.js; docs/STUDENT-VOICE-PLAN.md, PR 7),
+ * The student phone page (s/student.ts; docs/STUDENT-VOICE-PLAN.md, PR 7),
  * in linkedom with a stand-in fetch. Opens a code, renders each question
  * type, collects answers in the shape student_submit.submit takes, retries
  * once with a fresh token when the 80-minute one has run out, and keeps
@@ -12,8 +12,8 @@ import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(__dirname, '..');
-// tests/setup.js (the global setup file) has loaded shared/questionnaire-templates.js.
-['s/grow-box.js', 's/student.js', 's/question-kinds.js', 's/questionnaire.js'].forEach(f =>
+// tests/setup.js (the global setup file) has loaded shared/questionnaire-templates.ts.
+['s/grow-box.ts', 's/student.ts', 's/question-kinds.ts', 's/questionnaire.ts'].forEach(f =>
   runInThisContext(appSource(resolve(ROOT, f))),
 );
 const T = globalThis.StudentPage._test;

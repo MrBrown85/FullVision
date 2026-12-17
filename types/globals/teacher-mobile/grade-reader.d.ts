@@ -1,3 +1,3 @@
-// What teacher-mobile/grade-reader.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher-mobile/grade-reader.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var MGradeReader: typeof import('../../../teacher-mobile/grade-reader.js').MGradeReader;
+declare var MGradeReader: typeof import('../../../teacher-mobile/grade-reader.ts').MGradeReader;

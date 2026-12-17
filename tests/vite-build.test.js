@@ -129,7 +129,7 @@ describe('the start condition (docs/decisions/2026-12-11-vite.md, point 3)', () 
     // (the oldest browsers that open the app move with it).
     expect(APP_FILES.filter(f => sourceTypeOf(read(f)) === 'module' && !parses(f, target))).toEqual([]);
     // And one file does need it (`30_000`, a numeric separator). When it no longer does, measure again and lower it.
-    expect(parses('shared/data-profile-summaries.js', target - 1)).toBe(false);
+    expect(parses('shared/data-profile-summaries.ts', target - 1)).toBe(false);
   });
 });
 
@@ -177,7 +177,7 @@ describe("the worker's install list (slice 3: scripts/sw-precache.mjs reads Vite
     expect(files.length).toBeGreaterThan(WORKER_PAGES.length);
     expect(files.filter(file => !urls.includes('/' + file))).toEqual([]);
     // Reports, opened for the first time offline, is one of them.
-    expect(files).toContain(manifest['teacher/page-reports.js'].file);
+    expect(files).toContain(manifest['teacher/page-reports.ts'].file);
   });
 
   it("is the source's worker but for the cache's name, the list and the fingerprints", () => {
@@ -228,16 +228,16 @@ describe.each(PAGES)('the built %s', page => {
   });
 
   it('is marked a build on <html>, which the source page is not: the app then hints no source address', () => {
-    // teacher/router.js and s/app.js read it before adding a modulepreload link (tests/router.test.js,
+    // teacher/router.ts and s/app.ts read it before adding a modulepreload link (tests/router.test.js,
     // tests/student-grade-files.test.js). The source page's own attributes are kept.
     const tag = /<html\b[^>]*>/.exec(source)[0];
     expect(tag).not.toContain('data-fv-built');
     const builtTag = /<html\b[^>]*>/.exec(html)[0];
     expect(builtTag.replace(/ data-fv-grade-files='[^']*'/, '')).toBe(tag.replace('<html', '<html data-fv-built'));
-    // The student page alone names the built file of each grade file it fetches after sign-in (s/app.js), and
+    // The student page alone names the built file of each grade file it fetches after sign-in (s/app.ts), and
     // each is there, a chunk of its own.
     const files = JSON.parse((/ data-fv-grade-files='([^']*)'/.exec(builtTag) || [])[1] || '{}');
-    expect(Object.keys(files)).toEqual(page === 's/index.html' ? ['../shared/constants.js', '../shared/calc.js'] : []);
+    expect(Object.keys(files)).toEqual(page === 's/index.html' ? ['../shared/constants.ts', '../shared/calc.ts'] : []);
     for (const file of Object.values(files)) expect(file).toMatch(/^\/bundle\/(constants|calc)-[\w-]+\.js$/);
     expect(Object.values(files).filter(file => !inBuild(file))).toEqual([]);
   });
@@ -372,7 +372,7 @@ describe('what the build holds', () => {
     expect(others).toEqual([]);
   });
 
-  it("has Vite's loader, which says when an import() failed (shared/stale-release.js listens for it)", () => {
+  it("has Vite's loader, which says when an import() failed (shared/stale-release.ts listens for it)", () => {
     const scripts = readdirSync(join(OUT, 'bundle')).filter(f => f.endsWith('.js'));
     const says = /new Event\([`'"]vite:preloadError[`'"],\s*\{\s*cancelable/;
     expect(scripts.some(f => says.test(built('bundle/' + f)))).toBe(true);
@@ -425,8 +425,8 @@ describe('what the build holds', () => {
       expect([...named.keys()]).toContain(known);
 
     /* An app module named by its source address is in the bundle when a file imports it by a literal path, which is
-       how the router's on-demand files (teacher/router-imports.js) and shared/word-writing.js load theirs. The
-       address itself is not served: teacher/router.js's preload hints for these get a 404 in this build (39 opening
+       how the router's on-demand files (teacher/router-imports.ts) and shared/word-writing.ts load theirs. The
+       address itself is not served: teacher/router.ts's preload hints for these get a 404 in this build (39 opening
        Reports), which slice 2 of the plan takes up. */
     const importedByPath = new Set();
     for (const file of APP_FILES)

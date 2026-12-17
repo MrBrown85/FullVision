@@ -31,7 +31,7 @@ const sorted = list => [...list].sort();
 
 let server;
 test.beforeAll(() => {
-  CHANGED = servedAt('teacher/page-gradebook.js');
+  CHANGED = servedAt('teacher/page-gradebook.ts');
   [CALC, CONSTANTS, SEED] = ['calc', 'constants', 'seed-data'].map(name => '/' + servedAt(`shared/${name}.js`));
   URLS = precacheUrls(distSw());
   // What every install fetches whatever changed: the pages. The looks for

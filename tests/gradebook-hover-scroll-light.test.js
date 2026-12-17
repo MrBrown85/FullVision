@@ -1,6 +1,6 @@
 /**
  * The pointer across the gradebook and a scroll of it do as little as they
- * can (teacher/gradebook-chrome.js). Before, each new column under the
+ * can (teacher/gradebook-chrome.ts). Before, each new column under the
  * pointer searched the whole page for the lit cells to clear them, and each
  * cell's background faded in and out; each scroll event read both panes'
  * scroll heights, which lays the page out mid-scroll. Now the lit cells are

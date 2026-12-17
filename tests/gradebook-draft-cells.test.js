@@ -16,7 +16,7 @@
  *    keep out; never to make a failing comparison pass. Since then it was
  *    rewritten for changes meant to show: Print Rubrics in the column menu
  *    (Nov 10), and the toolbar and filter panel of Nov 25 2026
- *    (teacher/gradebook-toolbar.js, docs/DECISIONS.md), which replaced the
+ *    (teacher/gradebook-toolbar.ts, docs/DECISIONS.md), which replaced the
  *    toolbar and the filter strip below it. That one was written by this
  *    file's own walk on the new code, after checking that every byte before
  *    the toolbar and after the strip is what it was: only the toolbar's
@@ -24,7 +24,7 @@
  *    the same day for the icons before ⋯'s Print Grades and Export: each
  *    picture differs from the last only by those two icons. It was written
     again on Nov 29 2026 for the names column's width and its drag edge
-    (teacher/gradebook-name-width.js): each picture differs from the last
+    (teacher/gradebook-name-width.ts): each picture differs from the last
     only by --gb-name-w on the grid and the edge's one div.
  * 2. With the switch on and When I Return Them: the dashed mark on every
  *    kind of work in both views, the words a screen reader hears, the key,
@@ -301,7 +301,7 @@ describe('with the build switch off the gradebook is what it was', () => {
   });
 
   // As before S0-W1: the two settings on this device alone are not the
-  // server's word (shared/data.js _serverSaysStudentPage), and draw nothing.
+  // server's word (shared/data.ts _serverSaysStudentPage), and draw nothing.
   it('byte for byte for a signed-in teacher, even with both settings on this device', () => {
     const session = signIn();
     try {
@@ -373,7 +373,7 @@ const WORDS_HEARD = ', Draft, not returned yet';
 
 const open = more => mount(seedWith({ config: HELD, ...more }), { course: CID });
 const redraw = () => PageGradebook.render();
-// To Return on the toolbar's Show (teacher/gradebook-toolbar.js): its badge holds the drafts on screen.
+// To Return on the toolbar's Show (teacher/gradebook-toolbar.ts): its badge holds the drafts on screen.
 const pill = () => document.querySelector('.atb-show [data-show="toreturn"]');
 const pillCount = () => (pill() ? parseInt(pill().querySelector('.atb-badge').textContent, 10) : 0);
 const pillText = () => (pill() ? pillCount() + ' to return' : null);
@@ -387,7 +387,7 @@ const headerButtons = () => Array.from(document.querySelectorAll('.gb-return-dra
 const headerButton = aid => headerButtons().find(b => b.getAttribute('data-aid') === aid);
 const returnItem = () => document.querySelector('.gb-ctx-menu [data-ctx="returnDrafts"]');
 const closeMenu = () => key(document.querySelector('.gb-ctx-menu'), 'Escape');
-// The app's confirm dialog (teacher/ui.js showConfirm), or null.
+// The app's confirm dialog (teacher/ui.ts showConfirm), or null.
 const confirmDialog = () => document.querySelector('.confirm-overlay');
 const cancelConfirm = () => document.getElementById('confirm-cancel-btn').onclick();
 // What a Scores column's menu offers to return: its N, or 0 with no item.

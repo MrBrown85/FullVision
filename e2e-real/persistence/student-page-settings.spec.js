@@ -26,7 +26,7 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * Settings does.
  *
  * Not tested, because no screen calls it: bulk_apply_pronouns (only the
- * unused window.bulkApplyPronouns in shared/data-roster.js). See the pull
+ * unused window.bulkApplyPronouns in shared/data-roster.ts). See the pull
  * request.
  */
 

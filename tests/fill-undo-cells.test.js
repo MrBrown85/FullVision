@@ -1,8 +1,8 @@
 /**
  * Undo on Set Everyone To, row and column fills, Set Unmarked to Complete
- * and Set Unmarked to points (teacher/page-assignments.js) put back a copy
+ * and Set Unmarked to points (teacher/page-assignments.ts) put back a copy
  * of the whole class's scores, so a score typed on any work while the toast
- * was up was undone too. restoreScoreCells (shared/data.js) puts back only
+ * was up was undone too. restoreScoreCells (shared/data.ts) puts back only
  * the cells the fill changed that still hold what it wrote.
  */
 import { assignAll } from './helpers/assign-sources.js';

@@ -1,5 +1,5 @@
 /**
- * A student's two Overall Comment boxes on the Assignments page are one comment (teacher/assign-inputs.js,
+ * A student's two Overall Comment boxes on the Assignments page are one comment (teacher/assign-inputs.ts,
  * _overallCommentChanged).
  *
  * A piece with a rubric and a competency outside it draws two blocks a student on the class list, the rubric's and

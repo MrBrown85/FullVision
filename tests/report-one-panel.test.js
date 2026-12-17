@@ -1,5 +1,5 @@
 /**
- * One Report's panel (teacher/report-one-panel.js), drawn over a real
+ * One Report's panel (teacher/report-one-panel.ts), drawn over a real
  * Report Card model with a fake api: the parts in print order with their
  * switches, a switch click turning a part off through api.set, a part's
  * options when it is open, and the fit line in sheets.
@@ -9,9 +9,9 @@ import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
 
-runInThisContext(appSource('teacher/report-one.js'), { filename: 'teacher/report-one.js' });
-runInThisContext(appSource('teacher/report-one-panel.js'), { filename: 'teacher/report-one-panel.js' });
-runInThisContext(appSource('teacher/report-one-opts.js'), { filename: 'teacher/report-one-opts.js' });
+runInThisContext(appSource('teacher/report-one.ts'), { filename: 'teacher/report-one.ts' });
+runInThisContext(appSource('teacher/report-one-panel.ts'), { filename: 'teacher/report-one-panel.ts' });
+runInThisContext(appSource('teacher/report-one-opts.ts'), { filename: 'teacher/report-one-opts.ts' });
 
 const CECE = { id: 'st1', firstName: 'Cece', lastName: 'Adeyemi' };
 

@@ -117,8 +117,8 @@ describe('the Dashboard draw', () => {
       })),
     );
     setActiveCourse(CID);
-    runInThisContext(appSource(resolve(root, 'teacher/page-dashboard.js')), {
-      filename: 'teacher/page-dashboard.js',
+    runInThisContext(appSource(resolve(root, 'teacher/page-dashboard.ts')), {
+      filename: 'teacher/page-dashboard.ts',
     });
     page = PageDashboard;
     page.init({});

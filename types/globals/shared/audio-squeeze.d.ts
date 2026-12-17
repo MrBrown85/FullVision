@@ -1,6 +1,6 @@
-// What shared/audio-squeeze.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/audio-squeeze.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AudioSqueeze: typeof import('../../../shared/audio-squeeze.js').AudioSqueeze;
+declare var AudioSqueeze: typeof import('../../../shared/audio-squeeze.ts').AudioSqueeze;
 
 interface AudioSqueezeResult {
   blob: Blob;

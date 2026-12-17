@@ -6,18 +6,18 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorkKept } from '../shared/work-kept.js';
+import { WorkKept } from '../shared/work-kept.ts';
 import { parseHTML } from 'linkedom';
 import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
 
 describe('work-thumbs', () => {
   /**
-   * shared/work-thumbs.js (S14-T1): pictures of student work through one
+   * shared/work-thumbs.ts (S14-T1): pictures of student work through one
    * helper. Every address comes from openStudentWorkPage; one per file and
    * size is asked for once and kept while an img shows it; an answer that
    * comes after the screen moved on is never drawn.
    *
-   * shared/work-kept.js (Dec 10 2026): what a holder lets go is handed back
+   * shared/work-kept.ts (Dec 10 2026): what a holder lets go is handed back
    * to the page. A thumbnail stays in memory for the next draw, within its
    * limits; a whole page is let go.
    */
@@ -210,7 +210,7 @@ describe('work-thumbs', () => {
     });
 
     it('names no server function', async () => {
-      ['../shared/work-thumbs.js', '../shared/work-kept.js'].forEach(name => {
+      ['../shared/work-thumbs.ts', '../shared/work-kept.ts'].forEach(name => {
         const src = appSource(new URL(name, import.meta.url));
         expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
       });
@@ -439,7 +439,7 @@ describe('work-thumbs', () => {
     });
 
     it('lets go when the page is left, and keeps nothing on the device', () => {
-      const src = appSource(new URL('../shared/work-kept.js', import.meta.url));
+      const src = appSource(new URL('../shared/work-kept.ts', import.meta.url));
       expect(src).toMatch(/addEventListener\('pagehide', forget\)/);
       const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(code).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\b|_safeLSSet|document\.cookie/);
@@ -691,7 +691,7 @@ describe('work-wall-groups', () => {
    * S14 follow-up: the Work Wall counts a group once.
    *
    * On a One per Group piece a pair that sent one piece of work is one piece
-   * to grade. GraderWork (shared/grader.js) counts it once; the grader, the
+   * to grade. GraderWork (shared/grader.ts) counts it once; the grader, the
    * gradebook, the dashboard and the phone all say so. The wall's To Grade
    * and Not In pills, and the cards its To Grade filter shows, must say the
    * same. Before this change the wall counted the pair as two.

@@ -1,5 +1,5 @@
-// Shapes for teacher/dash-insights.js, teacher/report-one-panel.js, teacher/report-one-page.js,
-// teacher/report-one-words.js and teacher/report-one-comment.js, written so those files pass
+// Shapes for teacher/dash-insights.ts, teacher/report-one-panel.ts, teacher/report-one-page.ts,
+// teacher/report-one-words.ts and teacher/report-one-comment.ts, written so those files pass
 // `tsc --strict`. The shared client shapes (FvCourse, FvStudent, FvSection and the rest) are in
 // data-shapes.d.ts. No running code reads this file.
 
@@ -39,7 +39,7 @@ interface DashGridSort {
   dir: string;
 }
 
-// ── One Report: what the Reports page (teacher/page-reports.js _oneApi) gives the panel and the page ──
+// ── One Report: what the Reports page (teacher/page-reports.ts _oneApi) gives the panel and the page ──
 
 /** The class laid out: how many sheets each student needs, and who has no comment. */
 interface ROFit extends ReportsFitSummary {
@@ -88,7 +88,7 @@ interface RODragState {
   moved: boolean;
 }
 
-// ── teacher/report-one-page.js: what One Report's page adds to the sheets ──
+// ── teacher/report-one-page.ts: what One Report's page adds to the sheets ──
 
 /** A node on the page that this file's controls point back to (or from). */
 interface ROPageNode extends HTMLElement {
@@ -150,7 +150,7 @@ interface ROPickRow {
   ownOff?: boolean;
 }
 
-// ── teacher/report-one-words.js: the wording edited where it prints ──
+// ── teacher/report-one-words.ts: the wording edited where it prints ──
 
 /** The marks report-one-words.js leaves on page elements, to find its controls again. */
 interface HTMLElement {
@@ -274,7 +274,7 @@ interface RWBlock {
   group: string;
 }
 
-// ── teacher/report-one-comment.js: the Teacher Comment edited where it prints ──
+// ── teacher/report-one-comment.ts: the Teacher Comment edited where it prints ──
 
 /** What an open of the editor or the save question is asked with. */
 interface RCOpts {

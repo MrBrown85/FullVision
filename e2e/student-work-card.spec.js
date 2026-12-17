@@ -402,7 +402,7 @@ for (const [width, height] of [
   }
 }
 
-/* The form's Save with a grade question first (teacher/grade-change.js, termCrossed): a piece with no date assigned
+/* The form's Save with a grade question first (teacher/grade-change.ts, termCrossed): a piece with no date assigned
    given one after a term's end leaves that term, so the form asks. Cancel keeps the form and saves nothing, the
    Student Work card included; the question's Yes saves both. */
 test('a date assigned set across a term end asks first, and the Student Work card saves only on Yes', async ({

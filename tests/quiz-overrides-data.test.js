@@ -1,5 +1,5 @@
 /**
- * The quiz overrides' data layer (shared/data-quiz-overrides.js; G2 of
+ * The quiz overrides' data layer (shared/data-quiz-overrides.ts; G2 of
  * docs/plans/quiz-board-build-plan.md; migration 2026120501):
  *
  * 1. Demo Mode, on Demo Mode's own Science 8 and its answered sample quiz
@@ -20,8 +20,8 @@ import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const AID = 'sci8-quiz-plant-growth';
@@ -39,7 +39,7 @@ describe('in Demo Mode, on the sample quiz', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(FROZEN_AT));
     cid = loadDemoClass({ quizzes: true });
-    // As Demo Mode turns it on for Science 8 (shared/data-demo.js): quizzes are kept where the student page is on.
+    // As Demo Mode turns it on for Science 8 (shared/data-demo.ts): quizzes are kept where the student page is on.
     saveReturnSettings(cid, { student_page_enabled: true });
     saveReturnSettings(cid, { return_grades: 'on_return' });
     snapshot = { ...localStorage._store };

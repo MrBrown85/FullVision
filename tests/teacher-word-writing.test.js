@@ -1,5 +1,5 @@
 /**
- * A teacher's Add Work with a Word file, in Demo Mode (shared/data-teacher-writing.js; docs/plans/word-files-plan.md,
+ * A teacher's Add Work with a Word file, in Demo Mode (shared/data-teacher-writing.ts; docs/plans/word-files-plan.md,
  * slice 2): addStudentWorkWriting hands writing in for a student as add_student_writing does on the server
  * (migrations/2026113001_word_files.sql), and the Word file itself is kept for the teacher to download.
  *

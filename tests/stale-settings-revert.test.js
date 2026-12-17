@@ -44,7 +44,7 @@ import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const clone = v => JSON.parse(JSON.stringify(v));
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const STUDENTS = [100, 101, 102, 103, 104].map(id); // the fixture's five, in roster order
@@ -108,13 +108,13 @@ function forgetPage() {
    its start-up flush stays quiet (as tests/write-path-audit.test.js does). */
 function loadOutbox() {
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   tabs.push(window.v2Queue);
   setOnline(true);
 }
 
 /* Until the laptop has nothing left to send or load. The outbox sends its
-   first flush a real two seconds after it loads (shared/offline-queue.js,
+   first flush a real two seconds after it loads (shared/offline-queue.ts,
    _becomeOwner), and a send that fails waits a real second before its retry,
    so this waits for the state, not for a count of turns: a count that is
    just over two seconds on a quick machine is under it on a busy one. The
@@ -228,7 +228,7 @@ const SETTINGS = [
     was: 'mostRecent',
     now: 'highest',
     set: v => act('cmSetCalcMethod', { value: v }),
-    // shared/calc.js: cc.calcMethod || course.calcMethod || 'average'
+    // shared/calc.ts: cc.calcMethod || course.calcMethod || 'average'
     held: () => (getCourseConfig(CID) || {}).calcMethod || (COURSES[CID] || {}).calcMethod || 'average',
   },
   {
@@ -242,7 +242,7 @@ const SETTINGS = [
       input('cmDecaySlider', {}, Math.round(v * 100));
       change('cmDecayCommit', { value: String(Math.round(v * 100)) });
     },
-    // shared/calc.js: cc.decayWeight != null ? cc.decayWeight : course.decayWeight || 0.65
+    // shared/calc.ts: cc.decayWeight != null ? cc.decayWeight : course.decayWeight || 0.65
     held: () => {
       const cc = getCourseConfig(CID) || {};
       return Number(cc.decayWeight != null ? cc.decayWeight : (COURSES[CID] || {}).decayWeight || 0.65);
@@ -708,7 +708,7 @@ describe('a class load gives this device the server’s settings', () => {
 });
 
 describe('two computers, one class: the grades each one works out', () => {
-  // Second defect. shared/calc.js reads the method from the device's
+  // Second defect. shared/calc.ts reads the method from the device's
   // settings copy first, and a class load never replaced it there. So until
   // the laptop's next settings save put the old method back on the server,
   // the two computers showed different grades for the same marks.
@@ -1819,9 +1819,9 @@ describe('the phone', () => {
 
   it('loads the class with the same code as the desktop, so what a load replaces is the same there', () => {
     // The phone runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(phoneFiles()).toContain('shared/data.js');
-    expect(phoneFiles()).toContain('shared/offline-queue.js');
-    expect(phoneFiles()).toContain('shared/calc.js');
+    expect(phoneFiles()).toContain('shared/data.ts');
+    expect(phoneFiles()).toContain('shared/offline-queue.ts');
+    expect(phoneFiles()).toContain('shared/calc.ts');
   });
 });
 

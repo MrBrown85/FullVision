@@ -1,5 +1,5 @@
 /**
- * A real student card on the student page (S0-W1): s/app.js asks the
+ * A real student card on the student page (S0-W1): s/app.ts asks the
  * student-submit edge function for the card, the check, the page, what was
  * opened, and Done.
  *
@@ -185,7 +185,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     expect((await row(page, 'Immune System Quick Check', 'assignments')).sub).toMatch(/^Missing · Due /);
     expect((await row(page, 'Disease Research Poster')).result).toBe('');
     expect(text(page)).not.toContain('Demo Mode');
-    expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
+    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
   });
 
   it('every request goes to the function in Canada with no key, no cookie, and nothing in the address', async () => {
@@ -1384,7 +1384,7 @@ describe('the page sends nothing anywhere else', () => {
       'https://cdn.example.com/x.js',
     ]);
     expect(html).toContain('<meta name="referrer" content="no-referrer" />');
-    for (const f of ['s/app.js', 's/assignments.js', 's/student-data.js', 's/settings.js', 's/icon-count.js']) {
+    for (const f of ['s/app.ts', 's/assignments.ts', 's/student-data.ts', 's/settings.ts', 's/icon-count.ts']) {
       const src = read(f);
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
@@ -1400,15 +1400,15 @@ describe('the page sends nothing anywhere else', () => {
     // One key in localStorage, written in one place: the session, and beside it the Text Size
     // chosen in Settings (`z`, one of two words) and the App Icon Count turned on or off in this
     // session (`b`, true or false), so Sign Out takes them all.
-    const app = read('s/app.js');
+    const app = read('s/app.ts');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
     expect(app.match(/sessionStorage\./g)).toHaveLength(3);
     expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
-    expect(read('s/settings.js')).toContain("return z === 'large' || z === 'larger' ? z : '';");
+    expect(read('s/settings.ts')).toContain("return z === 'large' || z === 'larger' ? z : '';");
     expect(
-      read('s/assignments.js') + read('s/student-data.js') + read('s/settings.js') + read('s/icon-count.js'),
+      read('s/assignments.ts') + read('s/student-data.ts') + read('s/settings.ts') + read('s/icon-count.ts'),
     ).not.toMatch(/localStorage/);
     // The address is only ever set to the page's own path.
     expect(app.match(/replaceState\(/g)).toHaveLength(1);

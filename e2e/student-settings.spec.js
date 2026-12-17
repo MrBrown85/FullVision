@@ -45,7 +45,7 @@ async function picture(page, name) {
 }
 
 // How big the page is drawn: the zoom on the student page's frame, and the class on <html>.
-// Writing marks are on by default since Dec 1 2026: the page's <html> carries their class (shared/writing-marks-rule.js).
+// Writing marks are on by default since Dec 1 2026: the page's <html> carries their class (shared/writing-marks-rule.ts).
 const MARKS = 'fv-light wm-marks-on'; // fv-light: the page stays light (shared/tokens.css)
 const drawnAt = page =>
   page.evaluate(() => ({

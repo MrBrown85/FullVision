@@ -1,5 +1,5 @@
 /**
- * The five kinds of work a piece takes, on the client (shared/data-work-kinds.js; docs/plans/
+ * The five kinds of work a piece takes, on the client (shared/data-work-kinds.ts; docs/plans/
  * student-work-card-plan.md, "Data"), in Demo Mode.
  *
  * - WorkKinds.of reads a piece's answers as the server's public._work_takes reads its row, for every one of the 48

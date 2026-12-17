@@ -1,5 +1,5 @@
 /**
- * New Reflection, the builder (teacher/cm-reflect-builder.js;
+ * New Reflection, the builder (teacher/cm-reflect-builder.ts;
  * docs/plans/reflect-plan.md, board 2 and "The data contract"), and a
  * teacher-built reflection's card on the Reflect tab: Copy to Another Class
  * and Delete, in Demo Mode.
@@ -14,8 +14,8 @@ import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
-    filename: 'teacher/cm-reflect-builder.js',
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.ts')), {
+    filename: 'teacher/cm-reflect-builder.ts',
   });
 
 const CID = 'course-rb';

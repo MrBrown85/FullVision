@@ -1,5 +1,5 @@
 /**
- * How far a sent recording ran past the piece's Maximum Length, for the teacher (shared/recording-over.js):
+ * How far a sent recording ran past the piece's Maximum Length, for the teacher (shared/recording-over.ts):
  * "6:40 (1:40 over)". A recording is never stopped at the limit on the student's page (Colin, Dec 2: "Yes, warn
  * only"). Plain words only; nothing about grading reads it.
  */

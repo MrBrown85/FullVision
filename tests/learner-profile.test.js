@@ -1,8 +1,8 @@
 /**
  * The Learner Profile's student voice (docs/STUDENT-VOICE-PLAN.md, PR 8;
- * canvas 9d): shared/student-voice.js reads a student's questionnaire
+ * canvas 9d): shared/student-voice.ts reads a student's questionnaire
  * answers and picks out what the profile places by name;
- * teacher/learner-profile.js draws the ID card, About Me, the student's
+ * teacher/learner-profile.ts draws the ID card, About Me, the student's
  * goals and Reflections. Every answer shows, blanks say "No answer", and the
  * student's words are escaped.
  */

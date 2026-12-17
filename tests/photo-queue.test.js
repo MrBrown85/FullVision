@@ -1,5 +1,5 @@
 /**
- * shared/photo-queue.js: photos waiting to send.
+ * shared/photo-queue.ts: photos waiting to send.
  *
  * The queue is written against a small store (list, putAll, update, blobs,
  * remove, clear). These tests give it one kept in memory; loading the file
@@ -8,7 +8,7 @@
  * e2e/photo-modules.spec.js.
  *
  * Every upload in every test here goes through one check (afterEach): the
- * path's five parts must all be server ids by shared/data.js's own test
+ * path's five parts must all be server ids by shared/data.ts's own test
  * (_isUuid). A local id in a storage path fails the test it happened in.
  */
 import { appSource } from './helpers/app-source.js';
@@ -16,7 +16,7 @@ import { runInThisContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // In a block: a module's const can be declared again each time a test reloads the file.
-const source = '{' + appSource(new URL('../shared/photo-queue.js', import.meta.url)) + '\n}';
+const source = '{' + appSource(new URL('../shared/photo-queue.ts', import.meta.url)) + '\n}';
 
 const COURSE = '11111111-1111-4111-8111-111111111111';
 const ASSESSMENT = '22222222-2222-4222-8222-222222222222';
@@ -119,7 +119,7 @@ describe('PhotoQueue', () => {
      (a second tab); otherwise the old one is let go (a reload). */
   function openTab({ keep = false } = {}) {
     if (keep) window.PhotoQueue = undefined;
-    runInThisContext(source, { filename: 'shared/photo-queue.js' });
+    runInThisContext(source, { filename: 'shared/photo-queue.ts' });
     tabs.push(window.PhotoQueue);
     return window.PhotoQueue;
   }
@@ -190,7 +190,7 @@ describe('PhotoQueue', () => {
       });
     });
 
-    it("tells server ids from local ones the way shared/data.js's _isUuid does", () => {
+    it("tells server ids from local ones the way shared/data.ts's _isUuid does", () => {
       const Q = openTab();
       const samples = [COURSE, fileId(7), COURSE.toUpperCase(), LOCAL_SUBMISSION, LOCAL_ASSESSMENT, Q.newLocalId()];
       samples.push('c' + Date.now().toString(36) + 'ab1', 's1731200000000k3x9', '', COURSE + '0', COURSE.slice(1));

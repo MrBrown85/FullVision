@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/build-flags.js')), { filename: 'shared/build-flags.js' });
+runInThisContext(appSource(resolve(root, 'shared/build-flags.ts')), { filename: 'shared/build-flags.ts' });
 
 function items(ns, late) {
   return [...Array(ns).fill({ kind: 'ns' }), ...Array(late).fill({ kind: 'late' })];

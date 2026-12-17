@@ -49,13 +49,13 @@ let URLS, FILES, ALWAYS;
 let server;
 test.beforeAll(() => {
   STAMPED = {
-    constants: servedAt('shared/constants.js'),
+    constants: servedAt('shared/constants.ts'),
     device: 'shared/device.js',
-    gradebook: servedAt('teacher/page-gradebook.js'),
-    reports: servedAt('teacher/page-reports.js'),
-    shell: servedAt('teacher-mobile/shell.js', 'teacher-mobile/index.html'),
+    gradebook: servedAt('teacher/page-gradebook.ts'),
+    reports: servedAt('teacher/page-reports.ts'),
+    shell: servedAt('teacher-mobile/shell.ts', 'teacher-mobile/index.html'),
   };
-  CALC = '/' + servedAt('shared/calc.js');
+  CALC = '/' + servedAt('shared/calc.ts');
   URLS = precacheUrls(distSw());
   // Every address with a fingerprint: the files the install saves.
   FILES = Object.keys(fingerprintsIn(distSw()));
@@ -475,7 +475,7 @@ test('a release while a tab is open: the tab stays on one release until the quie
   expect(notSw(server.state.log)).toEqual([]);
   await expectOneRelease(page, 'a', ['constants', 'device', 'gradebook', 'reports']);
 
-  // The teacher leaves the tab and comes back: shared/auto-update.js looks
+  // The teacher leaves the tab and comes back: shared/auto-update.ts looks
   // for a new version, the new worker installs and takes over, and the tab
   // reloads before it is touched.
   await setHidden(page, true);
@@ -676,7 +676,7 @@ test('a worker that has lost track of a page sends its files to the network', as
   // Offline, a lost page still gets the saved copy, as it did before.
   await context.setOffline(true);
   await stopWorker(context, page);
-  expect(await page.evaluate(file => fetch(file).then(r => r.status), '/' + servedAt('shared/data.js'))).toBe(200);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), '/' + servedAt('shared/data.ts'))).toBe(200);
   await context.setOffline(false);
 
   // The next load is known again.
@@ -698,7 +698,7 @@ test('a page that names no release gets its files from the network: the student 
   expect(await page.evaluate(() => document.querySelector('meta[name="fv-release"]'))).toBeNull();
   const log = server.takeLog();
   // Files the worker holds a saved copy of were still asked of the network.
-  for (const src of ['shared/html.js', 'shared/loading-screen.js', 's/page-view.js'])
+  for (const src of ['shared/html.ts', 'shared/loading-screen.ts', 's/page-view.ts'])
     expect(log, src).toContain('/' + servedAt(src, 's/index.html'));
 });
 

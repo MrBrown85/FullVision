@@ -1,6 +1,6 @@
 /**
- * A recording by a group of more than two, on the student's page: the pure parts (s/rec-group-model.js) and the
- * screens (s/rec-group.js, s/rec-group-who.js; artboards 55 and 56). The page runs as a browser loads it.
+ * A recording by a group of more than two, on the student's page: the pure parts (s/rec-group-model.ts) and the
+ * screens (s/rec-group.ts, s/rec-group-who.ts; artboards 55 and 56). The page runs as a browser loads it.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';

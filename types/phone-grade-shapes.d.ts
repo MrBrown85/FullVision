@@ -1,4 +1,4 @@
-// Shapes for teacher-mobile/tab-grade.js (the phone's Grade tab), written so that file passes
+// Shapes for teacher-mobile/tab-grade.ts (the phone's Grade tab), written so that file passes
 // `tsc --strict`. They list the fields the tab reads and writes; the shared client shapes
 // (FvAssessment, FvStudent, FvScoreEntry, FvRubric) are in data-shapes.d.ts. Where the tab
 // passes an object on to code that is not typed yet, the object keeps an index signature.
@@ -110,7 +110,7 @@ interface PhoneReaderItem {
   level: number;
 }
 
-/** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.js reads it too). */
+/** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */
 interface PhoneReturnArea {
   kind: string;
   revise?: any;

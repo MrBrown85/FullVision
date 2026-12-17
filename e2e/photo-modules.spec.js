@@ -1,5 +1,5 @@
 /**
- * shared/photo-shrink.js and shared/photo-queue.js in a real browser.
+ * shared/photo-shrink.ts and shared/photo-queue.ts in a real browser.
  *
  * The unit tests (tests/photo-shrink.test.js, tests/photo-queue.test.js) run
  * both modules against fakes. These check what only a browser can: a real
@@ -13,8 +13,8 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
-const SHRINK = path.resolve(__dirname, '../shared/photo-shrink.js');
-const QUEUE = path.resolve(__dirname, '../shared/photo-queue.js');
+const SHRINK = path.resolve(__dirname, '../shared/photo-shrink.ts');
+const QUEUE = path.resolve(__dirname, '../shared/photo-queue.ts');
 
 const COURSE = '11111111-1111-4111-8111-111111111111';
 const ASSESSMENT = '22222222-2222-4222-8222-222222222222';

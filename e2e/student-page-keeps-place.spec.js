@@ -5,9 +5,9 @@
  * - Something opened over a list (Your Feedback, a handout, a bulletin's
  *   file) closes back to where the list was scrolled. It used to close to
  *   the top of the page, the row it was opened from out of sight
- *   (s/student.js, listScroll).
+ *   (s/student.ts, listScroll).
  * - A redraw the student did not ask for waits while a finger or the mouse
- *   is down, so the tap under way still lands (s/student.js, later).
+ *   is down, so the tap under way still lands (s/student.ts, later).
  *
  * Demo Mode's sample card; nothing is sent. Writing a reflection counting
  * as activity is in tests/student-card-forms-wired.test.js.

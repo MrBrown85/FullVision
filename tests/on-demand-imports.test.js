@@ -39,10 +39,10 @@ afterEach(() => {
     '../shared/bank-proficiency.js',
     '../shared/bank-comment.js',
     '../shared/seed-data.js',
-    '../shared/writing-paste-lines.js',
-    '../shared/writing-paste.js',
-    '../shared/word-writing.js',
-    '../shared/word-equations.js',
+    '../shared/writing-paste-lines.ts',
+    '../shared/writing-paste.ts',
+    '../shared/word-writing.ts',
+    '../shared/word-equations.ts',
   ])
     vi.doUnmock(path);
   for (const [name, d] of kept.reverse()) {
@@ -56,13 +56,13 @@ afterEach(() => {
 describe('every on-demand app file is fetched by a literal import()', () => {
   it('names the file itself, so a build that follows imports finds it', () => {
     const want = {
-      'shared/competency-wording.js': ["import('./bank-proficiency.js')", "import('./bank-comment.js')"],
-      'teacher/rubric-print.js': ["import('../shared/bank-proficiency.js')"],
-      'teacher/assign-form-tips.js': ["import('../shared/bank-core-competencies.js')"],
-      'teacher/comment-bank.js': ["import('../shared/bank-sets.js')", "import('../shared/comment-bank.js')"],
-      'shared/data-demo.js': ["import('./seed-data.js')"],
-      'shared/word-writing.js': ["import('./word-equations.js')"],
-      'shared/add-work-files.js': [
+      'shared/competency-wording.ts': ["import('./bank-proficiency.js')", "import('./bank-comment.js')"],
+      'teacher/rubric-print.ts': ["import('../shared/bank-proficiency.js')"],
+      'teacher/assign-form-tips.ts': ["import('../shared/bank-core-competencies.js')"],
+      'teacher/comment-bank.ts': ["import('../shared/bank-sets.js')", "import('../shared/comment-bank.js')"],
+      'shared/data-demo.ts': ["import('./seed-data.js')"],
+      'shared/word-writing.ts': ["import('./word-equations.js')"],
+      'shared/add-work-files.ts': [
         "import('./writing-paste-lines.js')",
         "import('./writing-paste.js')",
         "import('./word-writing.js')",
@@ -156,7 +156,7 @@ describe("Demo Mode's sample class (_loadSeedScript)", () => {
 });
 
 describe("Add Work's Word converter", () => {
-  const CONVERTER = ['../shared/writing-paste-lines.js', '../shared/writing-paste.js', '../shared/word-writing.js'];
+  const CONVERTER = ['../shared/writing-paste-lines.ts', '../shared/writing-paste.ts', '../shared/word-writing.ts'];
   const wordFile = () => new File(['x'], 'essay.docx');
 
   it('fetches the three files in order, one after the other, and passes over one that fails', async () => {
@@ -175,11 +175,11 @@ describe("Add Work's Word converter", () => {
     expect(got.said).toBe('That is a Pages file. Export it from Pages as a Word file, then add it.');
     expect(fetched).toEqual(CONVERTER);
     expect(order).toEqual([
-      'start ../shared/writing-paste-lines.js',
-      'end ../shared/writing-paste-lines.js',
-      'start ../shared/writing-paste.js',
-      'start ../shared/word-writing.js',
-      'end ../shared/word-writing.js',
+      'start ../shared/writing-paste-lines.ts',
+      'end ../shared/writing-paste-lines.ts',
+      'start ../shared/writing-paste.ts',
+      'start ../shared/word-writing.ts',
+      'end ../shared/word-writing.ts',
     ]);
   });
 
@@ -216,18 +216,18 @@ describe('the Word equations (word-writing.js, with writingMarks on)', () => {
         throw new Error('not a zip');
       },
     });
-    const { WordWriting } = await import('../shared/word-writing.js');
-    const failed = answer(['../shared/word-equations.js'], FAIL);
+    const { WordWriting } = await import('../shared/word-writing.ts');
+    const failed = answer(['../shared/word-equations.ts'], FAIL);
     await expect(WordWriting.convert(zipFile())).resolves.toEqual({ ok: false, reason: 'no_reader' });
-    expect(failed).toEqual(['../shared/word-equations.js']);
+    expect(failed).toEqual(['../shared/word-equations.ts']);
 
-    vi.doUnmock('../shared/word-equations.js');
-    const fetched = answer(['../shared/word-equations.js'], () => {
+    vi.doUnmock('../shared/word-equations.ts');
+    const fetched = answer(['../shared/word-equations.ts'], () => {
       window.WordEquations = {};
       return {};
     });
     const res = await WordWriting.convert(zipFile());
     expect(res.reason).not.toBe('no_reader');
-    expect(fetched).toEqual(['../shared/word-equations.js']);
+    expect(fetched).toEqual(['../shared/word-equations.ts']);
   });
 });

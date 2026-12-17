@@ -1,5 +1,5 @@
 /**
- * quizSuggestions (shared/calc.js; docs/plans/quizzes-plan.md, "Grade math"
+ * quizSuggestions (shared/calc.ts; docs/plans/quizzes-plan.md, "Grade math"
  * and slice Q4): a table of cases at the table's edges (85.9, 86, 72.9, 73,
  * 49.9, 50), two, three and no questions on a competency, an untagged
  * question, a waiting Text answer, a tolerance's ends, two tries each way
@@ -392,6 +392,6 @@ describe('a suggestion is never a grade: who calls quizSuggestions', () => {
     ['index.html', 'login.html', 'sw.js'].forEach(f => {
       if (/quizSuggestions/.test(readFileSync(join(ROOT, f), 'utf-8'))) found.push(f);
     });
-    expect(found.sort()).toEqual(['shared/calc.js', 'teacher/quiz-results.js']);
+    expect(found.sort()).toEqual(['shared/calc.ts', 'teacher/quiz-results.ts']);
   });
 });

@@ -1,12 +1,12 @@
 /**
  * A phone screen drawn again from the data keeps its place
- * (teacher-mobile/screen-keep.js).
+ * (teacher-mobile/screen-keep.ts).
  *
  * The app redraws the open tab whenever the class's data changes under it:
  * another device's change, the class read again, and, in a class that holds
  * grades until they are returned, two seconds after the teacher stops
  * choosing levels, when it reads which grades are drafts
- * (_refreshGradeReturnsSoon in shared/data.js). Each of those ends in
+ * (_refreshGradeReturnsSoon in shared/data.ts). Each of those ends in
  * _invalidateAndRerender, which these tests call as the app does.
  *
  * Colin, Nov 25 2026: "After a few clicks and scrolls, sometimes it resets

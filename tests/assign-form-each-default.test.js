@@ -1,6 +1,6 @@
 /**
  * A piece takes a copy of its rubric's Grade Individually defaults when the rubric is attached, slice G6
- * (docs/plans/graded-for-plan.md; teacher/assign-form-each.js `saved`). A row a saved Pair or Group piece does not
+ * (docs/plans/graded-for-plan.md; teacher/assign-form-each.ts `saved`). A row a saved Pair or Group piece does not
  * have yet (a new piece, a rubric changed on the form, work that was Individual) starts from its criterion's default,
  * and Save writes it; a row the piece has keeps the piece's setting, whatever the rubric says later. No score moves.
  * A rubric built on the form takes the form’s ticks as its defaults (keepAsDefaults). The data layer and the Rubric
@@ -76,7 +76,7 @@ const ticked = rows => {
     [...document.querySelectorAll('.af-each')].find(b => b.dataset.eachRow === c.id).getAttribute('aria-checked'),
   );
 };
-/* The piece saved as the form would save it, then its rows (teacher/page-assignments.js, assign-past.js). */
+/* The piece saved as the form would save it, then its rows (teacher/page-assignments.ts, assign-past.js). */
 function save(aid, change = () => {}) {
   const list = getAssessments(CID);
   let a = list.find(x => x.id === aid);

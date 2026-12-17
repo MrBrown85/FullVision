@@ -4,8 +4,8 @@
  * grader and phone for the same class").
  *
  * One class with drafts is drawn twice: by the real gradebook
- * (teacher/page-gradebook.js, on tests/helpers/gradebook-dom.js) and by the
- * phone's Grade tab (teacher-mobile/tab-grade.js). With everyone on screen:
+ * (teacher/page-gradebook.ts, on tests/helpers/gradebook-dom.js) and by the
+ * phone's Grade tab (teacher-mobile/tab-grade.ts). With everyone on screen:
  * - the gradebook's "N to return" is the phone's To Return count, and both
  *   are GradeState.draftsWaiting, Class Settings' count;
  * - each Competencies header's Return N Graded is that row's Return N on the

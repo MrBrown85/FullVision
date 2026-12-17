@@ -602,7 +602,7 @@ test.describe('"opened" means the row was on screen', () => {
     await signIn(page);
     await expect.poll(() => sent(fn, posts).length).toBe(1);
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
-    // What the watcher hears, heard the same way: an observer on Piece 39 with s/seen-watch.js's own margins
+    // What the watcher hears, heard the same way: an observer on Piece 39 with s/seen-watch.ts's own margins
     // (the header over the top, the phone's tabs over the bottom) and threshold.
     await page.evaluate(() => {
       const top = document.querySelector('.sp-head').getBoundingClientRect().height;

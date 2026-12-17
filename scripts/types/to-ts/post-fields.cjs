@@ -4,7 +4,7 @@
 // usage: node post-fields.cjs <converted root> <original root>
 const fs = require('fs');
 const path = require('path');
-const ts = require('typescript-5');
+const ts = require(process.env.FV_TS5);
 const root = path.resolve(process.argv[2]);
 const orig = path.resolve(process.argv[3]);
 const load = dir => {

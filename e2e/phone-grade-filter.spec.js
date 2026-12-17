@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* The phone's Grade filter (teacher-mobile/tab-grade.js
+/* The phone's Grade filter (teacher-mobile/tab-grade.ts
    _renderLiveFilterSheet). Each section is a short list, one row a choice
    with a check on what is picked; it was a cloud of outlined capsules
    wrapping at uneven widths (Colin, 2026-11-25: "janky looking filter").

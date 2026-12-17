@@ -1,7 +1,7 @@
 /**
  * SHARED_VARIABLES (scripts/modules/rules.mjs): a top-level variable another file sets, or that its own file
  * sets again while another file reads it, becomes a getter and setter on window when the file becomes a module. The
- * shape is shared/calc.js's caches, which clearProfCache empties and teacher/calc-scale.js swaps out and back.
+ * shape is shared/calc.ts's caches, which clearProfCache empties and teacher/calc-scale.ts swaps out and back.
  *
  * Three parts: the converter writes the bridge and proves it; the proof refuses a copy, a wrong getter or an import
  * of a shared name; and the same swaps, clears and sets leave the same cache state through the bridge as through

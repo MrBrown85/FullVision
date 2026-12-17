@@ -1,7 +1,7 @@
 /**
  * Short Answer (Quiz Answers Board, Stage 4, slice T1; docs/decisions/2026-12-05-quiz-type-storage.md, 2):
  * how calc.js marks one by its Spelling switches and Other Answers, given points and Count As Right; the
- * key's check (shared/data-quiz-kinds.js) and Count As Right's form; what the edge function sends a student
+ * key's check (shared/data-quiz-kinds.ts) and Count As Right's form; what the edge function sends a student
  * once returned (never the rules) and how the page reads it; and Demo Mode's sample quiz. The student's box:
  * tests/quiz-student.test.js.
  */
@@ -169,7 +169,7 @@ describe('a returned Short Answer, as the edge function sends it', () => {
 });
 
 describe('a returned Short Answer on the student’s page', () => {
-  runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+  runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
   const M = globalThis.StudentQuizModel;
   const q = {
     id: 'q1',
@@ -215,7 +215,7 @@ describe('Demo Mode’s sample quiz with Short Answers', () => {
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    runInThisContext(appSource('teacher/quiz-card-grade.js'), { filename: 'teacher/quiz-card-grade.js' });
+    runInThisContext(appSource('teacher/quiz-card-grade.ts'), { filename: 'teacher/quiz-card-grade.ts' });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

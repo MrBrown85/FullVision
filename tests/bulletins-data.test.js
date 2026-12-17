@@ -1,5 +1,5 @@
 /**
- * Bulletins' data layer (shared/data-bulletins.js, slice B1c).
+ * Bulletins' data layer (shared/data-bulletins.ts, slice B1c).
  *
  * Demo Mode keeps bulletins on the device and never calls the server. A
  * signed-in class is tested against stand-in answers for the functions in
@@ -17,7 +17,7 @@ import { runInThisContext } from 'vm';
 import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-for (const file of ['shared/offline-queue.js', 'shared/build-flags.js']) {
+for (const file of ['shared/offline-queue.ts', 'shared/build-flags.ts']) {
   runInThisContext(appSource(resolve(root, file)), { filename: file });
 }
 

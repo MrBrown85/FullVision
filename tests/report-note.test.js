@@ -141,7 +141,7 @@ describe('the note in the data layer', () => {
   });
 
   it('queues and coalesces like the other score writes', () => {
-    const queue = appSource(resolve(root, 'shared/offline-queue.js'));
+    const queue = appSource(resolve(root, 'shared/offline-queue.ts'));
     const coalesce = queue.slice(queue.indexOf('var COALESCE_ENDPOINTS'), queue.indexOf('function _target'));
     expect(coalesce).toContain('save_score_report_note: true');
   });
@@ -254,7 +254,7 @@ describe('the best-piece sentence', () => {
   });
 });
 
-describe('the past-tense check (teacher/comment-lint.js, shared by the grader card and the engine)', () => {
+describe('the past-tense check (teacher/comment-lint.ts, shared by the grader card and the engine)', () => {
   const ok = CommentLint.startsPastTense;
   it('passes a first word ending in -ed, or an irregular past form, whatever its case', () => {
     expect(ok('linked Animal Farm to false equality')).toBe(true);
@@ -423,7 +423,7 @@ describe('the comment engine', () => {
   });
 
   it('reads the note from the data layer in facts()', () => {
-    const src = appSource(resolve(root, 'teacher/comment-bank.js'));
+    const src = appSource(resolve(root, 'teacher/comment-bank.ts'));
     const facts = src.slice(src.indexOf('function factsBare('), src.indexOf('function focusOptions('));
     expect(facts).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');

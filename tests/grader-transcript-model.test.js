@@ -1,5 +1,5 @@
 /**
- * The transcript in the grader, A10b: the pure parts (teacher/grader-transcript-model.js) — sections by
+ * The transcript in the grader, A10b: the pure parts (teacher/grader-transcript-model.ts) — sections by
  * part, which line is lit at a time, where a comment's pin sits, how the engine's progress reads, and
  * which transcript shows.
  */
@@ -7,8 +7,8 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(appSource(new URL('../teacher/grader-transcript-model.js', import.meta.url)), {
-  filename: 'teacher/grader-transcript-model.js',
+runInThisContext(appSource(new URL('../teacher/grader-transcript-model.ts', import.meta.url)), {
+  filename: 'teacher/grader-transcript-model.ts',
 });
 const M = window.GraderTranscriptModel;
 

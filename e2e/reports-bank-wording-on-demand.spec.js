@@ -14,7 +14,7 @@ import { builtFile } from '../scripts/e2e-build.mjs';
    Looked at Dec 8 (PR 2495 found a service-worker race in the test below): here the service worker installs
    during the run (none controls the page at the dashboard; one does by the Rubrics click), fetches
    bank-proficiency.js itself and then answers the page's ask for it. page.on('request') counts the page's ask
-   only, so the count is not touched, and nothing in sw.js or shared/auto-update.js changes Reports on its
+   only, so the count is not touched, and nothing in sw.js or shared/auto-update.ts changes Reports on its
    takeover (a first visit does not reload). Not reproduced on main 4514c1473: 20 of 20, and 20 of 20 with the
    CPU slowed 4x. So the service worker is not shown to cause it, and is left on here.
 

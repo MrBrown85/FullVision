@@ -1,6 +1,6 @@
 /**
- * See Your Work, with Show Marks (S9-F3; s/feedback.js, s/page-view.js,
- * shared/student-view.js): the teacher's Mark Up on the student's page.
+ * See Your Work, with Show Marks (S9-F3; s/feedback.ts, s/page-view.ts,
+ * shared/student-view.ts): the teacher's Mark Up on the student's page.
  *
  * - Only on returned work, only the copy given at Return: a mark the
  *   teacher made or erased since waits on the working copy, which never

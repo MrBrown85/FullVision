@@ -1,0 +1,405 @@
+// @ts-check
+/* rec-flow.js — what happens between the screens of recording on the student
+   page: start, stop, cancel, listen back and keep, and a recording that was
+   cut short. Pure plumbing between s/rec.js (the screens), shared/audio-recorder.js
+   (the microphone) and s/rec-data.js (where parts are kept).
+
+   Each take is kept on the device under a key of its own until its part is up,
+   so starting another one never clears one still going up, and a take a phone
+   call or a reload cut short is found again by key. A kept take's blob is held
+   in memory too, so a failed upload can be tried again.
+
+   Behind the same flag, each take is also a safety copy on the server as it is
+   recorded (s/rec-safety.js, s/rec-recover.js): the take's key ends with its
+   TakeSync id, and a take neither the device nor this page holds is brought
+   back from there onto the same Recording Stopped screen. */
+export type RecTake = {
+  blob: Blob;
+  mime: string;
+  ms: number;
+  peaks: number[];
+  url: string;
+  key: string;
+  ready: Promise<void>;
+  lead?: number;
+  tail?: number;
+};
+
+export const RecFlow = (function () {
+  'use strict';
+  var seq = 0;
+  function A() {
+    return (window as any).AudioRecorder;
+  }
+  /** The safety copy (s/rec-safety.js), when it is there.*/
+  function Safe(): any {
+    return (window as any).RecSafety || null;
+  }
+  function prefix(S: any, R: { aid: string }) {
+    return 'fvrec:' + S.page.student.id + ':' + R.aid + ':';
+  }
+
+  function clear(live: any) {
+    if (!live) return;
+    clearInterval(live.timer);
+    if ((window as any).RecReady) (window as any).RecReady.stop(live);
+    window.RecScript.stop();
+  }
+
+  /**
+   * A saved take from the device, ready to listen to or keep.
+   **/
+
+  function takeFrom(saved: { blob: Blob; mime: string; ms: number }, key: string) {
+    var take: RecTake = {
+      blob: saved.blob,
+      mime: saved.mime,
+      ms: saved.ms,
+      peaks: [] as number[],
+      // The player is told which file this is, so a device that cannot play Opus can decode it (AudioPlayer.remember).
+      url: (window as any).AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
+      key: key,
+      ready: null as any,
+    };
+    take.ready = (window as any).AudioPeaks.fromBlob(saved.blob, 240).then(
+      function (p: any) {
+        take.peaks = p.peaks || [];
+        take.lead = p.lead || 0;
+        take.tail = p.tail || 0;
+        if (p.ms) take.ms = p.ms;
+      },
+      function () {
+        /* shown without bars */
+      },
+    );
+    return take;
+  }
+
+  /**
+   * What a call or a crash left, as the "Recording Stopped" screen.
+   **/
+  function toStopped(S: any, R: any, key: string) {
+    return A()
+      .recover(key)
+      .then(function (saved: any) {
+        if (!saved) return false;
+        R.saved = takeFrom(saved, key);
+        R.step = 'stopped';
+        window.RecStudent.paint('#sp-rec-title');
+        return true;
+      });
+  }
+
+  /**
+   * The first key this student's recording left on the device that no upload is using, or ''.
+   **/
+  function leftOver(S: any, R: any) {
+    var mine = (R.uploads || []).map((u: any) => u.take && u.take.key);
+    return A()
+      .pending()
+      .then(function (keys: string[]) {
+        return keys.filter(k => k.indexOf(prefix(S, R)) === 0 && mine.indexOf(k) < 0)[0] || '';
+      });
+  }
+
+  /**
+   * A cut-short recording from an earlier visit, if there is one: shown first. Without one on the device, the safety copy's.
+   **/
+  function check(S: any, R: any) {
+    var back = (window as any).RecRecover;
+    return leftOver(S, R)
+      .then((key: string) => key || (back ? back.restore(S, R) : ''))
+      .then((key: string) => (key ? toStopped(S, R, key) : false));
+  }
+
+  function interrupted(S: any, R: any, live: any, info: { ms: number; reason: string }) {
+    if (R.live !== live) return;
+    clear(live);
+    R.live = null;
+    if (live.handle && Safe()) live.handle.stop().then(() => Safe().end(live));
+    toStopped(S, R, live.key).then(function (found: boolean) {
+      if (!found) window.RecStudent.exit();
+    });
+  }
+
+  /**
+   * Recording starts on the open microphone: timer running. Called once Get Ready's count is done.
+   **/
+  function go(S: any, R: any, live: any) {
+    if (R.live !== live || live.state !== 'ready' || !live.handle) return;
+    if (live.handle.go) live.handle.go(); // a recorder that has no go() is already recording
+    live.state = 'recording';
+    live.fresh = true;
+    live.timer = setInterval(() => window.RecRecord.tick(R), 200);
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /**
+   * The microphone opened (and the student has said yes to it): the Get Ready screen, nothing recording yet.
+   **/
+  function started(S: any, R: any, live: any, handle: any) {
+    if (R.live !== live) {
+      handle.stop();
+      return;
+    }
+    live.handle = handle;
+    live.state = 'ready';
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /**
+   * The microphone would not open: the screen that says why.
+   **/
+  function refused(R: any, live: any, err: any) {
+    if (Safe()) Safe().cancel(live);
+    clear(live);
+    R.live = null;
+    R.step = 'mic';
+    R.micErr = (err && err.code) || 'busy';
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /**
+   * The Record Here screen, and the microphone behind it.
+   **/
+  function launch(S: any, R: any) {
+    var live = {
+      key: '',
+      handle: null,
+      state: 'starting',
+      quiet: false,
+      hist: [],
+      timer: 0,
+      lines: window.RecScript.linesOf(S, R),
+      script: window.RecScript.fresh(),
+    };
+    live.key = prefix(S, R) + ((Safe() && Safe().begin(R, live)) || Date.now().toString(36) + seq++);
+    R.live = live;
+    R.step = 'record';
+    R.take = null;
+    window.RecStudent.paint('#sp-rec-title');
+    if (!live.lines) {
+      window.RecScript.prefetch(S, R, function (lines) {
+        if (!lines || R.live !== live) return;
+        live.lines = lines;
+        if (live.handle) window.RecStudent.paint();
+      });
+    }
+    A()
+      .start({
+        key: live.key,
+        armed: true,
+        deviceId: R.deviceId || undefined,
+        onLevel: (l: number) => window.RecRecord.level(R, l),
+        onSilent: () => window.RecRecord.showQuiet(R),
+        onStopped: (info: any) => interrupted(S, R, live, info),
+        onPiece: (b: Blob, n: number, ms: number) => Safe() && Safe().piece(live, b, ms),
+      })
+      .then(
+        (handle: any) => started(S, R, live, handle),
+        (err: any) => refused(R, live, err),
+      );
+  }
+
+  /**
+   * Opens the microphone and starts. Without `force`, a take left on the device is shown first.
+   *
+   */
+  function begin(S: any, R: any, force: boolean) {
+    if (force) return launch(S, R);
+    return check(S, R).then((found: boolean) => (found ? undefined : launch(S, R)));
+  }
+
+  /**
+   * Stop: the take is saved, and Listen Back opens.
+   **/
+  function stop(S: any, R: any) {
+    var live = R.live;
+    if (!live || !live.handle) return;
+    clear(live);
+    var stopping = live.handle.stop();
+    R.live = null;
+    R.step = 'listen';
+    R.take = { pending: true, ms: live.handle.time() };
+    window.RecStudent.paint('#sp-rec-title');
+    stopping.then(
+      function (res: any) {
+        if (Safe()) Safe().end(live);
+        var take = takeFrom(res, live.key);
+        R.take = take;
+        if (R.step === 'listen') window.RecStudent.paint('#sp-rec-title');
+        take.ready.then(function () {
+          if (R.take === take && R.step === 'listen' && !window.RecPlay.playingKey()) window.RecStudent.paint();
+        });
+      },
+      function () {
+        if (Safe()) Safe().end(live);
+        toStopped(S, R, live.key);
+      },
+    );
+  }
+
+  /**
+   * Cancel: asks first once there is more than a few seconds.
+   **/
+  function cancel(S: any, R: any, yes: boolean) {
+    var live = R.live;
+    if (!live) return window.RecStudent.exit();
+    if (!yes && live.handle && live.handle.time() > 3000) {
+      var box = document.getElementById('sp-rec-ask');
+      if (box) box.hidden = false;
+      return;
+    }
+    clear(live);
+    R.live = null;
+    if (Safe()) Safe().cancel(live);
+    var done = live.handle ? live.handle.stop() : Promise.resolve();
+    Promise.resolve(done).then(() => A().discard(live.key));
+    R.replacing = null;
+    window.RecStudent.exit();
+  }
+
+  /**
+   * Throws a take away, or lets it go once it is a part (`kept`): its object address, what the device kept and the server's safety copy.
+   *
+   */
+  function drop(take: any, kept?: boolean) {
+    if (!take || take.pending) return;
+    try {
+      URL.revokeObjectURL(take.url);
+      (window as any).AudioPlayer.forget(take.url);
+    } catch (e) {
+      /* gone */
+    }
+    if (take.key) A().discard(take.key);
+    if (take.key && Safe()) Safe().release(take.key, !!kept);
+  }
+
+  /**
+   * Record It Again, on Listen Back: this take goes, a new one starts.
+   **/
+  function again(S: any, R: any) {
+    window.RecPlay.stop();
+    drop(R.take);
+    R.take = null;
+    return begin(S, R, true);
+  }
+
+  function meter(R: any, up: any) {
+    var pct = Math.trunc((up.progress || 0) * 100);
+    var bar = document.querySelector('[data-meter="' + up.id + '"]');
+    if (bar) (bar as HTMLElement).style.width = pct + '%';
+    var meterEl = bar && bar.parentElement;
+    if (meterEl) meterEl.setAttribute('aria-valuenow', String(pct));
+    var num = document.querySelector('[data-pct="' + up.id + '"]');
+    if (num) num.textContent = pct + '%';
+  }
+
+  /**
+   * Puts one take up as a part. A part recorded again takes the old one's place.
+   **/
+  function upload(S: any, R: any, up: any) {
+    up.failed = false;
+    up.progress = 0;
+    var take = up.take;
+    return Promise.resolve(take.ready)
+      .then(() => window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up))
+      .then(() =>
+        window.RecData.addPart(
+          R.aid,
+          { blob: take.blob, mime: take.mime, ms: take.ms, peaks: take.peaks, name: '' },
+          (p: number) => {
+            up.progress = p;
+            meter(R, up);
+          },
+        ),
+      )
+      .then(function (part: any) {
+        // Saved: once the page's list has this part, the length limit counts it there, not here (s/rec-limit.js).
+        up.partId = part && part.id;
+        return window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part;
+      })
+      .then(function (part: any) {
+        if (!up.replaces) return part;
+        return window.RecData.movePart(R.aid, part.id, up.replaces).then(() =>
+          window.RecData.deletePart(R.aid, up.replaces),
+        );
+      })
+      .then(
+        function () {
+          drop(take, true);
+          R.uploads = (R.uploads || []).filter((u: any) => u !== up);
+          return window.RecStudent.reload(R);
+        },
+        function () {
+          up.failed = true;
+          window.RecStudent.paint();
+        },
+      );
+  }
+
+  /**
+   * Keep This Part: the take goes up while the student carries on.
+   *
+   */
+  function keep(S: any, R: any, o?: { record?: boolean }) {
+    var take = R.take;
+    if (!take || take.pending) return;
+    window.RecPlay.stop();
+    var up = {
+      id: 'up' + seq++,
+      n: window.RecRecord.numberOf(R),
+      progress: 0,
+      take: take,
+      replaces: R.replacing || null,
+      failed: false,
+      what: 'Uploading',
+    };
+    R.uploads = (R.uploads || []).concat([up]);
+    R.replacing = null;
+    R.take = null;
+    R.step = 'home';
+    window.RecStudent.paint('#sp-rec-title');
+    upload(S, R, up);
+    if (o && o.record) begin(S, R, true);
+  }
+
+  /**
+   * The saved bit of a stopped recording, kept as it is.
+   *
+   */
+  function keepSaved(S: any, R: any, o?: { record?: boolean }) {
+    R.take = R.saved;
+    R.take.trimOff = true;
+    R.saved = null;
+    keep(S, R, o);
+  }
+
+  /**
+   * Start This Part Over: what was saved goes.
+   **/
+  function startOver(S: any, R: any) {
+    window.RecPlay.stop();
+    drop(R.saved);
+    R.saved = null;
+    return begin(S, R, true);
+  }
+
+  return {
+    begin: begin,
+    stop: stop,
+    cancel: cancel,
+    again: again,
+    keep: keep,
+    keepSaved: keepSaved,
+    startOver: startOver,
+    go: go,
+    check: check,
+    leftOver: leftOver,
+    upload: upload,
+    drop: drop,
+    clear: clear,
+  };
+})();
+
+window.RecFlow = RecFlow; // bridge until the classic files that read it import it

@@ -52,7 +52,7 @@ describe('mutate: the planted bugs', () => {
   });
 
   it('gives the same list every time, in source order, numbered from 1', () => {
-    const calc = readFileSync(new URL('../shared/calc.js', import.meta.url), 'utf-8');
+    const calc = readFileSync(new URL('../shared/calc.ts', import.meta.url), 'utf-8');
     const a = listMutants(calc);
     const b = listMutants(calc);
     expect(a).toEqual(b);
@@ -62,7 +62,7 @@ describe('mutate: the planted bugs', () => {
   });
 
   it('leaves calc.js parseable after every kind of change', () => {
-    const calc = readFileSync(new URL('../shared/calc.js', import.meta.url), 'utf-8');
+    const calc = readFileSync(new URL('../shared/calc.ts', import.meta.url), 'utf-8');
     const seen = new Set();
     for (const m of listMutants(calc)) {
       // The first of each kind, and every fortieth: a mutant that does not parse would count as caught.
@@ -118,7 +118,7 @@ describe('mutate: the report', () => {
     r(5, 'timeout', 'round', 21),
     r(6, 'no-coverage', 'unused', 30),
   ];
-  const meta = { file: 'shared/calc.js', tests: ['tests/calc.test.js'], workers: 2, minutes: 1.5, commit: 'abc' };
+  const meta = { file: 'shared/calc.ts', tests: ['tests/calc.test.js'], workers: 2, minutes: 1.5, commit: 'abc' };
 
   it('counts killed and timed out as caught', () => {
     expect(score(results)).toMatchObject({ caught: 2, total: 6, survived: 3, 'no-coverage': 1, percent: 33.3 });
@@ -137,7 +137,7 @@ describe('mutate: the report', () => {
   it('writes the same report for the same results, in any order', () => {
     const a = renderReport(results, meta);
     expect(renderReport([...results].reverse(), meta)).toBe(a);
-    expect(a).toContain('shared/calc.js:4:1 boundary: `a >= 86` → `a > 86`');
+    expect(a).toContain('shared/calc.ts:4:1 boundary: `a >= 86` → `a > 86`');
     expect(renderSummary(results, meta)).toContain('| letter | 2 | 4 |');
   });
 
@@ -162,7 +162,7 @@ describe('mutate: results kept as they go', () => {
     while (dirs.length) fs.rmSync(dirs.pop(), { recursive: true, force: true });
   });
   const run = (over = {}) => ({
-    file: 'shared/calc.js',
+    file: 'shared/calc.ts',
     hash: 'abc',
     tests: ['tests/calc.test.js'],
     count: 4,
@@ -275,7 +275,7 @@ describe('mutate: how the tests get the changed text', () => {
     const textFile = path.join(dir, 'w0.js');
     fs.writeFileSync(textFile, 'export const planted = 1;\n');
     const was = { target: process.env.FV_MUTATE_TARGET, text: process.env.FV_MUTATE_TEXT };
-    const calc = path.resolve('shared/calc.js');
+    const calc = path.resolve('shared/calc.ts');
     process.env.FV_MUTATE_TARGET = calc;
     process.env.FV_MUTATE_TEXT = textFile;
     try {
@@ -284,7 +284,7 @@ describe('mutate: how the tests get the changed text', () => {
       const plugin = config.plugins.find(p => p.name === 'fv-mutate');
       expect(plugin.load(calc)).toBe('export const planted = 1;\n');
       expect(plugin.load(calc + '?v=1')).toBe('export const planted = 1;\n');
-      expect(plugin.load(path.resolve('shared/data.js'))).toBe(null);
+      expect(plugin.load(path.resolve('shared/data.ts'))).toBe(null);
       // vitest's own cache on disk would hand every mutant the first text it saw.
       expect(config.test.fsModuleCache).toBe(false);
     } finally {

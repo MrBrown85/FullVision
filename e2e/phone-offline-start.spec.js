@@ -249,10 +249,10 @@ test.describe('Desktop app offline after one visit (guard)', () => {
         proficiency: await RubricPrint.loadBankLevels(),
         sentences: await CommentBank.loadBank(),
         core: await imported('/shared/bank-core-competencies.js', () => !!window.BANK_CORE_COMPETENCIES),
-        pasteLines: await imported('/shared/writing-paste-lines.js', () => !!window.WritingPasteLines),
-        paste: await imported('/shared/writing-paste.js', () => !!window.WritingPaste),
-        word: await imported('/shared/word-writing.js', () => !!window.WordWriting),
-        equations: await imported('/shared/word-equations.js', () => !!window.WordEquations),
+        pasteLines: await imported('/shared/writing-paste-lines.ts', () => !!window.WritingPasteLines),
+        paste: await imported('/shared/writing-paste.ts', () => !!window.WritingPaste),
+        word: await imported('/shared/word-writing.ts', () => !!window.WordWriting),
+        equations: await imported('/shared/word-equations.ts', () => !!window.WordEquations),
         excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
       };
     }, at);

@@ -1,7 +1,7 @@
 /**
  * The desktop app's addresses (/dashboard, /gradebook?course=…).
  *
- * The list of pages lives in teacher/router.js and is repeated wherever the
+ * The list of pages lives in teacher/router.ts and is repeated wherever the
  * page must be served as app.html: netlify.toml, the service worker, the e2e
  * and local dev servers (npm run dev and dev:local share scripts/dev-local.mjs). A page missing from one of them 404s
  * on refresh there, or fails offline.
@@ -18,7 +18,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
 
 function routerRoutes() {
-  const block = read('teacher/router.js').match(/var _routes = \{([\s\S]*?)\};/);
+  const block = read('teacher/router.ts').match(/var _routes = \{([\s\S]*?)\};/);
   expect(block).not.toBeNull();
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]).sort();
 }
@@ -58,7 +58,7 @@ describe('app routes are served everywhere the router knows them', () => {
   });
 });
 
-/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.js). */
+/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.ts). */
 const SETS_HASH = /location\.hash\s*=(?!=)/;
 
 describe('app links are plain paths', () => {

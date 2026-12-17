@@ -1,3 +1,3 @@
-// What teacher/quiz-creator-side.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/quiz-creator-side.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var QuizCreatorSide: typeof import('../../../teacher/quiz-creator-side.js').QuizCreatorSide;
+declare var QuizCreatorSide: typeof import('../../../teacher/quiz-creator-side.ts').QuizCreatorSide;

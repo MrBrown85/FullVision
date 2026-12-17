@@ -1,5 +1,5 @@
 /**
- * A warning before the year runs out (shared/photo-expiry.js; migrations/
+ * A warning before the year runs out (shared/photo-expiry.ts; migrations/
  * 2026111705). The nightly job deletes a class's photos once it has gone 365
  * days without being opened; in the 30 days before, the Dashboard and the
  * phone's Students screen show one line per such class:

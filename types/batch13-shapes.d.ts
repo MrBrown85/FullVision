@@ -1,9 +1,9 @@
-// Shapes for batch 13 of the strict-types work: the photo queue (shared/photo-queue.js), the
+// Shapes for batch 13 of the strict-types work: the photo queue (shared/photo-queue.ts), the
 // phone's shared markup and components, the grade-state file and the two Add Work and
 // assessment-copy files. They list the fields those files read. A field a file reads in two
 // spellings is declared in both, optional, as the code reads it. No running code reads this file.
 
-// ── shared/photo-queue.js: pages waiting to send ──
+// ── shared/photo-queue.ts: pages waiting to send ──
 
 /** The ids a page belongs to. A work page has course, assessment, enrollment, submission and file; a handout page course, assessment, resource and file; a bulletin page course, key and file. */
 interface PqIds {
@@ -259,7 +259,7 @@ interface PqLease {
   at: number;
 }
 
-// ── teacher-mobile/components.js: the phone's shared parts ──
+// ── teacher-mobile/components.ts: the phone's shared parts ──
 
 /** What navBar draws. */
 interface McNavOpts {
@@ -303,7 +303,7 @@ interface McLevelOpts {
   attrs: string;
 }
 
-// ── teacher-mobile/markup.js: Mark Up a photo on the phone ──
+// ── teacher-mobile/markup.ts: Mark Up a photo on the phone ──
 
 /** One mark on a page: a tick, a cross, a note, or a pen or highlight stroke. x and y are fractions of the page from its top left. */
 interface MkMark {
@@ -379,7 +379,7 @@ interface MkState {
   frame?: number;
 }
 
-// ── shared/grade-state.js: the Draft and Returned rule ──
+// ── shared/grade-state.ts: the Draft and Returned rule ──
 
 /** One competency's or criterion's part of a grade, as a caller may hold it (any field may be missing). */
 interface GsPartIn {

@@ -1,5 +1,5 @@
 /**
- * Per-entry backoff — shared/offline-queue.js
+ * Per-entry backoff — shared/offline-queue.ts
  *
  * Each failing write waits 1s, 5s, 30s, then 60s between tries, counted from
  * its own last failure. The retry timer sends only the entries that are due,
@@ -15,8 +15,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const Q = window.v2Queue;

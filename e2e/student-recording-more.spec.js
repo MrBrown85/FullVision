@@ -86,7 +86,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.ts).
 const openPiece = async page => {
   // On a wide page the list of work is a sidebar: choose the piece there first.
   const send = piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first();

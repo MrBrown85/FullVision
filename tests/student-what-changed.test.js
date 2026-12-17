@@ -1,7 +1,7 @@
 /**
  * What Changed Since You Last Looked (S4-F5; the artboard's "What Changed
  * Since You Last Looked" and "A Returned Grade Was Updated"), drawn by
- * s/page-view.js from the view's `changes` and each piece's `updated`.
+ * s/page-view.ts from the view's `changes` and each piece's `updated`.
  *
  * A piece counts as changed when it came back, or its returned grade was
  * changed, after the student last opened it (the server's seen_at). The

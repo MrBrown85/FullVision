@@ -10,11 +10,11 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = appSource(resolve(root, 'teacher/page-assignments.js'));
-// _handleFocus and _handleBlur moved to teacher/assign-inputs.js (the last function there is _handleBlur).
-const inputs = appSource(resolve(root, 'teacher/assign-inputs.js'));
-// The module header's markup (renderAssessmentList) moved to teacher/assign-dibels.js.
-const listing = appSource(resolve(root, 'teacher/assign-dibels.js'));
+const src = appSource(resolve(root, 'teacher/page-assignments.ts'));
+// _handleFocus and _handleBlur moved to teacher/assign-inputs.ts (the last function there is _handleBlur).
+const inputs = appSource(resolve(root, 'teacher/assign-inputs.ts'));
+// The module header's markup (renderAssessmentList) moved to teacher/assign-dibels.ts.
+const listing = appSource(resolve(root, 'teacher/assign-dibels.ts'));
 const css = readFileSync(resolve(root, 'teacher/assignments.css'), 'utf-8');
 
 describe('module name box', () => {

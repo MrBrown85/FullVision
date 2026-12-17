@@ -1,4 +1,4 @@
-// Shapes for the Assignments pieces that PageAssignments hands handles to: teacher/assign-returns.js,
+// Shapes for the Assignments pieces that PageAssignments hands handles to: teacher/assign-returns.ts,
 // assign-past.js, assign-form-work.js and assign-rubric-grading.js, written so those files pass
 // `tsc --strict`. The data getters are untyped, so the files cast what they read to these at the call
 // site. Types only; no running code reads this.
@@ -32,7 +32,7 @@ interface AssignHeldRubric extends FvRubric {
   _heldCopy?: boolean;
 }
 
-/** What GraderWork.returnArea says of the row under a grade (shared/grader.js). */
+/** What GraderWork.returnArea says of the row under a grade (shared/grader.ts). */
 interface AssignReturnArea {
   kind: string;
   returnedAt?: string | null;
@@ -130,7 +130,7 @@ interface AssignPastHandover {
   onRubricSelect: (rubricId: string) => void;
   pageState: AssignPageState;
   render: () => void;
-  renderAssessForm: (cid: string, assess?: FvAssessment | null) => string;
+  renderAssessForm: (cid: string, assess: FvAssessment | null) => string;
   setScoreMode: (mode: string) => void;
   showNewForm: () => void;
   _getAssessmentCategoryId: (assessment: FvAssessment | null | undefined) => string;

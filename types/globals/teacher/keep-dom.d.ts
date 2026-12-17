@@ -1,3 +1,3 @@
-// What teacher/keep-dom.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/keep-dom.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var KeepDom: typeof import('../../../teacher/keep-dom.js').KeepDom;
+declare var KeepDom: typeof import('../../../teacher/keep-dom.ts').KeepDom;

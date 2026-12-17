@@ -1,7 +1,7 @@
 /**
  * Rubric Bank: the Rubrics button opens a window listing the class's
  * rubrics (used first, then not used yet) beside the selected rubric, read
- * only, with its actions (teacher/rubric-bank.js).
+ * only, with its actions (teacher/rubric-bank.ts).
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents, seedScores, gotoApp, clickToolbarItem, TEST_COURSE } from './helpers.js';

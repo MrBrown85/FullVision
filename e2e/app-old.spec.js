@@ -1,6 +1,6 @@
 /**
  * A copy of the app too old for the database (docs/plans/old-app-version-check-plan.md), in a real browser. The fake
- * server (helpers.js mockAuth) refuses each save through the client's own fetch (shared/app-level.js, appFetch), with
+ * server (helpers.js mockAuth) refuses each save through the client's own fetch (shared/app-level.ts, appFetch), with
  * the answer PostgREST gives for fv_app_too_old (migrations/2026121720_app_too_old.sql). After the reload it stops
  * refusing, as a page of the new release would not be refused.
  *

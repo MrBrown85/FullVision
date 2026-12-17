@@ -1,6 +1,6 @@
 /**
  * A student withdrawn before they ever reached the server is sent as a withdrawn student, with their marks, when
- * they hold work (the server move, step 5b; shared/withdrawn-never-sent.js).
+ * they hold work (the server move, step 5b; shared/withdrawn-never-sent.ts).
  *
  * Before: their entry in the Withdrawn list was the only copy of them and of every mark they had. A class made
  * offline sent nothing for its Withdrawn list, and a class load kept such an entry as it was, for good.

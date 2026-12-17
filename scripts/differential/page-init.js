@@ -96,7 +96,7 @@ function differentialPageInit(opts) {
     });
   }
   // The files the router loads on demand as modules, each with its own
-  // import() (teacher/router-imports.js, window.RouterImports). An import()
+  // import() (teacher/router-imports.ts, window.RouterImports). An import()
   // is neither a tag nor a fetch, so it is counted here: each loader is
   // wrapped as the object is set on window. Without this the run could move
   // the clock while Assignments' first files were still on their way, and

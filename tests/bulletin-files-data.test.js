@@ -1,5 +1,5 @@
 /**
- * Edit changes everything about a sent bulletin (shared/data-bulletin-files.js; Colin, Dec 9 2026): its kind, and
+ * Edit changes everything about a sent bulletin (shared/data-bulletin-files.ts; Colin, Dec 9 2026): its kind, and
  * its files. Demo Mode keeps the change on the device; signed in, against stand-in answers for the functions
  * migrations/2026121001_bulletin_kind_and_files.sql adds (add_bulletin_file, remove_bulletin_file) and edit_bulletin
  * taking a kind.
@@ -13,7 +13,7 @@ import { runInThisContext } from 'vm';
 import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-for (const file of ['shared/offline-queue.js', 'shared/build-flags.js']) {
+for (const file of ['shared/offline-queue.ts', 'shared/build-flags.ts']) {
   runInThisContext(appSource(resolve(root, file)), { filename: file });
 }
 

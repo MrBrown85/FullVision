@@ -1,5 +1,5 @@
 /* Demo Mode since recordings and Work Together went on by default (Dec 1 2026) holds three groups asking on Light
-   Refraction Lab and two more pieces with recordings waiting (shared/data-teams-demo.js, shared/seed-recordings.js).
+   Refraction Lab and two more pieces with recordings waiting (shared/data-teams-demo.ts, shared/seed-recordings.ts).
    A spec about something else, which wants the sample as it was (only Light Refraction Lab waiting, each student
    alone), has the teacher say No to the groups (each student keeps what they added) and return the two pieces,
    in the page: `await page.evaluate(settleNewDemo)` once the sample has loaded. */

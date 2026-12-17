@@ -18,10 +18,10 @@ const BEFORE_2589 =
 
 describe('a test that builds the file name in a template', () => {
   it('names the file by its stem and is listed as reading it', () => {
-    const repo = memRepo({ 'shared/recording-model.js': 'var RecordingModel = {};\n', 'tests/g.test.js': BEFORE_2589 });
-    expect(namesFile('tests/g.test.js', BEFORE_2589, 'shared/recording-model.js')).toBe(true);
-    expect(readerReport(repo, ['shared/recording-model.js'], [])).toEqual([
-      'tests/g.test.js:5 reads a file whose name it builds, perhaps shared/recording-model.js, not through appSource()',
+    const repo = memRepo({ 'shared/recording-model.ts': 'var RecordingModel = {};\n', 'tests/g.test.js': BEFORE_2589 });
+    expect(namesFile('tests/g.test.js', BEFORE_2589, 'shared/recording-model.ts')).toBe(true);
+    expect(readerReport(repo, ['shared/recording-model.ts'], [])).toEqual([
+      'tests/g.test.js:5 reads a file whose name it builds, perhaps shared/recording-model.ts, not through appSource()',
     ]);
   });
 
@@ -53,14 +53,14 @@ describe('what stays quiet', () => {
       "readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf-8')",
       'appSource(new URL(`../${f}.js`, import.meta.url))',
     );
-    expect(readerReport(memRepo({ 'tests/g.test.js': text }), ['shared/recording-model.js'], [])).toEqual([]);
+    expect(readerReport(memRepo({ 'tests/g.test.js': text }), ['shared/recording-model.ts'], [])).toEqual([]);
   });
 
   it('a template that could not build the file, and a stem with no `.js` put back', () => {
     const other = "for (const f of ['shared/recording-model']) readFileSync(`../teacher/${f}.js`, 'utf-8');\n";
-    expect(readerReport(memRepo({ 'tests/o.test.js': other }), ['shared/recording-model.js'], [])).toEqual([]);
+    expect(readerReport(memRepo({ 'tests/o.test.js': other }), ['shared/recording-model.ts'], [])).toEqual([]);
     const noJs = "const names = ['shared/recording-model'];\nexpect(names).toHaveLength(1);\n";
-    expect(namesFile('tests/n.test.js', noJs, 'shared/recording-model.js')).toBe(false);
+    expect(namesFile('tests/n.test.js', noJs, 'shared/recording-model.ts')).toBe(false);
   });
 });
 
@@ -69,28 +69,28 @@ describe('a test that checks the page or the setup by its text', () => {
   const TEXT =
     "it('in its page', () => {\n" +
     "  expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(\n" +
-    '    \'<script defer src="../teacher-mobile/markup.js"></script>\',\n' +
+    '    \'<script defer src="../teacher-mobile/markup.ts"></script>\',\n' +
     '  );\n' +
-    "  expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain(\"load('teacher-mobile/markup.js')\");\n" +
+    "  expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain(\"load('teacher-mobile/markup.ts')\");\n" +
     '});\n';
   const repo = text =>
     memRepo({
-      'teacher-mobile/index.html': '<script defer src="../teacher-mobile/markup.js"></script>\n',
-      'teacher-mobile/markup.js': 'var MMarkUp = {};\n',
+      'teacher-mobile/index.html': '<script defer src="../teacher-mobile/markup.ts"></script>\n',
+      'teacher-mobile/markup.ts': 'var MMarkUp = {};\n',
       'tests/m.test.js': text,
     });
 
   it('is listed for the defer tag and the load() line it holds', () =>
-    expect(readerReport(repo(TEXT), ['teacher-mobile/markup.js'], [])).toEqual([
-      "tests/m.test.js:3 holds teacher-mobile/markup.js's defer tag as text, which becomes a module tag",
-      "tests/m.test.js:5 holds load('teacher-mobile/markup.js') as text, which tests/setup*.js changes to loadModule()",
+    expect(readerReport(repo(TEXT), ['teacher-mobile/markup.ts'], [])).toEqual([
+      "tests/m.test.js:3 holds teacher-mobile/markup.ts's defer tag as text, which becomes a module tag",
+      "tests/m.test.js:5 holds load('teacher-mobile/markup.ts') as text, which tests/setup*.js changes to loadModule()",
     ]));
 
   it('is quiet once it checks the module tag and loadModule()', () => {
     const after = TEXT.replace('<script defer src', '<script type="module" src').replace(
-      "load('teacher-mobile/markup.js')",
-      "await loadModule('teacher-mobile/markup.js')",
+      "load('teacher-mobile/markup.ts')",
+      "await loadModule('teacher-mobile/markup.ts')",
     );
-    expect(readerReport(repo(after), ['teacher-mobile/markup.js'], [])).toEqual([]);
+    expect(readerReport(repo(after), ['teacher-mobile/markup.ts'], [])).toEqual([]);
   });
 });

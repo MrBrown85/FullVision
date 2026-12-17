@@ -1,5 +1,5 @@
 /**
- * ScanLabelRead's worker side (shared/scan-label-read.js, issue 1881), with a stand-in Worker: answers
+ * ScanLabelRead's worker side (shared/scan-label-read.ts, issue 1881), with a stand-in Worker: answers
  * go back to the read that asked by id, never by the order they arrive; a worker that cannot start or
  * stops leaves every page it held to the page's own thread, with the same answer; a stopped read ends
  * the worker's work and the pages after it go to a fresh worker, in order. That the real worker answers
@@ -15,7 +15,7 @@ import { runInThisContext } from 'vm';
 
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'])
+for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.ts', 'shared/scan-label-read.ts'])
   runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 const R = window.ScanLabelRead;
 

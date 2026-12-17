@@ -1,6 +1,6 @@
 /**
  * Keep Pages and .doc, in the page (Colin, Dec 1 2026; docs/plans/word-files-plan.md), behind the build flag keepFile:
- * shared/kept-file.js (the grader's pane and line for a kept .doc or Pages file) and s/send-kept.js (the student's
+ * shared/kept-file.ts (the grader's pane and line for a kept .doc or Pages file) and s/send-kept.ts (the student's
  * card and Hand In Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
  * shows to its teacher.
  */
@@ -8,7 +8,7 @@ import { appSource } from './helpers/app-source.js';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-const html = appSource('shared/html.js');
+const html = appSource('shared/html.ts');
 function context(flag, more = {}) {
   const window = { BuildFlags: { on: name => name === 'keepFile' && flag }, ...more };
   const ctx = { window, document: undefined, crypto: globalThis.crypto, Date, Promise, String, Math, navigator: {} };
@@ -23,10 +23,10 @@ const text = s =>
     .replace(/\s+/g, ' ')
     .trim();
 
-describe('shared/kept-file.js: the grader', () => {
+describe('shared/kept-file.ts: the grader', () => {
   const load = flag => {
     const ctx = context(flag);
-    runInNewContext(appSource('shared/kept-file.js'), ctx);
+    runInNewContext(appSource('shared/kept-file.ts'), ctx);
     return ctx.window.KeptFile;
   };
   const PAPER = 'Handed in on paper. Grade it from the paper.';
@@ -69,7 +69,7 @@ describe('shared/kept-file.js: the grader', () => {
   });
 });
 
-describe('s/send-kept.js: the student’s card and Hand In Just the File', () => {
+describe('s/send-kept.ts: the student’s card and Hand In Just the File', () => {
   const STEPS = 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.';
   const painted = [];
   const load = flag => {
@@ -80,7 +80,7 @@ describe('s/send-kept.js: the student’s card and Hand In Just the File', () =>
         askClass: () => Promise.reject(new Error('no')),
       },
     });
-    runInNewContext(appSource('s/send-kept.js'), ctx);
+    runInNewContext(appSource('s/send-kept.ts'), ctx);
     return ctx.window.SendKept;
   };
   const send = more => ({

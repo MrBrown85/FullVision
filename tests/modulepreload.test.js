@@ -76,8 +76,8 @@ describe('staticImports', () => {
 
 describe('resolveImport', () => {
   it('resolves ./, ../ and / against the importing file, and leaves other sites alone', () => {
-    expect(resolveImport('./html.js', '/shared/a.js')).toBe('/shared/html.js');
-    expect(resolveImport('../shared/html.js', '/teacher/a.js')).toBe('/shared/html.js');
+    expect(resolveImport('./html.js', '/shared/a.js')).toBe('/shared/html.ts');
+    expect(resolveImport('../shared/html.ts', '/teacher/a.js')).toBe('/shared/html.ts');
     expect(resolveImport('/s/x.js', '/teacher/a.js')).toBe('/s/x.js');
     expect(resolveImport('https://cdn.example/x.js', '/shared/a.js')).toBe(null);
   });
@@ -91,15 +91,15 @@ describe('moduleTags', () => {
   it('reads module tags only, in page order, against the page folder', () => {
     const html = [
       '<script src="../shared/classic.js"></script>',
-      '<script type="module" src="../shared/html.js"></script>',
+      '<script type="module" src="../shared/html.ts"></script>',
       '<script defer src="/shared/deferred.js"></script>',
       '<script nonce="n" type="module" src="/shared/abs.js"></script>',
       '<script type="module" src="https://cdn.example/x.js"></script>',
       '<script type="module">inline()</script>',
     ].join('\n');
-    expect(moduleTags(html, 'teacher-mobile/index.html')).toEqual(['/shared/html.js', '/shared/abs.js']);
-    expect(moduleTags('<script type="module" src="shared/html.js"></script>', 'login.html')).toEqual([
-      '/shared/html.js',
+    expect(moduleTags(html, 'teacher-mobile/index.html')).toEqual(['/shared/html.ts', '/shared/abs.js']);
+    expect(moduleTags('<script type="module" src="shared/html.ts"></script>', 'login.html')).toEqual([
+      '/shared/html.ts',
     ]);
   });
 });
@@ -130,8 +130,8 @@ describe('moduleGraph', () => {
 
 describe('withModulePreloads', () => {
   const site = {
-    '/shared/html.js': 'export function esc() {}',
-    '/teacher/strip.js': "import { esc } from '../shared/html.js';\nimport { deep } from './deep.js';",
+    '/shared/html.ts': 'export function esc() {}',
+    '/teacher/strip.js': "import { esc } from '../shared/html.ts';\nimport { deep } from './deep.js';",
     '/teacher/deep.js': 'export const deep = 1;',
   };
   const page = [
@@ -142,7 +142,7 @@ describe('withModulePreloads', () => {
     '    <script type="module" src="/teacher/strip.js"></script>',
     '  </head>',
     '  <body>',
-    '    <script type="module" src="../shared/html.js"></script>',
+    '    <script type="module" src="../shared/html.ts"></script>',
     '  </body>',
     '</html>',
   ].join('\n');
@@ -152,7 +152,7 @@ describe('withModulePreloads', () => {
     const head = out.slice(0, out.indexOf('</head>'));
     expect([...head.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map(m => m[1])).toEqual([
       '/teacher/strip.js',
-      '/shared/html.js',
+      '/shared/html.ts',
       '/teacher/deep.js',
     ]);
     expect(out).toContain('    <link rel="modulepreload" href="/teacher/deep.js" />\n  </head>');

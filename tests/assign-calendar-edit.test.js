@@ -1,6 +1,6 @@
 /**
  * The Assignments calendar, slice B2 (docs/plans/assignments-calendar-plan.md, section B): what a drag,
- * an arrow key or a typed date does (teacher/assign-calendar-rules.js), and selecting, the selection bar,
+ * an arrow key or a typed date does (teacher/assign-calendar-rules.ts), and selecting, the selection bar,
  * Late Work, the keyboard and Undo on the page in Demo Mode. The order the server gets the writes is in
  * tests/assign-calendar-save-order.test.js; the drags themselves in e2e/assignments-calendar-edit.spec.js.
  */
@@ -207,10 +207,10 @@ describe('selecting', () => {
     expect(document.querySelector('.acal-piece.is-sel')).toBeNull();
   });
 
-  it('Late Work’s menu has its icons and words from shared/late-work.js; an undated piece has no Late Work', () => {
+  it('Late Work’s menu has its icons and words from shared/late-work.ts; an undated piece has no Late Work', () => {
     click(bar(A1));
     const items = Array.from(document.querySelectorAll('.acal-sel-menu [data-acal-late]'));
-    // Those shared/late-work.js offers: no Until End of Term while no term holds the due date.
+    // Those shared/late-work.ts offers: no Until End of Term while no term holds the due date.
     expect(items.map(i => i.dataset.acalLate)).toEqual(['keep', 'until', 'stop']);
     saveCourseConfig(CID, {
       ...getCourseConfig(CID),

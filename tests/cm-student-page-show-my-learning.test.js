@@ -1,6 +1,6 @@
 /**
  * Class Settings › Student Page: Show My Learning for a signed-in class
- * (S13-W2; teacher/cm-student-page.js learningSettings and _turnLearning).
+ * (S13-W2; teacher/cm-student-page.ts learningSettings and _turnLearning).
  *
  * - Offered where Reflect on Feedback is: Demo Mode, or a signed-in class
  *   the server keeps student-page rows for (studentWorkLive), with the

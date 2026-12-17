@@ -1,5 +1,5 @@
 /**
- * A quiz in a grade's copy (shared/data-quiz-copy.js, GradeState.copyOf; G7c of docs/plans/quiz-board-build-plan.md;
+ * A quiz in a grade's copy (shared/data-quiz-copy.ts, GradeState.copyOf; G7c of docs/plans/quiz-board-build-plan.md;
  * migration 2026120505), in Demo Mode on its sample quiz (Plant Growth Quick Check), as
  * migrations/local-test/quiz_returned_copy.py runs the server's: where grades wait for Return, a changed marking or
  * For the Student note waits as a draft that keeps the quiz as returned; put back, the draft ends; an Only Me note,

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
 
 // setup.js stubs PageReports for the router; this loads the real page.
-runInThisContext(appSource('teacher/page-reports.js'), { filename: 'teacher/page-reports.js' });
+runInThisContext(appSource('teacher/page-reports.ts'), { filename: 'teacher/page-reports.ts' });
 
 const { tabs, unknownTab, tabFor, tabIdFor, tabBarHtml } = PageReports._helpers;
 

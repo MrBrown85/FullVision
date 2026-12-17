@@ -1,6 +1,6 @@
 /**
  * The sticker reader in its worker gives exactly the answers it gave on the page's own thread
- * (shared/scan-label-read.js, shared/scan-label-worker.js, shared/scan-label-look.js; issue 1881).
+ * (shared/scan-label-read.ts, shared/scan-label-worker.js, shared/scan-label-look.js; issue 1881).
  *
  * Every page is read three ways and the three answers must be the same, page by page:
  *   before    the reader as it was before the worker (e2e/fixtures/scan-label-read-before.js)
@@ -27,10 +27,10 @@ const TRIALS = Number(process.env.STICKER_COMPARE_TRIALS) || 2;
 const FILES = [
   'vendor/qrcode.js',
   'vendor/jsqr/jsQR.js',
-  'shared/photo-shrink.js',
+  'shared/photo-shrink.ts',
   'shared/scan-label-look.js',
-  'shared/scan-label-pool.js',
-  'shared/scan-label-read.js',
+  'shared/scan-label-pool.ts',
+  'shared/scan-label-read.ts',
   'e2e/fixtures/scan-label-read-before.js',
 ];
 

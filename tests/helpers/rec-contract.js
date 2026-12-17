@@ -1,7 +1,7 @@
 /**
  * The contract between the recording and group screens and their data seams: every field and every refusal
- * code the screens read (docs/plans/audio-submissions-plan.md, "The seam" and "The teams seam"; s/rec-shape.js,
- * shared/data-recordings-shape.js). tests/rec-contract.test.js runs it against the Demo halves; a live half's
+ * code the screens read (docs/plans/audio-submissions-plan.md, "The seam" and "The teams seam"; s/rec-shape.ts,
+ * shared/data-recordings-shape.ts). tests/rec-contract.test.js runs it against the Demo halves; a live half's
  * tests run the same checks against what it answers, so both halves are held to one shape.
  */
 import { expect } from 'vitest';

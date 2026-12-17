@@ -1,7 +1,7 @@
 /**
  * Classes of different shapes for the dashboard's layout tests, built in
  * Demo Mode with the New Class wizard's own data functions
- * (teacher/dash-class-manager.js cwFinishCreate): createCourse, the
+ * (teacher/dash-class-manager.ts cwFinishCreate): createCourse, the
  * reporting-term preset, curriculumGradingDefaults, buildLearningMapFromTags
  * and saveLearningMap; then a roster, assessments over three months with
  * scores, and Core Competency self-assessments when asked for.

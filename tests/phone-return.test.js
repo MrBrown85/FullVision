@@ -315,7 +315,7 @@ describe('a class that returns nothing has no Return on the phone', () => {
 const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 const MC = () => window.MComponents;
 
-// A tap, sent as teacher-mobile/shell.js sends it.
+// A tap, sent as teacher-mobile/shell.ts sends it.
 let cardsRedrawn = 0;
 function tap(el) {
   if (!el) throw new Error('no such control on the screen');

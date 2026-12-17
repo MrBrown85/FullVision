@@ -1,3 +1,3 @@
-// What teacher/add-work-split-turn.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/add-work-split-turn.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AddWorkSplitTurn: typeof import('../../../teacher/add-work-split-turn.js').AddWorkSplitTurn;
+declare var AddWorkSplitTurn: typeof import('../../../teacher/add-work-split-turn.ts').AddWorkSplitTurn;

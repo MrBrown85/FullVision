@@ -7,7 +7,7 @@
  * ask, and they are asked per student row and per piece: with the student
  * page on, studentMarkupWaiting did it for each student of every open card,
  * and the grader's open copied the class's work three times. They now look
- * through the index shared/data-student-work.js keeps for each stored copy
+ * through the index shared/data-student-work.ts keeps for each stored copy
  * of the work (_workIndexOf), and copy only what they give.
  *
  * This file holds the old way beside the new for every student, piece and
@@ -175,7 +175,7 @@ function oldSettings(aid) {
   const out = Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {});
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
-  // 2026120205: Photos and Text Editor, on unless stored off (shared/data-work-kinds.js), written out here.
+  // 2026120205: Photos and Text Editor, on unless stored off (shared/data-work-kinds.ts), written out here.
   out.takes_photos = !(own && own.takes_photos === false);
   out.takes_writing = !(own && own.takes_writing === false);
   return out;

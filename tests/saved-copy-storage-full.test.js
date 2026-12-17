@@ -1,6 +1,6 @@
 /**
  * A saved copy with a part that would not fit is never opened from
- * (shared/data.js, _copyKeysUnsaved).
+ * (shared/data.ts, _copyKeysUnsaved).
  *
  * On Nov 18 2026 a teacher's phone (Safari, whose storage is small) could not
  * save History 12's scores. Swiping through students' photos made Safari
@@ -19,8 +19,8 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 let fake;
@@ -159,7 +159,7 @@ describe('a saved copy missing its scores', () => {
   });
 });
 
-/* A discarded save locks the class's settings (noSendUp, shared/data-config-settings.js _discardWrite): until the class
+/* A discarded save locks the class's settings (noSendUp, shared/data-config-settings.ts _discardWrite): until the class
    is read again, a setting only this device holds is not sent up (_applyBundleCourseConfig). Until Dec 15 2026 a part
    that would not fit removed the class's record, and the lock with it, so the next load sent the setting. */
 describe('a discarded save’s lock on a full device', () => {

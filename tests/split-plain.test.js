@@ -898,11 +898,11 @@ describe('the tag reader and the CI line', () => {
     ).toEqual(['a.js']);
   });
   it('reads Split-proof lines', () => {
-    expect(splitLines('Cut\n\nSplit-proof: shared/data.js -> shared/data-x.js\nCo-Authored-By: x')).toEqual({
-      pairs: [['shared/data.js', 'shared/data-x.js']],
+    expect(splitLines('Cut\n\nSplit-proof: shared/data.ts -> shared/data-x.js\nCo-Authored-By: x')).toEqual({
+      pairs: [['shared/data.ts', 'shared/data-x.js']],
       bad: [],
     });
-    expect(splitLines('Split-proof shared/data.js').bad).toEqual(['Split-proof shared/data.js']);
+    expect(splitLines('Split-proof shared/data.ts').bad).toEqual(['Split-proof shared/data.ts']);
     expect(splitLines('A split proof of x').bad).toEqual([]);
   });
 });

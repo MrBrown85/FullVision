@@ -1,5 +1,5 @@
 /**
- * The Inbox's drop (teacher/dash-inbox-drop.js; D5), the review's fixes:
+ * The Inbox's drop (teacher/dash-inbox-drop.ts; D5), the review's fixes:
  * every action goes to the piece the tile shows and never to another once
  * that piece stops taking work; the cover never outlasts its drag; a file
  * let go just outside the tile is refused; a drag from the page is never

@@ -253,7 +253,7 @@ describe('Class Settings: the student page’s build switch', () => {
 
     describe('for a signed-in teacher', () => {
       let session;
-      /* After an ask of the server that fails, shared/data.js reads the
+      /* After an ask of the server that fails, shared/data.ts reads the
          class again (_convergeOnServer; tests/grade-return-server.test.js
          walks it against a server that has a class to send). This file's
          recording client has none, so the read is noted here, not made. */

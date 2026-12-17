@@ -1,7 +1,7 @@
-// Shapes for the shared UI file (teacher/ui.js), the Reports page, the phone shell and the
+// Shapes for the shared UI file (teacher/ui.ts), the Reports page, the phone shell and the
 // grader, written so those files pass `tsc --strict`. Types only; no running code reads this.
 
-/** What queueSessionExpiredRetry takes (teacher/ui.js): a retry to run once the teacher signs in again. */
+/** What queueSessionExpiredRetry takes (teacher/ui.ts): a retry to run once the teacher signs in again. */
 interface UiSessionRetryOpts {
   key?: string;
   retry?: () => unknown;
@@ -9,7 +9,7 @@ interface UiSessionRetryOpts {
   email?: string;
 }
 
-/** A tab on the Reports bar (teacher/page-reports.js, TABS). Only `id`, `label`, `title`, `show` and `render` are on every tab. */
+/** A tab on the Reports bar (teacher/page-reports.ts, TABS). Only `id`, `label`, `title`, `show` and `render` are on every tab. */
 interface ReportsTab {
   id?: string;
   label?: string;
@@ -49,7 +49,7 @@ interface ReportsTermRow {
   ends_on: string;
 }
 
-/** A screen open on a phone tab, as the shell writes it to data-restore and puts it back (teacher-mobile/shell.js). */
+/** A screen open on a phone tab, as the shell writes it to data-restore and puts it back (teacher-mobile/shell.ts). */
 interface PhoneScreenDesc {
   kind: string;
   sid?: string | null;
@@ -72,7 +72,7 @@ interface PhoneTabState {
   gradeReturnSid: string | null;
 }
 
-/** A level a quiz result suggests for one competency (shared/grader.js, the confirm plan). */
+/** A level a quiz result suggests for one competency (shared/grader.ts, the confirm plan). */
 interface QuizConfirmLevel {
   tagId: string;
   level: number;
@@ -81,7 +81,7 @@ interface QuizConfirmLevel {
   [field: string]: any;
 }
 
-/** One student's row of what the teacher is confirming from a quiz (shared/grader.js quizConfirmPlan). */
+/** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
 interface QuizConfirmRow {
   sid: string;
   attemptId?: string;

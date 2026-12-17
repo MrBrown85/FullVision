@@ -21,11 +21,11 @@ describe('photo-delete-warnings', () => {
    * - Delete Assessment no longer deletes photos: it moves the piece to Recently Deleted for 30 days
    *   (docs/plans/recently-deleted-plan.md), so its question names no photos (e2e/recently-deleted.spec.js).
    * - Deleting a withdrawn student permanently, and Delete Class
-   *   (teacher/dash-class-manager.js), name photos when that student or class
+   *   (teacher/dash-class-manager.ts), name photos when that student or class
    *   has any; the withdrawn student's Download Records says the photos are not
    *   in its file.
    *
-   * Sent work is read through shared/data.js's read side (getCourseSubmissions),
+   * Sent work is read through shared/data.ts's read side (getCourseSubmissions),
    * filled here as Demo Mode fills it (saveDemoStudentWork). With the class's
    * build switch off, nothing sent, or a signed-in teacher's class (the read
    * side has nothing for it until S5-W1), every dialog reads exactly as it did
@@ -244,7 +244,7 @@ describe('photo-delete-warnings', () => {
 
 describe('photo-readers', () => {
   /**
-   * shared/photo-readers.js: the PDF reader behind PhotoShrink's openPdf seam.
+   * shared/photo-readers.ts: the PDF reader behind PhotoShrink's openPdf seam.
    *
    * The real pdf.js from vendor/pdfjs/ runs here (in Node, on the main thread)
    * against small real PDFs made by tests/fixtures/pdf-fixtures.mjs: page
@@ -254,8 +254,8 @@ describe('photo-readers', () => {
    * JPEG pages under the live CSP is in e2e/pdf-pages.spec.js.
    */
 
-  const source = appSource(new URL('../shared/photo-readers.js', import.meta.url));
-  runInThisContext(source, { filename: 'shared/photo-readers.js' });
+  const source = appSource(new URL('../shared/photo-readers.ts', import.meta.url));
+  runInThisContext(source, { filename: 'shared/photo-readers.ts' });
   const PR = window.PhotoReaders;
   const PS = window.PhotoShrink;
 

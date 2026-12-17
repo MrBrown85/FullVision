@@ -1,5 +1,5 @@
 /**
- * Printing on Legal paper (teacher/print-legal.js): which browser's print
+ * Printing on Legal paper (teacher/print-legal.ts): which browser's print
  * box the step pictures, and its words. A page can only suggest its paper;
  * the step names the setting to change in the teacher's own browser.
  */
@@ -9,8 +9,8 @@ import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(appSource(resolve(__dirname, '../teacher/print-legal.js')), {
-  filename: 'teacher/print-legal.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/print-legal.ts')), {
+  filename: 'teacher/print-legal.ts',
 });
 const P = window.PrintLegal;
 

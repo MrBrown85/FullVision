@@ -1,7 +1,7 @@
 /**
  * A signed-in class's work is worked out with one read of the outbox.
  *
- * What was slow: _workServerView (shared/data-student-work.js), worked out
+ * What was slow: _workServerView (shared/data-student-work.ts), worked out
  * once a turn, asked the outbox about four endpoints in turn, and each ask
  * (v2Queue.queued) read and parsed the whole outbox from localStorage, looked
  * up who is signed in, and copied the payloads. It now asks once for all four
@@ -29,8 +29,8 @@ let realGet;
 let reads;
 
 beforeAll(() => {
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 });
 

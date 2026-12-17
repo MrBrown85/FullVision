@@ -2,7 +2,7 @@
  * A section level set by hand applies with no scored work under it (S0-F1c).
  *
  * Colin, 2026-11-09, answering S0-F1b's question: "Show the hand-set level
- * now". Before, shared/calc.js read a teacher's override only once the
+ * now". Before, shared/calc.ts read a teacher's override only once the
  * section had a calculated level to replace, so a competency with no scored
  * work showed nothing whatever was set by hand. Now the hand-set level
  * stands on its own, in all work and in returned grades alike.

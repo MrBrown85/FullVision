@@ -1,5 +1,5 @@
 /**
- * The Comment Bank in the grader (teacher/crit-bank.js,
+ * The Comment Bank in the grader (teacher/crit-bank.ts,
  * docs/plans/comment-bank-plan.md, "The screens > Grader"): Last Time above the box, the
  * Bank row, Add to Bank, the whole bank, the preview and the Overall Comment's row. Same As
  * is held by tests/pin.test.js and is not touched here.

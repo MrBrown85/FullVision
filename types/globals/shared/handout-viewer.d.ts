@@ -1,3 +1,3 @@
-// What shared/handout-viewer.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/handout-viewer.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var HandoutViewer: typeof import('../../../shared/handout-viewer.js').HandoutViewer;
+declare var HandoutViewer: typeof import('../../../shared/handout-viewer.ts').HandoutViewer;

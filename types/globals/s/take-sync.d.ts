@@ -1,5 +1,5 @@
-// What s/take-sync.js, s/take-sync-queue.js, s/take-sync-device.js and s/take-sync-demo.js set for other files to use,
-// as the type check sees it. TakeSyncLive (s/take-sync-live.js, the database slice) is a TakeSyncHalf.
+// What s/take-sync.ts, s/take-sync-queue.ts, s/take-sync-device.ts and s/take-sync-demo.ts set for other files to use,
+// as the type check sees it. TakeSyncLive (s/take-sync-live.ts, the database slice) is a TakeSyncHalf.
 interface TakeSyncTake {
   id: string;
   aid: string;

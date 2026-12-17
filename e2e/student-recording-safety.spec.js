@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 
 /* The safety copy of a take as it is recorded, the device side (docs/plans/audio-submissions-plan.md, "A take is
-   saved to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md): s/rec-safety.js
-   and s/rec-recover.js through TakeSync's Demo half (s/take-sync-demo.js), whose "server" is the page's memory.
+   saved to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md): s/rec-safety.ts
+   and s/rec-recover.ts through TakeSync's Demo half (s/take-sync-demo.ts), whose "server" is the page's memory.
    Demo Mode with the `recordings` flag on, Chromium's fake microphone (FV_SYNTH_MIC=1 on a Mac whose sandbox keeps
    that device from answering). The timing tests run again with the CPU slowed four times. */
 

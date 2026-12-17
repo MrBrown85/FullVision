@@ -20,7 +20,7 @@ import { resolve } from 'node:path';
 const PHOTO = resolve('assets/sample-work/cell-lab-cece-1.jpg');
 
 export async function openDemo(page, ctx, hash) {
-  // No reflection's draft from the screen before, and no demo kept signed in (s/app.js, demoKept): each screen
+  // No reflection's draft from the screen before, and no demo kept signed in (s/app.ts, demoKept): each screen
   // starts fresh at Continue. Cleared on a page of the site first, as the student page signs a kept demo in at once.
   await page.goto((ctx.base || '') + '/s/manifest.json');
   await page.evaluate(() => sessionStorage.clear());

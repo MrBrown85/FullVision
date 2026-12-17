@@ -197,7 +197,7 @@ describe('shared/entry-guard.js', () => {
     const p = page(
       PAGE.replace(
         '<body>',
-        '<body><link rel="modulepreload" href="/shared/x.js"><link rel="modulepreload" href="/teacher-mobile/tab-bar.js">',
+        '<body><link rel="modulepreload" href="/shared/x.js"><link rel="modulepreload" href="/teacher-mobile/tab-bar.ts">',
       ),
     );
     p.wait(20_000);
@@ -211,7 +211,7 @@ describe('shared/entry-guard.js', () => {
     );
     p.wait(600_000);
     expect(p.sent).toEqual([
-      'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/teacher-mobile/tab-bar.js)',
+      'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/teacher-mobile/tab-bar.ts)',
     ]);
   });
 
@@ -249,10 +249,10 @@ describe('shared/entry-guard.js', () => {
 
   it('names a file that came back with an error status', () => {
     const p = page();
-    p.resources.push({ name: 'https://fullvision.ca/teacher-mobile/tab-bar.js', responseStatus: 404, responseEnd: 5 });
+    p.resources.push({ name: 'https://fullvision.ca/teacher-mobile/tab-bar.ts', responseStatus: 404, responseEnd: 5 });
     p.wait(50_000);
     expect(p.sent).toEqual([
-      'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/teacher-mobile/tab-bar.js)',
+      'error: FullVision could not open: nothing arrived for 45 s while it was on screen (/teacher-mobile/tab-bar.ts)',
     ]);
   });
 
@@ -266,7 +266,7 @@ describe('shared/entry-guard.js', () => {
   });
 
   describe('the student page\'s words (data-fv-words="student" on the guard\'s tag)', () => {
-    /* s/index.html's first frame, inside #app, which s/student.js draws over: the guard draws its own screen. */
+    /* s/index.html's first frame, inside #app, which s/student.ts draws over: the guard draws its own screen. */
     const STUDENT =
       '<!doctype html><html><body><div id="app" class="sp-app" aria-live="polite">' +
       '<div class="app-loading fv-first-frame"><div class="app-loading-mark"><svg class="app-loading-logo"></svg></div>' +
@@ -449,8 +449,8 @@ describe('a reused loading screen', () => {
     });
     expect(files.length).toBeGreaterThan(500);
     expect(found.sort()).toEqual([
-      'teacher/add-work-page-view.js inside a function',
-      'teacher/report-one-words.js inside a function',
+      'teacher/add-work-page-view.ts inside a function',
+      'teacher/report-one-words.ts inside a function',
     ]);
   });
 });

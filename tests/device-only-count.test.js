@@ -1,5 +1,5 @@
 /**
- * What is only on this device, counted for Sentry once a day (shared/device-only-count.js,
+ * What is only on this device, counted for Sentry once a day (shared/device-only-count.ts,
  * docs/plans/device-only-to-server-plan.md slice 1). Each count is seeded and read back from the one line a fake
  * Sentry gets; the load-time sends are counted through the real load code; no id, name or value reaches the line,
  * which comes through sentry-init.js's scrubbing whole; Demo Mode, a signed-out page and an offline one send
@@ -16,7 +16,7 @@ import {
   reportDeviceOnlyCounts,
   startDeviceOnlyCount,
   stopDeviceOnlyCount,
-} from '../shared/device-only-count.js';
+} from '../shared/device-only-count.ts';
 import { settle } from './helpers/fake-supabase.js';
 
 // The page's own minute-then-hourly look is stopped: each test looks when it says.
@@ -256,11 +256,11 @@ describe('the load-time sends, counted where they fire', () => {
   // Pin moved (the server move, step 1): that branch now also sends the layout once, so it calls
   // StudentRecordsSync.sendLayout, which asks noteDeviceOnlyLayout first (was: noteDeviceOnlyLayout itself).
   it('the class load asks about the layout only when the server sent none', () => {
-    const src = appSource(new URL('../shared/data-class-bundle.js', import.meta.url));
+    const src = appSource(new URL('../shared/data-class-bundle.ts', import.meta.url));
     expect(src).toMatch(
       /Object\.keys\(rc\.blocks_config\)\.length > 0\)[\s\S]{0,200}\} else if \(_writesEnabled\(\)\) StudentRecordsSync\.sendLayout\(cid\);/,
     );
-    const sync = appSource(new URL('../shared/student-records-sync.js', import.meta.url));
+    const sync = appSource(new URL('../shared/student-records-sync.ts', import.meta.url));
     expect(sync).toMatch(/sendLayout\(cid\) \{[\s\S]{0,120}if \(!noteDeviceOnlyLayout\(cid\)/);
   });
 
@@ -395,7 +395,7 @@ describe('handed to Sentry: the day is used only once the SDK has the line', () 
   // a file that never arrives (a content blocker) leaves its calls dropped. Each test is a page of its own.
   const standIn = () => ({ captureMessage: vi.fn(), captureException: () => {} });
   const page = async () => {
-    const fresh = await import('../shared/device-only-count.js?page=' + Math.random());
+    const fresh = await import('../shared/device-only-count.ts?page=' + Math.random());
     fresh.stopDeviceOnlyCount();
     return fresh;
   };
@@ -455,7 +455,7 @@ describe('once a day, by this device’s clock', () => {
 
   it('a reload does not report again the same day', async () => {
     expect(reportDeviceOnlyCounts(at(15, 9))).toBe(true);
-    const fresh = await import('../shared/device-only-count.js?reload=' + Date.now());
+    const fresh = await import('../shared/device-only-count.ts?reload=' + Date.now());
     fresh.stopDeviceOnlyCount();
     expect(fresh.reportDeviceOnlyCounts(at(15, 10))).toBe(false);
   });

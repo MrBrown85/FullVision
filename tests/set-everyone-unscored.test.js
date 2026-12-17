@@ -4,7 +4,7 @@
  * Missing, who looked scored. Colin (2026-11-03, DECISIONS "Set Everyone
  * To"): it sets only cells with no score yet, a rubric criterion at a time,
  * and leaves out Missing and Excused students. _setEveryonePlan
- * (teacher/assign-rubric-grading.js) picks those cells and the dialog's counts.
+ * (teacher/assign-rubric-grading.ts) picks those cells and the dialog's counts.
  */
 import { appSource } from './helpers/app-source.js';
 import { describe, expect, it, beforeEach } from 'vitest';
@@ -12,7 +12,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 const CID = 'set-everyone';
 
 function plan(aid) {
-  const src = appSource('teacher/assign-rubric-grading.js');
+  const src = appSource('teacher/assign-rubric-grading.ts');
   const fn = src.match(/ {2}function _setEveryonePlan\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_setEveryonePlan in assign-rubric-grading.js').toBeTruthy();
   // eslint-disable-next-line no-new-func

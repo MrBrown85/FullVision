@@ -134,7 +134,7 @@ describe('the Observations card', () => {
   });
 
   it('feeds nothing to Generate', () => {
-    const src = appSource('teacher/comment-bank.js');
+    const src = appSource('teacher/comment-bank.ts');
     expect(src).not.toContain('studentObs');
     expect(src).not.toContain('obsCounts');
   });

@@ -514,10 +514,10 @@ describe('the release name in the pages', () => {
     const ALL = ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
     for (const rel of [...ALL, 'health.html']) if (registers(rel)) expect(pages, rel).toContain(rel);
     expect(ALL.filter(rel => registers(rel))).toEqual(['login.html', 'teacher/app.html', 'teacher-mobile/index.html']);
-    expect(pageFiles('teacher/app.html', read)).toContain('shared/auto-update.js');
+    expect(pageFiles('teacher/app.html', read)).toContain('shared/auto-update.ts');
     // It would see an import the health page's entry gained: that page names no release.
     const withUpdater = rel =>
-      rel === 'shared/health-entry.js'
+      rel === 'shared/health-entry.ts'
         ? read(rel).replace("import './health.js';", "import './health.js';\nimport './auto-update.js';")
         : read(rel);
     expect(registers('health.html')).toBe(false);
@@ -527,8 +527,8 @@ describe('the release name in the pages', () => {
     expect(read('s/index.html')).not.toMatch(/serviceWorker|auto-update\.js/);
     const runs = studentPageFiles(read);
     expect(runs.filter(f => /auto-update\.js$/.test(f) || /serviceWorker\.register/.test(read(f)))).toEqual([]);
-    const later = studentPageFiles(entryWithLine("import '../shared/auto-update.js';", read));
-    expect(later.filter(f => /auto-update\.js$/.test(f))).toEqual(['shared/auto-update.js']);
+    const later = studentPageFiles(entryWithLine("import '../shared/auto-update.ts';", read));
+    expect(later.filter(f => /auto-update\.js$/.test(f))).toEqual(['shared/auto-update.ts']);
   });
 
   it('the worker reads the name the build wrote, after the edge function has rewritten the page', async () => {

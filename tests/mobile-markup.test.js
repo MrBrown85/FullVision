@@ -1,5 +1,5 @@
 /**
- * Mark Up a photo on the phone (S9-F2): teacher-mobile/markup.js, on Demo
+ * Mark Up a photo on the phone (S9-F2): teacher-mobile/markup.ts, on Demo
  * Mode's sample work (Science 8, Cell Microscope Lab; Jordan's page has
  * marks, Noor sent two pages). The data functions are
  * tests/markup-data.test.js's.
@@ -465,12 +465,12 @@ describe('the pen on a slow phone (speed assessment)', () => {
 describe('the phone loads Mark Up', () => {
   it('in its page, its offline copy and its tests; the shell opens it', () => {
     // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(phoneFiles()).toContain('teacher-mobile/markup.js');
+    expect(phoneFiles()).toContain('teacher-mobile/markup.ts');
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
-      '/teacher-mobile/markup.js',
+      '/teacher-mobile/markup.ts',
     );
-    expect(phoneTestFiles()).toContain('teacher-mobile/markup.js');
-    expect(appSource('teacher-mobile/shell.js')).toContain("action === 'm-markup-open'");
+    expect(phoneTestFiles()).toContain('teacher-mobile/markup.ts');
+    expect(appSource('teacher-mobile/shell.ts')).toContain("action === 'm-markup-open'");
   });
 });

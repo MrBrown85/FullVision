@@ -1,3 +1,3 @@
-// What teacher/cm-edit-actions.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/cm-edit-actions.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var CmEditActions: typeof import('../../../teacher/cm-edit-actions.js').CmEditActions;
+declare var CmEditActions: typeof import('../../../teacher/cm-edit-actions.ts').CmEditActions;

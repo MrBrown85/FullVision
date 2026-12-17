@@ -6,7 +6,7 @@ import { makeStudent } from '../helpers/fixtures.js';
 /**
  * Issued reports — "Issue" on Progress Reports saves a fixed copy of every
  * student's report sheets, and deleting a copy removes it. Production write
- * path is window.ReportIssues (teacher/report-issues.js): issue(opts) →
+ * path is window.ReportIssues (teacher/report-issues.ts): issue(opts) →
  * v2.createReportIssue → create_report_issue (straight to the server, not
  * the outbox, because a class's HTML can pass the outbox's size cap), and
  * remove(cid, id) → v2.deleteReportIssue → delete_report_issue. The module
@@ -42,7 +42,7 @@ test.describe('Issued reports — persistence across sign-out', () => {
    */
   async function loadScript(page) {
     await page.evaluate(async () => {
-      if (typeof window.ReportIssues !== 'object') await import('/teacher/report-issues.js');
+      if (typeof window.ReportIssues !== 'object') await import('/teacher/report-issues.ts');
     });
     await page.waitForFunction(() => typeof window.ReportIssues === 'object');
   }

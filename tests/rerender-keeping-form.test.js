@@ -1,7 +1,7 @@
 /**
  * Saving a rubric made from "+ New Rubric" re-renders the Assignments page,
  * which rebuilt the new-assessment form and lost its typed title and
- * description. rerenderKeeping (teacher/ui.js) puts the form the teacher
+ * description. rerenderKeeping (teacher/ui.ts) puts the form the teacher
  * was filling in back in place of the fresh copy.
  */
 import { appSource } from './helpers/app-source.js';
@@ -64,7 +64,7 @@ describe('rerenderKeeping', () => {
 });
 
 describe('saving a rubric from the assessment form', () => {
-  const src = appSource(resolve(root, 'teacher/assign-rubric-criteria.js'));
+  const src = appSource(resolve(root, 'teacher/assign-rubric-criteria.ts'));
   const save = src.slice(src.indexOf('function saveRubricEdit'), src.indexOf('function newRubricFromForm'));
 
   it('re-renders the page around the open form', () => {

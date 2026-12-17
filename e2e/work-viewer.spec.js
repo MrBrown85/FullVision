@@ -1,5 +1,5 @@
 /**
- * The page view (shared/work-viewer.js): the student page's Work tab, Flip
+ * The page view (shared/work-viewer.ts): the student page's Work tab, Flip
  * Through Work, in Demo Mode (Science 8, Noor's Cell Microscope Lab, two
  * pages). The page fits the window: the whole page shows with nothing to
  * scroll, sized by height in its own proportions, centred, with the arrows

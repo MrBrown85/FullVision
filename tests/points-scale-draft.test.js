@@ -1,6 +1,6 @@
 /**
- * Points and Proficiency, read as a draft (teacher/calc-scale.js and
- * teacher/cm-pts-model.js). withGradingScale works a class's grades out under
+ * Points and Proficiency, read as a draft (teacher/calc-scale.ts and
+ * teacher/cm-pts-model.ts). withGradingScale works a class's grades out under
  * a scale that is not saved, with calc.js's own formulas, and leaves nothing
  * behind: after it every grade and every cache reads as before. CmPtsModel
  * holds the rules the ruler always had, and the ghost rule.
@@ -234,7 +234,7 @@ describe('the caches withGradingScale puts back', () => {
     const from = src.indexOf('function ' + fn + '(');
     return src.slice(from, src.indexOf('\n}\n', from));
   };
-  const calc = appSource('shared/calc.js');
+  const calc = appSource('shared/calc.ts');
   const declared = [...calc.matchAll(/^var (_\w+Cache) = \{\};/gm)].map(m => m[1]);
   const swap = body(calc, '_swapProfCaches');
 
@@ -260,7 +260,7 @@ describe('the caches withGradingScale puts back', () => {
     const setsOne = new RegExp('(?:^|[^.\\w$])(' + declared.join('|') + ')\\s*=(?!=)', 'm');
     const files = execFileSync('git', ['ls-files', 'shared', 'teacher', 'teacher-mobile', 's'], { encoding: 'utf8' })
       .split('\n')
-      .filter(f => f.endsWith('.js') && f !== 'shared/calc.js');
+      .filter(f => f.endsWith('.js') && f !== 'shared/calc.ts');
     expect(files.length).toBeGreaterThan(100);
     expect(files.filter(f => setsOne.test(readFileSync(f, 'utf8')))).toEqual([]);
   });

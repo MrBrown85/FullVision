@@ -60,7 +60,7 @@ describe('Help button', () => {
   });
 
   it('the phone Settings sheet links to the help site', () => {
-    const src = appSource(resolve(root, 'teacher-mobile/settings-sheet.js'));
+    const src = appSource(resolve(root, 'teacher-mobile/settings-sheet.ts'));
     expect(src).toContain('href="/help" target="_blank" rel="noopener"');
   });
 });

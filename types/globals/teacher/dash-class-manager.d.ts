@@ -1,3 +1,3 @@
-// What teacher/dash-class-manager.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/dash-class-manager.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var DashClassManager: typeof import('../../../teacher/dash-class-manager.js').DashClassManager;
+declare var DashClassManager: typeof import('../../../teacher/dash-class-manager.ts').DashClassManager;

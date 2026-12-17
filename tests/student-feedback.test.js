@@ -2,7 +2,7 @@
  * Your Feedback and The Whole Rubric (S4-F3; the artboard's "Your Feedback"
  * boards for a Rubric, an Advanced Rubric, a Single-Point Rubric and Points,
  * "The Whole Rubric" and "Your Feedback on a Chromebook"), drawn by
- * s/page-view.js from shared/student-view.js's view.
+ * s/page-view.ts from shared/student-view.ts's view.
  *
  * Every level, letter, percent and word on these screens is the view's,
  * which calc.js and constants.js gave it; the tests read them back from the
@@ -60,7 +60,7 @@ async function openFeedback(page, title) {
   if (q(page, '[data-act="fb-rubric"][aria-pressed="false"]')) await page.click('[data-act="fb-rubric"]');
   return p;
 }
-// Your Rubric's cards (s/fb-rubric.js): each criterion's name, the level given, the teacher's comment on it.
+// Your Rubric's cards (s/fb-rubric.ts): each criterion's name, the level given, the teacher's comment on it.
 const critWords = page =>
   qa(page, '.sp-fbr-card').map(c => [
     words(c.querySelector('.sp-fbr-name')),

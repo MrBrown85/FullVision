@@ -6,7 +6,7 @@
  * one. FV_UPGRADE_FROM names an old build made elsewhere (the release that is live) to start from.
  *
  * The new worker takes charge as it does for a teacher, with no message from the test: sw.js's install ends in
- * skipWaiting() and its activate in clients.claim(); shared/auto-update.js hears controllerchange and reloads once the
+ * skipWaiting() and its activate in clients.claim(); shared/auto-update.ts hears controllerchange and reloads once the
  * tab is hidden or just shown, nothing waits in the outbox and nothing is being edited. Desktop only: the phone was
  * checked by hand.
  */
@@ -92,7 +92,7 @@ async function firstVisit(page, dir, at = '/login.html?demo=1') {
   return kept(page);
 }
 
-/* The tab is shown again, or hidden: shared/auto-update.js looks for a new release when it is shown. */
+/* The tab is shown again, or hidden: shared/auto-update.ts looks for a new release when it is shown. */
 const tab = (page, hidden) =>
   inPage(
     page,
@@ -132,7 +132,7 @@ test('an installed app moves from the old build to the Vite build: no broken sta
   server.state.down = true;
   await page.goto(server.origin + '/dashboard');
   await expectRunning(page, OLD, false);
-  expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.js')))).toBe(true);
+  expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.ts')))).toBe(true);
 
   // The network is back, the install finishes and the new worker is in charge of the old tab. Reports, which this
   // tab has not loaded, opens: it asks for its old files, which the release still carries at their addresses.
@@ -143,9 +143,9 @@ test('an installed app moves from the old build to the Vite build: no broken sta
   const errors = []; // from here: WebKit calls the offline start's failed fetch of /sw.js, which the app catches, one
   page.on('pageerror', e => errors.push(String(e)));
   const reports = () =>
-    page.evaluate(async () => [typeof window.PageReports, !!(await caches.match('/teacher/page-reports.js'))]);
+    page.evaluate(async () => [typeof window.PageReports, !!(await caches.match('/teacher/page-reports.ts'))]);
   expect(await reports()).toEqual(['undefined', false]); // not loaded yet, and in no cache now: the network has it
-  expect(carried).toContain('teacher/page-reports.js');
+  expect(carried).toContain('teacher/page-reports.ts');
   await expectRunning(page, OLD);
   expect((await reports())[0]).toBe('object');
   expect(errors).toEqual([]);

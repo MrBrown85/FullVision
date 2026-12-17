@@ -214,7 +214,7 @@ describe('data-active-course-placeholder', () => {
 
 describe('data-assessments-v2-dispatch', () => {
   /**
-   * v2 assessment CRUD dispatch tests — shared/data.js (Phase 4.2)
+   * v2 assessment CRUD dispatch tests — shared/data.ts (Phase 4.2)
    *
    * Covers:
    *   _canonicalCreateAssessment  → create_assessment (+ tag_ids)
@@ -721,7 +721,7 @@ describe('data-cache-first', () => {
     });
 
     /* A class still in memory with its version, evicted when storage was full: its record stays without owner or
-       version (shared/saved-copy-cleanup.js), so opening it again downloads it whole instead of asking "not
+       version (shared/saved-copy-cleanup.ts), so opening it again downloads it whole instead of asking "not
        modified" of a copy that is no longer there. */
     it('a class evicted while in memory is downloaded whole when it opens again', async () => {
       await saveCopy(5, 'Ada');
@@ -883,7 +883,7 @@ describe('data-cache-first', () => {
 
 describe('data-competency-groups', () => {
   /**
-   * Competency group data layer tests — shared/data.js
+   * Competency group data layer tests — shared/data.ts
    * Tests getCompetencyGroups, saveCompetencyGroups, getCompetencyGroupById,
    * and course isolation.
    */
@@ -1222,7 +1222,7 @@ describe('data-course-config-sync', () => {
 
 describe('data-course-isolation', () => {
   /**
-   * Multi-course data isolation tests — shared/data.js
+   * Multi-course data isolation tests — shared/data.ts
    * Verifies that students, assessments, scores, and learning maps
    * for one course do not leak into another.
    */
@@ -1241,7 +1241,7 @@ describe('data-course-isolation', () => {
     _cache.learningMaps[B] = undefined;
     _cache.config = {};
     localStorage.clear();
-    // Use saveCourses to update the internal COURSES variable (let-scoped in shared/data.js)
+    // Use saveCourses to update the internal COURSES variable (let-scoped in shared/data.ts)
     saveCourses({
       courseA: { id: 'courseA', name: 'Course A', calcMethod: 'mostRecent', decayWeight: 0.65 },
       courseB: { id: 'courseB', name: 'Course B', calcMethod: 'highest', decayWeight: 0.65 },
@@ -1642,7 +1642,7 @@ describe('data-dead-bridge-removed', () => {
 
 describe('data-deletion', () => {
   /**
-   * Deletion and cascade tests — shared/data.js
+   * Deletion and cascade tests — shared/data.ts
    * Tests withdrawStudent taking a student out of the class, deleteRubric on
    * nonexistent,
    * and clearing data via save with empty values.
@@ -1789,7 +1789,7 @@ describe('data-deletion', () => {
 
 describe('data-display', () => {
   /**
-   * Display name and sorting tests — shared/data.js
+   * Display name and sorting tests — shared/data.ts
    */
 
   describe('fullName', () => {
@@ -2149,7 +2149,7 @@ describe('data-init-invokes-canonical-reads', () => {
    * Regression guard — proves initData actually calls the v2 read RPC.
    *
    * This exists because on April 3, 2026 the canonical_schema_foundation migration
-   * dropped every legacy public table, and the shared/data.js reads were gated
+   * dropped every legacy public table, and the shared/data.ts reads were gated
    * behind an `if (false && _useSupabase)` stub for 16 days. Writes worked, but
    * on sign-in no RPC was fired, localStorage silently filled the gap, and
    * sign-out wiped the cache. Teachers reloaded to empty dashboards.
@@ -2232,7 +2232,7 @@ describe('data-init-invokes-canonical-reads', () => {
 
 describe('data-learningmap', () => {
   /**
-   * Learning map accessor tests — shared/data.js
+   * Learning map accessor tests — shared/data.ts
    * Uses flat format (1:1 section-to-tag, section.id = tag.id)
    */
 
@@ -2915,7 +2915,7 @@ describe('data-load-safety', () => {
 
 describe('data-localstorage', () => {
   /**
-   * localStorage safety layer tests — shared/data.js
+   * localStorage safety layer tests — shared/data.ts
    * Tests _safeLSSet, _safeParseLS, and localStorage persistence.
    */
 
@@ -3190,7 +3190,7 @@ describe('data-migration', () => {
 
 describe('data-observations-v2-dispatch', () => {
   /**
-   * v2 observation + template + custom-tag dispatch tests — shared/data.js (Phase 4.4)
+   * v2 observation + template + custom-tag dispatch tests — shared/data.ts (Phase 4.4)
    *
    * Covers:
    *   _persistObservationCreate  → create_observation (single-student quick-post)
@@ -3750,7 +3750,7 @@ describe('data-observations-v2-dispatch', () => {
 
 describe('data-observations', () => {
   /**
-   * Observation function tests — shared/data.js
+   * Observation function tests — shared/data.ts
    * Tests CRUD and filtering for quick observations.
    */
 
@@ -4230,7 +4230,7 @@ describe('data-pending-syncs', () => {
 
 describe('data-questionnaires-v2-dispatch', () => {
   /**
-   * Student questionnaire server calls in shared/data.js
+   * Student questionnaire server calls in shared/data.ts
    * (migrations/20261025_questionnaires_tables_and_functions.sql):
    *
    *   listQuestionnaireTemplates / listCourseQuestionnaires / listCourseResponses
@@ -4398,7 +4398,7 @@ describe('data-remove-restore-competency', () => {
 
 describe('data-report-forms-v2-dispatch', () => {
   /**
-   * Report forms server calls in shared/data.js (migrations/20261020_*):
+   * Report forms server calls in shared/data.ts (migrations/20261020_*):
    *
    *   saveReportTemplate / listReportTemplates / deleteReportTemplate
    *   createReportIssue / listReportIssues / getReportIssue / deleteReportIssue
@@ -4650,7 +4650,7 @@ describe('data-report-forms-v2-dispatch', () => {
 describe('data-reportconfig-prefs-teacher-v2-dispatch', () => {
   /**
    * v2 ReportConfig + TeacherPreference + teacher-lifecycle dispatch tests
-   * shared/data.js (Phase 4.8)
+   * shared/data.ts (Phase 4.8)
    *
    * Covers window.v2 helpers:
    *   applyReportPreset       → apply_report_preset
@@ -4814,7 +4814,7 @@ describe('data-reportconfig-prefs-teacher-v2-dispatch', () => {
 
 describe('data-rubric-checks', () => {
   /**
-   * Advanced Rubric checkboxes in the data layer (shared/data.js,
+   * Advanced Rubric checkboxes in the data layer (shared/data.ts,
    * migrations/20261022_advanced_rubric_checks.sql).
    *
    *   rubric.style and criterion.checks in the rubric cache, from the bundle
@@ -5286,7 +5286,7 @@ describe('data-rubric-link-resend', () => {
    * A rubric saved while one of its competencies still had a local id reached
    * the server without that link: upsert_rubric only sends competency ids the
    * server knows. When the competency lands and is re-keyed, the class's
-   * rubrics are sent again so the link is saved (shared/data.js, the 'tag'
+   * rubrics are sent again so the link is saved (shared/data.ts, the 'tag'
    * re-key and _resendRubricLinks).
    */
 
@@ -5484,7 +5484,7 @@ describe('data-rubric-whole-tags', () => {
 
 describe('data-rubrics', () => {
   /**
-   * Rubric data layer tests — shared/data.js
+   * Rubric data layer tests — shared/data.ts
    *
    * Local-cache CRUD only. Canonical-id patching + remote dispatch is in
    * data-rubrics-v2-sync.test.js. v2 create/update/delete dispatch is in
@@ -5558,7 +5558,7 @@ describe('data-rubrics', () => {
 
 describe('data-scores-write', () => {
   /**
-   * Score write operations and rubric cascade tests — shared/data.js
+   * Score write operations and rubric cascade tests — shared/data.ts
    */
 
   const CID = 'test';
@@ -5725,7 +5725,7 @@ describe('data-scores-write', () => {
 
 describe('data-seed-demo-only', () => {
   /**
-   * Sample data is for Demo Mode only — shared/data.js loadSeedIfNeeded.
+   * Sample data is for Demo Mode only — shared/data.ts loadSeedIfNeeded.
    *
    * A signed-in teacher with no classes must never get the Science 8 demo
    * class written into their account.
@@ -5881,7 +5881,7 @@ describe('data-session-expired-guard', () => {
 
 describe('data-status-score-or-feedback', () => {
   /**
-   * Missing and Excused never go on work with a score or feedback — shared/data.js
+   * Missing and Excused never go on work with a score or feedback — shared/data.ts
    * (hasScoreOrFeedback, canSetAssignmentStatus). Late always can, and a status
    * already on a cell can always be taken off.
    */
@@ -6049,7 +6049,7 @@ describe('data-statuses-migration', () => {
    * _migrateAssignmentStatusFormat() walks every gb-statuses-<cid> key on
    * boot and converts long-form values in place. It must be idempotent —
    * already-short data is a no-op. It keeps no backup (gb-mig-bak-statuses-<cid>)
-   * since the server move's Step 4a: nothing read one (shared/dead-leftovers.js).
+   * since the server move's Step 4a: nothing read one (shared/dead-leftovers.ts).
    */
 
   describe('_migrateAssignmentStatusFormat', () => {
@@ -6158,7 +6158,7 @@ describe('data-statuses-migration', () => {
 
 describe('data-statuses', () => {
   /**
-   * setAssignmentStatus v2 dispatch — shared/data.js
+   * setAssignmentStatus v2 dispatch — shared/data.ts
    *
    * Local-cache status behavior is covered in data-scores.test.js.
    * window.setCellStatus (direct RPC wrapper) is covered in
@@ -6229,7 +6229,7 @@ describe('data-statuses', () => {
 
 describe('data-student-profile-v2-dispatch', () => {
   /**
-   * v2 student-profile + student-records dispatch tests — shared/data.js (Phase 4.6)
+   * v2 student-profile + student-records dispatch tests — shared/data.ts (Phase 4.6)
    *
    * Covers window.v2 helpers:
    *   getStudentProfile     → get_student_profile
@@ -6396,7 +6396,7 @@ describe('data-student-profile-v2-dispatch', () => {
 
 describe('data-students-v2-dispatch', () => {
   /**
-   * v2 student + enrollment CRUD dispatch tests — shared/data.js (Phase 4.1)
+   * v2 student + enrollment CRUD dispatch tests — shared/data.ts (Phase 4.1)
    *
    * Covers:
    *   _canonicalEnrollStudent        → create_student_and_enroll
@@ -6676,7 +6676,7 @@ describe('data-students-v2-dispatch', () => {
 
 describe('data-tags', () => {
   /**
-   * Tag resolution and custom tag tests — shared/data.js
+   * Tag resolution and custom tag tests — shared/data.ts
    */
 
   const CID = 'test';
@@ -6766,7 +6766,7 @@ describe('data-tags', () => {
 
 describe('data-term-rating-v2-dispatch', () => {
   /**
-   * v2 term-rating dispatch test — shared/data.js (Phase 4.7)
+   * v2 term-rating dispatch test — shared/data.ts (Phase 4.7)
    *
    * Covers window.v2.saveTermRating camelCase → snake_case payload translation
    * for save_term_rating. Omitted keys must NOT appear in the wire payload so
@@ -6897,7 +6897,7 @@ describe('data-term-rating-v2-dispatch', () => {
 
 describe('data-term-ratings', () => {
   /**
-   * Term rating tests — shared/data.js
+   * Term rating tests — shared/data.ts
    */
 
   const CID = 'test';

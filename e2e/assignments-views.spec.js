@@ -1,5 +1,5 @@
 /**
- * The Assignments page's views, Assess | Calendar | Bulk Edit (teacher/assign-views.js; Colin, Dec 2 2026,
+ * The Assignments page's views, Assess | Calendar | Bulk Edit (teacher/assign-views.ts; Colin, Dec 2 2026,
  * docs/decisions/2026-12-02-assignments-views-switch.md): "Switch, then button", "Plan for two digits", "Try a
  * narrower button". Demo Mode, Science 8 with its Student Page on, so Show has all five options (Assess, the
  * tightest view, alone has Show).

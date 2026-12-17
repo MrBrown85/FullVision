@@ -22,7 +22,7 @@ import {
 } from '../scripts/check-live-caching.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const router = appSource(resolve(root, 'teacher/router.js'));
+const router = appSource(resolve(root, 'teacher/router.ts'));
 
 const goodPage = {
   path: '/login.html',
@@ -102,7 +102,7 @@ describe('check-live-caching', () => {
       '<script data-fv-entry type="module" crossorigin src="/bundle/app-C4.js"></script>' +
       '<link rel="modulepreload" crossorigin href="/bundle/app-C4.js">';
     expect(hashedFiles(html)).toEqual(['/bundle/app-NR.css', '/bundle/app-C4.js']);
-    expect(hashedFiles('<script src="/shared/data.js"></script>')).toEqual([]);
+    expect(hashedFiles('<script src="/shared/data.ts"></script>')).toEqual([]);
     const ok = { status: 200, cacheControl: 'public,max-age=31536000,immutable' };
     expect(hashedProblems(ok)).toEqual([]);
     expect(hashedProblems({ ...ok, cacheControl: 'public, max-age=31536000, immutable' })).toEqual([]);

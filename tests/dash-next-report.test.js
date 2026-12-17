@@ -1,5 +1,5 @@
 /**
- * The glance row's Next Report card (teacher/dash-next-report.js, Colin, Nov 26 2026): the class's next report that has
+ * The glance row's Next Report card (teacher/dash-next-report.ts, Colin, Nov 26 2026): the class's next report that has
  * not ended, how many of its comments are approved, and when it ends; it opens Write Comments.
  */
 import { appSource } from './helpers/app-source.js';
@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 describe('Next Report', () => {
   let terms, ratings, today;
   beforeAll(() => {
-    runInThisContext(appSource(new URL('../teacher/dash-next-report.js', import.meta.url)));
+    runInThisContext(appSource(new URL('../teacher/dash-next-report.ts', import.meta.url)));
   });
   const saved = {};
   const stub = (name, fn) => {

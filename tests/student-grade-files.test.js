@@ -1,6 +1,6 @@
 /**
- * The files the student page fetches when a screen that shows a grade opens (s/app.js, GRADE_FILES and
- * whenGradesAreIn): shared/calc.js among them. Each is a module (ES modules slices 5 and 8), fetched by its own
+ * The files the student page fetches when a screen that shows a grade opens (s/app.ts, GRADE_FILES and
+ * whenGradesAreIn): shared/calc.ts among them. Each is a module (ES modules slices 5 and 8), fetched by its own
  * import() with a literal path, so a build that follows imports finds it (slice 9). They are preloaded together,
  * then run one after the other in the list's order, as their tags with async = false did. One that fails is let go
  * and tried again on the next call, at a new address (?retry=1), since a browser may keep a module's failed fetch.
@@ -30,13 +30,13 @@ describe('the grade files the student page fetches on demand', () => {
     const page = openStudentPage();
     expect(page.T.gradeFiles.map(f => f[0])).toEqual([
       './student-data.js',
-      '../shared/constants.js',
-      '../shared/calc.js',
-      '../shared/student-view.js',
+      '../shared/constants.ts',
+      '../shared/calc.ts',
+      '../shared/student-view.ts',
       './page-view.js',
     ]);
     // Read from the file itself: the third field is () => import('<the first field>'), nothing else.
-    const ast = parse(readFileSync('s/app.js', 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' });
+    const ast = parse(readFileSync('s/app.ts', 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' });
     let list = null;
     full(ast, n => {
       if (n.type === 'VariableDeclarator' && n.id.name === 'GRADE_FILES') list = n.init;
@@ -54,19 +54,19 @@ describe('the grade files the student page fetches on demand', () => {
 
   it('those not in are preloaded together, then run one after the other in order; no script tag', async () => {
     const page = openStudentPage();
-    mark(page, [missing(page, '../shared/constants.js'), missing(page, '../shared/calc.js')]);
+    mark(page, [missing(page, '../shared/constants.ts'), missing(page, '../shared/calc.ts')]);
     // What had been fetched when each one ran: calc.js is not asked for until constants.js has run.
     const seen = [];
     page.net.fail = src => (seen.push([src, page.fetched.slice()]), false);
     const done = page.T.whenGradesAreIn();
     expect(links(page)).toEqual([
-      ['../shared/constants.js', 'modulepreload'],
-      ['../shared/calc.js', 'modulepreload'],
+      ['../shared/constants.ts', 'modulepreload'],
+      ['../shared/calc.ts', 'modulepreload'],
     ]);
     await done;
     expect(seen).toEqual([
-      ['../shared/constants.js', ['../shared/constants.js']],
-      ['../shared/calc.js', ['../shared/constants.js', '../shared/calc.js']],
+      ['../shared/constants.ts', ['../shared/constants.ts']],
+      ['../shared/calc.ts', ['../shared/constants.ts', '../shared/calc.ts']],
     ]);
     expect(scripts(page)).toEqual([]);
     expect(page.inFlight()).toBe(0);
@@ -74,22 +74,22 @@ describe('the grade files the student page fetches on demand', () => {
 
   it('a call while one is on its way is the same one; nothing is fetched twice', async () => {
     const page = openStudentPage();
-    mark(page, [missing(page, '../shared/calc.js')]);
+    mark(page, [missing(page, '../shared/calc.ts')]);
     const a = page.T.whenGradesAreIn();
     expect(page.T.whenGradesAreIn()).toBe(a);
     await a;
-    expect(page.fetched).toEqual(['../shared/calc.js']);
+    expect(page.fetched).toEqual(['../shared/calc.ts']);
   });
 
   it('one that fails is let go, the rest still run, and the next call asks for a new address', async () => {
     const page = openStudentPage();
     // calc.js keeps its own test (is it in?); page-view.js is said to be missing, so it is fetched after calc.js fails.
-    mark(page, [missing(page, '../shared/calc.js'), missing(page, './page-view.js')]);
+    mark(page, [missing(page, '../shared/calc.ts'), missing(page, './page-view.js')]);
     page.T.gradeFiles[0][1] = () => page.run("typeof assessmentCellValue === 'function'");
     expect(page.run('typeof assessmentCellValue')).toBe('undefined');
-    page.net.fail = src => src === '../shared/calc.js';
+    page.net.fail = src => src === '../shared/calc.ts';
     await expect(page.T.whenGradesAreIn()).resolves.toBeUndefined();
-    expect(page.fetchedAs).toEqual(['../shared/calc.js', 'page-view.js']);
+    expect(page.fetchedAs).toEqual(['../shared/calc.ts', 'page-view.js']);
     expect(page.run('typeof assessmentCellValue')).toBe('undefined');
 
     // Try Again: the network is back. Both still missing are preloaded together at their ?retry=1 addresses, then
@@ -97,24 +97,24 @@ describe('the grade files the student page fetches on demand', () => {
     page.net.fail = () => false;
     const again = page.T.whenGradesAreIn();
     expect(links(page).slice(2)).toEqual([
-      ['../shared/calc.js?retry=1', 'modulepreload'],
+      ['../shared/calc.ts?retry=1', 'modulepreload'],
       ['./page-view.js?retry=1', 'modulepreload'],
     ]);
     expect(page.fetchedAs.slice(2)).toEqual([]);
     await again;
-    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.js?retry=1', 'page-view.js?retry=1']);
+    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.ts?retry=1', 'page-view.js?retry=1']);
     expect(page.run('typeof assessmentCellValue')).toBe('function');
     expect(scripts(page)).toEqual([]);
   });
 
   it('warmed, each is preloaded as a module, once, and nothing runs', () => {
     const page = openStudentPage();
-    mark(page, [missing(page, '../shared/constants.js'), missing(page, '../shared/calc.js')]);
+    mark(page, [missing(page, '../shared/constants.ts'), missing(page, '../shared/calc.ts')]);
     page.T.whenGradesAreIn(true);
     page.T.whenGradesAreIn(true);
     expect(links(page)).toEqual([
-      ['../shared/constants.js', 'modulepreload'],
-      ['../shared/calc.js', 'modulepreload'],
+      ['../shared/constants.ts', 'modulepreload'],
+      ['../shared/calc.ts', 'modulepreload'],
     ]);
     expect(page.fetched).toEqual([]);
   });
@@ -122,9 +122,9 @@ describe('the grade files the student page fetches on demand', () => {
   it('on a built page each is warmed at the file the build says it is in, and asked for again by its import()', async () => {
     // A build has no source addresses: vite.config.mjs writes each grade file's built address on <html>.
     const page = openStudentPage();
-    const built = { '../shared/constants.js': '/bundle/constants-1.js', '../shared/calc.js': '/bundle/calc-1.js' };
+    const built = { '../shared/constants.ts': '/bundle/constants-1.js', '../shared/calc.ts': '/bundle/calc-1.js' };
     page.run(`document.documentElement.setAttribute('data-fv-grade-files', '${JSON.stringify(built)}')`);
-    mark(page, [missing(page, '../shared/constants.js'), missing(page, '../shared/calc.js')]);
+    mark(page, [missing(page, '../shared/constants.ts'), missing(page, '../shared/calc.ts')]);
     page.T.whenGradesAreIn(true);
     expect(links(page).map(l => l[0])).toEqual(['/bundle/constants-1.js', '/bundle/calc-1.js']);
     expect(page.fetched).toEqual([]);
@@ -134,6 +134,6 @@ describe('the grade files the student page fetches on demand', () => {
     await page.T.whenGradesAreIn();
     await page.T.whenGradesAreIn();
     expect(links(page)).toHaveLength(2);
-    expect(page.fetchedAs).toEqual(Array(2).fill(['../shared/constants.js', '../shared/calc.js']).flat());
+    expect(page.fetchedAs).toEqual(Array(2).fill(['../shared/constants.ts', '../shared/calc.ts']).flat());
   });
 });

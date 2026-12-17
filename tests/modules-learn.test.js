@@ -151,7 +151,7 @@ describe('the proof catches a rule 1 rewrite that goes wrong', () => {
   });
 });
 
-/* A file whose global another declaration file declares (shared/quiz-picture-shrink.js's, in
+/* A file whose global another declaration file declares (shared/quiz-picture-shrink.ts's, in
    types/globals/shared/data-quiz-pictures.d.ts), with the bridge line it had already. */
 const SHRINK_DTS =
   '// What shared/other.js sets.\ninterface Window {\n  Other: number;\n  // The shrinker.\n  Shrink?: any;\n}\n';
@@ -217,17 +217,17 @@ describe('rule 2, DECLARATION_MOVES: a global another declaration file declares'
 /* The phone's shape: add-work.js reads MGrade, which tab-grade.js sets, further down the page. Both convert. */
 const lateRepo = (more = {}) =>
   memRepo({
-    'teacher-mobile/index.html': page(['teacher-mobile/add.js', 'teacher-mobile/tab.js', 'teacher-mobile/shell.js']),
+    'teacher-mobile/index.html': page(['teacher-mobile/add.js', 'teacher-mobile/tab.js', 'teacher-mobile/shell.ts']),
     'teacher-mobile/add.js':
       '(function () {\n  function open() {\n    return MGrade.go();\n  }\n  window.MAdd = { open: open };\n})();\n',
     'teacher-mobile/tab.js': '(function () {\n  window.MGrade = { go: () => 1 };\n})();\n',
-    'teacher-mobile/shell.js': 'MAdd.open();\nMGrade.go();\n',
+    'teacher-mobile/shell.ts': 'MAdd.open();\nMGrade.go();\n',
     ...more,
   });
 const LATE = ['teacher-mobile/add.js', 'teacher-mobile/tab.js'];
 
-/* teacher/assign-grader-queue.js's shape: it uses AssignAudio only when window.AssignAudio is there. An import made the
-   whole file fail when teacher/assign-audio.js could not load (#2648), so the Assignments page never drew. */
+/* teacher/assign-grader-queue.ts's shape: it uses AssignAudio only when window.AssignAudio is there. An import made the
+   whole file fail when teacher/assign-audio.ts could not load (#2648), so the Assignments page never drew. */
 describe('a name the file checks for (window.X, typeof X) stays a global, never an import', () => {
   const optionalRepo = (body = 'window.AssignAudio ? AssignAudio.gradeHtml(b) : b') =>
     memRepo({
@@ -275,7 +275,7 @@ describe('rule 3, LATE_READS_STAY_GLOBAL: a global from a module the page loads 
 
   it('imports as before from a module the page loads first', () => {
     const early = lateRepo({
-      'teacher-mobile/index.html': page(['teacher-mobile/tab.js', 'teacher-mobile/add.js', 'teacher-mobile/shell.js']),
+      'teacher-mobile/index.html': page(['teacher-mobile/tab.js', 'teacher-mobile/add.js', 'teacher-mobile/shell.ts']),
     });
     const rr = convert(early, LATE);
     expect(rr.plans[0].late).toEqual([]);
@@ -321,7 +321,7 @@ describe('the proof catches a rule 3 rewrite that goes wrong', () => {
     ));
 });
 
-/* The desktop's shape: teacher/qr-slips.js declares its global and puts it on window behind a guard. */
+/* The desktop's shape: teacher/qr-slips.ts declares its global and puts it on window behind a guard. */
 const SLIPS =
   '// @ts-check\nvar Slips = (function () {\n  return { print: () => 1 };\n})();\n\n' +
   "if (typeof window !== 'undefined') window.Slips = Slips;\n";
@@ -407,22 +407,22 @@ describe('rule 4, GUARDED_BRIDGE: a top-level name put on window behind typeof w
   });
 });
 
-/* The student page's shape: a file that hands its screens to another (s/app.js and StudentPage.addScreens), and the
-   phone's: a closure that sets its global through a name for window (teacher-mobile/revision-sheet.js). */
+/* The student page's shape: a file that hands its screens to another (s/app.ts and StudentPage.addScreens), and the
+   phone's: a closure that sets its global through a name for window (teacher-mobile/revision-sheet.ts). */
 const SCREENS = "(function () {\n  'use strict';\n  StudentPage.addScreens({ home: function () {} });\n})();\n";
 const ALIAS =
   "(function () {\n  'use strict';\n  /** @type {any} */\n  var w = window;\n  w.MSheet = { html: function () {} };\n})();\n";
 const nothingRepo = (more = {}) =>
   memRepo({
-    's/index.html': page(['s/student.js', 's/app.js', 's/sheet.js', 's/later.js']),
-    's/student.js': 'window.StudentPage = { addScreens: function () {} };\n',
-    's/app.js': SCREENS,
+    's/index.html': page(['s/student.ts', 's/app.ts', 's/sheet.js', 's/later.js']),
+    's/student.ts': 'window.StudentPage = { addScreens: function () {} };\n',
+    's/app.ts': SCREENS,
     's/sheet.js': ALIAS,
     's/later.js': 'window.Later = function () { return MSheet; };\n',
     'types/globals/s/sheet.d.ts': '// What s/sheet.js sets.\ninterface Window {\n  MSheet: any;\n}\n',
     ...more,
   });
-const NOTHING = ['s/app.js', 's/sheet.js'];
+const NOTHING = ['s/app.ts', 's/sheet.js'];
 
 describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () => {
   const repo = nothingRepo();
@@ -430,7 +430,7 @@ describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () =
 
   it('becomes a module by one line at its end, every statement as it was, its declaration file untouched', () => {
     expect(r.ok).toBe(true);
-    expect(r.edits.get('s/app.js')).toBe(
+    expect(r.edits.get('s/app.ts')).toBe(
       SCREENS +
         '\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};\n',
     );
@@ -438,12 +438,12 @@ describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () =
       /^\(function \(\) \{[\s\S]*w\.MSheet = [\s\S]*\}\)\(\);\n\n\/\/ .*\nexport \{\};\n$/,
     );
     expect(r.edits.has('types/globals/s/sheet.d.ts')).toBe(false);
-    expect(r.edits.get('s/index.html')).toContain('<script type="module" src="/s/app.js">');
+    expect(r.edits.get('s/index.html')).toContain('<script type="module" src="/s/app.ts">');
     expect(proveFiles(repo, overlay(repo, r.edits), NOTHING).ok).toBe(true);
   });
 
   it('still refuses what a module would change: `this` at the top level', () => {
-    const rr = convert(nothingRepo({ 's/app.js': SCREENS.replace('})();', '}).call(this);') }), ['s/app.js']);
+    const rr = convert(nothingRepo({ 's/app.ts': SCREENS.replace('})();', '}).call(this);') }), ['s/app.ts']);
     expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['NOT_STRICT']);
   });
 });
@@ -463,7 +463,7 @@ describe('the proof catches an OFFERS_NOTHING rewrite that goes wrong', () => {
       'NOT PROVED s/sheet.js: line 1 changes the closure at line 1 other than rule 1 (rules.mjs, CLOSURE_RETURNS) allows: only its last statement, window.X = e, may become return e, and only when it never returns early, sets window.X nowhere else and never reads X bare',
     ));
   it('an export list that names something', () =>
-    expect(prove({ 's/app.js': t => t.replace('export {};', "export { StudentPage } from './student.js';") })).toMatch(
+    expect(prove({ 's/app.ts': t => t.replace('export {};', "export { StudentPage } from './student.js';") })).toMatch(
       /^NOT PROVED s\/app.js: line \d+: an export list; only declarations are exported/,
     ));
   it('`export {};` in a file that exports something else', () => {
@@ -574,18 +574,18 @@ describe('--survey, the ledger', () => {
     expect(Object.keys(next.files)).toEqual(['shared/b.js', 'teacher-mobile/a.js']);
     expect(next.byDir['teacher-mobile']).toEqual({ READY: { files: 1, alone: 1 } });
     const repo = memRepo({
-      'teacher-mobile/index.html': page(['teacher-mobile/shell.js']),
-      'teacher-mobile/shell.js': '(function () {\n  boot();\n})();\n',
+      'teacher-mobile/index.html': page(['teacher-mobile/shell.ts']),
+      'teacher-mobile/shell.ts': '(function () {\n  boot();\n})();\n',
     });
-    expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.js']).toEqual({
+    expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.ts']).toEqual({
       codes: ['LATER_SLICE'],
       detail: "slice 10 of the plan, the entry points: it boots the phone's page",
     });
     const desk = memRepo({
-      'teacher/app.html': page(['teacher/router.js']),
-      'teacher/router.js': 'var Router = { boot() {} };\nRouter.boot();\n',
+      'teacher/app.html': page(['teacher/router.ts']),
+      'teacher/router.ts': 'var Router = { boot() {} };\nRouter.boot();\n',
     });
-    expect(survey(desk, ['teacher'])['teacher/router.js']).toEqual({
+    expect(survey(desk, ['teacher'])['teacher/router.ts']).toEqual({
       codes: ['LATER_SLICE'],
       detail: "slice 10 of the plan, the entry points: it boots the desktop's page",
     });

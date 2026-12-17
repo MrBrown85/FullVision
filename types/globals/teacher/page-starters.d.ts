@@ -1,3 +1,3 @@
-// What teacher/page-starters.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/page-starters.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PageStarters: typeof import('../../../teacher/page-starters.js').PageStarters;
+declare var PageStarters: typeof import('../../../teacher/page-starters.ts').PageStarters;

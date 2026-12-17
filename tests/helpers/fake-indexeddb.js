@@ -1,5 +1,5 @@
 /**
- * An IndexedDB in memory, for unit tests of shared/outbox-idb-store.js. What the outbox uses, as browsers do it:
+ * An IndexedDB in memory, for unit tests of shared/outbox-idb-store.ts. What the outbox uses, as browsers do it:
  *
  * - open() with an upgrade; object stores with a key path, auto-increment and unique indexes; get, getAll, getAllKeys,
  *   put, add, delete, clear; array keys; index get; deleteDatabase, which asks every open connection to close (versionchange).

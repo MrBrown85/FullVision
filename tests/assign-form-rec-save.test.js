@@ -16,8 +16,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -143,7 +143,7 @@ describe('saving the Student Work answers, signed in', () => {
   it('with Recordings on sends only the recording keys, and only what differs, through saveSettings', async () => {
     flag('recordings', true);
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
-    // The card's presses (teacher/assign-form-card.js): Recording and Link ticked, a length, Each Student.
+    // The card's presses (teacher/assign-form-card.ts): Recording and Link ticked, a length, Each Student.
     AssignFormCard.press('kind', 'recording', w);
     AssignFormCard.press('kind', 'link', w);
     AssignFormCard.press('rec_len', 'up', w);
@@ -159,7 +159,7 @@ describe('saving the Student Work answers, signed in', () => {
   it('with Work Together on adds only the group keys', async () => {
     flag('workTogether', true);
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
-    // The Students row's switches (teacher/assign-form-groups.js): on, with permission, Up To 3.
+    // The Students row's switches (teacher/assign-form-groups.ts): on, with permission, Up To 3.
     AssignFormGroups.press('own_on', 'yes', w);
     AssignFormGroups.press('own_step', 'up', w);
     saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));

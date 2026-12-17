@@ -1,7 +1,7 @@
 /**
  * Nothing sits under the phone's tab bar (Colin, Dec 8 2026, from the Home Screen on his iPhone: on Bulletins,
  * Post a Photo and Write a Bulletin were drawn under the floating tab bar, a blue half and a grey half showing below
- * it). Each screen's content leaves --m-tab-under clear at its bottom (teacher-mobile/tab-room.js measures it). A
+ * it). Each screen's content leaves --m-tab-under clear at its bottom (teacher-mobile/tab-room.ts measures it). A
  * measure taken while iOS had the page scrolled up to show a field above the keyboard came out as the bar's room
  * less that scroll, and it stayed until the next resize. Playwright has no keyboard and no safe area, so the spec
  * stands in for both: an iPhone's Home bar as the gap iOS gives the bar (34 pt of safe area: 26 px), and the

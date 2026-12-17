@@ -1,3 +1,3 @@
-// What shared/work-glance.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/work-glance.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var WorkGlance: typeof import('../../../shared/work-glance.js').WorkGlance;
+declare var WorkGlance: typeof import('../../../shared/work-glance.ts').WorkGlance;

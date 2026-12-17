@@ -1,7 +1,7 @@
 /**
- * Pin: what the gradebook writes (teacher/page-gradebook.js), and Class
- * Results' own Mark Missing (teacher/class-results.js), before S1-T1 moves
- * these writes onto shared/grader.js.
+ * Pin: what the gradebook writes (teacher/page-gradebook.ts), and Class
+ * Results' own Mark Missing (teacher/class-results.ts), before S1-T1 moves
+ * these writes onto shared/grader.ts.
  *
  * The gradebook is drawn on a linkedom document and worked the way a
  * teacher works it. A click on a cell opens the grader dialog, whose
@@ -18,7 +18,7 @@
  * - Undo: Cmd+Z and the Score Cleared toast.
  * The gradebook has no paste and no fill but Mark Blank Cells.
  *
- * After each one this records which score writers in shared/data.js the
+ * After each one this records which score writers in shared/data.ts the
  * screen called, with which arguments, in which order
  * (tests/helpers/pin-writer-calls.js), the RPCs sent, in order, and what
  * the cache holds. It records today's behaviour, oddities included; the PR
@@ -49,7 +49,7 @@ import {
 import { recordWriters } from './helpers/pin-writer-calls.js';
 
 // Loaded before the page starts, as teacher/app.html does.
-runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.ts'), { filename: 'teacher/class-results.ts' });
 
 const CID = U(1);
 const AVA = U(11);

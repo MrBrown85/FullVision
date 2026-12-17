@@ -45,7 +45,7 @@ function walk(node, visit, parents = []) {
 }
 
 /* `window.Name = (function () { … })();`, with or without a cast around window; or a page file's own
-   `(function () { … })();` (s/app.js, s/bulletins.js), which hands to its pieces and is none itself. */
+   `(function () { … })();` (s/app.ts, s/bulletins.ts), which hands to its pieces and is none itself. */
 function closuresOf(ast) {
   const out = [];
   for (const st of ast.body) {

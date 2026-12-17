@@ -25,7 +25,7 @@ describe('edit-copy-duplicate-checks', () => {
 
   /* _scoreMoveMaps as written in assign-crud.js (moved from page-assignments.js). */
   function scoreMoveMaps() {
-    const src = appSource('teacher/assign-crud.js');
+    const src = appSource('teacher/assign-crud.ts');
     const fn = src.match(/ {2}function _scoreMoveMaps\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
     expect(fn, '_scoreMoveMaps in assign-crud.js').toBeTruthy();
     // eslint-disable-next-line no-new-func
@@ -130,10 +130,10 @@ describe('edit-student-keys', () => {
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
       runInThisContext(
         '{' +
-          appSource(resolve(root, 'teacher/page-student.js')) +
+          appSource(resolve(root, 'teacher/page-student.ts')) +
           '\n}' /* a block: the module's const can be declared again */,
         {
-          filename: 'teacher/page-student.js',
+          filename: 'teacher/page-student.ts',
         },
       );
       DashClassManager.resetState();
@@ -234,10 +234,10 @@ describe('edit-student-parent-emails', () => {
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
       runInThisContext(
         '{' +
-          appSource(resolve(root, 'teacher/page-student.js')) +
+          appSource(resolve(root, 'teacher/page-student.ts')) +
           '\n}' /* a block: the module's const can be declared again */,
         {
-          filename: 'teacher/page-student.js',
+          filename: 'teacher/page-student.ts',
         },
       );
       DashClassManager.resetState();

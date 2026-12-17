@@ -1,3 +1,3 @@
-// What s/rec-transcript.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/rec-transcript.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RecTranscript: typeof import('../../../s/rec-transcript.js').RecTranscript;
+declare var RecTranscript: typeof import('../../../s/rec-transcript.ts').RecTranscript;

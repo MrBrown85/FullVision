@@ -1,5 +1,5 @@
 /**
- * Pin: moveRubricScores (shared/data.js), the client half of Edit a Copy on
+ * Pin: moveRubricScores (shared/data.ts), the client half of Edit a Copy on
  * scored work (S0-P1, docs/plans/student-page-build-plan.md).
  *
  * The copy's criteria and checkboxes have new ids, so one assessment's
@@ -240,7 +240,7 @@ describe('pin: moveRubricScores', () => {
   });
 
   it('moves on this device and sends nothing in Demo Mode', async () => {
-    // shared/supabase.js is not loaded here; this is its isDemoMode().
+    // shared/supabase.ts is not loaded here; this is its isDemoMode().
     const was = globalThis.isDemoMode;
     globalThis.isDemoMode = () => true;
     localStorage.setItem('gb-demo-mode', '1');

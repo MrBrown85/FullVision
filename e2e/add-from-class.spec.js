@@ -1,5 +1,5 @@
 /**
- * Add From Another Class (teacher/add-from-class.js; Colin, Nov 17: "add
+ * Add From Another Class (teacher/add-from-class.ts; Colin, Nov 17: "add
  * from another class looks janky- redesign this so it's cleaner and more
  * intuitive"). Demo Mode: Science 8 is the class copied from; a second
  * section, Block B, is the class in view. Block B already holds a linked

@@ -132,26 +132,26 @@ describe('Demo Mode sends nothing to Supabase', () => {
   });
 });
 
-/* The student page's card path (s/app.js, s/assignments.js,
-   s/student-data.js; docs/plans/student-page-build-plan.md, 1.10). Demo Mode
+/* The student page's card path (s/app.ts, s/assignments.ts,
+   s/student-data.ts; docs/plans/student-page-build-plan.md, 1.10). Demo Mode
    builds the card, the identity check and the page for one class on the
    device, and the edge function is never asked.
-   Since S0-W1 a real card does ask it, from one place: `ask` in s/app.js,
+   Since S0-W1 a real card does ask it, from one place: `ask` in s/app.ts,
    which answers on the device and returns before the call whenever the
    page is in Demo Mode. The other two files still hold no way to ask. */
 describe('Demo Mode sends nothing from the student page', () => {
-  const CARD_FILES = ['s/app.js', 's/assignments.js', 's/student-data.js', 's/settings.js', 's/icon-count.js'];
+  const CARD_FILES = ['s/app.ts', 's/assignments.ts', 's/student-data.ts', 's/settings.ts', 's/icon-count.ts'];
   const source = file => readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
 
   it.each(CARD_FILES)('%s has no way of its own to reach a server', file => {
     const src = source(file);
     expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/);
     expect(src).not.toMatch(/functions\/v1|supabase\.co|__ENV/i);
-    if (file !== 's/app.js') expect(src).not.toMatch(/StudentPage\.call\b|supabase/i);
+    if (file !== 's/app.ts') expect(src).not.toMatch(/StudentPage\.call\b|supabase/i);
   });
 
-  it('s/app.js asks the function from one place, and never from Demo Mode', () => {
-    const src = source('s/app.js');
+  it('s/app.ts asks the function from one place, and never from Demo Mode', () => {
+    const src = source('s/app.ts');
     // One call, and no other name for it.
     expect(src.match(/StudentPage\.call\b/g)).toHaveLength(1);
     expect(src).not.toMatch(/=\s*StudentPage\.call\b|StudentPage\[/);
@@ -194,7 +194,7 @@ describe('Demo Mode sends nothing from the student page', () => {
       expect(page.root().querySelectorAll('.sp-row, .sp-piece').length).toBeGreaterThan(0);
       expect(page.calls).toEqual([]);
       // The only files fetched late are the site's own calc.js and constants.js.
-      expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
+      expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
     },
   );
 
@@ -204,7 +204,7 @@ describe('Demo Mode sends nothing from the student page', () => {
       await page.start(hash);
       expect(page.calls, hash).toEqual([]);
       // Demo Mode's questions come from the site's own templates file.
-      expect(page.fetched, hash).toEqual(['../shared/questionnaire-templates.js']);
+      expect(page.fetched, hash).toEqual(['../shared/questionnaire-templates.ts']);
     }
   });
 });
@@ -377,16 +377,16 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
 
   it('the rule and the grader name no server function', () => {
     // Mark Up (S9-F1) too: it saves through data.js's saveMarkup only.
-    ['shared/grade-state.js', 'shared/grader.js', 'shared/markup-draw.js', 'teacher/markup.js'].forEach(file => {
+    ['shared/grade-state.ts', 'shared/grader.ts', 'shared/markup-draw.ts', 'teacher/markup.ts'].forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       expect(src, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
     });
     // Until S0-W1 nothing the client sent named the server's return, its
-    // list of rows or its count of drafts. Now shared/data.js sends all
+    // list of rows or its count of drafts. Now shared/data.ts sends all
     // three, for a signed-in teacher only (tests/grade-return-server.test.js);
     // no other file names them.
-    // The Assignments page is teacher/page-assignments.js and the teacher/assign-*.js cut from it.
-    ['shared/grade-state.js', 'shared/grader.js'].concat(assignFiles()).forEach(file => {
+    // The Assignments page is teacher/page-assignments.ts and the teacher/assign-*.js cut from it.
+    ['shared/grade-state.ts', 'shared/grader.ts'].concat(assignFiles()).forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       expect(src, file).not.toMatch(/['"`](return_grades|list_course_grade_returns|course_draft_count)['"`]\s*,/);
       expect(src, file).not.toMatch(/rpc:\s*['"`](return_grades|list_course_grade_returns|course_draft_count)/);

@@ -1,5 +1,5 @@
 /**
- * Draft assessments (teacher/assign-draft.js; Colin, Nov 16 2026: "When
+ * Draft assessments (teacher/assign-draft.ts; Colin, Nov 16 2026: "When
  * teachers create assignments, they might want to keep them as Drafts
  * (like teams) before they're issued to students.").
  *

@@ -1,3 +1,3 @@
-// What teacher/rubric-guard.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/rubric-guard.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RubricGuard: typeof import('../../../teacher/rubric-guard.js').RubricGuard;
+declare var RubricGuard: typeof import('../../../teacher/rubric-guard.ts').RubricGuard;

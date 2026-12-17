@@ -1,7 +1,7 @@
 /**
  * Persistence degraded recovery (P6.1) — tests the retry-with-backoff,
- * enter/exit degraded mode, and send-on-recovery behavior in shared/data.js.
- * Writes made while degraded wait in the outbox (shared/offline-queue.js) and
+ * enter/exit degraded mode, and send-on-recovery behavior in shared/data.ts.
+ * Writes made while degraded wait in the outbox (shared/offline-queue.ts) and
  * go out when the recovery probe succeeds.
  *
  * Background: a single transient bootstrap_teacher / list_teacher_courses
@@ -17,8 +17,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';

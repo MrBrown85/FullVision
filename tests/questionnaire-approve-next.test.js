@@ -1,5 +1,5 @@
 /**
- * Approve and Next on the Term Questionnaire (teacher/report-questionnaire.js,
+ * Approve and Next on the Term Questionnaire (teacher/report-questionnaire.ts,
  * fullvision-generate-plan PR 11a/11c): after an approval it opens the next
  * student not yet approved, round to the top of the roster; once every
  * comment is approved it stays on the student, never handing over to

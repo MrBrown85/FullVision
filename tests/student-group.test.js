@@ -1,6 +1,6 @@
 /**
- * The student's group card, with Add a Page (S12-F1; s/feedback.js,
- * s/page-view.js, shared/student-view.js): a piece sent as One per Group.
+ * The student's group card, with Add a Page (S12-F1; s/feedback.ts,
+ * s/page-view.ts, shared/student-view.ts): a piece sent as One per Group.
  *
  * Counts only. The rule forbids another student's name on a student's
  * page and Batch C's `group_work` sends none, so the board's name chips

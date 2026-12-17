@@ -1,3 +1,3 @@
-// What s/rec-shape.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/rec-shape.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RecShape: typeof import('../../../s/rec-shape.js').RecShape;
+declare var RecShape: typeof import('../../../s/rec-shape.ts').RecShape;

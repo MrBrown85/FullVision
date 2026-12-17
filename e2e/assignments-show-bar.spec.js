@@ -1,5 +1,5 @@
 /**
- * The Show bar on the Assignments page (teacher/assign-show.js; Colin,
+ * The Show bar on the Assignments page (teacher/assign-show.ts; Colin,
  * Nov 16). Demo Mode, Science 8 with its Student Page and Send Work on, at
  * 1366 x 900. One click on Submitted lists only the assessments with work
  * sent in, and a card the teacher opens shows only the students who sent

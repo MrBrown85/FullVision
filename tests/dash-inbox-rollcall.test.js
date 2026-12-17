@@ -1,5 +1,5 @@
 /**
- * The Inbox's redrawn Roll Call (teacher/dash-inbox-rollcall.js; slice I2 of
+ * The Inbox's redrawn Roll Call (teacher/dash-inbox-rollcall.ts; slice I2 of
  * docs/plans/inbox-redesign-plan.md): the three counts are GraderWork's, the
  * class is in class-list order, the piece list holds a piece with nothing in,
  * a filter picks the right students, Handed In on Paper writes through
@@ -19,8 +19,8 @@ const PIECE_KEY = 'fv-dash-inbox-rollpiece:' + CID;
 let wasDemo;
 
 const loadView = () =>
-  runInThisContext(appScript('teacher/dash-inbox-rollcall.js'), {
-    filename: 'teacher/dash-inbox-rollcall.js',
+  runInThisContext(appScript('teacher/dash-inbox-rollcall.ts'), {
+    filename: 'teacher/dash-inbox-rollcall.ts',
   });
 
 beforeAll(() => {

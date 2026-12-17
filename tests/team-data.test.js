@@ -1,5 +1,5 @@
 /**
- * Work Together on the student's page: the data seam (s/team-data.js, s/team-data-demo.js;
+ * Work Together on the student's page: the data seam (s/team-data.ts, s/team-data-demo.ts;
  * docs/plans/audio-submissions-plan.md, "The teams seam"). Demo Mode's presets as the artboards draw
  * them (59, 69, 70), every refusal, and the flag off. The page runs as a browser loads it.
  */

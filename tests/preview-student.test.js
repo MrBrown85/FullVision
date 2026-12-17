@@ -1,10 +1,10 @@
 /**
- * Preview as Student (teacher/preview-student.js, S4-F6; board "Teacher:
+ * Preview as Student (teacher/preview-student.ts, S4-F6; board "Teacher:
  * Preview as Student"), opened from Class Settings › Student Page.
  *
  * - The door is there only for a class whose student page is on, with the
  *   board's words.
- * - The preview draws the student's page from shared/student-view.js
+ * - The preview draws the student's page from shared/student-view.ts
  *   alone: returned grades only, results worded by calc.js. A draft's
  *   words, level and result are nowhere in it.
  * - Phone and Chromebook.

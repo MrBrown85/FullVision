@@ -91,7 +91,7 @@ function open(sid) {
 /* The reports page's change handler, as written in page-reports.js, run
    with the real questionnaire. */
 function studioChange() {
-  const src = appSource('teacher/page-reports.js');
+  const src = appSource('teacher/page-reports.ts');
   const fn = src.match(/ {2}function _handleStudioChange\(e\) \{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_handleStudioChange in page-reports.js').toBeTruthy();
   // eslint-disable-next-line no-new-func

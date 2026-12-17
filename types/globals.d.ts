@@ -16,13 +16,13 @@
 // This file holds only what no one file owns: the server-call types, the
 // Supabase client's shape and what the page is given from outside the app.
 // What a file sets is in types/globals/ at that file's own path, with .d.ts
-// for .js (teacher/grader-view.js sets GraderView: types/globals/teacher/
+// for .js (teacher/grader-view.ts sets GraderView: types/globals/teacher/
 // grader-view.d.ts), so two pull requests that add or change two files'
 // globals never edit the same lines. tsconfig.json reads types/**/*.d.ts, so
 // a new file there needs no list. Nothing is added here unless no file owns
 // it; tests/globals-split.test.js holds both rules.
 
-// Server calls (shared/data-rpc-wrappers.js). The database's own functions
+// Server calls (shared/data-rpc-wrappers.ts). The database's own functions
 // come from types/database.d.ts, which is generated.
 type RpcFunctions = import('./database').Database['public']['Functions'];
 type RpcName = keyof RpcFunctions;
@@ -46,7 +46,7 @@ interface Window {
   // The curriculum index (curriculum_data.js).
   _CURRICULUM_DATA?: Record<string, unknown>;
 }
-// What each window.v2.upsert* call reads from its params (shared/data-rpc-wrappers.js).
+// What each window.v2.upsert* call reads from its params (shared/data-rpc-wrappers.ts).
 type V2UpsertSubjectParams = {
   id: string | null;
   courseId: string;
@@ -75,7 +75,7 @@ type V2UpsertTagParams = {
   sourceText?: string | null;
   bankId?: string | null;
 };
-// The Supabase client (shared/supabase.js), with only the members the data
+// The Supabase client (shared/supabase.ts), with only the members the data
 // files call. A query is awaited for { data, error }.
 interface FvSupabaseQuery extends PromiseLike<{
   data: Record<string, string | null>[] | null;

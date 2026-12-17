@@ -8,7 +8,7 @@
  * - Its Draft and Returned rows are the server's: list_course_grade_returns,
  *   read when the class loads, when another device changes it, and once
  *   this device's own writes have landed. A save here shows at once, by the
- *   rule in shared/grade-state.js, and is never overwritten by rows read
+ *   rule in shared/grade-state.ts, and is never overwritten by rows read
  *   from before it.
  * - Return goes to the server through the outbox: one call for each
  *   student, after that cell's score writes, with an idempotency key, never
@@ -31,10 +31,10 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 import { dataFiles } from './helpers/data-files.js';
 
-// Production loads the outbox next to shared/data.js; so does this test.
+// Production loads the outbox next to shared/data.ts; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -371,36 +371,36 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // two is sent or changed whatever that copy says, so add it and move on.
     expect(found).toEqual({
       // the class move's replay; Demo Mode's switch and the two settings' own writer
-      'shared/data.js': 1,
-      'shared/data-draft-returned.js': 2,
-      'shared/data-config-settings.js': 1, // its definition
-      'shared/data-courses-terms.js': 1, // the report-terms save
+      'shared/data.ts': 1,
+      'shared/data-draft-returned.ts': 2,
+      'shared/data-config-settings.ts': 1, // its definition
+      'shared/data-courses-terms.ts': 1, // the report-terms save
       // Reflect on Feedback's and Show My Learning's switches (S10, S13-W2: setCourseFeedbackOptions, Demo Mode only)
-      'shared/data-reflect.js': 1,
+      'shared/data-reflect.ts': 1,
       'shared/seed-data.js': 1,
-      'teacher/cm-pts-save.js': 1, // Points and Proficiency's Save and its Undo
-      'teacher/cm-pct-edit.js': 1, // Show the % As, written by Save with Course Percentage (Colin, Nov 29 2026)
-      'teacher/cm-wizard.js': 1,
-      'teacher/cm-edit-actions.js': 7,
-      'teacher/cm-class-actions.js': 1,
-      'teacher/grading-setup-copy.js': 1,
+      'teacher/cm-pts-save.ts': 1, // Points and Proficiency's Save and its Undo
+      'teacher/cm-pct-edit.ts': 1, // Show the % As, written by Save with Course Percentage (Colin, Nov 29 2026)
+      'teacher/cm-wizard.ts': 1,
+      'teacher/cm-edit-actions.ts': 7,
+      'teacher/cm-class-actions.ts': 1,
+      'teacher/grading-setup-copy.ts': 1,
     });
   });
 
   it('update_course is sent from the places this test knows, and no others', () => {
-    // The senders are in these files: _applyBundleCourseConfig in shared/data-class-bundle.js,
-    // saveReturnSettings and _startHolding in shared/data-draft-returned.js, saveCourseConfig in
-    // shared/data-config-settings.js, updateCourse in shared/data-courses-terms.js and
-    // _sendUpCurriculumTags in shared/data-map-helpers.js. They are read in the order of the
+    // The senders are in these files: _applyBundleCourseConfig in shared/data-class-bundle.ts,
+    // saveReturnSettings and _startHolding in shared/data-draft-returned.ts, saveCourseConfig in
+    // shared/data-config-settings.ts, updateCourse in shared/data-courses-terms.ts and
+    // _sendUpCurriculumTags in shared/data-map-helpers.ts. They are read in the order of the
     // expected list below, not the order the page loads them. The check after it holds that
     // no other file names update_course.
     const SENDERS = [
-      'shared/data-class-bundle.js',
-      'shared/data.js',
-      'shared/data-draft-returned.js',
-      'shared/data-config-settings.js',
-      'shared/data-courses-terms.js',
-      'shared/data-map-helpers.js',
+      'shared/data-class-bundle.ts',
+      'shared/data.ts',
+      'shared/data-draft-returned.ts',
+      'shared/data-config-settings.ts',
+      'shared/data-courses-terms.ts',
+      'shared/data-map-helpers.ts',
     ];
     const lines = SENDERS.map(read).join('\n').split('\n');
     const callers = [];
@@ -420,9 +420,9 @@ describe('every caller of saveCourseConfig and update_course', () => {
       '_applyBundleCourseConfig', // a setting only this device has, sent up once
       'saveReturnSettings', // the two settings, when they stop the class holding
       '_startHolding', // the two settings, when they start it
-      'saveCourseConfig', // every other class setting (shared/data-config-settings.js)
-      'updateCourse', // name, block, grade and the like (shared/data-courses-terms.js)
-      '_sendUpCurriculumTags', // the BC Curriculum Link (shared/data-map-helpers.js)
+      'saveCourseConfig', // every other class setting (shared/data-config-settings.ts)
+      'updateCourse', // name, block, grade and the like (shared/data-courses-terms.ts)
+      '_sendUpCurriculumTags', // the BC Curriculum Link (shared/data-map-helpers.ts)
     ]);
     sources()
       .filter(file => !SENDERS.includes(file))
@@ -437,17 +437,17 @@ describe('every caller of saveCourseConfig and update_course', () => {
      goes in this list with the answer to "does it mark its write?". */
   it('each sender of class settings marks its write as only what changed; the two settings’ own writers do not', () => {
     const src =
-      read('shared/data-class-bundle.js') +
+      read('shared/data-class-bundle.ts') +
       '\n' +
-      read('shared/data.js') +
+      read('shared/data.ts') +
       '\n' +
-      read('shared/data-draft-returned.js') +
+      read('shared/data-draft-returned.ts') +
       '\n' +
-      read('shared/data-config-settings.js') +
+      read('shared/data-config-settings.ts') +
       '\n' +
-      read('shared/data-courses-terms.js') +
+      read('shared/data-courses-terms.ts') +
       '\n' +
-      read('shared/data-map-helpers.js');
+      read('shared/data-map-helpers.ts');
     const body = fn => {
       const from = src.search(new RegExp('^(?:async )?function ' + fn + '\\(', 'm'));
       expect(from, fn).toBeGreaterThan(-1);
@@ -544,7 +544,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
   });
 
   it('the BC Curriculum Link sent up at boot names that one column', () => {
-    expect(read('shared/data-map-helpers.js')).toMatch(
+    expect(read('shared/data-map-helpers.ts')).toMatch(
       /_writeRpc\('update_course', \{ p_course_id: r\.id, p_patch: \{ curriculum_tags: mine\.slice\(\) \} \}\)/,
     );
   });
@@ -1480,7 +1480,7 @@ describe('Return goes to the server', () => {
     expect(sent.length).toBe(2);
     expect(sent.map(p => p.p_enrollment_ids)).toEqual([[NOOR], [MATEO]]);
     sent.forEach(p => {
-      // With its age (shared/change-age.js), since Take Back (2026121701): the newer of a Return and a Take Back wins.
+      // With its age (shared/change-age.ts), since Take Back (2026121701): the newer of a Return and a Take Back wins.
       expect(Object.keys(p).sort()).toEqual([
         'p_assessment_id',
         'p_enrollment_ids',

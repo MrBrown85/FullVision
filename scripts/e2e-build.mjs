@@ -27,7 +27,7 @@ export function needsSourceFiles(test, why, build = whichBuild()) {
   test.skip(build === 'vite', `Not on the Vite build: ${why}.`);
 }
 
-/** Where a build serves the source file a spec holds, blocks or watches for ('teacher/rubric-bank.js', or with a
+/** Where a build serves the source file a spec holds, blocks or watches for ('teacher/rubric-bank.ts', or with a
     leading slash). On the old build, and for a file the Vite build copies as written, the same address. On the Vite
     build, the chunk Vite's manifest gives the file: its own (a file loaded on demand) or the one named for it. null
     where it has none, so it is inside a bigger chunk and the test cannot mean the same thing (needsSourceFiles). A

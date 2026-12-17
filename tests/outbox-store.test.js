@@ -1,5 +1,5 @@
 /**
- * The outbox's store on localStorage (shared/outbox-store.js) and the tab's copy of it (shared/outbox-mirror.js), both
+ * The outbox's store on localStorage (shared/outbox-store.ts) and the tab's copy of it (shared/outbox-mirror.ts), both
  * loaded by tests/setup.js: today's two values in today's format, small compare-and-set writes, answers given at once,
  * and the list stored always the one the queue asked for, in its order, ids repeated or not
  * (docs/plans/outbox-indexeddb-plan.md, slice 1).

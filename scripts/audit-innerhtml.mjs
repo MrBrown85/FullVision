@@ -32,7 +32,7 @@
  * whitespace collapsed, so moving code doesn't change it; the count allows
  * the same line twice in one file.
  *
- * shared/html.js's html`…` escapes every value where it sits, so HTML built
+ * shared/html.ts's html`…` escapes every value where it sits, so HTML built
  * with it is safe: a sink that is given html`…` (or a helper that returns
  * it) needs no esc and no baseline entry. Its one way round the escaping,
  * raw(x), is a sink here itself: what goes into raw() is classified like
@@ -68,7 +68,7 @@ const EXCLUDE_DIR = new Set([
   '.playwright-cli',
 ]);
 
-// shared/html.js's esc (every page loads it first), and the names it has on
+// shared/html.ts's esc (every page loads it first), and the names it has on
 // the phone (MC.esc / MComponents.esc) and in window.GB.
 const SAFE_HELPERS = new Set(['esc', 'sanitizeHtml', '_esc', 'cssColor', 'encodeURIComponent']);
 const SAFE_MEMBER_HELPERS = new Set(['MC.esc', 'MComponents.esc', 'GB.esc', 'window.GB.esc']);
@@ -252,7 +252,7 @@ function classify(expr, ctx, depth = 0) {
     case 'Literal':
       return { kind: 'LITERAL' };
 
-    // html`…` (shared/html.js) escapes each value for where it sits; raw() inside it is a sink of its own.
+    // html`…` (shared/html.ts) escapes each value for where it sits; raw() inside it is a sink of its own.
     case 'TaggedTemplateExpression':
       if (expr.tag.type === 'Identifier' && expr.tag.name === 'html') return { kind: 'HTML_TEMPLATE', via: 'html' };
       return { kind: 'UNKNOWN', note: 'tagged:' + (memberName(expr.tag) || '?') };
@@ -463,7 +463,7 @@ function auditFile(file, ast, src) {
     },
     CallExpression(node, ancestors) {
       const c = node.callee;
-      // raw(x): markup put in a page as it is (shared/html.js), so x is checked as a sink's value is.
+      // raw(x): markup put in a page as it is (shared/html.ts), so x is checked as a sink's value is.
       const isRaw = c.type === 'Identifier' && c.name === 'raw';
       if (c.type !== 'MemberExpression' && !isRaw) return;
       const name = isRaw ? 'raw' : c.property && c.property.name;

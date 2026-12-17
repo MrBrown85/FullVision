@@ -3,7 +3,7 @@
 // usage: node convert-all.cjs <root>
 const fs = require('fs');
 const path = require('path');
-const ts = require('typescript-5');
+const ts = require(process.env.FV_TS5);
 const root = path.resolve(process.argv[2]);
 const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
 const STAY = [

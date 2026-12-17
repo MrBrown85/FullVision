@@ -1,5 +1,5 @@
 /**
- * The Word screens' words (s/send-word-view.js), as the board's artboards 64, 65 and 67 have them: the one line
+ * The Word screens' words (s/send-word-view.ts), as the board's artboards 64, 65 and 67 have them: the one line
  * that always starts "All", a locked file and one too long, and Replace Your Writing?'s date written by hand
  * ("Dec 3", never "Dec. 3"), on the device's own day in any time zone (run once with TZ=UTC).
  */
@@ -23,7 +23,7 @@ function load(touch) {
       icon: paths => '<svg>' + paths + '</svg>',
     },
   };
-  runInNewContext(appSource('s/send-word-view.js'), { window, esc, Date, isNaN, String });
+  runInNewContext(appSource('s/send-word-view.ts'), { window, esc, Date, isNaN, String });
   return window.SendWordView;
 }
 const text = html =>

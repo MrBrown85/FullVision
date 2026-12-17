@@ -8,7 +8,7 @@ import { outboxHeld } from './outbox-read.js';
    - Two real tabs mark at once: both marks are kept and sent.
    - localStorage filled to its limit (the saved class copies did it on live, Dec 8): a mark is still queued and sent.
    - A tab closed right after a mark, and one whose mark's transaction never committed: the next tab sends it.
-   - A page closed right after a list save (shared/data-list-saves.js, Add Module): the next tab sends it.
+   - A page closed right after a list save (shared/data-list-saves.ts, Add Module): the next tab sends it.
    - A reload mid-send: the mark goes again from the reloaded page, and nothing is left behind.
    - How long a mark is in the tab's memory and its note before IndexedDB has it.
 

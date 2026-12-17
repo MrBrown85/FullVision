@@ -1,5 +1,5 @@
 /**
- * Small, real PDFs made here for the PDF reader's tests (shared/photo-readers.js):
+ * Small, real PDFs made here for the PDF reader's tests (shared/photo-readers.ts):
  * nothing is downloaded. Each is built byte by byte with a correct cross-
  * reference table, so any PDF reader opens it as it would a file from Word.
  *

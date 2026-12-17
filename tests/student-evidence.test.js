@@ -1,5 +1,5 @@
 /**
- * The student page's Evidence panel — teacher/student-evidence.js.
+ * The student page's Evidence panel — teacher/student-evidence.ts.
  *
  * Timeline layout (term span, all-time span, gaps over 14 days, the gap up
  * to today), the type chips and counts, Seen in Class, months, and the

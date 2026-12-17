@@ -1,3 +1,3 @@
-// What s/quiz-blanks.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/quiz-blanks.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var StudentQuizBlanks: typeof import('../../../s/quiz-blanks.js').StudentQuizBlanks;
+declare var StudentQuizBlanks: typeof import('../../../s/quiz-blanks.ts').StudentQuizBlanks;

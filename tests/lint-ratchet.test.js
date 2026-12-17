@@ -22,8 +22,8 @@ function withLine(file, line) {
 }
 
 describe('lint ratchet', () => {
-  it('covers the data files split out of shared/data.js', () => {
-    expect(NO_UNDEF_FILES).toContain('shared/data-roster.js');
+  it('covers the data files split out of shared/data.ts', () => {
+    expect(NO_UNDEF_FILES).toContain('shared/data-roster.ts');
     expect(NO_UNDEF_FILES.length).toBeGreaterThanOrEqual(24);
   });
 
@@ -35,18 +35,18 @@ describe('lint ratchet', () => {
 
   it('fails when a covered file gains an undefined name', () => {
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-roster.js'],
-      withLine('shared/data-roster.js', 'rosterTypo();'),
+      ['--stdin-filename', 'shared/data-roster.ts'],
+      withLine('shared/data-roster.ts', 'rosterTypo();'),
     );
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("'rosterTypo' is not defined by any script the pages load");
   }, 60000);
 
   it('fails when a covered file uses a name only the desktop page defines', () => {
-    // Router is teacher/router.js, which the phone does not load.
+    // Router is teacher/router.ts, which the phone does not load.
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-assessments.js'],
-      withLine('shared/data-assessments.js', 'Router.getCurrentPage();'),
+      ['--stdin-filename', 'shared/data-assessments.ts'],
+      withLine('shared/data-assessments.ts', 'Router.getCurrentPage();'),
     );
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("'Router' is not on every page that loads this file");
@@ -55,8 +55,8 @@ describe('lint ratchet', () => {
 
   it('does not fail on warnings', () => {
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-roster.js'],
-      withLine('shared/data-roster.js', 'function _ratchetUnusedLocals() { var unusedLocal; }'),
+      ['--stdin-filename', 'shared/data-roster.ts'],
+      withLine('shared/data-roster.ts', 'function _ratchetUnusedLocals() { var unusedLocal; }'),
     );
     expect(r.status).toBe(0);
   }, 60000);
@@ -64,7 +64,7 @@ describe('lint ratchet', () => {
   it('reads the scripts each page loads on demand from the code', () => {
     const { pages } = pageGlobals(ROOT);
     expect(pages.desktop.runtime).toEqual(
-      expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'teacher/report-sheets.js']),
+      expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'teacher/report-sheets.ts']),
     );
     expect(pages.phone.runtime).toEqual(
       expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'shared/bank-comment.js']),
@@ -78,8 +78,8 @@ describe('lint ratchet', () => {
   it('fails when a covered file uses an on-demand name unguarded', () => {
     // DEFAULT_COURSES is shared/seed-data.js, loaded only in Demo Mode.
     const r = ratchet(
-      ['--stdin-filename', 'shared/data.js'],
-      withLine('shared/data.js', 'var _ratchetCourses = DEFAULT_COURSES.x;'),
+      ['--stdin-filename', 'shared/data.ts'],
+      withLine('shared/data.ts', 'var _ratchetCourses = DEFAULT_COURSES.x;'),
     );
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("'DEFAULT_COURSES' is not on every page that loads this file");
@@ -90,8 +90,8 @@ describe('lint ratchet', () => {
   it('fails on a new unguarded use of a name the file already uses guarded', () => {
     // data-rubrics.js calls showSyncToast behind a typeof guard; this call is not.
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-rubrics.js'],
-      withLine('shared/data-rubrics.js', "showSyncToast('x', 'error');"),
+      ['--stdin-filename', 'shared/data-rubrics.ts'],
+      withLine('shared/data-rubrics.ts', "showSyncToast('x', 'error');"),
     );
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("'showSyncToast' is not on every page");
@@ -100,9 +100,9 @@ describe('lint ratchet', () => {
 
   it('fails on a guard that does not prove the name is there', () => {
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-roster.js'],
+      ['--stdin-filename', 'shared/data-roster.ts'],
       withLine(
-        'shared/data-roster.js',
+        'shared/data-roster.ts',
         [
           "var _r1 = typeof LEARNING_MAP === 'undefined' ? LEARNING_MAP : null;",
           "var _r2 = typeof LEARNING_MAP !== 'undefined' || LEARNING_MAP;",
@@ -116,9 +116,9 @@ describe('lint ratchet', () => {
 
   it('passes guarded uses: if, ? : and &&', () => {
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-roster.js'],
+      ['--stdin-filename', 'shared/data-roster.ts'],
       withLine(
-        'shared/data-roster.js',
+        'shared/data-roster.ts',
         [
           "if (typeof showSyncToast === 'function') showSyncToast('x');",
           "var _g1 = typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP.x;",

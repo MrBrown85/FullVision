@@ -1,3 +1,3 @@
-// What teacher/quiz-card-kit.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/quiz-card-kit.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var QuizCardKit: typeof import('../../../teacher/quiz-card-kit.js').QuizCardKit;
+declare var QuizCardKit: typeof import('../../../teacher/quiz-card-kit.ts').QuizCardKit;

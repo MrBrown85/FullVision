@@ -1,5 +1,5 @@
 /**
- * Idempotency contract for shared/offline-queue.js.
+ * Idempotency contract for shared/offline-queue.ts.
  *
  * Guards the client-side half of migration 20260423_write_path_idempotency:
  *   • Retrofitted endpoints (the IDEMPOTENT_ENDPOINTS allowlist) receive
@@ -16,8 +16,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const Q = window.v2Queue;

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'teacher/class-results.js')), { filename: 'class-results.js' });
+runInThisContext(appSource(resolve(root, 'teacher/class-results.ts')), { filename: 'class-results.js' });
 
 const CID = 'course-cr';
 const STUDENTS = ['s1', 's2', 's3', 's4', 's5'].map(id => ({ id, firstName: id, lastName: 'Test' }));

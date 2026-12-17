@@ -86,7 +86,7 @@ describe('most specific wins', () => {
   });
 
   it('fills the exclude list on the screen from last report’s approved record (PR 12)', () => {
-    const src = appSource('teacher/report-questionnaire.js');
+    const src = appSource('teacher/report-questionnaire.ts');
     expect(src).not.toMatch(/exclude: \[\],/);
     // Generate, the habits redraw, the redraft and the Deadline
     // sentence put in when a date is picked (Nov 2).

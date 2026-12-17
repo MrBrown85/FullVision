@@ -1,5 +1,5 @@
 /**
- * Write Your Work, W2: the writing model (shared/writing-model.js, writing-rule.js, writing-html.js,
+ * Write Your Work, W2: the writing model (shared/writing-model.ts, writing-rule.js, writing-html.js,
  * writing-paste-lines.js, writing-paste.js).
  *
  * The fixtures in tests/fixtures/writing-rule.json are the database's rule (public._writing_plain,

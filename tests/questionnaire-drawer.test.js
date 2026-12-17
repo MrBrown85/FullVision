@@ -171,7 +171,7 @@ describe('closing the drawer', () => {
   });
 
   it('is wired to the reports page', () => {
-    const src = appSource('teacher/page-reports.js');
+    const src = appSource('teacher/page-reports.ts');
     expect(src).toContain('RQ.tqOpenSkills(el)');
     expect(src).toContain('RQ.tqCloseDrawer()');
   });

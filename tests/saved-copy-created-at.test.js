@@ -10,7 +10,7 @@
  * fetched the class fresh, and a Most Recent level would change on its own
  * at the next refetch.
  *
- * shared/data.js therefore raises the saved copy's schema to 6 and uses no
+ * shared/data.ts therefore raises the saved copy's schema to 6 and uses no
  * older copy as it is. The first time a browser runs this code, each class
  * is fetched in full once and its copy saved with the times. This file pins
  * what that first run does:
@@ -20,7 +20,7 @@
  *   - offline: the old copy is shown and worked on, same-date pieces in id
  *     order, until a fetch succeeds;
  *   - Demo Mode: no server, nothing changes;
- *   - the phone app: the same shared/data.js.
+ *   - the phone app: the same shared/data.ts.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -32,10 +32,10 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 import { desktopFiles, phoneFiles } from './helpers/entry-files.js';
 
-// Production loads the outbox next to shared/data.js; so does this test.
+// Production loads the outbox next to shared/data.ts; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -325,9 +325,9 @@ describe('a class saved before the server sent when pieces were made', () => {
     expect(counted().slice(-3)).toEqual(BY_ID);
   });
 
-  it('the phone app loads the same shared/data.js', () => {
+  it('the phone app loads the same shared/data.ts', () => {
     // Each page runs its files from its entry, teacher-mobile/entry.js and teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(phoneFiles()).toContain('shared/data.js');
-    expect(desktopFiles()).toContain('shared/data.js');
+    expect(phoneFiles()).toContain('shared/data.ts');
+    expect(desktopFiles()).toContain('shared/data.ts');
   });
 });

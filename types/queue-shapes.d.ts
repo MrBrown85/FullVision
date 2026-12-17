@@ -1,10 +1,10 @@
-// Shapes for shared/offline-queue.js (window.v2Queue, the outbox every write goes through), written so
+// Shapes for shared/offline-queue.ts (window.v2Queue, the outbox every write goes through), written so
 // that file passes `tsc --strict`. No running code reads this file.
 
 /** The params of one RPC call: open, because each endpoint takes its own. */
 type QueuePayload = Record<string, any>;
 
-/** What the sender is told with each attempt (shared/data.js sends it on). */
+/** What the sender is told with each attempt (shared/data.ts sends it on). */
 type QueueSendOptions = Record<string, any>;
 
 /** A set of ids: id → true. */
@@ -32,7 +32,7 @@ type QueueError = {
 /** What a write settles with. */
 type QueueResult = { data?: any; error?: QueueError | null; status?: number };
 
-/** One write in the outbox (see the Entry shape at the top of shared/offline-queue.js). */
+/** One write in the outbox (see the Entry shape at the top of shared/offline-queue.ts). */
 interface QueueEntry {
   id: string;
   created_at: string;
@@ -60,7 +60,7 @@ interface QueueEntry {
   last_try?: boolean;
   /** The tab whose start-up re-check this entry waits on. */
   held?: string;
-  /** The number of the app that queued it (shared/app-level.js); none: an app from before it had one. */
+  /** The number of the app that queued it (shared/app-level.ts); none: an app from before it had one. */
   app?: number;
 }
 
@@ -85,7 +85,7 @@ type QueueStats = {
   owner: boolean;
   /** The store has loaded (ready() has resolved). */
   loaded: boolean;
-  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.js). */
+  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.ts). */
   storageFull: boolean;
   /**
    * IndexedDB may hold saves this page cannot read, so saves may wait (only the sync dot and Sign Out's count say so;

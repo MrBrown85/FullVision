@@ -3,8 +3,8 @@
  * GradeState.returnTogether, draftsReturned, draftNames, draftsSentence,
  * returnQuestion and returnNGraded.
  *
- * The gradebook (teacher/page-gradebook.js) and the phone
- * (teacher-mobile/tab-grade.js) each kept a copy of these; both now read
+ * The gradebook (teacher/page-gradebook.ts) and the phone
+ * (teacher-mobile/tab-grade.ts) each kept a copy of these; both now read
  * them here, so the same class shows the same N and the same names on
  * every screen. What each screen draws from them is held by its own tests
  * (tests/gradebook-draft-cells.test.js, tests/phone-return.test.js,
@@ -297,7 +297,7 @@ describe('the gradebook and the phone keep no copy', () => {
   it('neither file defines the helpers or writes the question’s words itself', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
-    ['teacher/page-gradebook.js', 'teacher-mobile/tab-grade.js'].forEach(file => {
+    ['teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts'].forEach(file => {
       const src = readFileSync(resolve(__dirname, '..', file), 'utf8');
       expect(src, file).not.toMatch(/function _(returnTogether|draftsReturned|draftsSentence|draftNames)\b/);
       expect(src, file).not.toMatch(/Grades?' \+|' Grades? Now|Now\?'/);

@@ -5,14 +5,14 @@
  *
  * The database cannot read a card's code. So:
  *
- * - shared/data.js: making cards asks the teacher-cards edge function with
+ * - shared/data.ts: making cards asks the teacher-cards edge function with
  *   the teacher's own sign-in, one request_id per press reused on a retry,
  *   never through the outbox; the reply's codes are handed back and kept
  *   nowhere. The list (list_student_cards) keeps no code or password,
  *   whether the server still sends them (today) or not (after S3-M1). A
  *   lost reply is made good without the teacher. Demo Mode keeps the same
  *   contract on the device.
- * - teacher/student-cards.js: Student, Card, Status and no code anywhere;
+ * - teacher/student-cards.ts: Student, Card, Status and no code anywhere;
  *   Make and Print N Cards; Print Again from memory until the screen goes.
  *   An answer that comes after the screen that asked has gone is ignored.
  *
@@ -112,7 +112,7 @@ const rowButtons = box =>
   Array.from(box.querySelectorAll('.sc-table tbody tr')).map(tr =>
     Array.from(tr.querySelectorAll('.sc-do button')).map(b => b.getAttribute('aria-label')),
   );
-// The Card buttons in one student's panel (teacher/student-page-students.js): Unlock, Print New Card.
+// The Card buttons in one student's panel (teacher/student-page-students.ts): Unlock, Print New Card.
 const cardButtons = (cid, sid) => {
   StudentPageStudents._setOpen(cid, sid);
   try {
@@ -142,7 +142,7 @@ const realQuery = document.querySelector;
    itself: until() a turn at a time until it holds, quiet() on what
    StudentCards says is still to come (StudentCards._busy), the press's own
    promise (StudentCards._making), or the write's own record in
-   shared/data.js (an unlock, a Cards Work Until day). */
+   shared/data.ts (an unlock, a Cards Work Until day). */
 async function until(ok, what) {
   const giveUp = performance.now() + 4000;
   while (!ok()) {
@@ -158,19 +158,19 @@ const quiet = cid =>
   }, 'the reads and the press to land');
 // After a draw: the read it starts (or decides not to start) has landed and been drawn.
 const afterDraw = () => quiet();
-// An unlock (of one card, or Unlock All for a class) has been answered and handled: shared/data.js
+// An unlock (of one card, or Unlock All for a class) has been answered and handled: shared/data.ts
 // keeps it in _cardsUnlockedHere / _cardsUnlockedAllHere until its answer comes.
 const unlockLanded = (cardId, cid) =>
   until(() => !(cardId in _cardsUnlockedHere) && !(cid in _cardsUnlockedAllHere), 'the unlock to be answered');
 // A request has reached the stand-in function (and, held, waits there).
 const reached = (t, n = 1) => until(() => t.fetcher.count() >= n, n + ' request(s) to reach the function');
-// Every Cards Work Until day this page set for the class has been answered and handled (shared/data.js
+// Every Cards Work Until day this page set for the class has been answered and handled (shared/data.ts
 // keeps each in _cardsWorkUntilHere until its answer comes).
 const dayLanded = cid => until(() => !(cid in _cardsWorkUntilHere), 'the day to be answered');
 // An RPC has reached the stand-in database.
 const called = (t, name, n = 1) =>
   until(() => t.session.fake.calls.filter(c => c.name === name).length >= n, name + ' to be called');
-// Every print's clean-up has run (teacher/ui.js printThen: the dialog closed, the sheet off the page).
+// Every print's clean-up has run (teacher/ui.ts printThen: the dialog closed, the sheet off the page).
 const sheetOff = () => until(() => !restore || cleaned >= sheets.length, 'every print to be cleaned up');
 async function shown(cid) {
   onPage = cid;
@@ -255,7 +255,7 @@ beforeEach(() => {
   window.__ENV = { SUPABASE_URL: 'https://sb.test', SUPABASE_KEY: 'anon-key-for-tests' };
 });
 afterEach(async () => {
-  // A print's own clean-up runs a moment after the dialog (teacher/ui.js printThen): it runs while the
+  // A print's own clean-up runs a moment after the dialog (teacher/ui.ts printThen): it runs while the
   // test's stand-in window is still there, never after, whichever test printed last.
   await sheetOff();
   releasePrints();
@@ -383,8 +383,8 @@ describe('Demo Mode: the same contract, on this device', () => {
     passwordNotKept(keptBefore, '4821');
     expect(storedCards('c-one').map(c => c.id)).toEqual(['a']);
     expect(storedCards('c-two').map(c => c.id)).toEqual(['b']);
-    // shared/data.js does this as it loads.
-    const src = appSource(new URL('../shared/data-student-cards.js', import.meta.url));
+    // shared/data.ts does this as it loads.
+    const src = appSource(new URL('../shared/data-student-cards.ts', import.meta.url));
     expect(src).toMatch(/\n_dropOldCardCodes\(\);\n/);
   });
 
@@ -1502,7 +1502,7 @@ describe('after the review', () => {
 /* S3-F2: Print New Card, New Codes for This Class, Unlock and Unlock All,
    and three faults the review of S3-W1 left. */
 
-// The questions put up (teacher/ui.js showConfirm), answered by the test.
+// The questions put up (teacher/ui.ts showConfirm), answered by the test.
 let asked;
 let realConfirm;
 function catchQuestions() {
@@ -3208,14 +3208,14 @@ describe('Cards Work Until', () => {
 describe('what the files name', () => {
   const source = file => readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
 
-  it('teacher/student-cards.js reaches the cards only through shared/data.js, and keeps codes nowhere', () => {
-    const src = source('teacher/student-cards.js');
+  it('teacher/student-cards.ts reaches the cards only through shared/data.ts, and keeps codes nowhere', () => {
+    const src = source('teacher/student-cards.ts');
     expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
     expect(src).not.toMatch(/localStorage|sessionStorage|indexedDB|Sentry|console\.|v2Queue/);
   });
 
-  it('shared/data.js: the two card RPCs once each, teacher-cards once, and no RPC the migration drops', () => {
-    const src = source('shared/data-student-cards.js');
+  it('shared/data.ts: the two card RPCs once each, teacher-cards once, and no RPC the migration drops', () => {
+    const src = source('shared/data-student-cards.ts');
     expect(src.match(/_callRpcWithAuthGuard\('list_student_cards'/g).length).toBe(1);
     expect(src.match(/_writeRpc\('mark_student_cards_printed'/g).length).toBe(1);
     expect(src.match(/functions\/v1\/teacher-cards\?forceFunctionRegion=ca-central-1/g).length).toBe(1);
@@ -3228,7 +3228,7 @@ describe('what the files name', () => {
 
   it('the database drift check sees every card RPC the client calls', async () => {
     const { extractRpcNames } = await import('../scripts/check-db-drift.mjs');
-    const names = extractRpcNames(source('shared/data-student-cards.js'));
+    const names = extractRpcNames(source('shared/data-student-cards.ts'));
     [
       'list_student_cards',
       'mark_student_cards_printed',
@@ -3239,7 +3239,7 @@ describe('what the files name', () => {
   });
 
   it('the card block keeps no reply anywhere: no storage, outbox or Sentry inside makeStudentCards', () => {
-    const src = source('shared/data-student-cards.js');
+    const src = source('shared/data-student-cards.ts');
     const block = src.slice(src.indexOf('function _teacherCardsUrl'), src.indexOf('function markStudentCardsPrinted'));
     expect(block).not.toMatch(/localStorage|sessionStorage|indexedDB|_safeLSSet|_writeRpc|v2Queue|Sentry|_cache\b/);
     // The only log line names the status and the refusal, never the reply.

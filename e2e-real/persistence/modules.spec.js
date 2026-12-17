@@ -7,7 +7,7 @@ import { readCourseRowCounts } from '../helpers/db.js';
  * Modules — production write path is window.saveModules(cid, arr) which
  * is invoked from page-assignments (addModuleInline, updateModuleName,
  * updateModuleColor, deleteModule). The v2 RPC wrappers
- * window.v2.upsertModule and window.v2.deleteModule exist in shared/data.js
+ * window.v2.upsertModule and window.v2.deleteModule exist in shared/data.ts
  * but are NOT called from production code today — saveModules only writes
  * to localStorage.
  *

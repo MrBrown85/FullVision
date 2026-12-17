@@ -1,5 +1,5 @@
 /**
- * P5.5 session hardening — shared/supabase.js :: window.requireAuth().
+ * P5.5 session hardening — shared/supabase.ts :: window.requireAuth().
  *
  * A shared-computer attacker who manually edits the cached `expires_at`
  * value in a `sb-*-auth-token` localStorage entry must NOT be granted
@@ -13,14 +13,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import * as appLevel from '../shared/app-level.js';
+import * as appLevel from '../shared/app-level.ts';
 
-// shared/supabase.js imports these; run as text here, it reads them as globals.
+// shared/supabase.ts imports these; run as text here, it reads them as globals.
 Object.assign(globalThis, appLevel);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Load shared/supabase.js with a production-like harness:
+// Load shared/supabase.ts with a production-like harness:
 //   • hostname is NOT localhost (so _isDevMode = false)
 //   • __ENV has real-looking creds (so _hasSupabaseConfig = true)
 //   • supabase.createClient returns a stub whose auth.getUser() we control
@@ -61,7 +61,7 @@ function loadSupabaseProd({ getUserResult, getSessionResult }) {
   }
   if (!globalThis.navigator) globalThis.navigator = { userAgent: 'test' };
   // Keep real setTimeout / clearTimeout / setInterval so tests can flush
-  // the microtask + macrotask queue. The idle-timer IIFE in shared/supabase.js
+  // the microtask + macrotask queue. The idle-timer IIFE in shared/supabase.ts
   // will register an initial timer but that's fine — vitest tears down after
   // each test anyway.
   globalThis.console = console;
@@ -90,8 +90,8 @@ function loadSupabaseProd({ getUserResult, getSessionResult }) {
     },
   };
 
-  const code = appSource(resolve(root, 'shared/supabase.js'));
-  runInThisContext(code, { filename: 'shared/supabase.js' });
+  const code = appSource(resolve(root, 'shared/supabase.ts'));
+  runInThisContext(code, { filename: 'shared/supabase.ts' });
 
   return { getUserSpy, getSessionSpy };
 }

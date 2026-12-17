@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-/* A student page left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.js). Vite's
+/* A student page left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.ts). Vite's
    loader fires vite:preloadError when an import() fails; nothing fires it on dist/, so the test does, on both builds.
    The page reloads only when the site now serves another release, and the student is still signed in after it:
-   the session is the one thing the page keeps on the device (s/app.js; Demo Mode keeps its own for the tab). */
+   the session is the one thing the page keeps on the device (s/app.ts; Demo Mode keeps its own for the tab). */
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test('a failed import with the release gone reloads the student page, signed in; a failed connection does not', async ({

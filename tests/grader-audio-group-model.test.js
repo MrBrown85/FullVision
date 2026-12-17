@@ -1,5 +1,5 @@
 /**
- * Grading a recording by a group of any size, G4t: the pure parts (teacher/grader-audio-group-model.js) —
+ * Grading a recording by a group of any size, G4t: the pure parts (teacher/grader-audio-group-model.ts) —
  * when the group layout shows, who spoke, each member's share, the list of every part, the words under the rubric.
  */
 import { appSource } from './helpers/app-source.js';

@@ -8,7 +8,7 @@
  *
  * Functions already longer are listed in tests/size-baseline/, by name in
  * their source file's own small file (`"functions"` in
- * tests/size-baseline/teacher/page-assignments.js.json, such as
+ * tests/size-baseline/teacher/page-assignments.ts.json, such as
  * `render > forEach callback 2`), with their length: a listed function may not grow, and when it shrinks its
  * number comes down (`node scripts/size-limits.mjs --update`). A function cut
  * to another file keeps its entry: --update follows it.

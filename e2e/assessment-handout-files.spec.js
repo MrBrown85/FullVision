@@ -6,7 +6,7 @@ import { appBooted } from './app-booted.js';
    two pictures, a text file and an EPUB; the field says which picture was
    not chosen. Saved, Preview as Student lists the three under For This
    Assignment, and each opens over the device as the student page opens it
-   (shared/handout-viewer.js):
+   (shared/handout-viewer.ts):
      the web page in the sealed frame, its scripts running, its picture
      inside it, its saved answers kept by the in-memory storage stand-in,
      nothing of the page around it within reach (not its storage, its

@@ -1,5 +1,5 @@
 /**
- * Observations feed helpers — teacher/page-observations.js
+ * Observations feed helpers — teacher/page-observations.ts
  *
  * The "Quoted in Report N" mark, the "with …" line for a multi-student
  * capture, and the date filter ranges.
@@ -10,8 +10,8 @@ import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.js')), {
-  filename: 'teacher/page-observations.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.ts')), {
+  filename: 'teacher/page-observations.ts',
 });
 const H = window.PageObservations._helpers;
 

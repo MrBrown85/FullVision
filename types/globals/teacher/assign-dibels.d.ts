@@ -1,3 +1,3 @@
-// What teacher/assign-dibels.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/assign-dibels.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AssignDibels: typeof import('../../../teacher/assign-dibels.js').AssignDibels;
+declare var AssignDibels: typeof import('../../../teacher/assign-dibels.ts').AssignDibels;

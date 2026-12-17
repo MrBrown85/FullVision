@@ -1,5 +1,5 @@
 /**
- * s/home-screen-card.js: the Add to Home Screen card shows on an iPhone or
+ * s/home-screen-card.ts: the Add to Home Screen card shows on an iPhone or
  * iPad in Safari that is not opened from the Home Screen, and nowhere else.
  */
 import { appSource } from './helpers/app-source.js';
@@ -10,7 +10,7 @@ import { desktopFiles } from './helpers/entry-files.js';
 
 const win = { window: null };
 win.window = win;
-vm.runInNewContext(appSource('s/home-screen-card.js'), win);
+vm.runInNewContext(appSource('s/home-screen-card.ts'), win);
 const { shouldShow, html, KEY } = win.HomeScreenCard;
 
 const IPHONE =
@@ -53,6 +53,6 @@ describe('the Add to Home Screen card', () => {
     expect(readFileSync('teacher/app.html', 'utf8')).not.toContain('home-screen-card');
     // The desktop runs its files from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(desktopFiles().filter(f => f.includes('home-screen-card'))).toEqual([]);
-    expect(desktopFiles()).toContain('s/page-view.js');
+    expect(desktopFiles()).toContain('s/page-view.ts');
   });
 });

@@ -1,5 +1,5 @@
-// Shapes for the grader's work pane and parts (teacher/assign-grader-work.js, assign-grader-parts.js)
-// and the DIBELS grading on the Assignments page (teacher/assign-dibels.js), written so those files
+// Shapes for the grader's work pane and parts (teacher/assign-grader-work.ts, assign-grader-parts.js)
+// and the DIBELS grading on the Assignments page (teacher/assign-dibels.ts), written so those files
 // pass `tsc --strict`. The data getters (getStudentSubmission, getScores and the rest) are untyped, so
 // the files cast what they read to these at the call site. Types only; no running code reads this.
 
@@ -52,8 +52,8 @@ interface GraderWorkView {
   focus: boolean;
   widths: Record<string, number | null>;
   place: 'beside' | 'over';
-  /** The dialog's pictures (teacher/grader-pages.js). */
-  pages?: import('../teacher/grader-pages.js').GraderPagesState | null;
+  /** The dialog's pictures (teacher/grader-pages.ts). */
+  pages?: import('../teacher/grader-pages.ts').GraderPagesState | null;
   version?: string | null;
   setTo?: string | null;
   busy?: boolean;

@@ -8,7 +8,7 @@ type TranscribeCode =
   'unsupported' | 'device' | 'not-available' | 'download' | 'space' | 'audio' | 'busy' | 'cancelled' | 'failed';
 type TranscribeError = Error & { code: TranscribeCode; detail?: string };
 
-// The on-device transcript engine (shared/transcribe.js). Audio and words never leave the device.
+// The on-device transcript engine (shared/transcribe.ts). Audio and words never leave the device.
 declare var Transcriber: {
   VERSION: string;
   supported(): boolean;

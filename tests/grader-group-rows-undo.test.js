@@ -1,10 +1,10 @@
 /**
- * Back to Group Grade on one row, in the desktop grader (G3; teacher/grader-group-rows-act.js), then Undo: the
+ * Back to Group Grade on one row, in the desktop grader (G3; teacher/grader-group-rows-act.ts), then Undo: the
  * member's own comment and Went Beyond on that row come back as they were, on the server too.
  *
  * Back to Group Grade copies the group's mark onto the member's row, its comment and Went Beyond with it. Undo
  * puts the level back through Grader.undo, whose upsert_rubric_score sends a comment the member does not hold as
- * null, which the server reads as "keep what you have" (shared/data.js _persistScoreToCanonical). So the group's
+ * null, which the server reads as "keep what you have" (shared/data.ts _persistScoreToCanonical). So the group's
  * comment stayed on the server and was back on the member's row after a reload. Undo now writes the member's own
  * comment and Went Beyond back explicitly, '' when they had none, as clearing a comment does.
  *

@@ -1,14 +1,14 @@
 /**
  * See Your Work from My Learning (DECISIONS, "See Your Work from My
- * Learning (2026-11-18)"; s/page-view.js, s/feedback.js, s/send.js,
- * shared/student-view.js): every piece with pages in opens them, sent by
+ * Learning (2026-11-18)"; s/page-view.ts, s/feedback.ts, s/send.ts,
+ * shared/student-view.ts): every piece with pages in opens them, sent by
  * the student or added by the teacher, with the marks drawn over them only
  * where the student was given marks.
  *
  * - A row with feedback opens Your Feedback, which offers See Your Work
  *   when there are pages ("2 pages"; with marks, the old line). A rubric
  *   piece has Your Work and Your Rubric as a switch instead, and opens on
- *   Your Work when there are notes on its pages (s/fb-rubric.js).
+ *   Your Work when there are notes on its pages (s/fb-rubric.ts).
  * - A row with pages and no feedback opens See Your Work; Back goes to the
  *   row. A row with neither stays still.
  * - The card of work sent has See Your Work under its photos.
@@ -70,7 +70,7 @@ describe('Demo Mode (#demo-card-send): pages with marks, pages without, and neit
     const page = await demo();
     await page.click('[data-tab="learning"]');
     await page.click(row('demo-lab'));
-    // Your Work is half of the switch on Your Feedback (s/fb-rubric.js), not a See Your Work row.
+    // Your Work is half of the switch on Your Feedback (s/fb-rubric.ts), not a See Your Work row.
     expect(q(page, '.sp-fb-work')).toBeNull();
     expect(q(page, '.sp-fbr-tab[data-act="work"]').getAttribute('aria-pressed')).toBe('true');
     expect(page.root().querySelectorAll('.sp-work-over .sp-work-pin')).toHaveLength(3);

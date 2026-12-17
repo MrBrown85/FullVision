@@ -1,12 +1,12 @@
-/* For the pins that go before a screen's writes move onto shared/grader.js
+/* For the pins that go before a screen's writes move onto shared/grader.ts
    (S1-T1 and after; docs/plans/student-page-build-plan.md, 1.4).
 
    recordWriters() notes each call a screen makes to a score writer in
-   shared/data.js: the writer's name and the arguments it was given, in
+   shared/data.ts: the writer's name and the arguments it was given, in
    order. Only the screen's own calls are kept. A writer that calls another
    (setPointsScore saving the score list, a status that clears levels) is
    one call, the screen's. A call that reaches the writer through
-   shared/grader.js is recorded the same way, so a pin holds across the
+   shared/grader.ts is recorded the same way, so a pin holds across the
    move only if the grader passes on the same writer, the same arguments
    and the same order.
 

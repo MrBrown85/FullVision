@@ -1,4 +1,4 @@
-await loadModule('shared/html.js');
+await loadModule('shared/html.ts');
 load('shared/leaf.js');
 load('shared/widget.js');
 load('shared/counter.js');

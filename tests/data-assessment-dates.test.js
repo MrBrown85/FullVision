@@ -1,5 +1,5 @@
 /**
- * moveAssessmentDates (shared/data-assessment-dates.js) for a signed-in teacher: an assessment's dates and its
+ * moveAssessmentDates (shared/data-assessment-dates.ts) for a signed-in teacher: an assessment's dates and its
  * Late Work go to the server as two writes, update_assessment and set_assessment_student_work. The server
  * refuses an Until day before the due date and turns a piece to Yes, Marked Late when its due date moves past
  * the Until day (migrations/2026120201_until_not_before_due.sql). The fake server here does both, so a write
@@ -19,8 +19,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';

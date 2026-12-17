@@ -2,5 +2,5 @@
   "page": "health.html",
   "commit": "df4721fb1",
   "note": "The module tags health.html had, in page order, the day the generator gave it one entry (tests/entry-generator.test.js).",
-  "files": ["shared/supabase.js", "shared/health.js"]
+  "files": ["shared/supabase.ts", "shared/health.ts"]
 }

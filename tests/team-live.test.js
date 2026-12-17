@@ -1,5 +1,5 @@
 /**
- * Work Together's live halves (s/team-data-live.js, shared/data-teams-live.js): what each sends and how the answers
+ * Work Together's live halves (s/team-data-live.ts, shared/data-teams-live.ts): what each sends and how the answers
  * are read, with the server stood in. The SQL itself is proven in migrations/local-test/teams.py.
  */
 import './setup.js';

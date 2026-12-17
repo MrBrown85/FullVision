@@ -443,7 +443,7 @@ describe('the report and the gradebook read the reporting basis (calc.js)', () =
   });
 });
 
-describe('saving the reporting basis (shared/data.js)', () => {
+describe('saving the reporting basis (shared/data.ts)', () => {
   it('sends the basis and the deadline together, an IE without a deadline too (Step 1b)', () => {
     expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: '2026-12-18' })).toEqual({
       reportingBasis: 'ie',
@@ -499,7 +499,7 @@ describe('saving the reporting basis (shared/data.js)', () => {
   });
 });
 
-describe('the review screen (teacher/report-questionnaire.js)', () => {
+describe('the review screen (teacher/report-questionnaire.ts)', () => {
   const RQ = ReportQuestionnaire;
   let hadDoc, oldDoc, btn;
   beforeAll(() => {

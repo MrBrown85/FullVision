@@ -1,7 +1,7 @@
 /**
- * A screen writes a grade only through shared/grader.js
+ * A screen writes a grade only through shared/grader.ts
  * (docs/plans/student-page-build-plan.md, 1.4). This guard fails when any
- * other file calls one of the score writers in shared/data.js.
+ * other file calls one of the score writers in shared/data.ts.
  *
  * It began with a cap for each screen that still called them, lowered as
  * the screen moved onto the grader: the desktop grader dialog (S0-T2), the
@@ -20,7 +20,7 @@ import { appSource } from './helpers/app-source.js';
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
 const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
 
-/* Every function in shared/data.js that writes a grade. Not here: a class
+/* Every function in shared/data.ts that writes a grade. Not here: a class
    restored from a backup (import_json_restore), which has its own rule
    (plan 1.2); setRubricPrints, which records a printout, not a grade; and
    the writers' own helpers (names starting with _), which only data.js
@@ -60,35 +60,35 @@ const WRITERS = [
 // data.js holds the writers; grader.js is the one caller; seed-data.js
 // builds the Demo class by saving whole lists, before any screen is open.
 const EXEMPT = new Set([
-  'shared/data.js',
-  'shared/data-resources.js',
-  'shared/data-map-helpers.js',
-  'shared/data-dibels.js',
-  'shared/data-write-scores.js',
-  'shared/data-server-rows.js',
-  'shared/data-draft-returned.js',
-  'shared/data-shape-upgrades.js',
-  'shared/data-scoring.js',
-  'shared/data-report-notes.js',
-  'shared/data-learning-map.js',
-  'shared/data-categories.js',
-  'shared/withdrawn-never-sent.js', // the data layer: sends a withdrawn student's own statuses with them, no grader action
-  'shared/data-rubrics.js',
-  'shared/data-assessments.js',
-  'shared/data-group-rows.js',
-  'shared/data-group-rows-set.js',
-  'shared/data-config-settings.js',
-  'shared/data-student-work.js',
-  'shared/data-feedback-live.js',
-  'shared/data-markup.js',
-  'shared/data-reflect.js',
-  'shared/data-revisions.js',
-  'shared/data-roster.js',
-  'shared/data-withdrawn.js',
-  'shared/data-overrides.js',
-  'shared/data-profile-summaries.js',
-  'shared/data-courses-terms.js',
-  'shared/grader.js',
+  'shared/data.ts',
+  'shared/data-resources.ts',
+  'shared/data-map-helpers.ts',
+  'shared/data-dibels.ts',
+  'shared/data-write-scores.ts',
+  'shared/data-server-rows.ts',
+  'shared/data-draft-returned.ts',
+  'shared/data-shape-upgrades.ts',
+  'shared/data-scoring.ts',
+  'shared/data-report-notes.ts',
+  'shared/data-learning-map.ts',
+  'shared/data-categories.ts',
+  'shared/withdrawn-never-sent.ts', // the data layer: sends a withdrawn student's own statuses with them, no grader action
+  'shared/data-rubrics.ts',
+  'shared/data-assessments.ts',
+  'shared/data-group-rows.ts',
+  'shared/data-group-rows-set.ts',
+  'shared/data-config-settings.ts',
+  'shared/data-student-work.ts',
+  'shared/data-feedback-live.ts',
+  'shared/data-markup.ts',
+  'shared/data-reflect.ts',
+  'shared/data-revisions.ts',
+  'shared/data-roster.ts',
+  'shared/data-withdrawn.ts',
+  'shared/data-overrides.ts',
+  'shared/data-profile-summaries.ts',
+  'shared/data-courses-terms.ts',
+  'shared/grader.ts',
   'shared/seed-data.js',
 ]);
 
@@ -112,30 +112,30 @@ function count(src) {
   return (src.match(CALL) || []).length;
 }
 
-describe('grades are written only through shared/grader.js', () => {
-  it('every writer in the list is a function in shared/data.js', () => {
+describe('grades are written only through shared/grader.ts', () => {
+  it('every writer in the list is a function in shared/data.ts', () => {
     const data = [
-      'shared/data.js',
-      'shared/data-resources.js',
-      'shared/data-map-helpers.js',
-      'shared/data-dibels.js',
-      'shared/data-write-scores.js',
-      'shared/data-server-rows.js',
-      'shared/data-draft-returned.js',
-      'shared/data-shape-upgrades.js',
-      'shared/data-scoring.js',
-      'shared/data-report-notes.js',
-      'shared/data-learning-map.js',
-      'shared/data-categories.js',
-      'shared/data-rubrics.js',
-      'shared/data-assessments.js',
-      'shared/data-group-rows-set.js',
-      'shared/data-config-settings.js',
-      'shared/data-student-work.js',
-      'shared/data-feedback-live.js',
-      'shared/data-markup.js',
-      'shared/data-reflect.js',
-      'shared/data-revisions.js',
+      'shared/data.ts',
+      'shared/data-resources.ts',
+      'shared/data-map-helpers.ts',
+      'shared/data-dibels.ts',
+      'shared/data-write-scores.ts',
+      'shared/data-server-rows.ts',
+      'shared/data-draft-returned.ts',
+      'shared/data-shape-upgrades.ts',
+      'shared/data-scoring.ts',
+      'shared/data-report-notes.ts',
+      'shared/data-learning-map.ts',
+      'shared/data-categories.ts',
+      'shared/data-rubrics.ts',
+      'shared/data-assessments.ts',
+      'shared/data-group-rows-set.ts',
+      'shared/data-config-settings.ts',
+      'shared/data-student-work.ts',
+      'shared/data-feedback-live.ts',
+      'shared/data-markup.ts',
+      'shared/data-reflect.ts',
+      'shared/data-revisions.ts',
     ]
       .map(f => appSource(join(ROOT, f)))
       .join('\n');
@@ -143,16 +143,16 @@ describe('grades are written only through shared/grader.js', () => {
     expect(missing).toEqual([]);
   });
 
-  it('no file but shared/grader.js calls a score writer in data.js', () => {
+  it('no file but shared/grader.ts calls a score writer in data.js', () => {
     const files = sources();
     // The screens are among the files read.
-    ['teacher/page-assignments.js', 'teacher/page-gradebook.js', 'teacher-mobile/tab-grade.js'].forEach(rel => {
+    ['teacher/page-assignments.ts', 'teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts'].forEach(rel => {
       expect(files.some(f => f.rel === rel)).toBe(true);
     });
     const calls = files
       .map(f => [f.rel, count(f.src)])
       .filter(([, n]) => n > 0)
-      .map(([rel, n]) => rel + ': ' + n + ' (write through shared/grader.js)');
+      .map(([rel, n]) => rel + ': ' + n + ' (write through shared/grader.ts)');
     expect(calls).toEqual([]);
   });
 

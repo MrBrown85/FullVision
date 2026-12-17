@@ -1,6 +1,6 @@
 /**
  * Pin: Mark Missing and Mark Excused on Class Results' Unmarked list
- * (teacher/class-results.js), S0-P1.
+ * (teacher/class-results.ts), S0-P1.
  *
  * The buttons show on Complete/Incomplete work. On the gradebook the panel
  * hands the job to the gradebook's Mark Blank Cells; everywhere else (the
@@ -29,7 +29,7 @@ import {
 
 // Loaded before either page starts, as teacher/app.html does, so each page
 // tells the panel what its buttons do there (ClassResults.setPage).
-runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.ts'), { filename: 'teacher/class-results.ts' });
 
 const CID = U(1);
 const AVA = U(11);

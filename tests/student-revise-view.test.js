@@ -1,6 +1,6 @@
 /**
  * Revisions on the student's page, from the teacher's cache (S11-F2;
- * shared/student-view.js on shared/data.js's Revisions, PR 1084): what
+ * shared/student-view.ts on shared/data.ts's Revisions, PR 1084): what
  * Preview as Student shows, and that the student's own device draws the
  * same HTML from the same replies.
  *
@@ -133,12 +133,12 @@ function drawn(view, ui) {
 const words = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null);
 const parts = r => [...r.querySelectorAll('.sp-ba-name, .sp-level, .sp-ba-old, .sp-ba-new, .sp-ba-same')].map(words);
 
-// The student's own device: s/student-data.js, calc.js and student-view.js on their own.
+// The student's own device: s/student-data.ts, calc.js and student-view.js on their own.
 let side = null;
 function studentSide() {
   if (side) return side;
   const page = openStudentPage();
-  ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js', 's/page-view.js'].forEach(f =>
+  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts', 's/page-view.ts'].forEach(f =>
     // In a block: the page may have run these already, and a module's const cannot be declared twice.
     vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
   );

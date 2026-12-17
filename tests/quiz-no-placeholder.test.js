@@ -14,9 +14,9 @@ import { studentPageScripts } from './helpers/student-page-context.js';
 
 describe('a quiz has no placeholder words in a box', () => {
   for (const [file, name] of [
-    ['s/quiz-model.js', 'StudentQuizModel'],
-    ['s/question-kinds.js', 'StudentQuestionKinds'],
-    ['s/quiz-view.js', 'StudentQuizView'],
+    ['s/quiz-model.ts', 'StudentQuizModel'],
+    ['s/question-kinds.ts', 'StudentQuestionKinds'],
+    ['s/quiz-view.ts', 'StudentQuizView'],
   ])
     runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;

@@ -22,8 +22,8 @@ import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'c7000000-0000-4000-8000-000000000001';
@@ -364,19 +364,19 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
     }
     ['shared', 'teacher', 'teacher-mobile', 's', 'supabase'].forEach(d => walk(join(root, d)));
     expect(named.sort()).toEqual([
-      'shared/backup-restore.js', // the class backup keeps them, and a restore puts them back
-      'shared/data-observations.js',
-      'shared/data.js', // re-keying a follow-up's id
-      'shared/obs-card.js', // the log's strip, only with opts.followUps
-      'shared/obs-follow-ups.js',
-      'shared/offline-queue.js', // a follow-up queues behind its observation; a change to a deleted one is done
+      'shared/backup-restore.ts', // the class backup keeps them, and a restore puts them back
+      'shared/data-observations.ts',
+      'shared/data.ts', // re-keying a follow-up's id
+      'shared/obs-card.ts', // the log's strip, only with opts.followUps
+      'shared/obs-follow-ups.ts',
+      'shared/offline-queue.ts', // a follow-up queues behind its observation; a change to a deleted one is done
       'shared/seed-data.js',
-      'teacher-mobile/shell.js', // the delete question
-      'teacher-mobile/student-detail.js', // the phone profile's Open Concerns chip and its follow-ups (teacher-only)
-      'teacher-mobile/tab-observe.js',
-      'teacher/assign-comment-popover.js', // the delete question
-      'teacher/page-observations.js',
-      'teacher/student-evidence.js', // the delete question
+      'teacher-mobile/shell.ts', // the delete question
+      'teacher-mobile/student-detail.ts', // the phone profile's Open Concerns chip and its follow-ups (teacher-only)
+      'teacher-mobile/tab-observe.ts',
+      'teacher/assign-comment-popover.ts', // the delete question
+      'teacher/page-observations.ts',
+      'teacher/student-evidence.ts', // the delete question
     ]);
   });
 });

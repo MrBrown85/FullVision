@@ -1,6 +1,6 @@
 /**
  * What the grader's work pane asks the photo store for, and what shows while
- * it waits (signed-in class, stand-in server; teacher/grader-pages.js).
+ * it waits (signed-in class, stand-in server; teacher/grader-pages.ts).
  *
  * Colin, Dec 10 2026: a piece opened from a student's Work tab sat as a grey
  * sheet. The grader asked for the whole page and showed nothing until it came,

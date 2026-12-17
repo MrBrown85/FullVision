@@ -1,6 +1,6 @@
 /**
  * Bulletins on the student's page (docs/plans/bulletins-plan.md, slice B1d):
- * s/bulletins.js and s/bulletins-view.js, on the page as a browser loads it
+ * s/bulletins.ts and s/bulletins-view.ts, on the page as a browser loads it
  * (tests/helpers/student-page-context.js), against the student-submit
  * function's real handler over a stand-in database, with the four bulletin
  * routes answered here as bulletin-routes.ts answers them (the shared
@@ -443,7 +443,7 @@ describe('what the page reads from an answer', () => {
 
   it('says days as the teacher’s page says them', () => {
     const V = window.StudentBulletinsView || runView();
-    runInThisContext(appSource('teacher/bulletins-format.js'), { filename: 'teacher/bulletins-format.js' });
+    runInThisContext(appSource('teacher/bulletins-format.ts'), { filename: 'teacher/bulletins-format.ts' });
     const H = window.BulletinsFormat;
     const now = new Date(2026, 10, 18, 12, 0);
     for (const d of [
@@ -475,8 +475,8 @@ describe('what the page reads from an answer', () => {
 
 function runView() {
   globalThis.window.StudentPageView = globalThis.window.StudentPageView || {};
-  runInThisContext(appSource('s/bulletins-tabs.js'), { filename: 's/bulletins-tabs.js' });
-  runInThisContext(appSource('s/bulletins-view.js'), { filename: 's/bulletins-view.js' });
+  runInThisContext(appSource('s/bulletins-tabs.ts'), { filename: 's/bulletins-tabs.ts' });
+  runInThisContext(appSource('s/bulletins-view.ts'), { filename: 's/bulletins-view.ts' });
   return window.StudentBulletinsView;
 }
 
@@ -784,7 +784,7 @@ describe('Demo Mode', () => {
 
 describe('the four tab lists agree', () => {
   it('TABS, TAB_BODIES, TAB_IDS and newsOf name the same tabs', () => {
-    const src = appSource('s/page-view.js');
+    const src = appSource('s/page-view.ts');
     const block = name =>
       src.slice(src.indexOf('var ' + name + ' ='), src.indexOf('};', src.indexOf('var ' + name + ' =')));
     const tabsIds = [

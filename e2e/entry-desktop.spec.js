@@ -1,7 +1,7 @@
 /**
  * The desktop's one entry module (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"): teacher/app.html loads
  * teacher/entry.js, which imports the files its 488 module tags used to load, in their order, and ends with
- * teacher/router.js (Router.boot()). The sign-in page does the same with shared/login-entry.js.
+ * teacher/router.ts (Router.boot()). The sign-in page does the same with shared/login-entry.ts.
  *
  * Same run order: each module is marked as it starts to run (a line put in front of its text on the way to the
  * browser; nothing in the app's own code), on the page as it is and on the page with its entry put back into one
@@ -47,8 +47,8 @@ const MODULES = new Set(ORDER);
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher/app.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
-   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.js. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.js'));
+   a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.ts. */
+const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/calc.ts'));
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 
@@ -123,7 +123,7 @@ test('the entry runs the same files in the same order as the tags did', async ({
 /* The early files (teacher/entry-early.js, which the guard starts: docs/plans/es-modules-plan.md, "Early files"):
    with a late file held back, the loading line shows, the outbox has opened its IndexedDB, the session's client is
    made, and nothing else has run. Let go, every file runs in the entry's order, each once, and DOMContentLoaded and
-   load come after the last; a load listener shared/data.js adds as it runs (as its upload resume is) hears it. */
+   load come after the last; a load listener shared/data.ts adds as it runs (as its upload resume is) hears it. */
 const EARLY_ORDER = runOrder(entryImports(readFileSync('teacher/entry-early.js', 'utf-8'), 'teacher/entry-early.js'));
 
 test('with a late file held, the early files run; let go, DOMContentLoaded and load still come after every file', async ({
@@ -134,7 +134,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await markModules(page, {
-    'shared/data.js': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
+    'shared/data.ts': '\nwindow.addEventListener("load", () => (window.__fvDataHeardLoad = true));\n',
   });
   await page.addInitScript(() => {
     window.__fvOpened = [];
@@ -148,7 +148,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
   });
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher/page-dashboard.js', async route => {
+  await page.route('**/teacher/page-dashboard.ts', async route => {
     await held;
     await route.fallback();
   });
@@ -175,7 +175,7 @@ test('with a late file held, the early files run; let go, DOMContentLoaded and l
 });
 
 /* Behind Could Not Open the desktop is quiet: everything beside #app-loading (and its ancestors) is inert, Tab
-   reaches Try Again and not Skip to Main Content, and ? opens no Keyboard Shortcuts (teacher/ui.js listens on
+   reaches Try Again and not Skip to Main Content, and ? opens no Keyboard Shortcuts (teacher/ui.ts listens on
    document). */
 async function expectQuietBehind(page) {
   const loud = await page.evaluate(() => {
@@ -213,7 +213,7 @@ test("a throw after the app has drawn: the guard's own screen, which stays; the 
   needsSourceFiles(test, 'it adds a throw to one module file');
   await watchSentry(page);
   page.on('pageerror', () => {});
-  await page.route('**/teacher/router.js', async route => {
+  await page.route('**/teacher/router.ts', async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -228,7 +228,7 @@ test("a throw after the app has drawn: the guard's own screen, which stays; the 
 
 test('behind Could Not Open after a failed download, the page is inert and ? opens nothing', async ({ page }) => {
   await watchSentry(page);
-  await page.route(gone('teacher/dash-overview.js'), route => route.abort());
+  await page.route(gone('teacher/dash-overview.ts'), route => route.abort());
   await openDesktop(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
   await expectQuietBehind(page);
@@ -280,7 +280,7 @@ async function expectCouldNotOpen(
 test('a file that does not download: Could Not Open, one report, Try Again opens the app', async ({ page }) => {
   await watchSentry(page);
   let blocked = true;
-  await page.route(gone('teacher/dash-overview.js'), route => (blocked ? route.abort() : route.continue()));
+  await page.route(gone('teacher/dash-overview.ts'), route => (blocked ? route.abort() : route.continue()));
   await openDesktop(page);
   await expectCouldNotOpen(page, /^error: FullVision could not open: a file did not download/);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
@@ -301,7 +301,7 @@ test('a file that throws as it runs: Could Not Open, not blaming the network, an
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
   // The real file, with a throw after it: it loads and links, then stops as it runs.
-  await page.route('**/' + part('teacher/ui.js'), async route => {
+  await page.route('**/' + part('teacher/ui.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -372,7 +372,7 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
   needsSourceFiles(test, 'it holds module files back one at a time');
   test.setTimeout(90_000);
   await watchSentry(page);
-  const files = ['teacher/page-dashboard.js', 'teacher/page-gradebook.js', 'shared/calc.js', 'shared/data.js'];
+  const files = ['teacher/page-dashboard.ts', 'teacher/page-gradebook.ts', 'shared/calc.ts', 'shared/data.ts'];
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {
@@ -389,7 +389,7 @@ test('a file that never arrives: Could Not Open after 45 s with nothing, and the
 }) => {
   test.setTimeout(90_000);
   await watchSentry(page);
-  const late = part('teacher/page-dashboard.js');
+  const late = part('teacher/page-dashboard.ts');
   const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(page.locator('#app-loading')).not.toHaveClass(/is-failed/);
@@ -418,7 +418,7 @@ test('a file that never arrives, in real time: the report names that file and no
   await watchSentry(page);
   let release;
   const held = new Promise(r => (release = r));
-  await page.route('**/teacher/page-dashboard.js', async route => {
+  await page.route('**/teacher/page-dashboard.ts', async route => {
     await held;
     await route.continue();
   });

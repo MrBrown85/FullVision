@@ -1,6 +1,6 @@
 // Globals for the teams slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
 
-/** A member of the student's own group (s/team-data.js). */
+/** A member of the student's own group (s/team-data.ts). */
 interface TeamMember {
   id: string;
   name: string;
@@ -40,7 +40,7 @@ interface TeamDataApi {
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
 }
-/** A group asking for the teacher's OK (shared/data-teams.js). */
+/** A group asking for the teacher's OK (shared/data-teams.ts). */
 interface TeamAsk {
   id: string;
   code: string;
@@ -80,7 +80,7 @@ interface TeamRequestsApi {
 }
 
 interface Window {
-  // The student's own group (s/team-data.js) and its live half (s/team-data-live.js).
+  // The student's own group (s/team-data.ts) and its live half (s/team-data-live.ts).
   TeamData: TeamDataApi & {
     REFUSALS: TeamRefusal[];
     LETTERS: string;
@@ -89,7 +89,7 @@ interface Window {
     me(): string;
     demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
-  // Change Groups' rules, with no data (shared/team-groups.js).
+  // Change Groups' rules, with no data (shared/team-groups.ts).
   TeamGroups: {
     plan(
       before: string[][],

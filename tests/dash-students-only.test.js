@@ -1,5 +1,5 @@
 /**
- * The Dashboard draws only what a click changed (teacher/page-dashboard.js).
+ * The Dashboard draws only what a click changed (teacher/page-dashboard.ts).
  *
  * A search, the sort menu, a grid heading, a flag, Flagged and Cards | Grid
  * change only the students: they are drawn again in their own box
@@ -73,11 +73,11 @@ describe('the Dashboard draws the students alone', () => {
     _cache.observations[CID] = {};
     setActiveCourse(CID);
     saveDashboardPrefs({ studentView: 'cards' });
-    runInThisContext(appScript(resolve(root, 'teacher/dash-tile-redraw.js')), {
-      filename: 'teacher/dash-tile-redraw.js',
+    runInThisContext(appScript(resolve(root, 'teacher/dash-tile-redraw.ts')), {
+      filename: 'teacher/dash-tile-redraw.ts',
     });
-    runInThisContext(appScript(resolve(root, 'teacher/page-dashboard.js')), {
-      filename: 'teacher/page-dashboard.js',
+    runInThisContext(appScript(resolve(root, 'teacher/page-dashboard.ts')), {
+      filename: 'teacher/page-dashboard.ts',
     });
     page = PageDashboard;
     page.init({});

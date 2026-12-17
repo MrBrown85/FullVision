@@ -1,5 +1,5 @@
 /**
- * The Assignments toolbar keeps its parts (teacher/keep-dom.js; Colin,
+ * The Assignments toolbar keeps its parts (teacher/keep-dom.ts; Colin,
  * Nov 26). Choosing a Show option, or opening another assessment's card,
  * used to draw the whole bar again: the search box, the buttons and the
  * slider flashed, and the keyboard was lost. Now the same elements stay,

@@ -1,6 +1,6 @@
 /**
  * The phone grader's frame (docs/plans/phone-look-plan.md):
- * teacher-mobile/grade-look.js (the top bar's name, the class list, the ⋯
+ * teacher-mobile/grade-look.ts (the top bar's name, the class list, the ⋯
  * sheet, All Caught Up, the comment waiting as a suggestion, the return held
  * seven seconds for Undo) and the pieces of tab-grade.js it frames: the
  * progress line, the marks in a card of their own, the Overall Comment named

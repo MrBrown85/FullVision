@@ -1,5 +1,5 @@
-// Shapes for the desktop pages teacher/page-assignments.js, teacher/page-student.js and
-// teacher/page-gradebook.js, written so those files pass `tsc --strict`. They list what each
+// Shapes for the desktop pages teacher/page-assignments.ts, teacher/page-student.ts and
+// teacher/page-gradebook.ts, written so those files pass `tsc --strict`. They list what each
 // page holds in its state object and the few helper shapes its handlers share. The shared
 // client shapes (FvCourse, FvStudent, FvAssessment, FvScoreEntry, FvRubric) are in
 // data-shapes.d.ts. A field only this page assigns (and never reads) is `unknown`.
@@ -12,7 +12,7 @@ interface AssignPageListener {
   options?: boolean | AddEventListenerOptions;
 }
 
-/** What the Assignments page holds while it is open (teacher/page-assignments.js's `pageState`). */
+/** What the Assignments page holds while it is open (teacher/page-assignments.ts's `pageState`). */
 interface AssignPageState {
   _listeners: AssignPageListener[];
   activeCourse: string;

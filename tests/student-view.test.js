@@ -1,10 +1,10 @@
 /**
- * One student's page, built from the teacher's cache (shared/student-view.js;
+ * One student's page, built from the teacher's cache (shared/student-view.ts;
  * docs/plans/student-page-build-plan.md 1.9 and S4-T1).
  *
  * 1. The plan's test: the page built by student-view.js from a class in the
  *    cache equals the page built from the server's `page` reply for the
- *    same class, drawn on the student's side (s/student-data.js and
+ *    same class, drawn on the student's side (s/student-data.ts and
  *    calc.js in a context of their own, as on a phone). The server's reply
  *    is written out below from student_submit.page and _returned_grade
  *    (migrations/2026110904_student_sessions_page.sql), field by field. In
@@ -200,7 +200,7 @@ const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 
 /* What Preview draws from: the server's page with no piece's seen_at,
    updated_at or previous, so a teacher never learns what the student has
-   opened (Colin's ruling 116; shared/student-view.js, unopened). */
+   opened (Colin's ruling 116; shared/student-view.ts, unopened). */
 function unopened(page) {
   const out = JSON.parse(JSON.stringify(page));
   out.assessments.forEach(a => Object.assign(a, { updated_at: null, seen_at: null, previous: null }));
@@ -404,7 +404,7 @@ function serverPage(gradingSystem) {
   };
 }
 
-/* ── The student's side: s/student-data.js and calc.js, on their own ── */
+/* ── The student's side: s/student-data.ts and calc.js, on their own ── */
 
 /* The page a phone draws from a reply: a context holding the scripts
    s/index.html names, then constants.js and calc.js (fetched before the
@@ -417,13 +417,13 @@ function studentSide() {
       Date.parse(NOW) +
       ')',
   );
-  ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js'].forEach(f =>
+  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts'].forEach(f =>
     // In a block: the page may have run these already, and a module's const cannot be declared twice.
     vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
   );
   return {
     page,
-    // The view of a reply, as the student page draws it, and the page s/student-data.js keeps.
+    // The view of a reply, as the student page draws it, and the page s/student-data.ts keeps.
     view(reply) {
       page.ctx.__reply = JSON.parse(JSON.stringify(reply));
       return JSON.parse(
@@ -720,7 +720,7 @@ describe('a draft is nowhere on the page', () => {
 
   /* A grade the server sent by mistake (no return date, or under Missing or
      Excused) is not drawn: not its comment, a level or a tick. These are
-     build's own guards; the reply's twin in s/student-data.js feeds only
+     build's own guards; the reply's twin in s/student-data.ts feeds only
      the result line. */
   const mistaken = extra => {
     const page = serverPage('proficiency');
@@ -994,7 +994,7 @@ function seedCase(work, state) {
    sends it as the copy's value with no competency rows; the cache holds it
    under the work's first competency (the loader's fallbackTag rule), so the
    copy built from the cache has it there. The page draws it under the
-   first competency either way (s/student-data.js, entriesFrom; build()'s
+   first competency either way (s/student-data.ts, entriesFrom; build()'s
    competency rows), so the two are compared as shown. */
 function asShown(grade, work) {
   if (
@@ -1120,8 +1120,8 @@ describe('a class with no grade_return rows yet (grades from before the rule was
 
 /* ── 6. The seam ────────────────────────────────────────────── */
 
-describe('shared/student-view.js reads grades only through the seam', () => {
-  const SOURCE = read('shared/student-view.js');
+describe('shared/student-view.ts reads grades only through the seam', () => {
+  const SOURCE = read('shared/student-view.ts');
   /* The data layer's readers of a score, comment, note or tick on all work
      (the list tests/report-score-seam.test.js keeps report files from), and
      the cache itself. */
@@ -1222,7 +1222,7 @@ const UIS = [
   { tab: 'questionnaires' },
 ];
 
-// The page a phone draws for a reply and a choice: s/student-data.js, student-view.js and page-view.js on their own.
+// The page a phone draws for a reply and a choice: s/student-data.ts, student-view.js and page-view.js on their own.
 function phoneHtml(side, reply, ui) {
   side.page.ctx.__reply = JSON.parse(JSON.stringify(reply));
   side.page.ctx.__ui = ui;
@@ -1338,7 +1338,7 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     const { view } = StudentView.fromCache(CID, S1);
     const lab = view.work.find(p => p.id === 'a-lab');
     const fb = drawn(view, UIS[4]);
-    // Your Rubric's cards (s/fb-rubric.js): one a criterion, its level in the corner, the comment under its box.
+    // Your Rubric's cards (s/fb-rubric.ts): one a criterion, its level in the corner, the comment under its box.
     const crits = [...fb.querySelectorAll('.sp-fbr-cards > .sp-fbr-card')];
     expect(
       crits.map(c => [

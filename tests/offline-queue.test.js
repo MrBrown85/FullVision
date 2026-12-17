@@ -1,5 +1,5 @@
 /**
- * v2 offline write queue tests — shared/offline-queue.js (Phase 4.10)
+ * v2 offline write queue tests — shared/offline-queue.ts (Phase 4.10)
  *
  * Covers window.v2Queue surface:
  *   enqueue           — basic add, invalid-endpoint reject, queue-cap enforcement
@@ -18,8 +18,8 @@ import { runInThisContext } from 'vm';
 
 // Load the offline queue module once — it self-installs window.v2Queue
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const Q = window.v2Queue;
@@ -217,7 +217,7 @@ describe('v2Queue (offline write queue)', () => {
     });
   });
 
-  // push() is the write path shared/data.js uses for every RPC.
+  // push() is the write path shared/data.ts uses for every RPC.
   describe('push', () => {
     it('sends at once and resolves with the server result', async () => {
       setOnline(true);
@@ -508,7 +508,7 @@ describe('v2Queue (offline write queue)', () => {
 
   // A write naming a record the server does not have yet (a local id whose
   // create is still queued) waits in the outbox until rewrite() puts the
-  // server id in; shared/data.js drives that from the create's success.
+  // server id in; shared/data.ts drives that from the create's success.
   describe('blocked entries', () => {
     it('holds a blocked entry, and everything behind it on its key, until it is rewritten', async () => {
       setOnline(true);

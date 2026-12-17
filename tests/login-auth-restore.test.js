@@ -118,11 +118,11 @@ describe('login restore-account prompt', () => {
     runInThisContext(appSource(resolve(root, 'shared/device.js')), {
       filename: 'shared/device.js',
     });
-    runInThisContext(appSource(resolve(root, 'shared/sign-in.js')), {
-      filename: 'shared/sign-in.js',
+    runInThisContext(appSource(resolve(root, 'shared/sign-in.ts')), {
+      filename: 'shared/sign-in.ts',
     });
-    runInThisContext(appSource(resolve(root, 'shared/login-auth.js')), {
-      filename: 'shared/login-auth.js',
+    runInThisContext(appSource(resolve(root, 'shared/login-auth.ts')), {
+      filename: 'shared/login-auth.ts',
     });
   });
 

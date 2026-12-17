@@ -123,7 +123,7 @@ describe('the push handler', () => {
   });
 
   /* The files the student page runs (its tags and what s/entry.js imports) that register a worker or load the
-     updater. shared/app-badge.js reads navigator.serviceWorker for a teacher's push; it registers nothing. */
+     updater. shared/app-badge.ts reads navigator.serviceWorker for a teacher's push; it registers nothing. */
   const registering = rd =>
     studentPageFiles(rd).filter(f => /(^|\/)auto-update\.js$/.test(f) || /serviceWorker\.register/.test(rd(f)));
 
@@ -131,7 +131,7 @@ describe('the push handler', () => {
     expect(existsSync('s/sw.js')).toBe(false);
     expect(read('s/index.html')).not.toMatch(/serviceWorker/);
     expect(registering(read)).toEqual([]);
-    expect(registering(entryWithLine("import '../shared/auto-update.js';", read))).toEqual(['shared/auto-update.js']);
+    expect(registering(entryWithLine("import '../shared/auto-update.ts';", read))).toEqual(['shared/auto-update.ts']);
   });
 });
 

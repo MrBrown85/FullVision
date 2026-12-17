@@ -1,7 +1,7 @@
 /**
  * The Assignments calendar's selected piece: its fields (title, Assigned, Due, Late Work, the Until day,
  * Open) sit in the month's own bar, after Today, where the line naming the last change sits with nothing
- * selected (Colin, Dec 2: no clipping, and no grey gap when not in use; teacher/assign-calendar-selbar.js).
+ * selected (Colin, Dec 2: no clipping, and no grey gap when not in use; teacher/assign-calendar-selbar.ts).
  *
  * - 1366 × 640, 1536 × 740 and 1920 × 950, the page's font and a wide one, light and dark: nothing lies
  *   over the grid, nothing is kept for the fields, and in the page's font selecting, a change (Undo then

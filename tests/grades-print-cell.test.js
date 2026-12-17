@@ -1,8 +1,8 @@
 /**
- * assessmentCellValue (shared/calc.js): what one gradebook cell holds. The
+ * assessmentCellValue (shared/calc.ts): what one gradebook cell holds. The
  * Scores view draws it and the printed grade sheet prints it, so the two
  * cannot drift. Each case below is what the Scores view showed for that
- * kind of cell before the logic moved out of teacher/page-gradebook.js.
+ * kind of cell before the logic moved out of teacher/page-gradebook.ts.
  */
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';

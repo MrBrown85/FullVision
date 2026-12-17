@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 import { mockAuth, seedCourse, TEST_COURSE } from './helpers.js';
 
-/* What is only on this device, counted for Sentry once a day (shared/device-only-count.js; the counts themselves are
+/* What is only on this device, counted for Sentry once a day (shared/device-only-count.ts; the counts themselves are
    tests/device-only-count.test.js). Here the real app: a signed-in page reports once, a minute after it opens, with
    kinds and counts only; a reload the same day does not report again; Demo Mode never reports; the phone reports
    too; and the student page loads none of it. localhost has no Sentry, so each page gets a stand-in that keeps what
@@ -24,7 +24,7 @@ async function sentryStandIn(page) {
 }
 
 // Values only this device holds, put there once (a reload keeps what the app left). The last two are dead
-// leftovers an older build left: start-up and the class load remove them (shared/dead-leftovers.js).
+// leftovers an older build left: start-up and the class load remove them (shared/dead-leftovers.ts).
 async function onlyHere(page, cid) {
   await page.addInitScript(id => {
     if (sessionStorage.getItem('e2e-only-here')) return;

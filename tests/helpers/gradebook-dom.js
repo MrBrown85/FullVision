@@ -1,4 +1,4 @@
-/* A linkedom page with the gradebook (teacher/page-gradebook.js) loaded on
+/* A linkedom page with the gradebook (teacher/page-gradebook.ts) loaded on
    it, for tests that drive the grid: mount(seed) draws the class `seed`
    fills in, and the helpers send keys and clicks the way a browser does.
    Call unmount() in afterEach. */
@@ -32,7 +32,7 @@ export function mount(seed, params = {}) {
   globalThis.CSS = { escape: s => String(s) };
   globalThis.getComputedStyle = () => ({});
   PageAssignments.graderOpen = () => false;
-  runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+  runInThisContext(appScript('teacher/page-gradebook.ts'), { filename: 'teacher/page-gradebook.ts' });
   seed();
   clearProfCache();
   PageGradebook.init({ course: params.course, ...params });

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* Every slider's lit pill glides the same way (shared/seg-glide.js; Colin,
+/* Every slider's lit pill glides the same way (shared/seg-glide.ts; Colin,
    Dec 6 2026: "make sure all the sliders have the same animations. some of
    them don't"). Each kind the glide knows is drawn here as a two-button
    slider on the student page and the phone; a tap that moves the lit button

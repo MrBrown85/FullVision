@@ -1,7 +1,7 @@
 /* Where the app's source changes a class's scores in memory in place.
 
    A class's scores live in memory at _cache.scores[cid], the object
-   getScores(cid) hands back (shared/data.js). The Draft and Returned rule
+   getScores(cid) hands back (shared/data.ts). The Draft and Returned rule
    trusts that memory and the saved copy agree while _scoresApart is down
    (_savedScoresAreMine), so every place that changes that object must save
    the whole list or raise _scoresApart. tests/scores-memory-guard.test.js

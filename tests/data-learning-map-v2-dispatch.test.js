@@ -1,5 +1,5 @@
 /**
- * v2 learning-map structural dispatch tests — shared/data.js (Phase 4.5)
+ * v2 learning-map structural dispatch tests — shared/data.ts (Phase 4.5)
  *
  * Covers the 20 window.v2.* structural helpers:
  *   Subject, CompetencyGroup, Section, Tag, Module, Category, Rubric

@@ -187,8 +187,8 @@ function exceptionEvent(value, extra = {}) {
           stacktrace: {
             frames: [
               {
-                filename: 'https://fullvision.ca/teacher/page-student.js',
-                abs_path: 'https://fullvision.ca/teacher/page-student.js',
+                filename: 'https://fullvision.ca/teacher/page-student.ts',
+                abs_path: 'https://fullvision.ca/teacher/page-student.ts',
                 function: 'renderStudent',
                 lineno: 812,
                 colno: 14,
@@ -226,8 +226,8 @@ describe('events', () => {
     expect(ex.value).toBe("Cannot read properties of undefined (reading 'preferred')");
     expect(ex.mechanism).toEqual({ type: 'onunhandledrejection', handled: false });
     expect(ex.stacktrace.frames[0]).toEqual({
-      filename: 'https://fullvision.ca/teacher/page-student.js',
-      abs_path: 'https://fullvision.ca/teacher/page-student.js',
+      filename: 'https://fullvision.ca/teacher/page-student.ts',
+      abs_path: 'https://fullvision.ca/teacher/page-student.ts',
       function: 'renderStudent',
       lineno: 812,
       colno: 14,

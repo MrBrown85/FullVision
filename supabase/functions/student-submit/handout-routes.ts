@@ -65,7 +65,7 @@ export const HANDOUT_ROUTES: Record<string, true> = {
 export const MAX_HANDOUT_FILE_BYTES = 20971520;
 const FILE_KINDS: Record<string, true> = { html: true, txt: true, epub: true };
 
-/** A handout has at most 20 pages (the contract; shared/photo-shrink.js refuses a longer PDF). */
+/** A handout has at most 20 pages (the contract; shared/photo-shrink.ts refuses a longer PDF). */
 export const MAX_HANDOUT_PAGES = 20;
 
 // The caller's hashed address is last, as every student_submit function takes it.

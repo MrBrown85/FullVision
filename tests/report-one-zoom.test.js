@@ -1,5 +1,5 @@
 /**
- * Progress Reports' zoom (teacher/report-one-zoom.js): the maths that
+ * Progress Reports' zoom (teacher/report-one-zoom.ts): the maths that
  * decides how large a student's sides are drawn and how many sit in a row.
  * Pure functions, swept across pane widths from a phone to a wide monitor.
  */
@@ -9,8 +9,8 @@ import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
 globalThis.window = globalThis.window || globalThis;
-runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-zoom.js')), {
-  filename: 'teacher/report-one-zoom.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-zoom.ts')), {
+  filename: 'teacher/report-one-zoom.ts',
 });
 const Z = window.ReportOneZoom;
 const { GAP, PAIR_PAD, ROW_GAP, LABEL, MIN, MAX } = Z.GEOM;

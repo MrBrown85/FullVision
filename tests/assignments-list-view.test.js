@@ -1,5 +1,5 @@
 /**
- * The Assignments page's List view (teacher/assign-list.js; Colin, Nov 16:
+ * The Assignments page's List view (teacher/assign-list.ts; Colin, Nov 16:
  * "Bulk edit assignments, like schoology. Assignments listed, can filter,
  * change order, but along the row there are options to change the
  * settings"). Mockup approved Nov 16.
@@ -599,7 +599,7 @@ describe('Late Work', () => {
     click(main().querySelector('[data-alv-act="clearFilters"]'));
     expect(rowIds()).toEqual([LAB, QUIZ, TEST, HUNT]);
   });
-  /* The bar's menus (teacher/assign-list-bulk.js). */
+  /* The bar's menus (teacher/assign-list-bulk.ts). */
   const bar = sel => main().querySelector('.alv-bar ' + sel);
   const dates = id => {
     const a = getAssessments(CID).find(x => x.id === id);

@@ -1,4 +1,4 @@
-// Shapes for teacher/comment-bank.js, the Comment Bank engine, written so the file passes `tsc --strict`.
+// Shapes for teacher/comment-bank.ts, the Comment Bank engine, written so the file passes `tsc --strict`.
 // Each lists the fields the file reads or writes, taken from where the objects are built (facts, compsOf,
 // context, draft, provenance, draftMeta). The data getters and the sentence bank (COMMENT_BANK) are untyped,
 // so their results are cast at the call site. No running code reads this.

@@ -12,10 +12,10 @@ const edit = file => ({ tool_name: 'Edit', tool_input: { file_path: file } });
 describe('which files start the check', () => {
   it('app code, types and the type check settings', () => {
     for (const f of [
-      'teacher/page-gradebook.js',
-      'shared/calc.js',
-      'teacher-mobile/shell.js',
-      's/app.js',
+      'teacher/page-gradebook.ts',
+      'shared/calc.ts',
+      'teacher-mobile/shell.ts',
+      's/app.ts',
       'types/globals.d.ts',
       'types/globals/teacher/grader-view.d.ts',
       'tsconfig.json',
@@ -37,28 +37,28 @@ describe('which files start the check', () => {
 
 describe('after an edit', () => {
   it('says nothing when the check is clean', () => {
-    expect(afterEdit(edit('/repo/shared/calc.js'), { root: ROOT, run: () => '' })).toBe('');
+    expect(afterEdit(edit('/repo/shared/calc.ts'), { root: ROOT, run: () => '' })).toBe('');
   });
   it('hands the errors back, naming the file', () => {
-    const msg = afterEdit(edit('/repo/shared/calc.js'), { root: ROOT, run: () => 'shared/calc.js(3,1): error TS2322' });
-    expect(msg).toContain('after editing shared/calc.js');
+    const msg = afterEdit(edit('/repo/shared/calc.ts'), { root: ROOT, run: () => 'shared/calc.ts(3,1): error TS2322' });
+    expect(msg).toContain('after editing shared/calc.ts');
     expect(msg).toContain('error TS2322');
   });
   it('does not run for a file the check does not read, or outside the repo', () => {
     let ran = false;
     const run = () => ((ran = true), 'error');
     expect(afterEdit(edit('/repo/docs/testing.md'), { root: ROOT, run })).toBe('');
-    expect(afterEdit(edit('/elsewhere/shared/calc.js'), { root: ROOT, run })).toBe('');
+    expect(afterEdit(edit('/elsewhere/shared/calc.ts'), { root: ROOT, run })).toBe('');
     expect(ran).toBe(false);
   });
   it('lets the edit stand when the check cannot run', () => {
-    expect(afterEdit(edit('/repo/shared/calc.js'), { root: ROOT, run: () => null })).toBe('');
+    expect(afterEdit(edit('/repo/shared/calc.ts'), { root: ROOT, run: () => null })).toBe('');
   });
 });
 
 describe('before a commit', () => {
   it('stops a commit with a type error', () => {
-    const msg = beforeCommit(['teacher/ui.js', 'docs/x.md'], { root: ROOT, run: () => 'error TS2552' });
+    const msg = beforeCommit(['teacher/ui.ts', 'docs/x.md'], { root: ROOT, run: () => 'error TS2552' });
     expect(msg).toContain('Commit stopped');
   });
   it('does not run for a commit of docs alone', () => {

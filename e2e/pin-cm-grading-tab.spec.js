@@ -4,7 +4,7 @@ import { gotoApp, clickAction, getText } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
 /* Pins what Class Settings > Grading does today in Demo Mode (Science 8,
-   sci8), before any split of teacher/dash-class-manager.js: the grading
+   sci8), before any split of teacher/dash-class-manager.ts: the grading
    system, the calculation method, Show the % As, Rubric Levels, adding and
    deleting a category, and a Counts As preset with its reset. Each change
    is read back on the screen and through the page's globals, and again

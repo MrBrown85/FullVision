@@ -1,6 +1,6 @@
 /**
  * The App Icon Count on the student page (docs/plans/badge-push-plan.md,
- * PR 1): s/icon-count.js puts everything new for the student on the
+ * PR 1): s/icon-count.ts puts everything new for the student on the
  * home-screen icon, from the numbers the page itself shows, and answers the
  * App Icon Count switch in Settings.
  *

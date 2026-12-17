@@ -8,12 +8,12 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * comment and Went Beyond note, an Advanced Rubric's ticks, moving a piece's
  * scores to a copy of its rubric, and the rubric's Comment Bank.
  *
- * Production write path is window.Grader (shared/grader.js): setLevel on a
+ * Production write path is window.Grader (shared/grader.ts): setLevel on a
  * criterion id → upsert_rubric_score; setCriterionComment and setWentBeyond
  * → upsert_rubric_score with the note; setTick → set_rubric_check;
- * moveToRubric (Edit a Copy, teacher/assign-past.js) → move_rubric_scores.
+ * moveToRubric (Edit a Copy, teacher/assign-past.ts) → move_rubric_scores.
  * The Comment Bank keeps its lines through window.RubricComments
- * (shared/rubric-comments.js) → add_criterion_comment and
+ * (shared/rubric-comments.ts) → add_criterion_comment and
  * add_rubric_overall_comment. fill_rubric is sent by window.fillRubric; the
  * Assignments page fills a row a criterion at a time through setLevel, so
  * no screen calls it today and the test calls that helper.
@@ -280,7 +280,7 @@ test.describe('Rubric scoring and comments — persistence across sign-out', () 
     await level(page, ctx, from.criteria[1].id, 2);
     await cycle(page, ctx.courseId);
 
-    // The edit form saves the work on the copy, then moves its scores (teacher/assign-past.js).
+    // The edit form saves the work on the copy, then moves its scores (teacher/assign-past.ts).
     await page.evaluate(
       ({ cid, aid, from, to }) => {
         const list = window.getAssessments(cid).map(a => (a.id === aid ? { ...a, rubricId: to.id } : a));

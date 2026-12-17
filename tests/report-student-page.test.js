@@ -1,5 +1,5 @@
 /**
- * The Student Page on a printed report (teacher/report-student-page.js;
+ * The Student Page on a printed report (teacher/report-student-page.ts;
  * DECISIONS, "The Student Page on a printed report", 2026-11-27): a QR code
  * in the letterhead, or a part of its own. The code opens the page's
  * address only, never a card's code. Both show only where the class's
@@ -13,7 +13,7 @@ import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 
-runInThisContext(appSource('teacher/report-one.js'), { filename: 'teacher/report-one.js' });
+runInThisContext(appSource('teacher/report-one.ts'), { filename: 'teacher/report-one.ts' });
 
 const require = createRequire(import.meta.url);
 const qrcode = require('../vendor/qrcode.js');

@@ -2,7 +2,7 @@
  * A saved reflection is never offered to a report (S10 follow-up, Colin's
  * ruling 110, "Keep private"): a student's reflection on feedback stays
  * between the student and the teacher, so the observation Save as
- * Observation makes from it (S10-F3, teacher/page-assignments.js) is
+ * Observation makes from it (S10-F3, teacher/page-assignments.ts) is
  * marked as from a reflection (its context, REFLECTION_OBS_CONTEXT) and
  * never printed, whatever the teacher later makes its type or link.
  *

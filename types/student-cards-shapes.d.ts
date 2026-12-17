@@ -1,4 +1,4 @@
-// Shapes for teacher/student-cards.js, written so that file passes `tsc --strict`. Types only; no running code reads this.
+// Shapes for teacher/student-cards.ts, written so that file passes `tsc --strict`. Types only; no running code reads this.
 
 /** One student's card as the card list gives it (listStudentCards), or as _putMade builds it after a press. It never holds the code. */
 interface StudentCardRow {

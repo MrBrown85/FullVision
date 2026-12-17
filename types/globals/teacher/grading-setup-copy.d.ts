@@ -1,3 +1,3 @@
-// What teacher/grading-setup-copy.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/grading-setup-copy.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var GradingSetupCopy: typeof import('../../../teacher/grading-setup-copy.js').GradingSetupCopy;
+declare var GradingSetupCopy: typeof import('../../../teacher/grading-setup-copy.ts').GradingSetupCopy;

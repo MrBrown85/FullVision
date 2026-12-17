@@ -3,7 +3,7 @@
 import type { WcFact, WcLine, WcMine } from './L0-08.js';
 import type { WcBoxesEnv, WcFactDrawn, WcWay } from './L1-17.js';
 
-/** The part of the main file's handover that report-wc-class.js reads (teacher/report-questionnaire.js through the host). */
+/** The part of the main file's handover that report-wc-class.js reads (teacher/report-questionnaire.ts through the host). */
 export interface WcClassRq {
   cid(): string;
   courseName(cid: string): string;
@@ -76,7 +76,7 @@ export interface WcHabitFact extends WcFactDrawn {
   cover?: string[];
 }
 
-/** What the Students list keeps of one class's selection and open panel (teacher/student-page-students.js). */
+/** What the Students list keeps of one class's selection and open panel (teacher/student-page-students.ts). */
 export interface SpsState {
   picked: Record<string, boolean>;
   open: string | null;

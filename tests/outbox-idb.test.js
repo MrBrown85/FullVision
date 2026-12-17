@@ -1,7 +1,7 @@
 /**
  * The outbox on IndexedDB (docs/plans/outbox-indexeddb-plan.md, slice 2), on an IndexedDB kept in memory
  * (tests/helpers/fake-indexeddb.js): transactions one at a time across tabs, each request a task later, all or
- * nothing. Each test loads shared/offline-queue.js once per tab, as the other outbox tests do.
+ * nothing. Each test loads shared/offline-queue.ts once per tab, as the other outbox tests do.
  *
  * - A claim the store refuses sends nothing; a replacement that loses its place is still stored and sent.
  * - Notes: a mark whose tab closed before its transaction committed is put back by the next tab and sent; a note whose
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const OLD_Q = 'fv-sync-queue-v1';
 const OLD_DEAD = 'fv-sync-dead-letter-v1';
 const CELL = (n, v = n) => ({ p_enrollment_id: 'e' + n, p_assessment_id: 'a1', p_value: v });
@@ -38,7 +38,7 @@ describe('the outbox on IndexedDB', () => {
   async function openTab({ ready = true } = {}) {
     const before = new Set(fake.connections('fv-outbox'));
     window.v2Queue = undefined;
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     const tab = window.v2Queue;
     tabs.push(tab);
     if (ready) await tab.ready();
@@ -282,7 +282,7 @@ describe('the outbox on IndexedDB', () => {
     });
 
     // The release evening (the review of slice 2): a tab of the build before still open beside a new one. The new tab
-    // must see the old tab's saves as waiting, or it forgets a create's record (shared/data.js _prunePendingCreates)
+    // must see the old tab's saves as waiting, or it forgets a create's record (shared/data.ts _prunePendingCreates)
     // and the saves behind that create never get its server id.
     it('while an old tab holds them: they count as waiting, read only, so a create there keeps its record', async () => {
       held.add('fv-sync-queue-v1');
@@ -509,7 +509,7 @@ describe('the outbox on IndexedDB', () => {
     const id = fake.dump('fv-outbox', 'q')[0].id;
     const rec = { entryId: id, cid: 'c1', kind: 'module', localId: 'cL', endpoint: 'upsert_module', queued: true };
     localStorage.setItem('fv-idmap-v1', JSON.stringify({ c1: { 'module:cL': { ...rec, at: Date.now() } } }));
-    const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.js');
+    const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.ts');
     const limit = OutboxIdb.LIMIT_MS;
     OutboxIdb.LIMIT_MS = 30;
     hang();
@@ -569,7 +569,7 @@ describe('the outbox on IndexedDB', () => {
     // Finding 2b: a mark made before IndexedDB gave up went to localStorage and was sent from there, but its note
     // stayed, and the next page on IndexedDB put it back and sent it again.
     it('a mark made before IndexedDB gave up is sent once from localStorage, and not again by the next page', async () => {
-      const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.js');
+      const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.ts');
       const limit = OutboxIdb.LIMIT_MS;
       OutboxIdb.LIMIT_MS = 30;
       fake.hangOpen();
@@ -783,7 +783,7 @@ describe('a refused claim', () => {
       };
     };
     window.v2Queue = undefined;
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     window.OutboxStore.open = realOpen;
     const q = window.v2Queue;
     await q.ready();
@@ -821,7 +821,7 @@ describe('a page without the store files', () => {
     globalThis.indexedDB = createFakeIndexedDB().indexedDB;
     try {
       window.v2Queue = undefined;
-      runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+      runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
       await window.v2Queue.ready();
       expect(window.v2Queue.stats()).toMatchObject({ queued: 0, unread: true });
     } finally {
@@ -831,7 +831,7 @@ describe('a page without the store files', () => {
 
   it('still has an outbox: it keeps the mark in localStorage as before the store, and sends it', async () => {
     window.v2Queue = undefined;
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     const q = window.v2Queue;
     expect(q && typeof q.push).toBe('function');
     await q.ready();

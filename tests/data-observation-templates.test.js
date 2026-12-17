@@ -1,5 +1,5 @@
 /**
- * Sentence starters (observation_template) in shared/data.js.
+ * Sentence starters (observation_template) in shared/data.ts.
  *
  * getObservationTemplates / saveObservationTemplates and the helpers My
  * Sentence Starters calls: one list per teacher, whatever class is open
@@ -18,8 +18,8 @@ import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = '11111111-1111-4111-8111-111111111111';

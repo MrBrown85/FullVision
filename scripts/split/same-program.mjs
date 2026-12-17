@@ -25,7 +25,7 @@
 //                                 measures for that file now (a new limit file:
 //                                 all of it). A comment makes a file longer, so
 //                                 its limit goes up by hand.
-//   sw.js, shared/constants.js    Fail. The build reads them as text (below).
+//   sw.js, shared/constants.ts    Fail. The build reads them as text (below).
 //   Symbolic links, submodules    Fail: git's mode 120000 or 160000.
 //   Anything else                 Named, and the proof fails. HTML, CSS, other
 //                                 JSON, a test fixture: none of these is
@@ -70,8 +70,8 @@
 // scripts/sw-precache.mjs and scripts/sw-fingerprints.mjs list and hash the
 // files the pages load (a comment changes a hash, so a file is fetched again;
 // nothing runs differently), and scripts/build-help.mjs reads
-// KEYBOARD_SHORTCUTS out of shared/constants.js. That is why a change to sw.js
-// or shared/constants.js fails here.
+// KEYBOARD_SHORTCUTS out of shared/constants.ts. That is why a change to sw.js
+// or shared/constants.ts fails here.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -327,7 +327,7 @@ export function sizeProblem(file, before, after, source) {
 
 const PROTECTED = {
   'sw.js': 'the build rewrites sw.js as text (scripts/build.sh, scripts/sw-precache.mjs, scripts/sw-fingerprints.mjs)',
-  'shared/constants.js': 'scripts/build-help.mjs reads KEYBOARD_SHORTCUTS out of shared/constants.js as text',
+  'shared/constants.ts': 'scripts/build-help.mjs reads KEYBOARD_SHORTCUTS out of shared/constants.ts as text',
 };
 
 /** What kind of change a path is: 'js', 'declarations', 'document', 'size limit', 'protected' or 'other'. */

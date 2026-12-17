@@ -105,8 +105,8 @@ test('an older .doc is refused with its steps, and nothing is added', async ({ p
   ).toBeNull();
 });
 
-/* Keep Pages and .doc (shared/kept-file.js, behind the build flag keepFile; Colin, Dec 1 2026): Demo Mode's sample
-   class has one older Word file a student handed in as it is (shared/seed-kept-file.js). The grader shows it as a
+/* Keep Pages and .doc (shared/kept-file.ts, behind the build flag keepFile; Colin, Dec 1 2026): Demo Mode's sample
+   class has one older Word file a student handed in as it is (shared/seed-kept-file.ts). The grader shows it as a
    download named for what it is, with a plain line that it can't be marked up, and its line says what came in.
    The flag gates only what students are offered: with it off, a kept file that exists shows the same way. */
 async function openKept(page, flag) {

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* The Parent / Guardian Response's place and options (teacher/report-one.js,
-   teacher/report-blocks.js; DECISIONS, "The Parent / Guardian Response's
+/* The Parent / Guardian Response's place and options (teacher/report-one.ts,
+   teacher/report-blocks.ts; DECISIONS, "The Parent / Guardian Response's
    place and options", 2026-11-27). It docks at the bottom of the report's
    last page, as it always did, or prints straight after the part above it
    and moves in the panel like any part. Demo Mode's Science 8, one

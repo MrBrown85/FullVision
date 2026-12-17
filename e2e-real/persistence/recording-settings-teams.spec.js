@@ -8,9 +8,9 @@ import { turnStudentPageOn, studentLogin, studentAsk } from '../helpers/student.
  * A piece's recording settings, and answering a group students made.
  *
  * Production write paths:
- *   RecordingData.saveSettings (shared/data-recordings.js, what the
+ *   RecordingData.saveSettings (shared/data-recordings.ts, what the
  *     assessment form calls) → set_assessment_recording through the outbox;
- *   TeamRequests.answer (shared/data-teams.js, the OK and Say No buttons)
+ *   TeamRequests.answer (shared/data-teams.ts, the OK and Say No buttons)
  *     → answer_team_request. The group is made the way a student makes it:
  *     a printed card, then the team-start route of student-submit.
  * Read back from the assessment row (the app's own Student Work answer

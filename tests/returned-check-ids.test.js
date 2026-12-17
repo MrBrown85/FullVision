@@ -1,7 +1,7 @@
 /**
  * The returned checklist ticks (S2-F1): GradeState.returnedCheckIds, the
- * rule, and window.getReturnedRubricCheckIds in shared/data.js, the reader
- * report surfaces use on returned grades (teacher/report-scores.js).
+ * rule, and window.getReturnedRubricCheckIds in shared/data.ts, the reader
+ * report surfaces use on returned grades (teacher/report-scores.ts).
  *
  * A tick is part of a grade, so students are given the ticks the same way
  * GradeState.returnedScores gives them levels: the working ticks where

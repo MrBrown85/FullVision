@@ -4,23 +4,23 @@
    is seeded, every date moves by the same number of days so SEED_LAST_DAY
    lands on yesterday and the class always looks current. No date in this
    file may be later than SEED_LAST_DAY. */
-import { ClassCopies } from './class-copies.js';
-import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.js';
-import { Grader } from './grader.js';
-import { QuizPiece } from './quiz-piece.js';
-import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.js';
-import { quizBlankIds, quizBlanksForm } from './quiz-blanks.js';
-import { quizByLevel } from './calc.js';
-import { quizItemOrder } from './quiz-try-rules.js';
-import { quizMatchForm } from './quiz-match.js';
-import { saveCategories } from './data-categories.js';
-import { saveLearningMap } from './data-learning-map.js';
-import { saveModules } from './data-student-records.js';
-import { saveQuickObs } from './data-observations.js';
-import { saveStudents } from './data-roster.js';
-import { saveTermRatings } from './data-term-ratings.js';
-import { studentWorkGradingStarted } from './data-student-work.js';
-import { uid } from './data-utilities.js';
+import { ClassCopies } from './class-copies.ts';
+import { COMPLETE_MAX_POINTS, CORE_COMPETENCIES, UNLINKED_TAG_ID, normalizeScoreMod } from './constants.ts';
+import { Grader } from './grader.ts';
+import { QuizPiece } from './quiz-piece.ts';
+import { _quizDemoKey, _quizDemoLoad, quizDefaults } from './data-quizzes.ts';
+import { quizBlankIds, quizBlanksForm } from './quiz-blanks.ts';
+import { quizByLevel } from './calc.ts';
+import { quizItemOrder } from './quiz-try-rules.ts';
+import { quizMatchForm } from './quiz-match.ts';
+import { saveCategories } from './data-categories.ts';
+import { saveLearningMap } from './data-learning-map.ts';
+import { saveModules } from './data-student-records.ts';
+import { saveQuickObs } from './data-observations.ts';
+import { saveStudents } from './data-roster.ts';
+import { saveTermRatings } from './data-term-ratings.ts';
+import { studentWorkGradingStarted } from './data-student-work.ts';
+import { uid } from './data-utilities.ts';
 
 export const SEED_LAST_DAY = '2026-03-21';
 

@@ -112,7 +112,7 @@ afterEach(() => {
   document.getElementById('m-nav-stack').innerHTML = '';
   document.getElementById('m-sheet-container').innerHTML = '';
   MGradePhotos.releaseUnused();
-  WorkThumbs.forget(); // and nothing kept for the next test (shared/work-kept.js)
+  WorkThumbs.forget(); // and nothing kept for the next test (shared/work-kept.ts)
   vi.restoreAllMocks();
   globalThis.document = stubDocument;
   clearClass(CID);

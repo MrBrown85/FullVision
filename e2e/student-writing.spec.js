@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot, logOut } from './student-card-fake.js';
 
-/* Write Your Work, the student's editor (W4; s/writing.js, s/writing-edit.js, s/send-writing.js), in Demo Mode with
+/* Write Your Work, the student's editor (W4; s/writing.ts, s/writing-edit.ts, s/send-writing.ts), in Demo Mode with
    Send Work on (#demo-card-send) and the build flag studentWriting on, against the built site with the live
    site's CSP. A student opens Write It Here, types, formats, pastes, sees Saved, goes back to Check and Send, sees
    the writing's card, sends it, and finds the draft back after Unsend. Nothing leaves the browser. */

@@ -31,9 +31,9 @@ export const GUARD_WORDS = { 's/index.html': 'student' };
     own short list (earlyRelOf), instead of after every file has arrived (docs/plans/es-modules-plan.md, "Early
     files"). The desktop's and the phone's: the loading line (loading-screen.js), the outbox's IndexedDB
     (outbox-store.js) and the session's restore (supabase.js). A page not named has none: the student page starts
-    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.js draws, and it has
+    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.ts draws, and it has
     no outbox or session); the sign-in and health pages load five files and two, and draw nothing until the last. */
-export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.js', 'teacher/app.html': 'shared/supabase.js' };
+export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.ts', 'teacher/app.html': 'shared/supabase.ts' };
 /** The early list beside a page's entry: teacher-mobile/entry-early.js. */
 export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */

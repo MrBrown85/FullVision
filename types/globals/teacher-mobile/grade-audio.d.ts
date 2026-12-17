@@ -1,3 +1,3 @@
-// What teacher-mobile/grade-audio.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher-mobile/grade-audio.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var MGradeAudio: typeof import('../../../teacher-mobile/grade-audio.js').MGradeAudio;
+declare var MGradeAudio: typeof import('../../../teacher-mobile/grade-audio.ts').MGradeAudio;

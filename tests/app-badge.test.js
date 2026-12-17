@@ -1,7 +1,7 @@
 /**
  * The App Icon Count, PR 1 (docs/plans/badge-push-plan.md; DECISIONS, "The
- * App Icon Count"): shared/app-badge.js puts the number on the icon and
- * holds the switch's states; shared/app-badge-teacher.js sums To Grade over
+ * App Icon Count"): shared/app-badge.ts puts the number on the icon and
+ * holds the switch's states; shared/app-badge-teacher.ts sums To Grade over
  * the teacher's classes and draws the switch in the phone's Settings and the
  * desktop's account menu.
  *
@@ -125,7 +125,7 @@ beforeAll(() => {
   const was = globalThis.document;
   globalThis.document = page.document;
   try {
-    runInThisContext(appSource('shared/app-badge-teacher.js'), { filename: 'shared/app-badge-teacher.js' });
+    runInThisContext(appSource('shared/app-badge-teacher.ts'), { filename: 'shared/app-badge-teacher.ts' });
   } finally {
     globalThis.document = was;
   }
@@ -263,7 +263,7 @@ describe('the teacher: To Grade over every class', () => {
   it('counts a class not loaded yet as 0, and none at all until one has loaded', () => {
     seed(CID, 5);
     seed(CID2, 2);
-    // Signed in, a class is loaded once its load has finished (shared/data.js isClassLoaded).
+    // Signed in, a class is loaded once its load has finished (shared/data.ts isClassLoaded).
     const loaded = new Set();
     const was = window.isClassLoaded;
     window.isClassLoaded = cid => loaded.has(cid);

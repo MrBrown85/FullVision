@@ -29,13 +29,13 @@ import { recordWriters } from './helpers/pin-writer-calls.js';
 
 describe('pin-assignments-page-writes', () => {
   /**
-   * Pin: what the Assignments page writes (teacher/page-assignments.js),
-   * before S1-T3 moves these writes onto shared/grader.js.
+   * Pin: what the Assignments page writes (teacher/page-assignments.ts),
+   * before S1-T3 moves these writes onto shared/grader.ts.
    *
    * The real page is drawn on a linkedom document and worked the way a
    * teacher works it: a card open for the whole class, a click or a key on
    * its grid. After each one this records
-   * - which score writers in shared/data.js the page called, with which
+   * - which score writers in shared/data.ts the page called, with which
    *   arguments, in which order (tests/helpers/pin-writer-calls.js), and,
    *   in the same list, each refreshSidebarGrades the page asked for;
    * - whether the page drew the card again (drew());
@@ -1507,7 +1507,7 @@ describe('pin-assignments-page-writes', () => {
 
 describe('pin-carry-overall-to-competencies', () => {
   /**
-   * Pin: _carryOverallToCompetencies (teacher/page-assignments.js), S0-P1.
+   * Pin: _carryOverallToCompetencies (teacher/page-assignments.ts), S0-P1.
    *
    * Work scored with one Overall level, before any competency was ticked,
    * gets its level copied onto each competency the teacher then ticks in the
@@ -1731,8 +1731,8 @@ describe('pin-grader-dialog-dibels-groups', () => {
   /**
    * Pin: the three parts of the desktop grader dialog that
    * tests/pin-grader-dialog-writes.test.js leaves out: the DIBELS fields,
-   * Grade Separately and Back to Group Grade (teacher/page-assignments.js).
-   * S0-T2 moves these writes onto shared/grader.js; this was committed before
+   * Grade Separately and Back to Group Grade (teacher/page-assignments.ts).
+   * S0-T2 moves these writes onto shared/grader.ts; this was committed before
    * that move and passes on both sides of it.
    *
    * The dialog is opened and worked as a teacher works it, as in the other

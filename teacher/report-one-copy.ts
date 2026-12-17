@@ -1,0 +1,140 @@
+// @ts-check
+/* report-one-copy.js — Use This Wording in My Other Classes, from a
+   reflection's or the response's ⋯ menu on One Report's page
+   (report-one-words.js): this class's wording for the part, saved into
+   the classes the teacher picks, with one Undo that puts every class back.
+   Each class's report settings are read and saved whole; only its wording
+   for that part changes. */
+export const ReportOneCopy = (function () {
+  'use strict';
+
+  /**
+   * The teacher's other classes, not archived, each saying whether it has
+   * its own wording for key.
+   **/
+  function classes(cid: string, key: string): { cid: string; name: string; own: boolean }[] {
+    return Object.keys(COURSES || {})
+      .filter(function (id) {
+        return id !== cid && !isCourseArchived(id);
+      })
+      .map(function (id) {
+        var rc = getReportConfig(id) || {};
+        var w = rc.one && rc.one.wording;
+        return { cid: id, name: printClassName(COURSES[id]), own: !!(w && w[key]) };
+      });
+  }
+
+  /**
+   * Saves wording (null: the original) as key's wording in each of cids.
+   **/
+  function copy(key: string, wording: any, cids: string[]) {
+    var befores: { cid: string; one: any }[] = [];
+    cids.forEach(function (id) {
+      var rc = Object.assign({}, getReportConfig(id) || {});
+      befores.push({ cid: id, one: rc.one ? JSON.parse(JSON.stringify(rc.one)) : null });
+      var theirs = ReportOne.forConfig(rc);
+      var w = wording ? JSON.parse(JSON.stringify(wording)) : null;
+      rc.one = ReportOne.normalize(ReportOne.setWording(theirs, key, w));
+      saveReportConfig(id, rc);
+    });
+    var n = cids.length;
+    showUndoToast('Used this wording in ' + n + (n === 1 ? ' other class' : ' other classes'), function () {
+      befores.forEach(function (b) {
+        var rc = Object.assign({}, getReportConfig(b.cid) || {});
+        if (b.one) rc.one = b.one;
+        else delete rc.one;
+        saveReportConfig(b.cid, rc);
+      });
+    });
+  }
+
+  /**
+   * The dialog: the other classes to tick, then Use in N Classes.
+   **/
+  function dialog(api: { cid: string; model(): any }, key: string) {
+    var list = classes(api.cid, key);
+    var opener = document.activeElement as HTMLElement | null;
+    var overlay = _make('div', 'one-pg no-print one-dlg-overlay one-w-copy');
+    var card = _make('div', 'one-dlg');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'one-w-copy-title');
+    var head = _make('div', 'one-dlg-head');
+    var hd = _make('div');
+    var h2 = _make('h2', '', 'Use This Wording in My Other Classes');
+    h2.id = 'one-w-copy-title';
+    hd.appendChild(h2);
+    hd.appendChild(_make('p', '', ReportOne.label(key, api.cid) + ', as it is in this class now.'));
+    head.appendChild(hd);
+    card.appendChild(head);
+    var box = _make('div', 'one-w-copy-list');
+    list.forEach(function (c) {
+      var row = _make('label', 'one-w-copy-row');
+      var cb = _make('input');
+      cb.type = 'checkbox';
+      cb.value = c.cid;
+      row.appendChild(cb);
+      var t = _make('span', '', c.name);
+      if (c.own) t.appendChild(_make('small', '', 'Has its own wording. This replaces it.'));
+      row.appendChild(t);
+      box.appendChild(row);
+    });
+    card.appendChild(box);
+    var foot = _make('div', 'one-w-copy-foot');
+    var cancel = _make('button', 'one-w-copy-cancel', 'Cancel');
+    cancel.type = 'button';
+    var go = _make('button', 'one-dlg-done', 'Use in 0 Classes');
+    go.type = 'button';
+    go.disabled = true;
+    foot.appendChild(cancel);
+    foot.appendChild(go);
+    card.appendChild(foot);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    var chosen = function () {
+      return Array.prototype.slice.call(box.querySelectorAll('input:checked')).map(function (x) {
+        return x.value;
+      });
+    };
+    var close = function () {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      if (opener && opener.isConnected && opener.focus) opener.focus();
+    };
+    box.addEventListener('change', function () {
+      var n = chosen().length;
+      go.disabled = !n;
+      go.textContent = 'Use in ' + n + (n === 1 ? ' Class' : ' Classes');
+    });
+    cancel.addEventListener('click', close);
+    overlay.addEventListener('click', function (e: MouseEvent) {
+      if (e.target === overlay) close();
+    });
+    overlay.addEventListener('keydown', function (e: KeyboardEvent) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      } else if (e.key === 'Tab') {
+        // Tab stays in the dialog.
+        var items = Array.prototype.slice.call(card.querySelectorAll('input, button:not([disabled])'));
+        var at = items.indexOf(document.activeElement);
+        if (e.shiftKey ? at <= 0 : at === items.length - 1) {
+          e.preventDefault();
+          items[e.shiftKey ? items.length - 1 : 0].focus();
+        }
+      }
+    });
+    go.addEventListener('click', function () {
+      var cids = chosen();
+      var m = api.model();
+      close();
+      if (cids.length) copy(key, (m.wording && m.wording[key]) || null, cids);
+    });
+    var first = box.querySelector('input');
+    if (first) first.focus();
+  }
+
+  return { classes: classes, copy: copy, dialog: dialog };
+})();
+
+window.ReportOneCopy = ReportOneCopy; // bridge until the classic files that read it import it

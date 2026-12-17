@@ -1,7 +1,7 @@
 /**
  * A grader box saves for the student the teacher went into it for, and a
- * step to another student leaves the box first (teacher/assign-inputs.js
- * _boxStudent, teacher/assign-focus.js _finishField).
+ * step to another student leaves the box first (teacher/assign-inputs.ts
+ * _boxStudent, teacher/assign-focus.ts _finishField).
  *
  * Before Nov 26, 2026 the four boxes that save on blur (points, a
  * criterion's comment, Went Beyond, a competency's comment) saved for the

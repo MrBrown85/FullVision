@@ -1,5 +1,5 @@
 /**
- * Work a teacher adds (shared/data.js, "Student work" › "Work a teacher
+ * Work a teacher adds (shared/data.ts, "Student work" › "Work a teacher
  * adds"): Add Work, Add as More Pages, Replace Them, Handed In on Paper, and
  * an address for a page whether it is a sample file or a photo still in the
  * photo queue. Shapes follow batch-b-contract.md's start_work_upload +
@@ -16,7 +16,7 @@ import { desktopTestFiles, phoneFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
-const queueSource = '{' + appSource('shared/photo-queue.js') + '\n}';
+const queueSource = '{' + appSource('shared/photo-queue.ts') + '\n}';
 let wasDemo;
 let store;
 let realUrl;
@@ -95,7 +95,7 @@ afterAll(() => {
 
 beforeEach(() => {
   seedDemo();
-  runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+  runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
   store = memoryStore();
   window.PhotoQueue.configure({ store, isDemo: () => window.isDemoMode(), upload: async () => ({ error: null }) });
 });
@@ -235,7 +235,7 @@ describe('Add Work for a student with nothing in', () => {
     window.PhotoQueue.release();
     window.PhotoQueue = undefined;
     expect(await addStudentWorkPages(CID, 'st11', LAB, shrunk(1))).toEqual({ result: 'no_photo_store' });
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
   });
 });
 
@@ -432,7 +432,7 @@ describe('openStudentWorkPage', () => {
 describe('an offline student or assessment gets its server id', () => {
   it('data.js listens for the re-key', () => {
     // The test page's document has no events, so read the hook from the source.
-    expect(appSource('shared/data.js')).toContain("document.addEventListener('fv:id-rekeyed', _studentWorkRekeyed);");
+    expect(appSource('shared/data.ts')).toContain("document.addEventListener('fv:id-rekeyed', _studentWorkRekeyed);");
   });
 
   it('the photos waiting for it take the new id; other kinds are not the queue’s', async () => {
@@ -465,6 +465,6 @@ describe('the phone has the photo modules', () => {
       expect(desktopTestFiles()).toContain('shared/' + f);
     });
     // Before the phone's own modules, which use them.
-    expect(phone.indexOf('shared/photo-queue.js')).toBeLessThan(phone.indexOf('teacher-mobile/components.js'));
+    expect(phone.indexOf('shared/photo-queue.ts')).toBeLessThan(phone.indexOf('teacher-mobile/components.ts'));
   });
 });

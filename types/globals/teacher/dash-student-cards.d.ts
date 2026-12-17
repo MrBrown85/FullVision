@@ -1,3 +1,3 @@
-// What teacher/dash-student-cards.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/dash-student-cards.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var DashStudentCards: typeof import('../../../teacher/dash-student-cards.js').DashStudentCards;
+declare var DashStudentCards: typeof import('../../../teacher/dash-student-cards.ts').DashStudentCards;

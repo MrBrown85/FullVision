@@ -1,9 +1,9 @@
-// Shapes for the print and report files (teacher/grade-report.js, rubric-print.js, grades-print.js,
+// Shapes for the print and report files (teacher/grade-report.ts, rubric-print.js, grades-print.js,
 // report-sheets.js), written so those files pass `tsc --strict`. Students, assessments, sections and
 // tags are the shapes in data-shapes.d.ts. These are what the print files pass between their own
 // functions. No running code reads this file.
 
-// ── teacher/grade-report.js ──────────────────────────────────
+// ── teacher/grade-report.ts ──────────────────────────────────
 
 /** The class's Quick Report choices, with the defaults filled in (GradeReport.options). */
 interface GradeReportChoices {
@@ -207,7 +207,7 @@ interface PrintTagMark {
   score: number;
 }
 
-// ── teacher/rubric-print.js ──────────────────────────────────
+// ── teacher/rubric-print.ts ──────────────────────────────────
 
 /** One page layout of a rubric handout (LAYOUTS). */
 interface RubricLayout {
@@ -318,7 +318,7 @@ interface RubricPrintRecord {
   at?: string;
 }
 
-// ── teacher/grades-print.js ──────────────────────────────────
+// ── teacher/grades-print.ts ──────────────────────────────────
 
 /** The choices of Print Grades. The dialog also sets one by the name of its row. */
 interface GradesPrintOpts {

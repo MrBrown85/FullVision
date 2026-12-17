@@ -1,7 +1,7 @@
 /**
  * The seams' contract (tests/helpers/rec-contract.js), run against the Demo halves: every field and refusal code
  * the recording and group screens read, as RecData, RecordingData, TeamData and TeamRequests answer them in Demo
- * Mode. And the seam's own work for a live half (s/rec-shape.js, shared/data-recordings-shape.js): a live answer
+ * Mode. And the seam's own work for a live half (s/rec-shape.ts, shared/data-recordings-shape.ts): a live answer
  * missing fields still reaches the screens whole, a server's code reaches them by the seam's name with a sentence
  * of its own, a part made on the page ('<id>~2') never reaches the server, and a comment save that fails is held
  * and tried again.
@@ -25,11 +25,11 @@ import {
 
 // In a block: a module's const can be declared again when a test loads its file a second time.
 const load = file => runInThisContext('{' + appSource(file) + '\n}', { filename: file });
-load('s/rec-data-files.js');
-load('s/rec-data-split.js');
-load('s/rec-data.js');
-load('s/rec-shape.js');
-load('s/rec-words.js');
+load('s/rec-data-files.ts');
+load('s/rec-data-split.ts');
+load('s/rec-data.ts');
+load('s/rec-shape.ts');
+load('s/rec-words.ts');
 
 const R = () => window.RecData;
 
@@ -90,7 +90,7 @@ describe('RecData (student), a live half through the seam', () => {
   });
   /** A page that is not in Demo Mode: a fresh copy of the module, so its Demo switch is off. */
   function liveSeam(liveApi) {
-    load('s/rec-data.js');
+    load('s/rec-data.ts');
     window.RecDataLive = liveApi;
     return window.RecData;
   }
@@ -166,7 +166,7 @@ describe('RecordingData (teacher), Demo Mode', () => {
   beforeAll(() => {
     wasDemo = window.isDemoMode;
     load('shared/seed-data.js');
-    load('shared/seed-recordings.js');
+    load('shared/seed-recordings.ts');
   });
   afterAll(() => {
     window.isDemoMode = wasDemo;
@@ -236,7 +236,7 @@ describe('RecordingData (teacher), a live half through the seam', () => {
   it('sync reads at most every 30 seconds unless forced, and draws again only when something changed', async () => {
     const refresh = vi.fn(() => Promise.resolve({ changed: true }));
     window.RecordingDataLive = { refresh };
-    // Set, not spyOn: _invalidateAndRerender is a getter and setter on window (shared/data.js's module bridge), and
+    // Set, not spyOn: _invalidateAndRerender is a getter and setter on window (shared/data.ts's module bridge), and
     // only the setter reaches the module's own calls and any file that imports it (rules.mjs, TEST_SEAMS).
     const real = _invalidateAndRerender;
     const redraw = vi.fn();

@@ -1,6 +1,6 @@
 /**
  * A quiz on the student's page, the model (docs/plans/quizzes-plan.md Q3b):
- * s/quiz-model.js on the contract's reply shapes, with no page, no network
+ * s/quiz-model.ts on the contract's reply shapes, with no page, no network
  * and no real clock: order kept, answers kept, tries, closed, the saver's
  * queue and its offline behaviour, and Send's check.
  */
@@ -8,7 +8,7 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const M = globalThis.StudentQuizModel;
 
 const q = (id, number, kind, more) => ({
