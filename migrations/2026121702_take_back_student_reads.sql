@@ -2,7 +2,8 @@
 -- The second half of 2026121701_take_back_return.sql, apart so that each file is small enough to send whole.
 -- The plan: docs/plans/take-back-return-plan.md, sections 3 and 8.5.
 --
--- THIS FILE CHANGES NO ROW. It changes what five student-page functions answer.
+-- == What it does to existing rows ==
+-- None: THIS FILE CHANGES NO ROW. It changes what five student-page functions answer.
 --
 -- == What broke, and why this file ==
 -- A Take Back clears the returned date, and the page, the quiz result and the recording comments already send nothing

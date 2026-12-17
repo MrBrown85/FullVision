@@ -31,11 +31,20 @@ export const FV_AGED_RPCS = /** @type {Record<string, boolean>} */ ({
   set_bank_review_status: true,
   update_course: true, // 2026121608: a class's settings, setting by setting
   set_student_note: true,
+  // Take Back (migrations/2026121701): the three Return calls took the age, and take_back_return was born with it.
+  return_grades: true,
+  return_work: true,
+  return_for_revision: true,
+  take_back_return: true,
 });
 
 /* Step 2's functions never had a form without the age, so they always go with it: a first send that went without
    one would land as made now and beat every newer row. */
-const BORN_AGED = /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status))$/;
+const BORN_AGED = /^(set_no_school_day|note_quiz_written|set_bank_(offer|answer|review_status)|take_back_return)$/;
+
+/* A Return and a Take Back of one cell share one slot (the plan's section 6): a Return a second after a slow Take Back
+   is placed after it, whichever of the four calls each is. */
+const RETURN_SLOT = /^(return_grades|return_work|return_for_revision|take_back_return)$/;
 
 export const ChangeAge = {
   /** The server answered that it has no function taking the age (2026121601 stopped, or not there): for the rest
@@ -69,7 +78,7 @@ export const ChangeAge = {
     const born = BORN_AGED.test(entry.endpoint);
     if ((ChangeAge.refused && !born) || !FV_AGED_RPCS[entry.endpoint]) return send(entry.endpoint, payload, options);
     const made = Date.parse(entry.made_at || entry.created_at);
-    const slot = entry.key ? entry.endpoint + ' ' + entry.key : null;
+    const slot = entry.key ? (RETURN_SLOT.test(entry.endpoint) ? 'return' : entry.endpoint) + ' ' + entry.key : null;
     const last = slot ? ChangeAge.placed.get(slot) : undefined;
     const sentAt = Date.now();
     let age = Math.max(0, sentAt - made) || 0;

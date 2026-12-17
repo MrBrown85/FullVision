@@ -223,7 +223,7 @@ export const v2Queue = (function () {
     // same, and so are a student's Mark Up saves (shared/data.js gives each
     // the cell's key), so the marks a Return gives are the ones saved before it.
     if (
-      (endpoint === 'return_grades' || endpoint === 'return_work') &&
+      /^(return_grades|return_work|take_back_return)$/.test(endpoint) &&
       payload.p_assessment_id &&
       Array.isArray(payload.p_enrollment_ids) &&
       payload.p_enrollment_ids.length === 1
@@ -322,10 +322,8 @@ export const v2Queue = (function () {
    */
   function _returnOf(entry) {
     var p = entry.payload || {};
-    var gives =
-      entry.endpoint === 'return_grades' ||
-      entry.endpoint === 'return_work' ||
-      entry.endpoint === 'return_for_revision';
+    // Take Back (take_back_return) takes away what a cell gave, so it is held in the same order.
+    var gives = /^(return_grades|return_work|return_for_revision|take_back_return)$/.test(entry.endpoint);
     if (!gives || !p.p_assessment_id) return null;
     /** @type {QueueIdSet} */
     var ids = {};

@@ -865,6 +865,9 @@ function runCase(c, onCheck) {
       case 'return':
         (step.students || [sid]).forEach(s => (cell(s).row = GradeState.afterReturn(cell(s).row, cell(s).grade, now)));
         return;
+      case 'take_back':
+        (step.students || [sid]).forEach(s => (cell(s).row = GradeState.afterTakeBack(cell(s).row, cell(s).grade, now)));
+        return;
       case 'class': {
         const was = klass;
         klass = { student_page: step.student_page, return_grades: step.return_grades };

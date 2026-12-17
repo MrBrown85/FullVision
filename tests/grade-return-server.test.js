@@ -1480,7 +1480,8 @@ describe('Return goes to the server', () => {
     expect(sent.length).toBe(2);
     expect(sent.map(p => p.p_enrollment_ids)).toEqual([[NOOR], [MATEO]]);
     sent.forEach(p => {
-      expect(Object.keys(p).sort()).toEqual(['p_assessment_id', 'p_enrollment_ids', 'p_idempotency_key']);
+      // With its age (shared/change-age.js), since Take Back (2026121701): the newer of a Return and a Take Back wins.
+      expect(Object.keys(p).sort()).toEqual(['p_assessment_id', 'p_enrollment_ids', 'p_idempotency_key', 'p_made_ms_ago']);
       expect(p.p_assessment_id).toBe(CAUSES);
       expect(p.p_idempotency_key).toMatch(UUID);
     });

@@ -245,6 +245,8 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
 - `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
 - `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
+- `shared/take-back-match.js` (which open revision a queued Take Back cancels; no imports, so the feedback layer reads it)
+- `shared/data-take-back.js` (Take Back a returned grade: the row at once, take_back_return per student, and its own put-back)
 - `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
 - `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
 - `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
