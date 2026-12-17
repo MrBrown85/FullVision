@@ -1,3 +1,6 @@
 {
-  "lines": 416
+  "lines": 402,
+  "functions": {
+    "toolsHtml": 56
+  }
 }

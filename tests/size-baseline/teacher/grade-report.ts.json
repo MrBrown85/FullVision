@@ -1,16 +1,15 @@
 {
-  "lines": 1977,
+  "lines": 1644,
   "functions": {
-    "_assemble": 62,
-    "_cols": 62,
-    "_entries": 93,
-    "_feedbackPagesBare": 126,
-    "_fitPx": 52,
-    "_rubricTextSize": 61,
-    "_summaryHtmlBare": 94,
-    "_tableHtml": 76,
-    "listPartBare": 88,
-    "packColumns": 58,
-    "rowsBare": 84
+    "_assemble": 53,
+    "_cols": 56,
+    "_entries": 85,
+    "_feedbackPagesBare": 117,
+    "_fitPx": 55,
+    "_summaryHtmlBare": 93,
+    "_tableHtml": 73,
+    "listPartBare": 87,
+    "packColumns": 51,
+    "rowsBare": 81
   }
 }

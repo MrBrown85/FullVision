@@ -1606,7 +1606,7 @@ export function listsFile(name, text, file) {
   const base = file.split('/').pop();
   const hit = s => s.includes(file) || s.endsWith('/' + base) || s === base;
   if (/\.html?$/.test(name)) return scriptTags(text).some(t => srcPath(name, t.attrs.src) === file);
-  if (/\.(?:m|c)?js$/.test(name)) {
+  if (/\.(?:m|c)?[jt]s$/.test(name)) {
     try {
       const toks = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })];
       return toks.some((t, i) => {

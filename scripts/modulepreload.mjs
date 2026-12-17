@@ -19,11 +19,13 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A type-only `import type { T } from '…'` is erased when the file is built, so it is no import here.
 // `import x from '…'`, `import { a, b as c } from '…'`, `import * as x from '…'`, `import '…'`. The bindings hold
 // only names, braces, commas, `*` and spaces, so `import(…)` and `import.meta` never match.
-const IMPORT = /^[ \t]*import\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])([^'"\n]+)\1/gm;
+const IMPORT = /^[ \t]*import(?!\s+type\s*[{*])\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])([^'"\n]+)\1/gm;
 // `export * from '…'`, `export * as x from '…'`, `export { a, b as c } from '…'`.
-const EXPORT_FROM = /^[ \t]*export\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[\w$\s,]*\})\s*from\s*(['"])([^'"\n]+)\1/gm;
+const EXPORT_FROM =
+  /^[ \t]*export(?!\s+type\s*[{*])\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[\w$\s,]*\})\s*from\s*(['"])([^'"\n]+)\1/gm;
 const MODULE_TAG = /<script\b[^>]*>/gi;
 const MARK = '<!-- modulepreload: written by scripts/modulepreload.mjs when the site is built -->';
 

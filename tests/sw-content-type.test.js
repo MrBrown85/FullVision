@@ -52,7 +52,7 @@ function fits(address, type) {
 describe('typeFitsAddress', () => {
   it('accepts a JavaScript type for .js and .mjs, whichever it is called', () => {
     for (const type of ['text/javascript', 'application/javascript', 'application/x-javascript', 'text/ecmascript']) {
-      expect(fits('/shared/calc.ts', type)).toBe(true);
+      expect(fits('/shared/calc.js', type)).toBe(true);
       expect(fits('/shared/calc.mjs', type)).toBe(true);
     }
   });
@@ -64,7 +64,7 @@ describe('typeFitsAddress', () => {
   });
 
   it('refuses HTML for a script, a stylesheet and JSON', () => {
-    expect(fits('/shared/calc.ts', 'text/html; charset=utf-8')).toBe(false);
+    expect(fits('/shared/calc.js', 'text/html; charset=utf-8')).toBe(false);
     expect(fits('/login.css', 'text/html')).toBe(false);
     expect(fits('/manifest.json', 'text/html')).toBe(false);
     expect(fits('/vendor/pdfjs/pdf.min.js', 'text/plain')).toBe(false);

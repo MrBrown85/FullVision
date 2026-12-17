@@ -12,7 +12,7 @@
  * A call is counted wherever its name is followed by "(" in the file's
  * text, a comment included.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { appSource } from './helpers/app-source.js';
@@ -96,10 +96,10 @@ function sources() {
   const out = [];
   DIRS.forEach(dir => {
     readdirSync(join(ROOT, dir))
-      .filter(f => f.endsWith('.js'))
+      .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
       .forEach(f => {
         const rel = dir + '/' + f;
-        if (!EXEMPT.has(rel)) out.push({ rel, src: readFileSync(join(ROOT, rel), 'utf-8') });
+        if (!EXEMPT.has(rel)) out.push({ rel, src: appSource(join(ROOT, rel)) });
       });
   });
   return out;

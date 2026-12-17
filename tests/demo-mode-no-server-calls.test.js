@@ -157,7 +157,7 @@ describe('Demo Mode sends nothing from the student page', () => {
     expect(src).not.toMatch(/=\s*StudentPage\.call\b|StudentPage\[/);
     // It is the last line of `fromFunction` (all `ask` calls), after Demo Mode has returned its own answer.
     expect(src.match(/\bfromFunction\(/g)).toHaveLength(2);
-    const ask = /\n {2}function fromFunction\(route, body\) \{\n([\s\S]*?)\n {2}\}\n/.exec(src)[1];
+    const ask = /\n {2}function fromFunction\(route[^)]*\)(?:: [^{]+)? \{\n([\s\S]*?)\n {2}\}\n/.exec(src)[1];
     expect(ask.replace(/\s+/g, ' ').trim()).toBe(
       'if (pageState.S.demo) { var answer = pageState.demo ? DEMO_ANSWERS[route] : null; ' +
         "return Promise.resolve(answer ? answer(body || {}) : { ok: false, error: 'not_found' }); } " +
@@ -385,7 +385,7 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
     // list of rows or its count of drafts. Now shared/data.ts sends all
     // three, for a signed-in teacher only (tests/grade-return-server.test.js);
     // no other file names them.
-    // The Assignments page is teacher/page-assignments.ts and the teacher/assign-*.js cut from it.
+    // The Assignments page is teacher/page-assignments.ts and the teacher/assign-*.ts cut from it.
     ['shared/grade-state.ts', 'shared/grader.ts'].concat(assignFiles()).forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       expect(src, file).not.toMatch(/['"`](return_grades|list_course_grade_returns|course_draft_count)['"`]\s*,/);

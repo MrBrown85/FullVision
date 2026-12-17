@@ -353,7 +353,7 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
       readdirSync(dir).forEach(name => {
         var p = join(dir, name);
         if (statSync(p).isDirectory()) return walk(p);
-        if (!/\.js$/.test(name)) return;
+        if (!/\.(js|ts)$/.test(name)) return;
         if (
           /followUps|follow_ups|follow_up_of|ObsFollowUps|getObservationFollowUps|getOpenConcerns|isOpenConcern/.test(
             readFileSync(p, 'utf-8'),

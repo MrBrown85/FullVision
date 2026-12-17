@@ -24,11 +24,13 @@ import { budgetName, measurePage } from '../scripts/bundle-budget.mjs';
 import { fileFor, precacheUrls } from '../scripts/sw-fingerprints.mjs';
 import { PAGES as WORKER_PAGES } from '../scripts/sw-precache.mjs';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const texts = new Map();
 /** A file of the repository, read once. */
-const read = rel => texts.get(rel) ?? texts.set(rel, readFileSync(join(root, rel), 'utf-8')).get(rel);
+// A .ts file's text comes back with its types blanked, so a parser reads it and the text checks see the code.
+const read = rel => texts.get(rel) ?? texts.set(rel, codeOf(rel, readFileSync(join(root, rel), 'utf-8'))).get(rel);
 
 /** The five pages Vite builds, each from one entry module (scripts/modules/entry.mjs). */
 const PAGES = ['login.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
@@ -72,7 +74,9 @@ const walk = dir =>
     e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name],
   );
 /** Every script in the four app folders. */
-const APP_FILES = ['shared', 'teacher', 'teacher-mobile', 's'].flatMap(walk).filter(f => f.endsWith('.js'));
+const APP_FILES = ['shared', 'teacher', 'teacher-mobile', 's']
+  .flatMap(walk)
+  .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'));
 
 /** A page's address for a reference written in it: '/shared/x.css' for '../shared/x.css?v=3' in s/index.html. */
 const siteAddress = (page, ref) => {

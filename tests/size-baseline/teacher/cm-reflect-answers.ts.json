@@ -1,11 +1,10 @@
 {
-  "lines": 1278,
+  "lines": 1225,
   "functions": {
-    "_answerHtml": 70,
+    "_answerHtml": 68,
     "_cardHtml": 55,
-    "_gridHtml": 53,
-    "model": 90,
-    "model > map callback 1": 51,
-    "summarise": 211
+    "_gridHtml": 51,
+    "model": 86,
+    "summarise": 212
   }
 }

@@ -32,7 +32,7 @@ function precacheUrls() {
 
 // The router's _onDemand table.
 function onDemandTable() {
-  const match = routerSource.match(/var _onDemand = (\{[\s\S]*?\n {2}\});/);
+  const match = routerSource.match(/var _onDemand\s*= (\{[\s\S]*?\n {2}\});/);
   expect(match).not.toBeNull();
   return new Function('return ' + match[1])();
 }
@@ -68,7 +68,7 @@ describe('scripts loaded on demand', () => {
   });
 
   it('each button that uses one waits for it first', () => {
-    const read = rel => readFileSync(resolve(root, rel), 'utf-8');
+    const read = rel => appSource(resolve(root, rel));
     expect(read('teacher/page-gradebook.ts')).toMatch(
       /Router\.withScripts\('gradesPrint', function \(\) \{\s+if \(window\.GradesPrint\) GradesPrint\.open\(/,
     );
@@ -77,7 +77,7 @@ describe('scripts loaded on demand', () => {
     );
     // Every sheet of slips or cards prints through printSheet, the only caller of qrSvg's QR maker.
     expect(read('teacher/qr-slips.ts')).toMatch(
-      /function printSheet\(items, renderCell, titleParts\) \{[\s\S]{0,200}Router\.withScripts\('qrcode', function \(\) \{/,
+      /function printSheet[\s\S]{0,120}?\)\s*\{[\s\S]{0,200}Router\.withScripts\('qrcode', function \(\) \{/,
     );
   });
 

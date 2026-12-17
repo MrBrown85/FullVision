@@ -1,11 +1,11 @@
 {
-  "lines": 1866,
+  "lines": 1538,
   "functions": {
-    "_commitBatches": 109,
-    "_sendOne": 55,
+    "_commitBatches": 107,
+    "_sendOne": 53,
     "add": 69,
     "addBulletin": 64,
     "addHandout": 66,
-    "indexedDbStore": 170
+    "indexedDbStore": 132
   }
 }

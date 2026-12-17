@@ -76,7 +76,7 @@ describe('staticImports', () => {
 
 describe('resolveImport', () => {
   it('resolves ./, ../ and / against the importing file, and leaves other sites alone', () => {
-    expect(resolveImport('./html.js', '/shared/a.js')).toBe('/shared/html.ts');
+    expect(resolveImport('./html.js', '/shared/a.js')).toBe('/shared/html.js');
     expect(resolveImport('../shared/html.ts', '/teacher/a.js')).toBe('/shared/html.ts');
     expect(resolveImport('/s/x.js', '/teacher/a.js')).toBe('/s/x.js');
     expect(resolveImport('https://cdn.example/x.js', '/shared/a.js')).toBe(null);

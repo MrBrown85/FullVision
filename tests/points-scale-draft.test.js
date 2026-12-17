@@ -235,7 +235,7 @@ describe('the caches withGradingScale puts back', () => {
     return src.slice(from, src.indexOf('\n}\n', from));
   };
   const calc = appSource('shared/calc.ts');
-  const declared = [...calc.matchAll(/^var (_\w+Cache) = \{\};/gm)].map(m => m[1]);
+  const declared = [...calc.matchAll(/^\s*(?:export )?var (_\w+Cache)\s*=\s*\{\};/gm)].map(m => m[1]);
   const swap = body(calc, '_swapProfCaches');
 
   it('are every cache calc.js keeps, read and put back in one place, so a new cache cannot be forgotten', () => {
@@ -260,7 +260,7 @@ describe('the caches withGradingScale puts back', () => {
     const setsOne = new RegExp('(?:^|[^.\\w$])(' + declared.join('|') + ')\\s*=(?!=)', 'm');
     const files = execFileSync('git', ['ls-files', 'shared', 'teacher', 'teacher-mobile', 's'], { encoding: 'utf8' })
       .split('\n')
-      .filter(f => f.endsWith('.js') && f !== 'shared/calc.ts');
+      .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts') && f !== 'shared/calc.ts');
     expect(files.length).toBeGreaterThan(100);
     expect(files.filter(f => setsOne.test(readFileSync(f, 'utf8')))).toEqual([]);
   });

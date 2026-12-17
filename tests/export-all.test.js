@@ -474,7 +474,7 @@ describe('the export stays complete', () => {
     const data = dataFiles()
       .map(f => appSource(resolve(root, f)))
       .join('\n');
-    const readers = [...data.matchAll(/^function (get\w+)\(cid\b/gm)].map(m => m[1]);
+    const readers = [...data.matchAll(/^function (get\w+)\(\s*cid\b/gm)].map(m => m[1]);
     expect(readers.length).toBeGreaterThan(40);
     const used = readers.filter(name => new RegExp('\\b' + name + '\\(').test(SOURCE));
     const missing = readers.filter(name => !used.includes(name) && !LEFT_OUT[name]);

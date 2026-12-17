@@ -1805,7 +1805,7 @@ describe('a class made on this device reaches the server with the settings this 
 describe('the phone', () => {
   const phoneScripts = () =>
     readdirSync(resolve(root, 'teacher-mobile'))
-      .filter(f => f.endsWith('.js'))
+      .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
       .map(f => 'teacher-mobile/' + f);
 
   it('has no screen that saves a class setting', () => {

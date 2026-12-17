@@ -2,6 +2,16 @@
 
 The last step of item 2 in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md`: modules (done), Vite (done), strict errors to 0 (done, #2785), then rename to `.ts`. Colin, Dec 16 2026: "release then start the .ts rename".
 
+## Where it stands (Dec 17 2026)
+
+Step 0 merged as #2786. Steps 1 to 3 went as one pull request, not five batches: no other work was open on the app files, and one change is one proof. 728 files became `.ts`. Three things the plan did not foresee:
+
+- **Names held as text.** The router's on-demand lists and the student page's grade files name files in strings. The converter moves them (`to-ts/post-names.cjs`) and the proof fails on one left behind.
+- **The builds that serve source files.** The files the build carries for tabs from before the Vite switch, and the old build, are served as `.js` with their types stripped (`scripts/source-as-js.mjs`), until slice 6 of `docs/plans/vite-plan.md` removes both.
+- **A duplicate function** JavaScript allowed and TypeScript does not (#2788).
+
+Next, and not in this plan: the `any` types.
+
 ## What changes and what does not
 
 - About 730 app files in `shared/`, `teacher/`, `teacher-mobile/` and `s/` become `.ts`. Their JSDoc type labels become TypeScript's own syntax: `/** @param {string} x */ function f(x)` becomes `function f(x: string)`, and `/** @type {T} */ (v)` becomes `(v as T)`.

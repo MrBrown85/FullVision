@@ -509,8 +509,8 @@ describe('the release name in the pages', () => {
     /* A page's tags and inline scripts, and every file it runs through its entry (docs/plans/es-modules-plan.md,
        slice 10): the desktop and the phone load the updater by an import now, not a tag. */
     const registers = (rel, rd = read) =>
-      /serviceWorker\.register|auto-update\.js/.test(rd(rel)) ||
-      pageFiles(rel, rd).some(f => /(^|\/)auto-update\.js$/.test(f) || /serviceWorker\.register/.test(rd(f)));
+      /serviceWorker\.register|auto-update\.(?:js|ts)/.test(rd(rel)) ||
+      pageFiles(rel, rd).some(f => /(^|\/)auto-update\.(?:js|ts)$/.test(f) || /serviceWorker\.register/.test(rd(f)));
     const ALL = ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
     for (const rel of [...ALL, 'health.html']) if (registers(rel)) expect(pages, rel).toContain(rel);
     expect(ALL.filter(rel => registers(rel))).toEqual(['login.html', 'teacher/app.html', 'teacher-mobile/index.html']);
@@ -518,7 +518,7 @@ describe('the release name in the pages', () => {
     // It would see an import the health page's entry gained: that page names no release.
     const withUpdater = rel =>
       rel === 'shared/health-entry.ts'
-        ? read(rel).replace("import './health.js';", "import './health.js';\nimport './auto-update.js';")
+        ? read(rel).replace("import './app-level.ts';", "import './app-level.ts';\nimport './auto-update.ts';")
         : read(rel);
     expect(registers('health.html')).toBe(false);
     expect(registers('health.html', withUpdater)).toBe(true);
@@ -526,9 +526,9 @@ describe('the release name in the pages', () => {
     // runs (s/entry.js and what it imports).
     expect(read('s/index.html')).not.toMatch(/serviceWorker|auto-update\.js/);
     const runs = studentPageFiles(read);
-    expect(runs.filter(f => /auto-update\.js$/.test(f) || /serviceWorker\.register/.test(read(f)))).toEqual([]);
+    expect(runs.filter(f => /auto-update\.(?:js|ts)$/.test(f) || /serviceWorker\.register/.test(read(f)))).toEqual([]);
     const later = studentPageFiles(entryWithLine("import '../shared/auto-update.ts';", read));
-    expect(later.filter(f => /auto-update\.js$/.test(f))).toEqual(['shared/auto-update.ts']);
+    expect(later.filter(f => /auto-update\.(?:js|ts)$/.test(f))).toEqual(['shared/auto-update.ts']);
   });
 
   it('the worker reads the name the build wrote, after the edge function has rewritten the page', async () => {

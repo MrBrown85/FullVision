@@ -518,9 +518,9 @@ describe('report-calc-callers', () => {
 
   const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const REPORT_FILE =
-    /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.js$/;
+    /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|phone-reports|export-all)\.(js|ts)$/;
   const FILES = readdirSync(resolve(ROOT, 'teacher'))
-    .filter(name => REPORT_FILE.test(name) && name !== 'report-scores.js')
+    .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts') && !/^report-scores\.(js|ts)$/.test(name))
     .map(name => 'teacher/' + name)
     .sort();
 
@@ -585,7 +585,7 @@ describe('report-calc-callers', () => {
   const now = () => {
     const map = {};
     FILES.forEach(file => {
-      const found = callers(readFileSync(resolve(ROOT, file), 'utf-8'));
+      const found = callers(appSource(resolve(ROOT, file)));
       if (Object.keys(found).length) map[file] = Object.keys(found);
     });
     return map;

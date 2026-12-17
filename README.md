@@ -47,7 +47,7 @@ Core capabilities include:
 
 ## Architecture summary
 
-FullVision is a vanilla JavaScript application built from browser-global modules rather than a framework runtime.
+FullVision is a TypeScript application built from browser-global modules rather than a framework runtime.
 
 Shared runtime:
 

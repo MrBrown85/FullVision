@@ -61,11 +61,11 @@ describe('every on-demand app file is fetched by a literal import()', () => {
       'teacher/assign-form-tips.ts': ["import('../shared/bank-core-competencies.js')"],
       'teacher/comment-bank.ts': ["import('../shared/bank-sets.js')", "import('../shared/comment-bank.js')"],
       'shared/data-demo.ts': ["import('./seed-data.js')"],
-      'shared/word-writing.ts': ["import('./word-equations.js')"],
+      'shared/word-writing.ts': ["import('./word-equations.ts')"],
       'shared/add-work-files.ts': [
-        "import('./writing-paste-lines.js')",
-        "import('./writing-paste.js')",
-        "import('./word-writing.js')",
+        "import('./writing-paste-lines.ts')",
+        "import('./writing-paste.ts')",
+        "import('./word-writing.ts')",
       ],
     };
     for (const [file, calls] of Object.entries(want)) {
@@ -164,8 +164,8 @@ describe("Add Work's Word converter", () => {
     const order = [];
     const fetched = answer(CONVERTER, path => {
       order.push('start ' + path);
-      if (path.endsWith('writing-paste.js')) FAIL();
-      if (path.endsWith('word-writing.js')) {
+      if (path.endsWith('writing-paste.ts')) FAIL();
+      if (path.endsWith('word-writing.ts')) {
         window.WordWriting = { isWordish: () => true, convert: () => Promise.resolve({ ok: false, reason: 'pages' }) };
       }
       order.push('end ' + path);
@@ -192,7 +192,7 @@ describe("Add Work's Word converter", () => {
     for (const path of CONVERTER) vi.doUnmock(path);
     vi.resetModules();
     const fetched = answer(CONVERTER, path => {
-      if (path.endsWith('word-writing.js')) {
+      if (path.endsWith('word-writing.ts')) {
         window.WordWriting = { isWordish: () => true, convert: () => Promise.resolve({ ok: false, reason: 'locked' }) };
       }
       return {};

@@ -12,6 +12,7 @@
 // `@ts-expect-error` or `@ts-nocheck` than the .js did, so a rename cannot quietly switch checking off.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import * as acorn from 'acorn';
 import { codeOf } from '../source-code.mjs';
 
@@ -42,7 +43,8 @@ const shape = node =>
     if (key === 'start' || key === 'end' || key === 'loc' || key === 'range' || key === 'raw') return undefined;
     // Node leaves a lone ';' where it blanked `export type X = …;`: an empty statement runs nothing
     if (Array.isArray(value)) return value.filter(v => !(v && v.type === 'EmptyStatement'));
-    if ((key === 'source' || key === 'value') && typeof value === 'string' && /^\.\.?\/.*\.ts$/.test(value))
+    // a file's name, whole or the end of one built from parts ('/teacher/x-' + n + '.ts')
+    if ((key === 'source' || key === 'value') && typeof value === 'string' && /^((\.\.?)?\/.*)?\.ts$/.test(value))
       return value.replace(/\.ts$/, '.js');
     return value;
   });
@@ -78,6 +80,31 @@ const anyIn = (rel, text) => {
   return count(docs, ANY) + count(docs, /\{[*?]\}/g);
 };
 
+// A name left behind: text that names an app file by a .js that is now .ts, whole or built from parts. The program
+// is the same, but the file it asks for is gone.
+const APP_PATH = /^\/(shared|teacher|teacher-mobile|s)\//;
+const leftBehind = (rel, ast) => {
+  let found = '';
+  const gone = p => !fs.existsSync(p) && fs.existsSync(p.replace(/\.js$/, '.ts'));
+  JSON.stringify(ast, (key, n) => {
+    if (n?.type === 'Literal' && typeof n.value === 'string' && n.value.endsWith('.js')) {
+      const at = APP_PATH.test(n.value)
+        ? '.' + n.value
+        : /^\.\.?\//.test(n.value)
+          ? path.join(path.dirname(rel), n.value)
+          : '';
+      if (at && gone(at)) found = n.value;
+    }
+    if (n?.type === 'BinaryExpression' && n.right.value === '.js') {
+      let first = n.left;
+      while (first.type === 'BinaryExpression') first = first.left;
+      if (typeof first.value === 'string' && APP_PATH.test(first.value)) found = first.value + '….js';
+    }
+    return n;
+  });
+  return found;
+};
+
 let failed = 0;
 for (const rel of files) {
   const was = rel.replace(/\.ts$/, '.js');
@@ -92,7 +119,10 @@ for (const rel of files) {
   const after = fs.readFileSync(rel, 'utf8');
   let why = '';
   try {
-    if (shape(parse(codeOf(rel, after))) !== shape(parse(before))) why = 'the code differs once the types are gone';
+    const now = parse(codeOf(rel, after));
+    if (shape(now) !== shape(parse(before))) why = 'the code differs once the types are gone';
+    const old = leftBehind(rel, now);
+    if (!why && old) why = `it still names ${old}, which is .ts now`;
   } catch (e) {
     why = 'it ' + e.message;
   }

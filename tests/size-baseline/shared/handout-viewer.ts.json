@@ -1,7 +1,7 @@
 {
-  "lines": 578,
+  "lines": 564,
   "functions": {
-    "open": 254,
-    "readBook": 86
+    "open": 245,
+    "readBook": 85
   }
 }

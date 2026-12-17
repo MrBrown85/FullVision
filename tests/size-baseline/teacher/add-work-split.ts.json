@@ -1,11 +1,11 @@
 {
-  "lines": 1618,
+  "lines": 1448,
   "functions": {
     "_cardHtml": 109,
     "_nameKey": 77,
     "_sideHtml": 106,
     "_tileHtml": 58,
-    "open": 108,
-    "read": 76
+    "open": 103,
+    "read": 71
   }
 }

@@ -178,6 +178,12 @@ jobs:
         if: startsWith(github.event.pull_request.title, 'Comments only')
         run: node scripts/prove-comments-only.mjs origin/${{ github.base_ref }}
 
+      # A pull request whose title starts with "TypeScript:" renames app files to .ts: each must run the same code
+      # as its .js, with no any or @ts-ignore added (scripts/types/prove-ts.mjs, docs/plans/ts-rename-plan.md).
+      - name: Prove a "TypeScript:" pull request
+        if: startsWith(github.event.pull_request.title, 'TypeScript:')
+        run: node scripts/types/prove-ts.mjs --base origin/${{ github.base_ref }}
+
       - name: Collect changed files for format check
         id: changed-files
         shell: bash

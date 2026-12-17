@@ -46,6 +46,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
 
 const LIVE = 2;
 const ITEMS = 1;
@@ -121,7 +122,7 @@ function each(ast, visit) {
 export function findScoreMutations(root, files) {
   const programs = files.map(entry => {
     const file = typeof entry === 'string' ? entry : entry.file;
-    const source = typeof entry === 'string' ? readFileSync(resolve(root, file), 'utf-8') : entry.source;
+    const source = typeof entry === 'string' ? codeOf(file, readFileSync(resolve(root, file), 'utf-8')) : entry.source;
     const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source), locations: true });
     (function link(node, parent) {
       node.parent = parent;

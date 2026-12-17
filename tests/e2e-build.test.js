@@ -137,11 +137,11 @@ describe('builtFile and entryFile: where a build serves a source file', () => {
     // Nor when scripts/build.sh carries the source file for tabs still on the old release: no built page loads it.
     writeFileSync(join(dir, 'teacher/dash-overview.ts'), '');
     expect(builtFile('teacher/dash-overview.ts', 'vite', dir)).toBe('teacher/dash-overview.ts');
-    writeFileSync(join(dir, '.vite/carried.txt'), 'shared/x.js\nteacher/dash-overview.js\n');
+    writeFileSync(join(dir, '.vite/carried.txt'), 'shared/x.js\nteacher/dash-overview.ts\n');
     expect(builtFile('teacher/dash-overview.ts', 'vite', dir)).toBe(null);
     expect(builtFile('/vendor/qrcode.js', 'vite', dir)).toBe('/vendor/qrcode.js');
     // The chunk named for a file is a script with no source of its own: never a page's entry or a stylesheet.
-    expect(builtFile('shared/app.js', 'vite', dir)).toBe('bundle/app-CZ.js');
+    expect(builtFile('shared/app.ts', 'vite', dir)).toBe('bundle/app-CZ.js');
     expect(builtFile('teacher/page-gradebook.ts', 'vite', dir)).toBe(null);
   });
 

@@ -14,6 +14,7 @@
 //                   typedef was; Object<K, V> becomes Record<K, V>
 //   post-jsdoc      the JSDoc types now in the code come out of the comments; the words stay
 //   post-params     a parameter TypeScript calls an implicit any gets the type JavaScript gave it
+//   post-names      a file name the code holds as text (the router's lists) follows the file to .ts
 // Then scripts/types/to-ts-refs.mjs points the tests, scripts, pages and docs at the new names, and Prettier runs.
 // TypeScript 7 has no API for these fixes, so they run on TypeScript 5.9 (installed below); the check stays on 7.
 // scripts/types/prove-ts.mjs then proves each file runs the same code as its .js.
@@ -75,6 +76,7 @@ run('post-types.cjs', root, list);
 run('post-optional.cjs', root);
 run('post-jsdoc.cjs', root, list);
 run('post-params.cjs', root, before);
+run('post-names.cjs', root, list);
 fs.rmSync(before, { recursive: true, force: true });
 execFileSync(process.execPath, [path.join(root, 'scripts/types/to-ts-refs.mjs')], { cwd: root, stdio: 'inherit' });
 execFileSync('npx', ['prettier', '--log-level', 'warn', '--write', ...tsFiles], { cwd: root, stdio: 'inherit' });

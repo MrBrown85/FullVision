@@ -7,8 +7,8 @@ import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 for (const f of ['grader-audio-model', 'grader-audio-keymap']) {
-  runInThisContext(appSource(new URL(`../teacher/${f}.js`, import.meta.url)), {
-    filename: `teacher/${f}.js`,
+  runInThisContext(appSource(new URL(`../teacher/${f}.ts`, import.meta.url)), {
+    filename: `teacher/${f}.ts`,
   });
 }
 const M = window.GraderAudioModel;

@@ -1,7 +1,7 @@
 {
-  "lines": 655,
+  "lines": 630,
   "functions": {
-    "open": 419,
+    "open": 409,
     "open > drawStatus": 61
   }
 }

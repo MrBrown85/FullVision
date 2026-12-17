@@ -70,6 +70,7 @@ import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
 import { entryImports, isEntryTag } from '../../scripts/modules/entry-list.mjs';
 import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
 import { appSource } from './app-source.js';
@@ -94,7 +95,7 @@ function withImports(text, rel, module) {
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 function asScript(file) {
-  const module = sourceTypeOf(readFileSync(file, 'utf8')) === 'module';
+  const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
   return module ? '{' + text + '\n}' : text;
 }
@@ -154,7 +155,7 @@ export function entryWithLine(line, read = rel => readFileSync(resolve(ROOT, rel
 
 /** Every name a script reads that it does not declare itself, at any depth. */
 export function freeNames(file) {
-  const source = readFileSync(resolve(ROOT, file), 'utf8');
+  const source = codeOf(file, readFileSync(resolve(ROOT, file), 'utf8'));
   const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   const read = new Set();
   const declared = new Set();

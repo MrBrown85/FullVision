@@ -92,7 +92,7 @@ function open(sid) {
    with the real questionnaire. */
 function studioChange() {
   const src = appSource('teacher/page-reports.ts');
-  const fn = src.match(/ {2}function _handleStudioChange\(e\) \{[\s\S]*?\n {2}\}\n/);
+  const fn = src.match(/ {2}function _handleStudioChange\(e\s*\)\s*\{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_handleStudioChange in page-reports.js').toBeTruthy();
   // eslint-disable-next-line no-new-func
   return new Function('RQ', fn[0] + '\nreturn _handleStudioChange;')(RQ);

@@ -62,7 +62,7 @@ function* codeFiles(root, dir) {
     const rel = `${dir}/${e.name}`;
     if (e.isDirectory()) {
       if (e.name !== 'node_modules') yield* codeFiles(root, rel);
-    } else if (/\.(m?js|cjs)$/.test(e.name)) yield rel;
+    } else if (/\.(m?js|cjs|ts)$/.test(e.name)) yield rel;
   }
 }
 

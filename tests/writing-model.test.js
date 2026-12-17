@@ -14,8 +14,8 @@ import { describe, expect, it } from 'vitest';
 import { DOMParser } from 'linkedom';
 
 for (const f of ['writing-model', 'writing-rule', 'writing-html', 'writing-paste-lines', 'writing-paste']) {
-  runInThisContext(appSource(new URL(`../shared/${f}.js`, import.meta.url)), {
-    filename: `shared/${f}.js`,
+  runInThisContext(appSource(new URL(`../shared/${f}.ts`, import.meta.url)), {
+    filename: `shared/${f}.ts`,
   });
 }
 const M = window.WritingModel;

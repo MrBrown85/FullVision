@@ -4,10 +4,10 @@
  * release this tab runs is gone), never for a failed connection, and never over something being typed. A page with a
  * check of its own (shared/auto-update.ts) cancels fv:release-gone and reloads itself.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it, vi } from 'vitest';
 
-const source = readFileSync(new URL('../shared/stale-release.ts', import.meta.url), 'utf-8').replace('export {};', '');
+const source = appSource(new URL('../shared/stale-release.ts', import.meta.url)).replace('export {};', '');
 const PAGE = '<script data-fv-entry type="module" src="/bundle/index-NEW.js"></script>';
 
 /** The file run in a page whose entry is `entry`, on a site that answers `answer()` for the page. */

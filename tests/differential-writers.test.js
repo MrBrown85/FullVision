@@ -26,7 +26,7 @@ function exportedNames() {
   const files = [
     'shared/data.ts',
     ...readdirSync(ROOT + 'shared')
-      .filter(f => /^data-.*\.js$/.test(f))
+      .filter(f => /^data-.*\.ts$/.test(f))
       .map(f => 'shared/' + f),
   ];
   const names = new Set();

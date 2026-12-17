@@ -43,7 +43,7 @@ export const WordWriting = (function () {
   ];
   var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   var WORD_TYPES = /wordprocessingml|msword|ms-word|apple\.pages|x-iwork-pages/i;
-  var EQUATIONS = '/shared/word-equations.js';
+  var EQUATIONS = '/shared/word-equations.ts';
   // With the build flag writingMarks on (shared/writing-marks-rule.js): Word's highlights, each colour to the
   // nearest of four, as <mark class="wm-hl-…">, which the paste cleaner keeps; mammoth already gives <sup>/<sub>.
   var HIGHLIGHTS = [

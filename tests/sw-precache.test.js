@@ -12,6 +12,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from '../scripts/source-code.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve, dirname, posix } from 'path';
 import { fileURLToPath } from 'url';
@@ -106,10 +107,11 @@ describe('service worker precache list', () => {
     const named = new Set();
     const imported = new Set();
     for (const dir of ['teacher', 'teacher-mobile', 'shared']) {
-      for (const file of readdirSync(resolve(root, dir)).filter(f => f.endsWith('.js'))) {
+      for (const file of readdirSync(resolve(root, dir)).filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))) {
         const source = readFileSync(resolve(root, dir, file), 'utf-8');
         for (const m of source.matchAll(/'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g)) named.add(m[1]);
-        for (const m of source.matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.js)'\s*\)/g))
+        // import('…') in a type position is erased by the build, so only the code's own imports count.
+        for (const m of codeOf(file, source).matchAll(/\bimport\(\s*'(\.\.?\/[\w./-]+\.(?:js|ts))'\s*\)/g))
           imported.add(new URL(m[1], `https://fullvision.ca/${dir}/${file}`).pathname);
       }
     }
@@ -126,7 +128,14 @@ describe('service worker precache list', () => {
       ]),
     );
     for (const url of imported) named.add(url);
-    const missing = [...named].filter(url => !urls.includes(url) && !excused[url]);
+    // The router names an on-demand file by its old .js address (teacher/router-imports.ts keys); the file is .ts.
+    const onDisk = url =>
+      /\.js$/.test(url) &&
+      !existsSync(resolve(root, url.slice(1))) &&
+      existsSync(resolve(root, url.slice(1, -3) + '.ts'))
+        ? url.slice(0, -3) + '.ts'
+        : url;
+    const missing = [...named].map(onDisk).filter(url => !urls.includes(url) && !excused[url]);
     expect(missing).toEqual([]);
   });
 });

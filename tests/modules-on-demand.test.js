@@ -68,7 +68,7 @@ describe('converting the files of a list', () => {
 
   it('a file later in the list imports from one earlier, and from a module of the page', () => {
     expect(r.edits.get('teacher/r-two.js')).toMatch(/^import \{ ROne \} from '\.\/r-one\.js';/);
-    expect(r.edits.get('teacher/r-one.js')).toMatch(/^import \{ esc \} from '\.\.\/shared\/html\.js';/);
+    expect(r.edits.get('teacher/r-one.js')).toMatch(/^import \{ esc \} from '\.\.\/shared\/html\.ts';/);
   });
 
   it('reads a name from a file later in the list as a global (LATE_READS_STAY_GLOBAL)', () => {

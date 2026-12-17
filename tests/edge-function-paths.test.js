@@ -77,7 +77,7 @@ function helpSlugs() {
 }
 
 function routerRoutes() {
-  const block = read('teacher/router.ts').match(/var _routes = \{([\s\S]*?)\};/);
+  const block = read('teacher/router.ts').match(/var _routes(?:: [^=]+)? = \{([\s\S]*?)\};/);
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
 }
 

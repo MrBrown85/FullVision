@@ -1,8 +1,7 @@
 {
-  "lines": 899,
+  "lines": 878,
   "functions": {
-    "curricularModel": 66,
-    "curricularModel > read": 54,
-    "html": 71
+    "curricularModel": 63,
+    "html": 70
   }
 }

@@ -170,7 +170,7 @@ describe('the fourth tab', () => {
     expect(shell).toContain('if (window.MBulletins) html = MBulletins.tab(tab, _cid, html);');
     // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
     const files = phoneFiles();
-    for (const f of ['data-bulletins.js', 'bulletins-refusals.js', 'data-bulletins-demo.js', 'data-bulletins-queue.js'])
+    for (const f of ['data-bulletins.ts', 'bulletins-refusals.ts', 'data-bulletins-demo.ts', 'data-bulletins-queue.ts'])
       expect(files.indexOf('shared/' + f)).toBeGreaterThan(-1);
     expect(files.indexOf('teacher-mobile/tab-bulletins.ts')).toBeGreaterThan(-1);
     expect(files.indexOf('teacher-mobile/tab-bulletins.ts')).toBeLessThan(files.indexOf('teacher-mobile/shell.ts'));

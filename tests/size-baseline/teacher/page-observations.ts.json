@@ -1,7 +1,7 @@
 {
-  "lines": 1280,
+  "lines": 1188,
   "functions": {
-    "init": 68,
-    "renderFeedHtml": 53
+    "init": 67,
+    "renderFeedHtml": 51
   }
 }

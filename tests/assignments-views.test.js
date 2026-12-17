@@ -199,7 +199,7 @@ describe('the parts other files use', () => {
 
   it('draws the toolbar through KeepDom, then the control that fits', () => {
     expect(readSource('teacher/assign-form-tips.ts')).toContain(
-      "AssignViews.draw(/** @type {Element} */ (document.getElementById('page-toolbar-mount')), result.toolbarHtml);",
+      "AssignViews.draw(document.getElementById('page-toolbar-mount') as Element, result.toolbarHtml);",
     );
   });
 });

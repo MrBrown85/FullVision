@@ -1,5 +1,5 @@
 // @ts-check
-/* A module already, as the pilot left shared/html.ts. */
+/* A module already, as the pilot left shared/html.js. */
 export function esc(value) {
   return String(value).replace(/</g, '&lt;');
 }

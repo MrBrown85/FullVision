@@ -28,10 +28,10 @@ const DETAIL = 240;
 export const LATER_SLICES = [
   /* teacher/calc-scale.ts became a module on its own; shared/calc.ts waits for the student page to load a module on
      demand (s/app.ts GRADE_FILES, slice 8) and for a getter and setter bridge (The Bridge, rule 2). */
-  [/^shared\/calc\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
-  [/^shared\/(?:data[^/]*|offline-queue|supabase)\.js$/, 'slice 6 of the plan, the data layer'],
-  [/^teacher-mobile\/shell\.js$/, "slice 10 of the plan, the entry points: it boots the phone's page"],
-  [/^teacher\/router\.js$/, "slice 10 of the plan, the entry points: it boots the desktop's page"],
+  [/^shared\/calc\.(?:js|ts)$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
+  [/^shared\/(?:data[^/]*|offline-queue|supabase)\.(?:js|ts)$/, 'slice 6 of the plan, the data layer'],
+  [/^teacher-mobile\/shell\.(?:js|ts)$/, "slice 10 of the plan, the entry points: it boots the phone's page"],
+  [/^teacher\/router\.(?:js|ts)$/, "slice 10 of the plan, the entry points: it boots the desktop's page"],
 ];
 const laterSlice = rel => (LATER_SLICES.find(([re]) => re.test(rel)) || [])[1];
 

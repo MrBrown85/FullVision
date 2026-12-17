@@ -18,7 +18,7 @@ const QUEUE = appScript(resolve(root, 'shared/offline-queue.ts'));
 /* The three files as one page runs them, with what app-level.js and app-old.js keep to themselves handed out. */
 const PAGE =
   '(function () {' +
-  ['app-level', 'auto-update', 'app-old'].map(f => appSource(resolve(root, `shared/${f}.js`))).join('\n') +
+  ['app-level', 'auto-update', 'app-old'].map(f => appSource(resolve(root, `shared/${f}.ts`))).join('\n') +
   '\nreturn { AppLevel, appFetch, appSending, appOldDotState, countSend, reloadedForLevel, cardWords, pressReload };})()';
 
 /* What PostgREST answers when fv_app_too_old raises (migrations/2026121720_app_too_old.sql). */

@@ -1,8 +1,8 @@
 {
-  "lines": 442,
+  "lines": 424,
   "functions": {
-    "feedbackHtml": 82,
-    "lineHtml": 156,
-    "lineHtml > map callback 3": 65
+    "feedbackHtml": 81,
+    "lineHtml": 154,
+    "lineHtml > map callback 3": 64
   }
 }

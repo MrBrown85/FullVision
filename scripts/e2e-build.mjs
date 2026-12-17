@@ -39,7 +39,7 @@ export function builtFile(src, build = whichBuild(), dir = distFolder()) {
   const carried = existsSync(list) && readFileSync(list, 'utf-8').split('\n').includes(rel);
   if (build !== 'vite' || (existsSync(`${dir}/${rel}`) && !carried)) return src;
   const chunks = JSON.parse(readFileSync(`${dir}/.vite/manifest.json`, 'utf-8'));
-  const name = rel.replace(/^.*\/|\.js$/g, '');
+  const name = rel.replace(/^.*\/|\.(?:js|ts)$/g, '');
   const chunk = chunks[rel] || Object.values(chunks).find(c => !c.src && c.name === name && c.file.endsWith('.js'));
   return chunk ? src.slice(0, src.length - rel.length) + chunk.file : null;
 }

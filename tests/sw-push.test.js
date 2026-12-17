@@ -125,7 +125,7 @@ describe('the push handler', () => {
   /* The files the student page runs (its tags and what s/entry.js imports) that register a worker or load the
      updater. shared/app-badge.ts reads navigator.serviceWorker for a teacher's push; it registers nothing. */
   const registering = rd =>
-    studentPageFiles(rd).filter(f => /(^|\/)auto-update\.js$/.test(f) || /serviceWorker\.register/.test(rd(f)));
+    studentPageFiles(rd).filter(f => /(^|\/)auto-update\.(js|ts)$/.test(f) || /serviceWorker\.register/.test(rd(f)));
 
   it('the student page has no worker of its own, by a tag or by an import from its entry', () => {
     expect(existsSync('s/sw.js')).toBe(false);

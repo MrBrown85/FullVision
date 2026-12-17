@@ -43,10 +43,10 @@ describe('the stand-in for import() in the student page context', () => {
   it('a file that throws as it runs: the import rejects with its error, and again with the same one', async () => {
     const page = openStudentPage({ leaveOut: ['s/questionnaire.ts'] });
     page.run('StudentPage.addScreens = function () { throw new Error("no screens today"); }');
-    const first = importIn(page, 's/student.ts', './questionnaire.js');
+    const first = importIn(page, 's/student.ts', './questionnaire.ts');
     await expect(first).rejects.toThrow('no screens today');
-    await expect(importIn(page, 's/student.ts', './questionnaire.js')).rejects.toThrow('no screens today');
-    expect(page.fetched).toEqual(['questionnaire.js']);
+    await expect(importIn(page, 's/student.ts', './questionnaire.ts')).rejects.toThrow('no screens today');
+    expect(page.fetched).toEqual(['questionnaire.ts']);
   });
 });
 
@@ -57,25 +57,25 @@ describe('whenScreensAreIn (s/student.ts): screen files an older copy of index.h
     page.net.fail = src => (seen.push([src, page.fetched.slice()]), false);
     await screensIn(page);
     expect(seen).toEqual([
-      ['questionnaire.js', ['questionnaire.js']],
-      ['app.js', ['questionnaire.js', 'app.js']],
-      ['assignments.js', ['questionnaire.js', 'app.js', 'assignments.js']],
+      ['questionnaire.ts', ['questionnaire.ts']],
+      ['app.ts', ['questionnaire.ts', 'app.ts']],
+      ['assignments.ts', ['questionnaire.ts', 'app.ts', 'assignments.ts']],
     ]);
     expect(page.run('document.head.querySelectorAll("script").length')).toBe(0);
   });
 
   it('goes on when an import fails, and still fetches the rest', async () => {
     const page = openStudentPage({ leaveOut: SCREENS });
-    page.net.fail = src => src === 'questionnaire.js';
+    page.net.fail = src => src === 'questionnaire.ts';
     await screensIn(page);
-    expect(page.fetched).toEqual(['questionnaire.js', 'app.js', 'assignments.js']);
+    expect(page.fetched).toEqual(['questionnaire.ts', 'app.ts', 'assignments.ts']);
   });
 
   it('goes on when every import fails', async () => {
     const page = openStudentPage({ leaveOut: SCREENS });
     page.net.fail = () => true;
     await screensIn(page);
-    expect(page.fetched).toEqual(['questionnaire.js', 'app.js', 'assignments.js']);
+    expect(page.fetched).toEqual(['questionnaire.ts', 'app.ts', 'assignments.ts']);
   });
 
   it('with every screen file in, goes on at once and fetches nothing', () => {

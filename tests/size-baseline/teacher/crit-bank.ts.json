@@ -1,8 +1,7 @@
 {
-  "lines": 746,
+  "lines": 727,
   "functions": {
-    "_listen": 95,
-    "_overallFocus": 65,
-    "_panelHtml": 53
+    "_listen": 103,
+    "_overallFocus": 64
   }
 }

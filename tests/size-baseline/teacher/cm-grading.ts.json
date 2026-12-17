@@ -1,8 +1,8 @@
 {
-  "lines": 654,
+  "lines": 640,
   "functions": {
     "_cmRenderCheckStudentNow": 90,
-    "_cmRenderFoldersCountAsOne": 62,
+    "_cmRenderFoldersCountAsOne": 59,
     "_cmRenderGradingTab": 141
   }
 }

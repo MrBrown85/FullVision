@@ -39,7 +39,8 @@ describe('types/globals/', () => {
 
   it('has one .d.ts per source file, at that file’s own path', () => {
     const bad = files.filter(
-      f => !f.endsWith('.d.ts') || !fs.existsSync(path.join(root, f.replace(/\.d\.ts$/, '.js'))),
+      f =>
+        !f.endsWith('.d.ts') || !['.js', '.ts'].some(ext => fs.existsSync(path.join(root, f.replace(/\.d\.ts$/, ext)))),
     );
     expect(bad).toEqual([]);
   });
