@@ -132,10 +132,10 @@ test('an installed app moves from the old build to the Vite build: no broken sta
   server.state.down = true;
   await page.goto(server.origin + '/dashboard');
   await expectRunning(page, OLD, false);
-  expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.ts')))).toBe(true);
+  expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.js')))).toBe(true);
 
   // The network is back, the install finishes and the new worker is in charge of the old tab. Reports, which this
-  // tab has not loaded, opens: it asks for its old files, which the release still carries at their addresses.
+  // tab has not loaded, opens: it asks for its old files (.js, as the release served them: scripts/source-as-js.mjs), which the release still carries at their addresses.
   server.state.down = false;
   server.state.hold.clear();
   server.state.letGo();
@@ -143,9 +143,9 @@ test('an installed app moves from the old build to the Vite build: no broken sta
   const errors = []; // from here: WebKit calls the offline start's failed fetch of /sw.js, which the app catches, one
   page.on('pageerror', e => errors.push(String(e)));
   const reports = () =>
-    page.evaluate(async () => [typeof window.PageReports, !!(await caches.match('/teacher/page-reports.ts'))]);
+    page.evaluate(async () => [typeof window.PageReports, !!(await caches.match('/teacher/page-reports.js'))]);
   expect(await reports()).toEqual(['undefined', false]); // not loaded yet, and in no cache now: the network has it
-  expect(carried).toContain('teacher/page-reports.ts');
+  expect(carried).toContain('teacher/page-reports.js');
   await expectRunning(page, OLD);
   expect((await reports())[0]).toBe('object');
   expect(errors).toEqual([]);

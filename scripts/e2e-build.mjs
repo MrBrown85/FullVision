@@ -35,6 +35,8 @@ export function needsSourceFiles(test, why, build = whichBuild()) {
     serves a page. @param {string} src @param {string} [build] @param {string} [dir] @returns {string | null} */
 export function builtFile(src, build = whichBuild(), dir = distFolder()) {
   const rel = src.replace(/^\//, '');
+  // The old build serves an app .ts as the .js it was (scripts/source-as-js.mjs).
+  if (build !== 'vite' && /\.ts$/.test(src) && !existsSync(`${dir}/${rel}`)) return src.replace(/\.ts$/, '.js');
   const list = `${dir}/.vite/carried.txt`;
   const carried = existsSync(list) && readFileSync(list, 'utf-8').split('\n').includes(rel);
   if (build !== 'vite' || (existsSync(`${dir}/${rel}`) && !carried)) return src;
