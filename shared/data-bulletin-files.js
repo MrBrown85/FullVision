@@ -240,12 +240,4 @@ export function _bltDemoRemoveFile(cid, id, fileId) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  bulletinEditPatch,
-  addBulletinFile,
-  removeBulletinFile,
-  saveBulletinChanges,
-  _bltDemoFiles,
-  _bltDemoAddFile,
-  _bltDemoRemoveFile,
-});
+Object.assign(window, { bulletinEditPatch, addBulletinFile, removeBulletinFile, saveBulletinChanges });

@@ -329,12 +329,8 @@ export const setEnrollmentFlag = function (enrollmentId, flagged) {
 Object.assign(window, {
   saveStudents,
   _persistStudentsToCanonical,
-  _studentRosterPositionChanged,
   _dropUnqueuedPending,
   _cancelPendingCreateOrResolve,
-  _enrollmentPatchOf,
-  _personIdOf,
-  _studentPatchOf,
   reorderRoster,
   bulkApplyPronouns,
   importRosterCsv,

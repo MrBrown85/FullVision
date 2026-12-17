@@ -385,7 +385,6 @@ Object.assign(window, {
   groupRowIds,
   _groupRowList,
   _groupRowApartOf,
-  _groupKeyIds,
   _GROUP_ROWS_UNKNOWN,
   _groupRowSplit,
   _groupRowsBlocked,

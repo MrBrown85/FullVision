@@ -202,16 +202,8 @@ export function giveWritingComments(cid, aid, ids, out) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _WRITING_SAVE_WAIT_MS,
-  _writingStore,
-  _writingLive,
-  _writingStored,
-  _writingWrite,
-  _writingRow,
   getWritingComments,
-  peekWritingComments,
   saveWritingComments,
-  _saveWritingCommentsLive,
   writingCommentsWaiting,
   writingCommented,
   giveWritingComments,

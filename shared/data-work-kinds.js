@@ -187,15 +187,4 @@ export const WorkKinds = {
 };
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  WORK_KINDS,
-  workKindsOf,
-  workKindsAnyOn,
-  workKindsStored,
-  workKindsKnown,
-  workKindsAfter,
-  workKindsNone,
-  workKindsInto,
-  workKindsEntries,
-  WorkKinds,
-});
+Object.assign(window, { workKindsStored, workKindsNone, workKindsInto, workKindsEntries, WorkKinds });

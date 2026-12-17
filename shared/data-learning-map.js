@@ -1009,22 +1009,14 @@ export function getSectionForTag(cid, tagId) {
 Object.assign(window, {
   saveLearningMap,
   withFreshLearningMapIds,
-  resetLearningMap,
   ensureCustomLearningMap,
-  _saveRemovedSections,
   mergeRemovedSectionsFromServer,
   resolveLearningMapId,
-  _mapItemsById,
   _learningMapTags,
   _patchLearningMapEntityId,
-  _iCanStatementsOf,
-  _stringifyICanText,
   _learningMapSignatures,
-  _persistLearningMapToCanonical,
   saveCompetencyGroups,
   setSectionGroup,
-  addCustomSection,
-  removeSection,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

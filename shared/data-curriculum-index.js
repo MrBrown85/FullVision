@@ -298,11 +298,7 @@ Object.assign(window, {
   getSubjectsByGrade,
   buildLearningMapFromTags,
   curriculumCompKey,
-  _curriculumFolderPrefix,
   curriculumGradingDefaults,
-  _curriculumCourseMarks,
-  _curriculumShortName,
-  _curriculumCategoryShortName,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

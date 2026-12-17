@@ -484,7 +484,7 @@ export function _listResult(res) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _saveCategoriesParams, _listResult });
+Object.assign(window, { _saveCategoriesParams });
 
 /* A saved form: { id?, name, form }. Same name (case-insensitive) updates
    that row; an id renames. Resolves with the row as the server has it. */

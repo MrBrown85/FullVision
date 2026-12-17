@@ -4,12 +4,9 @@ declare var _withdrawnRecordFields: typeof import('../../../shared/data-withdraw
 declare var getWithdrawnStudents: typeof import('../../../shared/data-withdrawn.js').getWithdrawnStudents;
 declare var _saveWithdrawn: typeof import('../../../shared/data-withdrawn.js')._saveWithdrawn;
 declare var _withdrawnIds: typeof import('../../../shared/data-withdrawn.js')._withdrawnIds;
-declare var _takeStudentRecords: typeof import('../../../shared/data-withdrawn.js')._takeStudentRecords;
-declare var _putStudentRecords: typeof import('../../../shared/data-withdrawn.js')._putStudentRecords;
 declare var _studentWriteId: typeof import('../../../shared/data-withdrawn.js')._studentWriteId;
 declare var withdrawStudent: typeof import('../../../shared/data-withdrawn.js').withdrawStudent;
 declare var reenrolStudent: typeof import('../../../shared/data-withdrawn.js').reenrolStudent;
 declare var deleteWithdrawnStudent: typeof import('../../../shared/data-withdrawn.js').deleteWithdrawnStudent;
 declare var _applyBundleWithdrawn: typeof import('../../../shared/data-withdrawn.js')._applyBundleWithdrawn;
-declare var forgetStudentServerState: typeof import('../../../shared/data-withdrawn.js').forgetStudentServerState;
 declare var dropHeldStudentDeletes: typeof import('../../../shared/data-withdrawn.js').dropHeldStudentDeletes;

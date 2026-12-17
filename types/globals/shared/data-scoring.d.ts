@@ -23,14 +23,7 @@ declare var groupGradingUnits: typeof import('../../../shared/data-scoring.js').
 declare var backToGroupGradeSource: typeof import('../../../shared/data-scoring.js').backToGroupGradeSource;
 declare var _groupGradeHolder: typeof import('../../../shared/data-scoring.js')._groupGradeHolder;
 declare var _holdsGroupCopy: typeof import('../../../shared/data-scoring.js')._holdsGroupCopy;
-declare var _syncGroupFrom: typeof import('../../../shared/data-scoring.js')._syncGroupFrom;
-declare var _copyGroupGradeTo: typeof import('../../../shared/data-scoring.js')._copyGroupGradeTo;
-declare var _groupAsideOf: typeof import('../../../shared/data-scoring.js')._groupAsideOf;
-declare var _setGroupGradeAside: typeof import('../../../shared/data-scoring.js')._setGroupGradeAside;
-declare var _restoreGroupGradeAside: typeof import('../../../shared/data-scoring.js')._restoreGroupGradeAside;
-declare var _clearGroupCopy: typeof import('../../../shared/data-scoring.js')._clearGroupCopy;
 declare var setGradedSeparately: typeof import('../../../shared/data-scoring.js').setGradedSeparately;
-declare var _groupWrite: typeof import('../../../shared/data-scoring.js')._groupWrite;
 declare var upsertScore: typeof import('../../../shared/data-scoring.js').upsertScore;
 declare var setPointsScore: typeof import('../../../shared/data-scoring.js').setPointsScore;
 declare var setCompletionMark: typeof import('../../../shared/data-scoring.js').setCompletionMark;
@@ -41,4 +34,3 @@ declare var saveTagComment: typeof import('../../../shared/data-scoring.js').sav
 declare var setRubricCheck: typeof import('../../../shared/data-scoring.js').setRubricCheck;
 declare var _groupGradesIn: typeof import('../../../shared/data-scoring.js')._groupGradesIn;
 declare var _syncChangedGroups: typeof import('../../../shared/data-scoring.js')._syncChangedGroups;
-declare var _syncGroupStatuses: typeof import('../../../shared/data-scoring.js')._syncGroupStatuses;

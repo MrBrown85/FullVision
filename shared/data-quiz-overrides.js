@@ -233,19 +233,4 @@ export const QuizOverrides = {
 };
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  QUIZ_REVIEW_REASONS,
-  QUIZ_NOTE_MAX,
-  QUIZ_ACCEPTED_MAX,
-  _qoRefused,
-  _qoReview,
-  _qoWriteReview,
-  reviewQuizAnswer,
-  noteQuizAnswer,
-  _qoAcceptedForm,
-  _qoChangeQuestion,
-  _qoExtras,
-  setQuizForEveryone,
-  setQuizAccepted,
-  QuizOverrides,
-});
+Object.assign(window, { _qoAcceptedForm, _qoExtras, QuizOverrides });

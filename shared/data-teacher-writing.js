@@ -227,14 +227,8 @@ export function studentWorkOriginalLink(cid, sub) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _teacherWritingSummary,
-  _teacherWritingOk,
-  _demoTeacherWriting,
-  _serverTeacherWriting,
   addStudentWorkWriting,
   _demoOriginals,
-  _DOCX_TYPE,
-  _teacherEdge,
   keepStudentWorkOriginal,
   studentWorkOriginal,
   studentWorkOriginalLink,

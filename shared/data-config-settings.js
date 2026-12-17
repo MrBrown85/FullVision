@@ -491,28 +491,15 @@ export function _settingsNotSent(cid, columns, before) {
 Object.assign(window, {
   _resolveCanonicalCourseId,
   _teacherPrefsPatchFromConfig,
-  _TEACHER_PREF_FIELDS,
   _DASHBOARD_PREF_MAPS,
   _dashboardPrefsChange,
-  _teacherPrefsChange,
   saveConfig,
-  _courseSettingsPatch,
-  _COURSE_SETTING_FIELDS,
-  _WHOLE_COPY_ONLY_COLUMNS,
   FV_SETTINGS_CHANGED_ONLY,
   _changedOnly,
-  _SETTING_WHEN_ABSENT,
-  _sameSetting,
-  _settingText,
   _sendableCoursePatch,
   _isOldSettingsPatch,
-  _WRITE_DISCARDED,
   _discardWrite,
   _classReadFromServer,
-  _NULL_CHANGES_NOTHING,
-  OLD_SETTINGS_NOT_SENT,
-  _oldSettingsWrite,
-  _settingsNotSent,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

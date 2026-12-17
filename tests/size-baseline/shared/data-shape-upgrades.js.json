@@ -1,5 +1,5 @@
 {
-  "lines": 421,
+  "lines": 419,
   "functions": {
     "_migrateRubricScoreKeys": 62,
     "saveScores": 78,
