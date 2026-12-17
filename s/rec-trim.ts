@@ -71,7 +71,7 @@ export const RecTrim = (function () {
       R.take.trimOff = true;
       window.RecStudent.paint('#sp-rec-title');
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

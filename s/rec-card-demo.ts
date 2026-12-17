@@ -62,7 +62,7 @@
   };
 
   var baseStart = RS.demoStart;
-  RS.demoStart = function (state: any, kind: string) {
+  RS.demoStart = function (state, kind: string) {
     var ok = baseStart(state, kind);
     var m = /^rec(?:-([a-z]+))?$/.exec(kind || '');
     preset = ok && m ? m[1] || 'none' : '';

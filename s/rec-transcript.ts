@@ -50,12 +50,12 @@ export const RecTranscript = (function () {
     R.trv = k.v || null;
   }
 
-  function engine(): any {
-    return (window as any).Transcriber;
+  function engine() {
+    return window.Transcriber;
   }
 
   function on() {
-    let w = window as any;
+    let w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && engine() && engine().supported());
   }
 

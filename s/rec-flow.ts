@@ -32,7 +32,7 @@ export const RecFlow = (function () {
     return window.AudioRecorder;
   }
   /** The safety copy (s/rec-safety.js), when it is there.*/
-  function Safe(): any {
+  function Safe() {
     return window.RecSafety || null;
   }
   function prefix(S: any, R: { aid: string }) {

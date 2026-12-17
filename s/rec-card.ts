@@ -24,7 +24,7 @@ export const RecCard = (function () {
   var dues: Record<string, string> = {}; // each piece's due day, kept for Your Recording's "Was due" line
 
   function on() {
-    var w = window as any;
+    var w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecData && w.RecordingModel && w.RecCardModel);
   }
 

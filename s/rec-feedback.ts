@@ -19,7 +19,7 @@ export const RecFeedback = (function () {
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3z"></path><path d="M3 19a2 2 0 0 0 2 2h1v-6H3z"></path></svg>';
 
   function on() {
-    return !!(window.RecCard && window.RecCardModel && (window as any).BuildFlags.on('recordings'));
+    return !!(window.RecCard && window.RecCardModel && window.BuildFlags.on('recordings'));
   }
 
   /** The recording of a piece that came back, or null.*/
@@ -125,7 +125,7 @@ export const RecFeedback = (function () {
     drawn: function (root: Element) {
       if (on()) decorate(root);
     },
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) fbs = {};
       S = state;
     },

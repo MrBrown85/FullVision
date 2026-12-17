@@ -221,7 +221,7 @@ export const RecData = (function () {
     };
   }
 
-  const copy = (window as any).RecDataSplit.copy;
+  const copy = window.RecDataSplit.copy;
 
   function editable(rec: any) {
     if (rec.status === 'sent' || rec.status === 'returned') throw new Error('locked');

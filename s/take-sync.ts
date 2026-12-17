@@ -44,7 +44,7 @@
   };
 
   function uuid() {
-    var c = (globalThis as any).crypto;
+    var c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     return 'take-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
@@ -80,7 +80,7 @@
 
   /** The half in use, or null when there is none (queue only).*/
   function tsHalf(c: any) {
-    var w = window as any;
+    var w = window;
     return tsIsDemo(c) ? (w.TakeSyncDemo && w.TakeSyncDemo.half) || null : w.TakeSyncLive || null;
   }
 

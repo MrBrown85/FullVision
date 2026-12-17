@@ -16,7 +16,7 @@ export const RecRevise = (function () {
   function open(aid: string) {
     if (!S || !on()) return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var piece = view && view.work.filter((x: any) => x.id === aid)[0];
+    var piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (
       got: any[],
     ) {
@@ -77,7 +77,7 @@ export const RecRevise = (function () {
    * Edit a Part, in A3's screens.
    **/
   function edit(H: any, id: string) {
-    var E = (window as any).RecEdit;
+    var E = window.RecEdit;
     if (!E) return;
     window.RecStudent.enter(H.aid, 'revise', function (R: any) {
       R.step = 'home';

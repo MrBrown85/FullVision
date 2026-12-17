@@ -34,7 +34,7 @@ export const RecEditPlay = (function () {
    * The player for this edit's kept ranges.
    **/
   function build(R: any, E: any, sync: () => void, tick: () => void) {
-    var part = { id: E.id, ms: E.part.ms, keep: E.keep } as any;
+    var part = { id: E.id, ms: E.part.ms, keep: E.keep };
     var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments([part]),
       urlOf: () => R.urls[E.id],

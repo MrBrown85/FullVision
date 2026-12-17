@@ -212,7 +212,7 @@ export const FbRubric = (function () {
   }
 
   // The criteria a revision was asked on, by name (shared/student-view.js, revisionView).
-  function fixing(p: any) {
+  function fixing(p: SvPiece) {
     let r = p && p.kind === 'revise' && p.revision;
     return r && Array.isArray(r.criteria) ? r.criteria : [];
   }

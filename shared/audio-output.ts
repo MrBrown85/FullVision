@@ -224,7 +224,7 @@ export const AudioOutput = (function () {
     player: { play: () => any; pause: () => void; seek: (ms: number) => void; time: () => number },
     info: { title: string; artist?: string },
   ) {
-    var ms = (navigator as any).mediaSession;
+    var ms = navigator.mediaSession;
     if (!ms) return () => {};
     var w = window;
     try {

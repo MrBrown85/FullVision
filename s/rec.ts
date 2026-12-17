@@ -29,7 +29,7 @@ export const RecStudent = (function () {
   var DEMO_ID = 'demo-rec-1';
 
   function on() {
-    var w = window as any;
+    var w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecData && w.RecordingModel);
   }
 
@@ -112,7 +112,7 @@ export const RecStudent = (function () {
   /** The piece's own words.*/
   function titleOf(id: string) {
     var v = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var p = v && v.work.filter((x: any) => x.id === id)[0];
+    var p = v && v.work.filter(x => x.id === id)[0];
     return (p && p.title) || (entry(id) && entry(id).title) || 'Your Recording';
   }
 
