@@ -26,6 +26,14 @@
 -- function's own login, a pg_cron job, another function they call) and is let through: it is not a copy of the app. A
 -- p_needs that is null or not above 0 asks for nothing.
 --
+-- == What it does to existing rows ==
+-- Nothing. It reads no table and writes none.
+--
+-- == The checks it makes first ==
+-- It stops with nothing changed if either function is already there with a body other than this file's (md5 of
+-- pg_get_functiondef: fv_app_too_old b794599fa4d331dcea88dc20284b4102, fv_require_app 42adb0cf486fa06a4611e634e5e2909b),
+-- so a second run changes nothing and a different function of the same name is never replaced.
+--
 -- == What applying it accepts ==
 -- A signed-in teacher can call the two functions by name. They read no table; one always fails, the other fails or
 -- answers nothing.
@@ -42,6 +50,21 @@
 
 begin;
 set local lock_timeout = '5s';
+
+do $guard$
+declare
+    _f record;
+begin
+    for _f in select * from (values ('public.fv_app_too_old(integer)', 'b794599fa4d331dcea88dc20284b4102'),
+                                    ('public.fv_require_app(integer)', '42adb0cf486fa06a4611e634e5e2909b')) v(sig, md5)
+    loop
+        if to_regprocedure(_f.sig) is not null
+           and md5(pg_get_functiondef(to_regprocedure(_f.sig))) <> _f.md5 then
+            raise exception 'app_too_old: % is there with another body; nothing changed', _f.sig;
+        end if;
+    end loop;
+end
+$guard$;
 
 create or replace function public.fv_app_too_old(p_needs integer)
  returns void
