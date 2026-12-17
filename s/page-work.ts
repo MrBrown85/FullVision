@@ -53,11 +53,11 @@ export const StudentPageWork = (function () {
   }
 
   // Can See Your Work open on piece `p`: pages handed in, or marks given on them.
-  function canSeeWork(p: any) {
+  function canSeeWork(p: SvPiece) {
     return !!(p && (p.marks || p.pages > 0));
   }
 
-  function seeWorkHtml(p: any) {
+  function seeWorkHtml(p: SvPiece) {
     if (!canSeeWork(p)) return '';
     return (
       '<button type="button" class="sp-fb-card sp-fb-work" data-act="work" data-piece="' +
@@ -70,14 +70,14 @@ export const StudentPageWork = (function () {
     );
   }
 
-  function workOpen(ui: any, p: any) {
+  function workOpen(ui: SvUi, p: SvPiece) {
     return !!(ui.work && p && ui.work === p.id && canSeeWork(p));
   }
 
   /* See Your Work open with nothing under it but the list: opened from a
      row on My Learning (a piece with pages and no feedback) or from the
      card of work sent. With Your Feedback under it, feedbackBody draws it. */
-  function workPiece(view: any, ui: any) {
+  function workPiece(view: SvView, ui: SvUi) {
     if (!view || !ui.work || feedbackPiece(view, ui)) return null;
     var p = pieceIn(view.work, ui.work);
     return p && p.id === ui.work && canSeeWork(p) ? p : null;
@@ -87,7 +87,7 @@ export const StudentPageWork = (function () {
   var PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-(work|handouts)\/)[^"'<>\s]*$/;
 
   // The pages fetched for piece `p`, when they are in: [ { url, marks } ], or null.
-  function readyPages(ui: any, p: any) {
+  function readyPages(ui: SvUi, p: SvPiece) {
     var got = ui.workPages && p && ui.workPages.id === p.id ? ui.workPages : null;
     if (!got || got.state !== 'ready') return null;
     return (Array.isArray(got.pages) ? got.pages : []).filter(function (pg: { url: string }) {
@@ -99,7 +99,7 @@ export const StudentPageWork = (function () {
   let noteAt: { key: string; n: number } = { key: '', n: 0 };
 
   // The way between the pages, on the page itself: a round arrow at each side, none past the first or last.
-  function arrowsHtml(i: any, n: any) {
+  function arrowsHtml(i: number, n: any) {
     if (n < 2) return '';
     let arrow = function (to: number, cls: string, label: string, off: boolean) {
       return (
@@ -122,7 +122,7 @@ export const StudentPageWork = (function () {
   }
 
   // Every page small, in a row under it, the one showing outlined; the row slides to keep it in view (settle).
-  function thumbsStripHtml(pages: any, i: any) {
+  function thumbsStripHtml(pages: any, i: number) {
     if (pages.length < 2) return '';
     return (
       '<div class="sp-work-thumbs" role="group" aria-label="' +
@@ -151,7 +151,7 @@ export const StudentPageWork = (function () {
     );
   }
 
-  function marksSwitchHtml(showing: any) {
+  function marksSwitchHtml(showing: boolean) {
     return (
       '<div class="sp-work-bar"><button type="button" class="sp-work-switch" role="switch" data-act="work-marks" aria-checked="' +
       (showing ? 'true' : 'false') +
@@ -218,7 +218,7 @@ export const StudentPageWork = (function () {
   }
 
   // The pages, or why they are not here: loading, failed, or none that can be shown.
-  function bodyHtml(view: any, ui: any, p: any, inline: any) {
+  function bodyHtml(view: any, ui: any, p: any, inline: boolean) {
     var got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
     let pages = readyPages(ui, p) || [];
     // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
@@ -242,7 +242,7 @@ export const StudentPageWork = (function () {
 
   /* See Your Work: the way back (to Your Feedback, the card of work sent, or My Learning, whichever it was opened
      from), the piece's title, which page this is, and the pages. */
-  function seeWorkPaneHtml(view: any, ui: any, p: any) {
+  function seeWorkPaneHtml(view: SvView, ui: SvUi, p: SvPiece) {
     let pages = readyPages(ui, p) || [];
     let i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
     return (

@@ -76,7 +76,7 @@ export const AssignToolbar = (function () {
     if (btn) btn.setAttribute('aria-expanded', String(open));
   }
   // Whether a click or key landed in the Filter button or its menu.
-  function inFilter(target: any) {
+  function inFilter(target: EventTarget & HTMLElement) {
     return !!(target && target.closest && target.closest('.atb-filter-btn, .assess-filter-menu'));
   }
 

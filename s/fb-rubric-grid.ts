@@ -58,7 +58,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function rowHtml(row: any, o: any, span: number) {
+  function rowHtml(row: SvRow, o: any, span: number) {
     let fix = (o.fixing || []).indexOf(row.name) >= 0;
     let said = saidHtml(row);
     return (

@@ -281,7 +281,7 @@ export const GraderTranscript = (function () {
   /**
    * The words came back: saved for the teacher, shown at once.
    **/
-  function finish(s: any, key: string, run: any, t: any) {
+  function finish(s: any, key: string, run: any, t: RecTranscript) {
     var mine = Object.assign({}, t, { by: 'teacher' });
     mineNow[key] = mine;
     making = null;

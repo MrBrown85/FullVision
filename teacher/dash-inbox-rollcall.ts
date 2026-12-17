@@ -44,7 +44,7 @@ export const DashInboxRollCall = (function () {
     cur: null,
   };
   var _undo: (() => void) | null = null;
-  var _watch: any = null;
+  var _watch: ResizeObserver | null = null;
   var _off: any = null;
 
   /** The grader is over the tile: what happens under it is not ours.

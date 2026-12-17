@@ -43,7 +43,7 @@ export const CritBank = (function () {
   // The open Bank: one on a criterion's editor, one under the Overall Comment.
   var _crit: any = null;
   var _overall: any = null;
-  var _doc: any = null;
+  var _doc: Document | null = null;
 
   /* ── What the bank holds ────────────────────────────────── */
   function _rubricOf(ctx: import('../types/strict/L1-15').BankCtx): FvRubric | null {

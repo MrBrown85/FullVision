@@ -25,7 +25,7 @@ export const RecordingModel = (function () {
     { solid: '#827717', soft: '#f3f2df', text: '#5f5711' },
   ];
 
-  function num(n: any) {
+  function num(n: number | undefined | null) {
     return typeof n === 'number' && isFinite(n) ? n : 0;
   }
 

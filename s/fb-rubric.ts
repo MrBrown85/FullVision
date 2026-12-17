@@ -57,7 +57,7 @@ export const FbRubric = (function () {
   }
 
   // Does this piece show Your Work and Your Rubric as a switch: a rubric with levels and pages to see.
-  function tabbed(p: any) {
+  function tabbed(p: SvPiece) {
     return !!(p && p.rubric && p.rubric.style !== 'single_point' && canSeeWork(p));
   }
 
@@ -296,7 +296,7 @@ export const FbRubric = (function () {
 
   /* Under Your Result on Your Feedback: the switch and the half that is on, or Your Rubric alone when there are
      no pages. `workHtml` draws Your Work (s/page-work.js). */
-  function html(view: any, ui: any, p: any, workHtml: (view: any, ui: any, p: any) => string) {
+  function html(view: SvView, ui: SvUi, p: SvPiece, workHtml: (view: any, ui: any, p: any) => string) {
     if (!p.rubric || p.rubric.style === 'single_point') return '';
     if (!tabbed(p)) return '<h2 class="sp-fb-section">Your Rubric</h2>' + rubricHtml(p);
     drawn[p.id] = true;
@@ -310,7 +310,7 @@ export const FbRubric = (function () {
   }
 
   /* A press on Your Rubric's switch or a folded level. The page's state is not changed by a fold. */
-  function press(next: any, view: any, act: string, el: any) {
+  function press(next: SvUi, view: SvView, act: string, el: HTMLElement | undefined | null) {
     if (act === 'fb-rubric') return { ui: next, focus: '.sp-fbr-tab[data-act="fb-rubric"]', stay: true };
     if (act !== 'fb-fold') return null;
     let key = (el && el.getAttribute && el.getAttribute('data-key')) || '';
@@ -321,13 +321,13 @@ export const FbRubric = (function () {
 
   /* See Your Work opened on piece `w`: from its Your Feedback with the switch, Your Work is that screen's half,
      and the page stays where it was; from anywhere else, its own screen. */
-  function workOpened(next: any, w: any, fromFeedback: boolean) {
+  function workOpened(next: SvUi, w: SvPiece, fromFeedback: boolean) {
     let inline = fromFeedback && tabbed(w);
     return { ui: next, focus: inline ? '.sp-fbr-tab[data-act="work"]' : '#sp-work-title', work: w.id, stay: inline };
   }
 
   /* Your Feedback opened on piece `f`: on Your Work when there are notes on its pages to read. */
-  function feedbackOpened(next: any, f: any) {
+  function feedbackOpened(next: SvUi, f: SvPiece) {
     if (!next.whole && opensOnWork(f)) Object.assign(next, { work: f.id, workPage: 0, marksOff: false });
     return { ui: next, focus: '#sp-fb-title', work: next.work || '' };
   }

@@ -93,7 +93,7 @@ export const ReportWc = (function () {
   }
   /* The element after the row under the pointer, as a way to find it again once the boxes are drawn:
      { bk, fact } or { bk, foot }. */
-  function placeMark(host: any) {
+  function placeMark(host: HTMLElement) {
     var at = _ptr;
     _ptr = null; // one press, one redraw: a drag's redraws do not use an old press
     if (!at || Date.now() - at.at > 1500) return null;
@@ -112,7 +112,7 @@ export const ReportWc = (function () {
     }
     return null;
   }
-  function holdPlace(host: any, mark: any) {
+  function holdPlace(host: HTMLElement, mark: any) {
     if (!mark) return 0;
     var box = host.querySelector('[data-bk="' + mark.bk + '"]');
     var el = box

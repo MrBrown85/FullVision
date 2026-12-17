@@ -14,10 +14,10 @@ export const WorkMarks = (function () {
   function placeOf(v: any) {
     return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1 ? Math.round(v * 10000) / 100 : null;
   }
-  function inkOf(m: any, fallback: any) {
+  function inkOf(m: any, fallback: string) {
     return 'sp-ink-' + (INKS[m.color] || fallback);
   }
-  function placed(x: any, y: any) {
+  function placed(x: number, y: number) {
     return ' style="left:' + x + '%;top:' + y + '%"';
   }
 
@@ -45,7 +45,7 @@ export const WorkMarks = (function () {
   /* A note's number on the page, a button: tapped, the note opens beside it, above it on the lower half of the
      page, kept inside the page's edges (Colin, Dec 5 2026: "if they click a number, it displays the comment, if
      they click off it disappears"). */
-  function pinHtml(n: any, x: any, y: any, words: any, open: any) {
+  function pinHtml(n: number, x: number, y: number, words: string, open: boolean) {
     return (
       '<button type="button" class="sp-work-pin' +
       (open ? ' sp-work-pin-open' : '') +
@@ -77,7 +77,7 @@ export const WorkMarks = (function () {
   /* One page's marks, drawn over the photo: lines and highlights in one drawing the size of the page; ticks,
      crosses and numbered notes placed on it. The notes' words are listed under the page, by number. Anything
      that is not a mark of the contract's five kinds, or has no place on the page, is left out. */
-  function marksHtml(marks: any, open: any) {
+  function marksHtml(marks: any, open: number) {
     var all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
     var lines = '';
     var over = '';
@@ -107,7 +107,7 @@ export const WorkMarks = (function () {
   }
 
   // The notes written out under the page, each with its number; tapping one opens it on the page.
-  function notesListHtml(notes: any, open: any) {
+  function notesListHtml(notes: string[], open: number) {
     if (!notes.length) return '';
     return (
       '<ol class="sp-work-notes" aria-label="Notes on This Page">' +

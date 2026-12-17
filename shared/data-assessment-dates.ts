@@ -37,7 +37,7 @@ export type AssessmentDates = {
   acceptUntil?: string | null;
 };
 
-export function _assessmentDay(v: any) {
+export function _assessmentDay(v: string | undefined | null) {
   return v ? String(v).slice(0, 10) : '';
 }
 

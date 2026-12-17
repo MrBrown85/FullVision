@@ -51,7 +51,7 @@ export const AssignFormPeek = (function () {
   }
 
   /** The send block for a piece that takes work, as the form stands.*/
-  function sendHtml(w: any) {
+  function sendHtml(w: AssignFormWorkState) {
     if (!w || w.students_send === 'nothing' || !win.AssignFormCard) return '';
     var k = win.AssignFormCard.kinds(w);
     var list = order(k);
@@ -82,7 +82,7 @@ export const AssignFormPeek = (function () {
   /**
    * Work Together, when students make their own groups.
    **/
-  function togetherHtml(w: any, on: boolean) {
+  function togetherHtml(w: AssignFormWorkState, on: boolean) {
     if (!on || !w || w.students_send === 'nothing') return '';
     return (
       '<div class="af-peek-send"><span class="af-peek-sub">Work Together</span>' +

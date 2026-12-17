@@ -29,7 +29,7 @@ export const RecTranscript = (function () {
   let Run = window.RecTranscriptRun;
   let RETRY = ['download', 'failed', 'space', 'not-available'];
   var S: any = null;
-  var root: any = null;
+  var root: HTMLElement | null = null;
   let timer = 0;
   let kept: Record<string, any> = {};
 
@@ -169,7 +169,7 @@ export const RecTranscript = (function () {
   /**
    * A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready.
    **/
-  function finished(aid: string, v: any, t: any, lang: string, sig: string, prev: any) {
+  function finished(aid: string, v: any, t: RecTranscript, lang: string, sig: string, prev: any) {
     let k = slot(aid);
     if (k.v !== v) return;
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };

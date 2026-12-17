@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* rec-card.js — the recording's card on Assignments, and what feeds the tab's badge
    (docs/plans/audio-submissions-plan.md, slice A4), behind the build flag `recordings`. With it off
    RecCard.html answers '' and RecCard.news answers 0, so the page is exactly as it was.
@@ -11,7 +11,7 @@
    rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
 export const RecCard = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var store: {
     rows: any[] | null;
     recs: Record<string, any>;
@@ -105,7 +105,7 @@ export const RecCard = (function () {
   }
 
   /** The block a card draws for a piece that takes a recording, or '' (other pieces, the flag off, nothing started).*/
-  function html(p: any) {
+  function html(p: SvPiece) {
     if (!on() || !p) return '';
     warm();
     if (p.dueDate) dues[p.id] = p.dueDate;

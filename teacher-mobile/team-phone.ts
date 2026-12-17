@@ -47,7 +47,7 @@ export const TeamPhone = (function () {
     );
   }
 
-  function pill(cid: string, a: any) {
+  function pill(cid: string, a: FvAssessment) {
     if (!on() || !a) return '';
     if (Date.now() - _warmed > WARM_MS) {
       _warmed = Date.now();

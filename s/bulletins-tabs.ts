@@ -35,7 +35,7 @@ export const StudentBulletinsTabs = (function () {
      width and zoom, so it holds in the student's page and in the preview's
      phone frame at every Text Size. A bar without Bulletins is left as
      s/page-view.css draws it. */
-  function fitTabs(root: any) {
+  function fitTabs(root: Element) {
     if (!root || !root.querySelectorAll) return;
     Array.prototype.forEach.call(root.querySelectorAll('.sp-tabs-bottom'), function (bar) {
       if (!bar.querySelector(':scope > .sp-tab[data-tab="bulletins"]')) return;

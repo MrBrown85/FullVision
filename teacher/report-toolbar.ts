@@ -79,7 +79,7 @@ export const ReportToolbar = (function () {
 
   /* ── Approve and Next ──────────────────────────────────────── */
   // off: the comment still waits on the teacher; the button stays on.
-  function setApprove(btn: any, off: boolean, title: string) {
+  function setApprove(btn: HTMLElement, off: boolean, title: string) {
     _off = off;
     _title = title;
     _paintApprove(btn);

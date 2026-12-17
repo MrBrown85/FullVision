@@ -442,7 +442,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     const fixed = w.StudentQuizFixDemo ? w.StudentQuizFixDemo.demo(out, r.quizFix || {}, { fixes: r.fixes }) : out; // Corrections
     return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
-  function has(map: any, key: string) {
+  function has(map: Record<string, string>, key: string) {
     return !!map && Object.prototype.hasOwnProperty.call(map, key);
   }
 
@@ -974,7 +974,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   /* ── Presses and typing ────────────────────────────────── */
 
-  function changed(q: any, qu: any, value: any, quick: boolean) {
+  function changed(q: any, qu: any, value: string[], quick: boolean) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
     if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);

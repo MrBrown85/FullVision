@@ -85,7 +85,7 @@ export const WritingMarks = (function () {
   /**
    * The offsets a DOM range covers, or null when it is empty or outside the writing.
    **/
-  function offsetsOf(box: any, range: any) {
+  function offsetsOf(box: any, range: Range) {
     if (!range || range.collapsed || !box.contains(range.commonAncestorContainer)) return null;
     var start = offsetOf(box, range.startContainer, range.startOffset);
     var end = offsetOf(box, range.endContainer, range.endOffset);

@@ -86,7 +86,7 @@ export const WritingPaste = (function () {
   /**
    *@param b the line builder (WritingPasteLines)
    */
-  function walk(node: any, marks: any, b: any) {
+  function walk(node: Element, marks: any, b: any) {
     Lines.kids(node).forEach(function (n) {
       if (n.nodeType === 3) b.text(n.nodeValue || '', marks);
       else if (n.nodeType === 1) element(n, marks, b);

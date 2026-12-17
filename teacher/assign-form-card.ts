@@ -67,7 +67,7 @@ export const AssignFormCard = (function () {
     };
   }
 
-  function countOn(k: any) {
+  function countOn(k: Record<string, boolean>) {
     return Object.keys(k).filter(function (n) {
       return k[n];
     }).length;
@@ -354,7 +354,7 @@ export const AssignFormCard = (function () {
   /**
    * The Close Date as typed: a day is Until it, empty is Keep, a day before the due date is refused.
    **/
-  function closeDate(w: any, v: string, due: string) {
+  function closeDate(w: AssignFormWorkState, v: string, due: string) {
     w._untilBad = '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(v) && due && v < due) w._untilBad = v;
     else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
@@ -379,7 +379,7 @@ export const AssignFormCard = (function () {
   }
 
   /** Before a save: true (and the keyboard on the box) while the close date is before the due date.*/
-  function holdSave(w: any) {
+  function holdSave(w: AssignFormWorkState | null) {
     var due = ((document.getElementById('af-due') || {}) as any).value || '';
     if (!w || !document.getElementById('af-accept-until') || !earlyDay(w, due)) return false;
     (document.getElementById('af-accept-until') as any).focus();

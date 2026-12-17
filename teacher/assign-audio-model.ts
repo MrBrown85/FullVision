@@ -82,7 +82,7 @@ export const AssignAudioModel = (function () {
   /**
    * The loudest peak in the part's file between two times, 0-100.
    **/
-  function loudest(part: any, f0: number, f1: number) {
+  function loudest(part: RecPart, f0: number, f1: number) {
     var peaks = (part && part.peaks) || [];
     if (!peaks.length) return 8;
     var ms = part.ms || 1;

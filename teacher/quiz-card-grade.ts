@@ -118,7 +118,7 @@ export const QuizCardGrade = (function () {
 
   /** The body of a quiz's card: this, once the quiz and its tries are read, else '' and the card draws as any other.
    **/
-  function bodyHtml(cid: string, a: any) {
+  function bodyHtml(cid: string, a: FvAssessment) {
     const v = on() && !a.isDraft ? read(cid, a.id) : null;
     return v
       ? '<div class="quiz-grade" data-cid="' +

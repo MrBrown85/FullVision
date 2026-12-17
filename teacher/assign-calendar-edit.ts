@@ -219,7 +219,7 @@ export const AssignCalendarEdit = (function () {
      a bar is selected (short) its fields take the line's room: Undo is an
      icon button named Undo, the line its title and so its description. */
   // html-safe: the change's words go through esc
-  function lineHtml(icons: any, short: boolean) {
+  function lineHtml(icons: Record<string, string>, short: boolean) {
     var last = _history[_history.length - 1];
     var text = _note || (last ? last.text : '');
     if (!text) return '';

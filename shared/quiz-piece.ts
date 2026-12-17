@@ -25,7 +25,7 @@ export const QuizPiece = (function () {
    * before 2026120507, keeps the shape it had.
    * @param gb the bundle's gradebook @param raw one of its assessments
    */
-  function fromBundle(gb: any, raw: any) {
+  function fromBundle(gb: B20BundleGradebook, raw: B20BundleAssessment) {
     const roster = (gb && gb.students) || [];
     const ids = (raw.quiz_assessing || []).map((ix: number) => roster[ix] && roster[ix].enrollment_id);
     const out: { quizDroppedPoints?: number; quizAssessing?: string[]; quizLater?: Record<string, string> } = {};

@@ -97,7 +97,7 @@ export const AssignCalendarSelbar = (function () {
   }
 
   // html-safe: the title and id through esc; dates are ISO days; the rest fixed words
-  function html(cid: string, piece: any, askUntil: boolean, icons: any) {
+  function html(cid: string, piece: any, askUntil: boolean, icons: Record<string, string>) {
     if (!piece) return '';
     // Once the page is drawn, before it is painted.
     if (!_queued && typeof queueMicrotask === 'function') {

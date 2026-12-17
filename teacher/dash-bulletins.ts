@@ -43,7 +43,7 @@ export const DashBulletins = (function () {
   var _lastHtml = '';
   var _timer = 0;
   /** Watches the drawn tile's size so it becomes notes, or rows again, as its form changes.*/
-  var _ro: any = null;
+  var _ro: ResizeObserver | null = null;
   /** The tile has become available while there is no slot for it: the row is drawn once more when nothing is open. */
   var _wantRow = false;
   var _retry = 0;

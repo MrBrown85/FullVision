@@ -49,7 +49,7 @@ export const RecFeedback = (function () {
   }
 
   /** The Listen to Your Work card, first on Your Feedback (artboard 32).*/
-  function listenHtml(p: any) {
+  function listenHtml(p: SvPiece) {
     if (!on() || !p) return '';
     window.RecCard.warm();
     var rec = recOf(p.id);

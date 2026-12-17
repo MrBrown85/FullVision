@@ -28,7 +28,7 @@ export const AssignFormEachSave = (function () {
   /* Save Changes, before anything is written: `next` is the piece as it will be saved over `before`. Individual work
      keeps no rows of its own (the server drops them), so `next` loses them when it is Individual or was. True while
      a question waits; Yes calls `retry`, which saves. */
-  function askFirst(ps: any, before: any, next: any, retry: () => void) {
+  function askFirst(ps: any, before: FvAssessment, next: FvAssessment, retry: () => void) {
     if (!grouped(before) || !grouped(next)) {
       delete next.eachStudent;
       delete next.apart;

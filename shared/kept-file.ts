@@ -52,7 +52,7 @@ export const KeptFile = (function () {
 
   /** The grader's work pane: the kept file, or the grader's own box for work handed in on paper.
    */
-  function paneOr(cid: string, sub: any, paper: string) {
+  function paneOr(cid: string, sub: GraderWorkSub, paper: string) {
     var k = kindOf(sub);
     if (!k) return '<div class="grader-work-empty"><p>' + esc(paper) + '</p></div>';
     var says = KINDS[k];

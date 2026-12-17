@@ -13,13 +13,13 @@ export const HomeScreenCard = (function () {
   var KEY = 'sp-a2hs-dismissed';
   var shown = false;
 
-  function inSafariOnIos(nav: any, win: any) {
+  function inSafariOnIos(nav: Navigator | null, win: Window | null) {
     var ua = (nav && nav.userAgent) || '';
     var ios = /iPhone|iPad|iPod/.test(ua) || (nav && nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
     return !!ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) && !!win;
   }
 
-  function isStandalone(nav: any, win: any) {
+  function isStandalone(nav: any, win: Window | null) {
     if (nav && nav.standalone === true) return true;
     try {
       return !!(win && win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
@@ -28,7 +28,7 @@ export const HomeScreenCard = (function () {
     }
   }
 
-  function dismissed(store: any) {
+  function dismissed(store: Storage | null) {
     try {
       return !!store && store.getItem(KEY) === '1';
     } catch (e) {
@@ -69,7 +69,7 @@ export const HomeScreenCard = (function () {
      card sign-in screens (a phone opening the page without a code too), and of the student's page after sign-in. */
   function draw(root: any, state: any) {
     if (!root || !state || root.querySelector('.sp-a2hs')) return;
-    var store: any = null;
+    var store: Storage | null = null;
     try {
       store = window.localStorage;
     } catch (e) {

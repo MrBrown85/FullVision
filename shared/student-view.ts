@@ -370,7 +370,7 @@ export const StudentView = (function () {
   var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' } as Record<string, string>;
 
   // A piece's total for everyone, as calc.js reads it: a quiz question dropped for everyone off (2026120507).
-  function rowTotal(r: any) {
+  function rowTotal(r: SvReplyAssessment) {
     return pieceTotal({ scoreMode: r.score_mode, maxPoints: r.max_points, quizDroppedPoints: r.quiz_dropped_points });
   }
 

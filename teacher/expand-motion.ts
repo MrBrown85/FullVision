@@ -82,7 +82,7 @@ export const ExpandMotion = (function () {
     };
   }
 
-  function close(host: any, body: any, holdClass: string, done?: () => void) {
+  function close(host: HTMLElement, body: any, holdClass: string, done?: () => void) {
     _stop(body);
     if (!_canMove(body) || !body.isConnected) {
       if (done) done();
@@ -105,7 +105,7 @@ export const ExpandMotion = (function () {
 
   /* An open or close in flight is dropped: the host is being drawn again,
      or opened again before it finished closing. */
-  function settle(host: any, body: any, holdClass: string) {
+  function settle(host: HTMLElement, body: HTMLElement, holdClass: string) {
     _stop(body);
     if (body && body.style) body.style.overflow = '';
     if (host && host.classList) host.classList.remove(holdClass);

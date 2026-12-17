@@ -820,7 +820,7 @@ export const AssignList = (function () {
 
   /* Saves one field on `ids`. A change that moves grades asks first; it and
      every change to ticked rows (bulk) can be undone. */
-  function apply(cid: string, ids: string[], field: string, value: any, bulk: boolean) {
+  function apply(cid: string, ids: string[], field: string, value: string, bulk: boolean) {
     var list = G.getAssessments(cid);
     var pieces = ids
       .map(function (id) {

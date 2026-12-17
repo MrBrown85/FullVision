@@ -31,7 +31,7 @@ export const StudentQuizLater = (function () {
    * come it gets "Opens <day>" (quizOpensOn) in place of a button. True when it is not open yet.
    * @param p a card of the view @param it its quiz-list entry
    */
-  function mark(p: any, it: any) {
+  function mark(p: SvPiece, it: any) {
     if (!it) return false;
     if (demoDays && demoDays.aid === p.id) it = Object.assign({}, it, demoDays);
     const writes = day(it.writes_on);
@@ -48,7 +48,7 @@ export const StudentQuizLater = (function () {
   }
 
   /** The words on a card whose quiz opens later: "Opens Dec 9".*/
-  function opensWords(p: any) {
+  function opensWords(p: SvPiece) {
     return p && p.quizOpensOn ? 'Opens ' + shortDay(p.quizOpensOn) : '';
   }
 

@@ -90,7 +90,7 @@ export const AssignFormEach = (function () {
     });
   }
   /* Edit a Copy made criteria with new ids: `from` maps each to the criterion it copies, scored work or not. */
-  function copied(ps: any, from: Record<string, string>) {
+  function copied(ps: AssignPageState, from: Record<string, string>) {
     Object.assign(state(ps).from, from);
   }
   function isOn(s: any, id: string) {

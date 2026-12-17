@@ -65,7 +65,7 @@ export const MGradeLook = (function () {
   }
 
   // "Comment for Maya": the Overall Comment, named for who it is to.
-  function commentLabel(cid: string, st: any, unit: any) {
+  function commentLabel(cid: string, st: FvStudent, unit: PhoneGradeUnit) {
     if (unit && unit.view) return 'Comment for ' + (unit.view.members.length === 2 ? 'Both' : 'the Group');
     return 'Comment for ' + _first(st);
   }

@@ -60,7 +60,7 @@ export const _JSONB_ESC: Record<string, string> = {
 };
 /** A value as PostgreSQL writes a jsonb as text: an object's keys by length, then byte by byte, with ", " and ": "
    between.*/
-export function _quizJsonbText(v: any): string {
+export function _quizJsonbText(v: string): string {
   if (Array.isArray(v)) return '[' + v.map(_quizJsonbText).join(', ') + ']';
   if (v && typeof v === 'object') {
     const keys = Object.keys(v)

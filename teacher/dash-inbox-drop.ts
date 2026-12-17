@@ -69,7 +69,7 @@ export const DashInboxDrop = (function () {
     return win(cid, a, getAssessmentStudentWork(cid, a.id));
   }
 
-  function _norm(t: any) {
+  function _norm(t: string) {
     return String(t || '')
       .trim()
       .replace(/\s+/g, ' ')
@@ -411,7 +411,7 @@ export const DashInboxDrop = (function () {
 
   /** Files from the computer, not a picture dragged from this page.
    **/
-  function _fromOutside(e: any) {
+  function _fromOutside(e: DragEvent) {
     if (_inner && Date.now() - _innerAt > INNER_MS) _inner = false;
     return !_inner && hasFiles(e);
   }

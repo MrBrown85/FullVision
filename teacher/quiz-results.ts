@@ -1199,7 +1199,7 @@ export var QuizResults = (function () {
    * The line on a quiz piece's card ("12 Answered · Confirm Levels"), drawn
    * by teacher/quiz-card-line.js. '' until that file has loaded.
    **/
-  function cardLine(cid: string, a: any) {
+  function cardLine(cid: string, a: FvAssessment) {
     return G.QuizCardLine.html(cid, a);
   }
 

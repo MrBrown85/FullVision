@@ -60,7 +60,7 @@ export const ReportFeedbackRecording = (function () {
   /**
    * What a card prints for the student's recording of one piece, or null.
    **/
-  function forItem(cid: string, student: any, aid: string) {
+  function forItem(cid: string, student: FvStudent, aid: string) {
     var rec = student ? recOf(cid, aid, student.id) : null;
     return rec ? forPiece(cid, aid, student.id, rec) : null;
   }

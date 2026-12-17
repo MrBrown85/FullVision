@@ -1481,7 +1481,7 @@ export const PageReports = (function () {
   /* Every change saves the model. `label` names the change on the Undo
      toast; without one there is no toast. A named change also goes on the
      Undo list ⌘Z steps back through (report-one-undo.js). */
-  function _setOne(model: any, label?: string) {
+  function _setOne(model: ROModel, label?: string) {
     var before = pageState.reportConfig.one ? JSON.parse(JSON.stringify(pageState.reportConfig.one)) : null;
     pageState.reportConfig.one = ReportOne.normalize(model);
     _saveReportConfig();

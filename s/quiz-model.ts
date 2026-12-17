@@ -36,7 +36,7 @@ export type SaverEnv = {
   onSessionOver?: (res: any) => void;
   persist?: (pending: Record<string, any>) => void;
   set?: (fn: () => void, ms: number) => any;
-  clear?: (id: any) => void;
+  clear?: (id: number) => void;
   now?: () => number;
   pause?: number;
   pauseNow?: number;

@@ -18,6 +18,7 @@
    presets of RecData.presets) open the sample class with one more piece, "The
    Conscription Crisis", whose recording is the preset. */
 import { esc } from '../shared/html.ts';
+import type { StudentPageState } from './student.ts';
 
 export const RecStudent = (function () {
   'use strict';
@@ -84,7 +85,7 @@ export const RecStudent = (function () {
   /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27), drawn from the
       tick at once; Paste a Link with it when Link is ticked. When the list cannot be read, one line says so and it
       is asked again.*/
-  function chooseHtml(send: any, p: any) {
+  function chooseHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !p || !p.send) return '';
     warm();
     var k = window.SendWays && window.SendWays.kinds(p);
@@ -329,7 +330,7 @@ export const RecStudent = (function () {
    * Demo Mode: #demo-card-rec[-preset] gives the sample class one more piece.
    *@param kind the hash after demo-card-
    */
-  function demoStart(state: any, kind: string) {
+  function demoStart(state: StudentPageState, kind: string) {
     var m = /^rec(?:-([a-z]+))?$/.exec(kind);
     state.demoRec = false;
     if (!m || !on()) return false;

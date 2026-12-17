@@ -129,7 +129,7 @@ export function getCourseSendWork(cid: string) {
   return { send_work: !!(course && course.send_work === true) };
 }
 
-export function getAssessmentStudentWork(cid: string, aid: string, stored?: any) {
+export function getAssessmentStudentWork(cid: string, aid: string, stored?: boolean) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
   var own = ix && (ix.settings as Map<string, any>).get(aid); // set above: settings was asked for
   var out = workKindsStored(Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}));
@@ -341,7 +341,7 @@ export var _workByPiece: Partial<DataStudentWorkIndex> = { cid: null, stored: nu
    student, by student, by submission id and by page id; and each piece's
    settings (the first of an id). Nothing in it is a copy; a reader copies
    only what it gives. */
-export function _workIndexOf(cid: string, settings?: any): DataStudentWorkIndex | null {
+export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIndex | null {
   var stored = _studentWorkStored(cid);
   if (!stored) return null;
   if (_workByPiece.cid !== cid || _workByPiece.stored !== stored) _workByPiece = { cid: cid, stored: stored };
@@ -383,7 +383,7 @@ export function _workIndexOf(cid: string, settings?: any): DataStudentWorkIndex 
    copied (for reading only), by 'piece', 'student', 'sub' (its id) or 'file'
    (a page's id) under `key`, or by 'pair': piece `key`, student `sid`. [] at
    once when there are none. */
-export function _workSentIn(cid: string, by: any, key: any, sid?: any) {
+export function _workSentIn(cid: string, by: string, key: string, sid?: string) {
   var ix = _workIndexOf(cid);
   var map = ix && (by === 'pair' ? ix.pair.get(key) : (ix as any)[by]);
   var found = map ? map.get(by === 'pair' ? sid : key) : null;
@@ -533,7 +533,7 @@ export function _teacherWorkInClass(cid: string, sid: string, aid: string) {
 }
 
 // The newest handed-in submission for one student and piece in a draft.
-export function _teacherWorkSent(draft: any, sid: any, aid: any) {
+export function _teacherWorkSent(draft: any, sid: string, aid: string) {
   var found = draft.submissions
     .filter(function (s: any) {
       return s && s.state === 'sent' && s.enrollment_id === sid && s.assessment_id === aid;
@@ -575,7 +575,7 @@ export function _queuePagesOf(sub: FvWorkSubmission) {
 
 /* Put pages in the photo queue for one submission. → { ok, ids } or the
    queue's refusal as an answer. */
-export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: any, pages: any) {
+export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: string, pages: any) {
   var q = window.PhotoQueue;
   if (!q || typeof q.add !== 'function') return Promise.resolve({ ok: false, answer: { result: 'no_photo_store' } });
   return q.add({ course: cid, assessment: aid, enrollment: sid, submission: subId }, pages).then(function (
@@ -597,7 +597,7 @@ export function _teacherWorkForget(ids: any) {
   );
 }
 
-export function _teacherWorkFiles(queued: any, pages: any, firstPage: any) {
+export function _teacherWorkFiles(queued: any, pages: any, firstPage: number) {
   return queued.map(function (qid: string, i: number) {
     var p = pages[i];
     return {
@@ -714,7 +714,7 @@ export function addStudentWorkPages(cid: string, sid: string, aid: string, pages
 export function studentWorkLinksOffered(cid: string) {
   return !!cid && _isDemoSession() && !_workOnServer(cid);
 }
-export function addStudentWorkLink(cid: string, sid: string, aid: string, address: any, title: any) {
+export function addStudentWorkLink(cid: string, sid: string, aid: string, address: string, title: string) {
   if (!studentWorkLinksOffered(cid)) return Promise.resolve({ result: 'not_available' });
   var check = typeof assessmentLinkCheck === 'function' ? assessmentLinkCheck(address) : null;
   if (!check || !check.ok) return Promise.resolve({ result: 'invalid', reason: (check && check.reason) || 'not_web' });
@@ -859,7 +859,7 @@ export function _workBlobAddress(blob: Blob) {
    the picture leaves the screen (a queued photo's address holds its bytes
    in memory until then); calling it twice is harmless. A caller whose
    screen changed before the answer came should release it unused. */
-export function openStudentWorkPage(cid: string, file: any, which: any) {
+export function openStudentWorkPage(cid: string, file: any, which: string) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
   if (!name || typeof name !== 'string' || !_studentWorkStored(cid)) return Promise.resolve(null);
   var m = _STUDENT_WORK_QUEUE_PATH.exec(name);
@@ -1024,7 +1024,7 @@ export function _workQueued(endpoint: string, match: any) {
 
 /* _workQueued for several endpoints from one read of the outbox: a function
    (endpoint, match) answering as _workQueued does, for the endpoints named. */
-export function _workQueuedReader(endpoints: any) {
+export function _workQueuedReader(endpoints: string[]) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function' || typeof q.queuedEach !== 'function') return _workQueued;
   var each: Record<string, any> = {};
@@ -1139,7 +1139,7 @@ export function _workServerView(cid: string) {
     })
     .forEach(function (u) {
       var now = sentFor(u.sid, u.aid);
-      var files = function (first: any) {
+      var files = function (first: number) {
         return (u.ids || []).map(function (qid: string, i: number) {
           var p = (u.pages || [])[i] || {};
           return {
@@ -1209,7 +1209,7 @@ export function _workServerView(cid: string) {
 
 // The course row's Send Work, when the class loads (_applyBundleCourseConfig).
 // The server still sends keep_photos_until; nothing reads it (Nov 17 2026).
-export function _noteCourseSendWork(cid: string, courseRow: any) {
+export function _noteCourseSendWork(cid: string, courseRow: B20ServerRow) {
   if (!cid || !_plainObject(courseRow) || !('send_work' in courseRow)) return;
   _workCourseRow[cid] = { send_work: courseRow.send_work === true };
   _workChanged(cid);
@@ -1485,7 +1485,7 @@ export function _openServerWorkPage(cid: string, name: string) {
    (a screen drawing its pictures) are signed together in one request when
    the client can (createSignedUrls), instead of one request each. */
 export var _workSigning: { bucket: string; sb: any; names: Record<string, Function[]> } | null = null; // { bucket, sb, names: { path: [resolve] } } for this turn
-export function _workSignLink(sb: any, bucket: any, name: any) {
+export function _workSignLink(sb: FvSupabase, bucket: any, name: string) {
   return new Promise<string | null>(function (resolve) {
     if (!_workSigning || _workSigning.bucket !== bucket || _workSigning.sb !== sb) {
       var batch = (_workSigning = { bucket: bucket, sb: sb, names: {} });
@@ -1850,7 +1850,7 @@ export async function _workCommit(batch: Record<string, any>) {
    as the same choice when the work it was for is still in, else as new
    (or as `mode`, when the caller knows). Its pages go up again to the new
    paths (_workUploadStarted). */
-export function _workRestart(rec: Record<string, any>, mode?: any) {
+export function _workRestart(rec: Record<string, any>, mode?: string) {
   var all = _workUploads();
   var held = all[rec.key];
   if (!held || held.restarting) return;

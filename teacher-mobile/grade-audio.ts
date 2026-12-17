@@ -45,7 +45,7 @@ export const MGradeAudio = (function () {
   /**
    * The place on the card, before the photos; '' when the flag is off or nothing was recorded.
    **/
-  function html(cid: string, a: any, st: any) {
+  function html(cid: string, a: FvAssessment, st: FvStudent) {
     if (!on() || !a || !st || !recOf(cid, a.id, st.id)) return '';
     return (
       '<div class="m-ra" data-cid="' +
@@ -216,7 +216,7 @@ export const MGradeAudio = (function () {
   }
 
   /** Every place on the page not yet filled.*/
-  function fillAll(root: any) {
+  function fillAll(root: Document) {
     if (!on() || !root || !root.querySelectorAll) return;
     root.querySelectorAll('.m-ra:not([data-drawn])').forEach(fill);
   }

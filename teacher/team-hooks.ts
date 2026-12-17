@@ -58,7 +58,7 @@ export const TeamHooks = (function () {
 
   function menuItem(
     cid: string,
-    a: any,
+    a: FvAssessment,
     itemFn: (attrs: string, icon: string | null, label: string, cls?: string) => string,
   ) {
     if (!on() || !a || a.isDraft || TeamTeacherModel.isQuiz(cid, a.id)) return '';
@@ -85,7 +85,7 @@ export const TeamHooks = (function () {
     );
   }
 
-  function cardButton(cid: string, a: any) {
+  function cardButton(cid: string, a: FvAssessment) {
     if (!on() || !a) return '';
     void load(cid);
     return buttonHtml(cid, a.id);

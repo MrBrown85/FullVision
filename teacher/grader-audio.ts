@@ -60,7 +60,7 @@ export const GraderAudio = (function () {
   /**
    * Whether the grader shows a recording (or a link in its place) for this student.
    **/
-  function has(cid: string, a: any, sid: string) {
+  function has(cid: string, a: FvAssessment, sid: string) {
     var rec = recOf(cid, a.id, sid);
     return !!rec && (rec.parts.length > 0 || !!rec.link);
   }
@@ -68,7 +68,7 @@ export const GraderAudio = (function () {
   /**
    * The top bar's chip for a recording with no photos: "Handed In Dec 3".
    **/
-  function chip(cid: string, a: any, sid: string) {
+  function chip(cid: string, a: FvAssessment, sid: string) {
     var rec = recOf(cid, a.id, sid);
     var at = rec && rec.sentAt;
     var day = !at ? '' : typeof courseDayOf === 'function' ? courseDayOf(cid, at) : String(at).slice(0, 10);
@@ -78,7 +78,7 @@ export const GraderAudio = (function () {
   /**
    * The chip's whole line: "Recording · 0:22 · 2 Parts · Dec 3".
    **/
-  function line(cid: string, a: any, sid: string) {
+  function line(cid: string, a: FvAssessment, sid: string) {
     var rec = recOf(cid, a.id, sid);
     if (!rec) return '';
     var n = rec.parts.length;
@@ -139,7 +139,7 @@ export const GraderAudio = (function () {
   /**
    * The pane for a recording: the card, as markup that does not change while it plays.
    **/
-  function graPaneHtml(cid: string, a: any, st: any) {
+  function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent) {
     var rec: any = viewOf(cid, a.id, st.id);
     if (!rec) return '';
     if (!rec.parts.length) return window.GraderAudioLink.graPaneHtml(cid, a, st, rec);
@@ -206,7 +206,7 @@ export const GraderAudio = (function () {
   /**
    * The floating bar's markup: fixed, its state is set on it by `paintBar`; none for a link.
    **/
-  function graToolsHtml(cid: string, a: any, sid: string) {
+  function graToolsHtml(cid: string, a: FvAssessment, sid: string) {
     var rec = recOf(cid, a.id, sid);
     if (!rec || !rec.parts.length) return '';
     return H.graToolbarHtml({ rate: 1, skip: false, boost: false });
@@ -247,7 +247,7 @@ export const GraderAudio = (function () {
   /**
    * The pane drew: a recording's card or a link's. False when this student's work is neither.
    **/
-  function mount(pane: HTMLElement, cid: string, a: any, st: any) {
+  function mount(pane: HTMLElement, cid: string, a: FvAssessment, st: FvStudent) {
     if (pane.querySelector('.gra-link')) {
       window.GraderAudioPlay.dispose();
       return window.GraderAudioLink.mount(pane, cid, a, st);

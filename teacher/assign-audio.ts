@@ -60,14 +60,14 @@ export const AssignAudio = (function () {
   /**
    * The "Recordings" chip, as "Pair" and the other quiet chips are.
    **/
-  function chipHtml(cid: string, a: any) {
+  function chipHtml(cid: string, a: FvAssessment) {
     if (!takes(cid, a)) return '';
     return '<span class="aa-chip">' + ICON.mic + 'Recordings</span>';
   }
 
   /** Listen to All and the button, with its listening time. `button` is today's button.
    */
-  function gradeHtml(cid: string, a: any, button: string) {
+  function gradeHtml(cid: string, a: FvAssessment, button: string) {
     if (!takes(cid, a)) return button;
     var min = window.RecordingData.minutes(cid, a.id);
     var label = ICON.phones + esc(M.gradeWords(min));
@@ -175,7 +175,7 @@ export const AssignAudio = (function () {
 
   /** The player and its extras for an opened row; '' with nothing sent.
      @param st the student, or the member a group's row is drawn from */
-  function rowHtml(cid: string, aid: string, st: any) {
+  function rowHtml(cid: string, aid: string, st: FvStudent) {
     var w = window;
     var a = w.getAssessments(cid).filter(function (x: any) {
       return x.id === aid;

@@ -39,14 +39,14 @@ export const MGradeQuiz = (function () {
 
   /** How many students wait on a quiz piece (GraderWork's count); 0 on any other piece, or before the quiz is read.
    **/
-  function waiting(cid: string, a: any) {
+  function waiting(cid: string, a: FvAssessment) {
     return isQuiz(cid, a) ? G.GraderWork.workCounts(cid, a.id).tograde : 0;
   }
 
   /**
    * Whether anything waits on the piece: sent work (grade-photos.js) or a quiz's answers.
    **/
-  function anyWaiting(cid: string, a: any) {
+  function anyWaiting(cid: string, a: FvAssessment) {
     return G.MGradePhotos.toGrade(cid, a).length > 0 || waiting(cid, a) > 0;
   }
 

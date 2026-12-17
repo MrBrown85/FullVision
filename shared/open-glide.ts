@@ -91,7 +91,7 @@ export const OpenGlide = (function () {
 
   /** Notes the box of what was pressed, read now, before anything redraws.
    **/
-  function note(el: any) {
+  function note(el: EventTarget | null) {
     // A press inside an open dialog (the grader's next piece) opens it again in place: no glide.
     var inDialog =
       el instanceof Element &&

@@ -311,7 +311,7 @@ export const AssignCalendarLayout = (function () {
       ? null
       : out;
   }
-  function _end(last: any, q: number, gridEnd: number, more: boolean) {
+  function _end(last: number | null, q: number, gridEnd: number, more: boolean) {
     if (more) return '';
     if (last === q) return 'round';
     return last === Infinity && q === gridEnd ? 'open' : '';

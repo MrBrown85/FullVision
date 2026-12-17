@@ -66,7 +66,7 @@ export const SendNote = (function () {
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /** Your Plan From Last Time and Did You Do It? (S10-F2), above the note. Moved here from s/send.js.
    **/
-  function planAsk(send: any, p: any, FOLLOWED: Record<string, string>) {
+  function planAsk(send: StudentSendJob, p: SvPiece, FOLLOWED: Record<string, string>) {
     if (!p.plan || !p.plan.text) return '';
     return (
       '<section class="sp-send-plan" aria-labelledby="sp-send-plan-title"><h2 class="sp-plan-title" id="sp-send-plan-title">' +
@@ -99,7 +99,7 @@ export const SendNote = (function () {
 
   /** The button, and the assignment under it when open.
    * @param p the piece*/
-  function about(p: any, open: boolean) {
+  function about(p: SvPiece, open: boolean) {
     var view = window.StudentPageView;
     var rubric = window.StudentRubric;
     var body =
@@ -134,7 +134,7 @@ export const SendNote = (function () {
   var drafts: Record<string, any> = {};
   /** Back from Check and Send: a send not started, with something in it, is kept for its piece.
    **/
-  function keep(send: any) {
+  function keep(send: StudentSendJob) {
     var key = send.student + ':' + send.id + ':' + !!send.replace;
     if (send.step === 'check' && !send.busy && (send.pages.length || send.note)) drafts[key] = send;
     else delete drafts[key];

@@ -122,7 +122,7 @@ function tx(d: IDBDatabase, names: string[], mode: IDBTransactionMode, work: (t:
     t.oncomplete = () => resolve();
     t.onabort = t.onerror = () => reject(t.error || new Error('The saved copies could not be used'));
     work(t);
-  }) as (ok: (v?: any) => void, no: (e: any) => void) => void);
+  }) as (ok: (v?: any) => void, no: (e: Error | DOMException) => void) => void);
 }
 
 function removeClass(t: IDBTransaction, cid: string) {

@@ -60,7 +60,7 @@ export const GradeChange = (function () {
   }
 
   /* Whether setting `field` to `value` on `a` moves grades. */
-  function moves(cid: string, a: any, field: string, value: any) {
+  function moves(cid: string, a: any, field: string, value: string) {
     if (!a || G.isDibelsScored(a)) return false;
     if (field === 'factor') return Number(value) !== G.getAssessmentWeight(a);
     if (field === 'category') {
@@ -189,7 +189,7 @@ export const GradeChange = (function () {
      after it, and the save runs again) until the save is done (offerUndo)
      or a form opens (forget). */
   var _approved: string | null = null;
-  function askFirst(cid: string, before: any, after: any, retry: () => void) {
+  function askFirst(cid: string, before: FvAssessment, after: FvAssessment, retry: () => void) {
     var q = formQuestion(cid, before, after);
     if (!q || typeof G.showConfirm !== 'function') return false;
     var said = cid + '|' + (before && before.id) + '|' + q.message;
@@ -226,8 +226,8 @@ export const GradeChange = (function () {
      Undo undoes both, so neither replaces the other. */
   function offerUndo(
     cid: string,
-    before: any,
-    after: any,
+    before: FvAssessment,
+    after: FvAssessment,
     redraw: () => void,
     also: { text: string; undo: () => void } | null,
   ) {

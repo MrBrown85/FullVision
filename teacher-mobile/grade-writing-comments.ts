@@ -45,7 +45,7 @@ export const MGradeWritingComments = (function () {
 
   /* ── The Comment button beside a sentence or the words selected ─────────── */
 
-  function offer(box: any, at: any, range: any) {
+  function offer(box: any, at: any, range: Range) {
     clearOffer();
     if (!at || !range) return;
     pending = { box: box, at: at };

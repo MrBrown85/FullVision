@@ -70,7 +70,7 @@ export const SendWord = (function () {
       first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
       in place of the writing. Otherwise null, and send.js adds the files as pages.
      */
-  function onFiles(send: any, files: any[], retake: string, host: any) {
+  function onFiles(send: any, files: any[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     var p = host.pieceOf(send.id);
     var got = retake || !p ? { word: [], rest: files } : split(files, p);
@@ -231,7 +231,7 @@ export const SendWord = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: any) {
+  function press(act: string, send: any, host: StudentSendHost) {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
     var from = /^word-from-(docs|word|pages)$/.exec(act);
     if (from) {
@@ -285,10 +285,10 @@ export const SendWord = (function () {
       return V.hintHtml(words);
     },
     /** The Help button in the header, where writing is taken.*/
-    helpHtml: function (p: any) {
+    helpHtml: function (p: SvPiece) {
       return V.helpHtml(SW.on(p));
     },
-    extrasHtml: function (send: any, acceptAll: string, host: any) {
+    extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
     checkHtml: function (send: any, at: any) {

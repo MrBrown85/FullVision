@@ -168,7 +168,7 @@ export const MGroupRows = (function () {
      first), then each member with rows of their own. `today` (the card's marks as always) when the piece is not
      split; with a sentence above them when its rubric is not loaded. */
   // html-safe: _head, _row and _moreBtn are checked; names go through _esc
-  function marks(cid: string, st: any, a: any, unit: any, today: string) {
+  function marks(cid: string, st: FvStudent, a: FvAssessment, unit: any, today: string) {
     if (unit && unit.view && blocked(cid, a))
       return (
         '<p class="m-gr-note">' +

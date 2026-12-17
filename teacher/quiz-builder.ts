@@ -1033,7 +1033,7 @@ export var QuizBuilder = (function () {
    * Send at Nothing), or the teacher is being asked first before a saved quiz
    * comes off (again() runs after Yes). False: the page goes on as before.
    **/
-  function takeAnswer(value: string, w: any, again: () => void) {
+  function takeAnswer(value: string, w: AssignFormWorkState | null, again: () => void) {
     if (!S || !_offered(S.cid)) return false;
     // While the saved quiz is read, the answers wait: no mixed state.
     if (S.loading) return true;
@@ -1093,7 +1093,7 @@ export var QuizBuilder = (function () {
    * drew its own Student Work card. '' where a quiz is not offered, so with
    * the switch off the form is exactly as before.
    **/
-  function mountHtml(cid: string, assess: any, pageCard: boolean) {
+  function mountHtml(cid: string, assess: FvAssessment | null, pageCard: boolean) {
     S = null;
     var d = _data();
     if (!_on() || !d) return '';

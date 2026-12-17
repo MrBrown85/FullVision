@@ -122,7 +122,7 @@ export const TeamChangeMove = (function () {
     );
   }
 
-  function save(dlg: { el: HTMLElement; close: () => void }, S: any, setResult: (r: any) => void) {
+  function save(dlg: { el: HTMLElement; close: () => void }, S: any, setResult: (r: TeamChange) => void) {
     if (S.saving) return;
     S.saving = true;
     TeamRequests.changeGroups(

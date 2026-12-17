@@ -151,7 +151,7 @@ export const SendWays = (function () {
   }
 
   /** What Choose a File and Add Page or File take; '' for nothing.*/
-  function accept(p: any) {
+  function accept(p: SvPiece) {
     var w = window;
     var own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
     var word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.js)
@@ -214,7 +214,7 @@ export const SendWays = (function () {
    * The ways in, before any page is chosen.
    *@param pick s/send.js's file chooser button
    */
-  function startHtml(send: any, p: any, pick: Function) {
+  function startHtml(send: StudentSendJob, p: SvPiece, pick: Function) {
     var w = window;
     var file = accept(p);
     var rec = recording(p);
@@ -252,7 +252,7 @@ export const SendWays = (function () {
 
   /** Whether the send has no pages or writing to go and its piece takes none: no note and no send button then
       (a piece that takes only a recording or a link sends from its own screen).*/
-  function pagesOff(send: any, p: any) {
+  function pagesOff(send: StudentSendJob, p: SvPiece) {
     var SW = window.SendWriting;
     if (!kinds(p) || send.pages.length || SW.has(send)) return false;
     return !takes(p, 'photos') && !takes(p, 'files') && !SW.on(p);

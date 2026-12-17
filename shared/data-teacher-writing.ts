@@ -159,7 +159,7 @@ export function _teacherEdge(route: string, body: any) {
     });
 }
 
-export function keepStudentWorkOriginal(cid: string, sub: string, file: any) {
+export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
   if (!file || !sub) return Promise.resolve({ result: 'failed' });
   if (!_workOnServer(cid)) {
     if (!_isDemoSession()) return Promise.resolve({ result: 'failed' });

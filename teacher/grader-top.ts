@@ -371,7 +371,7 @@ export const GraderTop = (function () {
     }
     var items = _items(_open);
     var i = items.indexOf(document.activeElement as HTMLElement);
-    var next: any = null;
+    var next: HTMLElement | null = null;
     if (e.key === 'ArrowDown') next = items[i < 0 ? 0 : (i + 1) % items.length];
     else if (e.key === 'ArrowUp') next = items[i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length];
     else if (e.key === 'Home') next = items[0];

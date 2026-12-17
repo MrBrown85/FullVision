@@ -51,7 +51,7 @@ export const TeamTeacherModel = (function () {
   /**
    * @param ask a TeamAsk
    **/
-  function noteOf(ask: any, phone: boolean) {
+  function noteOf(ask: TeamAsk, phone: boolean) {
     return askedText(ask.askedAt, !phone) + ' · ' + addedText(ask.added, ask.members.length, phone);
   }
 

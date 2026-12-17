@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  function clean(lists: any): string[][] {
+  function clean(lists: string[][]): string[][] {
     var seen: Record<string, boolean> = {};
     return (Array.isArray(lists) ? lists : []).map(function (g) {
       return (Array.isArray(g) ? g : []).filter(function (sid) {

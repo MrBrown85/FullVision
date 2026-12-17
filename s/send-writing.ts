@@ -50,14 +50,14 @@ export const SendWriting = (function () {
     return d && d.chars > 0 ? d : null;
   }
 
-  function has(send: any) {
+  function has(send: StudentSendJob) {
     return !!draft(send);
   }
 
   /**
    * Write It Here, while there is no writing yet.
    **/
-  function startHtml(send: any, p: any) {
+  function startHtml(send: StudentSendJob, p: SvPiece) {
     if (!on(p) || has(send) || send.busy) return '';
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
@@ -68,7 +68,7 @@ export const SendWriting = (function () {
 
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
       drawn, its draft is asked for, and Check and Send drawn again when it is in.*/
-  function cardHtml(send: any, p: any) {
+  function cardHtml(send: any, p: SvPiece) {
     if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     if (!send.writingAsked) {
@@ -145,7 +145,7 @@ export const SendWriting = (function () {
   /**
    * The start's route and body for a send with writing; '' when there is none.
    **/
-  function route(send: any, body: any) {
+  function route(send: StudentSendJob, body: StudentRouteBody) {
     var d = draft(send);
     if (!d) return '';
     body.intent = send.revision ? 'revision' : send.replace ? 'replace' : 'new';
@@ -161,7 +161,7 @@ export const SendWriting = (function () {
 
   /** The words for a refusal about the writing, or '' for send.js's own. The draft is asked for again.
    */
-  function refusal(send: any, e: string) {
+  function refusal(send: StudentSendJob, e: string) {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
     if (writing()) W.prefetch(send);
     return e === 'no_writing'
@@ -170,7 +170,7 @@ export const SendWriting = (function () {
   }
 
   /** Demo Mode: the writing that goes with the work sent, taken from the drafts.*/
-  function demoTake(send: any) {
+  function demoTake(send: StudentSendJob) {
     var d = draft(send);
     if (!d) return null;
     if (writing()) W.sent(send);
@@ -189,7 +189,7 @@ export const SendWriting = (function () {
 
   /** Handed in: the draft is not this device's to show any more; a Word file it came from is kept for the
       teacher (s/send-word.js).*/
-  function sent(send: any) {
+  function sent(send: StudentSendJob) {
     if (writing()) W.sent(send);
     var word = window.SendWord;
     if (word) word.handedIn(send);

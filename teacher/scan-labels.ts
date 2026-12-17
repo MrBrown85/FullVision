@@ -82,7 +82,7 @@ export var ScanLabels = (function () {
     );
   }
 
-  function stickerName(st: any) {
+  function stickerName(st: FvStudent) {
     var first = String((st && (st.preferred || st.firstName)) || '').trim();
     var last = String((st && st.lastName) || '').trim();
     return (first + (last ? ' ' + last.charAt(0).toUpperCase() + '.' : '')).trim();
