@@ -21,7 +21,7 @@ export const MGradeLook = (function () {
   function _esc(s: string) {
     return W.MComponents.esc(s);
   }
-  function _first(st: any) {
+  function _first(st: FvStudent) {
     return displayNameFirst(st) || displayName(st);
   }
 

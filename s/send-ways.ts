@@ -78,14 +78,14 @@ export const SendWays = (function () {
 
   /** Whether piece `p` takes kind `n`. Without kinds, as before: Files from students_send, the rest yes (Recording
       and Link are then the recording list's to say).*/
-  function takes(p: any, n: string) {
+  function takes(p: SvPiece, n: string) {
     var k = kinds(p);
     if (k) return k[n] === true;
     return n === 'files' ? !!(p && p.send && p.send.takes === 'photos_files') : true;
   }
 
   /** The piece a send is for, as the page draws it now.*/
-  function pieceOf(send: any) {
+  function pieceOf(send: StudentSendJob) {
     var v = S && send && typeof StudentPage.viewOf === 'function' ? StudentPage.viewOf(S) : null;
     return (
       (v &&
@@ -115,7 +115,7 @@ export const SendWays = (function () {
   /**
    * Whether piece `p` takes a page that came from `f`.
    **/
-  function takesPage(p: any, f: string | undefined) {
+  function takesPage(p: SvPiece, f: string | undefined) {
     return needs(from({ from: f })).some(function (n) {
       return takes(p, n);
     });
@@ -144,7 +144,7 @@ export const SendWays = (function () {
 
   /** Whether the piece takes a recording, for this page: the tick when the read carries it, else the recording
       list (s/rec.js).*/
-  function recording(p: any) {
+  function recording(p: SvPiece) {
     var R = window.RecStudent;
     if (!R || !R.on()) return false;
     return kinds(p) ? takes(p, 'recording') : R.takes(p.id);
@@ -167,7 +167,7 @@ export const SendWays = (function () {
   }
 
   /** Record Here, in Preview as Student only: the student page draws its own block (s/rec.js).*/
-  function previewRecHtml(p: any) {
+  function previewRecHtml(p: SvPiece) {
     var R = window.RecStudent;
     return !R && S && S.preview && takes(p, 'recording') && kinds(p)
       ? shownOnly(MIC_ICON, 'Record Here', 'sp-btn-primary')
@@ -177,7 +177,7 @@ export const SendWays = (function () {
   /**
    * Paste a Link, here, for a piece that takes a link and has no Record Here block.
    **/
-  function linkHtml(p: any, cls: string) {
+  function linkHtml(p: SvPiece, cls: string) {
     var R = window.RecStudent;
     if (!kinds(p) || !takes(p, 'link') || recording(p)) return '';
     if (!R) return S && S.preview ? shownOnly(LINK_ICON, 'Paste a Link', cls) : '';
@@ -194,7 +194,7 @@ export const SendWays = (function () {
   }
 
   /** The line under the ways in: today's, for the ticks it was written for; '' for any other.*/
-  function hint(p: any) {
+  function hint(p: SvPiece) {
     var k = kinds(p);
     var photos = takes(p, 'photos');
     var files = takes(p, 'files');

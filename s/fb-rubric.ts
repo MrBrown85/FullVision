@@ -61,7 +61,7 @@ export const FbRubric = (function () {
     return !!(p && p.rubric && p.rubric.style !== 'single_point' && canSeeWork(p));
   }
 
-  function canSeeWork(p: any) {
+  function canSeeWork(p: SvPiece) {
     return !!(window.StudentPageWork && StudentPageWork.canSeeWork(p));
   }
 
@@ -249,7 +249,7 @@ export const FbRubric = (function () {
   }
 
   /* Your Rubric: the cards, and where the screen is wide the rubric as printed (s/fb-rubric-grid.js). */
-  function rubricHtml(p: any) {
+  function rubricHtml(p: SvPiece) {
     return (
       '<div class="sp-fbr">' +
       cardsHtml(p) +
@@ -265,7 +265,7 @@ export const FbRubric = (function () {
   }
 
   // The switch between Your Work and Your Rubric; Your Work is on while See Your Work is open on this piece.
-  function switchHtml(ui: any, p: any) {
+  function switchHtml(ui: SvUi, p: SvPiece) {
     let work = !!(ui && ui.work === p.id);
     let btn = function (on: boolean, act: string, icon: string, word: string) {
       return (
@@ -296,7 +296,7 @@ export const FbRubric = (function () {
 
   /* Under Your Result on Your Feedback: the switch and the half that is on, or Your Rubric alone when there are
      no pages. `workHtml` draws Your Work (s/page-work.js). */
-  function html(view: SvView, ui: SvUi, p: SvPiece, workHtml: (view: any, ui: any, p: any) => string) {
+  function html(view: SvView, ui: SvUi, p: SvPiece, workHtml: (view: SvView, ui: SvUi, p: SvPiece) => string) {
     if (!p.rubric || p.rubric.style === 'single_point') return '';
     if (!tabbed(p)) return '<h2 class="sp-fb-section">Your Rubric</h2>' + rubricHtml(p);
     drawn[p.id] = true;
@@ -305,7 +305,7 @@ export const FbRubric = (function () {
   }
 
   // Does Your Feedback open on Your Work: there are notes on the pages to read.
-  function opensOnWork(p: any) {
+  function opensOnWork(p: SvPiece) {
     return tabbed(p) && !!(p.marks && p.marks.notes > 0);
   }
 

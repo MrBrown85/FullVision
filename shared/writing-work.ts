@@ -48,7 +48,7 @@ export const WritingWork = (function () {
   /**
    * Its first lines, for a sheet: the title line, then up to `more` lines after it.
    **/
-  function firstLines(sub: any, more: number) {
+  function firstLines(sub: FvWorkSubmission | undefined | null, more: number) {
     var lines = String((sub && sub.writing && sub.writing.start) || '')
       .split('\n')
       .map(function (l) {

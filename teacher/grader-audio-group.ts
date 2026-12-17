@@ -223,7 +223,7 @@ export const GraderAudioGroup = (function () {
   /**
    * The line under the rubric: "One grade for all 8." and who has not recorded.
    **/
-  function hint(card: HTMLElement | null, rec: any, view: any) {
+  function hint(card: HTMLElement | null, rec: any, view: GraderGroupView) {
     var el = card && card.querySelector('.grader-members-hint');
     if (!el) return;
     var rows = GM.whoRows(rec.parts, rec.members, RM.fmt, RM.talkTime);

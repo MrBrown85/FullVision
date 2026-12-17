@@ -84,7 +84,7 @@ export const ReportWc = (function () {
     }
     _ptr = { y: y, at: Date.now() };
   }
-  function scroller(el: any) {
+  function scroller(el: HTMLElement) {
     for (var p = el && el.parentElement; p; p = p.parentElement) {
       var oy = getComputedStyle(p).overflowY;
       if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;

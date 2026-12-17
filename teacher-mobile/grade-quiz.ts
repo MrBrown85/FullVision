@@ -33,7 +33,7 @@ export const MGradeQuiz = (function () {
   /**
    * Whether `a` is a quiz this device has read, with the switch on.
    **/
-  function isQuiz(cid: string, a: any) {
+  function isQuiz(cid: string, a: FvAssessment) {
     return !!a && !!G.GraderQuiz && !!G.GraderQuiz.work(cid, a.id);
   }
 

@@ -404,7 +404,7 @@ export const DashInboxDrop = (function () {
   /* ── A drop on the tile ────────────────────────────────── */
   /** A drag that carries files from the computer.
    **/
-  function hasFiles(e: any) {
+  function hasFiles(e: DragEvent) {
     var types = e && e.dataTransfer && e.dataTransfer.types;
     return !!types && Array.prototype.indexOf.call(types, 'Files') >= 0;
   }

@@ -29,14 +29,14 @@ export const SendWord = (function () {
   var fetching: Promise<void> | null = null;
 
   /** What Choose a File adds for a piece that takes writing.*/
-  function accept(p: any) {
+  function accept(p: SvPiece) {
     return SW.on(p) ? ACCEPT : '';
   }
 
   /**
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
-  function split(files: any[], p: any) {
+  function split(files: any[], p: SvPiece) {
     var WW = window.WordWriting;
     var isWord = function (f: any) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
@@ -89,7 +89,7 @@ export const SendWord = (function () {
 
   /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
       opened. More than one Word file at once is one sentence.*/
-  function choose(send: any, files: any[], host: any) {
+  function choose(send: any, files: any[], host: StudentSendHost) {
     if (files.length > 1) {
       send.message = 'Choose one Word file at a time.';
       StudentPage.paint();
@@ -114,7 +114,7 @@ export const SendWord = (function () {
   /**
    * Replace It, or Keep What I Have.
    **/
-  function answer(send: any, yes: boolean, host: any) {
+  function answer(send: any, yes: boolean, host: StudentSendHost) {
     var ask = send.wordAsk;
     send.wordAsk = null;
     if (ask && yes) return open(send, ask.file, host);
@@ -189,7 +189,7 @@ export const SendWord = (function () {
 
   /** Edit or Send pressed on Check Your Writing: kept first if it was not, then the editor or the send.
    */
-  function use(send: any, then: 'edit' | 'send', host: any) {
+  function use(send: any, then: 'edit' | 'send', host: StudentSendHost) {
     var word = send.word;
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {

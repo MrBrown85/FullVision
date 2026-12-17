@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/types/fill-any.mjs: gives an `any` the type the code already shows it has.
 //
-//   node scripts/types/fill-any.mjs
+//   node scripts/types/fill-any.mjs [FILE]…      every app file, or only the ones named
 //
 // For a parameter that says any, the evidence is what its callers pass; for a variable, what is assigned to it.
 // Where that is one type, or a short union, with a name the file can use, it goes in, and the type check says
@@ -86,9 +86,11 @@ function shown(node, exprs) {
   return { type: [...real, ...[...parts.keys()].filter(p => !real.includes(p))].join(' | '), names };
 }
 
+const only = new Set(process.argv.slice(2));
 const sites = [];
 const text = new Map(sources.map(f => [rel(f), f.text]));
 for (const [node, exprs] of evidence) {
+  if (only.size && !only.has(rel(node.getSourceFile()))) continue;
   const t = shown(node, exprs);
   if (!t) continue;
   const f = node.getSourceFile();

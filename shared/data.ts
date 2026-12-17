@@ -1650,7 +1650,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
     if (w.cid !== cid) return;
     var sid = w.row.p_enrollment_id;
     var aid = w.row.p_assessment_id;
-    var cell = function (blob: any) {
+    var cell = function (blob: Record<string, FvScoreEntry[]>) {
       var out: Record<string, any> = {};
       ((blob && blob[sid]) || []).forEach(function (e: any) {
         if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e) as string] = e;
@@ -1801,7 +1801,7 @@ export function _revertBaselineRow(undo: Record<string, any>, name: string, para
    refused (it happens synchronously, inside the save). */
 export var _writeRefusals = 0;
 
-export function _onWriteRefused(name: any, params: any, undo: any, reason: any, entryId: any) {
+export function _onWriteRefused(name: string, params: any, undo: any, reason: any, entryId: any) {
   _writeRefusals++;
   _warnWriteRefused(name, reason);
   // A refused create is forgotten, and its row leaves the baseline, so the
@@ -3648,7 +3648,7 @@ export function _loadCourseFromLS(cid: string) {
 }
 
 // keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
-export function _safeParseLS(key: string, fallback: any, keep?: any, read?: () => string | null) {
+export function _safeParseLS(key: string, fallback: any, keep?: boolean | undefined, read?: () => string | null) {
   try {
     const raw = read ? read() : localStorage.getItem(key);
     if (keep) _keepText(key, raw);
@@ -3666,7 +3666,7 @@ export function _safeParseLS(key: string, fallback: any, keep?: any, read?: () =
 /**
  *@param [write] how, for a saved copy
  */
-export function _safeLSSet(key: string, value: string, kind?: any, write?: () => void) {
+export function _safeLSSet(key: string, value: string, kind?: string | undefined, write?: () => void) {
   function save() {
     if (write) write();
     else localStorage.setItem(key, value);

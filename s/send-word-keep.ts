@@ -105,7 +105,7 @@ export const SendWordKeep = (function () {
   }
   /** Send a PDF, on Check Your Writing: the writing from the Word file goes (the draft is deleted), and the PDF
       chosen is added as pages instead.*/
-  function dropWriting(send: any, host: any) {
+  function dropWriting(send: any, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var S = host.state();
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };

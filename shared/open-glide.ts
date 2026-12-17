@@ -79,7 +79,7 @@ export const OpenGlide = (function () {
   /** The box of what was pressed: the element, or the nearest one around it
    * big enough to be the cell, row or button itself.
    **/
-  function boxOf(el: any): DOMRect | null {
+  function boxOf(el: EventTarget | null): DOMRect | null {
     var node = el instanceof Element ? el : null;
     while (node && node !== document.body) {
       var r = node.getBoundingClientRect();

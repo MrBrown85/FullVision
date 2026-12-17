@@ -80,7 +80,7 @@ export const GradeChange = (function () {
     var info = G.assessmentCategoryShare(cid, a);
     return info && info.kind === 'share' ? G.formatShare(info.share, true) : '';
   }
-  function _quoted(a: any) {
+  function _quoted(a: FvAssessment) {
     return '“' + ((a && a.title) || 'Untitled') + '”';
   }
 
@@ -160,14 +160,14 @@ export const GradeChange = (function () {
   }
 
   /* The fields a save from `before` to `after` changes that move grades. */
-  function _formFields(cid: string, before: any, after: any) {
+  function _formFields(cid: string, before: FvAssessment, after: FvAssessment) {
     return ['factor', 'category', 'date'].filter(function (f) {
       return moves(cid, before, f, valueOf(after, f));
     });
   }
 
   /* The question before the form saves `after` over `before`, or null. */
-  function formQuestion(cid: string, before: any, after: any) {
+  function formQuestion(cid: string, before: FvAssessment, after: FvAssessment) {
     var fields = _formFields(cid, before, after);
     if (!fields.length) return null;
     return {
@@ -203,7 +203,7 @@ export const GradeChange = (function () {
 
   /* Puts back what moved grades on piece `aid`: the fields of `before`
      for each of `fields`. */
-  function restore(cid: string, aid: string, before: any, fields: string[]) {
+  function restore(cid: string, aid: string, before: FvAssessment, fields: string[]) {
     var list = G.getAssessments(cid);
     var a = list.find(function (x: any) {
       return x && x.id === aid;

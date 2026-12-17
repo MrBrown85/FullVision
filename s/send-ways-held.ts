@@ -112,7 +112,7 @@ export const SendWaysHeld = (function () {
   /**
    * What the line says once the piece is read again after kind_off.
    **/
-  function afterWords(send: any, p: any, before: any) {
+  function afterWords(send: any, p: any, before: Record<string, boolean> | null) {
     var after = W.kinds(p);
     var off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];
@@ -130,7 +130,7 @@ export const SendWaysHeld = (function () {
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
-  function reread(send: any, before: Record<string, boolean> | null) {
+  function reread(send: StudentSendJob, before: Record<string, boolean> | null) {
     var R = window.RecStudent;
     if (R && R.refresh) R.refresh();
     var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;

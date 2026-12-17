@@ -76,7 +76,7 @@ export const RecStudent = (function () {
   }
 
   /** Takes a recording: the tick where the read carries it (s/send-ways.js), else the list.*/
-  function takesPiece(p: any) {
+  function takesPiece(p: SvPiece) {
     var W = window.SendWays;
     var k = W && W.kinds(p);
     return k ? on() && k.recording : takes(p.id);

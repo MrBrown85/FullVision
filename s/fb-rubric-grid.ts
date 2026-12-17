@@ -29,7 +29,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function cellHtml(row: any, l: any, o: any) {
+  function cellHtml(row: SvRow, l: any, o: any) {
     let four = (row.whole || []).length === 4;
     return (
       '<td class="sp-fbg-cell sp-fbr-c' +
@@ -48,7 +48,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function saidHtml(row: any) {
+  function saidHtml(row: SvRow) {
     let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return whose;
     return (

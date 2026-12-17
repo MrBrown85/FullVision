@@ -100,7 +100,7 @@ export const RecCard = (function () {
     warm();
   }
 
-  function ctxOf(p: any) {
+  function ctxOf(p: SvPiece) {
     return { p: p, rec: store.recs[p.id], now: Date.now(), zone: zone(), msg: store.msg[p.id] || '' };
   }
 

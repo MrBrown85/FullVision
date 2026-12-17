@@ -3606,7 +3606,7 @@ export function levelChange(before: number, after: number) {
    Proficiency or Both class ("+0.2", levelChange), points of a percent for a
    Letter class ("+5%", each level's percent rounded first, as formatLevel
    prints it). "—" when either side has no level. */
-export function levelChangeAs(cid: string, before: any, after: any) {
+export function levelChangeAs(cid: string, before: number, after: number) {
   if (courseGradeMode(cid) !== 'letter') return levelChange(before, after);
   if (!(before > 0 && after > 0)) return '\u2014';
   var d = _wholePercent(levelToPercent(cid, after)) - _wholePercent(levelToPercent(cid, before));

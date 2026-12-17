@@ -39,7 +39,7 @@ export const KeptFile = (function () {
   /**
    * The kept file's kind, when the submission is one: 'doc' | 'pages' | ''.
    **/
-  function kindOf(sub: any): 'doc' | 'pages' | '' {
+  function kindOf(sub: GraderWorkSub): 'doc' | 'pages' | '' {
     var k = sub && sub.kept && typeof sub.kept === 'object' ? sub.kept.kind : '';
     return k === 'doc' || k === 'pages' ? k : '';
   }

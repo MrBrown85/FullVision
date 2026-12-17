@@ -300,7 +300,7 @@ export const StudentQuizChanged = (function () {
   /** An answer typed or pressed: kept to be saved (the page's saver), with the version shown as it was given, so a
    * save sent later (after a pause, a retry, new words drawn) still names the words it answered.
    * */
-  function queue(q: any, id: string, value: any, quick: boolean) {
+  function queue(q: any, id: string, value: string[] | null, quick: boolean) {
     q.answeredAt = q.answeredAt || {};
     const v = q.versions && q.versions[id];
     if (v) q.answeredAt[id] = v;

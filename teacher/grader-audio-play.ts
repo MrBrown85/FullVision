@@ -90,7 +90,7 @@ export const GraderAudioPlay = (function () {
 
   /** The pane drew: bind to it, make the player for a new recording, paint. Answers whether this draw was ours.
    */
-  function mount(pane: HTMLElement, cid: string, a: any, st: any) {
+  function mount(pane: HTMLElement, cid: string, a: FvAssessment, st: FvStudent) {
     var root = pane.querySelector('.gra') as HTMLElement | null;
     var s = G.state();
     if (s && !s.root.isConnected) dispose();

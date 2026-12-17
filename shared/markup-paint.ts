@@ -19,7 +19,7 @@
 export const MarkupPaint = (function () {
   'use strict';
 
-  function _has(marks: any) {
+  function _has(marks: FlMarks | undefined | null) {
     return !!(marks && Array.isArray(marks.marks) && marks.marks.length);
   }
 

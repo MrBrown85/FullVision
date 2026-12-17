@@ -24,7 +24,7 @@ export const AssignDraft = (function () {
   // The Draft being assigned from its edit form (its id), until the save goes ahead.
   var assigning: string | null = null;
 
-  function isDraft(a: any) {
+  function isDraft(a: FvAssessment) {
     return !!(a && a.isDraft);
   }
 
@@ -32,7 +32,7 @@ export const AssignDraft = (function () {
     return typeof G.courseToday === 'function' ? G.courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
 
-  function _dateOf(a: any) {
+  function _dateOf(a: FvAssessment) {
     return String((a && (a.dateAssigned || a.date)) || '').slice(0, 10);
   }
 
@@ -101,7 +101,7 @@ export const AssignDraft = (function () {
 
   /* ── What the page draws ─────────────────────────────────── */
 
-  function _ids(cid: string, a: any) {
+  function _ids(cid: string, a: FvAssessment) {
     return 'data-cid="' + G.esc(cid) + '" data-aid="' + G.esc(a.id) + '"';
   }
 

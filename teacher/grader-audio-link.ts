@@ -32,7 +32,7 @@ export const GraderAudioLink = (function () {
   /**
    * The link's card.
    **/
-  function graPaneHtml(cid: string, a: any, st: any, rec: any) {
+  function graPaneHtml(cid: string, a: FvAssessment, st: FvStudent, rec: any) {
     var url = String(rec.link.url || '');
     var safe = /^https?:\/\//i.test(url);
     var crits = G.critsOf(cid, a);
@@ -82,7 +82,7 @@ export const GraderAudioLink = (function () {
     );
   }
 
-  function mount(pane: HTMLElement, cid: string, a: any, st: any) {
+  function mount(pane: HTMLElement, cid: string, a: FvAssessment, st: FvStudent) {
     var root = pane.querySelector('.gra-link') as HTMLElement | null;
     if (!root) return false;
     var key = root.dataset.key || '';

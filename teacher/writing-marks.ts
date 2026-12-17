@@ -45,7 +45,7 @@ export const WritingMarks = (function () {
   /**
    * The offset of a DOM point in the writing.
    **/
-  function offsetOf(box: any, node: any, offset: number) {
+  function offsetOf(box: any, node: Node, offset: number) {
     var ix = index(box);
     for (var i = 0; i < ix.nodes.length; i++) {
       var e = ix.nodes[i];

@@ -66,7 +66,7 @@ export const AssignFormGroups = (function () {
   }
 
   /** The switches for the Students row, or '' where they are not offered.*/
-  function html(w: any) {
+  function html(w: AssignFormWorkState) {
     if (!offered(w)) return '';
     var mode = collab();
     var on = w.self_groups !== 'no';
@@ -111,7 +111,7 @@ export const AssignFormGroups = (function () {
     if (to) to.focus({ preventScroll: true });
   }
 
-  function setMax(w: any, n: number | null) {
+  function setMax(w: AssignFormWorkState, n: number | null) {
     w.self_group_max = n;
     w.group_cap = n == null ? 'any' : 'upto';
   }

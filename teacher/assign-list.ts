@@ -252,7 +252,7 @@ export const AssignList = (function () {
   }
 
   /* Sets one field on each of `ids`; returns what each held before. */
-  function setField(cid: string, ids: string[], field: string, value: any) {
+  function setField(cid: string, ids: string[], field: string, value: string) {
     var before: Record<string, any> = {};
     _write(cid, ids, function (a) {
       before[a.id] = _getField(a, field);

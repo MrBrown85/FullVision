@@ -241,7 +241,7 @@ export function withEachStudentRows(srcCid: string, a: FvAssessment, dstCid: str
    local one out and _rekeyGroupRows sends it once it lands. shared/data.js walks a save_collab with this
    (_mapIdParams), so a save naming a student whose create is still waiting waits on it in the outbox and is re-keyed
    there when it lands, and _rekeyGroupRows re-keys the piece the same way. */
-export function _collabStudentIds(obj: any, each: (kind: string, id: any) => any) {
+export function _collabStudentIds(obj: any, each: (kind: string, id: string) => any) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
   var changed = false;
   var one = function (v: string) {

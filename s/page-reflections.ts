@@ -75,7 +75,7 @@ export const StudentPageReflections = (function () {
   }
 
   // One questionnaire as a card: when, its title, what it asks and how long, Start.
-  function formCard(view: any, q: any, desk: boolean) {
+  function formCard(view: SvView, q: any, desk: boolean) {
     var sub = desk
       ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
       : [q.line, aboutMinutes(q)].filter(Boolean).join(SEP);
@@ -96,7 +96,7 @@ export const StudentPageReflections = (function () {
   }
 
   // A row of the phone's list: a mark, the title and its line; a button when it opens something.
-  function formRow(x: any, line: string, mark: any, act: string) {
+  function formRow(x: any, line: string, mark: string[], act: string) {
     var inner =
       (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
       '<span class="sp-row-text"><span class="sp-row-title">' +

@@ -21,7 +21,7 @@ export const AssignFormEachSave = (function () {
   function E() {
     return AssignFormEach._in;
   }
-  function grouped(a: any) {
+  function grouped(a: FvAssessment) {
     return !!a && (a.collaboration === 'pair' || a.collaboration === 'group') && !isDibelsScored(a);
   }
 
@@ -47,7 +47,7 @@ export const AssignFormEachSave = (function () {
 
   /* The question, or null when no grade would move. Edit a Copy on scored work moves the marks onto the copy's rows
      after Save: until then they sit on the original's rows, so those are asked about. */
-  function question(ps: any, s: any, before: any, next: any) {
+  function question(ps: any, s: any, before: FvAssessment, next: FvAssessment) {
     var cid = ps.activeCourse;
     // Asked before the copy is saved (assign-past.js), so a copy still held for the form counts too.
     var held = ps._pendingFormRubric;

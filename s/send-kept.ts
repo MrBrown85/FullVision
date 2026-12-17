@@ -195,7 +195,7 @@ export const SendKept = (function () {
   /**
    *@param host → true when the press was this file's.
    */
-  function press(act: string, send: any, host: any) {
+  function press(act: string, send: any, host: StudentSendHost) {
     if (act !== 'word-keep-send' || !on()) return false;
     go(send, host);
     return true;

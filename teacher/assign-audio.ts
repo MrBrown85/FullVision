@@ -38,7 +38,7 @@ export const AssignAudio = (function () {
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecordingData && M);
   }
 
-  function takes(cid: string, a: any) {
+  function takes(cid: string, a: FvAssessment) {
     return !!(a && on() && window.RecordingData.settings(cid, a.id).takesRecording);
   }
 
@@ -80,7 +80,7 @@ export const AssignAudio = (function () {
     );
   }
 
-  function listenHtml(cid: string, a: any) {
+  function listenHtml(cid: string, a: FvAssessment) {
     return (
       '<button type="button" class="assess-grade-work-btn aa-listen" data-action="aaListenAll"' +
       ' data-cid="' +

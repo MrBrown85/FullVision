@@ -98,7 +98,7 @@ export var QuizBuilder = (function () {
 
   /* ── The model ─────────────────────────────────────────────────────────── */
 
-  function _fresh(cid: string, assess: any) {
+  function _fresh(cid: string, assess: FvAssessment | null) {
     var d = _data();
     return {
       cid: cid,
@@ -1205,7 +1205,7 @@ export var QuizBuilder = (function () {
     if (!form || form.style.display === 'none' || !$('af-title')) return false;
     return !form.dataset.cid || form.dataset.cid === cid;
   }
-  function _lateMount(cid: string, assess: any, pageCard: boolean) {
+  function _lateMount(cid: string, assess: FvAssessment | null, pageCard: boolean) {
     var html = mountHtml(cid, assess, pageCard);
     if (!html) return;
     var where = document.querySelector('#new-assess-form .af-actions');

@@ -48,7 +48,7 @@ export const StudentPageWork = (function () {
   }
 
   // "1 page", "2 pages": what is there when no marks were given.
-  function pagesLine(n: any) {
+  function pagesLine(n: number) {
     return n === 1 ? '1 page' : n + ' pages';
   }
 
@@ -162,7 +162,7 @@ export const StudentPageWork = (function () {
   /* A page of the work, whole, never cut: the photo with the marks the student was given over it, the arrows on
      it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
      (`inline`) the page's number holds the focus a turn of the page leaves on it. */
-  function workPageHtml(view: any, ui: any, pages: any, p: any, inline: any) {
+  function workPageHtml(view: any, ui: any, pages: any, p: any, inline: boolean) {
     var n = pages.length;
     var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
     var page = pages[i];
@@ -218,7 +218,7 @@ export const StudentPageWork = (function () {
   }
 
   // The pages, or why they are not here: loading, failed, or none that can be shown.
-  function bodyHtml(view: any, ui: any, p: any, inline: boolean) {
+  function bodyHtml(view: SvView, ui: SvUi, p: SvPiece, inline: boolean) {
     var got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
     let pages = readyPages(ui, p) || [];
     // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
