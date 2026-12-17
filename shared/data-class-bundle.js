@@ -230,9 +230,9 @@ export function _bundleToCache(cid, bundle) {
   // load this device has none of the settings yet.
   _fillOverrideCalculated(cid);
 
-  // A field skipped because the teacher edited it mid-load is fetched again;
-  // until then the cache isn't the server's version, so don't claim it is.
-  var st = _refreshState[cid];
+  // A field skipped because the teacher edited it mid-load is fetched again, and a piece deleted here that the server
+  // had not yet hidden is taken out (RecentlyDeleted.loaded): either way the cache isn't the server's version.
+  var st = RecentlyDeleted.loaded(cid, bundle) ? { skipped: true } : _refreshState[cid];
   if (!(st && st.skipped) && bundle.version != null) _recordClassSaved(cid, bundle.version);
 }
 

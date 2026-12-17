@@ -1346,54 +1346,42 @@ describe('pin-assignments-page-writes', () => {
     });
 
     describe('Delete Assessment', () => {
-      it('saves the work list, then the score list without the work’s scores; its status clean-up is never reached', async () => {
-        open(
-          ESSAY,
-          {
-            only: [ESSAY, QUIZ],
-            scores: {
-              [AVA]: [entry(AVA, ESSAY, QUESTION, 3), entry(AVA, QUIZ, QUESTION, 7, { type: 'formative' })],
-              [BEN]: [entry(BEN, ESSAY, PLAN, 2)],
-            },
-            statuses: { [CARA + ':' + ESSAY]: 'NS', [CARA + ':' + QUIZ]: 'EXC' },
-          },
-          ['saveAssessments', 'deleteAssessmentObservations'],
-        );
+      it('moves the work to Recently Deleted: delete_assessment alone is sent, and Undo sends restore_assessment and puts back every mark', async () => {
+        const scores = {
+          [AVA]: [entry(AVA, ESSAY, QUESTION, 3), entry(AVA, QUIZ, QUESTION, 7, { type: 'formative' })],
+          [BEN]: [entry(BEN, ESSAY, PLAN, 2)],
+        };
+        const statuses = { [CARA + ':' + ESSAY]: 'NS', [CARA + ':' + QUIZ]: 'EXC' };
+        open(ESSAY, { only: [ESSAY, QUIZ], scores, statuses }, ['saveAssessments', 'deleteAssessmentObservations']);
+        const before = structuredClone(getScores(CID));
         click(document.querySelector('[data-action="deleteAssess"][data-aid="' + ESSAY + '"]'));
+        expect(document.querySelector('.confirm-message').textContent).toBe(
+          'It moves to Recently Deleted with its scores and the work students sent. You can restore it there for 30 days.',
+        );
         expect(writers.calls()).toEqual([]);
         confirmOk();
         await settle();
 
-        expect(writers.calls().map(c => (c[0] === 'saveAssessments' ? ['saveAssessments', c[1]] : c))).toEqual([
-          ['saveAssessments', CID],
-          ['saveScores', CID, { [AVA]: [entry(AVA, QUIZ, QUESTION, 7, { type: 'formative' })], [BEN]: [] }],
-          // saveAssessments has already dropped the work's statuses, so the
-          // page finds none to remove and never saves the status list.
-          ['deleteAssessmentObservations', CID, ESSAY],
-          sidebar(),
-        ]);
+        // Its linked observations are kept on the server, hidden with it: no delete_observation.
+        expect(writers.calls().map(c => c[0])).toEqual(['saveAssessments', sidebar()[0]]);
         expect(getAssessments(CID).map(a => a.id)).toEqual([QUIZ]);
         expect(getAssignmentStatuses(CID)).toEqual({ [CARA + ':' + QUIZ]: 'EXC' });
-        expect(storedMatchesCache('scores', CID)).toBe(true);
-        expect(session.sent().map(c => c[0])).toEqual(['delete_assessment']);
-      });
+        const writes = () =>
+          session
+            .sent()
+            .map(c => c[0])
+            .filter(n => !/^(list|get)_/.test(n));
+        expect(writes()).toEqual(['delete_assessment']);
 
-      it('a signed-in class whose work is not read yet: the dialog waits for the read, and says photos may go when it failed (S9-W1)', async () => {
-        open(ESSAY, { only: [ESSAY, QUIZ] }, ['saveAssessments', 'deleteAssessmentObservations']);
-        const was = globalThis.readStudentWorkForDelete;
-        let release;
-        globalThis.readStudentWorkForDelete = vi.fn(() => new Promise(r => (release = r)));
-        try {
-          click(document.querySelector('[data-action="deleteAssess"][data-aid="' + ESSAY + '"]'));
-          expect(document.querySelector('.confirm-card')).toBeNull();
-          release({ known: false });
-          await settle();
-          expect(document.querySelector('.confirm-message').textContent).toContain(
-            " Any photos students sent for it are deleted too. Deleted photos can't come back.",
-          );
-        } finally {
-          globalThis.readStudentWorkForDelete = was;
-        }
+        executeUndo();
+        await settle();
+        expect(getAssessments(CID).map(a => a.id)).toEqual([ESSAY, QUIZ]);
+        const byPiece = list => list.slice().sort((x, y) => x.assessmentId.localeCompare(y.assessmentId));
+        [AVA, BEN].forEach(sid => expect(byPiece(getScores(CID)[sid])).toEqual(byPiece(before[sid])));
+        expect(getAssignmentStatuses(CID)).toEqual(statuses);
+        expect(storedMatchesCache('scores', CID)).toBe(true);
+        // Put back in the class and the baseline together: no create, no mark is sent again.
+        expect(writes()).toEqual(['delete_assessment', 'restore_assessment']);
       });
     });
 

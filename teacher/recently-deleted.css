@@ -1,0 +1,104 @@
+/* Recently Deleted: the list the Assignments page's ⋯ menu opens (teacher/recently-deleted-ui.js), as the mock-up
+   Colin approved on Dec 16: the name and when, a quiet Delete Forever, and Restore, the one strong button. */
+.rd-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: min(720px, 92vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-8) var(--space-4);
+}
+.rd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.rd-title {
+  font-family: var(--font-base);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+.rd-done {
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+.rd-body {
+  overflow-y: auto;
+}
+.rd-note {
+  font-family: var(--font-base);
+  font-size: var(--text-md);
+  color: var(--text-2);
+  line-height: 1.5;
+  margin: var(--space-4) 0;
+}
+.rd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rd-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+}
+.rd-row + .rd-row {
+  border-top: 1px solid var(--border);
+}
+.rd-what {
+  flex: 1;
+  min-width: 0;
+}
+.rd-name {
+  font-family: var(--font-base);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.rd-when {
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+  color: var(--text-2);
+  margin-top: var(--space-1);
+}
+.rd-forever,
+.rd-restore {
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rd-forever {
+  background: none;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.rd-forever:hover {
+  color: var(--danger);
+}
+.rd-restore {
+  background: var(--active-light);
+  color: var(--active-fill);
+  font-weight: 600;
+}
+.rd-restore:hover {
+  filter: brightness(0.95);
+}

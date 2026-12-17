@@ -228,6 +228,8 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-categories.js` (categories: an assessment's category, the save to the server, the category write guard and Class Settings' category draft)
 - `shared/data-rubrics.js` (rubrics: the save to the server, Advanced Rubric checkboxes, printed rubrics and competency descriptors)
 - `shared/data-assessments.js` (assessments: the save to the server, duplicate, tags and collab, and clearing the marks of deleted work)
+- `shared/data-recently-deleted-snap.js` (Recently Deleted: what a delete takes out of a class, and putting it back)
+- `shared/data-recently-deleted.js` (Recently Deleted: a deleted assessment hidden for 30 days, Undo, Restore, Delete Forever, the list; Demo Mode's `gb-deleted-<class>`)
 - `shared/data-group-rows.js` (group work graded two ways: a pair or group piece's rows for The Group or for Each Student, and a member apart on one row; what the group's copy carries and compares, and the two keys' save and load)
 - `shared/data-group-rows-set.js` (the writers for those settings, each with a read-only answer saying what it would move)
 - `shared/data-config-settings.js` (class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch and the old-settings write guard)

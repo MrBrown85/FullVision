@@ -1,11 +1,11 @@
 {
-  "lines": 4829,
+  "lines": 4714,
   "functions": {
-    "_build": 145,
+    "_build": 143,
     "_detailAvgCell": 52,
     "_detailCell": 169,
     "_handleClick": 144,
-    "_handleKeydown": 235,
+    "_handleKeydown": 227,
     "_redrawStudent": 89,
     "_scoresCell": 131,
     "_scoresKeydown": 55,
@@ -19,8 +19,8 @@
     "renderScoresTable": 138,
     "renderScoresTable > forEach callback 1": 57,
     "showAddAssessPopover": 87,
-    "showHeaderContextMenu": 146,
-    "showHeaderContextMenu > addEventListener callback 1": 83,
+    "showHeaderContextMenu": 117,
+    "showHeaderContextMenu > addEventListener callback 1": 54,
     "showPointsInput": 97,
     "showScoreContextMenu": 90,
     "startCellEdit": 172

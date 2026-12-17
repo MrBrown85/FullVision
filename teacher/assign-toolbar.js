@@ -156,7 +156,12 @@ export const AssignToolbar = (function () {
   // html-safe: fixed words
   /** @param {State} s */
   function moreItemsHtml(s) {
-    var rubrics = _item('openRubricBank', LINE_ICONS.rubric, 'Rubrics');
+    var rubrics =
+      _item('openRubricBank', LINE_ICONS.rubric, 'Rubrics') +
+      // Recently Deleted, while the class has something there (shared/data-recently-deleted.js).
+      (G.RecentlyDeleted && G.RecentlyDeleted.shown(s.cid)
+        ? _item('openRecentlyDeleted', LINE_ICONS.trash, 'Recently Deleted')
+        : '');
     if (s.bulk || _calendar()) return rubrics;
     var open =
       (s.cards && !s.allOpen ? _item('expandAllAssess', LINE_ICONS.expand, 'Expand All') : '') +

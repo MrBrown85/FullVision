@@ -97,7 +97,7 @@ export const OWNERS = {
   'public.rubric_tag': 'rls_test.of_rubric(t.rubric_id)',
   'public.scan_label': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.score': 'rls_test.of_enrollment(t.enrollment_id)',
-  'public.score_audit': 'rls_test.of_score(t.score_id)',
+  'public.score_audit': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.section': 'rls_test.of_course(t.course_id)',
   'public.section_override': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.student': 't.teacher_id',

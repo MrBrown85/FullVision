@@ -38,6 +38,8 @@ import '../shared/data-learning-map.js';
 import '../shared/data-categories.js';
 import '../shared/data-rubrics.js';
 import '../shared/data-assessments.js';
+import '../shared/data-recently-deleted-snap.js';
+import '../shared/data-recently-deleted.js';
 import '../shared/data-group-rows.js';
 import '../shared/data-group-rows-set.js';
 import '../shared/data-config-settings.js';

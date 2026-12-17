@@ -434,7 +434,7 @@ describe('data-assessments-v2-dispatch', () => {
         var call = client.calls.find(function (c) {
           return c.name === 'delete_assessment';
         });
-        expect(call.payload).toEqual({ p_id: AID });
+        expect(call.payload).toEqual({ p_id: AID, p_idempotency_key: expect.any(String) });
       });
     });
 
@@ -2003,7 +2003,8 @@ describe('data-idempotency-keys', () => {
       // save_report_config, update_course, upsert_goal,
       // upsert_core_self_assessment, upsert_reflection, save_term_attendance), and the
       // five made keyed by migrations/2026121602 to 2026121604 (set_no_school_day,
-      // note_quiz_written, set_bank_offer, set_bank_answer, set_bank_review_status).
+      // note_quiz_written, set_bank_offer, set_bank_answer, set_bank_review_status), and Recently Deleted's three
+      // (migrations/2026121716: delete_assessment, restore_assessment, delete_assessment_forever).
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
@@ -2017,6 +2018,8 @@ describe('data-idempotency-keys', () => {
         'create_observation_follow_up',
         'create_report_issue',
         'create_student_and_enroll',
+        'delete_assessment',
+        'delete_assessment_forever',
         'delete_comment_template',
         'delete_guardian',
         'delete_push_subscription',
@@ -2034,6 +2037,7 @@ describe('data-idempotency-keys', () => {
         'patch_teacher_preferences',
         'reenrol_student',
         'remove_section',
+        'restore_assessment',
         'restore_section',
         'save_comment_template',
         'save_push_subscription',
