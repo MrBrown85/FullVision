@@ -74,7 +74,7 @@ export const MGroupRows = (function () {
   }
 
   /* A row's name: its criterion's, or its competency's. */
-  function rowName(cid: string, a: any, rowId: string) {
+  function rowName(cid: string, a: FvAssessment, rowId: string) {
     var info = scoreKeyInfo(cid, a, rowId);
     return (info && info.label) || '';
   }
@@ -112,7 +112,7 @@ export const MGroupRows = (function () {
   /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word (calc.js
      levelWord, none in a Letter class) and the figure calc.js gives it in the class's grading style ("Proficient
      (3.0)"); Missing or Excused; nothing yet. */
-  function _overall(cid: string, a: any, sid: string) {
+  function _overall(cid: string, a: FvAssessment, sid: string) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.kind === 'status') {
       // A score kept under Missing or Excused follows it (teacher/held-score.js).
