@@ -174,7 +174,6 @@ export function _rubricsAsSent(rubrics) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   _listSaves,
-  _listSaveState,
   _runListSave,
   _listSaveHandedOver,
   _listSaveSettled,

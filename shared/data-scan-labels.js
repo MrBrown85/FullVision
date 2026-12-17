@@ -244,24 +244,4 @@ export function reissueScanLabel(cid, sid) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  SCAN_LABEL_ALPHABET,
-  SCAN_LABEL_LENGTH,
-  _SCAN_LABEL_RE,
-  SCAN_LABEL_REFUSED,
-  _scanLabelsAnswer,
-  isScanLabelCode,
-  _scanLabelsBlocked,
-  _scanLabelRow,
-  _scanLabelRows,
-  _scanLabelsFailed,
-  _demoScanLabels,
-  _saveDemoScanLabels,
-  _demoScanCodesTaken,
-  _scanLabelRandom,
-  _demoScanLabelCode,
-  _demoStudentsIn,
-  listScanLabels,
-  issueScanLabels,
-  reissueScanLabel,
-});
+Object.assign(window, { SCAN_LABEL_REFUSED, _demoScanCodesTaken, listScanLabels, issueScanLabels, reissueScanLabel });

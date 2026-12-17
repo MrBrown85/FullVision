@@ -278,24 +278,4 @@ export const QuizLater = {
 };
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  _qlPending,
-  quizLaterOn,
-  _qlPiece,
-  quizLaterDays,
-  quizLaterDay,
-  _qlUndo,
-  _qlPut,
-  _qlPutBack,
-  _qlWatch,
-  setQuizWriteLater,
-  quizLaterWindow,
-  quizLaterWaiting,
-  _qlStillWriting,
-  quizLaterHolds,
-  canFillBlank,
-  quizLaterItem,
-  quizLaterHold,
-  quizLaterWord,
-  QuizLater,
-});
+Object.assign(window, { canFillBlank, quizLaterItem, quizLaterHold, QuizLater });

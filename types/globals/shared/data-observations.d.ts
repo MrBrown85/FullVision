@@ -1,12 +1,6 @@
 // What shared/data-observations.js sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var _observationDims: typeof import('../../../shared/data-observations.js')._observationDims;
-declare var _observationLevel: typeof import('../../../shared/data-observations.js')._observationLevel;
-declare var _observationTagIds: typeof import('../../../shared/data-observations.js')._observationTagIds;
-declare var _observationAssessmentTitles: typeof import('../../../shared/data-observations.js')._observationAssessmentTitles;
 declare var _observationsPayloadToBlob: typeof import('../../../shared/data-observations.js')._observationsPayloadToBlob;
-declare var _OBSERVATION_PAGE: typeof import('../../../shared/data-observations.js')._OBSERVATION_PAGE;
-declare var _fetchObservationPages: typeof import('../../../shared/data-observations.js')._fetchObservationPages;
 declare var _hydrateObservations: typeof import('../../../shared/data-observations.js')._hydrateObservations;
 declare var _olderObservationsLoading: typeof import('../../../shared/data-observations.js')._olderObservationsLoading;
 declare var _loadOlderObservations: typeof import('../../../shared/data-observations.js')._loadOlderObservations;
@@ -22,26 +16,14 @@ declare var updateQuickOb: typeof import('../../../shared/data-observations.js')
 declare var _persistObservationCreate: typeof import('../../../shared/data-observations.js')._persistObservationCreate;
 declare var _persistObservationUpdate: typeof import('../../../shared/data-observations.js')._persistObservationUpdate;
 declare var _persistObservationDelete: typeof import('../../../shared/data-observations.js')._persistObservationDelete;
-declare var _FOLLOW_UP_KINDS: typeof import('../../../shared/data-observations.js')._FOLLOW_UP_KINDS;
-declare var _followUpKind: typeof import('../../../shared/data-observations.js')._followUpKind;
-declare var _cloneFollowUp: typeof import('../../../shared/data-observations.js')._cloneFollowUp;
-declare var _sortFollowUps: typeof import('../../../shared/data-observations.js')._sortFollowUps;
-declare var _followUpsByParent: typeof import('../../../shared/data-observations.js')._followUpsByParent;
-declare var _observationCopies: typeof import('../../../shared/data-observations.js')._observationCopies;
-declare var _saveFollowUps: typeof import('../../../shared/data-observations.js')._saveFollowUps;
 declare var getObservationFollowUps: typeof import('../../../shared/data-observations.js').getObservationFollowUps;
 declare var isObservationResolved: typeof import('../../../shared/data-observations.js').isObservationResolved;
 declare var isOpenConcern: typeof import('../../../shared/data-observations.js').isOpenConcern;
 declare var getOpenConcerns: typeof import('../../../shared/data-observations.js').getOpenConcerns;
 declare var addObservationFollowUp: typeof import('../../../shared/data-observations.js').addObservationFollowUp;
-declare var _eachFollowUpCopy: typeof import('../../../shared/data-observations.js')._eachFollowUpCopy;
 declare var updateObservationFollowUp: typeof import('../../../shared/data-observations.js').updateObservationFollowUp;
 declare var deleteObservationFollowUp: typeof import('../../../shared/data-observations.js').deleteObservationFollowUp;
-declare var _persistFollowUpCreate: typeof import('../../../shared/data-observations.js')._persistFollowUpCreate;
-declare var _TEMPLATE_SENTIMENTS: typeof import('../../../shared/data-observations.js')._TEMPLATE_SENTIMENTS;
 declare var _STARTER_SCOPE: typeof import('../../../shared/data-observations.js')._STARTER_SCOPE;
-declare var _cleanObservationTemplate: typeof import('../../../shared/data-observations.js')._cleanObservationTemplate;
-declare var _starterDims: typeof import('../../../shared/data-observations.js')._starterDims;
 declare var _observationTemplatesFromServer: typeof import('../../../shared/data-observations.js')._observationTemplatesFromServer;
 declare var _foldClassStarters: typeof import('../../../shared/data-observations.js')._foldClassStarters;
 declare var getObservationTemplates: typeof import('../../../shared/data-observations.js').getObservationTemplates;
@@ -49,12 +31,8 @@ declare var saveObservationTemplates: typeof import('../../../shared/data-observ
 declare var noteObservationTemplateUse: typeof import('../../../shared/data-observations.js').noteObservationTemplateUse;
 declare var getObservationTemplatesByUse: typeof import('../../../shared/data-observations.js').getObservationTemplatesByUse;
 declare var _templateSaveQueue: typeof import('../../../shared/data-observations.js')._templateSaveQueue;
-declare var _observationTemplateChanged: typeof import('../../../shared/data-observations.js')._observationTemplateChanged;
-declare var _persistObservationTemplatesToCanonical: typeof import('../../../shared/data-observations.js')._persistObservationTemplatesToCanonical;
-declare var _newObservationTemplateId: typeof import('../../../shared/data-observations.js')._newObservationTemplateId;
 declare var addObservationTemplates: typeof import('../../../shared/data-observations.js').addObservationTemplates;
 declare var addObservationTemplate: typeof import('../../../shared/data-observations.js').addObservationTemplate;
-declare var _templateIndex: typeof import('../../../shared/data-observations.js')._templateIndex;
 declare var updateObservationTemplate: typeof import('../../../shared/data-observations.js').updateObservationTemplate;
 declare var removeObservationTemplate: typeof import('../../../shared/data-observations.js').removeObservationTemplate;
 declare var moveObservationTemplate: typeof import('../../../shared/data-observations.js').moveObservationTemplate;
@@ -64,7 +42,6 @@ declare var getAssignmentObs: typeof import('../../../shared/data-observations.j
 declare var getStudentAssignmentFeedback: typeof import('../../../shared/data-observations.js').getStudentAssignmentFeedback;
 declare var hasAssignmentFeedback: typeof import('../../../shared/data-observations.js').hasAssignmentFeedback;
 declare var getCustomTags: typeof import('../../../shared/data-observations.js').getCustomTags;
-declare var _customTagSaveQueue: typeof import('../../../shared/data-observations.js')._customTagSaveQueue;
 declare var _customTagIds: typeof import('../../../shared/data-observations.js')._customTagIds;
 declare var saveCustomTags: typeof import('../../../shared/data-observations.js').saveCustomTags;
 declare var _persistCustomTagsToCanonical: typeof import('../../../shared/data-observations.js')._persistCustomTagsToCanonical;

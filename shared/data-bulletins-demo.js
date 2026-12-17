@@ -317,12 +317,10 @@ export function _bltDemoAgain(cid, id, ids) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _bltDemoKey,
   _bltDemoLoad,
   _bltDemoSave,
   saveDemoBulletinsSeed,
   _bltDemoGroups,
-  _bltDemoBulletin,
   _bltDemoRead,
   _bltDataUrl,
   _bltDemoPost,

@@ -23,4 +23,4 @@ export function _quizStoreRead(key, load) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _quizReadSeen, _quizStoreRead });
+Object.assign(window, { _quizStoreRead });

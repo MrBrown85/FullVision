@@ -72,5 +72,3 @@ export const GraderAudioKeys = (function () {
   install();
   return { install: install };
 })();
-
-window.GraderAudioKeys = GraderAudioKeys; // bridge until the classic files that read it import it

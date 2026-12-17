@@ -1,6 +1,5 @@
 // What shared/data-utilities.js sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var _CSS_COLOR_RE: typeof import('../../../shared/data-utilities.js')._CSS_COLOR_RE;
 declare var cssColor: typeof import('../../../shared/data-utilities.js').cssColor;
 declare var initials: typeof import('../../../shared/data-utilities.js').initials;
 declare var fullName: typeof import('../../../shared/data-utilities.js').fullName;
@@ -21,7 +20,6 @@ declare var _localDayOf: typeof import('../../../shared/data-utilities.js')._loc
 declare var _plainObject: typeof import('../../../shared/data-utilities.js')._plainObject;
 declare var _rpcRows: typeof import('../../../shared/data-utilities.js')._rpcRows;
 declare var _rpcObject: typeof import('../../../shared/data-utilities.js')._rpcObject;
-declare var _UUID_RE: typeof import('../../../shared/data-utilities.js')._UUID_RE;
 declare var _isUuid: typeof import('../../../shared/data-utilities.js')._isUuid;
 declare var _refusalsReported: typeof import('../../../shared/data-utilities.js')._refusalsReported;
 declare var _warnWriteRefused: typeof import('../../../shared/data-utilities.js')._warnWriteRefused;

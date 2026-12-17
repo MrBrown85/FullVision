@@ -3,15 +3,11 @@
 declare var getModules: typeof import('../../../shared/data-student-records.js').getModules;
 declare var saveModules: typeof import('../../../shared/data-student-records.js').saveModules;
 declare var _moduleSaveQueue: typeof import('../../../shared/data-student-records.js')._moduleSaveQueue;
-declare var _moduleChanged: typeof import('../../../shared/data-student-records.js')._moduleChanged;
-declare var _deleteRemovedModules: typeof import('../../../shared/data-student-records.js')._deleteRemovedModules;
-declare var _persistModulesToCanonical: typeof import('../../../shared/data-student-records.js')._persistModulesToCanonical;
 declare var getModuleById: typeof import('../../../shared/data-student-records.js').getModuleById;
 declare var getNotes: typeof import('../../../shared/data-student-records.js').getNotes;
 declare var _noteIds: typeof import('../../../shared/data-student-records.js')._noteIds;
 declare var _noteSaveQueue: typeof import('../../../shared/data-student-records.js')._noteSaveQueue;
 declare var saveNotes: typeof import('../../../shared/data-student-records.js').saveNotes;
-declare var _persistNotesToCanonical: typeof import('../../../shared/data-student-records.js')._persistNotesToCanonical;
 declare var getFlags: typeof import('../../../shared/data-student-records.js').getFlags;
 declare var saveFlags: typeof import('../../../shared/data-student-records.js').saveFlags;
 declare var isStudentFlagged: typeof import('../../../shared/data-student-records.js').isStudentFlagged;

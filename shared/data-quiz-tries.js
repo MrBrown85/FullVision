@@ -308,24 +308,7 @@ export function saveDemoQuizTriesSeed(cid, aid, tries) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  _QT_QUIET,
-  _qtOnDevice,
-  _qtKey,
-  _qtLoad,
-  _qtSave,
-  _qtDemoReply,
-  quizDemoAnswered,
-  _qtWrite,
-  _qtFindTry,
-  _qtDemoChange,
-  _qtAnswerWrite,
-  markQuizAnswer,
-  levelQuizAnswer,
-  reopenQuiz,
-  confirmQuizMarks,
-  saveDemoQuizTriesSeed,
-});
+Object.assign(window, { _qtOnDevice, quizDemoAnswered, _qtWrite, _qtFindTry, _qtDemoChange, saveDemoQuizTriesSeed });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).

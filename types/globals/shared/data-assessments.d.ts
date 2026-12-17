@@ -2,12 +2,9 @@
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getAssessments: typeof import('../../../shared/data-assessments.js').getAssessments;
 declare var isDraftAssessment: typeof import('../../../shared/data-assessments.js').isDraftAssessment;
-declare var _assignedLists: typeof import('../../../shared/data-assessments.js')._assignedLists;
 declare var getAssignedAssessments: typeof import('../../../shared/data-assessments.js').getAssignedAssessments;
-declare var _assessmentIndexes: typeof import('../../../shared/data-assessments.js')._assessmentIndexes;
 declare var _assessmentsRekeyed: typeof import('../../../shared/data-assessments.js')._assessmentsRekeyed;
 declare var _assessmentInClass: typeof import('../../../shared/data-assessments.js')._assessmentInClass;
-declare var _rubricSigs: typeof import('../../../shared/data-assessments.js')._rubricSigs;
 declare var _rubricWorkSig: typeof import('../../../shared/data-assessments.js')._rubricWorkSig;
 declare var _assessmentFieldsAgree: typeof import('../../../shared/data-assessments.js')._assessmentFieldsAgree;
 declare var saveAssessments: typeof import('../../../shared/data-assessments.js').saveAssessments;
@@ -18,7 +15,6 @@ declare var _assessmentChanged: typeof import('../../../shared/data-assessments.
 declare var _localCollabModeFromCanonical: typeof import('../../../shared/data-assessments.js')._localCollabModeFromCanonical;
 declare var _canonicalCollabModeFromAssessment: typeof import('../../../shared/data-assessments.js')._canonicalCollabModeFromAssessment;
 declare var _collabConfigFromAssessment: typeof import('../../../shared/data-assessments.js')._collabConfigFromAssessment;
-declare var _persistAssessmentCollab: typeof import('../../../shared/data-assessments.js')._persistAssessmentCollab;
 declare var _canonicalCreateAssessment: typeof import('../../../shared/data-assessments.js')._canonicalCreateAssessment;
 declare var _changedPatch: typeof import('../../../shared/data-assessments.js')._changedPatch;
 declare var _canonicalUpdateAssessment: typeof import('../../../shared/data-assessments.js')._canonicalUpdateAssessment;
