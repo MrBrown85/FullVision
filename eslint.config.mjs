@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import globals from 'globals';
 import { sourceTypeOf } from './scripts/source-type.mjs';
+import { isCodeFile, readCode } from './scripts/source-code.mjs';
+import * as tsParser from './scripts/eslint-ts-parser.mjs';
 import { pageGlobals } from './scripts/lint-globals.mjs';
 import { NO_UNDEF_FILES, strictGlobals, guardedWhere } from './scripts/lint-ratchet.mjs';
 import { guardedGlobals } from './scripts/lint-guarded-globals.mjs';
@@ -48,10 +50,13 @@ const moduleFiles = ['shared', 'teacher', 'teacher-mobile', 's']
   .flatMap(dir =>
     fs
       .readdirSync(import.meta.dirname + '/' + dir, { recursive: true })
-      .filter(f => f.endsWith('.js'))
+      .filter(f => isCodeFile(f))
       .map(f => dir + '/' + f),
   )
-  .filter(f => sourceTypeOf(fs.readFileSync(import.meta.dirname + '/' + f, 'utf8')) === 'module');
+  .filter(f => sourceTypeOf(readCode(import.meta.dirname + '/' + f)) === 'module');
+
+// .ts app files: espree on the text with its types blanked (scripts/eslint-ts-parser.mjs).
+const tsFiles = ['shared/**/*.ts', 'teacher/**/*.ts', 'teacher-mobile/**/*.ts', 's/**/*.ts'];
 
 export default [
   {
@@ -81,6 +86,15 @@ export default [
       ecmaVersion: 'latest',
       sourceType: 'script',
       globals: { ...globals.browser, Sentry: 'readonly', module: 'readonly' },
+    },
+    rules: RULES,
+  },
+  {
+    files: tsFiles,
+    languageOptions: {
+      parser: tsParser,
+      sourceType: 'module',
+      globals: { ...globals.browser, Sentry: 'readonly' },
     },
     rules: RULES,
   },

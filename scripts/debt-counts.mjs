@@ -26,6 +26,7 @@ import * as espree from 'espree';
 import * as eslintScope from 'eslint-scope';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isCodeFile, readCode } from './source-code.mjs';
 import { bridgeOf } from './modules/repo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -224,8 +225,8 @@ function filesUnder(root, ext) {
 // Every app file but a minified one. The bridge is counted in all of them: the banks and the sample class, left
 // out of the other counts, are modules with bridges too.
 export function allAppJsFiles(root) {
-  return filesUnder(root, '.js')
-    .filter(f => DIRS.some(d => f.startsWith(d + '/')) && !f.endsWith('.min.js'))
+  return [...filesUnder(root, '.js'), ...filesUnder(root, '.ts')]
+    .filter(f => isCodeFile(f) && DIRS.some(d => f.startsWith(d + '/')) && !f.endsWith('.min.js'))
     .sort();
 }
 
@@ -271,7 +272,7 @@ export function countAll(root) {
   for (const f of allAppJsFiles(root)) {
     let ast;
     try {
-      ast = parse(fs.readFileSync(path.join(root, f), 'utf8'));
+      ast = parse(readCode(path.join(root, f)));
     } catch (e) {
       throw new Error(`${f} did not parse: ${e.message}`);
     }

@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isCodeFile, codeOf } from './source-code.mjs';
 import { isGeneratedList } from './modules/entry-list.mjs';
 
 export const FILE_LIMIT = 400;
@@ -51,7 +52,7 @@ export function sourceFiles(root = ROOT) {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = dir + '/' + entry.name;
       if (entry.isDirectory()) walk(rel);
-      else if (entry.name.endsWith('.js') && !EXEMPT.some(re => re.test(rel))) out.push(rel);
+      else if (isCodeFile(entry.name) && !EXEMPT.some(re => re.test(rel))) out.push(rel);
     }
   };
   DIRS.forEach(walk);
@@ -177,7 +178,7 @@ export function measure(root = ROOT) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     files[rel] = lineCount(src);
     if (isGeneratedList(src)) generated.push(rel);
-    for (const [name, f] of Object.entries(longFunctions(src)))
+    for (const [name, f] of Object.entries(longFunctions(codeOf(rel, src))))
       functions[rel + ' :: ' + name] = { ...f, file: rel, name };
   }
   return { files, functions, generated };

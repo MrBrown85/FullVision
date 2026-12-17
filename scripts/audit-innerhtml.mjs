@@ -43,6 +43,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { simple as walkSimple, ancestor as walkAncestor, findNodeAround } from 'acorn-walk';
+import { isCodeFile, readCode } from './source-code.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,13 +94,13 @@ function collectFiles(root) {
   const abs = path.join(REPO, root);
   if (!fs.existsSync(abs)) return [];
   const st = fs.statSync(abs);
-  if (st.isFile()) return abs.endsWith('.js') ? [abs] : [];
+  if (st.isFile()) return isCodeFile(abs) ? [abs] : [];
   const out = [];
   for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
     if (EXCLUDE_DIR.has(ent.name)) continue;
     const p = path.join(abs, ent.name);
     if (ent.isDirectory()) out.push(...collectFiles(path.relative(REPO, p)));
-    else if (ent.name.endsWith('.js')) out.push(p);
+    else if (isCodeFile(ent.name)) out.push(p);
   }
   return out;
 }
@@ -114,7 +115,7 @@ function collectFiles(root) {
 const SAFE_MARK = /html-safe:\s*\S/;
 const SAFE_LINES = new Map(); // file → Set of line numbers a marker covers
 
-function parseFile(file, src = fs.readFileSync(file, 'utf8')) {
+function parseFile(file, src = readCode(file)) {
   const comments = [];
   const opts = sourceType => ({ ecmaVersion: 'latest', sourceType, locations: true, onComment: comments });
   let result;
@@ -508,7 +509,7 @@ export function auditTexts(texts) {
   const parsed = [];
   const parseErrors = [];
   for (const [f, text] of texts) {
-    const { src, ast, parseError } = parseFile(f, text === undefined ? fs.readFileSync(f, 'utf8') : text);
+    const { src, ast, parseError } = parseFile(f, text === undefined ? readCode(f) : text);
     if (parseError) parseErrors.push({ file: path.relative(REPO, f), error: parseError });
     parsed.push({ file: f, src, ast });
     indexFunctions(f, ast, src);

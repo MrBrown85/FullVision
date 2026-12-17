@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { appJsFiles } from './debt-counts.mjs';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
+import { isCodeFile } from './source-code.mjs';
 
 export const BASELINE_DIR = 'tests/strict-baseline';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -135,7 +136,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     process.exit(0);
   }
   // The tracked app files, plus any app file tsc reports (a new one not yet added).
-  const isApp = f => f.endsWith('.js') && DIRS.some(d => f.startsWith(d + '/')) && !EXEMPT.some(re => re.test(f));
+  const isApp = f => isCodeFile(f) && DIRS.some(d => f.startsWith(d + '/')) && !EXEMPT.some(re => re.test(f));
   const files = [...new Set([...appJsFiles(ROOT), ...Object.keys(counts).filter(isApp)])];
   const problems = check(baseline, counts, files);
   if (problems.length) {
