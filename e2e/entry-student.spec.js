@@ -18,7 +18,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { entryImports } from '../scripts/modules/entry-list.mjs';
-import { builtFile, distFolder, entryFile, needsSourceFiles, whichBuild } from '../scripts/e2e-build.mjs';
+import { builtFile, entryFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
@@ -41,14 +41,17 @@ function runOrder(roots) {
 }
 const ORDER = runOrder(FILES);
 /* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
-const SOURCE = new Map(ORDER.map(f => [builtFile(f), f]));
+const sourceNames = () => new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('s/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
    the first chunk the entry imports, the one the build names for shared/html.ts. */
-const part = rel => (whichBuild() !== 'vite' || builtFile(rel) === rel ? builtFile(rel) : builtFile('shared/html.ts'));
+const part = rel => {
+  const file = builtFile(rel);
+  return file === rel || file === rel.replace(/\.ts$/, '.js') ? file : builtFile('shared/html.ts');
+};
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -62,6 +65,7 @@ test.beforeEach(async ({ page, browserName }) => {
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the page imports later (its grade files,
    Send Work) is not one of them. */
 async function markModules(page) {
+  const SOURCE = sourceNames();
   await page.route(/\.js(\?.*)?$/, async route => {
     const asked = new URL(route.request().url()).pathname.slice(1);
     const rel = SOURCE.get(asked);

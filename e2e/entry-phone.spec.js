@@ -15,7 +15,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { entryImports } from '../scripts/modules/entry-list.mjs';
-import { builtFile, distFolder, entryFile, needsSourceFiles, whichBuild } from '../scripts/e2e-build.mjs';
+import { builtFile, builtText, entryFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
@@ -38,14 +38,17 @@ function runOrder(roots) {
 }
 const ORDER = runOrder(FILES);
 /* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
-const SOURCE = new Map(ORDER.map(f => [builtFile(f), f]));
+const sourceNames = () => new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('teacher-mobile/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
    a chunk the entry imports and the sign-in page does not, the one the build names for shared/calc.ts. */
-const part = rel => (whichBuild() !== 'vite' || builtFile(rel) === rel ? builtFile(rel) : builtFile('shared/calc.ts'));
+const part = rel => {
+  const file = builtFile(rel);
+  return file === rel || file === rel.replace(/\.ts$/, '.js') ? file : builtFile('shared/calc.ts');
+};
 
 test.use({ serviceWorkers: 'block' });
 
@@ -58,6 +61,7 @@ test.beforeEach(async ({ page, browserName }) => {
 
 /* Each module, as it starts to run, adds its path to window.__fvRan. `after` adds a line to the end of a file. */
 async function markModules(page, after = {}) {
+  const SOURCE = sourceNames();
   await page.route(/\.js(\?.*)?$/, async route => {
     const asked = new URL(route.request().url()).pathname.slice(1);
     const rel = SOURCE.get(asked);
@@ -65,10 +69,7 @@ async function markModules(page, after = {}) {
     /* Read from the source tree, which the old build serves as written (every test here needs source files), not
        fetched through the server: about 190 files fetched at once reset CI's connections (ECONNRESET, "socket hang
        up"), and the file's text is what the server would send. */
-    const body =
-      `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` +
-      readFileSync(`${distFolder()}/${asked}`, 'utf-8') +
-      (after[rel] || '');
+    const body = `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + builtText(asked) + (after[rel] || '');
     await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
   });
 }
