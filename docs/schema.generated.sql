@@ -58,6 +58,8 @@ table public.assessment (rls on)
   self_group_max integer
   takes_photos boolean not null default true
   takes_writing boolean not null default true
+  deleted_at timestamp with time zone
+  deleted_changed_at timestamp with time zone
   constraint assessment_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
   constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text, 'term'::text])))
   constraint assessment_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.category(id) ON DELETE SET NULL
@@ -82,6 +84,7 @@ table public.assessment (rls on)
   CREATE INDEX assessment_copy_group_idx ON public.assessment USING btree (copy_group) WHERE (copy_group IS NOT NULL)
   CREATE INDEX assessment_course_idx ON public.assessment USING btree (course_id)
   CREATE INDEX assessment_date_assigned_idx ON public.assessment USING btree (course_id, date_assigned)
+  CREATE INDEX assessment_deleted_idx ON public.assessment USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)
   CREATE UNIQUE INDEX assessment_id_course_uk ON public.assessment USING btree (id, course_id)
   CREATE INDEX assessment_module_idx ON public.assessment USING btree (module_id)
   CREATE UNIQUE INDEX assessment_pkey ON public.assessment USING btree (id)
@@ -622,6 +625,7 @@ table public.enrollment (rls on)
   CREATE TRIGGER mark_audit_gone AFTER DELETE ON public.enrollment REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION fv_private.mark_audit_gone()
   CREATE TRIGGER recording_take_left AFTER UPDATE OF withdrawn_at ON public.enrollment FOR EACH ROW WHEN (((old.withdrawn_at IS NULL) AND (new.withdrawn_at IS NOT NULL))) EXECUTE FUNCTION public._recording_take_left()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF course_id, student_id ON public.enrollment FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('course_id:course', 'student_id:student')
+  CREATE TRIGGER score_audit_gone AFTER DELETE ON public.enrollment REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION fv_private.score_audit_gone()
   CREATE TRIGGER submission_gone AFTER DELETE ON public.enrollment FOR EACH ROW EXECUTE FUNCTION public._submission_gone()
   CREATE TRIGGER submission_truncate AFTER TRUNCATE ON public.enrollment FOR EACH STATEMENT EXECUTE FUNCTION public._submission_truncated()
   CREATE TRIGGER work_feedback_gone AFTER DELETE ON public.enrollment FOR EACH ROW EXECUTE FUNCTION public._work_feedback_gone()
@@ -1747,7 +1751,7 @@ table public.score (rls on)
   CREATE INDEX score_enrollment_idx ON public.score USING btree (enrollment_id)
   CREATE UNIQUE INDEX score_pkey ON public.score USING btree (id)
   CREATE TRIGGER course_sync_cursor_score_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.score FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'enrollment')
-  CREATE TRIGGER grade_audit AFTER INSERT OR UPDATE ON public.score FOR EACH ROW EXECUTE FUNCTION fv_private.score_audit_row()
+  CREATE TRIGGER grade_audit AFTER INSERT OR DELETE OR UPDATE ON public.score FOR EACH ROW EXECUTE FUNCTION fv_private.score_audit_row()
   CREATE TRIGGER grade_return_delete AFTER DELETE ON public.score REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_insert AFTER INSERT ON public.score REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_update AFTER UPDATE ON public.score REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
@@ -1756,24 +1760,25 @@ table public.score (rls on)
   policy score_same_class for all to public using (public.fv_owns_score_cell(enrollment_id, assessment_id)) with check (public.fv_owns_score_cell(enrollment_id, assessment_id))
 table public.score_audit (rls on)
   id uuid not null default gen_random_uuid()
-  score_id uuid not null
+  score_id uuid
   changed_by uuid
   old_value numeric
   new_value numeric
   old_status text
   new_status text
   changed_at timestamp with time zone not null default now()
+  enrollment_id uuid not null
+  assessment_id uuid not null
+  course_id uuid not null
   constraint score_audit_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.teacher(id) ON DELETE SET NULL
   constraint score_audit_pkey PRIMARY KEY (id)
-  constraint score_audit_score_id_fkey FOREIGN KEY (score_id) REFERENCES public.score(id) ON DELETE CASCADE
+  CREATE INDEX score_audit_cell_idx ON public.score_audit USING btree (enrollment_id, assessment_id, changed_at DESC)
   CREATE INDEX score_audit_changed_at_idx ON public.score_audit USING btree (changed_at)
   CREATE INDEX score_audit_changed_by_idx ON public.score_audit USING btree (changed_by)
   CREATE UNIQUE INDEX score_audit_pkey ON public.score_audit USING btree (id)
   CREATE INDEX score_audit_score_idx ON public.score_audit USING btree (score_id, changed_at DESC)
-  CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF score_id, changed_by ON public.score_audit FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('score_id:score', 'changed_by:teacher')
-  policy score_audit_read for select to public using ((EXISTS ( SELECT 1
-   FROM public.score s
-  WHERE ((s.id = score_audit.score_id) AND public.fv_owns_enrollment(s.enrollment_id)))))
+  CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF score_id, enrollment_id, assessment_id, changed_by ON public.score_audit FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('score_id:score', 'enrollment_id:enrollment', 'assessment_id:assessment', 'changed_by:teacher')
+  policy score_audit_read for select to authenticated using (public.fv_owns_enrollment(enrollment_id))
 table public.section (rls on)
   id uuid not null default gen_random_uuid()
   course_id uuid not null
@@ -2535,7 +2540,8 @@ function public.create_observation(p_course_id uuid, p_body text, p_sentiment te
 function public.create_observation_follow_up(p_follow_up_of uuid, p_body text, p_kind text, p_idempotency_key uuid, p_created_at timestamp with time zone) returns uuid
 function public.create_report_issue(p_course_id uuid, p_term integer, p_term_label text, p_paper text, p_form jsonb, p_students jsonb, p_idempotency_key uuid) returns jsonb
 function public.create_student_and_enroll(p_course_id uuid, p_first_name text, p_last_name text, p_preferred_name text, p_pronouns text, p_student_number text, p_email text, p_date_of_birth date, p_designations text[], p_existing_student_id uuid, p_idempotency_key uuid) returns jsonb
-function public.delete_assessment(p_id uuid) returns void
+function public.delete_assessment(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb
+function public.delete_assessment_forever(p_id uuid, p_deleted_at timestamp with time zone, p_idempotency_key uuid) returns jsonb
 function public.delete_bulletin(p_bulletin_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.delete_category(p_id uuid) returns void
 function public.delete_comment_template(p_id uuid, p_idempotency_key uuid) returns jsonb
@@ -2629,6 +2635,7 @@ function public.list_course_student_profiles(p_course_id uuid) returns TABLE(stu
 function public.list_course_submissions(p_course_id uuid) returns jsonb security definer
 function public.list_course_submissions_since(p_course_id uuid, p_version text) returns jsonb
 function public.list_course_term_attendance(p_course_id uuid) returns jsonb
+function public.list_deleted_assessments(p_course_id uuid) returns jsonb
 function public.list_no_school_days(p_course_id uuid) returns jsonb
 function public.list_questionnaire_templates() returns jsonb
 function public.list_quiz(p_assessment_id uuid) returns jsonb security definer
@@ -2670,6 +2677,7 @@ function public.reorder_roster(p_ids uuid[]) returns void
 function public.reorder_sections(p_ids uuid[]) returns void
 function public.reorder_subjects(p_ids uuid[]) returns void
 function public.reorder_tags(p_ids uuid[]) returns void
+function public.restore_assessment(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb
 function public.restore_section(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.restore_teacher() returns void
 function public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer

@@ -1,0 +1,22 @@
+# Recently Deleted (2026121710 to 2026121716, 2026-12-17)
+
+`recently_deleted.py` proves the seven files of Recently Deleted (`docs/plans/recently-deleted-plan.md`): `../2026121710_score_history_stands_alone.sql` (a score's history outlives the score), `../2026121711_assessment_deleted_at.sql` (the two columns and the student page), `../2026121712_hidden_from_class_load.sql` and `../2026121713_hidden_from_class_reads.sql` (the class bundle and the reads beside it), `../2026121714_hidden_from_lists.sql` (the other reads), `../2026121715_writes_leave_hidden_whole.sql` (Clear Row, report comments, bulletins, categories, duplicates) and `../2026121716_assessment_recently_deleted.sql` (delete hides; restore, Delete Forever, the list and the purge). They are applied in that order, after Take Back's `2026121701` and `2026121702`. Seven files so each is small enough to send whole (the largest is 44 KB).
+
+The files are written by `recently-deleted-write/gen.py` from the rebuilt database's own function text with checked edits (each edit must match exactly once), then `recently_deleted.py fingerprints` fills their md5 lists, writes each file's undo, the fast stop (`recently-deleted-stop.sql`), `recently-deleted-undo-all.sql`, and the pre- and post-checks. Template, copies and seeding as `step3_common.py`; a template rebuilt from the repo already holds the files, and the script takes it back with `recently-deleted-undo-all.sql` first. Never against gradebook-prod.
+
+```bash
+DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # ICU en-US
+PGHOST=127.0.0.1 PGPORT=<port> PGUSER=postgres PGDATABASE=<db> PG8000_PATH=<dir> python3 recently_deleted.py
+FV_NONSUPER=<role> ... python3 recently_deleted.py apply undo history hide writes purge   # as a role that is not a superuser
+DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/postgres npm run test:db                # the security rule tests, with the files in the baseline
+```
+
+The scenarios: `history` (Clear Row, Clear Column, a move and a piece deleted for good keep their score history; a student and a class take it; another teacher reads none; the 2-year cleanup); `hide` (delete and restore, every row under the piece unchanged and the bundle as before; the newer change wins both ways; a repeat keeps its 30 days; a week-old delete gets its full 30; one key twice; a mark, a Return and a Take Back land on a hidden piece; a taken-back piece restored is still taken back; another teacher; a visitor; the released app's one-argument call; Delete Forever with an old date, after a restore, and with the listed date, its linked observation going, files queued, history kept); `writes` (Clear Row, a report comment's mentions, a bulletin's link, a category, duplicate_assessment, two reads given a hidden id); `purge` (over and under 30 days, linked observations, files, history, a purge that fails); `race` (delete, restore, a score save, Clear Row, Return, Take Back and the purge on one class at once, 60 rounds; Delete Forever, a save and the purge on one piece, 30 rounds); `apply`; `undo` (the stop, the full undo refusing while a piece is hidden, the catalog as before).
+
+`test:db` adds `tests/db/deleted-assessment-hidden.mjs`: with four of teacher A's pieces hidden, each of the 270 functions a teacher may run is called with A's own ids, and none may give a hidden piece (or the observation linked to one) back, unless named there as a write that acts on the piece it is given, or as a function the app never calls. Its first run found `list_no_school_days`, now in `2026121714`. `tests/db/student-routes.mjs` gains the student's side: a deleted piece leaves the page, the work list and the feedback, sending to it is refused, and a restore brings it back.
+
+What the run found, fixed before this was written:
+
+- A save that was waiting for a piece Delete Forever removed meanwhile is refused by row security (42501), as it is today when a piece is deleted under it. Accepted: the piece is gone.
+
+Result on 2026-12-17, PostgreSQL 17 (Postgres.app), ICU `en-US`: 139 of 139 ok on a template from before the files and 112 of 112 (`apply`, `undo`, `hide`) on one rebuilt with them; 141 of 141 for `apply`, `undo`, `history`, `hide`, `writes` and `purge` as a role that is not a superuser. PostgreSQL counted no deadlock. `test:db`: every security rule test passed. Not run in a C-locale database: nothing sorts text.

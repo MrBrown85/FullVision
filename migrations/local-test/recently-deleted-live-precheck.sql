@@ -42,6 +42,7 @@ with expected(fn, md5) as (values
     ('public.list_course_resources(uuid)', 'aedc2494e8d6236cc287a0c1afc9b412'),
     ('public.list_course_student_profiles(uuid)', '382e0819ec46b04a2d431b7e00bcb609'),
     ('public.list_course_submissions(uuid)', 'd1c743247920e9d73b30e2a2e2834aba'),
+    ('public.list_no_school_days(uuid)', 'f3457a0747b2896284dcede6ad0bbe44'),
     ('public.list_quiz(uuid)', '4b5a877bdade0126970b90acbfa613d7'),
     ('public.list_quiz_pictures(uuid)', '506b00d5f466cfdf2ce876fc010e9cb8'),
     ('public.list_quiz_tries(uuid)', 'cbd3dd99631ef1edce26b9b70dbfc51d'),

@@ -13,7 +13,8 @@
 -- piece's id, list_assessment_markup, list_quiz, list_quiz_tries and list_quiz_pictures answer as for one that does
 -- not exist (P0002), and list_quiz_written with nothing. get_submission_writing answers P0002 for work on one.
 -- fv_status_counts, course_draft_count and _push_class_to_grade (the To Grade count) leave it out.
--- fv_private.bulletin_json shows no linked piece while it is hidden. list_course_grade_returns and
+-- list_no_school_days leaves out a hidden piece's moves. fv_private.bulletin_json shows no linked piece while it is
+-- hidden. list_course_grade_returns and
 -- course_draft_count start from 2026121701's text (Take Back).
 --
 -- == What it does to existing rows ==
@@ -82,6 +83,7 @@ begin
             ('public.list_course_recordings(uuid)', 'b2bbd547823379abf464a015060164f9', 'public.list_course_recordings(uuid)', '916b5d2793f2211eb261a2b6bf8370dc'),
             ('public.list_course_resources(uuid)', 'aedc2494e8d6236cc287a0c1afc9b412', 'public.list_course_resources(uuid)', '193ba912bd39f1cd130cd91f0bc643a9'),
             ('public.list_course_submissions(uuid)', 'd1c743247920e9d73b30e2a2e2834aba', 'public.list_course_submissions(uuid)', '53a3b7986ab4ce8f139db07f0fa79ef6'),
+            ('public.list_no_school_days(uuid)', 'f3457a0747b2896284dcede6ad0bbe44', 'public.list_no_school_days(uuid)', '4f29b8d2cf7b1bcba3f714f1c53bc239'),
             ('public.list_quiz(uuid)', '4b5a877bdade0126970b90acbfa613d7', 'public.list_quiz(uuid)', 'ea28e7fdf53f360eb2e7ca23ded1156d'),
             ('public.list_quiz_pictures(uuid)', '506b00d5f466cfdf2ce876fc010e9cb8', 'public.list_quiz_pictures(uuid)', '36893ed9bbda6558d029d2cd3125265a'),
             ('public.list_quiz_tries(uuid)', 'cbd3dd99631ef1edce26b9b70dbfc51d', 'public.list_quiz_tries(uuid)', 'edc61804daa56fac476a9af281533687'),
@@ -688,6 +690,22 @@ AS $function$
       from piece p;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_no_school_days(p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+    -- A day School Is On again (is_off false) is left out. Row security gives another teacher nothing.
+    -- 2026121714: a move of a piece in Recently Deleted is left out (it is kept, and shown again after a restore).
+    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), coalesce((
+               select jsonb_agg(x.move order by x.n) from jsonb_array_elements(d.moves) with ordinality as x(move, n)
+                where not exists (select 1 from assessment hx where hx.id::text = x.move->>'aid' and hx.deleted_at is not null)),
+               '[]'::jsonb)), '{}'::jsonb)
+      from no_school_day d
+     where d.course_id = p_course_id and d.is_off;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.bulletin_json(p_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -743,6 +761,7 @@ begin
             ('public.list_course_recordings(uuid)', '916b5d2793f2211eb261a2b6bf8370dc', '', 'authenticated, service_role'),
             ('public.list_course_resources(uuid)', '193ba912bd39f1cd130cd91f0bc643a9', '', 'authenticated'),
             ('public.list_course_submissions(uuid)', '53a3b7986ab4ce8f139db07f0fa79ef6', '', 'authenticated, service_role'),
+            ('public.list_no_school_days(uuid)', '4f29b8d2cf7b1bcba3f714f1c53bc239', '', 'authenticated, service_role'),
             ('public.list_quiz(uuid)', 'ea28e7fdf53f360eb2e7ca23ded1156d', '', 'authenticated'),
             ('public.list_quiz_pictures(uuid)', '36893ed9bbda6558d029d2cd3125265a', '', 'authenticated'),
             ('public.list_quiz_tries(uuid)', 'edc61804daa56fac476a9af281533687', '', 'authenticated'),

@@ -740,6 +740,27 @@ export async function testStudentRoutes(url, { fail, say }) {
     ),
   );
 
+  // Recently Deleted (2026121711 to 16): a piece the teacher deletes leaves the student's page and its routes, and a
+  // restore brings it back.
+  asTeacher(`public.delete_assessment('${ids.a_photo}')`);
+  const hiddenReads = {};
+  for (const r of ['page', 'work', 'feedback'])
+    hiddenReads[r] = await route(`${r} read with a piece in Recently Deleted`, { route: r, ...me });
+  check('the page, the work list and the feedback leave out a piece in Recently Deleted', () =>
+    Object.values(hiddenReads).every(x => !JSON.stringify(x).includes(ids.a_photo)),
+  );
+  const sendHidden = await post(handleStudent, {
+    route: 'send-start',
+    ...me,
+    ...photo,
+    request_id: crypto.randomUUID(),
+    pages: [page],
+  });
+  check('sending work to it is refused, as for a piece not there', () => sendHidden.body.ok === false);
+  asTeacher(`public.restore_assessment('${ids.a_photo}')`);
+  const shownAgain = await route('the page read after the restore', { route: 'page', ...me });
+  check('restored, it is on the page again', () => JSON.stringify(shownAgain).includes(ids.a_photo));
+
   await route('signed out', { route: 'done', session: S2.session });
 
   // 3. Coverage.

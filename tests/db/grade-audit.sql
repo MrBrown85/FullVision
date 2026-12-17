@@ -47,7 +47,8 @@ declare
     _out jsonb := '[]';
 begin
     -- [label, sql, role, score_audit rows, term_rating_audit rows, error code]. Rows: one per real change, none for a
-    -- no-op. A step that deletes a score is not counted (its audit rows go with it, ON DELETE CASCADE).
+    -- no-op. A score deleted (Clear Row, Clear Column, a piece deleted for good) is logged old -> nothing and keeps its
+    -- history (2026121710).
     _steps := jsonb_build_array(
         -- Straight to the tables, as /rest/v1/score and /rest/v1/term_rating would.
         jsonb_build_array('direct: insert a score with a value', format('insert into public.score (enrollment_id, assessment_id, value) values (%L, %L, 3)', e2, rub), 'authenticated', 1, 0, null),
@@ -75,9 +76,9 @@ begin
         jsonb_build_array('set_score_status change', format('select public.set_score_status(%L, %L, %L)', e2, prof, 'EXC'), 'authenticated', 1, 0, null),
         jsonb_build_array('clear_score (row kept for its comment)', format('select public.clear_score(%L, %L)', e1, pts), 'authenticated', 1, 0, null),
         jsonb_build_array('clear_score again', format('select public.clear_score(%L, %L)', e1, pts), 'authenticated', 0, 0, null),
-        jsonb_build_array('clear_row_scores', format('select public.clear_row_scores(%L, %L)', e2, c), 'authenticated', null, 0, null),
+        jsonb_build_array('clear_row_scores: one row for each score it deletes', format('select public.clear_row_scores(%L, %L)', e2, c), 'authenticated', 3, 0, null),
         jsonb_build_array('upsert_score before the column is cleared', format('select public.upsert_score(%L, %L, 3)', e2, pts), 'authenticated', 1, 0, null),
-        jsonb_build_array('clear_column_scores', format('select public.clear_column_scores(%L)', pts), 'authenticated', null, 0, null),
+        jsonb_build_array('clear_column_scores: one row for the score it clears', format('select public.clear_column_scores(%L)', pts), 'authenticated', 1, 0, null),
         jsonb_build_array('save_term_attendance new', format('select public.save_term_attendance(%L, 1, 3, 0)', e2), 'authenticated', 0, 2, null),
         jsonb_build_array('save_term_attendance same', format('select public.save_term_attendance(%L, 1, 3, 0)', e2), 'authenticated', 0, 0, null),
         jsonb_build_array('save_term_attendance change', format('select public.save_term_attendance(%L, 1, 4, 0)', e2), 'authenticated', 0, 1, null),
@@ -103,8 +104,10 @@ begin
         jsonb_build_array('mark: a tick moved to another student', format('update public.rubric_check_score set enrollment_id = %L where enrollment_id = %L and assessment_id = %L', e2, e1, rub), 'authenticated', 0, 0, null, 2),
         jsonb_build_array('mark: clear_column_scores (one level, one row with none)', format('select public.clear_column_scores(%L)', rub), 'authenticated', 0, 0, null, 1),
         jsonb_build_array('mark: direct delete of a competency level', format('delete from public.tag_score where enrollment_id = %L and assessment_id = %L', e1, prof), 'authenticated', 0, 0, null, 1),
-        -- A piece deleted for good: each mark it held is logged removed, and its history is kept (the one tick left).
-        jsonb_build_array('mark: delete_assessment', format('select public.delete_assessment(%L)', rub), 'authenticated', null, 0, null, 1),
+        -- Deleted, a piece only goes to Recently Deleted: nothing under it changes (2026121716).
+        jsonb_build_array('mark: delete_assessment hides, nothing logged', format('select public.delete_assessment(%L)', rub), 'authenticated', 0, 0, null, 0),
+        -- Deleted for good: each mark it held is logged removed, and its history is kept (the one tick left).
+        jsonb_build_array('mark: delete_assessment_forever', format('select public.delete_assessment_forever(%L, (select deleted_at from public.assessment where id = %L))', rub, rub), 'authenticated', 0, 0, null, 1),
         jsonb_build_array('mark: insert into mark_audit', format('insert into public.mark_audit (kind, enrollment_id, assessment_id, course_id, target_id, new_value) values (%L, %L, %L, %L, %L, 1)', 'rubric', e1, rub, c, crit), 'authenticated', 0, 0, '42501', 0),
         jsonb_build_array('mark: fv_private.mark_audit_row', 'select fv_private.mark_audit_row()', 'authenticated', 0, 0, '42501', 0)
     );

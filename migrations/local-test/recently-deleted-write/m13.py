@@ -14,7 +14,8 @@ H13 = '''
 -- piece's id, list_assessment_markup, list_quiz, list_quiz_tries and list_quiz_pictures answer as for one that does
 -- not exist (P0002), and list_quiz_written with nothing. get_submission_writing answers P0002 for work on one.
 -- fv_status_counts, course_draft_count and _push_class_to_grade (the To Grade count) leave it out.
--- fv_private.bulletin_json shows no linked piece while it is hidden. list_course_grade_returns and
+-- list_no_school_days leaves out a hidden piece's moves. fv_private.bulletin_json shows no linked piece while it is
+-- hidden. list_course_grade_returns and
 -- course_draft_count start from 2026121701's text (Take Back).
 --
 -- == What it does to existing rows ==
@@ -92,8 +93,15 @@ dc.sub("      join assessment a on a.id = g.assessment_id\n", "      join assess
 pg_ = F('public._push_class_to_grade')
 pg_.sub("             where a.score_mode <> 'dibels' and (p_assessment_id is null or a.id = p_assessment_id)),",
         "             where a.score_mode <> 'dibels' and (p_assessment_id is null or a.id = p_assessment_id)\n               and a.deleted_at is null),   -- 2026121714: not in Recently Deleted")
+ns = F('public.list_no_school_days')
+ns.sub("    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), d.moves), '{}'::jsonb)",
+       """    -- 2026121714: a move of a piece in Recently Deleted is left out (it is kept, and shown again after a restore).
+    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), coalesce((
+               select jsonb_agg(x.move order by x.n) from jsonb_array_elements(d.moves) with ordinality as x(move, n)
+                where not exists (select 1 from assessment hx where hx.id::text = x.move->>'aid' and hx.deleted_at is not null)),
+               '[]'::jsonb)), '{}'::jsonb)""")
 bj = F('fv_private.bulletin_json')
 bj.sub("       'assessment_id', b.assessment_id, 'reactions_on'",
        "       -- 2026121714: no linked piece while it is in Recently Deleted\n       'assessment_id', (select x.id from assessment x where x.id = b.assessment_id and x.deleted_at is null), 'reactions_on'")
-B13 = '-- == 2. The lists ==\n' + '\n'.join(f.sql() for f in (cs, fb, rc, gr, rs_, ac, mk, lq, lt, lpic, lw, dib, tr_, sw, sc_, dc, pg_, bj))
+B13 = '-- == 2. The lists ==\n' + '\n'.join(f.sql() for f in (cs, fb, rc, gr, rs_, ac, mk, lq, lt, lpic, lw, dib, tr_, sw, sc_, dc, pg_, ns, bj))
 write('2026121714_hidden_from_lists.sql', H13, B13)

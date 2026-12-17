@@ -110,8 +110,9 @@ def strip_checks(text):
         text = text[:a] + text[b:]
     return text
 
+ALL_UNDO = 'recently-deleted-undo-all.sql'
 class RD:
-    prefix = 'rd'; file = FILES[0]; undo = UNDO(NUM[0])
+    prefix = 'rd'; file = FILES[0]; undo = ALL_UNDO   # the seven undo files, newest first, in one
     def applied(self, d): return md5(d, 'public.list_deleted_assessments(uuid)') != 'absent' or md5(d, 'fv_private.score_audit_gone()') != 'absent'
 SPEC = RD()
 
@@ -152,6 +153,9 @@ def scen_fingerprints():
         open(os.path.join(HERE, PRE), 'w').write(precheck_text(pre))
         open(os.path.join(HERE, POST), 'w').write(postcheck_text(post))
         write_stop(start, sigs_now(d), d)
+        open(os.path.join(HERE, ALL_UNDO), 'w').write(
+            '-- The seven undo files of 2026121710 to 16, newest first, one after another. Each is its own transaction.\n\n'
+            + '\n'.join(open(os.path.join(HERE, UNDO(n))).read() for n in reversed(NUM)))
     finally: d.close()
 
 UNDO_HEAD = '''-- Undo of %(file)s. %(order)s
@@ -300,8 +304,11 @@ select 'pieces in Recently Deleted (information)', count(*)::text from public.as
 # ── Seeding helpers ──
 def copy_with(tag, files=True):
     d = Copy(SPEC, tag)
+    # The edge function's login, as live has it, where this server has the role (as take_back_return.py does).
     if d.one("select count(*) from pg_roles where rolname = 'fv_student_submit'"):
-        pass
+        for f in ('quiz_fix', 'reply', 'revision_start', 'revision_finish', 'revision_unsend', 'seen', 'rec_take_list'):
+            for s in d.all("select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'student_submit'::regnamespace and p.proname = :f", f=f):
+                d.run('grant execute on function %s to fv_student_submit' % s[0])
     if files:
         for f in FILES:
             r = d.file(f)

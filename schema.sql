@@ -287,6 +287,8 @@ create table assessment (
   display_order  integer     not null default 0,
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
+  deleted_at     timestamptz,                                       -- in Recently Deleted since (the server's clock when the delete landed); hidden from every read and the student page; purged after 30 days by fv_retention_cleanup (2026121711 and 16, not applied)
+  deleted_changed_at timestamptz,                                   -- when the newest delete or restore was made (fv_private.change_time): an older one that lands later changes nothing (2026121716)
   unique (id, course_id)                                            -- assessment_id_course_uk: what the score tables' keys point at (2026112602)
 );
 
@@ -521,9 +523,16 @@ create table competency_descriptor (
   primary key (teacher_id, competency_key, level)
 );
 
+-- One row per change to a score's value or status, written only by the grade_audit trigger. Since 2026121710 (not
+-- applied) as mark_audit: no key to the score, so a cleared score and a piece deleted for good keep their history (a
+-- delete is logged old -> nothing); score_audit_gone deletes it with its enrollment, and so with the class; read by its
+-- teacher (fv_owns_enrollment(enrollment_id)); purged at 2 years.
 create table score_audit (
   id         uuid        not null primary key,
-  score_id   uuid        not null references score(id)   on delete cascade,
+  score_id   uuid,                                                   -- the score it was; no key (2026121710)
+  enrollment_id uuid     not null,                                   -- no key (2026121710)
+  assessment_id uuid     not null,                                   -- no key: kept when the piece is deleted for good
+  course_id  uuid        not null,
   changed_by uuid                references teacher(id)  on delete set null,
   old_value  numeric,
   new_value  numeric,
@@ -1301,6 +1310,10 @@ create table push_subscription (
 -- add_rubric_overall_comment(rubric, text, key): Add to Bank for the overall comment; returns the rubric's list (2026112601)
 -- save_push_subscription(endpoint, p256dh, auth, key): keeps this phone for the App Icon Count, its number as now; ok, or not_supported / too_many (2026113002, not applied)
 -- delete_push_subscription(endpoint, key): forgets this phone if it is the teacher's; { ok, deleted } (2026113002, not applied)
+-- delete_assessment(id, key, age): hides the piece in Recently Deleted; { deleted }, false when a newer restore stands (2026121716, not applied)
+-- restore_assessment(id, key, age): { restored }, { restored: false, gone: true } once deleted for good, false when a newer delete stands (2026121716)
+-- delete_assessment_forever(id, deleted_at, key): deletes a hidden piece now, only with the deleted_at the list showed; { deleted } (2026121716)
+-- list_deleted_assessments(course): the class's Recently Deleted, newest first: id, title, deleted_at, gone_after (2026121716)
 
 -- ─── Triggers ───────────────────────────────────────────────────────────────
 -- `category_weight_sum_check(_update)` deferred constraint triggers on category → fv_check_category_weight_sum()
@@ -1309,6 +1322,8 @@ create table push_subscription (
 -- `mark_audit`                  after  insert, update or delete (row) on rubric_score, tag_score, rubric_check_score → fv_private.mark_audit_row(kind): one mark_audit row per change of level, modifier or tick, two for a move to another cell; none for the cascade from a deleted enrollment or class (2026121005, not applied)
 -- `mark_audit_gone`             after  delete (statement) on enrollment → fv_private.mark_audit_gone(): its history goes with it (2026121005, not applied)
 -- `grade_return_take_back_gone` after  delete (statement) on enrollment → fv_private.grade_return_take_back_gone(): as mark_audit_gone (2026121701, not applied)
+-- `grade_audit`                 after  insert, update or delete (row) on score → fv_private.score_audit_row(): as mark_audit, for a score's value and status (delete since 2026121710, not applied)
+-- `score_audit_gone`            after  delete (statement) on enrollment → fv_private.score_audit_gone(): as mark_audit_gone (2026121710, not applied)
 -- `work_feedback_gone`          after  delete (row) on enrollment, assessment → _work_feedback_gone(): the class lock, then its revision requests and reflections go (2026111120)
 -- `work_feedback_truncate`      after  truncate on enrollment, assessment → _work_feedback_truncated()
 -- `markup_given_on_insert|return` after insert of a returned row, or update of returned_at to a new date on a row that is not a draft, on grade_return (a Return) → _markup_on_return(): the marks on that piece are given and a finished revision request is stored done (2026111121, waits for the owner)

@@ -33,6 +33,7 @@ with expected(fn, becomes, old_sig, may) as (values
     ('public.list_course_recordings(uuid)', '916b5d2793f2211eb261a2b6bf8370dc', '', 'authenticated, service_role'),
     ('public.list_course_resources(uuid)', '193ba912bd39f1cd130cd91f0bc643a9', '', 'authenticated'),
     ('public.list_course_submissions(uuid)', '53a3b7986ab4ce8f139db07f0fa79ef6', '', 'authenticated, service_role'),
+    ('public.list_no_school_days(uuid)', '4f29b8d2cf7b1bcba3f714f1c53bc239', '', 'authenticated, service_role'),
     ('public.list_quiz(uuid)', 'ea28e7fdf53f360eb2e7ca23ded1156d', '', 'authenticated'),
     ('public.list_quiz_pictures(uuid)', '36893ed9bbda6558d029d2cd3125265a', '', 'authenticated'),
     ('public.list_quiz_tries(uuid)', 'edc61804daa56fac476a9af281533687', '', 'authenticated'),

@@ -68,6 +68,8 @@ export const KIND_BY_ARG = {
 export const KIND_BY_FUNCTION = {
   _questionnaire_json: 'questionnaire',
   delete_assessment: 'assessment',
+  delete_assessment_forever: 'assessment',
+  restore_assessment: 'assessment',
   delete_category: 'category',
   delete_comment_template: 'comment_template',
   delete_competency_group: 'competency_group',

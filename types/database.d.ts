@@ -64,6 +64,8 @@ export type Database = {
           course_id: string
           created_at: string
           date_assigned: string | null
+          deleted_at: string | null
+          deleted_changed_at: string | null
           description: string | null
           display_order: number
           due_date: string | null
@@ -102,6 +104,8 @@ export type Database = {
           course_id: string
           created_at?: string
           date_assigned?: string | null
+          deleted_at?: string | null
+          deleted_changed_at?: string | null
           description?: string | null
           display_order?: number
           due_date?: string | null
@@ -139,6 +143,8 @@ export type Database = {
           course_id?: string
           created_at?: string
           date_assigned?: string | null
+          deleted_at?: string | null
+          deleted_changed_at?: string | null
           description?: string | null
           display_order?: number
           due_date?: string | null
@@ -2025,7 +2031,6 @@ export type Database = {
           {
             foreignKeyName: "note_state_enrollment_id_fkey"
             columns: ["enrollment_id"]
-            isOneToOne: true
             referencedRelation: "enrollment"
             referencedColumns: ["id"]
           },
@@ -3885,47 +3890,50 @@ export type Database = {
       }
       score_audit: {
         Row: {
+          assessment_id: string
           changed_at: string
           changed_by: string | null
+          course_id: string
+          enrollment_id: string
           id: string
           new_status: string | null
           new_value: number | null
           old_status: string | null
           old_value: number | null
-          score_id: string
+          score_id: string | null
         }
         ComputedFields: never
         Insert: {
+          assessment_id: string
           changed_at?: string
           changed_by?: string | null
+          course_id: string
+          enrollment_id: string
           id?: string
           new_status?: string | null
           new_value?: number | null
           old_status?: string | null
           old_value?: number | null
-          score_id: string
+          score_id?: string | null
         }
         Update: {
+          assessment_id?: string
           changed_at?: string
           changed_by?: string | null
+          course_id?: string
+          enrollment_id?: string
           id?: string
           new_status?: string | null
           new_value?: number | null
           old_status?: string | null
           old_value?: number | null
-          score_id?: string
+          score_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "score_audit_changed_by_fkey"
             columns: ["changed_by"]
             referencedRelation: "teacher"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "score_audit_score_id_fkey"
-            columns: ["score_id"]
-            referencedRelation: "score"
             referencedColumns: ["id"]
           },
         ]
@@ -5727,7 +5735,18 @@ export type Database = {
         }
         Returns: Json
       }
-      delete_assessment: { Args: { p_id: string }; Returns: undefined }
+      delete_assessment: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: Json
+      }
+      delete_assessment_forever: {
+        Args: { p_deleted_at: string; p_id: string; p_idempotency_key?: string }
+        Returns: Json
+      }
       delete_bulletin: {
         Args: { p_bulletin_id: string; p_idempotency_key?: string }
         Returns: Json
@@ -6050,6 +6069,7 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: Json
       }
+      list_deleted_assessments: { Args: { p_course_id: string }; Returns: Json }
       list_no_school_days: { Args: { p_course_id: string }; Returns: Json }
       list_questionnaire_templates: {
         Args: Record<PropertyKey, never>
@@ -6221,6 +6241,14 @@ export type Database = {
       reorder_sections: { Args: { p_ids: string[] }; Returns: undefined }
       reorder_subjects: { Args: { p_ids: string[] }; Returns: undefined }
       reorder_tags: { Args: { p_ids: string[] }; Returns: undefined }
+      restore_assessment: {
+        Args: {
+          p_id: string
+          p_idempotency_key?: string
+          p_made_ms_ago?: number
+        }
+        Returns: Json
+      }
       restore_section: {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
