@@ -106,5 +106,3 @@ export const MLevelSheet = (function () {
 
   return { show: showLevelSheet };
 })();
-
-window.MLevelSheet = MLevelSheet; // bridge until the classic files that read it import it

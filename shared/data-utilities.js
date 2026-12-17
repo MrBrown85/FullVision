@@ -372,7 +372,6 @@ export function _isDateStr(d) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _CSS_COLOR_RE,
   cssColor,
   printedStudentName,
   anonymizeStudents,
@@ -385,7 +384,6 @@ Object.assign(window, {
   _localDayOf,
   _plainObject,
   _rpcRows,
-  _UUID_RE,
   _isUuid,
   _warnWriteRefused,
   _plural,

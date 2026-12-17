@@ -399,16 +399,13 @@ export function clearCardWidgetConfig() {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   saveTermRatings,
-  _attendanceCount,
   saveTermAttendance,
   loadTermAttendance,
   _termNumber,
-  _TERM_RATING_WIRE,
   _termRatingPatch,
   HABIT_KEYS,
   _habitsWire,
   saveReportConfig,
-  _defaultWidgetConfig,
   getCardWidgetConfigFromRaw,
   getCardWidgetConfig,
   saveCardWidgetConfig,
@@ -416,7 +413,6 @@ Object.assign(window, {
   saveDashboardPrefs,
   getViewPref,
   saveViewPref,
-  clearCardWidgetConfig,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

@@ -277,17 +277,7 @@ export async function loadStudentProfileSummaries(cid) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  _normalizeProfileObservations,
-  _normalizeStudentProfileSummary,
-  _applyStudentProfileSummaries,
-  _goalRowsToSummaryMap,
-  _reflectionRowsToSummaryMap,
-  _overrideMapFromCompetencyTree,
-  _studentProfileToSummaryRow,
-  _loadStudentProfileSummariesIndividually,
-  loadStudentProfileSummaries,
-});
+Object.assign(window, { _normalizeProfileObservations, _applyStudentProfileSummaries, loadStudentProfileSummaries });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).

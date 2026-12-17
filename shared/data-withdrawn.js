@@ -335,13 +335,10 @@ Object.assign(window, {
   _withdrawnRecordFields,
   _saveWithdrawn,
   _withdrawnIds,
-  _takeStudentRecords,
-  _putStudentRecords,
   _studentWriteId,
   reenrolStudent,
   deleteWithdrawnStudent,
   _applyBundleWithdrawn,
-  forgetStudentServerState,
   dropHeldStudentDeletes,
 });
 

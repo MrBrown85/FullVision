@@ -63,4 +63,4 @@ export function closeQuizFixes(cid, aid) {
 export const QuizFixData = { closed: quizFixesClosed, close: closeQuizFixes };
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { quizFixesClosed, _qfPut, closeQuizFixes, QuizFixData });
+Object.assign(window, { QuizFixData });

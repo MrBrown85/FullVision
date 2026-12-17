@@ -560,25 +560,17 @@ export function _resPicture(blob) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  RESOURCE_FILE_KINDS,
-  RESOURCE_FILE_MAX_BYTES,
   _resIsFileKind,
-  _HANDOUT_FILE_STORAGE_PATH,
   addAssessmentHandoutFile,
   _handoutFileStartCall,
   _handoutFilePaths,
   _handoutFileKindOf,
   _handoutFileFinishCall,
   _handoutFileReady,
-  _HANDOUT_FILE_UPLOAD_TYPES,
   _handoutFileUpload,
   openAssessmentHandoutFile,
   _handoutOriginalQueue,
-  _handoutOriginalPath,
-  _handoutOriginalMark,
-  _handoutOriginalGiveUp,
   _handoutOriginalStart,
-  _handoutOriginalStarted,
   _resOriginalOf,
   _resKeepOwn,
   _handoutOriginalNext,
@@ -586,7 +578,5 @@ Object.assign(window, {
   _handoutOriginalEvent,
   _handoutOriginalCommit,
   openAssessmentHandoutOriginal,
-  _HANDOUT_STORAGE_PATH,
   openAssessmentHandoutPage,
-  _resPicture,
 });

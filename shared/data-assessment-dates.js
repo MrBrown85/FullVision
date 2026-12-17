@@ -103,4 +103,4 @@ export function moveAssessmentDates(cid, aid, to) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _assessmentDay, _lateWorkAfterMove, moveAssessmentDates });
+Object.assign(window, { moveAssessmentDates });
