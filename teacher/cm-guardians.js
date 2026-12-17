@@ -8,44 +8,73 @@ import { esc } from '../shared/html.js';
 export const CmGuardians = (function () {
   'use strict';
 
+  /** @typedef {{ headers: string[], body: string[][], map: string[], how: string[], suggest: string[], dateOrder: string[], myEd: boolean }} GTable */
+  /** @typedef {{ firstName?: string, lastName?: string, preferred?: string, pronouns?: string, studentNumber?: string, dateOfBirth?: string, email?: string, designations?: string[], parentEmails?: string[], line?: number, [field: string]: string | string[] | number | undefined }} GRow */
+  /** @typedef {{ kind: 'date', line: number, field: string, value: string, p: GRow }} GDateProblem */
+  /** @typedef {{ kind: 'number', line: number, field: string, value: string, other: GRow, p: GRow }} GNumberProblem */
+  /** @typedef {{ kind: 'email' | 'code', line: number, value: string, p: GRow }} GOtherProblem */
+  /** @typedef {GDateProblem | GNumberProblem | GOtherProblem} GProblem */
+  /** @typedef {{ line: number, cells: string[] }} GUnnamed */
+  /** @typedef {{ dates?: number, emails?: number, codes?: number }} GSkipped */
+  /** @typedef {{ rows: GRow[], problems: GProblem[], unnamed: GUnnamed[], waiting: Record<string, number>, skipped: GSkipped }} GRead */
+  /** @typedef {{ label: string, from: string, to: string, add?: boolean }} GChange */
+  /** @typedef {{ row: GRow, key: string, on: boolean }} GAdded */
+  /** @typedef {{ sid: string, row: GRow, key: string, on: boolean }} GRenamed */
+  /** @typedef {{ sid: string, row: GRow, fields: GChange[], key: string, on: boolean }} GUpdated */
+  /** @typedef {{ sid: string, key: string, on: boolean }} GMissing */
+  /** @typedef {Record<string, Record<string, string>>} GFixes What the teacher typed on a row, by the row's line then the field. */
+  /** @typedef {{ fileName: string, table: GTable | null, fixes: GFixes, keep: Record<string, boolean>, showColumns: boolean, showAll?: boolean, nonames?: boolean, parsed?: GRead, read: GRead, total: number, added: GAdded[], renamed: GRenamed[], updated: GUpdated[], missing: GMissing[], same: number }} GPlan */
+  /** @typedef {{ id?: string, name: string, email: string }} GGuardian */
+  /** @typedef {{ line: number, pr: GProblem, unnamed?: undefined } | { line: number, unnamed: GUnnamed, pr?: undefined }} GItem One row that needs a look: a problem cell or a row with no name. */
+  /** @typedef {{ cid: string, added: string[], blanks: Array<{ sid: string, name: string, what: string }>, counts: GCounts, undone: null }} GDone */
+  /** @typedef {{ added: number, renamed: number, updated: number, withdrawn: number }} GCounts */
+  /** @typedef {Omit<import('./dash-class-manager.js').CmState, 'cmPendingImport' | 'cmImportDone' | 'cmRosterOnly'> & { cmPendingImport: GPlan | null, cmImportDone: GDone | null, cmRosterOnly: null }} GState */
+  /** @typedef {{ state: import('./dash-class-manager.js').CmState, _cmAttr: (v: unknown) => string, _cmRenderAndFocus: (sel: string) => void, renderClassManager: () => void, ROSTER_FIELD_MENU: Array<[string, Array<[string, string]>]>, ROSTER_SKIPPED_HEADERS: string[], _ROSTER_NUM_DATE: RegExp, _cmFocus: (el: Element | null) => void, _cmGuardiansFor: (cid: string, sid: string) => GGuardian[], _rosterCodes: (v: string) => string[], _rosterColumn: (table: GTable, i: number) => string[], _rosterDate: (v: string, order?: string) => string, _rosterHeaderKey: (header: string) => string, rosterDateOrder: (vals: string[]) => string, rosterImportReady: (table: GTable) => boolean, rosterImportTable: (text: string) => GTable, rosterRowsFromTable: (table: GTable, fixes: GFixes) => GRead, _cmGuardians: Record<string, Record<string, GGuardian[]>> }} GHost */
+
+  /** @typedef {Partial<Omit<GHost, 'ROSTER_FIELD_MENU'>> & { ROSTER_FIELD_MENU?: unknown[][] }} GHostArg What configure() is handed: any of it, in any order. */
+
   /* Handed over by DashClassManager (configure). */
-  var ROSTER_FIELD_MENU,
-    ROSTER_SKIPPED_HEADERS,
-    _ROSTER_NUM_DATE,
-    _cmFocus,
-    _cmGuardians,
-    _cmGuardiansFor,
-    _rosterCodes,
-    _rosterColumn,
-    _rosterDate,
-    _rosterHeaderKey,
-    rosterDateOrder,
-    rosterImportReady,
-    rosterImportTable,
-    rosterRowsFromTable,
-    state,
-    _cmAttr,
-    _cmRenderAndFocus,
-    renderClassManager;
+  var /** @type {GHost['ROSTER_FIELD_MENU']} */ ROSTER_FIELD_MENU,
+    /** @type {GHost['ROSTER_SKIPPED_HEADERS']} */ ROSTER_SKIPPED_HEADERS,
+    /** @type {GHost['_ROSTER_NUM_DATE']} */ _ROSTER_NUM_DATE,
+    /** @type {GHost['_cmFocus']} */ _cmFocus,
+    /** @type {GHost['_cmGuardians']} */ _cmGuardians,
+    /** @type {GHost['_cmGuardiansFor']} */ _cmGuardiansFor,
+    /** @type {GHost['_rosterCodes']} */ _rosterCodes,
+    /** @type {GHost['_rosterColumn']} */ _rosterColumn,
+    /** @type {GHost['_rosterDate']} */ _rosterDate,
+    /** @type {GHost['_rosterHeaderKey']} */ _rosterHeaderKey,
+    /** @type {GHost['rosterDateOrder']} */ rosterDateOrder,
+    /** @type {GHost['rosterImportReady']} */ rosterImportReady,
+    /** @type {GHost['rosterImportTable']} */ rosterImportTable,
+    /** @type {GHost['rosterRowsFromTable']} */ rosterRowsFromTable,
+    /** @type {GState} */ state,
+    /** @type {GHost['_cmAttr']} */ _cmAttr,
+    /** @type {GHost['_cmRenderAndFocus']} */ _cmRenderAndFocus,
+    /** @type {GHost['renderClassManager']} */ renderClassManager;
+  /** @param {GHostArg} h */
   function configure(h) {
-    if ('ROSTER_FIELD_MENU' in h) ROSTER_FIELD_MENU = h.ROSTER_FIELD_MENU;
-    if ('ROSTER_SKIPPED_HEADERS' in h) ROSTER_SKIPPED_HEADERS = h.ROSTER_SKIPPED_HEADERS;
-    if ('_ROSTER_NUM_DATE' in h) _ROSTER_NUM_DATE = h._ROSTER_NUM_DATE;
-    if ('_cmFocus' in h) _cmFocus = h._cmFocus;
-    if ('_cmGuardians' in h) _cmGuardians = h._cmGuardians;
-    if ('_cmGuardiansFor' in h) _cmGuardiansFor = h._cmGuardiansFor;
-    if ('_rosterCodes' in h) _rosterCodes = h._rosterCodes;
-    if ('_rosterColumn' in h) _rosterColumn = h._rosterColumn;
-    if ('_rosterDate' in h) _rosterDate = h._rosterDate;
-    if ('_rosterHeaderKey' in h) _rosterHeaderKey = h._rosterHeaderKey;
-    if ('rosterDateOrder' in h) rosterDateOrder = h.rosterDateOrder;
-    if ('rosterImportReady' in h) rosterImportReady = h.rosterImportReady;
-    if ('rosterImportTable' in h) rosterImportTable = h.rosterImportTable;
-    if ('rosterRowsFromTable' in h) rosterRowsFromTable = h.rosterRowsFromTable;
-    if ('state' in h) state = h.state;
-    if ('_cmAttr' in h) _cmAttr = h._cmAttr;
-    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = h._cmRenderAndFocus;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
+    if ('ROSTER_FIELD_MENU' in h) ROSTER_FIELD_MENU = /** @type {GHost['ROSTER_FIELD_MENU']} */ (h.ROSTER_FIELD_MENU);
+    if ('ROSTER_SKIPPED_HEADERS' in h)
+      ROSTER_SKIPPED_HEADERS = /** @type {GHost['ROSTER_SKIPPED_HEADERS']} */ (h.ROSTER_SKIPPED_HEADERS);
+    if ('_ROSTER_NUM_DATE' in h) _ROSTER_NUM_DATE = /** @type {GHost['_ROSTER_NUM_DATE']} */ (h._ROSTER_NUM_DATE);
+    if ('_cmFocus' in h) _cmFocus = /** @type {GHost['_cmFocus']} */ (h._cmFocus);
+    if ('_cmGuardians' in h) _cmGuardians = /** @type {GHost['_cmGuardians']} */ (h._cmGuardians);
+    if ('_cmGuardiansFor' in h) _cmGuardiansFor = /** @type {GHost['_cmGuardiansFor']} */ (h._cmGuardiansFor);
+    if ('_rosterCodes' in h) _rosterCodes = /** @type {GHost['_rosterCodes']} */ (h._rosterCodes);
+    if ('_rosterColumn' in h) _rosterColumn = /** @type {GHost['_rosterColumn']} */ (h._rosterColumn);
+    if ('_rosterDate' in h) _rosterDate = /** @type {GHost['_rosterDate']} */ (h._rosterDate);
+    if ('_rosterHeaderKey' in h) _rosterHeaderKey = /** @type {GHost['_rosterHeaderKey']} */ (h._rosterHeaderKey);
+    if ('rosterDateOrder' in h) rosterDateOrder = /** @type {GHost['rosterDateOrder']} */ (h.rosterDateOrder);
+    if ('rosterImportReady' in h) rosterImportReady = /** @type {GHost['rosterImportReady']} */ (h.rosterImportReady);
+    if ('rosterImportTable' in h) rosterImportTable = /** @type {GHost['rosterImportTable']} */ (h.rosterImportTable);
+    if ('rosterRowsFromTable' in h)
+      rosterRowsFromTable = /** @type {GHost['rosterRowsFromTable']} */ (h.rosterRowsFromTable);
+    if ('state' in h) state = /** @type {GState} */ (/** @type {unknown} */ (h.state));
+    if ('_cmAttr' in h) _cmAttr = /** @type {GHost['_cmAttr']} */ (h._cmAttr);
+    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = /** @type {GHost['_cmRenderAndFocus']} */ (h._cmRenderAndFocus);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {GHost['renderClassManager']} */ (h.renderClassManager);
   }
 
   /* ── Guardian addresses from the roster and the import ──────
@@ -54,6 +83,7 @@ export const CmGuardians = (function () {
      the server hasn't created yet has no person id to attach a guardian to,
      so the address is kept on the student record and saved to the guardian
      table once the id arrives. */
+  /** @param {string} cid @param {FvStudent} st @param {string} email */
   function _cmAddGuardianEmail(cid, st, email) {
     var list = (_cmGuardians[cid] = _cmGuardians[cid] || {});
     var mine = (list[st.id] = list[st.id] || []);
@@ -69,39 +99,46 @@ export const CmGuardians = (function () {
     else st.pendingGuardianEmails = (st.pendingGuardianEmails || []).concat([email]);
   }
 
+  /** @param {FvStudent | null | undefined} st */
   function _isServerPerson(st) {
     return !!(st && /^[0-9a-f-]{36}$/i.test(st.personId || '') && window.v2 && window.v2.upsertGuardian);
   }
 
+  /** @param {FvStudent} st @param {GGuardian} g */
   function _cmSendGuardian(st, g) {
     return /** @type {any} */ (window.v2.upsertGuardian)({ studentId: st.personId, name: g.name, email: g.email }).then(
-      function (res) {
+      /** @param {{ data?: { id?: string } } | null | undefined} res */ function (res) {
         var row = res && res.data;
         if (row && row.id) g.id = row.id;
       },
     );
   }
 
+  /** @param {string} cid */
   function _cmFlushPendingGuardians(cid) {
+    /** @type {FvStudent[]} */
     var students = getStudents(cid);
     var changed = false;
     students.forEach(function (st) {
       if (!st.pendingGuardianEmails || !st.pendingGuardianEmails.length || !_isServerPerson(st)) return;
       var mine = _cmGuardiansFor(cid, st.id);
-      st.pendingGuardianEmails.forEach(function (email) {
-        var g = mine.find(function (x) {
-          return x.email === email && !x.id;
-        }) || { name: 'Parent / Guardian', email: email };
-        _cmSendGuardian(st, g);
-      });
+      st.pendingGuardianEmails.forEach(
+        /** @param {string} email */ function (email) {
+          var g = mine.find(function (x) {
+            return x.email === email && !x.id;
+          }) || { name: 'Parent / Guardian', email: email };
+          _cmSendGuardian(st, g);
+        },
+      );
       delete st.pendingGuardianEmails;
       changed = true;
     });
     if (changed) saveStudents(cid, students);
   }
 
+  /** @param {HTMLInputElement} input */
   function cmHandleCSV(input) {
-    var file = input.files[0];
+    var file = /** @type {FileList} */ (input.files)[0];
     if (!file) return;
     var name = file.name || 'the file';
     state.cmImportDone = null;
@@ -131,6 +168,7 @@ export const CmGuardians = (function () {
     input.value = '';
   }
 
+  /** @param {string} kind @param {string} fileName */
   function _cmImportFail(kind, fileName) {
     state.cmPendingImport = null;
     state.cmImportFormatOpen = false;
@@ -141,23 +179,39 @@ export const CmGuardians = (function () {
   }
 
   /* A file read: plan it. A file with no column of names asks first. */
+  /** @param {GTable} table @param {string} [fileName] */
   function cmStartImport(table, fileName) {
     state.cmImportError = null;
     state.cmImportFormatOpen = false;
-    var plan = { fileName: fileName || '', table: table, fixes: {}, keep: {}, showColumns: false, showAll: false };
+    var plan = /** @type {GPlan} */ ({
+      fileName: fileName || '',
+      table: table,
+      fixes: {},
+      keep: {},
+      showColumns: false,
+      showAll: false,
+    });
     plan.nonames = !table.map.some(_cmIsNameField);
     _cmPlanImport(plan);
     var head = document.getElementById('cm-import-title');
     _cmFocus(head);
   }
 
+  /** @param {string} f */
   function _cmIsNameField(f) {
     return f === 'firstName' || f === 'lastName' || f === 'fullName';
   }
 
   /* For tests and callers with rows already read. */
+  /** @param {GRow[] | null | undefined} parsed @param {string | undefined} fileName @param {GTable | null | undefined} table @param {GSkipped | undefined} skipped */
   function cmShowImportPreview(parsed, fileName, table, skipped) {
-    var plan = { fileName: fileName || '', table: table || null, fixes: {}, keep: {}, showColumns: false };
+    var plan = /** @type {GPlan} */ ({
+      fileName: fileName || '',
+      table: table || null,
+      fixes: {},
+      keep: {},
+      showColumns: false,
+    });
     if (!table) plan.parsed = { rows: parsed || [], problems: [], unnamed: [], waiting: {}, skipped: skipped || {} };
     _cmPlanImport(plan);
   }
@@ -166,28 +220,32 @@ export const CmGuardians = (function () {
      by name: a matched number with a different name is a name change, and a
      student the file leaves out is offered for withdrawal (off by default).
      What the teacher ticked stays ticked when the file is read again. */
+  /** @param {unknown} v */
   function _cmImportKey(v) {
     return String(v || '')
       .trim()
       .toLowerCase();
   }
 
+  /** @param {GPlan} plan */
   function _cmPlanImport(plan) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
-    var read = plan.table ? rosterRowsFromTable(plan.table, plan.fixes) : plan.parsed;
+    var read = plan.table ? rosterRowsFromTable(plan.table, plan.fixes) : /** @type {GRead} */ (plan.parsed);
     CmImportPronouns.suggest(read.rows, plan.fixes);
+    /** @type {FvStudent[]} */
     var roster = getStudents(cid);
-    var byNum = {};
-    var byName = {};
+    /** @type {Record<string, FvStudent>} */ var byNum = {};
+    /** @type {Record<string, FvStudent>} */ var byName = {};
     roster.forEach(function (s) {
       if (_cmImportKey(s.studentNumber)) byNum[_cmImportKey(s.studentNumber)] = s;
       byName[_cmImportKey(fullName(s))] = s;
     });
+    /** @param {string} key @param {boolean} dflt */
     var on = function (key, dflt) {
       return plan.keep[key] === undefined ? dflt : plan.keep[key];
     };
-    var matched = {};
+    /** @type {Record<string, boolean>} */ var matched = {};
     plan.read = read;
     plan.total = read.rows.length;
     plan.added = [];
@@ -211,20 +269,23 @@ export const CmGuardians = (function () {
         _cmImportKey(hit.lastName) === _cmImportKey(p.lastName);
       if (!sameName && p.firstName)
         plan.renamed.push({ sid: hit.id, row: p, key: 'r' + hit.id, on: on('r' + hit.id, true) });
-      var fields = _cmImportChanges(cid, hit, p);
+      var fields = _cmImportChanges(/** @type {string} */ (cid), hit, p);
       if (fields.length)
         plan.updated.push({ sid: hit.id, row: p, fields: fields, key: 'u' + hit.id, on: on('u' + hit.id, true) });
       else if (sameName || !p.firstName) plan.same++;
     });
-    sortStudents(roster, 'lastName').forEach(function (s) {
-      if (!matched[s.id]) plan.missing.push({ sid: s.id, key: 'm' + s.id, on: on('m' + s.id, false) });
-    });
+    sortStudents(roster, 'lastName').forEach(
+      /** @param {FvStudent} s */ function (s) {
+        if (!matched[s.id]) plan.missing.push({ sid: s.id, key: 'm' + s.id, on: on('m' + s.id, false) });
+      },
+    );
     state.cmPendingImport = plan;
     renderClassManager();
   }
 
   /* What a matched row would change, and the fields it can: cm-import-pronouns.js. */
   var IMPORT_FIELD_LABELS = CmImportPronouns.LABELS;
+  /** @param {string} cid @param {FvStudent} st @param {GRow} p @returns {GChange[]} */
   function _cmImportChanges(cid, st, p) {
     return CmImportPronouns.changes(
       st,
@@ -235,29 +296,34 @@ export const CmGuardians = (function () {
     );
   }
 
+  /** @type {Record<string, string>} */
   var _CM_FIELD_LABEL = {};
 
+  /** @param {GRow} p */
   function _cmRowName(p) {
     return ((p.firstName || '') + ' ' + (p.lastName || '')).trim();
   }
 
+  /** @param {string[]} list */
   function _cmJoinWords(list) {
     if (list.length < 2) return list.join('');
     return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
   }
 
+  /** @param {number} n @param {string} one @param {string} many */
   function _cmPlural(n, one, many) {
     return n + ' ' + (n === 1 ? one : many);
   }
 
   /* What a column holds, in a line under its choice. */
+  /** @param {GTable} t @param {number} i */
   function _cmColumnNote(t, i) {
     var f = t.map[i];
     var vals = _rosterColumn(t, i);
     var header = _rosterHeaderKey(t.headers[i]);
     if (!f) {
       if (t.suggest[i] === 'designations') {
-        var codes = {};
+        /** @type {Record<string, boolean>} */ var codes = {};
         vals.forEach(function (v) {
           _rosterCodes(v).forEach(function (c) {
             codes[c] = true;
@@ -270,7 +336,7 @@ export const CmGuardians = (function () {
       if (!vals.length) return 'Empty.';
       if (ROSTER_SKIPPED_HEADERS.indexOf(header) >= 0) return "FullVision doesn't keep this.";
       if (/note|comment/.test(header)) return 'FullVision has no place for notes. Add them as observations.';
-      var distinct = {};
+      /** @type {Record<string, boolean>} */ var distinct = {};
       vals.forEach(function (v) {
         distinct[v] = true;
       });
@@ -303,7 +369,7 @@ export const CmGuardians = (function () {
     }
     if (t.how[i] !== 'guess') return f === 'gender' ? 'Suggests pronouns: M he/him, F she/her, X they/them.' : '';
     if (f === 'studentNumber') {
-      var lens = {};
+      /** @type {Record<number, boolean>} */ var lens = {};
       vals.forEach(function (v) {
         lens[v.replace(/\D/g, '').length] = true;
       });
@@ -317,6 +383,7 @@ export const CmGuardians = (function () {
     return '';
   }
 
+  /** @param {string} v @param {string} order */
   function _cmSayDate(v, order) {
     var d = _rosterDate(v, order);
     if (!d) return v;
@@ -326,10 +393,12 @@ export const CmGuardians = (function () {
   }
 
   /* A column's problems, said once on the column. */
+  /** @param {GPlan} plan @param {number} i */
   function _cmColumnIssue(plan, i) {
-    var t = plan.table;
+    var t = /** @type {GTable} */ (plan.table);
     var f = t.map[i];
     var read = plan.read;
+    /** @param {string} kind */
     var count = function (kind) {
       return read.problems.filter(function (pr) {
         return pr.kind === kind;
@@ -349,12 +418,14 @@ export const CmGuardians = (function () {
 
   /* The column menu, on the column's button: each choice says what it takes
      and which column already uses it (choosing it swaps the two). */
+  /** @param {GTable} t @param {number} i */
   function _cmFieldMenuHtml(t, i) {
     var cur = t.map[i] || '';
-    var usedBy = {};
+    /** @type {Record<string, string>} */ var usedBy = {};
     t.map.forEach(function (f, j) {
       if (f && j !== i && !usedBy[f]) usedBy[f] = t.headers[j] || 'Column ' + (j + 1);
     });
+    /** @param {string} field @param {string} hint */
     var item = function (field, hint) {
       var on = field === cur;
       return (
@@ -406,8 +477,9 @@ export const CmGuardians = (function () {
   }
 
   /* The columns, each with FullVision's choice above the first rows. */
+  /** @param {GPlan} plan */
   function _cmImportColumnsHtml(plan) {
-    var t = plan.table;
+    var t = /** @type {GTable} */ (plan.table);
     var cols = t.headers.map(function (h, i) {
       return i;
     });
@@ -503,7 +575,9 @@ export const CmGuardians = (function () {
 
   /* What FullVision needs from the file: names, and student numbers so a
      second import updates instead of adding everyone again. */
+  /** @param {GTable} t */
   function _cmImportNeedsHtml(t) {
+    /** @param {(f: string) => boolean} test */
     var from = function (test) {
       return t.headers
         .map(function (h, i) {
@@ -533,15 +607,17 @@ export const CmGuardians = (function () {
 
   /* The rows that need a look, each with what will happen and a box to fix
      it. Nothing here stops the import. */
+  /** @param {GPlan} plan */
   function _cmImportProblemsHtml(plan) {
     var read = plan.read;
     var addedRows = plan.added.map(function (a) {
       return a.row;
     });
-    var items = read.problems
-      .map(function (pr) {
+    var items = /** @type {GItem[]} */ (
+      read.problems.map(function (pr) {
         return { line: pr.line, pr: pr };
       })
+    )
       .concat(
         read.unnamed.map(function (u) {
           return { line: u.line, unnamed: u };
@@ -551,11 +627,12 @@ export const CmGuardians = (function () {
         return a.line - b.line;
       });
     if (!items.length) return '';
-    var lines = {};
+    /** @type {Record<number, boolean>} */ var lines = {};
     items.forEach(function (it) {
       lines[it.line] = true;
     });
     var count = Object.keys(lines).length;
+    /** @param {number} line @param {string} field @param {string} label @param {string} placeholder @param {string | undefined} value */
     var fix = function (line, field, label, placeholder, value) {
       return (
         '<label class="cm-import-fix"><span>' +
@@ -639,11 +716,13 @@ export const CmGuardians = (function () {
     );
   }
 
+  /** @param {string} v */
   function _rosterYmdLike(v) {
     return /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(v) || _ROSTER_NUM_DATE.test(v) || /[a-z]{3}/i.test(v);
   }
 
   /* The students a first import adds, under FullVision's column names. */
+  /** @param {GPlan} plan */
   function _cmImportStudentListHtml(plan) {
     var t = plan.table;
     var cols = [
@@ -718,11 +797,18 @@ export const CmGuardians = (function () {
   }
 
   /* A class with students: what the file will change, in groups. */
+  /** @param {string} cid @param {GPlan} plan */
   function _cmImportGroupsHtml(cid, plan) {
-    var byId = {};
-    getStudents(cid).forEach(function (s) {
-      byId[s.id] = s;
-    });
+    /** @type {Record<string, FvStudent>} */ var byId = {};
+    getStudents(cid).forEach(
+      /** @param {FvStudent} s */ function (s) {
+        byId[s.id] = s;
+      },
+    );
+    /**
+     * @template {{ on: boolean }} T
+     * @param {string} title @param {string} kind @param {T[]} items @param {(it: T) => string} render @param {string} [note]
+     */
     function group(title, kind, items, render, note) {
       if (!items.length) return '';
       return (
@@ -750,6 +836,7 @@ export const CmGuardians = (function () {
         '</div>'
       );
     }
+    /** @param {string | undefined} n */
     var num = function (n) {
       return '<span class="cm-roster-num">' + esc(n || '') + '</span>';
     };
@@ -831,7 +918,9 @@ export const CmGuardians = (function () {
     return '<div class="cm-import-groups"><div>' + left + '</div><div>' + right + '</div></div>';
   }
 
+  /** @param {GPlan} plan @returns {GCounts} */
   function _cmImportCounts(plan) {
+    /** @param {Array<{ on: boolean }>} list */
     var n = function (list) {
       return list.filter(function (x) {
         return x.on;
@@ -841,6 +930,7 @@ export const CmGuardians = (function () {
   }
 
   /* Rows added with a blank to fill in: a date or number that needs a look. */
+  /** @param {GPlan} plan */
   function _cmImportBlanks(plan) {
     var rows = plan.added
       .filter(function (a) {
@@ -854,6 +944,7 @@ export const CmGuardians = (function () {
     });
   }
 
+  /** @param {string} cid */
   function _cmRenderImportReview(cid) {
     var plan = state.cmPendingImport;
     if (!plan) return '';
@@ -881,7 +972,7 @@ export const CmGuardians = (function () {
     var counts = _cmImportCounts(plan);
     var left = t
       ? t.headers.filter(function (h, i) {
-          return h && !t.map[i] && _rosterColumn(t, i).length;
+          return h && !(/** @type {GTable} */ (t).map[i]) && _rosterColumn(/** @type {GTable} */ (t), i).length;
         })
       : [];
     var title, sub;
@@ -1000,29 +1091,32 @@ export const CmGuardians = (function () {
     );
   }
 
+  /** @param {'added' | 'renamed' | 'updated' | 'missing'} kind @param {number} idx @param {unknown} on */
   function cmImportToggle(kind, idx, on) {
     var plan = state.cmPendingImport;
     var list = plan && plan[kind];
     if (!list || !list[idx]) return;
     list[idx].on = !!on;
-    plan.keep[list[idx].key] = !!on;
+    /** @type {GPlan} */ (plan).keep[list[idx].key] = !!on;
     _cmRenderAndFocus(
       '[data-action-change="cmImportToggle"][data-kind=' + _cmAttr(kind) + '][data-idx=' + _cmAttr(idx) + ']',
     );
   }
 
+  /** @param {unknown} on */
   function cmImportToggleAll(on) {
     var plan = state.cmPendingImport;
     if (!plan) return;
     plan.added.forEach(function (a) {
       a.on = !!on;
-      plan.keep[a.key] = !!on;
+      /** @type {GPlan} */ (plan).keep[a.key] = !!on;
     });
     _cmRenderAndFocus('[data-action-change="cmImportToggleAll"]');
   }
 
   /* A column's choice changed: read the file again. Choosing a field
      another column has swaps the two. */
+  /** @param {number | string} col @param {string} [field] */
   function cmImportPick(col, field) {
     var plan = state.cmPendingImport;
     if (!plan || !plan.table) return;
@@ -1048,10 +1142,12 @@ export const CmGuardians = (function () {
     _cmFocus(btn);
   }
 
+  /** @param {number | string} col @param {string} [field] */
   function cmImportMap(col, field) {
     cmImportPick(col, field);
   }
 
+  /** @param {number | string} col @param {string} order */
   function cmImportDateOrder(col, order) {
     var plan = state.cmPendingImport;
     if (!plan || !plan.table) return;
@@ -1064,6 +1160,7 @@ export const CmGuardians = (function () {
 
   /* A fix typed on a row: read the file again with it. Focus goes to the
      next row's box. */
+  /** @param {number | string} line @param {string} field @param {unknown} value */
   function cmImportFix(line, field, value) {
     var plan = state.cmPendingImport;
     if (!plan || !plan.table || ['dateOfBirth', 'studentNumber', 'name', 'pronouns'].indexOf(field) < 0) return;
@@ -1106,6 +1203,7 @@ export const CmGuardians = (function () {
     if (!plan || !cid) return;
     var counts = _cmImportCounts(plan);
     var blanks = plan.read ? _cmImportBlanks(plan) : [];
+    /** @type {FvStudent[]} */
     var students = getStudents(cid);
     plan.renamed.forEach(function (r) {
       if (!r.on) return;
@@ -1124,18 +1222,23 @@ export const CmGuardians = (function () {
       });
       if (!st) return;
       Object.keys(IMPORT_FIELD_LABELS).forEach(function (k) {
-        if (CmImportPronouns.takes(st, u.row, k)) st[k] = u.row[k];
+        if (CmImportPronouns.takes(/** @type {FvStudent} */ (st), u.row, k))
+          /** @type {FvStudent} */ (st)[k] = u.row[k];
       });
       (u.row.designations || []).forEach(function (c) {
-        st.designations = st.designations || [];
-        if (st.designations.indexOf(c) < 0) st.designations.push(c);
+        /** @type {FvStudent} */ (st).designations = /** @type {FvStudent} */ (st).designations || [];
+        if (/** @type {string[]} */ (/** @type {FvStudent} */ (st).designations).indexOf(c) < 0)
+          /** @type {string[]} */ (/** @type {FvStudent} */ (st).designations).push(c);
       });
       (u.row.parentEmails || []).forEach(function (e) {
-        _cmAddGuardianEmail(cid, st, e);
+        _cmAddGuardianEmail(/** @type {string} */ (cid), /** @type {FvStudent} */ (st), e);
       });
     });
+    /** @type {Array<[FvStudent, string]>} */
     var newGuardians = [];
+    /** @type {string[]} */
     var addedIds = [];
+    /** @type {GDone['blanks']} */
     var blankIds = [];
     plan.added.forEach(function (a) {
       if (!a.on) return;
@@ -1169,7 +1272,7 @@ export const CmGuardians = (function () {
       });
     });
     newGuardians.forEach(function (pair) {
-      _cmAddGuardianEmail(cid, pair[0], pair[1]);
+      _cmAddGuardianEmail(/** @type {string} */ (cid), pair[0], pair[1]);
     });
     saveStudents(cid, students);
     // New students get their person id when their create lands; their
@@ -1177,7 +1280,7 @@ export const CmGuardians = (function () {
     if (newGuardians.length)
       [4000, 15000].forEach(function (ms) {
         setTimeout(function () {
-          _cmFlushPendingGuardians(cid);
+          _cmFlushPendingGuardians(/** @type {string} */ (cid));
         }, ms);
       });
     plan.missing.forEach(function (m) {
