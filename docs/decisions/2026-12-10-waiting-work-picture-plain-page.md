@@ -1,6 +1,6 @@
 # A Work Picture on Its Way Shows a Plain Page (2026-12-10)
 
-Colin, Dec 10, shown a blurred preview (ThumbHash) of the sample pages: "the blurred picture doesn't look great". Shown five ways side by side (`docs/plans/work-preview-plan.md`), he chose "C: plain page".
+Colin, Dec 10, shown a blurred preview (ThumbHash) of the sample pages: "the blurred picture doesn't look great". Shown five ways side by side (`docs/plans/work-preview-plan.md` (removed; in git history)), he chose "C: plain page".
 
 1. **A picture of student work still loading is a plain page:** the surface colour with a hairline edge, in a page's shape (3:4), filling its tile. One rule in `teacher/styles.css` (`img[data-work-pic]:not([src])`), for the desktop and the phone.
 2. **It never looks like "No work sent".** That tile keeps its grey; work that is in shows as a page.

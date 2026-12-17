@@ -1,6 +1,6 @@
 # Group Work Graded Two Ways: the Group's Rows and Each Student's Rows (2026-12-02)
 
-Colin, Dec 2 2026, setting a History 12 jigsaw: "it should have an advanced rubric with two criterion- notes/highlights, and the simulation. the notes/highlights i'll grade individually, and the simulation i'll grade as a group." Then: "it's a common use-case for teachers. group projects where each student gets assessed individually, but also the group gets a grade that applies to everyone." After the options and a stress test: "Yes, build it". The plan is `docs/plans/graded-for-plan.md`.
+Colin, Dec 2 2026, setting a History 12 jigsaw: "it should have an advanced rubric with two criterion- notes/highlights, and the simulation. the notes/highlights i'll grade individually, and the simulation i'll grade as a group." Then: "it's a common use-case for teachers. group projects where each student gets assessed individually, but also the group gets a grade that applies to everyone." After the options and a stress test: "Yes, build it". The plan is `docs/plans/graded-for-plan.md` (removed; in git history).
 
 A row is what the teacher marks as one line on a piece: a rubric criterion on rubric work, a competency on work scored by competency. Points and Complete/Incomplete work has one number and no rows.
 

@@ -1,10 +1,16 @@
 # Where things stand
 
-What is built, what is released, and what is not built yet. Open work is in `ROADMAP.md`; decisions and their reasons are in `DECISIONS.md` and `decisions/`. Until 2026-11-26 this list was the "Current state" section of `CLAUDE.md` (older plans still call it that).
+FullVision is live at fullvision.ca. Built and released: the desktop gradebook (scores, rubrics, competencies, the learning map from the BC curriculum, observations, Write Comments and Progress Reports), the teacher's phone app, the student page (assignments, Send Work, typed work, recordings, quizzes, feedback, My Learning and Reflect), Bulletins, the help site and Demo Mode.
 
-Since 2026-12-01 each entry is its own file, so two pull requests never edit the same lines here (`decisions/2026-12-01-conflict-proof-shared-files.md`):
+**What is released** is the `production` branch. Each release is one merged pull request into it on GitHub (`gh pr list --base production --state merged`); anything merged to `main` after the newest one is not released.
 
-- **What is built:** [`status/`](status/README.md), one file per feature, named for it (`status/write-your-work.md`). A change updates its feature's file in the same pull request; a new feature adds a file.
-- **What is released:** [`releases/`](releases/README.md), one file per release, named by its day and pull request (`releases/2026-11-30-2067.md`). The newest file is the last release; anything merged to `main` after the commit it shipped is not released. After a release merges, the next pull request to `main` adds its file.
+**What is open.** A feature with work left keeps a file in [`status/`](status/README.md) that says what is built and what is not. A feature that is built and released with nothing left has no file; its plan and history are in git.
 
-This file keeps only what is stable. `tests/docs-sync.test.js` fails if a feature or release line is added back here.
+- **Saving and data:** [device-only data to the server](status/device-only-to-server.md), [withdrawn students not yet sent](status/withdrawn-never-sent.md), [class copies in IndexedDB](status/class-copies-in-indexeddb.md), [the outbox in IndexedDB](status/outbox-in-indexeddb.md), [old copies of the app](status/old-app-version-check.md), [Recently Deleted](status/recently-deleted.md), [Take Back](status/take-back-return.md), [the history of marks](status/mark-audit.md).
+- **The student page:** [the build](status/student-page-build.md), [Check and Hand In](status/check-and-hand-in.md), [Hand In cards](status/student-hand-in-cards.md), [Your Feedback](status/student-feedback-screen.md), [a comment with no grade](status/comment-only-feedback.md), [reading again](status/student-page-reads-again.md), [the five kinds of work](status/student-work-kinds.md), [the page follows the ticks](status/student-page-kinds.md), [the Student Work card](status/student-work-card.md), [Word files](status/word-files.md).
+- **Recordings:** [audio submissions](status/audio-submissions.md), [the student's recording cards](status/audio-student-feedback.md), [a group's recording on the phone](status/recording-group-student.md), [grading a group's recording](status/audio-grader-group.md), [smaller files](status/audio-squeeze.md).
+- **Quizzes:** [quizzes](status/quizzes.md), [a question changed while writing](status/quiz-changed-while-writing.md), [pictures](status/quiz-picture.md), [text by level](status/quiz-text-by-level.md).
+- **Teacher screens:** [the comment bank](status/comment-bank-per-rubric.md), [Grade Individually](status/graded-for-g2.md), [whose row it is on the student page](status/graded-for-g5.md), [Points and Proficiency](status/points-and-proficiency.md), [the phone's look](status/phone-new-look.md), [Bulletins](status/bulletins.md), [pictures kept in memory](status/work-pictures-kept.md).
+- **Build and checks:** [the Vite build](status/vite-build.md), [type checks](status/type-check-the-rest.md), [live checks](status/live-checks.md), [mutation testing](status/mutation-testing.md), [server error reports](status/edge-error-reports.md).
+
+Open work that is not yet a feature is in [`ROADMAP.md`](ROADMAP.md). Decisions and their reasons are in [`DECISIONS.md`](DECISIONS.md) (to 2026-11-30) and [`decisions/`](decisions/README.md).

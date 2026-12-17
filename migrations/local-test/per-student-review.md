@@ -57,7 +57,7 @@ Fix: `lock table public.enrollment in access exclusive mode;` in that place. The
 - **Idempotency** follows `set_course_feedback_options` line for line: sign-in, ownership, `fv_idem_check`, checks, write, `fv_idem_store`. As everywhere, a repeated key answers the first reply whatever the new arguments are.
 - **Grants.** After the file: `postgres` and `authenticated` only. The house functions also grant `service_role`; this is stricter, on purpose.
 - **Dynamic SQL.** Only `execute _def`, where `_def` is the catalog's own text and must hash to a fixed md5 before it runs. No argument reaches dynamic SQL.
-- **The plan is not on this branch.** `docs/plans/per-student-options-plan.md` is committed on `claude/per-student-options` (21c2177f) and untracked here; the header and PR body cite it. It will be missing from `main` between the two merges.
+- **The plan is not on this branch.** `docs/plans/per-student-options-plan.md` (removed; in git history) is committed on `claude/per-student-options` (21c2177f) and untracked here; the header and PR body cite it. It will be missing from `main` between the two merges.
 - **Outside this file.** Live has a publication `zero_data` for all tables. Nothing reads it (the only two replication slots are Supabase Realtime's own), and `enrollment` is not in `supabase_realtime`. The new columns join `zero_data` like every other column.
 
 ## The seven guarantees

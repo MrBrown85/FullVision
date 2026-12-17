@@ -111,7 +111,7 @@ From the second review of slice 1 (#2604, merged as it was). Neither can happen 
 
 From the change that hands each list save to the outbox when it is made:
 
-- **A list's saves are in the outbox before the call returns** (`shared/data-list-saves.js`, `docs/status/list-saves-handed-over.md`). On localStorage "in the outbox" is "in storage". On IndexedDB the mirror has the entry when `enqueue` returns and the store has it only when its transaction commits, so a tab closed in between loses it. Slice 2 says how short that gap is and tests a page closed right after a save. The same change puts one entry in the outbox for each edit made offline, where edits after the first used to wait in memory; the cap of 500 is reached sooner.
+- **A list's saves are in the outbox before the call returns** (`shared/data-list-saves.js`). On localStorage "in the outbox" is "in storage". On IndexedDB the mirror has the entry when `enqueue` returns and the store has it only when its transaction commits, so a tab closed in between loses it. Slice 2 says how short that gap is and tests a page closed right after a save. The same change puts one entry in the outbox for each edit made offline, where edits after the first used to wait in memory; the cap of 500 is reached sooner.
 
 ### What slice 2 found: who reads the outbox at start-up, and why each waits
 

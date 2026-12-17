@@ -120,12 +120,34 @@ const mdFiles = dir =>
   readdirSync(new URL('../' + dir + '/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'README.md');
 const firstLine = rel => read(rel).split('\n')[0];
 
-describe('docs/STATUS.md is closed to entries', () => {
-  it('keeps only the two pointers: a feature goes in docs/status/, a release in docs/releases/', () => {
+describe('docs/STATUS.md', () => {
+  it('links only to files in the repo, so a feature whose file is deleted loses its link', () => {
+    const broken = [...read('docs/STATUS.md').matchAll(/\]\(([^)#:]+)\)/g)]
+      .map(m => m[1])
+      .filter(link => {
+        try {
+          readFileSync(new URL('../docs/' + link, import.meta.url));
+          return false;
+        } catch (e) {
+          return true;
+        }
+      });
+    expect(broken).toEqual([]);
+  });
+
+  it('lists every feature file in docs/status/, each bullet a heading and links only', () => {
     const status = read('docs/STATUS.md');
+    const linked = [...status.matchAll(/\]\(status\/([^)#]+)\)/g)].map(m => m[1]);
+    expect(mdFiles('docs/status').filter(f => !linked.includes(f))).toEqual([]);
     const bullets = status.split('\n').filter(l => /^\s*[-*] /.test(l));
-    expect(bullets.map(l => l.split(':**')[0])).toEqual(['- **What is built', '- **What is released']);
-    expect(status).not.toMatch(/The last release|merged into `production` was/);
+    const prose = bullets.filter(
+      l => !/^- \*\*[^*]+:\*\* \[[^\]]+\]\(status\/[^)]+\)(?:, \[[^\]]+\]\(status\/[^)]+\))*\.$/.test(l),
+    );
+    expect(prose).toEqual([]);
+  });
+
+  it('names no release: releases are the pull requests into production on GitHub', () => {
+    expect(read('docs/STATUS.md')).not.toMatch(/The last release|merged into `production` was|docs\/releases\//);
   });
 });
 
@@ -136,18 +158,6 @@ describe('docs/status/', () => {
     );
     expect(bad).toEqual([]);
     expect(mdFiles('docs/status').length).toBeGreaterThan(0);
-  });
-});
-
-describe('docs/releases/', () => {
-  it('is one file per release, named by its day and pull request and titled with both', () => {
-    const files = mdFiles('docs/releases');
-    const bad = files.filter(f => {
-      const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(f);
-      return !m || firstLine('docs/releases/' + f) !== `# Release #${m[2]} (${m[1]})`;
-    });
-    expect(bad).toEqual([]);
-    expect(files.length).toBeGreaterThan(0);
   });
 });
 

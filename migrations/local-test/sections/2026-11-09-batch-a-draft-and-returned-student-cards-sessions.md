@@ -28,7 +28,7 @@ Three more files build what they need on top of the score paths:
   the live definition itself where the repo has no copy of that. Five are
   the live definitions, as `pg_get_functiondef` printed them on 2026-11-09:
   `delete_rubric`, `save_assessment_tags` and `update_enrollment` (no
-  migration; the April design file, `docs/backend-design/write-paths.sql`,
+  migration; the April design file, `docs/backend-design/write-paths.sql` (removed; in git history),
   differs from live in a comment and white space) and `upsert_section` and
   `upsert_subject` (their only migration differs from live in white space).
   `delete_assessment` has no migration either; the April file's copy matches

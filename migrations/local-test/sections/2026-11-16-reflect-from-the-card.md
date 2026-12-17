@@ -10,7 +10,7 @@ PGDATABASE=rc python3 reflect_from_card.py fingerprints check
 
 - `live`: the six functions it patches or relies on have, on this build, the md5 read from gradebook-prod on Nov 16.
 - `listed`: before the file (the fault), a questionnaire that is on with no slip is not on a card. After: it is, for every student of the class; off, closed, not open yet and answered; `form` and `answer` with no slip; another class, another student's session, a withdrawn student; a Goal Check-In still rides on its reflection; a printed slip still opens and sends, and a card answer still uses one up.
-- `custom`: a teacher saves a reflection with every kind of question (refused before the file); another teacher cannot; a student answers it from the card and each answer is kept as `docs/plans/reflect-plan.md` says; an answered one cannot be deleted.
+- `custom`: a teacher saves a reflection with every kind of question (refused before the file); another teacher cannot; a student answers it from the card and each answer is kept as `docs/plans/reflect-plan.md` (removed; in git history) says; an answered one cannot be deleted.
 - `answers`: `_clean_answer` for rating, date, ranking and likert: what each takes, refuses and keeps.
 - `same`: every old kind's answers come out of `_clean_answer` exactly as before the file, refusals included.
 - `apply`: six guards (a relied-on function changed stops it too); a database in use; only the two functions and two checks change; no row changes; a second run; anon and authenticated cannot run either function; the pre-check and post-check.

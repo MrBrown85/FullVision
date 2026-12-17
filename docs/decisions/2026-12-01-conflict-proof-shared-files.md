@@ -1,5 +1,7 @@
 # Lists Pull Requests Add To Are One File per Entry (2026-12-01)
 
+Superseded by `2026-12-17-finished-docs-leave-the-repo.md` (point 1: releases are on GitHub only, and `docs/STATUS.md` links the features with work left).
+
 Colin, Dec 1: every doc or list that makes two pull requests conflict is split so they can't. Each conflict costs a full CI run of 13 checks, about 15 minutes. The decision log was the first (this folder, #2074), then the type-check and precache lists (#2076).
 
 ## What was measured

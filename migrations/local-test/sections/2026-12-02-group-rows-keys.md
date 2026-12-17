@@ -1,6 +1,6 @@
 # Group Rows: collab_config Keeps Keys It Does Not Know (no migration, 2026-12-02)
 
-`group-rows-keys.sql` proves that the two keys group work graded two ways adds to `assessment.collab_config` (`eachStudent`, `apart`; `docs/plans/graded-for-plan.md`, G1) need no migration: the four server paths that write `collab_config` keep keys they do not know. It runs in one transaction and rolls back.
+`group-rows-keys.sql` proves that the two keys group work graded two ways adds to `assessment.collab_config` (`eachStudent`, `apart`; `docs/plans/graded-for-plan.md` (removed; in git history), G1) need no migration: the four server paths that write `collab_config` keep keys they do not know. It runs in one transaction and rolls back.
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node scripts/db-rebuild.mjs     # an empty local database

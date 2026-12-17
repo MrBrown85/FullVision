@@ -1,6 +1,6 @@
 # Group Work Graded Two Ways: the Student Page (G5)
 
-G5 of `docs/plans/graded-for-plan.md` (decision: `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; board "The Student Page, Whose Each Row Is", approved by Colin Dec 2 2026). On a returned pair or group piece, each rubric row (or competency, on a piece scored by competency) says whose mark it is: "You" for a row marked for the student alone (an Each Student row, or one they are apart on), "Your Group" for the others.
+G5 of `docs/plans/graded-for-plan.md` (removed; in git history) (decision: `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; board "The Student Page, Whose Each Row Is", approved by Colin Dec 2 2026). On a returned pair or group piece, each rubric row (or competency, on a piece scored by competency) says whose mark it is: "You" for a row marked for the student alone (an Each Student row, or one they are apart on), "Your Group" for the others.
 
 Migration applied Dec 2 about 19:45 UTC (md5s checked before and after); `student-submit` v42 deployed Dec 2 about 20:24 UTC from main @ fd650c9d; the app released in #2245 (Dec 2). What was built:
 
