@@ -70,7 +70,7 @@ export function _qoWriteReview(
     return _qtWrite(name, Object.assign({ p_attempt_id: attemptId, p_question_id: questionId }, params), aid);
   }
   const quiz = getQuiz(cid, aid);
-  const known = ((quiz && quiz.questions) || []).some((q: any) => q.id === questionId);
+  const known = ((quiz && quiz.questions) || []).some(q => q.id === questionId);
   const ok =
     known &&
     _qtDemoChange(cid, aid, one =>

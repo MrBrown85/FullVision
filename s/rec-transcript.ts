@@ -214,7 +214,7 @@ export const RecTranscript = (function () {
     let prev = mine(R);
     let parts = Run.partsFor(R);
     let heard = parts.filter((p: any) => p.blob || p.url);
-    let v: any = {
+    let v = {
       phase: 'making',
       parts: heard,
       warm: false,
@@ -238,7 +238,7 @@ export const RecTranscript = (function () {
       Object.assign(v, X.fold(v, p));
       moved(aid, v);
     }).then(
-      (t: any) => finished(aid, v, t, lang, sig, prev),
+      t => finished(aid, v, t, lang, sig, prev),
       (err: any) => failedRun(aid, v, err),
     );
   }
@@ -323,7 +323,7 @@ export const RecTranscript = (function () {
     click: click,
     change: change,
     drawn: drawn,
-    share: function (state: any, el: any) {
+    share: function (state, el) {
       if (S && state !== S) {
         // A different student, or a sign-out: a run in progress stops and nothing is kept.
         leave();

@@ -47,7 +47,7 @@ export var QuizGlide = (function () {
   }
 
   function reduced() {
-    const MS = (window as any).MotionSafety;
+    const MS = window.MotionSafety;
     return !!MS && MS.reduced();
   }
 
@@ -66,7 +66,7 @@ export var QuizGlide = (function () {
       if (t != null) dys.set(el, t - el.getBoundingClientRect().top);
     });
     const T = timing();
-    const MS = (window as any).MotionSafety;
+    const MS = window.MotionSafety;
     parts.forEach(el => {
       let dy = dys.get(el);
       if (dy == null) {

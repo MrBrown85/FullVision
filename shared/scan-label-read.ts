@@ -104,7 +104,7 @@ export const ScanLabelRead = (function () {
 
   /* The workers: shared/scan-label-pool.js, loaded by its own tag before this file. */
   function Pool() {
-    return (window as any).ScanLabelPool;
+    return window.ScanLabelPool;
   }
 
   /* A pause between two jsQR looks on the page's own thread: a macrotask,

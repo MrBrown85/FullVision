@@ -11,7 +11,7 @@
    html(recording): the block a card draws after its feedback, or ''. */
 export const ReportFeedbackRecording = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   function recOf(cid: string, aid: string, sid: string) {
     if (!W.BuildFlags || !W.BuildFlags.on('recordings') || !W.RecordingData || !W.RecordingModel) return null;

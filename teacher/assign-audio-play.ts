@@ -21,7 +21,7 @@ export type Entry = {
 
 export const AssignAudioPlay = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
   var M = W.AssignAudioModel;
 
   var entries: Record<string, Entry> = {};

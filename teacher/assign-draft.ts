@@ -19,7 +19,7 @@
 export const AssignDraft = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   // The Draft being assigned from its edit form (its id), until the save goes ahead.
   var assigning: string | null = null;

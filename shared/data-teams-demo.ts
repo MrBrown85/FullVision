@@ -138,7 +138,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
 
   // Recorded parts, when the recordings seam is on the page (shared/data-recordings.js).
   function partsOf(cid: string, aid: string, sid: string) {
-    var RD = (window as any).RecordingData;
+    var RD = window.RecordingData;
     var rec = RD && typeof RD.of === 'function' ? RD.of(cid, aid, sid) : null;
     if (!rec || !Array.isArray(rec.parts)) return 0;
     return rec.parts.filter(function (p: any) {
@@ -180,7 +180,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
       by[t.aid].groups.push(askOut(cid, t));
     });
     out.forEach(function (p) {
-      p.groups.sort(function (x: any, y: any) {
+      p.groups.sort(function (x, y) {
         return x.askedAt < y.askedAt ? -1 : 1;
       });
     });
@@ -308,14 +308,11 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
       return t.aid === aid && t.state === 'asking';
     });
     return asking
-      .reduce(
-        function (chain, t) {
-          return chain.then(function () {
-            return demoAnswer(cid, aid, t.id, 'ok', t.askedAt);
-          });
-        },
-        Promise.resolve(null as any),
-      )
+      .reduce(function (chain, t) {
+        return chain.then(function () {
+          return demoAnswer(cid, aid, t.id, 'ok', t.askedAt);
+        });
+      }, Promise.resolve(null))
       .then(function (): { ok: true; count: number } {
         return { ok: true, count: asking.length };
       });

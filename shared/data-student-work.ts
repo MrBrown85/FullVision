@@ -311,7 +311,7 @@ export function getStudentWorkGroup(cid: string, sid: string, aid: string) {
   (getStudents(cid) || []).forEach(function (s: any) {
     if (s && s.id) roster[s.id] = true;
   });
-  var members = group.members.filter(function (m: any) {
+  var members = group.members.filter(function (m) {
     return roster[m];
   });
   if (members.length < 2) return null;

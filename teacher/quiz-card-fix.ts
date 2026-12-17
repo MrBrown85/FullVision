@@ -22,7 +22,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardFix = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   /** A right fix's chip, by the quiz's Points Back. */
   const BACK = { none: 'Fixed', half: 'Half Back', all: 'All Back' } as Record<string, string>;
 

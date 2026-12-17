@@ -58,7 +58,7 @@ export const TeamChangeDialog = (function () {
 
   function build(cid: string, aid: string, a: any): ChangeState | null {
     var out = [] as string[];
-    var students = sortStudents(getStudents(cid) || [], 'lastName').filter(function (s: any) {
+    var students = sortStudents(getStudents(cid) || [], 'lastName').filter(function (s) {
       return (a.excludedStudents || []).indexOf(s.id) < 0;
     });
     students.forEach(function (s: any) {

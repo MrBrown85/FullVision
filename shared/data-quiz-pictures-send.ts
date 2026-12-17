@@ -93,7 +93,7 @@ export const QuizPictures: typeof QuizPictureStore & {
     const got = h ? await readyToKeep(h) : null;
     if (!got) return void (h && lost(cid, pid));
     const { info, blob } = got;
-    const q = (live() ? _wireWorkQueue() : window.PhotoQueue) as any;
+    const q = live() ? _wireWorkQueue() : window.PhotoQueue;
     const res = q
       ? await q.addHandout({ course: cid, assessment: aid, resource: pid }, [{ blob, mime: info.mime }])
       : null;
@@ -195,7 +195,7 @@ export const QuizPictures: typeof QuizPictureStore & {
       fromServer(cid, row);
       return void forgetQueued(r);
     }
-    const q = _wireWorkQueue() as any;
+    const q = _wireWorkQueue();
     if (row.path !== want || !q || (r.qids || []).length !== 1) return void lost(cid, pid);
     await q.ready();
     if (aid !== r.aid) await q.rekey(r.aid, aid);
@@ -268,7 +268,7 @@ export const QuizPictures: typeof QuizPictureStore & {
       return { error: null };
     }
     if (row.status === 'uploading' && row.missing === true) {
-      const q = window.PhotoQueue as any;
+      const q = window.PhotoQueue;
       const pages = q ? q.pages() : [];
       await Promise.all(
         pages

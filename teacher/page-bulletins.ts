@@ -1445,7 +1445,7 @@ export const PageBulletins = (function () {
     var layout = document.getElementById('page-layout');
     if (layout) layout.classList.remove('sidebar-hidden');
     if (typeof initSidebarToggle === 'function') initSidebarToggle();
-    (window as any)._pageSwitchCourse = switchCourse;
+    window._pageSwitchCourse = switchCourse;
 
     _listen('click', _onClick);
     _listen('input', _onInput);
@@ -1498,7 +1498,7 @@ export const PageBulletins = (function () {
     _menuId = '';
     _seen = {};
     releaseBulletinPictures();
-    delete (window as any)._pageSwitchCourse;
+    delete window._pageSwitchCourse;
   }
 
   return {

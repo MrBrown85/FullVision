@@ -67,7 +67,7 @@ export function addAssessmentHandoutFile(cid: string, aid: string, title: string
   if (blob.size > RESOURCE_FILE_MAX_BYTES) return Promise.resolve({ ok: false, reason: 'too_large' });
   if (!assessmentResourcesOffered(cid) || !aid) return Promise.resolve({ ok: false, reason: 'not_available' });
   var live = _resLive(cid);
-  var q = (live ? _wireWorkQueue() : window.PhotoQueue) as any;
+  var q = live ? _wireWorkQueue() : window.PhotoQueue;
   if (!q || typeof q.addHandout !== 'function') return Promise.resolve({ ok: false, reason: 'no_photo_store' });
   var rid = _resLocalId();
   var name = _resTitle(title, 'Handout');
@@ -198,7 +198,7 @@ export function openAssessmentHandoutFile(cid: string, rid: string) {
   var m = name ? _STUDENT_WORK_QUEUE_PATH.exec(name) : null;
   if (m) {
     var qid = m[1];
-    var q = window.PhotoQueue as any;
+    var q = window.PhotoQueue;
     if (m[2] || !q || typeof q.blobs !== 'function') return Promise.resolve(null);
     return Promise.resolve()
       .then(function () {
@@ -496,7 +496,7 @@ export function openAssessmentHandoutOriginal(cid: string, rid: string) {
   var m = _STUDENT_WORK_QUEUE_PATH.exec(name);
   if (m) {
     var qid = m[1];
-    var q = window.PhotoQueue as any;
+    var q = window.PhotoQueue;
     if (m[2] || !q || typeof q.blobs !== 'function') return Promise.resolve(null);
     return Promise.resolve()
       .then(function () {
@@ -562,7 +562,7 @@ export function openAssessmentHandoutPage(cid: string, rid: string, i: number) {
   var m = _STUDENT_WORK_QUEUE_PATH.exec(name);
   if (m) {
     var qid = m[1];
-    var q = window.PhotoQueue as any;
+    var q = window.PhotoQueue;
     if (m[2] || !q || typeof q.blobs !== 'function') return Promise.resolve(null);
     return Promise.resolve()
       .then(function () {

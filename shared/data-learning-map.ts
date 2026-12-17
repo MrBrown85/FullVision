@@ -486,7 +486,7 @@ export function _persistLearningMapToCanonical(
   cid: string,
   prevMap: FvLearningMap,
   nextMap: FvLearningMap | null | undefined,
-): any {
+) {
   if (!window.v2 || !window.v2.upsertSubject || !window.v2.upsertSection || !window.v2.upsertTag) return;
   // Every write is in the outbox before this returns (shared/data-list-saves.js).
   var next = _runListSave(_learningMapSaveQueue, cid, async function () {

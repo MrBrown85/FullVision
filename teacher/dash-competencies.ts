@@ -153,7 +153,7 @@ export const DashCompetencies = (function () {
         }).length;
         var levels: Record<string, number> = {};
         if (n) {
-          competencyDistribution(cid, ids, { sectionId: sec.id }).bands.forEach(function (b: any) {
+          competencyDistribution(cid, ids, { sectionId: sec.id }).bands.forEach(function (b) {
             b.ids.forEach(function (sid: string) {
               levels[sid] = b.level;
             });
@@ -171,7 +171,7 @@ export const DashCompetencies = (function () {
       var none: { id: string; name: string; tagIds: string[] }[] = [];
       buckets.forEach(function (b: { folder: string; secs: unknown[] }) {
         var rows: CompRow[] = [];
-        b.secs.forEach(function (sec: any) {
+        b.secs.forEach(function (sec) {
           var r = rowOf(sec);
           if (r.n) rows.push(r);
           else none.push({ id: r.id, name: r.name, tagIds: r.tagIds });
@@ -205,7 +205,7 @@ export const DashCompetencies = (function () {
     var assessed = assessmentsIn(cid, periodOf(opts));
     var rows: { id: string; name: string; n: number }[] = [];
     var none: { id: string; name: string }[] = [];
-    CORE_COMPETENCIES.forEach(function (cc: any) {
+    CORE_COMPETENCIES.forEach(function (cc) {
       var n = assessed.filter(function (a: any) {
         return (a.coreCompetencyIds || []).indexOf(cc.id) >= 0;
       }).length;
@@ -763,7 +763,7 @@ export const DashCompetencies = (function () {
    **/
   function _go(href: string) {
     var url = new URL(href, location.href);
-    var router = (window as any).Router;
+    var router = window.Router;
     if (router && router.isRoute(url.pathname)) router.navigate(url.pathname + url.search);
     else location.assign(url.href);
   }

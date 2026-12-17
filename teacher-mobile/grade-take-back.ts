@@ -29,7 +29,7 @@ export function phoneTakeBackHtml(
 }
 
 function redraw(cid: string, aid: string) {
-  const grade = (window as any).MGrade;
+  const grade = window.MGrade;
   if (grade && grade.refreshSwiper) grade.refreshSwiper(cid, aid);
 }
 
@@ -45,7 +45,7 @@ function flush() {
 
 function pressed(cid: string, aid: string, sid: string) {
   flush();
-  const h = { cid, aid, sid, timer: 0 as any };
+  const h = { cid, aid, sid, timer: 0 };
   h.timer = setTimeout(() => held === h && flush(), HOLD_MS);
   held = h;
   const st = ((getStudents(cid) || []) as FvStudent[]).find(x => x.id === sid);
@@ -55,7 +55,7 @@ function pressed(cid: string, aid: string, sid: string) {
     clearTimeout(h.timer);
     redraw(cid, aid);
   };
-  (window as any).MComponents.showToast('Taking back from ' + (st ? displayNameFirst(st) : 'a student'), {
+  window.MComponents.showToast('Taking back from ' + (st ? displayNameFirst(st) : 'a student'), {
     onUndo: undo,
     duration: HOLD_MS,
     low: true,

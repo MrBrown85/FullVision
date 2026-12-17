@@ -1489,8 +1489,7 @@ export const PhotoQueue = (function () {
   }
 
   // A copy loaded before (a test's reload) lets go first.
-  if ((window as any).PhotoQueue && typeof (window as any).PhotoQueue.release === 'function')
-    (window as any).PhotoQueue.release();
+  if (window.PhotoQueue && typeof window.PhotoQueue.release === 'function') window.PhotoQueue.release();
   if (typeof BroadcastChannel === 'function') {
     try {
       _channel = new BroadcastChannel(LOCK_NAME);

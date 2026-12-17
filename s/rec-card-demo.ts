@@ -16,8 +16,8 @@
      mark:true) with empty text, and criteria whose names are the page's own criterion names. */
 (function () {
   'use strict';
-  var RS = (window as any).RecStudent;
-  var RD = (window as any).RecData;
+  var RS = window.RecStudent;
+  var RD = window.RecData;
   if (!RS || !RD) return;
   var H = 3600000;
   var preset = '';

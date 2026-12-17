@@ -14,7 +14,7 @@ import { esc } from '../shared/html.ts';
 
 export const GraderRowNotes = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   // The words for each kind of box: a criterion's comment, Went Beyond, a line of a member's own, a competency's.
   var WORDS: Record<string, string> = { work: 'Comment', beyond: 'Went Beyond', tag: 'Comment' };

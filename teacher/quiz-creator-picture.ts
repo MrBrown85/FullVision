@@ -256,4 +256,4 @@ export const QuizCreatorPicture = (() => {
 
   return { bind, fromSaved, toSave, stateOf, problems, beforeSave, read, addButton, block, preview, take, askAll, PIC };
 })();
-(window as any).QuizCreatorPicture = QuizCreatorPicture;
+window.QuizCreatorPicture = QuizCreatorPicture;

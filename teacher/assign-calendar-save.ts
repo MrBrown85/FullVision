@@ -17,7 +17,7 @@
 export const AssignCalendarSave = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _iso(n: number | null) {
     return n == null ? '' : G.AssignCalendarLayout.isoOf(n);

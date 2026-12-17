@@ -722,7 +722,7 @@ export const ReportQuestionnaire = (function () {
       });
     } else if (what === 'keep') {
       upsertTermRating(pageState._activeCourse, st.id, termId, {
-        draftMeta: CommentBank.keepApproved(r.draftMeta, c as any, stale as any, _facts(st, true) as any),
+        draftMeta: CommentBank.keepApproved(r.draftMeta, c as any, stale as any, _facts(st, true)),
       });
     } else if (what === 'use') {
       var text = plainComment(r.narrative || '');
@@ -1668,7 +1668,7 @@ export const ReportQuestionnaire = (function () {
       if (r.edited && r.step && !kept[r.step]) kept[r.step] = r.text;
     });
     // The teacher's own meeting sentence stands for the Meeting part.
-    var meet = meetingRowAt(rows, CommentBank.reportPath(f as any));
+    var meet = meetingRowAt(rows, CommentBank.reportPath(f));
     if (meet >= 0 && !kept.ieMeeting) kept.ieMeeting = rows[meet].text;
     var order = _ordered[key]
       ? rows
@@ -1958,7 +1958,7 @@ export const ReportQuestionnaire = (function () {
       if (String(x.text || '').trim()) at.push(i);
     });
     // A sentence kept as approved before stays kept (as metaFor keeps it).
-    var meta = CommentBank.draftMeta(rows as any, f as any, { prev: r.draftMeta || null });
+    var meta = CommentBank.draftMeta(rows as any, f, { prev: r.draftMeta || null });
     var key = _rowKey(st);
     var picks = _picksFor(pageState._activeCourse, st, f, termId);
     var sig =
@@ -1975,7 +1975,7 @@ export const ReportQuestionnaire = (function () {
       displayNameFirst(st);
     var hit = pageState._claimCache[key + '|' + _scoreSetKey()];
     if (hit && hit.sig === sig) return hit.v;
-    var stale = CommentBank.staleness(meta, f as any, picks, {}) as QnStale | null;
+    var stale = CommentBank.staleness(meta, f, picks, {}) as QnStale | null;
     var v = ((stale && stale.changes) || [])
       .filter(function (c) {
         return c.kind === 'marks' && at[c.i as number] != null;
@@ -2198,7 +2198,7 @@ export const ReportQuestionnaire = (function () {
     if (!st) return [];
     var f = _facts(st);
     var out = [];
-    if (CommentBank.reportPath(f as any) === 'ie' && !_pickedDeadline(f))
+    if (CommentBank.reportPath(f) === 'ie' && !_pickedDeadline(f))
       out.push(_staleDeadline(f) ? 'deadlineRange' : 'deadline');
     if (claimChanges(st).length || _approvedChanged(st)) out.push('claims');
     return out;
@@ -2512,7 +2512,7 @@ export const ReportQuestionnaire = (function () {
     } else if (
       !before &&
       rows.length &&
-      CommentBank.reportPath(f as any) === 'ie' &&
+      CommentBank.reportPath(f) === 'ie' &&
       !rows.some(function (r) {
         return r.step === 'ieDeadline';
       })
@@ -2690,7 +2690,7 @@ export const ReportQuestionnaire = (function () {
     );
   }
   function _stepAt(step: string) {
-    return CommentBank.DRAFT_STEPS.findIndex(function (x: any) {
+    return CommentBank.DRAFT_STEPS.findIndex(function (x) {
       return x.key === step;
     });
   }
@@ -2751,7 +2751,7 @@ export const ReportQuestionnaire = (function () {
     if (!st) return null;
     var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
     return (
-      (((ctx && ctx._extra) || []) as any).find(function (x: QnSentence) {
+      ((ctx && ctx._extra) || []).find(function (x: QnSentence) {
         return x.id === id;
       }) || null
     );
@@ -3198,7 +3198,7 @@ export const ReportQuestionnaire = (function () {
         if (k > rank) {
           rank = k;
           b = x;
-          read = v as any;
+          read = v;
         }
       });
       if (b) {
@@ -3351,7 +3351,7 @@ export const ReportQuestionnaire = (function () {
     var toks = CommentRealiser.tokens(r.s.text, function (k: string) {
       var x = (v as any)[k] == null ? '' : String((v as any)[k]);
       // A title is read with its quotes; the realiser puts them back.
-      return (CommentRealiser.TITLE_SLOTS as any)[k] ? x.replace(/^[“"]/, '').replace(/[”"]$/, '') : x;
+      return CommentRealiser.TITLE_SLOTS[k] ? x.replace(/^[“"]/, '').replace(/[”"]$/, '') : x;
     });
     var back = function (named: boolean) {
       return CommentRealiser.render(toks, whoWas, { named: named }) === r.text;
@@ -4096,11 +4096,11 @@ export const ReportQuestionnaire = (function () {
     var sentence = row.s;
     var own =
       patch.strengths && /^set:/.test(row.id)
-        ? (((ctx && ctx._extra) || []) as any).find(function (x: QnSentence) {
+        ? ((ctx && ctx._extra) || []).find(function (x: QnSentence) {
             return String(x.id).indexOf('set:' + (patch.strengths as string[])[0] + ':s') === 0;
           })
         : null;
-    if (own) sentence = own as any;
+    if (own) sentence = own;
     else if (!CommentBank.fits(sentence as any, ctx)) {
       var alt = alternatives(row, ctx as any, _usage(pageState._activeCourse, st), {})[0];
       if (alt) sentence = alt;
@@ -6343,7 +6343,7 @@ export const ReportQuestionnaire = (function () {
       return false;
     // Before the first row of a later step (For the Family, Closing), else
     // last; on the IE path before Meeting or Closing.
-    var ie = step === 'support' && CommentBank.reportPath(_facts(st) as any) === 'ie';
+    var ie = step === 'support' && CommentBank.reportPath(_facts(st)) === 'ie';
     var si = _stepAt(step);
     var at = rows.findIndex(function (x) {
       return ie ? x.step === 'ieMeeting' || x.step === 'closer' : !!x.step && _stepAt(x.step) > si;

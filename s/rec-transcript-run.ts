@@ -18,7 +18,7 @@ export const RecTranscriptRun = (function () {
 
   /** Remembers the Blob of every part this page puts up. Called once, when the page loads. */
   function watch() {
-    var d = (window as any).RecData;
+    var d = window.RecData;
     if (!d || typeof d.addPart !== 'function' || d.addPart.__watched) return;
     var add = d.addPart;
     d.addPart = function (aid: string, file: any) {
@@ -41,7 +41,7 @@ export const RecTranscriptRun = (function () {
     return R.rec.parts.map(function (p: any) {
       var url = (R.urls && R.urls[p.id]) || '';
       var out = { id: p.id, name: p.name || '', keep: p.keep, ms: p.ms };
-      var O = (window as any).AudioOutput;
+      var O = window.AudioOutput;
       var file = (O && O.blobOf && url && O.blobOf(url)) || blobs[p.id];
       if (file) return Object.assign(out, { blob: file });
       if (url && url.indexOf('blob:') !== 0) return Object.assign(out, { url: url });
@@ -58,7 +58,7 @@ export const RecTranscriptRun = (function () {
    * Starts a transcript. Rejects with the engine's error (its `code` and a plain sentence).
    **/
   function go(parts: any[], lang: string, onProgress: (p: any) => void) {
-    var T = (window as any).Transcriber;
+    var T = window.Transcriber;
     if (!T || !T.supported()) {
       return Promise.reject(Object.assign(new Error(T ? T.message('unsupported') : ''), { code: 'unsupported' }));
     }
@@ -67,7 +67,7 @@ export const RecTranscriptRun = (function () {
 
   /** Stops a run in progress. */
   function cancel() {
-    var T = (window as any).Transcriber;
+    var T = window.Transcriber;
     if (T) T.cancel();
   }
 

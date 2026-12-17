@@ -18,7 +18,7 @@ export const MTabBar = (function () {
   var BASE = ['students', 'observe', 'grade'];
 
   function _bulletinsOn() {
-    var flags = (window as any).BuildFlags;
+    var flags = window.BuildFlags;
     return !!(flags && typeof flags.on === 'function' && flags.on('bulletins'));
   }
 

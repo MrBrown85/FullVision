@@ -37,7 +37,7 @@ export const SendWord = (function () {
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
   function split(files: any[], p: any) {
-    var WW = (window as any).WordWriting;
+    var WW = window.WordWriting;
     var isWord = function (f: any) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
     };
@@ -172,7 +172,7 @@ export const SendWord = (function () {
    * The file read into writing and its pictures made pages.
    **/
   function read(send: any, file: any, host: any) {
-    var w = window as any;
+    var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
         return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };

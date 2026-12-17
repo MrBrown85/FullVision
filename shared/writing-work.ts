@@ -182,7 +182,7 @@ export const WritingWork = (function () {
   /** Download the Word File, above the sheet, when the Word file the writing came from is kept (Colin, Dec 1
       2026). It saves the file; the writing stays what is graded.*/
   function originalButton(box: any, cid: string, sub: any, got: any) {
-    var w = window as any;
+    var w = window;
     var page = box.closest && box.closest('.grader-work-page');
     if (!page || typeof w.studentWorkOriginal !== 'function' || !w.studentWorkOriginal(sub, got)) return;
     var old = page.parentNode.querySelector('.grader-original');

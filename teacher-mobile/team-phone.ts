@@ -24,7 +24,7 @@ export const TeamPhone = (function () {
   var _warmed = 0;
 
   function on() {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
   }
 

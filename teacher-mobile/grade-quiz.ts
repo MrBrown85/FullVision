@@ -21,7 +21,7 @@ import { esc } from '../shared/html.ts';
 export const MGradeQuiz = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const LAPTOP = '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>';
   const PENCIL = '<path d="M4 20l4-1 11-11-3-3L5 16z"/>';
 

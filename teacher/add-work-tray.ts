@@ -264,7 +264,7 @@ export const AddWorkTray = (function () {
     function _one(file: File): Promise<unknown> {
       var name = _fileName(file);
       return AddWorkFiles.prepare([file]).then(
-        function (got: any) {
+        function (got) {
           if (!host.alive()) return;
           done++;
           if (got.said || !got.pages.length) return _refused(name, got.said);

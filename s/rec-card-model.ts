@@ -166,7 +166,7 @@ export const RecCardModel = (function () {
    * The comments that fall inside one part.
    **/
   function onPart(comments: any[], parts: any[], id: string) {
-    var M = (window as any).RecordingModel;
+    var M = window.RecordingModel;
     var from = M.offsetOf(parts, id);
     var part = parts.filter(p => p.id === id)[0];
     if (!part) return [];

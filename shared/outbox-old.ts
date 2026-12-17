@@ -33,7 +33,7 @@ export const OutboxOld = (function () {
    **/
   function report(message: string) {
     console.warn('[v2Queue] ' + message);
-    const w = window as any;
+    const w = window;
     if (w.Sentry && typeof w.Sentry.captureMessage === 'function')
       w.Sentry.captureMessage('Outbox ' + message, 'warning');
   }

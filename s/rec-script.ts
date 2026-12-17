@@ -31,7 +31,7 @@ export const RecScript = (function () {
    **/
   function linesOf(S: any, R: any) {
     var W = (window as any).Writing;
-    var M = (window as any).WritingModel;
+    var M = window.WritingModel;
     var d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
     if (!d || !d.chars || !M) return null;
     var lines = M.plainText(d.doc)

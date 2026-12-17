@@ -79,7 +79,7 @@ export const GraderAudioHtml = (function () {
 
   /** The keys popover, from GraderAudioKeymap.LIST. */
   function graKeysHtml() {
-    var rows = window.GraderAudioKeymap.LIST.map(function (r: any) {
+    var rows = window.GraderAudioKeymap.LIST.map(function (r) {
       var keys = r.keys
         .map(function (k: string) {
           return '<kbd>' + esc(k) + '</kbd>';

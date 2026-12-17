@@ -100,7 +100,7 @@ export const HandoutOut = (function () {
 
   // One page as { bytes, width, height, components } for the PDF writer.
   function jpegOf(page: HandoutPage): Promise<HandoutJpeg> {
-    var Pdf = (window as any).HandoutPdf;
+    var Pdf = window.HandoutPdf;
     function parse(blob: Blob): Promise<HandoutJpeg | null> {
       return readBlob(blob).then(function (buf) {
         var bytes = new Uint8Array(buf);

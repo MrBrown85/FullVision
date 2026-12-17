@@ -83,7 +83,7 @@ export const KeptFile = (function () {
    * The link that downloads it: { url, name, local } or null.
    **/
   function link(cid: string, id: string, kind: string) {
-    var w = window as any;
+    var w = window;
     var mine = w._demoOriginals && w._demoOriginals[id];
     var demo = typeof w._isDemoSession === 'function' && w._isDemoSession();
     if (!mine && demo) {
@@ -92,7 +92,7 @@ export const KeptFile = (function () {
         .then(function (res) {
           return res.ok ? res.blob() : null;
         })
-        .then(function (blob: any) {
+        .then(function (blob) {
           return blob ? { url: URL.createObjectURL(blob), name: name, local: true } : null;
         })
         .then(null, function () {

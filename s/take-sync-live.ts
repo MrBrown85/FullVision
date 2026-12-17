@@ -271,7 +271,7 @@ export const TakeSyncLive = (function () {
     'rec-take-read': 1,
     'rec-take-drop': 1,
   };
-  var recLive = (window as any).RecDataLive;
+  var recLive = window.RecDataLive;
   if (recLive && recLive.ROUTES) Object.assign(recLive.ROUTES, TL_ROUTES);
 
   return {

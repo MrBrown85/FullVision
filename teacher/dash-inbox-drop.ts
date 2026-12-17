@@ -97,7 +97,7 @@ export const DashInboxDrop = (function () {
    **/
   function choices(cid: string, limit?: number): any[] {
     var GW = (window as any).GraderWork;
-    var AW = (window as any).AddWorkClass;
+    var AW = window.AddWorkClass;
     if (!cid || !GW || !AW) return [];
     var list = (getAssessments(cid) || [])
       .map(function (a: any, i: number) {
@@ -187,15 +187,15 @@ export const DashInboxDrop = (function () {
     var ids = (getStudents(cid) || []).map(function (s: any) {
       return s.id;
     });
-    var DO = (window as any).DashOverview;
+    var DO = window.DashOverview;
     if (DO && typeof DO.classWorkCounts === 'function') return DO.classWorkCounts(cid, ids);
-    return (window as any).GraderWork.classWorkCounts(cid, ids);
+    return window.GraderWork.classWorkCounts(cid, ids);
   }
 
   /** Work assessed and not returned: the piece with the most, by GraderWork's count.
    **/
   function notReturned(cid: string) {
-    var GW = (window as any).GraderWork;
+    var GW = window.GraderWork;
     if (!cid || !GW) return null;
     var list = (_counts(cid).pieces || []).filter(function (p: any) {
       return p.toreturn > 0;
@@ -280,7 +280,7 @@ export const DashInboxDrop = (function () {
   function emptyHtml(cid: string, model: any): string {
     var list = choices(cid);
     var c = chosen(cid, list);
-    var split = (window as any).AddWorkSplit;
+    var split = window.AddWorkSplit;
     var back = notReturned(cid);
     var out =
       '<li class="dash-inbox-drop-home" id="dash-inbox-caught"><div class="dash-inbox-drop-top">' +
@@ -350,7 +350,7 @@ export const DashInboxDrop = (function () {
   }
 
   function _redraw() {
-    var PD = (window as any).PageDashboard;
+    var PD = window.PageDashboard;
     if (document.querySelector('#main .dash-glance') && PD && PD.render) PD.render();
   }
 
@@ -389,7 +389,7 @@ export const DashInboxDrop = (function () {
   function choose(cid: string, what: string) {
     _clearNotice();
     var t = shown();
-    var AW = (window as any).AddWorkClass;
+    var AW = window.AddWorkClass;
     if (!t || !AW) return false;
     if (!stillOffered(cid, t.aid)) {
       _changed(cid, 'pick');
@@ -614,7 +614,7 @@ export const DashInboxDrop = (function () {
     var wall = t.closest('[data-dash-inbox-wall]');
     if (wall) {
       e.preventDefault();
-      var WW = (window as any).WorkWall;
+      var WW = window.WorkWall;
       if (WW) WW.open(_cid, wall.getAttribute('data-dash-inbox-wall'), { onClose: _redraw });
       return;
     }
@@ -693,7 +693,7 @@ export const DashInboxDrop = (function () {
     // A new draw: no page drag is going on.
     _inner = false;
     var main = document.getElementById('main');
-    var MO = (window as any).MutationObserver;
+    var MO = window.MutationObserver;
     if (main && typeof MO === 'function') {
       _watch = new MO(function () {
         if (_tile && !_tile.isConnected) unmount();

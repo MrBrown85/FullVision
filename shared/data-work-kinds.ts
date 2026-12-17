@@ -160,7 +160,7 @@ export function workKindsInto(
     delete left.takes_recording;
     delete left.takes_link;
   }
-  var form = (window as any).AssignFormRec;
+  var form = window.AssignFormRec;
   if (form) Object.assign(row, form.rowKeys(left, now, demo, cid, aid));
   row.takes_photos = after.takes_photos;
   row.takes_writing = after.takes_writing;

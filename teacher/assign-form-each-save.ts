@@ -66,7 +66,7 @@ export const AssignFormEachSave = (function () {
         var moves = row ? groupRowMovesOn(cid, piece, row) : null;
         if (!moves || !moves.takes.length) return;
         var name = E().rowName(cid, next, id);
-        var takes = moves.takes.map(function (t: any) {
+        var takes = moves.takes.map(function (t) {
           return t.sid;
         });
         said.push(

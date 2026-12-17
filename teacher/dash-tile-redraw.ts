@@ -15,14 +15,14 @@ export const DashTileRedraw = (function () {
   /** The Inbox slot alone; the left column's quiet class and its glide follow.
    **/
   function inbox(cid: string): boolean {
-    var DI = (window as any).DashInbox;
+    var DI = window.DashInbox;
     var slot = document.querySelector('.dash-row-inbox');
     var left = document.querySelector('.dash-row-left');
     if (!DI || !slot || !left || !document.getElementById('dash-inbox')) return false;
     var bulletins = !!document.querySelector('.dash-row-bulletins');
     DI.beforeRender();
     var html = DI.html(cid, {
-      classCounts: (window as any).GraderWork.classWorkCounts,
+      classCounts: window.GraderWork.classWorkCounts,
       bulletins: bulletins,
     });
     if (!html) return false;
@@ -38,7 +38,7 @@ export const DashTileRedraw = (function () {
    *@param read the saved choices (localStorage)
    **/
   function competencies(cid: string, read: (key: string) => string | null): boolean {
-    var DC = (window as any).DashCompetencies;
+    var DC = window.DashCompetencies;
     var host = document.querySelector('.dash-row-comp');
     if (!DC || !host || !host.querySelector('.dash-comp-tile')) return false;
     // html-safe: DashCompetencies.html escapes every name, title and label.
@@ -75,7 +75,7 @@ export const DashTileRedraw = (function () {
     btn.setAttribute('aria-pressed', String(on));
     btn.textContent = on ? '⚑' : '⚐';
     _count(Object.keys(getFlags(cid)).filter(k => getFlags(cid)[k]).length);
-    var roster = (window as any).refreshRosterRows;
+    var roster = window.refreshRosterRows;
     if (typeof roster === 'function') roster();
     return true;
   }

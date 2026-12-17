@@ -20,7 +20,7 @@ export const QuizCreatorOrder = (function () {
   const bind = (kit: { api: any; I: any; P: any }) => Object.assign(K, kit);
 
   const L = () => K.api.limits();
-  const newItem = () => ({ id: (window as any).QuizData.newId(), text: '' });
+  const newItem = () => ({ id: window.QuizData.newId(), text: '' });
   const ids = (q: any) => JSON.stringify(q.choices.map((c: any) => c.id).sort());
 
   /* Made right for Ordering: at least two items (a choice question's choices are kept as items), Partial Credit unless

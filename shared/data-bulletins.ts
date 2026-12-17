@@ -613,7 +613,7 @@ export function getBulletins(cid: string): Bulletin[] {
 }
 
 export var _bltDeletingIds: string[] | null = null; // the bulletins whose delete waits in the outbox, read once until the outbox changes
-export var _bltDeletingFor: any = null; // the outbox they were read from
+export var _bltDeletingFor = null; // the outbox they were read from
 
 /** The ids of the bulletins whose delete waits in the outbox: read and parsed once, then again only after the outbox changes.*/
 export function _bltDeleting(): string[] {
@@ -1087,7 +1087,7 @@ export function _bltUploadFiles(
   posted: any,
   files: { pages: { blob: Blob }[] }[],
 ): Promise<{ ok: boolean; gone?: boolean; message?: string; bulletin?: any }> {
-  var sb = getSupabase() as any;
+  var sb = getSupabase();
   var serverFiles = (Array.isArray(posted.files) ? posted.files : []).slice().sort(function (a: any, b: any) {
     return (Number(a.position) || 0) - (Number(b.position) || 0);
   });

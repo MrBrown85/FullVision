@@ -626,7 +626,7 @@ export const DashInboxRollCall = (function () {
   /* ── Acting ────────────────────────────────────────────── */
   function _redraw() {
     // Draw again only if the Dashboard is what is shown.
-    var D = (window as any).PageDashboard;
+    var D = window.PageDashboard;
     if (document.querySelector('#main .dash-glance') && D && D.render) D.render();
   }
 
@@ -916,12 +916,12 @@ export const DashInboxRollCall = (function () {
     _keep(cid, aid);
     _filter = null;
     _open = null;
-    var inbox = (window as any).DashInbox;
+    var inbox = window.DashInbox;
     if (inbox && inbox.setView) inbox.setView(cid, 'rollcall');
     _redraw();
   }
 
-  var inbox = (window as any).DashInbox;
+  var inbox = window.DashInbox;
   if (inbox) inbox.addView({ key: 'rollcall', label: 'Roll Call', html: html, mount: mount, unmount: unmount });
 
   return {

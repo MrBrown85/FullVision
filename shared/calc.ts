@@ -1828,7 +1828,7 @@ export function classColumnAverage(cid: string, students: CalcStudent[], col: Ca
     if (asPoints) {
       total += v.earned;
       possible += v.possible;
-      if (_onPaper((v as any).possible) !== _onPaper(pieceTotal(col.assessment) || 100)) mixed = true;
+      if (_onPaper(v.possible) !== _onPaper(pieceTotal(col.assessment) || 100)) mixed = true;
     } else {
       total += v.value;
     }
@@ -4690,7 +4690,7 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col) as { earned: number; possible: number; value: number } | null;
     if (!v) return;
-    if (asPoints && _onPaper((v as any).possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
+    if (asPoints && _onPaper(v.possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
     if (asPoints)
       values.push({
         sid: s.id,

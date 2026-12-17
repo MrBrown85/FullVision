@@ -7,7 +7,7 @@ import { esc } from '../shared/html.ts';
 export const TeamView = (function () {
   'use strict';
 
-  var M = (window as any).TeamModel;
+  var M = window.TeamModel;
 
   function icon(paths: string, size: number, width?: number) {
     return (
@@ -36,7 +36,7 @@ export const TeamView = (function () {
    * One person's round badge, in their colour.
    **/
   function face(members: { id: string }[], id: string, text: string, me: string | null, cls: string) {
-    var RM = (window as any).RecordingModel;
+    var RM = window.RecordingModel;
     var c = RM ? RM.colour(members, id, me) : { solid: '#0066cc' };
     return (
       '<span class="sp-tm-face ' +

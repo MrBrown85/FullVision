@@ -726,7 +726,7 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
    ══════════════════════════════════════════════════════════════════ */
 export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
-export let _courseSyncChannel: any = null;
+export let _courseSyncChannel = null;
 export let _courseSyncCourseId: any = null;
 export let _courseSyncState: Record<string, any> = {};
 
@@ -2105,7 +2105,7 @@ export function _paramKind(endpoint: string, name: string) {
 /* Local ids in this payload whose create is still pending. */
 export function _blockedLocalIds(endpoint: string, params: Record<string, any>) {
   var ids: any[] = [];
-  _mapIdParams(endpoint, params, function (kind: string, value: any) {
+  _mapIdParams(endpoint, params, function (kind: string, value) {
     if (!_isUuid(value) && _pendingCreateFor(kind, value) && ids.indexOf(value) < 0) ids.push(value);
     return value;
   });
@@ -2149,7 +2149,7 @@ export function _rewriteQueuedIds(kind: string, localId: string, serverId: strin
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
   q.rewrite(function (entry: FvScoreEntry) {
-    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k: any, value: any) {
+    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k, value) {
       return k === kind && value === localId ? serverId : value;
     });
     var waiting = Array.isArray(entry.blocked_on) && entry.blocked_on.indexOf(localId) >= 0;
@@ -4095,7 +4095,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
       }
       var scoped: Record<string, any> = Object.assign({}, base!);
       scoped[first.sid] = (base![first.sid] || [])
-        .filter(function (e: any) {
+        .filter(function (e) {
           return !(e && e.assessmentId === (first as NonNullable<typeof first>).aid);
         })
         .concat(first.entries as import('./calc.ts').Score[]);
@@ -4129,7 +4129,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
         });
       });
       if (anyDraft) {
-        set = GradeState.returnedScores(working, rows, function (sid: string, aid: string, copy: any, own: any) {
+        set = GradeState.returnedScores(working, rows, function (sid: string, aid: string, copy, own) {
           return _gradeCopyEntries(cid, sid, aid, copy, own, working);
         });
       }

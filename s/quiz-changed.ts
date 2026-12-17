@@ -172,7 +172,7 @@ export const StudentQuizChanged = (function () {
         const next = versionsOf(res.versions);
         q.changed = on() ? setOf(res.changed) : {};
         const fresh = {} as Record<string, any>;
-        m.questions.forEach((x: any) => (fresh[x.id] = x));
+        m.questions.forEach(x => (fresh[x.id] = x));
         let words = false;
         q.m.questions = q.m.questions.map((old: any) => {
           const x = fresh[old.id];

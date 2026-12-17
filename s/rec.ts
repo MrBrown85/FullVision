@@ -189,7 +189,7 @@ export const RecStudent = (function () {
       enter(id, 'list');
       return true;
     }
-    var back = (window as any).RecRecover;
+    var back = window.RecRecover;
     // A take the device kept, or else one the safety copy brings back (s/rec-recover.js).
     window.RecFlow.leftOver(S, { aid: id, uploads: [] })
       .then((key: string) => key || (back ? back.restore(S, { aid: id }) : ''))
@@ -303,8 +303,8 @@ export const RecStudent = (function () {
   /** After every draw of a screen of this file.*/
   function drawn(root: Element) {
     var R = S && S.rec;
-    if ((window as any).RecGlide) (window as any).RecGlide.drawn(root);
-    if (on() && (window as any).RecRecover) (window as any).RecRecover.seen(S);
+    if (window.RecGlide) window.RecGlide.drawn(root);
+    if (on() && window.RecRecover) window.RecRecover.seen(S);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
     if (!R || S.screen !== 'rec') return window.RecScript.stop();
     window.RecRecord.drawn(R);
@@ -320,7 +320,7 @@ export const RecStudent = (function () {
   /** What is left on this device when the student signs out: no recording of theirs stays for the next. With the safety
       copy, its unsent pieces are first handed to TakeSync, which keeps them for that student alone for 24 hours. */
   function wipe() {
-    var A = (window as any).AudioRecorder;
+    var A = window.AudioRecorder;
     if (!A || !A.pending) return;
     A.pending().then((keys: string[]) => keys.filter(k => k.indexOf('fvrec:') === 0).forEach(k => A.discard(k)));
   }
@@ -334,7 +334,7 @@ export const RecStudent = (function () {
     state.demoRec = false;
     if (!m || !on()) return false;
     var preset = m[1] || 'none';
-    window.RecData.demo((window.RecData.presets.indexOf(preset) < 0 ? 'none' : preset) as any);
+    window.RecData.demo(window.RecData.presets.indexOf(preset) < 0 ? 'none' : preset);
     state.demoRec = true;
     cache = null;
     return true;
@@ -372,13 +372,13 @@ export const RecStudent = (function () {
       if (name === 'rename' && S && S.rec) window.RecActions.saveName(S.rec);
     },
     drawn: drawn,
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) {
         window.RecPlay.stop();
         window.RecScript.stop();
         if (S.rec && S.rec.live) window.RecFlow.clear(S.rec.live);
         cache = null;
-        var back = (window as any).RecRecover;
+        var back = window.RecRecover;
         if (on() && back) back.signOut(S).then(wipe, wipe);
         else wipe();
       }

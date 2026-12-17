@@ -112,7 +112,7 @@ export const HomeScreenCard = (function () {
     if (card) card.remove();
   }
 
-  var host = (window as any).StudentPage;
+  var host = window.StudentPage;
   if (host && host.addScreens) {
     host.addScreens({
       file: 'home-screen-card',

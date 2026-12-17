@@ -96,7 +96,7 @@ export const QuizCreatorBlanks = (function () {
     from.forEach((j, i) => {
       if (j < 0) j = taken.indexOf(false);
       if (j >= 0) taken[j] = true;
-      ids[i] = (j >= 0 && q.ids[j]) || (window as any).QuizData.newId();
+      ids[i] = (j >= 0 && q.ids[j]) || window.QuizData.newId();
       alts[i] = j >= 0 ? q.alts[j] || '' : '';
     });
     q.ids = ids;

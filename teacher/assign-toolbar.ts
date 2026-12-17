@@ -46,7 +46,7 @@ export type State = {
 export const AssignToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var _filterOpen = false;
 

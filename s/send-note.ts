@@ -50,7 +50,7 @@ export const SendNote = (function () {
   function input(el: HTMLTextAreaElement, max: number) {
     var note = String(el.value || '').slice(0, max);
     var wrap = el.parentNode;
-    var page = (window as any).StudentPage;
+    var page = window.StudentPage;
     if (page && page.grow) page.grow(el);
     var count = wrap && (wrap as Element).querySelector('#sp-send-count');
     if (count) count.textContent = left(note, max);
@@ -100,8 +100,8 @@ export const SendNote = (function () {
   /** The button, and the assignment under it when open.
    * @param p the piece*/
   function about(p: any, open: boolean) {
-    var view = (window as any).StudentPageView;
-    var rubric = (window as any).StudentRubric;
+    var view = window.StudentPageView;
+    var rubric = window.StudentRubric;
     var body =
       (p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '') +
       // A handout opens from the Assignments list only: send.js keeps the draft first (send-handout).
@@ -164,7 +164,7 @@ export const SendNote = (function () {
       S.handoutMenu = false;
       S.handoutPiece = '';
       S.handoutPage = 0;
-      const SP = (window as any).StudentPage;
+      const SP = window.StudentPage;
       SP.paint('[data-act="send-handout"][data-resource="' + String(from.resource).replace(/["\\]/g, '') + '"]');
       if (typeof window.scrollTo === 'function') window.scrollTo(0, from.y);
       return true;
@@ -173,7 +173,7 @@ export const SendNote = (function () {
     if (S.screen !== 'send' || !S.send) return false;
     if (act === 'send-about') {
       S.send.about = !S.send.about;
-      (window as any).StudentPage.paint('[data-act="send-about"]');
+      window.StudentPage.paint('[data-act="send-about"]');
       return true;
     }
     if (act !== 'send-handout') return false;

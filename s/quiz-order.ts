@@ -121,7 +121,7 @@ export const StudentQuizOrder = (function () {
   /** One item from dy pixels away to its place (layout pixels, so the Text Size's zoom does not throw it off).
    **/
   function glide(el: HTMLElement, dy: number) {
-    const MS = (window as any).MotionSafety;
+    const MS = window.MotionSafety;
     if (!dy || typeof el.animate !== 'function') return;
     if (MS && MS.reduced()) return MS.fade(el);
     el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], {

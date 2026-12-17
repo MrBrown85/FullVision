@@ -21,7 +21,7 @@ export const AssignAudioModel = (function () {
   /** "3:02 / 8:57", or "3:02 / 8:57 (3:57 over)" past the piece's Maximum Length (shared/recording-over.js).
    */
   function timeText(at: number, total: number, limit: number | null) {
-    var W = window as any;
+    var W = window;
     return (
       W.RecordingModel.fmt(at) +
       ' / ' +
@@ -49,7 +49,7 @@ export const AssignAudioModel = (function () {
   function partChips(
     rec: any,
   ): { id: string; text: string; who: string; text_colour: string; solid: string; soft: string }[] {
-    var M = (window as any).RecordingModel;
+    var M = window.RecordingModel;
     var members = (rec && rec.members) || [];
     return ((rec && rec.parts) || []).map(function (p: any, i: number) {
       var who = (p.speakers && p.speakers[0]) || p.by;
@@ -96,7 +96,7 @@ export const AssignAudioModel = (function () {
   /** n bars over the whole recording: each its height (0-100) and who speaks it.
    */
   function barsOf(rec: any, n: number): { h: number; who: string }[] {
-    var RM = (window as any).RecordingModel;
+    var RM = window.RecordingModel;
     var segs = RM.segments(rec.parts);
     var total = RM.total(rec.parts);
     var out = [];
@@ -104,7 +104,7 @@ export const AssignAudioModel = (function () {
       var t0 = (i / n) * total;
       var t1 = ((i + 1) / n) * total;
       var seg =
-        segs.filter(function (s: any) {
+        segs.filter(function (s) {
           return t0 < s.offset + (s.to - s.from);
         })[0] || segs[segs.length - 1];
       var p = seg.part;
@@ -117,7 +117,7 @@ export const AssignAudioModel = (function () {
 
   /** Where each part after the first begins, as a fraction of the whole.*/
   function boundaries(rec: any) {
-    var RM = (window as any).RecordingModel;
+    var RM = window.RecordingModel;
     var total = RM.total(rec.parts) || 1;
     return rec.parts.slice(1).map(function (p: any) {
       return RM.offsetOf(rec.parts, p.id) / total;
@@ -145,7 +145,7 @@ export const AssignAudioModel = (function () {
    * The part that plays at `ms` into the whole recording, as an index.
    **/
   function partIndexAt(rec: any, ms: number) {
-    var M = (window as any).RecordingModel;
+    var M = window.RecordingModel;
     var at = M.locate(rec.parts, ms);
     return at && typeof at.index === 'number' ? at.index : 0;
   }

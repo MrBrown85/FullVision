@@ -12,7 +12,7 @@
    RecordingOver.length(cid, aid, rec) → the recording's whole length in those words. */
 export const RecordingOver = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   function limit(cid: string, aid: string, rec: any) {
     var D = W.RecordingData;

@@ -8,7 +8,7 @@ export const RecDataFiles = (function () {
   /** An object URL for a recorded part, with the player told which file it stands for (AudioPlayer.remember), so a device that cannot play Opus can still decode it.*/
   function remembered(blob: Blob) {
     var url = URL.createObjectURL(blob);
-    var AP = (window as any).AudioPlayer;
+    var AP = window.AudioPlayer;
     return AP && AP.remember ? AP.remember(url, blob) : url;
   }
 

@@ -66,7 +66,7 @@ export var QuizCreator = (function () {
     if (!S || !S.picked) return;
     if (!S.open) U.was = null;
     else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)) };
-    let T = (window as any).QuizTries;
+    let T = window.QuizTries;
     let answered = S.qs.some((x: any) => x.answered);
     if (answered && T && S.aid && !asked.has(S)) {
       asked.add(S);
@@ -227,7 +227,7 @@ export var QuizCreator = (function () {
     Object.assign(c, { k: 'n' + S.seq, id: null, answered: false, left: false });
     if (c.kind === 'choice') {
       let map: Record<string, string> = {};
-      c.choices.forEach((ch: any) => (ch.id = map[ch.id] = (window as any).QuizData.newId()));
+      c.choices.forEach((ch: any) => (ch.id = map[ch.id] = window.QuizData.newId()));
       c.answer = c.answer.map((id: string) => map[id]);
     }
     S.qs.splice(_ix(k) + 1, 0, c);
@@ -261,7 +261,7 @@ export var QuizCreator = (function () {
   function _remove(k: string) {
     let q = _q(k);
     if (!q) return;
-    if (!q.answered || !(window as any).showConfirm) return _removeNow(k);
+    if (!q.answered || !window.showConfirm) return _removeNow(k);
     let n = _answeredBy(q.id);
     let who = n == null ? 'Students’' : n === 1 ? '1 student’s' : n + ' students’';
     showConfirm(

@@ -172,7 +172,7 @@ export const ReportWc = (function () {
     // The scroll is not a glide: every place measured before is seen from where the page now stands.
     if (scrolled)
       Object.keys(before.pos).forEach(function (k) {
-        (before.pos as any)[k].top -= scrolled;
+        before.pos[k].top -= scrolled;
       });
     ReportQnMotion.play(host, before, ReportQnMotion.dragKey());
     var habit =
@@ -195,12 +195,12 @@ export const ReportWc = (function () {
      they are built (closed boxes too). */
   function mapped(model: import('../types/strict/L1-17').WcDrawBox[]) {
     var map = {};
-    (model || []).forEach(function (b: any) {
+    (model || []).forEach(function (b) {
       var take = function (l: any) {
         if (l && l.rk) (map as any)[l.rk] = b.key;
       };
       (b.top || []).forEach(take);
-      (b.facts || []).forEach(function (f: any) {
+      (b.facts || []).forEach(function (f) {
         (f.lines || []).forEach(take);
       });
     });
@@ -316,16 +316,16 @@ export const ReportWc = (function () {
   /* ── The presses ─────────────────────────────────────────── */
 
   function toggle(key: string) {
-    ui.open[key] = !(ui.open as any)[key];
+    ui.open[key] = !ui.open[key];
     ui.ways = null;
-    if ((ui.open as any)[key]) ui.pick = key;
+    if (ui.open[key]) ui.pick = key;
     else if (ui.pick === key) ui.pick = '';
     redraw();
     var b = document.getElementById('wc-head-' + key);
     if (b) b.focus();
   }
   function flip(name: 'piecesAll' | 'seeMissing') {
-    ui[name] = !(ui as any)[name];
+    ui[name] = !ui[name];
     redraw();
   }
   function ways(row: number) {
@@ -368,7 +368,7 @@ export const ReportWc = (function () {
       wcHabit: () => ReportWcHabits.toggle(ds.habit, !!(el && (el as any).checked)),
       wcType: () => A.startTyping(),
     };
-    if (table[what]) (table as any)[what]();
+    if (table[what]) table[what]();
   }
 
   /* The search box: the boxes that match open. */

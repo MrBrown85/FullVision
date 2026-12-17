@@ -548,7 +548,7 @@ export var QuizBuilder = (function () {
       }
     });
     var win = box.ownerDocument && box.ownerDocument.defaultView;
-    var Ev = (win && (win as any).Event) || Event;
+    var Ev = (win && win.Event) || Event;
     if (!tie && S.maxBefore != null) {
       // The tie let go (a score arrived, or the class's scores are no longer known): Max Points goes back.
       box.value = S.maxBefore;
@@ -1463,4 +1463,4 @@ export var QuizBuilder = (function () {
     },
   };
 })();
-if (typeof window !== 'undefined') (window as any).QuizBuilder = QuizBuilder;
+if (typeof window !== 'undefined') window.QuizBuilder = QuizBuilder;

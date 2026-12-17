@@ -273,7 +273,7 @@ export const GraderTranscript = (function () {
       var live = current(key);
       if (live) paintRun(live);
     }).then(
-      (t: any) => finish(s, key, run, t),
+      t => finish(s, key, run, t),
       (e: any) => fail(key, run, e),
     );
   }

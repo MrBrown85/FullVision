@@ -36,7 +36,7 @@ export const CritBank = (function () {
     return (window as any).RubricComments;
   }
   function enabled() {
-    var w = window as any;
+    var w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('commentBank') && w.RubricComments);
   }
 
@@ -197,11 +197,11 @@ export const CritBank = (function () {
     return RS && rubric ? RS.keys(rubric, order) : order;
   }
   function _levelName(rubric: FvRubric | null, k: string | number) {
-    var RS = (window as any).RubricScale;
+    var RS = window.RubricScale;
     return RS && rubric ? RS.name(rubric, k) : 'Level ' + k;
   }
   function _levelTone(rubric: FvRubric | null, k: string | number) {
-    var RS = (window as any).RubricScale;
+    var RS = window.RubricScale;
     return RS && rubric ? RS.tone(rubric, k) : k;
   }
   // html-safe: level names and comments through esc; the rubric id through esc; tones are numbers

@@ -197,7 +197,7 @@ export const RecUi = (function () {
   }
 
   function on() {
-    return !!(window.RecCard && (window as any).BuildFlags.on('recordings'));
+    return !!(window.RecCard && window.BuildFlags.on('recordings'));
   }
 
   /**

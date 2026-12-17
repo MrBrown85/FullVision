@@ -117,10 +117,10 @@ export const RecWideMic = (function () {
     listMics(sel, R);
     if (sel) sel.addEventListener('change', onPick(R));
     if (cur) return; // the stream is still open: the new meter is lit by the next tick
-    var perms = (navigator as any).permissions;
+    var perms = navigator.permissions;
     if (!perms || !perms.query) return;
     perms.query({ name: 'microphone' }).then(
-      function (st: any) {
+      function (st) {
         if (st.state === 'granted' && window.RecWide.desk()) start(R);
       },
       function () {},
@@ -142,7 +142,7 @@ export const RecWideMic = (function () {
       var R = S && S.screen === 'rec' && S.rec;
       if (act === 'rec-wide-test' && R) start(R);
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

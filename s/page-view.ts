@@ -2183,7 +2183,7 @@ export const StudentPageView = (function () {
         );
       }).join('') +
       '</div>' +
-      (ui.iconCount ? (window as any).StudentSettings.iconCountHtml(ui.iconCount) : '') +
+      (ui.iconCount ? window.StudentSettings.iconCountHtml(ui.iconCount) : '') +
       '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Sign Out</button>' +
       '</div>'
     );

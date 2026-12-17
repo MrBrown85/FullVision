@@ -91,7 +91,7 @@ function _listen() {
   const q = window.v2Queue;
   if (_listening || !q || typeof q.subscribe !== 'function') return;
   _listening = true;
-  q.subscribe(function (evt: any) {
+  q.subscribe(function (evt) {
     const meta = evt && evt.meta;
     if (!evt || evt.kind !== 'flush:success' || !meta) return;
     if (meta.endpoint !== 'delete_assessment' && meta.endpoint !== 'restore_assessment') return;

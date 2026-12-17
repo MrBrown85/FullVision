@@ -821,9 +821,7 @@ export const CmStudents = (function () {
     if (typeof StudentPageStudents !== 'undefined') StudentPageStudents.closeAll();
     _cmNoteOpened(cid);
     if (typeof setActiveCourse === 'function') setActiveCourse(cid);
-    (Router as any as any as any).navigate(
-      '/student?course=' + encodeURIComponent(cid) + '&id=' + encodeURIComponent(sid),
-    );
+    Router.navigate('/student?course=' + encodeURIComponent(cid) + '&id=' + encodeURIComponent(sid));
   }
 
   return {

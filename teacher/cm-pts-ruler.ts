@@ -30,7 +30,7 @@ export const CmPtsRuler = (function () {
     var name = M.stepLabel(key) + ' counts as ' + M.pctText(v) + '%';
     if (key.length === 1) {
       var readsAs = pointsToProf(v, 100, scale);
-      if (readsAs !== Number(key)) name += ', which shows as ' + (M.names() as any)[readsAs];
+      if (readsAs !== Number(key)) name += ', which shows as ' + M.names()[readsAs];
     }
     return name;
   }
@@ -91,7 +91,7 @@ export const CmPtsRuler = (function () {
           '" style="width:' +
           Math.max(0, cuts[l] - cuts[l - 1]) +
           '%">' +
-          esc((n as any)[l]) +
+          esc(n[l]) +
           '</span>'
         );
       })
@@ -100,7 +100,7 @@ export const CmPtsRuler = (function () {
 
   function edgeHtml(v: import('../types/strict/L2-23').PtsView, l: number, at: Record<number, number>) {
     var on = v.editing && isPicked(v.pick, 'edge', l);
-    var name = (M.names() as any)[l] + ' starts at ' + at[l] + '%';
+    var name = M.names()[l] + ' starts at ' + at[l] + '%';
     var attrs = ' id="cm-pts-edge-' + l + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"';
     var tab = v.editing
       ? '<button type="button" class="cm-pts-handle' +
@@ -210,14 +210,10 @@ export const CmPtsRuler = (function () {
     var isStep = pick.kind === 'step';
     var at = M.starts(v.shown);
     var value =
-      v.typed != null
-        ? v.typed
-        : isStep
-          ? M.pctText((M.stepValues(v.shown) as any)[pick.key])
-          : String((at as any)[pick.level]);
+      v.typed != null ? v.typed : isStep ? M.pctText(M.stepValues(v.shown)[pick.key]) : String(at[pick.level]);
     return (
       '<label class="cm-pts-edit-label" for="cm-pts-input"><span class="cm-pts-edit-name">' +
-      esc(isStep ? M.stepLabel(pick.key) : (M.names() as any)[pick.level]) +
+      esc(isStep ? M.stepLabel(pick.key) : M.names()[pick.level]) +
       '</span> ' +
       (isStep ? 'counts as' : 'starts at') +
       '</label>' +
@@ -339,19 +335,19 @@ export const CmPtsRuler = (function () {
         pill.setAttribute('title', name);
       }
     });
-    var cuts = [0, (at as any)[2], (at as any)[3], (at as any)[4], 100];
+    var cuts = [0, at[2], at[3], at[4], 100];
     [1, 2, 3, 4].forEach(function (l) {
       var band = ruler.querySelector('.cm-pts-band[data-lv="' + l + '"]') as HTMLElement | null;
       if (band) band.style.width = Math.max(0, cuts[l] - cuts[l - 1]) + '%';
       var edge =
         l > 1 && (ruler.querySelector('.cm-pts-edge[data-level="' + l + '"]:not(.cm-pts-ghost)') as HTMLElement | null);
       if (!edge) return;
-      edge.style.left = M.left((at as any)[l]);
+      edge.style.left = M.left(at[l]);
       var tab = edge.querySelector('.cm-pts-handle');
       if (tab) {
-        tab.textContent = (at as any)[l] + '%';
-        tab.setAttribute('aria-label', (M.names() as any)[l] + ' starts at ' + (at as any)[l] + '%');
-        tab.setAttribute('title', (M.names() as any)[l] + ' starts at ' + (at as any)[l] + '%');
+        tab.textContent = at[l] + '%';
+        tab.setAttribute('aria-label', M.names()[l] + ' starts at ' + at[l] + '%');
+        tab.setAttribute('title', M.names()[l] + ' starts at ' + at[l] + '%');
       }
     });
     var layer = ruler.querySelector('#cm-pts-marks');

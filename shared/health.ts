@@ -262,7 +262,7 @@
 
   /** The usage counts, or null with the reason shown. */
   async function loadUsage() {
-    var w = window as any;
+    var w = window;
     var sb = w.getSupabase ? w.getSupabase() : null;
     var session = sb ? (await sb.auth.getSession()).data.session : null;
     var gate = $('hl-gate');

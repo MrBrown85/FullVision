@@ -15,7 +15,7 @@ import { esc } from '../shared/html.ts';
 
 export const AssignAudio = (function () {
   'use strict';
-  var M = (window as any).AssignAudioModel;
+  var M = window.AssignAudioModel;
 
   var ICON = {
     mic: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/></svg>',
@@ -34,18 +34,18 @@ export const AssignAudio = (function () {
 
   /** Whether recordings are on for this browser. */
   function on() {
-    var w = window as any;
+    var w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecordingData && M);
   }
 
   function takes(cid: string, a: any) {
-    return !!(a && on() && (window as any).RecordingData.settings(cid, a.id).takesRecording);
+    return !!(a && on() && window.RecordingData.settings(cid, a.id).takesRecording);
   }
 
   /** The student's recording, or their group's (a pair shares one). Null when none has parts.
    */
   function recFor(cid: string, aid: string, sid: string): any {
-    var w = window as any;
+    var w = window;
     var own = w.RecordingData.of(cid, aid, sid);
     if (own && own.parts && own.parts.length) return own;
     var g = typeof w.getStudentWorkGroup === 'function' ? w.getStudentWorkGroup(cid, sid, aid) : null;
@@ -69,7 +69,7 @@ export const AssignAudio = (function () {
    */
   function gradeHtml(cid: string, a: any, button: string) {
     if (!takes(cid, a)) return button;
-    var min = (window as any).RecordingData.minutes(cid, a.id);
+    var min = window.RecordingData.minutes(cid, a.id);
     var label = ICON.phones + esc(M.gradeWords(min));
     var listen = min > 0 ? listenHtml(cid, a) : '';
     return (
@@ -96,7 +96,7 @@ export const AssignAudio = (function () {
   /** The chips of the parts, as buttons that go to the part.*/
   function chipsHtml(rec: any) {
     return M.partChips(rec)
-      .map(function (c: any, i: number) {
+      .map(function (c, i: number) {
         return (
           '<button type="button" class="aa-part" data-action="aaPart" data-part="' +
           i +
@@ -130,8 +130,8 @@ export const AssignAudio = (function () {
 
   /** The player's controls and waveform for one recording.@param limit the piece's Maximum Length */
   function playerHtml(rec: any, ids: string, s: { playing: boolean; at: number; rate: number }, limit: number | null) {
-    var total = (window as any).RecordingModel.total(rec.parts);
-    var wave = (window as any).AssignAudioWave.html(rec, {
+    var total = window.RecordingModel.total(rec.parts);
+    var wave = window.AssignAudioWave.html(rec, {
       height: 38,
       bars: 120,
       played: total ? s.at / total : 0,
@@ -176,7 +176,7 @@ export const AssignAudio = (function () {
   /** The player and its extras for an opened row; '' with nothing sent.
      @param st the student, or the member a group's row is drawn from */
   function rowHtml(cid: string, aid: string, st: any) {
-    var w = window as any;
+    var w = window;
     var a = w.getAssessments(cid).filter(function (x: any) {
       return x.id === aid;
     })[0];

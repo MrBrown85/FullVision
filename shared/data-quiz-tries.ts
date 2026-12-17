@@ -312,7 +312,7 @@ Object.defineProperties(window, {
 });
 
 if (typeof window !== 'undefined') {
-  (window as any).QuizTries = {
+  window.QuizTries = {
     get: getQuizTries,
     load: loadQuizTries,
     mark: markQuizAnswer,

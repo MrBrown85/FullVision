@@ -248,7 +248,7 @@ export const RecWide = (function () {
       if (R && desk()) window.RecWideMic.drawn(root, R);
       else window.RecWideMic.stop();
     },
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) window.RecWideMic.stop();
       S = state;
     },

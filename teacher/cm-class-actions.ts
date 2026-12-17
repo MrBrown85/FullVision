@@ -192,9 +192,9 @@ export const CmClassActions = (function () {
         (okBtn as any).disabled = true;
         return;
       }
-      var info = (backup as any).courseInfo || {};
-      var students = (((backup as any).students || []) as any as any).length;
-      var assessments = (((backup as any).assessments || []) as any as any).length;
+      var info = backup.courseInfo || {};
+      var students = ((backup.students || []) as any as any).length;
+      var assessments = ((backup.assessments || []) as any).length;
       var saved = (backup as any).savedAt ? new Date((backup as any).savedAt) : null;
       var line = plural(students, 'Student') + ' · ' + plural(assessments, 'Assessment');
       if (saved && !isNaN(saved.getTime()))
@@ -203,9 +203,9 @@ export const CmClassActions = (function () {
         '<div>' +
         esc(line) +
         '</div>' +
-        (((backup as any).courseInfo
+        (backup.courseInfo
           ? ''
-          : '<div class="cm-restore-note">This backup is from before November 2026 and has no class settings. Set the grade and grading style in Class Details after restoring.</div>') as any);
+          : '<div class="cm-restore-note">This backup is from before November 2026 and has no class settings. Set the grade and grading style in Class Details after restoring.</div>');
       (nameInput as any).value = info.name || '';
       (nameField as any).hidden = false;
       (okBtn as any).disabled = false;
@@ -242,7 +242,7 @@ export const CmClassActions = (function () {
       if ((e.target as any).id === 'cm-restore-ok') restore();
     });
     (nameInput as any).addEventListener('keydown', function (e: KeyboardEvent) {
-      if ((e as any).key === 'Enter') restore();
+      if (e.key === 'Enter') restore();
     });
     (fileInput as any).addEventListener('change', function () {
       var file = (fileInput as any).files && (fileInput as any).files[0];

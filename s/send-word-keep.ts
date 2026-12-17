@@ -151,7 +151,7 @@ export const SendWordKeep = (function () {
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
           cache: 'no-store',
-        }).then(function (res: any) {
+        }).then(function (res) {
           return res.ok ? ask('original-finish', {}) : null;
         });
       })

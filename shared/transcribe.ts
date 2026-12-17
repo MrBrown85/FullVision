@@ -266,7 +266,7 @@ import { RecordingModel } from './recording-model.ts';
     worker.onmessage = function (e) {
       onMessage(run, e);
     };
-    worker.onerror = function (e: any) {
+    worker.onerror = function (e) {
       if (e && e.preventDefault) e.preventDefault();
       if (run.wait) run.wait.reject(fail('unsupported', e && e.message));
       run.wait = null;

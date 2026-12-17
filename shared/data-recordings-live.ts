@@ -27,10 +27,10 @@ export const RecordingDataLive = (function () {
   var cache: Record<string, { recordings: any[]; links: any[]; all?: any[] | null }> = {};
 
   function sb() {
-    return typeof getSupabase === 'function' ? (getSupabase() as any) : null;
+    return typeof getSupabase === 'function' ? getSupabase() : null;
   }
   function M() {
-    return (window as any).RecordingModel;
+    return window.RecordingModel;
   }
 
   /** A part as the teacher reads it.*/
@@ -222,7 +222,7 @@ export const RecordingDataLive = (function () {
           var url = URL.createObjectURL(blob);
           // The file goes with its address and is remembered (AudioPlayer.remember), so the player can decode it on a
           // device that cannot play its type; release() forgets it and lets the address go.
-          var AP = (window as any).AudioPlayer;
+          var AP = window.AudioPlayer;
           if (AP && AP.remember) AP.remember(url, blob);
           var release = function () {
             if (AP && AP.forget) AP.forget(url);

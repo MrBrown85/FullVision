@@ -5,7 +5,7 @@
 export const CardShow = (function () {
   'use strict';
   function esc(t: string) {
-    return (window as any).esc(t);
+    return window.esc(t);
   }
 
   /* Show on Screen (Colin, Nov 24 2026): the cards just made, up on this

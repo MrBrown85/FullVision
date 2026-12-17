@@ -51,11 +51,11 @@ export const DashInboxTargets = (function () {
   var _note = '';
 
   function _drop() {
-    return (window as any).DashInboxDrop;
+    return window.DashInboxDrop;
   }
 
   function _redraw(cid: string) {
-    var PD = (window as any).PageDashboard;
+    var PD = window.PageDashboard;
     if (document.querySelector('#main .dash-glance') && PD && PD.render && _cid === cid) PD.render();
   }
 
@@ -117,7 +117,7 @@ export const DashInboxTargets = (function () {
   /** The tile's column glides to its new split when `change` is done.
    **/
   function _glide(change: () => void) {
-    var DI = (window as any).DashInbox;
+    var DI = window.DashInbox;
     if (DI && DI.glideColumn) DI.glideColumn(change);
     else change();
   }
@@ -279,7 +279,7 @@ export const DashInboxTargets = (function () {
      assessment), so a piece that is not in the list is chosen on the
      Assignments page, whose cards carry Add Work for the Class. */
   function _another(cid: string) {
-    var R = (window as any).Router;
+    var R = window.Router;
     var path = '/assignments?course=' + encodeURIComponent(cid);
     if (R && R.isRoute && R.isRoute('/assignments')) R.navigate(path);
     else location.assign(path);
@@ -308,7 +308,7 @@ export const DashInboxTargets = (function () {
     }
     if (kind === 'target') {
       var D = _drop();
-      var AW = (window as any).AddWorkClass;
+      var AW = window.AddWorkClass;
       var aid = el.getAttribute('data-aid') || '';
       if (!D || !AW) return true;
       if (!D.stillOffered(ctx.cid, aid, MAX_PIECES)) {

@@ -30,7 +30,7 @@ export const ReportWcHabits = (function () {
   }
 
   function CB() {
-    return (window as any).CommentBank;
+    return window.CommentBank;
   }
 
   /* ── What a row says about the habits ─────────────────────── */

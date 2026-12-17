@@ -15,7 +15,7 @@ export const QuizPiece = (function () {
 
   /** Whether quizzes count in To Grade on this device: the quizCard and quizzes build switches. */
   function on() {
-    const flags = (window as any).BuildFlags;
+    const flags = window.BuildFlags;
     return !!flags && flags.on('quizCard') && flags.on('quizzes');
   }
 
@@ -79,7 +79,7 @@ export const QuizPiece = (function () {
    **/
   function assessing(cid: string, aid: string): Record<string, boolean> {
     if (!on()) return {};
-    const read = (window as any).GraderQuiz ? GraderQuiz.work(cid, aid) : null;
+    const read = window.GraderQuiz ? GraderQuiz.work(cid, aid) : null;
     if (read) return read.assessing;
     const out: Record<string, boolean> = {};
     const a = (getAssessments(cid) || []).find((x: any) => x && x.id === aid);

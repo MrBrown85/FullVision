@@ -9,7 +9,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardQuestionDraw = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const { btn: _btn, pts, icons, plural } = G.QuizCardGradeDraw.kit;
   const ptsBox = G.QuizCardKit.ptsBox;
   const ICONS = icons;

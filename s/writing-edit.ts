@@ -254,7 +254,7 @@ export const WritingEdit = (function () {
     } else {
       next = [{ t: blk.t === kind ? 'p' : kind, c: line }];
     }
-    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next) as any);
+    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next));
     doc = Rule.normalize(doc);
     draw(sheet, doc, at);
     return doc;

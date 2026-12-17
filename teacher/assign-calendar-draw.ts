@@ -14,7 +14,7 @@
 export const AssignCalendarDraw = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var GREY = '142,142,147';
   var MODULE = '#6366f1';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

@@ -785,7 +785,7 @@ export const StudentEvidence = (function () {
           changed();
         }
       },
-      onDelete: function (id: any) {
+      onDelete: function (id) {
         if (_cid === cid && _sid === sid) deleteOb(id);
       },
     });

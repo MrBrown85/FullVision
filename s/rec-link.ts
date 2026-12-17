@@ -183,7 +183,7 @@ export const RecLink = (function () {
       var R = S && S.screen === 'rec' && S.rec;
       if (name === 'rec-link' && R) send(R);
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

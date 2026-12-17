@@ -184,7 +184,7 @@ export const RecFile = (function () {
       el.value = '';
       if (file && aid) route(aid, file);
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

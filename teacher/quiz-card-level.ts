@@ -10,7 +10,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardLevel = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /** The level an answer was given, 1 to 4, or 0.*/
   const given = (a: any) => (a && a.given_level >= 1 && a.given_level <= 4 ? Number(a.given_level) : 0);

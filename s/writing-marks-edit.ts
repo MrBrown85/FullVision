@@ -87,7 +87,7 @@ export const WritingMarkEdit = (function () {
     lineLists(out).forEach(function (holder, i) {
       if (i > 0) at++;
       var runs: MarkRun[] = [];
-      (holder.c || []).forEach(function (r: any) {
+      (holder.c || []).forEach(function (r) {
         var chars = Array.from(r.x);
         var from = at;
         at += chars.length;
@@ -114,7 +114,7 @@ export const WritingMarkEdit = (function () {
     var at = 0;
     lineLists(doc).forEach(function (holder, i) {
       if (i > 0) at++;
-      (holder.c || []).forEach(function (r: any) {
+      (holder.c || []).forEach(function (r) {
         var n = M.cpLength(r.x);
         fn(r, at, at + n);
         at += n;

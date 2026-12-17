@@ -188,7 +188,7 @@ export const RecCard = (function () {
     file: 'rec-card',
     render: {},
     click: click,
-    drawn: function (root: Element, state: any) {
+    drawn: function (root: Element, state) {
       if (!on()) return;
       if (state.screen === 'rec') stale = true;
       else if (state.screen === 'assignments' && stale) {
@@ -197,7 +197,7 @@ export const RecCard = (function () {
       }
       if (state.screen === 'assignments') window.RecPlay.apply(root);
     },
-    share: function (state: any) {
+    share: function (state) {
       if (S && state !== S) {
         store.rows = null;
         store.recs = {};

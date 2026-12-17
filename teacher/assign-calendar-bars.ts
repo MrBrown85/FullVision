@@ -17,7 +17,7 @@
 export const AssignCalendarBars = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _L() {
     return G.AssignCalendarLayout;

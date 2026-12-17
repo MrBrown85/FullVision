@@ -27,7 +27,7 @@ export const KeptFileDemo = {
 };
 
 export function seedDemoKeptFile(cid: string) {
-  var flags = (window as any).BuildFlags;
+  var flags = window.BuildFlags;
   if (!flags || !flags.on('keepFile') || !cid || typeof peekStudentWork !== 'function') return false;
   if (typeof saveDemoStudentWork !== 'function' || typeof getStudents !== 'function') return false;
   if (

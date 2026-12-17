@@ -34,7 +34,7 @@ export var QuizCreatorPassageDraw = (function () {
 
   /* What is wrong, beside its field, once a save was tried or the passage was left. */
   function _shown(S: any, p: any, field: string) {
-    return S.tried || p.left ? M.problems(S, p).find((x: any) => x.field === field) || null : null;
+    return S.tried || p.left ? M.problems(S, p).find(x => x.field === field) || null : null;
   }
   function _err(S: any, p: any, field: string) {
     const x = _shown(S, p, field);
@@ -58,7 +58,7 @@ export var QuizCreatorPassageDraw = (function () {
   function _row(S: any, p: any, under: [any, number][]) {
     const bad = S.tried || p.left ? M.problems(S, p)[0] : null;
     const all = M.units(S);
-    const at = all.findIndex((u: any) => u.ps === p.k);
+    const at = all.findIndex(u => u.ps === p.k);
     const id = 'row:' + p.k;
     const items =
       P.mi('psUp', p.k, I.up, 'Move Up', at <= 0) +

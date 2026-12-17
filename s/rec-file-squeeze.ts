@@ -93,7 +93,7 @@ export const RecFileSqueeze = (function () {
   function sqTooBig(file: File, phone: boolean) {
     if (!phone) return sqNo('big');
     var Q = window.AudioSqueeze;
-    return window.RecFileRead.probe(file, 'audio').then(function (info: any) {
+    return window.RecFileRead.probe(file, 'audio').then(function (info) {
       return sqNo(!info || !info.ms ? 'big' : Q && Q.isIpad && Q.isIpad() ? 'ipad' : 'phone');
     });
   }
@@ -117,7 +117,7 @@ export const RecFileSqueeze = (function () {
       });
     if (kind !== 'video') return window.RecFileRead.flat(file, mime);
     // A video goes up only when there is no picture in it: then it is a sound file with a video's name.
-    return window.RecFileRead.probe(file, 'video').then(function (info: any) {
+    return window.RecFileRead.probe(file, 'video').then(function (info) {
       if (!info || info.picture || !info.ms) throw new Error('video');
       return window.RecFileRead.flat(file, mime);
     });
@@ -215,7 +215,7 @@ export const RecFileSqueeze = (function () {
     click: function (act: string, el: Element) {
       if (act === 'rec-squeeze-stop' && el) sqStop(el.getAttribute('data-up') || '');
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

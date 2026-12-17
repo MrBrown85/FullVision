@@ -1121,7 +1121,7 @@ export const DashClassManager = (function () {
     },
     // The categories as Class Settings holds them, and a drag's move.
     categoriesDraft: function (cid: string | undefined) {
-      var st = _cmCatState((cid || state.cmSelectedCourse) as any as string);
+      var st = _cmCatState((cid || state.cmSelectedCourse) as string);
       return {
         rows: st.rows.slice(),
         dirty: !!st.dirty,

@@ -10,11 +10,11 @@ export const TeamDataLive = (function () {
   const refuse = (window as any).TeamData.refuse;
 
   function me() {
-    return (window as any).TeamData.me();
+    return window.TeamData.me();
   }
 
   function member(m: any, mine: string) {
-    var TD = (window as any).TeamData;
+    var TD = window.TeamData;
     return {
       id: String(m.id),
       name: String(m.name || ''),
@@ -28,7 +28,7 @@ export const TeamDataLive = (function () {
   /** The route's team as TeamData.get answers it.*/
   function fromServer(t: any) {
     var mine = me();
-    var TD = (window as any).TeamData;
+    var TD = window.TeamData;
     return {
       state: t.state,
       code: t.code || null,

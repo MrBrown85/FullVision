@@ -9,7 +9,7 @@ import { esc } from '../shared/html.ts';
 export const QuizCardObserve = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
 
   /** Record one observation for each student. Answers how many were kept.*/
   function record(cid: string, a: any, q: any, sids: string[], text: string) {

@@ -91,16 +91,16 @@ export function _qlPutBack(key: string) {
   if (!a || ((a.quizLater || {})[u.sid] || null) !== u.day) return;
   delete _qlPending[u.aid + '|' + u.sid];
   _qlPut(u.cid, u.aid, u.sid, u.was);
-  const card = (window as any).QuizCardGrade;
+  const card = window.QuizCardGrade;
   if (card && card.redraw) card.redraw(u.aid);
 }
 
 /** The outbox's word on each write: one the server took is forgotten, one it refused is put back. */
 export function _qlWatch() {
-  const q = (window as any).v2Queue;
+  const q = window.v2Queue;
   if (_qlWatching || !q || !q.subscribe) return;
   _qlWatching = true;
-  q.subscribe((evt: any) => {
+  q.subscribe(evt => {
     const id = evt && evt.meta && evt.meta.id;
     if (!id || !_qlUndo[id]) return;
     if (evt.kind === 'flush:dead-letter') _qlPutBack(id);

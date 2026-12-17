@@ -48,7 +48,7 @@ export const RecDataLive = (function () {
   }
 
   function uuid() {
-    var c = (globalThis as any).crypto;
+    var c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     var b = new Uint8Array(16);
     c.getRandomValues(b);
@@ -201,7 +201,7 @@ export const RecDataLive = (function () {
       if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'expired' : 'network');
       return res.blob().then(function (blob) {
         var obj = URL.createObjectURL(blob);
-        var AP = (window as any).AudioPlayer;
+        var AP = window.AudioPlayer;
         return AP && AP.remember ? AP.remember(obj, blob) : obj;
       });
     });
@@ -216,7 +216,7 @@ export const RecDataLive = (function () {
     Object.keys(mine).forEach(function (id) {
       if (ids.indexOf(id) >= 0) return;
       URL.revokeObjectURL(mine[id]);
-      var AP = (window as any).AudioPlayer;
+      var AP = window.AudioPlayer;
       if (AP && AP.forget) AP.forget(mine[id]);
       delete mine[id];
     });

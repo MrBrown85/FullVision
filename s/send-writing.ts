@@ -61,7 +61,7 @@ export const SendWriting = (function () {
     if (!on(p) || has(send) || send.busy) return '';
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
-      (window as any).SendWays.iconFor('Write It Here') +
+      window.SendWays.iconFor('Write It Here') +
       'Write It Here</button>'
     );
   }
@@ -191,7 +191,7 @@ export const SendWriting = (function () {
       teacher (s/send-word.js).*/
   function sent(send: any) {
     if (writing()) W.sent(send);
-    var word = (window as any).SendWord;
+    var word = window.SendWord;
     if (word) word.handedIn(send);
   }
 

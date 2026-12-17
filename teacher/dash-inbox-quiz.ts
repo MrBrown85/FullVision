@@ -133,9 +133,7 @@ export const DashInboxQuiz = (function () {
   /** Open the quiz in its card on Assignments. A stack is only made with the quizCard switch on, so the card is
    * always there. True: it opened.*/
   function openResults(cid: string, aid: string) {
-    (window as any).Router.navigate(
-      '/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid),
-    );
+    window.Router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
     return true;
   }
 

@@ -161,7 +161,7 @@ export const GraderRowBack = (function () {
   function backWords(cid: string, a: FvAssessment, first: string, label: string, sid: string) {
     var today = first + '’s own levels, comments and Overall Comment will be replaced by ' + label + '’s.';
     if (!W.GraderGroupRows.on(cid, a)) return today;
-    var split: any = _groupRowSplit(cid, a);
+    var split = _groupRowSplit(cid, a);
     var each = !!split && !split.unknown && Object.keys(split.each).length > 0;
     var apart = sid ? _apartRows(cid, a, sid) : [];
     var rows = apart.length > 1 ? apart.slice(0, -1).join(', ') + ' and ' + apart[apart.length - 1] : apart[0] || '';

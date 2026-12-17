@@ -28,7 +28,7 @@ export const DashRowSize = (function () {
   var NOTES_FROM = 580 + 42;
 
   function _F(): any {
-    return (window as any).DashRowFit;
+    return window.DashRowFit;
   }
 
   function _show(el: Element | null, on: boolean) {
@@ -41,7 +41,7 @@ export const DashRowSize = (function () {
    * The Competencies tile is narrow until it does. Fixed to the term, so Term | Year never changes the width.
    **/
   function assessedThisTerm(cid: string): boolean {
-    var DC = (window as any).DashCompetencies;
+    var DC = window.DashCompetencies;
     if (!cid || !DC || typeof getAssignedAssessments !== 'function') return false;
     var period = DC.periodOf({ cid: cid, compSpan: 'term' });
     return (getAssignedAssessments(cid) || []).some(function (a: any) {

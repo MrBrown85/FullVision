@@ -689,7 +689,7 @@ export const CmEditActions = (function () {
   // grading-setup-copy.js loads the first time this is pressed (router.js _onDemand).
   function cmOpenSetupCopy(opts: AnyMap | undefined) {
     window.Router.withScripts('gradingSetupCopy', function () {
-      if (!state.cmSelectedCourse || !(window as any).GradingSetupCopy) return;
+      if (!state.cmSelectedCourse || !window.GradingSetupCopy) return;
       var cid = state.cmSelectedCourse;
       if (_cmCatState(cid).dirty || (_cmTermState[cid] && _cmTermState[cid].dirty) || CmPtsEdit.changed(cid)) {
         if (typeof showSyncToast === 'function')

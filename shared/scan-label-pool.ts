@@ -56,7 +56,7 @@ export const ScanLabelPool = (function () {
   }
 
   function _newSlot() {
-    var slot = { worker: new Worker(_url), job: null as any };
+    var slot = { worker: new Worker(_url), job: null };
     _started = true;
     slot.worker.onmessage = function (e) {
       _answer(slot, e.data || {});

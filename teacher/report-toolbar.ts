@@ -25,7 +25,7 @@
 export const ReportToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var DOTS_ICON =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';

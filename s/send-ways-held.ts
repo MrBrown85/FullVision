@@ -122,7 +122,7 @@ export const SendWaysHeld = (function () {
       return KIND_OFF + ASK;
     }
     send.blocked = '';
-    var SW = (window as any).SendWriting;
+    var SW = window.SendWriting;
     var going = hold(send, p).length > 0 || (SW && SW.has(send));
     var ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
     return notTaking(off) + (going ? ' You can still send your other work.' : ways ? ANOTHER : ASK);
@@ -131,7 +131,7 @@ export const SendWaysHeld = (function () {
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
   function reread(send: any, before: any) {
-    var R = (window as any).RecStudent;
+    var R = window.RecStudent;
     if (R && R.refresh) R.refresh();
     var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
     if (!asked || !asked.then) return;
@@ -193,7 +193,7 @@ export const SendWaysHeld = (function () {
   /** Hand It In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: any, n: number, late: boolean) {
-    var SW = (window as any).SendWriting;
+    var SW = window.SendWriting;
     var off = (!n && !SW.has(send)) || send.busy || SW.waiting(send) || blocked(send, W.piece(send));
     return (
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +

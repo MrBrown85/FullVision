@@ -25,7 +25,7 @@ export const QuizCreatorMatch = (function () {
     Object.assign(K, kit);
   }
 
-  const newId = () => (window as any).QuizData.newId();
+  const newId = () => window.QuizData.newId();
   const pair = (l: string, r: string) => ({ id: newId(), l: l, m: newId(), r: r });
 
   /* A new one: two empty pairs, no Extra Matches, matches used once, Each Pair. */

@@ -302,7 +302,7 @@ export function _had(sub: any) {
 }
 
 export function _gw(): any {
-  return (window as any).GraderWork || null;
+  return window.GraderWork || null;
 }
 
 export function _dayNum(dateStr: string) {

@@ -188,7 +188,7 @@ export const CmPtsEdit = (function () {
   function valueOf(cid: string, p: PtsPick) {
     var d = draftOf(cid);
     if (!d) return NaN;
-    return p.kind === 'step' ? (M.stepValues(d) as any)[p.key] : (M.starts(d) as any)[p.level];
+    return p.kind === 'step' ? M.stepValues(d)[p.key] : M.starts(d)[p.level];
   }
   function rangeOf(cid: string, p: PtsPick) {
     return M.range(draftOf(cid) as ModelScale, p); // asked while a draft is open
@@ -233,15 +233,15 @@ export const CmPtsEdit = (function () {
     var saved = getGradingScale(cid);
     var at = M.starts(d);
     var own = M.ownPercents(d);
-    if (p.kind === 'edge') (at as any)[p.level] = (M.starts(saved) as any)[p.level];
+    if (p.kind === 'edge') at[p.level] = M.starts(saved)[p.level];
     else {
       var was = M.ownPercents(saved);
-      if (p.key in was) (own as any)[p.key] = (was as any)[p.key];
+      if (p.key in was) own[p.key] = was[p.key];
       else {
-        delete (own as any)[p.key];
-        var want = (M.stepValues(saved) as any)[p.key];
-        if (Math.abs((M.stepValues(M.build(at, own, d.labels)) as any)[p.key] - want) > 0.049)
-          (own as any)[p.key] = Math.round(want * 10) / 10;
+        delete own[p.key];
+        var want = M.stepValues(saved)[p.key];
+        if (Math.abs(M.stepValues(M.build(at, own, d.labels))[p.key] - want) > 0.049)
+          own[p.key] = Math.round(want * 10) / 10;
       }
     }
     var back = M.build(at, own, d.labels);

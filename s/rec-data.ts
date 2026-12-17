@@ -20,9 +20,9 @@
    and RecData.demo returns the piece's id. */
 export const RecData = (function () {
   'use strict';
-  var M = (window as any).RecordingModel;
+  var M = window.RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
-  var F = (window as any).RecDataFiles;
+  var F = window.RecDataFiles;
   var SETTINGS = { takesRecording: true, minutes: 8, per: 'all', takesLink: true, selfGroups: 'no', groupMax: null };
   var AID = 'demo-rec-1';
   var TITLE = 'The Conscription Crisis';
@@ -293,7 +293,7 @@ export const RecData = (function () {
       var s = need(aid);
       editable(s.rec);
       if (partOf(s.rec, id).by !== s.rec.me) throw new Error('not_yours');
-      (window as any).RecDataSplit.release(s, id); // a split's other half may still play the file
+      window.RecDataSplit.release(s, id); // a split's other half may still play the file
       s.rec.parts = s.rec.parts.filter((x: any) => x.id !== id);
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
     },
@@ -303,7 +303,7 @@ export const RecData = (function () {
     splitPart: function (aid: string, id: string, at: number, key: string) {
       var s = need(aid);
       editable(s.rec);
-      return (window as any).RecDataSplit.demo(s, partOf(s.rec, id), at, key);
+      return window.RecDataSplit.demo(s, partOf(s.rec, id), at, key);
     },
     urls: function (aid: string) {
       var parts = need(aid).rec.parts;
@@ -372,7 +372,7 @@ export const RecData = (function () {
           return;
         }
         var liveApi = (window as any).RecDataLive;
-        var Shape = (window as any).RecShape;
+        var Shape = window.RecShape;
         if (!liveApi || typeof liveApi[name] !== 'function' || !Shape) return reject(new Error('not_ready'));
         // A part's id is the server's: one made on this page (RecordingModel.split's '<id>~2') never goes to it.
         if (/Part$/.test(name) && name !== 'addPart' && /~/.test(String(args[1])))

@@ -226,7 +226,7 @@ export const AudioOutput = (function () {
   ) {
     var ms = (navigator as any).mediaSession;
     if (!ms) return () => {};
-    var w = window as any;
+    var w = window;
     try {
       if (w.MediaMetadata) ms.metadata = new w.MediaMetadata({ title: info.title || '', artist: info.artist || '' });
     } catch (e) {
@@ -241,7 +241,7 @@ export const AudioOutput = (function () {
    * Tells the lock screen where playback is.
    **/
   function position(t: number, total: number, rate: number) {
-    var ms = (navigator as any).mediaSession;
+    var ms = navigator.mediaSession;
     if (!ms || typeof ms.setPositionState !== 'function' || !(total > 0)) return;
     try {
       ms.setPositionState({ duration: total / 1000, position: Math.min(total, t) / 1000, playbackRate: rate });

@@ -11,7 +11,7 @@ import { RubricScale } from '../shared/rubric-scale.ts';
 
 export const MGroupRowBack = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
   var R = W.MGroupRows;
 
   // The two text fields the group's mark brings, with the words the question uses for them.

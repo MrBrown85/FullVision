@@ -17,7 +17,7 @@
 export const AssignCalendarEdit = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var _sel: string | null = null;
   var _history: { text: string; undo: () => any; check?: () => boolean; title?: string; aid?: string }[] = [];

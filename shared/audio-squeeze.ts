@@ -54,7 +54,7 @@ export const AudioSqueeze = (function () {
 
   /** An iPad, including one that says it is a Mac (iPadOS 13 and later), for the words a student sees. */
   function sqIsIpad() {
-    var n = navigator as any;
+    var n = navigator;
     return /iPad/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1);
   }
 
@@ -63,7 +63,7 @@ export const AudioSqueeze = (function () {
   }
 
   function sqSupported() {
-    var w = window as any;
+    var w = window;
     return (
       typeof Worker === 'function' &&
       typeof WebAssembly === 'object' &&

@@ -677,4 +677,4 @@ export var QuizCardDraw = (function () {
 
   return { make: make, range: range, plural: _plural };
 })();
-if (typeof window !== 'undefined') (window as any).QuizCardDraw = QuizCardDraw;
+if (typeof window !== 'undefined') window.QuizCardDraw = QuizCardDraw;
