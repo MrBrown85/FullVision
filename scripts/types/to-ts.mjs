@@ -13,6 +13,8 @@
 //   post-types      a type written inside a function moves to the top of its file and is exported, as a JSDoc
 //                   typedef was; Object<K, V> becomes Record<K, V>
 //   post-jsdoc      the JSDoc types now in the code come out of the comments; the words stay
+//   post-params     a parameter TypeScript calls an implicit any gets the type JavaScript gave it
+// Then scripts/types/to-ts-refs.mjs points the tests, scripts, pages and docs at the new names, and Prettier runs.
 // TypeScript 7 has no API for these fixes, so they run on typescript-5 (a dev dependency); the check stays on 7.
 // scripts/types/prove-ts.mjs then proves each file runs the same code as its .js.
 import { execFileSync } from 'node:child_process';
@@ -28,20 +30,33 @@ const run = (script, ...args) =>
     stdio: ['ignore', 'inherit', 'inherit'],
   });
 
-if (execFileSync('git', ['status', '--porcelain', '--', 'shared', 'teacher', 'teacher-mobile', 's'], { cwd: root, encoding: 'utf8' }).trim()) {
+if (
+  execFileSync('git', ['status', '--porcelain', '--', 'shared', 'teacher', 'teacher-mobile', 's'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim()
+) {
   console.error('The app folders have changes: commit or set them aside first, so the run starts from HEAD.');
   process.exit(1);
 }
 // post-fields reads the types JavaScript gave each field from the files as they were
 const before = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-to-ts-'));
-execFileSync('sh', ['-c', `git archive HEAD shared teacher teacher-mobile s types tsconfig.json | tar -x -C "${before}"`], { cwd: root });
+execFileSync(
+  'sh',
+  ['-c', `git archive HEAD shared teacher teacher-mobile s types tsconfig.json | tar -x -C "${before}"`],
+  { cwd: root },
+);
 fs.symlinkSync(path.join(root, 'node_modules'), path.join(before, 'node_modules'));
 
 run('convert-all.cjs', root);
 run('post-optional.cjs', root);
 run('post-fields.cjs', root, before);
 const list = path.join(before, 'ts-files.txt');
-const tsFiles = execFileSync('git', ['ls-files', '-co', '--exclude-per-directory=.gitignore', 'shared', 'teacher', 'teacher-mobile', 's'], { cwd: root, encoding: 'utf8' })
+const tsFiles = execFileSync(
+  'git',
+  ['ls-files', '-co', '--exclude-per-directory=.gitignore', 'shared', 'teacher', 'teacher-mobile', 's'],
+  { cwd: root, encoding: 'utf8' },
+)
   .split('\n')
   .filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts'));
 fs.writeFileSync(list, tsFiles.join('\n') + '\n');
@@ -49,5 +64,8 @@ run('post-typedefs.cjs', root, list);
 run('post-types.cjs', root, list);
 run('post-optional.cjs', root);
 run('post-jsdoc.cjs', root, list);
+run('post-params.cjs', root, before);
 fs.rmSync(before, { recursive: true, force: true });
-console.log(`converted ${tsFiles.length} files; next: npx prettier --write, npm run typecheck, node scripts/types/prove-ts.mjs --base HEAD`);
+execFileSync(process.execPath, [path.join(root, 'scripts/types/to-ts-refs.mjs')], { cwd: root, stdio: 'inherit' });
+execFileSync('npx', ['prettier', '--log-level', 'warn', '--write', ...tsFiles], { cwd: root, stdio: 'inherit' });
+console.log(`converted ${tsFiles.length} files; next: npm run typecheck, node scripts/types/prove-ts.mjs --base HEAD`);

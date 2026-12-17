@@ -54,7 +54,7 @@ const anyIn = (rel, text) => {
   if (rel.endsWith('.ts')) {
     const code = codeOf(rel, text);
     let n = 0;
-    for (let i = 0; i < text.length; ) {
+    for (let i = 0; i < text.length;) {
       const j = text.indexOf('any', i);
       if (j < 0) break;
       if (code.slice(j, j + 3) !== 'any' && /\bany\b/.test(text.slice(Math.max(0, j - 1), j + 4))) n++;
@@ -85,7 +85,8 @@ for (const rel of files) {
   } catch (e) {
     why = 'it ' + e.message;
   }
-  if (!why && count(after, SWITCH_OFF) > count(before, SWITCH_OFF)) why = 'a new @ts-ignore, @ts-expect-error or @ts-nocheck';
+  if (!why && count(after, SWITCH_OFF) > count(before, SWITCH_OFF))
+    why = 'a new @ts-ignore, @ts-expect-error or @ts-nocheck';
   if (!why && anyIn(rel, after) > anyIn(was, before)) why = 'more `any` than the .js had';
   if (why) {
     console.log(`NOT PROVED ${rel}: ${why}`);
