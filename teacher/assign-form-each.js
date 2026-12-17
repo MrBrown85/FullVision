@@ -140,6 +140,7 @@ export const AssignFormEach = (function () {
   /** @param {any} ps @param {'rubric' | 'tags'} kind */
   function gridOpts(ps, kind) {
     var s = state(ps);
+    /** @type {string[]} */
     var drawn = (s.drawn[kind] = []);
     if (!shown(ps)) return {};
     return {
@@ -259,7 +260,7 @@ export const AssignFormEach = (function () {
     var a = s && s.key ? piece(ps.activeCourse, s.key) : null;
     if (!a || !shown(ps) || !notLoaded(ps.activeCourse, a)) return true;
     var held = pending(s, a);
-    held.forEach(function (id) {
+    held.forEach(function (/** @type {string} */ id) {
       s.note[id] = NOT_LOADED;
       paint(s, id);
     });

@@ -9,11 +9,13 @@ export const StudentSettings = (function () {
   'use strict';
 
   // A Text Size this page knows, or '' (Normal) for anything else.
+  /** @param {unknown} z */
   function sizeOf(z) {
     return z === 'large' || z === 'larger' ? z : '';
   }
 
   // The Text Size on <html> (student.css zooms the page by it); '' is Normal.
+  /** @param {string | undefined} size */
   function apply(size) {
     if (typeof document === 'undefined' || !document.documentElement) return;
     var html = document.documentElement.classList;
@@ -25,6 +27,7 @@ export const StudentSettings = (function () {
      does) and gives the focus back to the gear, and Tab goes round inside
      it. A set of choices is one Tab stop (student.js). `state()` is the
      page's state; `press(act)` answers as that button would. */
+  /** @param {() => { screen?: string, logout?: unknown, settings?: unknown, handoutMenu?: unknown } | null | undefined} state @param {(act: string) => void} press */
   function keys(state, press) {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     window.addEventListener('keydown', function (e) {

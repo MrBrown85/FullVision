@@ -30,6 +30,7 @@ export const GraderRowDraw = (function () {
   /* The row's ⋯ on a group row: Grade <Name> Separately on <Row> for each linked member with the group on it (the
      member is then marked on their own for this row only; the members card's Grade Separately is the whole piece). '' when there is no one to take apart. */
   // html-safe: names through esc; ids are ours; the icons are fixed
+  /** @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {import('../types/strict/L1-16').GrSplit} split @param {string} rowId @param {boolean} open */
   function _rowMoreHtml(cid, a, view, split, rowId, open) {
     var R = W.GraderGroupRows;
     var name = R.rowName(cid, a, rowId);
@@ -72,17 +73,20 @@ export const GraderRowDraw = (function () {
     );
   }
 
+  /** @param {string} html */
   function _frag(html) {
     var tpl = document.createElement('template');
     // html-safe: built by GraderGroupRows' builders, every name and comment through esc
     tpl.innerHTML = html;
     return tpl.content;
   }
+  /** @param {HTMLElement} root @param {string} sel */
   function _drop(root, sel) {
     root.querySelectorAll(sel).forEach(function (/** @type {Element} */ el) {
       el.remove();
     });
   }
+  /** @param {HTMLElement} sec */
   function _unchoose(sec) {
     sec.querySelectorAll('.rsg-words .is-chosen').forEach(function (/** @type {Element} */ el) {
       el.classList.remove('is-chosen');
@@ -90,6 +94,7 @@ export const GraderRowDraw = (function () {
   }
 
   /* A sentence at the top of the rubric: why it is set aside, or what this grader cannot do here. */
+  /** @param {Element} body @param {string} text */
   function _say(body, text) {
     if (!text) return;
     var p = document.createElement('p');
@@ -102,6 +107,7 @@ export const GraderRowDraw = (function () {
   /* An Advanced Rubric's checklist for one member's ticks: on a row Graded Individually the chosen member's, under
      their name; on a group's row drawn for another member than the lead, the group's (`label`). The chip counts
      theirs. */
+  /** @param {HTMLElement} sec @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string} sid @param {string} label */
   function _checklistFor(sec, cid, a, rowId, sid, label) {
     var K = W.GraderRowKinds;
     var crit = _rubricCriterionById(cid, a, rowId);
@@ -128,6 +134,7 @@ export const GraderRowDraw = (function () {
   /* A row Graded Individually: the grid, a line for each member; the group's comment and Suggested go (each
      member's are their own); a comment box each under the chip (a Single-Point rubric's two); the checklist is the
      chosen member's. */
+  /** @param {HTMLElement} sec @param {GraderPageState} ps @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {string} rowId */
   function _eachRow(sec, ps, cid, a, view, rowId) {
     var R = W.GraderGroupRows;
     var K = W.GraderRowKinds;
@@ -160,6 +167,7 @@ export const GraderRowDraw = (function () {
      the group's, written for `forSid`, a member with the group on it, or absent. Its levels are the group's line,
      its checklist the group's ticks, its comment the group's; with everyone apart on it, a sentence and nothing to
      grade. Keys on the card go to the group's line too (GraderRowActs). */
+  /** @param {HTMLElement} sec @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {string} rowId @param {string | null} forSid */
   function _leadApart(sec, cid, a, view, rowId, forSid) {
     var R = W.GraderGroupRows;
     var controls = sec.querySelector(CONTROLS);
@@ -192,6 +200,7 @@ export const GraderRowDraw = (function () {
 
   /* Everyone apart on a group's row: no group's checklist; the chips open each member's ticks and comments, drawn
      under their lines (_apartOwn). */
+  /** @param {HTMLElement} sec @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {string} rowId */
   function _allApartChips(sec, cid, a, view, rowId) {
     _drop(sec, '.grdr-checklist');
     var checks = sec.querySelector('.rsg-checks-btn');
@@ -211,6 +220,7 @@ export const GraderRowDraw = (function () {
 
   /* The members apart on a group's row, at the foot of the row after the group's own: their ticks while its
      checklist is open (headed by name, as the group's is then), and their comments while its Comment is open or any of them holds one there. */
+  /** @param {HTMLElement} sec @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {string} rowId @param {string[]} apart */
   function _apartOwn(sec, cid, a, view, rowId, apart) {
     var K = W.GraderRowKinds;
     var N = W.GraderRowNotes;
@@ -244,6 +254,7 @@ export const GraderRowDraw = (function () {
   /* A row of the group's: ⋯ to take a member apart on it, and the members apart on it under its levels. When the
      lead is apart on it, its levels are another member's (the group's line) or, with everyone apart, a sentence.
      Each member apart on it has their own ticks and comments there (_apartOwn). */
+  /** @param {HTMLElement} sec @param {GraderPageState} ps @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {import('../types/strict/L1-16').GrSplit} split @param {string} rowId */
   function _groupRow(sec, ps, cid, a, view, split, rowId) {
     var R = W.GraderGroupRows;
     var menu = ps._grader.rowsMenu || {};
@@ -281,12 +292,14 @@ export const GraderRowDraw = (function () {
 
   /* The Overall Comment is the group's: the copy carries it to every member, apart on a row or not. Its placeholder
      names the group, not the member the grader is drawn for (who may be apart on a row). */
+  /** @param {HTMLElement} dialog @param {GraderGroupView} view */
   function _overallForGroup(dialog, view) {
     var box = dialog.querySelector('textarea[data-action-blur="rsgOverallComment"]');
     if (box) box.setAttribute('placeholder', 'Add an overall comment for ' + view.label);
   }
 
   /* After each draw: the rubric in `dialog` for the group `view`, with the piece's split (or null). */
+  /** @param {HTMLElement} dialog @param {GraderPageState} ps @param {string} cid @param {FvAssessment} a @param {GraderGroupView | null} view @param {import('../types/strict/L1-16').GrSplit | null} split */
   function draw(dialog, ps, cid, a, view, split) {
     var body = dialog.querySelector('.grader-body');
     if (!body) return;
@@ -297,8 +310,10 @@ export const GraderRowDraw = (function () {
     if (!view || !split) return;
     _overallForGroup(dialog, view);
     _say(body, ps._grader.rowsNotice || '');
-    body.querySelectorAll('.grdt-crit[data-critid], .grdl-card[data-tag]').forEach(function (/** @type {any} */ sec) {
-      var rowId = sec.dataset.critid || sec.dataset.tag;
+    /** @type {NodeListOf<HTMLElement>} */ (
+      body.querySelectorAll('.grdt-crit[data-critid], .grdl-card[data-tag]')
+    ).forEach(function (sec) {
+      var rowId = /** @type {string} */ (sec.dataset.critid || sec.dataset.tag);
       if (split.each[rowId]) _eachRow(sec, ps, cid, a, view, rowId);
       else _groupRow(sec, ps, cid, a, view, split, rowId);
     });

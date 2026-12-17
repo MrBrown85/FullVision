@@ -6,7 +6,7 @@
 // is listed (the index signature lets those through). No running code reads this.
 
 /** The pronouns of a student (ReportBlocks.getPronouns). */
-interface QnPronouns {
+type QnPronouns = {
   subj: string;
   obj: string;
   poss: string;
@@ -14,7 +14,7 @@ interface QnPronouns {
   verb?: string;
   capSubj?: string;
   onFile?: boolean;
-}
+};
 
 /** Who a comment is about, for the realiser (_whoOf). */
 interface QnWho {
@@ -35,7 +35,7 @@ interface QnSentence {
   needs?: string[];
   habit?: string;
   level?: number;
-  when?: Record<string, number>;
+  when?: Record<string, string | number | boolean>;
   setCase?: string;
   setComp?: string;
   general?: boolean;
@@ -227,6 +227,8 @@ interface QnChange {
   row?: number;
   now?: string;
   keptAsApproved?: boolean;
+  /** A class sentence's name (kind 'class'). */
+  key?: string;
 }
 
 /** A change on a draft row, with the row it is on (claimChanges). */
@@ -377,7 +379,7 @@ interface QnControl {
 /** What a sentence of the teacher's own is bound to (_ownCaseBind). */
 interface QnBind {
   step?: string | null;
-  when?: Record<string, number>;
+  when?: Record<string, string | number | boolean>;
   needs?: string[];
   group?: string;
   row?: QnRow | null;

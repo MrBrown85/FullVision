@@ -36,6 +36,18 @@
 export const AddWorkTargets = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L0-05').WorkPage} WorkPage */
+  /** @typedef {import('../types/strict/L0-05').StagedPiece} StagedPiece */
+  /** @typedef {import('../types/strict/L0-05').StagedRow} StagedRow */
+  /** @typedef {import('../types/strict/L0-05').StageApi} StageApi */
+  /** @typedef {import('../types/strict/L0-05').StageRunOpts} StageRunOpts */
+  /** @typedef {import('../types/strict/L0-05').StageRunOut} StageRunOut */
+  /** @typedef {import('../types/strict/L0-05').TargetGiven} TargetGiven */
+  /** @typedef {import('../types/strict/L0-05').StagePlaced} StagePlaced */
+  /** @typedef {import('../types/strict/L0-05').StageMoved} StageMoved */
+  /** @typedef {ReturnType<typeof _target>} Target */
+
+  /** @param {TargetGiven} given @param {boolean} home */
   function _target(given, home) {
     var subs = given.subs || {};
     return {
@@ -48,19 +60,21 @@ export const AddWorkTargets = (function () {
       list: (given.list || []).slice(),
       subs: subs,
       stage: AddWorkStage.stage(
-        (given.list || []).map(function (st) {
+        (given.list || []).map(function (/** @type {FvStudent} */ st) {
           return { id: st.id, had: _had(subs[st.id]) };
         }),
       ),
     };
   }
 
+  /** @param {StagedRow} r */
   function _ready(r) {
     if (r.onPaper) return true;
     if (!r.pieces.length) return false;
     return r.had === 'none' || r.choice === 'add' || r.choice === 'replace';
   }
 
+  /** @param {TargetGiven} main @param {(cid: string, aid: string) => TargetGiven | null} [read] */
   function create(main, read) {
     var all = [_target(main, true)];
 
@@ -72,6 +86,7 @@ export const AddWorkTargets = (function () {
         return t.home;
       });
     }
+    /** @param {string} sid */
     function home(sid) {
       return (
         classes().find(function (t) {
@@ -80,6 +95,7 @@ export const AddWorkTargets = (function () {
       );
     }
     // The targets a student's pieces can be in: their class's.
+    /** @param {string} sid */
     function _theirs(sid) {
       var h = home(sid);
       var cid = h ? h.cid : null;
@@ -89,6 +105,7 @@ export const AddWorkTargets = (function () {
           })
         : [];
     }
+    /** @param {string} pid */
     function holder(pid) {
       for (var i = 0; i < all.length; i++) {
         var rows = all[i].stage.rows();
@@ -101,7 +118,9 @@ export const AddWorkTargets = (function () {
       }
       return null;
     }
+    /** @param {string} sid */
     function late(sid) {
+      /** @type {{ t: Target, piece: StagedPiece }[]} */
       var out = [];
       all.forEach(function (t) {
         if (t.home) return;
@@ -116,6 +135,7 @@ export const AddWorkTargets = (function () {
 
     // A piece taken from one target and put in another, keeping its id (the
     // screen holds its picture by id). → { ok, piece } or { ok: false, reason }.
+    /** @param {Target} from @param {string} sid @param {string | undefined} pid @param {Target} to @param {string} toSid @returns {StagePlaced} */
     function _carry(from, sid, pid, to, toSid) {
       var gone = from.stage.takeOff(sid, pid);
       if (!gone.length) return { ok: false, reason: 'empty' };
@@ -132,24 +152,29 @@ export const AddWorkTargets = (function () {
 
     /* ── The staging model's calls, across targets ── */
     function rows() {
+      /** @type {StagedRow[]} */
       var out = [];
       classes().forEach(function (t) {
         out = out.concat(t.stage.rows());
       });
       return out;
     }
+    /** @param {string} sid */
     function row(sid) {
       var h = home(sid);
       return h ? h.stage.row(sid) : null;
     }
+    /** @param {string} sid */
     function choices(sid) {
       var h = home(sid);
       return h ? h.stage.choices(sid) : [];
     }
+    /** @param {string} sid @param {{ from?: string, pages?: WorkPage[] }} [given] @returns {StagePlaced} */
     function place(sid, given) {
       var h = home(sid);
       return h ? h.stage.place(sid, given) : { ok: false, reason: 'not_found' };
     }
+    /** @param {string} fromSid @param {string} toSid @param {string} [pid] @returns {StageMoved} */
     function move(fromSid, toSid, pid) {
       var to = home(toSid);
       if (!home(fromSid) || !to) return { ok: false, reason: 'not_found' };
@@ -165,7 +190,8 @@ export const AddWorkTargets = (function () {
                   })
                 : [],
             );
-          }, []);
+          }, /** @type {string[]} */ ([]));
+      /** @type {StagedPiece[]} */
       var moved = [];
       for (var i = 0; i < ids.length; i++) {
         var h = holder(ids[i]);
@@ -173,10 +199,11 @@ export const AddWorkTargets = (function () {
         // A late piece moved to someone else goes to their page's assessment.
         var res = h.t === to ? to.stage.move(fromSid, toSid, ids[i]) : _carry(h.t, fromSid, ids[i], to, toSid);
         if (!res.ok) return moved.length ? { ok: true, moved: moved } : res;
-        moved = moved.concat(res.moved || [res.piece]);
+        moved = moved.concat(/** @type {StagedPiece[]} */ (res.moved || [res.piece]));
       }
       return moved.length ? { ok: true, moved: moved } : { ok: false, reason: 'empty' };
     }
+    /** @param {string} sid @param {string} [pid] */
     function takeOff(sid, pid) {
       if (pid) {
         var h = holder(pid);
@@ -184,28 +211,33 @@ export const AddWorkTargets = (function () {
       }
       return _theirs(sid).reduce(function (gone, t) {
         return gone.concat(t.stage.takeOff(sid));
-      }, []);
+      }, /** @type {StagedPiece[]} */ ([]));
     }
+    /** @param {string} sid @param {string | null} choice */
     function choose(sid, choice) {
       var h = home(sid);
       return h ? h.stage.choose(sid, choice) : false;
     }
+    /** @param {string} sid @param {boolean} on */
     function setOnPaper(sid, on) {
       var h = home(sid);
       return h ? h.stage.setOnPaper(sid, on) : false;
     }
+    /** @param {string} sid @param {string} had @param {string | null} [choice] */
     function setHad(sid, had, choice) {
       var h = home(sid);
       if (h) h.stage.setHad(sid, had, choice);
     }
+    /** @param {string} sid @param {unknown} text */
     function note(sid, text) {
       var h = home(sid);
       if (h) h.stage.note(sid, text);
     }
+    /** @param {string} sid */
     function drop(sid) {
       return _theirs(sid).reduce(function (gone, t) {
         return gone.concat(t.stage.drop(sid));
-      }, []);
+      }, /** @type {StagedPiece[]} */ ([]));
     }
 
     /* Counts over every target. A student is counted once however many
@@ -213,6 +245,7 @@ export const AddWorkTargets = (function () {
        late paper does not hand in the page's). */
     function counts() {
       var out = { ready: 0, decide: 0, notIn: 0, files: 0, pages: 0, paper: 0, replace: 0 };
+      /** @type {Record<string, boolean>} */
       var ready = {};
       all.forEach(function (t) {
         var c = t.stage.counts();
@@ -258,6 +291,7 @@ export const AddWorkTargets = (function () {
 
     /* ── Late papers ── */
     // The target for `aid` in `cid`: the class's own, a late one, or a new one.
+    /** @param {string} cid @param {string} aid */
     function _for(cid, aid) {
       var t = all.find(function (x) {
         return x.cid === cid && x.aid === aid;
@@ -272,6 +306,7 @@ export const AddWorkTargets = (function () {
 
     /* Piece `pid` of student `sid` to assessment `aid` of their class.
        → { ok, piece, t } or { ok: false, reason }. */
+    /** @param {string} sid @param {string} pid @param {string} aid */
     function setFor(sid, pid, aid) {
       var h = holder(pid);
       var hm = home(sid);
@@ -284,6 +319,7 @@ export const AddWorkTargets = (function () {
     }
 
     /* ── Two classes ── */
+    /** @param {TargetGiven} given */
     function addClass(given) {
       if (classes().length >= 2) return null;
       var t = _target(given, true);
@@ -294,6 +330,7 @@ export const AddWorkTargets = (function () {
     function removeClass() {
       var second = classes()[1];
       if (!second) return [];
+      /** @type {StagedPiece[]} */
       var pieces = [];
       all = all.filter(function (t) {
         if (t.cid !== second.cid) return true;
@@ -307,6 +344,7 @@ export const AddWorkTargets = (function () {
 
     // The students' work in the page's assessment, each in their own class.
     function subs() {
+      /** @type {Record<string, AwcSubmission | null>} */
       var out = {};
       classes().forEach(function (t) {
         t.list.forEach(function (st) {
@@ -348,6 +386,7 @@ export const AddWorkTargets = (function () {
   }
 
   /* Every target's writes, one target after another. */
+  /** @param {import('../types/strict/L0-05').RunSet} set @param {import('../types/strict/L0-05').RunApiFor} apiFor @param {StageRunOpts} opts @returns {Promise<StageRunOut>} */
   function run(set, apiFor, opts) {
     opts = opts || {};
     var list = set.targets().filter(function (t) {
@@ -362,12 +401,15 @@ export const AddWorkTargets = (function () {
     var total = totals.reduce(function (a, b) {
       return a + b;
     }, 0);
+    /** @type {StageRunOut} */
     var out = { added: 0, paper: 0, stopped: null, said: '', closed: false, total: total };
+    /** @type {string[]} */
     var said = [];
     // Each student counted once, however many targets they were added in.
+    /** @type {Record<string, boolean>} */
     var sent = {};
-    var counted = function (sid) {
-      return function (res) {
+    var counted = /** @param {string} sid */ function (sid) {
+      return /** @param {import('../types/strict/L0-05').StageAnswer | null | undefined} res */ function (res) {
         if (res && res.result === 'sent') sent[sid] = true;
         return res;
       };

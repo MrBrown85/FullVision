@@ -24,6 +24,7 @@ export const ReportWc = (function () {
 
   /* What is open and being done, kept as the teacher moves between students
      (the boxes stay as they were left). */
+  /** @type {import('../types/strict/L2-24').WcEnvUi & import('../types/strict/L3-26').WcActUi & { hot: string, rkBox: Record<string, string>, dirty: boolean }} */
   var ui = {
     open: { habits: true },
     q: '',
@@ -40,10 +41,12 @@ export const ReportWc = (function () {
     dirty: false,
   };
 
+  /** @param {FvStudent} st @param {CbFacts} f */
   function env(st, f) {
     return ReportWcEnv.make(st, f, A.canSay);
   }
 
+  /** @param {import('../types/strict/L3-26').WcHost} host */
   function configure(host) {
     H = host;
     D.configure(host);
@@ -57,6 +60,7 @@ export const ReportWc = (function () {
 
   /* The page: the boxes at the left, the comment at the right. */
   // html-safe: the header, the boxes and the comment card are drawn with esc() by their own modules
+  /** @param {string} cid @param {FvStudent} student @param {QnFacts & CbFacts} f */
   function render(cid, student, f) {
     var boxes = D.boxes(mapped(B.build(env(student, f))), ui);
     return `<div class="qn wc" data-sid="${esc(student.id)}">
@@ -192,6 +196,7 @@ export const ReportWc = (function () {
 
   /* Which box each sentence of the comment sits in, read from the boxes as
      they are built (closed boxes too). */
+  /** @param {import('../types/strict/L1-17').WcDrawBox[]} model */
   function mapped(model) {
     var map = {};
     (model || []).forEach(function (/** @type {any} */ b) {
@@ -210,6 +215,7 @@ export const ReportWc = (function () {
   /* The box the teacher clicks in, or opens, lights its sentences in the
      comment in the box's own colour, so the comment can be followed from it.
      Closing that box, or clicking outside the boxes, lets go. */
+  /** @param {string} key */
   function pick(key) {
     ui.pick = key || '';
     var tint = '';
@@ -226,6 +232,7 @@ export const ReportWc = (function () {
   }
 
   /* A sentence in the comment and its line in its box light together. */
+  /** @param {string} rk */
   function hot(rk) {
     ui.hot = rk;
     document.querySelectorAll('.wc [data-rk]').forEach(function (el) {
@@ -259,9 +266,9 @@ export const ReportWc = (function () {
     });
   }
   function wireHot() {
-    var rkOf = function (e, sel) {
-      var el = e.target && e.target.closest && e.target.closest(sel);
-      return el ? el.getAttribute('data-rk') : '';
+    var rkOf = function (/** @type {Event} */ e, /** @type {string} */ sel) {
+      var el = e.target && /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest(sel);
+      return el ? /** @type {string} */ (el.getAttribute('data-rk')) : '';
     };
     document.addEventListener('mouseover', function (e) {
       var rk = rkOf(e, '[data-rk]');
@@ -314,6 +321,7 @@ export const ReportWc = (function () {
 
   /* ── The presses ─────────────────────────────────────────── */
 
+  /** @param {string} key */
   function toggle(key) {
     ui.open[key] = !(/** @type {any} */ (ui.open)[key]);
     ui.ways = null;
@@ -323,16 +331,19 @@ export const ReportWc = (function () {
     var b = document.getElementById('wc-head-' + key);
     if (b) b.focus();
   }
+  /** @param {'piecesAll' | 'seeMissing'} name */
   function flip(name) {
     ui[name] = !(/** @type {any} */ (ui)[name]);
     redraw();
   }
+  /** @param {number} row */
   function ways(row) {
     ui.ways = ui.ways === row ? null : row;
     redraw();
     var b = document.querySelector('.wc-line[data-row="' + row + '"] [data-do="wcWays"]');
     if (b) /** @type {HTMLElement} */ (b).focus();
   }
+  /** @param {string} box */
   function write(box) {
     ui.write = box ? { box: box, text: '' } : null;
     redraw();
@@ -340,8 +351,13 @@ export const ReportWc = (function () {
     if (w) w.focus();
   }
 
+  /** @param {string} what @param {HTMLElement} el */
   function act(what, el) {
-    var ds = (el && el.dataset) || {};
+    var ds =
+      /** @type {{ box: string, fact: string, kind: string, row: string, sentence: string, part: string, habit: string }} */ (
+        (el && el.dataset) || {}
+      );
+    /** @type {Record<string, () => void>} */
     var table = {
       wcToggle: () => toggle(ds.box),
       wcSay: () => A.say(ds),
@@ -363,6 +379,7 @@ export const ReportWc = (function () {
   }
 
   /* The search box: the boxes that match open. */
+  /** @param {unknown} value */
   function search(value) {
     ui.q = String(value || '');
     redraw();

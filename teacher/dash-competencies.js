@@ -95,7 +95,7 @@ export const DashCompetencies = (function () {
     var today = String(opts.todayStr || (typeof courseToday === 'function' ? courseToday(cid) : '')).slice(0, 10);
     var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
     var term =
-      terms.find(function (t) {
+      terms.find(function (/** @type {{ starts_on?: string | null, ends_on?: string | null }} */ t) {
         return t.starts_on && t.ends_on && t.starts_on <= today && today <= t.ends_on;
       }) || null;
     return { span: term && spanOf(opts.compSpan) === 'term' ? 'term' : 'year', term: term, today: today };
@@ -181,7 +181,8 @@ export const DashCompetencies = (function () {
       var groups = [];
       /** @type {{ id: string, name: string, tagIds: string[] }[]} */
       var none = [];
-      buckets.forEach(function (b) {
+      buckets.forEach(function (/** @type {{ folder: string, secs: unknown[] }} */ b) {
+        /** @type {CompRow[]} */
         var rows = [];
         b.secs.forEach(function (/** @type {any} */ sec) {
           var r = rowOf(sec);
@@ -213,7 +214,9 @@ export const DashCompetencies = (function () {
   function coreModel(opts) {
     var cid = String(opts.cid);
     var assessed = assessmentsIn(cid, periodOf(opts));
+    /** @type {{ id: string, name: string, n: number }[]} */
     var rows = [];
+    /** @type {{ id: string, name: string }[]} */
     var none = [];
     CORE_COMPETENCIES.forEach(function (/** @type {any} */ cc) {
       var n = assessed.filter(function (/** @type {any} */ a) {

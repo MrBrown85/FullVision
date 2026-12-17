@@ -145,7 +145,7 @@ interface FvRubric {
   title?: string;
   style?: string;
   kind?: string;
-  scale?: { k: number; name: string; level: number; mod: number }[];
+  scale?: { k: number; name: string; level: number; mod: number }[] | null;
   tagIds?: string[];
   copyGroup?: string;
   overallComments?: string[];

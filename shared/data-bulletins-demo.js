@@ -80,7 +80,7 @@ export function _bltDemoGroups(cid) {
   var haveCards = Object.keys(carded).length > 0;
   /** @type {{ can_see: string[], paused: string[], no_card: string[] }} */
   var out = { can_see: [], paused: [], no_card: [] };
-  students.forEach(function (s) {
+  students.forEach(function (/** @type {{ id?: string } | null} */ s) {
     if (!s || !s.id) return;
     if (options[s.id] && options[s.id].paused_at) out.paused.push(s.id);
     else if (haveCards && !carded[s.id]) out.no_card.push(s.id);
@@ -93,6 +93,7 @@ export function _bltDemoGroups(cid) {
 export function _bltDemoBulletin(row, store, groups, cid) {
   var b = _bltFromRow(Object.assign({}, row, { visible: true }));
   if (!b) return null;
+  /** @type {Record<string, boolean>} */
   var can = {};
   groups.can_see.forEach(function (id) {
     can[id] = true;

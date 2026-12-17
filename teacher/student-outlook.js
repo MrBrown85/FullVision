@@ -35,18 +35,24 @@ export const StudentOutlook = (function () {
      now (null in a Proficiency class), `proj` { lg, cost } with every
      Missing piece in or null, `gains` { assessmentId: the % one piece adds },
      `missing` with the pieces that add most first, then the oldest. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {CalcAssessment[] | null | undefined} assessments
+   * @param {Record<string, ReturnType<typeof assessmentCellValue>>} [cells]
+   */
   function model(cid, sid, assessments, cells) {
     var statuses = getAssignmentStatuses(cid) || {};
-    var statusOf = function (a) {
+    var statusOf = function (/** @type {CalcAssessment} */ a) {
       return statuses[sid + ':' + a.id] || '';
     };
-    var dueOf = function (a) {
+    var dueOf = function (/** @type {CalcAssessment} */ a) {
       return a.dueDate || a.date || '';
     };
-    var counted = (assessments || []).filter(function (a) {
+    var counted = (assessments || []).filter(function (/** @type {CalcAssessment} */ a) {
       return countsTowardGrades(cid, a);
     });
-    var assigned = counted.filter(function (a) {
+    var assigned = counted.filter(function (/** @type {CalcAssessment} */ a) {
       return statusOf(a) !== 'EXC';
     });
     var missing = counted.filter(function (a) {
@@ -96,6 +102,7 @@ export const StudentOutlook = (function () {
 
   /* ── The Gradebook's card on a student's name ─────────────── */
 
+  /** @param {unknown} d */
   function _dayNumber(d) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : 0;
@@ -104,15 +111,20 @@ export const StudentOutlook = (function () {
   /* The grade on each day work counted, to the last day in view, and how it
      has moved in a month: { points, since, then, last }. The last day is
      today, or the end of the term in view when that has passed. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {ReturnType<typeof model>} o
+   */
   function _history(cid, sid, o) {
     var today = courseToday(cid);
     var term = getActiveTerm(cid);
     var end = term && term.endsOn && term.endsOn < today ? term.endsOn : today;
-    var marked = {};
+    var /** @type {Record<string, boolean>} */ marked = {};
     o.marked.forEach(function (a) {
       marked[a.id] = true;
     });
-    var days = {};
+    var /** @type {Record<string, boolean>} */ days = {};
     o.assigned.forEach(function (a) {
       var day = String(a.date || '').slice(0, 10);
       if (day && day <= end && (marked[a.id] || o.statusOf(a) === 'NS')) days[day] = true;
@@ -136,6 +148,10 @@ export const StudentOutlook = (function () {
   /* "5% Since Oct 26" under the grade, pointing up or down: the course % in a
      class with one, else the level's word when it has changed. Nothing when
      the grade shows the same as a month ago, or there was none then. */
+  /**
+   * @param {string} cid
+   * @param {ReturnType<typeof _history>} h
+   */
   function _moveHtml(cid, h) {
     if (!h.then || !h.last || h.then === h.last) return '';
     var up;
@@ -164,6 +180,11 @@ export const StudentOutlook = (function () {
   /* The grade since the first work as a small line, drawn by its days; none
      with fewer than three. The scale spans at least 20 points (one level in
      a Proficiency class) so a steady grade draws flat. */
+  /**
+   * @param {string} cid
+   * @param {ReturnType<typeof _history>['points']} points
+   * @param {string} color
+   */
   function _lineHtml(cid, points, color) {
     if (points.length < 3) return '';
     var first = _dayNumber(points[0].day);
@@ -180,7 +201,7 @@ export const StudentOutlook = (function () {
       lo = mid - least / 2;
       hi = mid + least / 2;
     }
-    var tenth = function (px) {
+    var tenth = function (/** @type {number} */ px) {
       return Math.round(px * 10) / 10;
     };
     var xy = points.map(function (p) {
@@ -223,15 +244,20 @@ export const StudentOutlook = (function () {
      bar a category, as wide as its share of the grade and filled to its
      grade in its level's colour, then a line a category with its share and
      its grade. Categories that count toward nothing are left out. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {CalcAssessment[]} assessments
+   */
   function _categoriesHtml(cid, sid, assessments) {
-    var cats = (getCategories(cid) || []).filter(function (c) {
+    var cats = (getCategories(cid) || []).filter(function (/** @type {FvCategory} */ c) {
       return Number(c.weight || 0) > 0;
     });
     if (!cats.length) return '';
     var bars = '';
     var rows = '';
-    var label = [];
-    cats.forEach(function (cat) {
+    var /** @type {string[]} */ label = [];
+    cats.forEach(function (/** @type {FvCategory} */ cat) {
       var mine = assessmentGroupGrade(
         cid,
         sid,
@@ -242,7 +268,7 @@ export const StudentOutlook = (function () {
       );
       var w = Number(cat.weight);
       var fill = mine ? (mine.pct != null ? mine.pct : mine.prof != null ? (mine.prof / 4) * 100 : 0) : 0;
-      var color = PROF_COLORS[mine ? mine.level : 0] || PROF_COLORS[0];
+      var color = /** @type {Record<number, string>} */ (PROF_COLORS)[mine ? mine.level : 0] || PROF_COLORS[0];
       label.push(cat.name + ' ' + (mine ? mine.text : 'not yet graded') + ', ' + w + '% of the grade');
       bars +=
         '<div class="gb-card-seg" style="flex:' +
@@ -270,6 +296,11 @@ export const StudentOutlook = (function () {
      often the end of the term) and, when the class has a % and
      enough is assessed, what handing it in adds; five lines at most (four
      and "N More" past that), then the grade with all of it in. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {ReturnType<typeof model>} o
+   */
   function _missingHtml(cid, sid, o) {
     if (!o.missing.length) return '';
     var shown = o.missing.length > MOST ? o.missing.slice(0, MOST - 1) : o.missing;
@@ -297,7 +328,7 @@ export const StudentOutlook = (function () {
           '<div class="gb-card-total"><span>' +
           (o.missing.length === 1 ? 'With It Handed In' : 'With All ' + o.missing.length + ' Handed In') +
           '</span><b style="color:' +
-          (PROF_COLORS[badge.level] || PROF_COLORS[0]) +
+          /** @type {Record<number, string>} */ (PROF_COLORS[badge.level] || PROF_COLORS[0]) +
           '">' +
           esc(badge.text) +
           '</b></div>';
@@ -308,13 +339,19 @@ export const StudentOutlook = (function () {
   /* The card: the student's name, the grade as the class shows it with how
      it has moved in a month and a line of it over the year, the categories,
      then the missing work. Built when the card opens, not for every row. */
+  /**
+   * @param {string} cid
+   * @param {FvStudent} student
+   */
   // html-safe: names, titles, categories and grade text go through esc; levels and colours come from calc.js.
   function cardHtml(cid, student) {
     var sid = student.id;
     var assessments = _scopedAssessments(cid);
     var grade = studentGradeSummary(cid, sid, viewedReportTerm(cid));
     var word = levelWord(cid, getOverallProficiency(cid, sid));
-    var color = grade.text ? PROF_COLORS[grade.level] || PROF_COLORS[0] : 'var(--text-3)';
+    var color = grade.text
+      ? /** @type {Record<number, string>} */ (PROF_COLORS)[grade.level] || PROF_COLORS[0]
+      : 'var(--text-3)';
     var o = model(cid, sid, assessments);
     var h = _history(cid, sid, o);
     return (

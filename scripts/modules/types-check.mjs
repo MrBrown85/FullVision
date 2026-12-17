@@ -1,15 +1,25 @@
 // scripts/modules/types-check.mjs: the CALLER_TYPES check for convert.mjs --survey --types. A converted file's
 // declaration points at the module's real types (declarations.mjs), and those can be stricter than what its
 // callers were checked against: shared/grader.js raised about 25 errors in its callers that way (#2575). This runs
-// the two type checks CI runs (tsconfig.json and tsconfig.strict.json) on a copy of the app with the conversion
-// written in, and names each file whose error count rises.
+// the type check CI runs (tsconfig.json, strict since #2785) on a copy of the app with the conversion written in,
+// and names each file whose error count rises.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { countByFile } from '../strict-ratchet.mjs';
 
-const COPY = ['tsconfig.json', 'tsconfig.strict.json', 'types', 'shared', 'teacher', 'teacher-mobile', 's'];
+/* Errors per file from tsc's output. Each error starts a line `path(line,col): error TS…`;
+   continuation lines are indented and carry no path, so they are not counted. */
+export function countByFile(output) {
+  const counts = {};
+  for (const line of output.split('\n')) {
+    const m = /^(.+?)\(\d+,\d+\): error TS\d+/.exec(line);
+    if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
+  }
+  return counts;
+}
+
+const COPY = ['tsconfig.json', 'types', 'shared', 'teacher', 'teacher-mobile', 's'];
 
 /** The repo's tsc: in its node_modules, or a folder above it (a worktree inside the main checkout). */
 function tscOf(root) {
@@ -36,20 +46,12 @@ function tscCounts(root, tmp, config) {
   return countByFile(out);
 }
 
-const counts = (root, tmp) => ({
-  plain: tscCounts(root, tmp, 'tsconfig.json'),
-  strict: tscCounts(root, tmp, 'tsconfig.strict.json'),
-});
+const counts = (root, tmp) => tscCounts(root, tmp, 'tsconfig.json');
 
-/** What rose from `base` to `now`: one 'file (+n)' or 'file (+n strict)' each. */
+/** What rose from `base` to `now`: one 'file (+n)' each. */
 function rises(base, now) {
   const out = [];
-  for (const [kind, label] of [
-    ['plain', ''],
-    ['strict', ' strict'],
-  ])
-    for (const [f, n] of Object.entries(now[kind]))
-      if (n > (base[kind][f] || 0)) out.push(`${f} (+${n - (base[kind][f] || 0)}${label})`);
+  for (const [f, n] of Object.entries(now)) if (n > (base[f] || 0)) out.push(`${f} (+${n - (base[f] || 0)})`);
   return out;
 }
 

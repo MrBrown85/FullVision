@@ -108,6 +108,7 @@ export const ReportPrintBox = (function () {
   /** The chosen students' pages on the canvas, in print order.
       @param {string[]} sids @returns {HTMLElement[]} */
   function _pages(sids) {
+    /** @type {Record<string, boolean>} */
     var want = {};
     sids.forEach(function (sid) {
       want[sid] = true;

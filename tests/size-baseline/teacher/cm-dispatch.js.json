@@ -1,10 +1,10 @@
 {
-  "lines": 1036,
+  "lines": 1056,
   "functions": {
-    "_handleChange": 108,
+    "_handleChange": 116,
     "configure": 159,
-    "handleAction": 341,
-    "handleBlur": 78,
+    "handleAction": 342,
+    "handleBlur": 81,
     "handleInput": 64,
     "handleKeydown": 68
   }

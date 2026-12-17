@@ -11,6 +11,19 @@
 export const AddWorkStage = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L0-05').WorkPage} WorkPage */
+  /** @typedef {import('../types/strict/L0-05').StagedPiece} StagedPiece */
+  /** @typedef {import('../types/strict/L0-05').StagedRow} StagedRow */
+  /** @typedef {import('../types/strict/L0-05').StageWrite} StageWrite */
+  /** @typedef {import('../types/strict/L0-05').StagePlaced} StagePlaced */
+  /** @typedef {import('../types/strict/L0-05').StageMoved} StageMoved */
+  /** @typedef {import('../types/strict/L0-05').StageWriteStudent} StageWriteStudent */
+  /** @typedef {import('../types/strict/L0-05').StageAnswer} StageAnswer */
+  /** @typedef {import('../types/strict/L0-05').StageApi} StageApi */
+  /** @typedef {import('../types/strict/L0-05').StageRunOpts} StageRunOpts */
+  /** @typedef {import('../types/strict/L0-05').StageRunOut} StageRunOut */
+  /** @typedef {import('../types/strict/L0-05').StageListed} StageListed */
+
   function _maxPages() {
     return typeof STUDENT_WORK_MAX_PAGES === 'number' ? STUDENT_WORK_MAX_PAGES : 30;
   }
@@ -25,15 +38,18 @@ export const AddWorkStage = (function () {
      or when the student must be decided again (work came in meanwhile). */
   var _pieceSeq = 0;
 
+  /** @param {string} had */
   function _defaultChoice(had) {
     return had === 'work' ? 'add' : had === 'paper' ? 'replace' : null;
   }
 
+  /** @param {string} had */
   function _choices(had) {
     return had === 'work' ? ['add', 'replace', 'skip'] : had === 'paper' ? ['replace', 'skip'] : [];
   }
 
   // Each page a copy, named by where it sits: no file name is kept.
+  /** @param {WorkPage[] | undefined} pages @param {number} from */
   function _renamed(pages, from) {
     return (pages || []).map(function (p, i) {
       var copy = Object.assign({}, p);
@@ -42,14 +58,18 @@ export const AddWorkStage = (function () {
     });
   }
 
+  /** @param {StagedRow} row */
   function _pageCount(row) {
-    return row.pieces.reduce(function (n, piece) {
+    return row.pieces.reduce(function (/** @type {number} */ n, /** @type {StagedPiece} */ piece) {
       return n + piece.pages.length;
     }, 0);
   }
 
+  /** @param {StageListed[] | undefined} list */
   function stage(list) {
+    /** @type {StagedRow[]} */
     var rows = [];
+    /** @type {Record<string, StagedRow>} */
     var byId = {};
     (list || []).forEach(function (st) {
       if (!st || !st.id || byId[st.id]) return;
@@ -59,10 +79,12 @@ export const AddWorkStage = (function () {
       byId[st.id] = row;
     });
 
+    /** @param {string} sid */
     function row(sid) {
       return byId[sid] || null;
     }
 
+    /** @param {StagedRow} r */
     function _settle(r) {
       if (!r.pieces.length) r.choice = _defaultChoice(r.had);
     }
@@ -70,6 +92,7 @@ export const AddWorkStage = (function () {
     /* A piece ({ from, pages }) placed on a student, after what waits there.
        → { ok: true, piece } or { ok: false, reason: 'not_found' | 'empty'
        | 'too_many_pages' }. */
+    /** @param {string} sid @param {{ from?: string, pages?: WorkPage[] }} [given] @returns {StagePlaced} */
     function place(sid, given) {
       var r = row(sid);
       if (!r) return { ok: false, reason: 'not_found' };
@@ -84,6 +107,7 @@ export const AddWorkStage = (function () {
       return { ok: true, piece: piece };
     }
 
+    /** @param {string} sid @param {string} pid */
     function _find(sid, pid) {
       var r = row(sid);
       if (!r) return -1;
@@ -93,6 +117,7 @@ export const AddWorkStage = (function () {
 
     /* One piece (pid), or every piece, from one student to another, after
        what waits there. → { ok, moved: [pieces] } or { ok: false, reason }. */
+    /** @param {string} fromSid @param {string} toSid @param {string} [pid] @returns {StageMoved} */
     function move(fromSid, toSid, pid) {
       var from = row(fromSid);
       var to = row(toSid);
@@ -121,6 +146,7 @@ export const AddWorkStage = (function () {
     }
 
     /* One piece, or all of a student's, taken off. → the pieces taken. */
+    /** @param {string} sid @param {string} [pid] */
     function takeOff(sid, pid) {
       var r = row(sid);
       if (!r) return [];
@@ -131,6 +157,7 @@ export const AddWorkStage = (function () {
       return gone;
     }
 
+    /** @param {string} sid @param {string | null} choice */
     function choose(sid, choice) {
       var r = row(sid);
       if (!r) return false;
@@ -141,6 +168,7 @@ export const AddWorkStage = (function () {
     }
 
     // On Paper: only a student with nothing in and nothing placed.
+    /** @param {string} sid @param {boolean} on */
     function setOnPaper(sid, on) {
       var r = row(sid);
       if (!r) return false;
@@ -150,6 +178,7 @@ export const AddWorkStage = (function () {
     }
 
     // What is in for the student now (an answer from the data layer).
+    /** @param {string} sid @param {string} had @param {string | null} [choice] */
     function setHad(sid, had, choice) {
       var r = row(sid);
       if (!r) return;
@@ -158,12 +187,14 @@ export const AddWorkStage = (function () {
       if (r.had !== 'none') r.onPaper = false;
     }
 
+    /** @param {string} sid @param {unknown} text */
     function note(sid, text) {
       var r = row(sid);
       if (r) r.note = String(text || '');
     }
 
     // The student leaves the page (no longer in the class). → their pieces.
+    /** @param {string} sid */
     function drop(sid) {
       var r = row(sid);
       if (!r) return [];
@@ -172,11 +203,13 @@ export const AddWorkStage = (function () {
       return r.pieces;
     }
 
+    /** @param {StagedRow} r */
     function _ready(r) {
       if (r.onPaper) return true;
       if (!r.pieces.length) return false;
       return r.had === 'none' || r.choice === 'add' || r.choice === 'replace';
     }
+    /** @param {StagedRow} r */
     function _decide(r) {
       return r.pieces.length > 0 && r.had !== 'none' && !r.choice;
     }
@@ -219,17 +252,21 @@ export const AddWorkStage = (function () {
        for the On Paper students. Each student's pages are numbered in
        order across their pieces. */
     function writes() {
+      /** @type {StageWrite[]} */
       var out = [];
+      /** @type {string[]} */
       var paper = [];
       rows.forEach(function (r) {
         if (r.onPaper) paper.push(r.sid);
         if (!_ready(r) || !r.pieces.length) return;
+        /** @type {WorkPage[]} */
         var pages = [];
         // The pieces in this write: only these leave the student when it is added.
         var ids = r.pieces.map(function (piece) {
           pages = pages.concat(_renamed(piece.pages, pages.length));
           return piece.id;
         });
+        /** @type {StageWriteStudent} */
         var w = { kind: 'replace', sid: r.sid, pages: pages, pieces: ids };
         if (r.had === 'none' || r.choice === 'add') {
           w.kind = 'add';
@@ -246,7 +283,7 @@ export const AddWorkStage = (function () {
         return rows.slice();
       },
       row: row,
-      choices: function (sid) {
+      choices: /** @param {string} sid */ function (sid) {
         var r = row(sid);
         return r ? _choices(r.had) : [];
       },
@@ -265,6 +302,7 @@ export const AddWorkStage = (function () {
     };
   }
 
+  /** @param {StageAnswer} res */
   function _say(res) {
     return window.AddWorkFiles ? AddWorkFiles.answer(res) : "The photos couldn't be kept. Try again.";
   }
@@ -278,6 +316,7 @@ export const AddWorkStage = (function () {
      said, closed }: `added` the students whose pages were added, `paper`
      those set to Handed in on paper; `stopped` is 'class_full' or 'storage_full' when the run
      stopped there, `said` its words (once). */
+  /** @param {import('../types/strict/L0-05').StageRunTarget} s @param {StageApi} api @param {StageRunOpts} opts @returns {Promise<StageRunOut>} */
   function run(s, api, opts) {
     opts = opts || {};
     var alive =
@@ -290,10 +329,12 @@ export const AddWorkStage = (function () {
     var total = list.reduce(function (n, w) {
       return n + (w.kind === 'paper' ? w.sids.length : 1);
     }, 0);
+    /** @type {StageRunOut} */
     var out = { added: 0, paper: 0, stopped: null, said: '', closed: false, total: total };
     var done = 0;
     var at = 0;
 
+    /** @param {() => Promise<StageAnswer | null | undefined> | StageAnswer | null | undefined} p */
     function answerOf(p) {
       return Promise.resolve()
         .then(p)
@@ -305,11 +346,13 @@ export const AddWorkStage = (function () {
         });
     }
 
+    /** @param {StageWriteStudent} w @param {StageAnswer} res */
     function student(w, res) {
       var r = res.result;
       var sub = res.submission || null;
       if (r === 'sent') {
         // Only the pieces that were written: one placed since stays, waiting.
+        /** @type {StagedPiece[]} */
         var gone = [];
         (w.pieces || []).forEach(function (pid) {
           gone = gone.concat(s.takeOff(w.sid, pid));
@@ -341,12 +384,14 @@ export const AddWorkStage = (function () {
       s.note(w.sid, _say(res));
     }
 
+    /** @param {import('../types/strict/L0-05').StageWritePaper} w @param {StageAnswer} res */
     function paper(w, res) {
       if (res.result !== 'sent') {
         if (res.result === 'class_full' || res.result === 'storage_full') out.stopped = res.result;
         out.said = _say(res);
         return;
       }
+      /** @type {Record<string, boolean>} */
       var made = {};
       (res.submissions || []).forEach(function (sub) {
         if (sub && sub.enrollment_id) made[sub.enrollment_id] = true;
@@ -359,6 +404,7 @@ export const AddWorkStage = (function () {
       out.paper += typeof res.marked === 'number' ? res.marked : Object.keys(made).length;
     }
 
+    /** @returns {Promise<StageRunOut>} */
     function next() {
       if (!alive()) {
         out.closed = true;
@@ -370,14 +416,21 @@ export const AddWorkStage = (function () {
       var call =
         w.kind === 'paper'
           ? function () {
-              return api.paper(w.sids);
+              return api.paper(/** @type {import('../types/strict/L0-05').StageWritePaper} */ (w).sids);
             }
           : w.kind === 'replace'
             ? function () {
-                return api.replace(w.sid, w.pages);
+                return api.replace(
+                  /** @type {StageWriteStudent} */ (w).sid,
+                  /** @type {StageWriteStudent} */ (w).pages,
+                );
               }
             : function () {
-                return api.add(w.sid, w.pages, w.mode);
+                return api.add(
+                  /** @type {StageWriteStudent} */ (w).sid,
+                  /** @type {StageWriteStudent} */ (w).pages,
+                  /** @type {StageWriteStudent} */ (w).mode,
+                );
               };
       return answerOf(call).then(function (res) {
         if (!alive()) {

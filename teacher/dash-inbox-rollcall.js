@@ -84,7 +84,7 @@ export const DashInboxRollCall = (function () {
   function pieces(cid) {
     var GW = _gw();
     if (!cid || !GW || typeof getAssessments !== 'function') return [];
-    var ids = (getStudents(cid) || []).map(function (s) {
+    var ids = (getStudents(cid) || []).map(function (/** @type {FvStudent} */ s) {
       return s.id;
     });
     var cc =
@@ -96,6 +96,7 @@ export const DashInboxRollCall = (function () {
     ((cc && cc.pieces) || []).forEach(function (/** @type {any} */ c) {
       waiting[c.aid] = c.tograde || 0;
     });
+    /** @type {{ aid: string, title: string, toGrade: number, when: string }[]} */
     var out = [];
     (getAssessments(cid) || []).forEach(function (/** @type {any} */ a) {
       if (!a || !a.id || !GW.workShown(cid, a)) return;
@@ -164,7 +165,7 @@ export const DashInboxRollCall = (function () {
     if (!GW || !a) return out;
     out.title = String(a.title || 'Untitled');
     var roster = _students(cid);
-    var ids = roster.map(function (s) {
+    var ids = roster.map(function (/** @type {FvStudent} */ s) {
       return s.id;
     });
     /** @type {Record<string, boolean>} */
@@ -174,10 +175,10 @@ export const DashInboxRollCall = (function () {
     });
     /** @type {Record<string, any>} */
     var byId = {};
-    roster.forEach(function (s) {
+    roster.forEach(function (/** @type {FvStudent} */ s) {
       byId[s.id] = s;
     });
-    roster.forEach(function (s) {
+    roster.forEach(function (/** @type {FvStudent} */ s) {
       var isIn = !!inSet[s.id];
       var state = GW.workStateOf(cid, aid, s.id);
       var st = typeof getAssignmentStatus === 'function' ? getAssignmentStatus(cid, s.id, aid) : '';

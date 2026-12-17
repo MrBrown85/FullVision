@@ -492,7 +492,7 @@ interface ExAnswer {
 interface ExEntry {
   title?: string;
   at?: string;
-  items?: { q?: { prompt?: string }; v?: ExAnswer }[];
+  items?: { q?: { prompt?: string }; v?: ExAnswer | null }[];
 }
 
 /** Who has seen a bulletin and how they reacted (getBulletinSeen's answer). */
@@ -574,7 +574,7 @@ interface ExResource {
 /** What a questionnaire answer's `json` holds when it is a self-assessment or a set of named answers. */
 interface ExAnswerJson {
   levels?: Record<string, unknown>;
-  why?: Record<string, unknown>;
+  why?: Record<string, unknown> | string;
   [k: string]: unknown;
 }
 
@@ -646,4 +646,9 @@ interface ObParams {
   course?: string;
   student?: string;
   ob?: string;
+}
+
+/** The one custom event on document that carries a typed detail: a saved record took its server id (shared/data.js _rekeyEverywhere). */
+interface DocumentEventMap {
+  'fv:id-rekeyed': CustomEvent<ObRekey>;
 }

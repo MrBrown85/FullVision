@@ -29,6 +29,7 @@ export const CmPctEdit = (function () {
   function A() {
     return /** @type {any} */ (window).CmEditActions;
   }
+  /** @param {string | null} cid */
   function cat(cid) {
     return A()._cmCatState(cid);
   }
@@ -40,17 +41,21 @@ export const CmPctEdit = (function () {
   // Which card's buttons were pressed last: the focus goes back there.
   var _from = 'pts';
 
+  /** @param {string | null} cid */
   function editing(cid) {
     return !!cid && CmPtsEdit.editing(cid);
   }
+  /** @param {{ display_order: number }} a @param {{ display_order: number }} b */
   function byOrder(a, b) {
     return a.display_order - b.display_order;
   }
+  /** @param {unknown} x */
   function copy(x) {
     return x == null ? null : structuredClone(x);
   }
 
   /* ── The categories as Edit found them ───────────────────── */
+  /** @param {string} cid */
   function take(cid) {
     var st = cat(cid);
     if (!st.loaded) {
@@ -70,15 +75,18 @@ export const CmPctEdit = (function () {
       typed: copy(st.typed),
     };
   }
+  /** @param {string} cid */
   function settle(cid) {
     if (_snap && _snap.cid === cid && !_snap.taken && cat(cid).loaded && editing(cid)) take(cid);
   }
+  /** @param {string} cid */
   function open(cid) {
     _round = null;
     _busy = false;
     take(cid);
   }
   // The list changed under the edit (another device, Discard My Changes): Cancel goes back to it.
+  /** @param {string} cid */
   function resnap(cid) {
     if (_snap && _snap.cid === cid) take(cid);
   }
@@ -106,23 +114,28 @@ export const CmPctEdit = (function () {
   }
 
   /* ── What is unsaved ─────────────────────────────────────── */
+  /** @param {string} cid */
   function roundOf(cid) {
     return _round && _round.cid === cid ? _round.whole : getRoundWholePercent(cid);
   }
+  /** @param {string} cid */
   function moves(cid) {
     var m = cat(cid).moves;
     return m && Object.keys(m).length ? m : null;
   }
+  /** @param {string} cid */
   function changed(cid) {
     if (!editing(cid)) return false;
     return !!cat(cid).dirty || !!moves(cid) || roundOf(cid) !== getRoundWholePercent(cid);
   }
   // Save can be pressed: something changed, on either card, and the categories can be saved.
+  /** @param {string} cid */
   function saveable(cid) {
     if (!editing(cid) || _busy || !(CmPtsEdit.dirty(cid) || changed(cid))) return false;
     return !cat(cid).dirty || A()._cmCatCanSave(cid);
   }
   // Typing does not redraw: both Save buttons follow it.
+  /** @param {string} cid */
   function refreshSave(cid) {
     var on = saveable(cid);
     ['cm-pts-save', 'cm-pct-save'].forEach(function (id) {
@@ -130,24 +143,27 @@ export const CmPctEdit = (function () {
       if (b) b.disabled = !on;
     });
   }
+  /** @param {string} value */
   function pickRound(value) {
     var cid = CmPtsEdit.selected();
     if (!editing(cid)) return;
-    _round = { cid: cid, whole: value !== 'decimal' };
+    _round = { cid: /** @type {string} */ (cid), whole: value !== 'decimal' };
     CmPtsEdit.host().render();
   }
 
   /* ── Save ────────────────────────────────────────────────── */
   // A changed Calculation moves the course % of every term: with a term already ended, asked first.
+  /** @param {string} cid */
   function modeChanged(cid) {
-    var saved = {};
-    (getCategories(cid) || []).forEach(function (c) {
+    /** @type {Record<string, string>} */ var saved = {};
+    (getCategories(cid) || []).forEach(function (/** @type {{ id: string }} */ c) {
       saved[c.id] = categoryCalcMode(c);
     });
-    return cat(cid).rows.some(function (r) {
+    return cat(cid).rows.some(function (/** @type {{ id?: string }} */ r) {
       return r.id && saved[r.id] && saved[r.id] !== categoryCalcMode(r);
     });
   }
+  /** @param {string} cid @param {() => unknown} go */
   function ask(cid, go) {
     var ended = cat(cid).dirty && modeChanged(cid) ? CmPtsEdit.host().endedTerm(cid) : null;
     if (!ended) return go();
@@ -162,8 +178,9 @@ export const CmPctEdit = (function () {
     );
   }
   // The assessments moved while editing, in one save; the categories wait until the server has them.
+  /** @param {string} cid @param {Record<string, string>} m */
   function moveNow(cid, m) {
-    var arr = getAssessments(cid).map(function (a) {
+    var arr = getAssessments(cid).map(function (/** @type {{ id: string }} */ a) {
       return m[a.id] ? Object.assign({}, a, { categoryId: m[a.id], category_id: m[a.id] }) : a;
     });
     cat(cid).moves = null;
@@ -172,6 +189,7 @@ export const CmPctEdit = (function () {
     return Promise.resolve(pending).then(null, function () {});
   }
   // Moves, then the whole list. True when what was unsaved is saved.
+  /** @param {string} cid */
   function send(cid) {
     var st = cat(cid);
     var m = moves(cid);
@@ -181,7 +199,7 @@ export const CmPctEdit = (function () {
       .then(function () {
         if (!sent) return;
         var rows = st.rows.slice();
-        rows.forEach(function (r, i) {
+        rows.forEach(function (/** @type {{ name?: string, display_order: number }} */ r, /** @type {number} */ i) {
           r.name = (r.name || '').trim();
           r.display_order = i;
         });
@@ -193,6 +211,7 @@ export const CmPctEdit = (function () {
   }
   /* The categories alone (the cmCatSave action; no button sends it since
      Save Categories became Save). */
+  /** @param {string | null} cid */
   function saveCategoryList(cid) {
     var st = cat(cid);
     if (!cid || (!st.dirty && !moves(cid))) return Promise.resolve();
@@ -209,6 +228,7 @@ export const CmPctEdit = (function () {
   }
   /* Save's Course Percentage half, then `rest` (the markers). Resolves true
      when everything was saved and the edit can close. */
+  /** @param {string} cid @param {() => void} rest */
   function commit(cid, rest) {
     _busy = true;
     refreshSave(cid);
@@ -227,6 +247,7 @@ export const CmPctEdit = (function () {
       return true;
     });
   }
+  /** @param {string} cid @param {boolean} whole */
   function writeRound(cid, whole) {
     var cc = getCourseConfig(cid);
     cc.roundPercent = whole;
@@ -236,9 +257,15 @@ export const CmPctEdit = (function () {
   /* ── Leaving with changes ────────────────────────────────── */
   /* Another tab, another class, New Class or closing Class Settings, with
      either card changed: asked first. Discard drops the edit (as Cancel). */
+  /** @param {() => unknown} go @param {boolean} [stays] */
   function leave(go, stays) {
     var cid = CmPtsEdit.selected();
-    if (stays || !editing(cid) || !(CmPtsEdit.dirty(cid) || changed(cid))) return go();
+    if (
+      stays ||
+      !editing(cid) ||
+      !(CmPtsEdit.dirty(/** @type {string} */ (cid)) || changed(/** @type {string} */ (cid)))
+    )
+      return go();
     showConfirm(
       'Discard Your Changes?',
       'Your changes to Points and Proficiency and Course Percentage are not saved. Discard them and leave?',
@@ -253,9 +280,11 @@ export const CmPctEdit = (function () {
   }
 
   // Which card the button was on, for where the focus goes after it.
+  /** @param {{ id?: string } | null} el */
   function from(el) {
     _from = el && /^cm-pct-/.test(el.id || '') ? 'pct' : 'pts';
   }
+  /** @param {string} when */
   function focusSel(when) {
     if (_from !== 'pct') return when === 'start' ? '#cm-pts-step-1' : '#cm-pts-edit-btn';
     if (when !== 'start') return '#cm-pct-edit-btn';

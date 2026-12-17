@@ -6,6 +6,7 @@
    prints as its text.
    A module (docs/plans/es-modules-plan.md, slice 2): a module imports these; the classic files still read them
    as globals, which the bridge below sets. */
+/** @param {unknown} value */
 export function esc(value) {
   if (value == null || value === false || (typeof value === 'number' && isNaN(value))) return '';
   return String(value)

@@ -9,24 +9,25 @@ export const AssignFormRubric = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState,
-    _blankCardHtml,
-    _blankPickerKey,
-    _blankRender,
-    _blankSizeCells,
-    _blankState,
-    _blankWritten,
-    _copyCardHtml,
-    _copyLoad,
-    _copySources,
-    _copyUse,
-    _lastUsedRubric,
-    _newBlankDraft,
-    _scrollIntoViewIfNeeded,
-    _useRubricInForm,
-    rubricsListCount;
+  var /** @type {import('../types/strict/L2-21').L221PageState} */ pageState,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankCardHtml']} */ _blankCardHtml,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankPickerKey']} */ _blankPickerKey,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankRender']} */ _blankRender,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankSizeCells']} */ _blankSizeCells,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankState']} */ _blankState,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_blankWritten']} */ _blankWritten,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_copyCardHtml']} */ _copyCardHtml,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_copyLoad']} */ _copyLoad,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_copySources']} */ _copySources,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_copyUse']} */ _copyUse,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_lastUsedRubric']} */ _lastUsedRubric,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_newBlankDraft']} */ _newBlankDraft,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_scrollIntoViewIfNeeded']} */ _scrollIntoViewIfNeeded,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['_useRubricInForm']} */ _useRubricInForm,
+    /** @type {import('../types/strict/L2-21').L221RubricHandover['rubricsListCount']} */ rubricsListCount;
+  /** @param {import('../types/strict/L2-21').L221RubricHandover} h */
   function configure(h) {
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('_blankCardHtml' in h) _blankCardHtml = h._blankCardHtml;
     if ('_blankPickerKey' in h) _blankPickerKey = h._blankPickerKey;
     if ('_blankRender' in h) _blankRender = h._blankRender;
@@ -70,7 +71,7 @@ export const AssignFormRubric = (function () {
     }
     if (rubric) {
       var editingId = pageState._editingAssessId;
-      var others = getAssessments(cid).filter(function (a) {
+      var others = getAssessments(cid).filter(function (/** @type {FvAssessment} */ a) {
         return a.rubricId === rubric.id && a.id !== editingId;
       }).length;
       var n = (rubric.criteria || []).length;
@@ -176,6 +177,7 @@ export const AssignFormRubric = (function () {
     _afterStartRender();
   }
 
+  /** @param {string} name */
   function openStart(name) {
     if (pageState._startOpen === name) return closeStart();
     pageState._startOpen = name;
@@ -190,11 +192,11 @@ export const AssignFormRubric = (function () {
     // is open, and shows again when Blank reopens; Cancel on it asks first.
     if (name === 'blank') {
       if (_blankWritten()) {
-        pageState._blank.focusName = true;
-        pageState._blank.picker = null;
-        pageState._blank.menu = null;
+        /** @type {import('../types/strict/L2-21').L221Blank} */ (pageState._blank).focusName = true;
+        /** @type {import('../types/strict/L2-21').L221Blank} */ (pageState._blank).picker = null;
+        /** @type {import('../types/strict/L2-21').L221Blank} */ (pageState._blank).menu = null;
       } else pageState._blank = _blankState(_newBlankDraft(), false);
-      pageState._blank.focusName = true;
+      /** @type {import('../types/strict/L2-21').L221Blank} */ (pageState._blank).focusName = true;
     } else if (!_blankWritten()) pageState._blank = null;
     if (name === 'copy') {
       var first = _copySources(pageState.activeCourse)[0];
@@ -205,6 +207,7 @@ export const AssignFormRubric = (function () {
   }
   /* Closes the open start. A written Blank draft is kept (the Blank tab
      opens it again) unless `discard`. */
+  /** @param {boolean} [discard] */
   function closeStart(discard) {
     if (!pageState._startOpen) return;
     var was = pageState._startOpen;
@@ -221,6 +224,7 @@ export const AssignFormRubric = (function () {
     else _focusRubricCard(was === 'blank' ? 'editRubricFromForm' : 'chooseRubric');
   }
 
+  /** @param {string} query @returns {{ suggested: FvRubric[], recent: FvRubric[], rest: FvRubric[] }} */
   function _chooseGroups(query) {
     var ticked = Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
       return /** @type {any} */ (cb).value;
@@ -231,6 +235,7 @@ export const AssignFormRubric = (function () {
   }
 
   // The codes of the competencies a rubric scores, in order.
+  /** @param {string} cid @param {FvRubric} r @returns {string[]} */
   function _rubricCodes(cid, r) {
     return rubricScoredTagIds(r).map(function (t) {
       var tag = getTagById(cid, t);
@@ -238,6 +243,7 @@ export const AssignFormRubric = (function () {
     });
   }
 
+  /** @param {string} cid @param {string} name @param {boolean} inPlace */
   function _startCardHtml(cid, name, inPlace) {
     if (name === 'copy') return _copyCardHtml(cid);
     if (name === 'blank') return _blankCardHtml(cid, inPlace);
@@ -308,6 +314,7 @@ export const AssignFormRubric = (function () {
     );
   }
 
+  /** @param {string} cid */
   function _chooseListHtml(cid) {
     var g = _chooseGroups(pageState._choose.query);
     if (!g.suggested.length && !g.recent.length && !g.rest.length) {
@@ -315,6 +322,7 @@ export const AssignFormRubric = (function () {
         '<p class="af-start-empty">' + (getRubrics(cid).length ? 'No rubric matches.' : 'No rubrics yet.') + '</p>'
       );
     }
+    /** @param {FvRubric} r */
     var row = function (r) {
       var codes = _rubricCodes(cid, r);
       var use = window.RubricBank ? RubricBank.usesOf(cid, r.id)[0] : null;
@@ -341,11 +349,11 @@ export const AssignFormRubric = (function () {
       );
     };
     var html = '';
-    [
+    /** @type {[string, FvRubric[]][]} */ ([
       ['Suggested · they score what you ticked', g.suggested],
       ['Recently Used', g.recent],
       ['Everything Else', g.rest],
-    ].forEach(function (grp) {
+    ]).forEach(function (grp) {
       if (!grp[1].length) return;
       html += '<div class="af-start-group">' + esc(grp[0]) + '</div>' + grp[1].map(row).join('');
     });
@@ -394,6 +402,7 @@ export const AssignFormRubric = (function () {
 
   /* Focus a control on the rubric card when the control that had focus
      was drawn away (Use This Rubric, Esc from Pick Another Rubric). */
+  /** @param {string} action */
   function _focusRubricCard(action) {
     var a = document.activeElement;
     if (a && a !== document.body && document.body.contains(a)) return;
@@ -401,6 +410,7 @@ export const AssignFormRubric = (function () {
     if (el) el.focus({ preventScroll: true });
   }
 
+  /** @param {string} rid @param {boolean} [focusRow] */
   function _startPickRow(rid, focusRow) {
     if (pageState._startOpen === 'copy') pageState._copy.selected = rid;
     else pageState._choose.selected = rid;
@@ -431,6 +441,7 @@ export const AssignFormRubric = (function () {
     _renderRubricView();
   }
   // Typing in the search narrows the list; the selection stays when it can.
+  /** @param {Event} e */
   function _startSearch(e) {
     var t = /** @type {any} */ (e.target);
     if (!t || t.id !== 'af-start-search') return;
@@ -455,7 +466,9 @@ export const AssignFormRubric = (function () {
   }
   // ↑ ↓ move, Enter uses, Esc closes.
   // ← → Home End move between the starts that can open (a tab list).
+  /** @param {import('../types/strict/L1-14').KeyEv} e @param {Element} tab */
   function _startTabKey(e, tab) {
+    /** @type {Record<string, number | 'first' | 'last'>} */
     var keys = { ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last' };
     if (!(e.key in keys)) return;
     var tabs = /** @type {any[]} */ (
@@ -480,16 +493,21 @@ export const AssignFormRubric = (function () {
     _scrollIntoViewIfNeeded(next, { block: 'nearest', inline: 'nearest' });
   }
 
+  /** @param {import('../types/strict/L2-20').BlankKeyEvent} e */
   function _startKeydown(e) {
     if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('af-ge-crit-name')) {
       e.preventDefault();
-      var cell = e.target.closest('tr') && e.target.closest('tr').querySelector('.af-ge-text');
+      var cell = /** @type {HTMLElement | null} */ (
+        e.target.closest('tr') && /** @type {HTMLElement} */ (e.target.closest('tr')).querySelector('.af-ge-text')
+      );
       if (cell) cell.focus();
       return;
     }
     var tab = e.target && e.target.closest ? e.target.closest('.af-rubric-start[role="tab"]') : null;
     if (tab) return _startTabKey(e, tab);
-    var card = e.target && e.target.closest ? e.target.closest('.af-start-card') : null;
+    var card = /** @type {AssignDataEl | null} */ (
+      e.target && e.target.closest ? e.target.closest('.af-start-card') : null
+    );
     if (!card) return;
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -514,7 +532,7 @@ export const AssignFormRubric = (function () {
     if (card.dataset.start === 'blank' && e.target.closest('.af-ge-picker')) return _blankPickerKey(e);
     if (card.dataset.start !== 'choose' && card.dataset.start !== 'copy') return;
     var picked = card.dataset.start === 'copy' ? pageState._copy.selected : pageState._choose.selected;
-    var rows = Array.from(card.querySelectorAll('.af-start-row'));
+    var rows = /** @type {AssignDataEl[]} */ (Array.from(card.querySelectorAll('.af-start-row')));
     var at = rows.findIndex(function (r) {
       return r.dataset.rid === picked;
     });

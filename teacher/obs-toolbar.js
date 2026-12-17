@@ -85,12 +85,12 @@ export const ObsToolbar = (function () {
   /* ── What the filters offer ────────────────────────────────── */
   function _types() {
     return Object.keys(OBS_SENTIMENTS).map(function (k) {
-      return { value: k, label: OBS_SENTIMENTS[k].label };
+      return { value: k, label: OBS_SENTIMENTS[/** @type {keyof typeof OBS_SENTIMENTS} */ (k)].label };
     });
   }
   function _contexts() {
     return Object.keys(OBS_CONTEXTS).map(function (k) {
-      return { value: k, label: _title(OBS_CONTEXTS[k].label) };
+      return { value: k, label: _title(OBS_CONTEXTS[/** @type {keyof typeof OBS_CONTEXTS} */ (k)].label) };
     });
   }
   /** @param {string} cid */
@@ -258,7 +258,13 @@ export const ObsToolbar = (function () {
     return options
       .map(function (o) {
         var on = Array.isArray(cur) ? cur.indexOf(o.value) >= 0 : cur === o.value;
-        return _row(grp, o.value, on, o.label, dots ? OBS_SENTIMENTS[o.value].color : '');
+        return _row(
+          grp,
+          o.value,
+          on,
+          o.label,
+          dots ? OBS_SENTIMENTS[/** @type {keyof typeof OBS_SENTIMENTS} */ (o.value)].color : '',
+        );
       })
       .join('');
   }

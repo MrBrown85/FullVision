@@ -40,9 +40,11 @@ export const CmStdHelp = (function () {
 
   /* ── Where These Appear: one picture per field, drawn with the app's own
      gradebook and report styles and this competency's own words. ── */
+  /** @param {FvLearningMap} lm @param {FvSection} sec */
   function _cmHelpSiblings(lm, sec) {
+    /** @type {FvTag[]} */
     var out = [];
-    (lm.sections || []).forEach(function (s) {
+    (lm.sections || []).forEach(function (/** @type {FvSection} */ s) {
       if (s.id === sec.id || out.length >= 3) return;
       if ((sec.groupId || null) !== (s.groupId || null)) return;
       if (s.tags && s.tags[0]) out.push(s.tags[0]);
@@ -51,6 +53,7 @@ export const CmStdHelp = (function () {
   }
 
   // html-safe: codes and tip text go through esc, colours through cssColor; levels are fixed numbers.
+  /** @param {string} cid @param {FvSection} sec @param {FvTag} tag @param {FvTag[]} siblings @param {boolean} withTip */
   function _cmHelpGradebook(cid, sec, tag, siblings, withTip) {
     var color = sec.color || 'var(--active)';
     var cols = [tag].concat(siblings).slice(0, 4);
@@ -92,6 +95,7 @@ export const CmStdHelp = (function () {
   }
 
   // A sample level worded the way this class's report card words it.
+  /** @param {string} cid @param {number} n */
   function _cmHelpLevel(cid, n) {
     try {
       if (courseGradeMode(cid) === 'letter') return formatLevel(cid, n);
@@ -102,6 +106,7 @@ export const CmStdHelp = (function () {
   }
 
   // html-safe: competency names and level words go through esc; levels and dots are fixed.
+  /** @param {string} cid @param {FvSection} sec @param {FvTag} tag @param {FvTag[]} siblings */
   function _cmHelpReportTable(cid, sec, tag, siblings) {
     var rows = [tag].concat(siblings).slice(0, 3);
     return (
@@ -132,6 +137,7 @@ export const CmStdHelp = (function () {
   }
 
   // html-safe: the competency label, level word and I Can statements go through esc.
+  /** @param {string} cid @param {FvSection} sec @param {FvTag} tag */
   function _cmHelpNextSteps(cid, sec, tag) {
     var icans = tag.i_can_statements || [];
     if (!icans.length) {
@@ -158,12 +164,13 @@ export const CmStdHelp = (function () {
     );
   }
 
+  /** @param {string} secId */
   function cmShowStdHelp(secId) {
     secId = _currentId('section', secId);
     var cid = cmSelectedCourse;
     if (!cid) return;
     var lm = getLearningMap(cid);
-    var sec = (lm.sections || []).find(function (s) {
+    var sec = (lm.sections || []).find(function (/** @type {FvSection} */ s) {
       return s.id === secId;
     });
     if (!sec || !sec.tags || !sec.tags[0]) return;
@@ -236,6 +243,7 @@ export const CmStdHelp = (function () {
     document.body.appendChild(overlay);
     var panel = /** @type {HTMLElement} */ (overlay.querySelector('.cm-help-panel'));
     var tabs = /** @type {NodeListOf<HTMLElement>} */ (overlay.querySelectorAll('.cm-help-tab'));
+    /** @param {number} i */
     function show(i) {
       tabs.forEach(function (t, j) {
         t.setAttribute('aria-selected', j === i ? 'true' : 'false');
@@ -258,6 +266,7 @@ export const CmStdHelp = (function () {
       document.removeEventListener('keydown', onKey);
       focusBack();
     }
+    /** @param {KeyboardEvent} e */
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();

@@ -24,7 +24,7 @@ export const FbRubricGrid = (function () {
       levels
         .slice()
         .reverse()
-        .map(function (l) {
+        .map(function (/** @type {import('../types/strict/L1-09').SvWhole} */ l) {
           return '<th scope="col" class="sp-fbg-lv sp-fbr-c' + lvClass(l.level) + '">' + esc(l.name) + '</th>';
         })
         .join('') +
@@ -81,7 +81,7 @@ export const FbRubricGrid = (function () {
       (row.whole || [])
         .slice()
         .reverse()
-        .map(function (l) {
+        .map(function (/** @type {import('../types/strict/L1-09').SvWhole} */ l) {
           return cellHtml(row, l, o);
         })
         .join('') +
@@ -105,7 +105,7 @@ export const FbRubricGrid = (function () {
     let span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
     if (
       !span ||
-      rows.some(function (r) {
+      rows.some(function (/** @type {SvRow} */ r) {
         return !r.whole || r.whole.length !== span;
       })
     )
@@ -118,7 +118,7 @@ export const FbRubricGrid = (function () {
       headHtml(rows) +
       '<tbody>' +
       rows
-        .map(function (row) {
+        .map(function (/** @type {SvRow} */ row) {
           return rowHtml(row, o, span);
         })
         .join('') +

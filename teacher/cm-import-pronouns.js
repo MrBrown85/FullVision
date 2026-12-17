@@ -12,10 +12,12 @@
 export const CmImportPronouns = (function () {
   'use strict';
 
+  /** @type {Record<string, string>} */
   var FROM_GENDER = { m: 'he/him', male: 'he/him', f: 'she/her', female: 'she/her', x: 'they/them' };
   var CHOICES = ['he/him', 'she/her', 'they/them'];
 
   /* The fields a file can change on a matched student, with their names. */
+  /** @type {Record<string, string>} */
   var LABELS = {
     preferred: 'Preferred Name',
     pronouns: 'Pronouns',
@@ -24,7 +26,7 @@ export const CmImportPronouns = (function () {
     email: 'Student Email',
   };
 
-  /** @param {any} v */
+  /** @param {unknown} v */
   function fromGender(v) {
     return (
       FROM_GENDER[
@@ -35,33 +37,33 @@ export const CmImportPronouns = (function () {
     );
   }
 
-  /* Fills each read row that has no pronouns but a Gender the list knows,
+  /** Fills each read row that has no pronouns but a Gender the list knows,
      marked pronounsFromGender. A teacher's choice in the list (fixes, by the
      row's line) wins; 'none' leaves the student without pronouns.
-     @param {any[]} rows @param {any} fixes */
+     @param {import('../types/strict/L0-06').RosterImportRow[]} rows @param {Record<string, Record<string, string>> | undefined} fixes */
   function suggest(rows, fixes) {
     rows.forEach(function (p) {
       var guess = !p.pronouns && fromGender(p.gender);
       if (!guess) return;
-      var chosen = ((fixes || {})[p.line] || {}).pronouns;
+      var chosen = ((fixes || {})[/** @type {number} */ (p.line)] || {}).pronouns;
       p.pronouns = chosen === 'none' ? '' : chosen || guess;
       Object.defineProperty(p, 'pronounsFromGender', { value: true, enumerable: false, writable: true });
     });
   }
 
-  /* Whether a student already in the class takes field k from the row: a
+  /** Whether a student already in the class takes field k from the row: a
      filled cell, except a Gender suggestion over pronouns already on file.
-     @param {any} st @param {any} p @param {string} k */
+     @param {FvStudent} st @param {import('../types/strict/L0-06').RosterImportRow} p @param {string} k */
   function takes(st, p, k) {
     if (!p[k]) return false;
     return !(k === 'pronouns' && p.pronounsFromGender && st.pronouns);
   }
 
-  /* What a matched row would change, as [{ label, from, to }]: a field the
+  /** What a matched row would change, as [{ label, from, to }]: a field the
      file fills and the roster has differently, a designation the student
      doesn't have yet, a parent email not on file. Blank cells change
      nothing. `knownEmails` are the student's guardian addresses.
-     @param {any} st @param {any} p @param {string[]} knownEmails */
+     @param {FvStudent} st @param {import('../types/strict/L0-06').RosterImportRow} p @param {string[]} knownEmails */
   function changes(st, p, knownEmails) {
     var out = [];
     Object.keys(LABELS).forEach(function (k) {
@@ -90,23 +92,23 @@ export const CmImportPronouns = (function () {
     return out;
   }
 
-  /* The heading of a column in the first import's list: Pronouns is
+  /** The heading of a column in the first import's list: Pronouns is
      Pronouns From Gender when any student's came from it.
-     @param {any[]} col @param {any} plan */
+     @param {string[]} col @param {{ added: { row: import('../types/strict/L0-06').RosterImportRow }[] }} plan */
   function heading(col, plan) {
     var guessed =
       col[0] === 'pronouns' &&
-      plan.added.some(function (/** @type {any} */ a) {
+      plan.added.some(function (a) {
         return a.row.pronounsFromGender;
       });
     return guessed ? 'Pronouns From Gender' : col[1];
   }
 
-  /* A cell of the first import's list. A suggested pronoun is a choice the
+  /** A cell of the first import's list. A suggested pronoun is a choice the
      teacher can change before adding; anything else is its text.
-     @param {any} row @param {string} field @param {(s: string) => string} esc */
+     @param {import('../types/strict/L0-06').RosterImportRow} row @param {string} field @param {(s: string) => string} esc */
   function cell(row, field, esc) {
-    if (field !== 'pronouns' || !row.pronounsFromGender) return esc(row[field] || '');
+    if (field !== 'pronouns' || !row.pronounsFromGender) return esc(/** @type {string} */ (row[field] || ''));
     var now = row.pronouns || 'none';
     return (
       '<select class="cm-input cm-import-pron" data-action-change="cmImportFix" data-field="pronouns" data-line="' +

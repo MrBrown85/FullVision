@@ -1330,7 +1330,7 @@ export const ReportOne = (function () {
     var sides = /** @type {ROSide[]} */ (r.sides);
     // The response slip docks at the foot of the last side of the report,
     // or on a side of its own when there is no room left there.
-    if (slip) sides = window.ReportResponse.dock(sides, slip.px, H, headPx, GAP);
+    if (slip) sides = window.ReportResponse.dock(sides, /** @type {number} */ (slip.px), H, headPx, GAP); // _measure set it
     sides.forEach(function (sd) {
       sd.over = sd.rows.some(function (row) {
         return row.y + row.h > H;

@@ -10,43 +10,54 @@ export const CmWizard = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var CALC_METHODS,
-    CW_PRESETS,
-    GRADING_SYSTEMS,
-    _cwCourseRow,
-    _cwSeg,
-    _cwSetRow,
-    blockPickerHtml,
-    readBlockPicker,
-    renderClassManager,
-    state,
-    _awaitCanonicalCourse,
-    _cmCalcMethodDescription,
-    _cmDefaultCalcMethod,
-    _cmDefaultGradingScale,
-    _cmDefaultGradingSystem,
-    _cmDefaultLevelOrder,
-    _cmGradingSystemDescription,
-    _resolvesTrueWithin;
+  /** @typedef {import('../types/strict/L2-23').CwHandover} Host */
+  var /** @type {Host['CALC_METHODS']} */ CALC_METHODS,
+    /** @type {Host['CW_PRESETS']} */ CW_PRESETS,
+    /** @type {Host['GRADING_SYSTEMS']} */ GRADING_SYSTEMS,
+    /** @type {Host['_cwCourseRow']} */ _cwCourseRow,
+    /** @type {Host['_cwSeg']} */ _cwSeg,
+    /** @type {Host['_cwSetRow']} */ _cwSetRow,
+    /** @type {Host['blockPickerHtml']} */ blockPickerHtml,
+    /** @type {Host['readBlockPicker']} */ readBlockPicker,
+    /** @type {Host['renderClassManager']} */ renderClassManager,
+    /** @type {import('../types/strict/L2-23').CwState} */ state,
+    /** @type {Host['_awaitCanonicalCourse']} */ _awaitCanonicalCourse,
+    /** @type {Host['_cmCalcMethodDescription']} */ _cmCalcMethodDescription,
+    /** @type {Host['_cmDefaultCalcMethod']} */ _cmDefaultCalcMethod,
+    /** @type {Host['_cmDefaultGradingScale']} */ _cmDefaultGradingScale,
+    /** @type {Host['_cmDefaultGradingSystem']} */ _cmDefaultGradingSystem,
+    /** @type {Host['_cmDefaultLevelOrder']} */ _cmDefaultLevelOrder,
+    /** @type {Host['_cmGradingSystemDescription']} */ _cmGradingSystemDescription,
+    /** @type {Host['_resolvesTrueWithin']} */ _resolvesTrueWithin;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('CALC_METHODS' in h) CALC_METHODS = h.CALC_METHODS;
-    if ('CW_PRESETS' in h) CW_PRESETS = h.CW_PRESETS;
-    if ('GRADING_SYSTEMS' in h) GRADING_SYSTEMS = h.GRADING_SYSTEMS;
-    if ('_cwCourseRow' in h) _cwCourseRow = h._cwCourseRow;
-    if ('_cwSeg' in h) _cwSeg = h._cwSeg;
-    if ('_cwSetRow' in h) _cwSetRow = h._cwSetRow;
-    if ('blockPickerHtml' in h) blockPickerHtml = h.blockPickerHtml;
-    if ('readBlockPicker' in h) readBlockPicker = h.readBlockPicker;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_awaitCanonicalCourse' in h) _awaitCanonicalCourse = h._awaitCanonicalCourse;
-    if ('_cmCalcMethodDescription' in h) _cmCalcMethodDescription = h._cmCalcMethodDescription;
-    if ('_cmDefaultCalcMethod' in h) _cmDefaultCalcMethod = h._cmDefaultCalcMethod;
-    if ('_cmDefaultGradingScale' in h) _cmDefaultGradingScale = h._cmDefaultGradingScale;
-    if ('_cmDefaultGradingSystem' in h) _cmDefaultGradingSystem = h._cmDefaultGradingSystem;
-    if ('_cmDefaultLevelOrder' in h) _cmDefaultLevelOrder = h._cmDefaultLevelOrder;
-    if ('_cmGradingSystemDescription' in h) _cmGradingSystemDescription = h._cmGradingSystemDescription;
-    if ('_resolvesTrueWithin' in h) _resolvesTrueWithin = h._resolvesTrueWithin;
+    if ('CALC_METHODS' in h) CALC_METHODS = /** @type {Host['CALC_METHODS']} */ (h.CALC_METHODS);
+    if ('CW_PRESETS' in h) CW_PRESETS = /** @type {Host['CW_PRESETS']} */ (h.CW_PRESETS);
+    if ('GRADING_SYSTEMS' in h) GRADING_SYSTEMS = /** @type {Host['GRADING_SYSTEMS']} */ (h.GRADING_SYSTEMS);
+    if ('_cwCourseRow' in h) _cwCourseRow = /** @type {Host['_cwCourseRow']} */ (h._cwCourseRow);
+    if ('_cwSeg' in h) _cwSeg = /** @type {Host['_cwSeg']} */ (h._cwSeg);
+    if ('_cwSetRow' in h) _cwSetRow = /** @type {Host['_cwSetRow']} */ (h._cwSetRow);
+    if ('blockPickerHtml' in h) blockPickerHtml = /** @type {Host['blockPickerHtml']} */ (h.blockPickerHtml);
+    if ('readBlockPicker' in h) readBlockPicker = /** @type {Host['readBlockPicker']} */ (h.readBlockPicker);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {Host['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {import('../types/strict/L2-23').CwState} */ (/** @type {unknown} */ (h.state));
+    if ('_awaitCanonicalCourse' in h)
+      _awaitCanonicalCourse = /** @type {Host['_awaitCanonicalCourse']} */ (h._awaitCanonicalCourse);
+    if ('_cmCalcMethodDescription' in h)
+      _cmCalcMethodDescription = /** @type {Host['_cmCalcMethodDescription']} */ (h._cmCalcMethodDescription);
+    if ('_cmDefaultCalcMethod' in h)
+      _cmDefaultCalcMethod = /** @type {Host['_cmDefaultCalcMethod']} */ (h._cmDefaultCalcMethod);
+    if ('_cmDefaultGradingScale' in h)
+      _cmDefaultGradingScale = /** @type {Host['_cmDefaultGradingScale']} */ (h._cmDefaultGradingScale);
+    if ('_cmDefaultGradingSystem' in h)
+      _cmDefaultGradingSystem = /** @type {Host['_cmDefaultGradingSystem']} */ (h._cmDefaultGradingSystem);
+    if ('_cmDefaultLevelOrder' in h)
+      _cmDefaultLevelOrder = /** @type {Host['_cmDefaultLevelOrder']} */ (h._cmDefaultLevelOrder);
+    if ('_cmGradingSystemDescription' in h)
+      _cmGradingSystemDescription = /** @type {Host['_cmGradingSystemDescription']} */ (h._cmGradingSystemDescription);
+    if ('_resolvesTrueWithin' in h)
+      _resolvesTrueWithin = /** @type {Host['_resolvesTrueWithin']} */ (h._resolvesTrueWithin);
   }
 
   /* ── Curriculum Wizard ──────────────────────────────────── */
@@ -86,6 +97,7 @@ export const CmWizard = (function () {
   }
 
   // A step's page: the step bar, the step beside Your Class, then the footer.
+  /** @param {string} main @param {string} footer */
   function _cwPage(main, footer) {
     return (
       '<div class="cm-detail-inner cw-wizard">' +
@@ -183,10 +195,12 @@ export const CmWizard = (function () {
       });
       if (presets.length) list += '<div class="cw-course-sep" role="presentation"' + (q ? ' hidden' : '') + '></div>';
       // What the find box leaves showing: in each subject, and in all.
+      /** @param {string} name */
       var shows = name => !q || CmBlockPicker.wizardFold(name).indexOf(q) >= 0;
       var anyShown = presets.some(function (p) {
         return shows(p.name);
       });
+      /** @type {string | null} */
       var group = null;
       var rows = '';
       var groupShown = false;
@@ -252,6 +266,7 @@ export const CmWizard = (function () {
 
   /* Competencies and Ministry folders in these courses (the old bank has
      no folders). */
+  /** @param {string[]} tags */
   function _cwCourseCounts(tags) {
     var out = { competencies: 0, folders: 0 };
     tags.forEach(function (tag) {
@@ -266,6 +281,7 @@ export const CmWizard = (function () {
   }
 
   // A course's competencies still ticked, and all of them.
+  /** @param {string} tag */
   function _cwKept(tag) {
     var course = CURRICULUM_INDEX && CURRICULUM_INDEX[tag];
     var out = { on: 0, all: 0 };
@@ -280,6 +296,7 @@ export const CmWizard = (function () {
 
   /* The presets for this grade whose courses are all in the bank and one of
      which is in the grade's list. */
+  /** @param {number | string} grade @param {{ short_tag: string }[]} courses */
   function _cwPresetsFor(grade, courses) {
     var here = courses.map(function (c) {
       return c.short_tag;
@@ -346,7 +363,7 @@ export const CmWizard = (function () {
         var k = _cwKept(tag);
         return (
           '<div class="cw-rail-course"><span class="cw-rail-dot" style="background:' +
-          (SUBJECT_COLOURS[course.subject] || '#6366f1') +
+          /** @type {string} */ (/** @type {Record<string, string>} */ (SUBJECT_COLOURS)[course.subject] || '#6366f1') +
           '" aria-hidden="true"></span><span class="cw-rail-text"><span class="cw-rail-cname">' +
           esc(course.course_name) +
           '</span><span class="cw-rail-count">' +
@@ -524,14 +541,14 @@ export const CmWizard = (function () {
     state.cwSelectedTags.forEach(function (tag) {
       var course = CURRICULUM_INDEX && CURRICULUM_INDEX[tag];
       if (!course) return;
-      var color = SUBJECT_COLOURS[course.subject] || '#6366f1';
+      var color = /** @type {Record<string, string>} */ (SUBJECT_COLOURS)[course.subject] || '#6366f1';
       var cats = (course.categories || []).filter(function (cat) {
         return (cat.competencies || []).length;
       });
       var body = '';
       cats.forEach(function (cat, ci) {
         var rows = /** @type {any} */ (cat.competencies)
-          .map(function (comp) {
+          .map(function (/** @type {import('../shared/data-curriculum-index.js').CurriculumCompetency} */ comp) {
             var key = curriculumCompKey(tag, comp);
             var ticked = !state.cwSkipped[key];
             return (
@@ -557,9 +574,11 @@ export const CmWizard = (function () {
           body += '<div class="cw-cc-loose"><div class="cw-cc-rows">' + rows + '</div></div>';
           return;
         }
-        var fOn = /** @type {any} */ (cat.competencies).filter(function (comp) {
-          return !state.cwSkipped[curriculumCompKey(tag, comp)];
-        }).length;
+        var fOn = /** @type {any} */ (cat.competencies).filter(
+          function (/** @type {import('../shared/data-curriculum-index.js').CurriculumCompetency} */ comp) {
+            return !state.cwSkipped[curriculumCompKey(tag, comp)];
+          },
+        ).length;
         body +=
           '<div class="cw-cc-folder" role="group" aria-label="' +
           esc(cat.name) +
@@ -600,6 +619,7 @@ export const CmWizard = (function () {
   /* Reporting Terms, which opens Class Settings' own Reporting Terms
      section for the class being made (teacher/cm-terms-start.js), and, for
      a grade that reports a letter, Counts As. */
+  /** @param {string} gradeLevel */
   function _cwTermsRows(gradeLevel) {
     var html = _cwSetRow(state.cwOpen, 'terms', 'Reporting Terms', esc(CmTermsStart.summary()), CmTermsStart.html);
     if (_cmDefaultGradingScale(gradeLevel))
@@ -617,6 +637,7 @@ export const CmWizard = (function () {
   }
 
   /* ── Wizard navigation ──────────────────────────────────── */
+  /** @param {number} g */
   function cwSelectGrade(g) {
     state.cwSelectedGrade = g;
     state.cwStep2Grade = '';
@@ -631,6 +652,7 @@ export const CmWizard = (function () {
     renderClassManager();
   }
 
+  /** @param {string} tag */
   function cwToggleCourse(tag) {
     var idx = state.cwSelectedTags.indexOf(tag);
     if (idx >= 0) state.cwSelectedTags.splice(idx, 1);
@@ -639,6 +661,7 @@ export const CmWizard = (function () {
   }
 
   // A preset ticks its courses together and unticks them together.
+  /** @param {string} id */
   function cwTogglePreset(id) {
     var p = CW_PRESETS.find(function (x) {
       return x.id === id;
@@ -646,7 +669,7 @@ export const CmWizard = (function () {
     if (!p) return;
     var on = !!_cwActivePreset() && state.cwPreset === id;
     state.cwSelectedTags = state.cwSelectedTags.filter(function (tag) {
-      return p.tags.indexOf(tag) < 0;
+      return /** @type {import('../types/strict/L2-23').CwPreset} */ (p).tags.indexOf(tag) < 0;
     });
     if (on) state.cwPreset = null;
     else {
@@ -657,6 +680,7 @@ export const CmWizard = (function () {
   }
 
   // The find box hides the courses whose names don't hold what is typed.
+  /** @param {string | null | undefined} value */
   function cwFindInput(value) {
     state.cwFindText = value || '';
     var q = CmBlockPicker.wizardFold(state.cwFindText.trim());
@@ -675,6 +699,7 @@ export const CmWizard = (function () {
     if (none) none.hidden = !q || !!list.querySelector('[data-find]:not([hidden])');
   }
 
+  /** @param {string} key @param {boolean} ticked */
   function cwCompToggle(key, ticked) {
     if (ticked) delete state.cwSkipped[key];
     else state.cwSkipped[key] = true;
@@ -682,6 +707,7 @@ export const CmWizard = (function () {
   }
 
   // Select All / Clear for one Ministry folder.
+  /** @param {string} tag @param {number} idx @param {boolean} ticked */
   function cwFolderSet(tag, idx, ticked) {
     var course = CURRICULUM_INDEX && CURRICULUM_INDEX[tag];
     var cat =
@@ -690,15 +716,18 @@ export const CmWizard = (function () {
         return (c.competencies || []).length;
       })[idx];
     if (!cat) return;
-    /** @type {any} */ (cat.competencies).forEach(function (comp) {
-      var key = curriculumCompKey(tag, comp);
-      if (ticked) delete state.cwSkipped[key];
-      else state.cwSkipped[key] = true;
-    });
+    /** @type {any} */ (cat.competencies).forEach(
+      function (/** @type {import('../shared/data-curriculum-index.js').CurriculumCompetency} */ comp) {
+        var key = curriculumCompKey(tag, comp);
+        if (ticked) delete state.cwSkipped[key];
+        else state.cwSkipped[key] = true;
+      },
+    );
     _cwRedraw();
   }
 
   // Change (or Done) on a row of Already Set for You.
+  /** @param {string} key */
   function cwOpenRow(key) {
     state.cwOpen = state.cwOpen === key ? '' : key;
     _cwRedraw();
@@ -721,6 +750,7 @@ export const CmWizard = (function () {
 
   /* A new step opens at its top, with the step bar in view, whatever the
      last step was scrolled to (the Class Name box's autofocus included). */
+  /** @param {number} step */
   function _cwShowStep(step) {
     if (state.cwStep === 2) _cwReadDetails();
     state.cwStep = step;
@@ -754,6 +784,7 @@ export const CmWizard = (function () {
   }
 
   // Create Class comes on once the class has a name; Your Class follows it.
+  /** @param {HTMLInputElement} el */
   function cwNameInput(el) {
     var typed = el.value || '';
     state.cwStep2Name = typed === _cwDefaultName() ? null : typed;

@@ -9,6 +9,7 @@ export const MStudentsList = (function () {
 
   // The grade beside each name, as the class is set to grade (see
   // studentGradeBadges): level out of 4, letter and %, or both.
+  /** @param {ReturnType<typeof studentGradeBadges>} grades */
   function _gradeBadgesHtml(grades) {
     var html = '';
     if (grades.prof) {
@@ -32,65 +33,78 @@ export const MStudentsList = (function () {
 
   // `action` is what a tap does: open the profile (default) or, in the
   // All Students sheet, jump to that student's card.
+  /**
+   * @param {FvStudent[]} students
+   * @param {string} cid
+   * @param {Record<string, string>} allStatuses
+   * @param {FvAssessment[]} allAssessments
+   * @param {(st: FvStudent) => string} renderBadges
+   * @param {string} [action]
+   */
   function buildCells(students, cid, allStatuses, allAssessments, renderBadges, action) {
     action = action || 'm-student-detail';
     var html = '';
-    students.forEach(function (st) {
-      var grades = studentGradeBadges(cid, st.id);
-      var color = MC.avatarColor(st.id);
-      var initials = MC.avatarInitials(st);
-      var name = displayName(st);
-      // Search finds every name the student goes by: legal first and last,
-      // and the preferred name, as a MyEd roster search does.
-      var searchText = [st.firstName, st.lastName, st.preferred, fullName(st), displayNameWithLast(st)]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      var badges = renderBadges(st);
+    students.forEach(
+      /** @param {FvStudent} st */ function (st) {
+        var grades = studentGradeBadges(cid, st.id);
+        var color = MC.avatarColor(st.id);
+        var initials = MC.avatarInitials(st);
+        var name = displayName(st);
+        // Search finds every name the student goes by: legal first and last,
+        // and the preferred name, as a MyEd roster search does.
+        var searchText = [st.firstName, st.lastName, st.preferred, fullName(st), displayNameWithLast(st)]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        var badges = renderBadges(st);
 
-      // Missing work says so in words under the name; an unexplained red
-      // dot on the avatar told the teacher nothing.
-      var missingN = allAssessments.filter(function (a) {
-        return allStatuses[st.id + ':' + a.id] === 'NS';
-      }).length;
-      /** @type {string[] | string} */ var subtitle = [];
-      if (st.pronouns) subtitle.push(MC.esc(st.pronouns));
-      if (missingN) subtitle.push('<span class="m-cell-missing">' + missingN + ' missing</span>');
-      subtitle = subtitle.join(' \u00b7 ');
+        // Missing work says so in words under the name; an unexplained red
+        // dot on the avatar told the teacher nothing.
+        var missingN = allAssessments.filter(
+          /** @param {FvAssessment} a */ function (a) {
+            return allStatuses[st.id + ':' + a.id] === 'NS';
+          },
+        ).length;
+        /** @type {string[] | string} */ var subtitle = [];
+        if (st.pronouns) subtitle.push(MC.esc(st.pronouns));
+        if (missingN) subtitle.push('<span class="m-cell-missing">' + missingN + ' missing</span>');
+        subtitle = subtitle.join(' \u00b7 ');
 
-      html +=
-        '<div class="m-cell" role="button" tabindex="0" data-action="' +
-        action +
-        '" data-sid="' +
-        st.id +
-        '" data-search="' +
-        MC.esc(searchText) +
-        '">' +
-        '<div class="m-cell-avatar" style="background:' +
-        color +
-        '">' +
-        MC.esc(initials) +
-        '</div>' +
-        '<div class="m-cell-body">' +
-        // A long name is cut, never the IEP, MOD or ELL badge after it.
-        '<div class="m-cell-title m-student-title"><span class="m-student-title-name">' +
-        MC.esc(name) +
-        '</span>' +
-        badges +
-        '</div>' +
-        (subtitle ? '<div class="m-cell-subtitle">' + subtitle + '</div>' : '') +
-        '</div>' +
-        '<div class="m-cell-accessory">' +
-        _gradeBadgesHtml(grades) +
-        MC.ICONS.chevronRight +
-        '</div></div>';
-    });
+        html +=
+          '<div class="m-cell" role="button" tabindex="0" data-action="' +
+          action +
+          '" data-sid="' +
+          st.id +
+          '" data-search="' +
+          MC.esc(searchText) +
+          '">' +
+          '<div class="m-cell-avatar" style="background:' +
+          color +
+          '">' +
+          MC.esc(initials) +
+          '</div>' +
+          '<div class="m-cell-body">' +
+          // A long name is cut, never the IEP, MOD or ELL badge after it.
+          '<div class="m-cell-title m-student-title"><span class="m-student-title-name">' +
+          MC.esc(name) +
+          '</span>' +
+          badges +
+          '</div>' +
+          (subtitle ? '<div class="m-cell-subtitle">' + subtitle + '</div>' : '') +
+          '</div>' +
+          '<div class="m-cell-accessory">' +
+          _gradeBadgesHtml(grades) +
+          MC.ICONS.chevronRight +
+          '</div></div>';
+      },
+    );
     return html;
   }
 
   // Students screen: the card stack only. The list, with search, opens as a
   // sheet from the name at the top of a card (renderAllStudentsSheet): the one
   // way to it, since Nov 25 (there was an All Students button under the stack too).
+  /** @param {{ cid: string, sortMode: string, renderBadges: (st: FvStudent) => string }} opts */
   function renderList(opts) {
     var cid = opts.cid;
     var students = getStudents(cid);
@@ -121,6 +135,7 @@ export const MStudentsList = (function () {
     );
   }
 
+  /** @param {{ cid: string, sortMode: string, renderBadges: (st: FvStudent) => string }} opts */
   function renderAllStudentsSheet(opts) {
     var cid = opts.cid;
     var students = sortStudents(getStudents(cid), opts.sortMode, cid);

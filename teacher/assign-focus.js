@@ -6,17 +6,18 @@ export const AssignFocus = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState,
-    render,
-    _graderAid,
-    _graderHideCaughtUp,
-    _graderQueueStep,
-    _graderRoot,
-    _graderStepGroup,
-    _graderStepShown,
-    kbFocusCell;
+  var /** @type {import('../types/strict/L0-06').FocusPageState} */ pageState,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['render']} */ render,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderAid']} */ _graderAid,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderHideCaughtUp']} */ _graderHideCaughtUp,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderQueueStep']} */ _graderQueueStep,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderRoot']} */ _graderRoot,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderStepGroup']} */ _graderStepGroup,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['_graderStepShown']} */ _graderStepShown,
+    /** @type {import('../types/strict/L0-06').AssignFocusHandover['kbFocusCell']} */ kbFocusCell;
+  /** @param {import('../types/strict/L0-06').AssignFocusHandover} h */
   function configure(h) {
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {import('../types/strict/L0-06').FocusPageState} */ (h.pageState);
     if ('render' in h) render = h.render;
     if ('_graderAid' in h) _graderAid = h._graderAid;
     if ('_graderHideCaughtUp' in h) _graderHideCaughtUp = h._graderHideCaughtUp;
@@ -31,7 +32,7 @@ export const AssignFocus = (function () {
   /* Picking a student while some assessments are open (grading the whole
      class) keeps just those open, for that student; with none open, every
      assessment opens. Leaving keeps the class on those same assessments. */
-  function toggleFocusStudent(sid) {
+  function toggleFocusStudent(/** @type {string} */ sid) {
     if (pageState.focusStudentId === sid) {
       _leaveFocus();
     } else if (!pageState.focusStudentId) {
@@ -45,7 +46,7 @@ export const AssignFocus = (function () {
     render();
     // One points card open: its box is ready to type in.
     var boxes = pageState.focusStudentId ? document.querySelectorAll('.assess-card.open .grdp-input') : [];
-    if (boxes.length === 1) _focusGraderPoints(_graderAid(boxes[0]));
+    if (boxes.length === 1) _focusGraderPoints(_graderAid(/** @type {HTMLElement} */ (boxes[0])));
   }
 
   function clearFocusStudent() {
@@ -84,6 +85,7 @@ export const AssignFocus = (function () {
      page out and walks every scrolling box around it, for an element
      already in view too. With `soon`, after this frame's own layout (a
      click's writes first): the page is laid out once, not twice. */
+  /** @param {import('../types/strict/L0-06').ScrollTarget | null} el @param {ScrollIntoViewOptions} opts @param {boolean} [soon] */
   function _scrollIntoViewIfNeeded(el, opts, soon) {
     if (soon) {
       return requestAnimationFrame(function () {
@@ -99,7 +101,11 @@ export const AssignFocus = (function () {
       var cs = getComputedStyle(p);
       if (!/auto|scroll|hidden|clip/.test(cs.overflowX + ' ' + cs.overflowY)) continue;
       var b = p.getBoundingClientRect();
-      out = r.top < b.top || r.left < b.left || r.bottom > b.bottom || r.right > b.right;
+      out =
+        /** @type {DOMRect} */ (r).top < b.top ||
+        /** @type {DOMRect} */ (r).left < b.left ||
+        /** @type {DOMRect} */ (r).bottom > b.bottom ||
+        /** @type {DOMRect} */ (r).right > b.right;
     }
     if (out) el.scrollIntoView(opts);
   }
@@ -107,7 +113,7 @@ export const AssignFocus = (function () {
   /* Left and Right arrows while grading one student: the previous or next
      student in the roster (as filtered by its search), on the same open
      assessments. A focused rubric row moves to the new student's first row. */
-  function stepFocusStudent(dir) {
+  function stepFocusStudent(/** @type {number} */ dir) {
     if (!pageState.focusStudentId) return;
     // The All Caught Up panel (I3): Previous takes it away; nothing else steps.
     if (pageState._grader && pageState._grader.caughtUp) {
@@ -139,7 +145,7 @@ export const AssignFocus = (function () {
             return r.dataset.sid;
           });
     if (!ids.length) {
-      ids = sortStudents(getStudents(pageState.activeCourse), 'lastName').map(function (s) {
+      ids = sortStudents(getStudents(pageState.activeCourse), 'lastName').map(function (/** @type {FvStudent} */ s) {
         return s.id;
       });
     }
@@ -153,7 +159,7 @@ export const AssignFocus = (function () {
     var card = document.querySelector('.assess-card.open');
     if (pageState._grader) _graderToTop();
     else _scrollIntoViewIfNeeded(card, { block: 'nearest' }, true);
-    if (hadKbFocus && card) kbFocusCell(card.querySelector('.rsg-criterion-row'));
+    if (hadKbFocus && card) kbFocusCell(/** @type {HTMLElement | null} */ (card.querySelector('.rsg-criterion-row')));
     else _restoreGraderFocus(memo);
   }
 
@@ -181,6 +187,7 @@ export const AssignFocus = (function () {
 
   /* The grading control that has focus (a criterion or competency card, a
      points box), so the next student's view can focus the same one. */
+  /** @returns {import('../types/strict/L0-06').FocusMemo | null} */
   function _graderFocusMemo() {
     var el = /** @type {any} */ (document.activeElement);
     var cls = el && el.classList;
@@ -194,20 +201,21 @@ export const AssignFocus = (function () {
   }
   // Focus the same control for the new student. In the dialog, points work
   // focuses the box even when the step came from a button.
+  /** @param {import('../types/strict/L0-06').FocusMemo | null} memo */
   function _restoreGraderFocus(memo) {
     if (memo && memo.points) return _focusGraderPoints(memo.aid);
     if (memo) {
       var root = _graderRoot(memo.aid);
-      var el = root && root.querySelector(memo.sel);
+      var el = /** @type {HTMLElement | null} */ (root && root.querySelector(memo.sel));
       if (el) el.focus({ preventScroll: true });
       return;
     }
     if (pageState._grader) _focusGraderPoints(pageState._grader.aid);
   }
   // The student's points box for `aid`, focused with its text selected.
-  function _focusGraderPoints(aid) {
+  function _focusGraderPoints(/** @type {string | null} */ aid) {
     var root = aid && _graderRoot(aid);
-    var box = root && root.querySelector('.grdp-input');
+    var box = /** @type {HTMLInputElement | null} */ (root && root.querySelector('.grdp-input'));
     if (!box || box.disabled) return;
     box.focus({ preventScroll: true });
     box.select();

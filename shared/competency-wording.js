@@ -21,7 +21,7 @@ import { esc } from './html.js';
 export const CompetencyWording = (function () {
   'use strict';
 
-  function _sentence(t) {
+  function _sentence(/** @type {unknown} */ t) {
     var s = String(t || '').trim();
     if (!s) return '';
     s = s.replace(/^The student\s+/, '');
@@ -30,6 +30,7 @@ export const CompetencyWording = (function () {
   }
 
   // The BC scale's general wording, as printed rubrics have it (RubricPrint.GENERAL_LEVELS).
+  /** @type {Record<number, string>} */
   var GENERAL = {
     1: 'The student demonstrates an initial understanding of the concepts and competencies relevant to the expected learning.',
     2: 'The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.',
@@ -42,6 +43,7 @@ export const CompetencyWording = (function () {
      (shared/bank-proficiency.js), else the general wording. skipOwn: the
      wording the teacher's own replaces. { text, ready }: ready is false
      while a bank competency's wording hasn't loaded. */
+  /** @param {Partial<FvTag> | null | undefined} tag @param {number} level @param {boolean} [skipOwn] */
   function levelWording(tag, level, skipOwn) {
     var own =
       !skipOwn && tag && typeof getCompetencyDescriptor === 'function' && typeof RubricDraft !== 'undefined'
@@ -92,7 +94,7 @@ export const CompetencyWording = (function () {
      no bank id, at Extending, or when the cluster has none. The cluster row
      is [phrase, SKILLS key, emerging, developing, proficient], as
      CommentBank.bankEntry reads it (a test holds the two together). */
-  function nextStep(tag, level) {
+  function nextStep(/** @type {Partial<FvTag> | null | undefined} */ tag, /** @type {number} */ level) {
     var b = window.BANK_COMMENT;
     var i = tag && tag.bank_id && b && b.ids ? b.ids[tag.bank_id] : null;
     var row = i != null && b.clusters ? b.clusters[i] : null;
@@ -103,7 +105,7 @@ export const CompetencyWording = (function () {
 
   /* The three lines for a competency at a level (1–4): { word, descriptor,
      iCans, next, ready }. null without a tag or level. */
-  function lines(tag, level) {
+  function lines(/** @type {Partial<FvTag> | null | undefined} */ tag, /** @type {unknown} */ level) {
     var lv = Number(level);
     if (!tag || !(lv >= 1 && lv <= 4)) return null;
     var w = levelWording(tag, lv);
@@ -112,7 +114,7 @@ export const CompetencyWording = (function () {
       word: PROF_LABELS[lv] || '',
       descriptor: _sentence(w.text),
       iCans: (tag.i_can_statements || [])
-        .map(function (s) {
+        .map(function (/** @type {string} */ s) {
           return String(s || '').trim();
         })
         .filter(Boolean),
@@ -125,7 +127,7 @@ export const CompetencyWording = (function () {
   /* The lines as markup: "Developing: …", "Proficient means: …" (the I Can
      statements, joined by ·), "Next step: …"; a line with nothing to say is
      left out. '' with no lines. */
-  function html(l) {
+  function html(/** @type {{ word: string, descriptor: string, iCans: string[], next: string } | null} */ l) {
     if (!l) return '';
     var out = [];
     // html-safe: the level word is fixed; descriptor, I Can and step through esc

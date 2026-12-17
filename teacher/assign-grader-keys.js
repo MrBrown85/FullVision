@@ -11,30 +11,31 @@ export const AssignGraderKeys = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _focusGraderPoints,
-    _scrollIntoViewIfNeeded,
-    pageState,
-    stepFocusStudent,
-    _drawGraderHead,
-    _drawGraderPanel,
-    _drawGraderToolbar,
-    _drawGraderWork,
-    _graderAid,
-    _graderForgetDrawn,
-    _graderGroupView,
-    _graderPart,
-    _graderReturnNext,
-    _graderRoot,
-    _graderSetLevel,
-    _graderSetMod,
-    _graderSetTagLevel,
-    _graderSetTagMod,
-    _graderShellHtml,
-    _graderWorkShellHtml,
-    _graderWorkStudentChanged,
-    _refreshGraderChrome,
-    _refreshGraderReflection,
-    closeGrader;
+  var /** @type {import('../types/strict/L2-22').GraderKeysHandover['_focusGraderPoints']} */ _focusGraderPoints,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_scrollIntoViewIfNeeded']} */ _scrollIntoViewIfNeeded,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['stepFocusStudent']} */ stepFocusStudent,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_drawGraderHead']} */ _drawGraderHead,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_drawGraderPanel']} */ _drawGraderPanel,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_drawGraderToolbar']} */ _drawGraderToolbar,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_drawGraderWork']} */ _drawGraderWork,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderAid']} */ _graderAid,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderForgetDrawn']} */ _graderForgetDrawn,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderGroupView']} */ _graderGroupView,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderPart']} */ _graderPart,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderReturnNext']} */ _graderReturnNext,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderRoot']} */ _graderRoot,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderSetLevel']} */ _graderSetLevel,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderSetMod']} */ _graderSetMod,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderSetTagLevel']} */ _graderSetTagLevel,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderSetTagMod']} */ _graderSetTagMod,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderShellHtml']} */ _graderShellHtml,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderWorkShellHtml']} */ _graderWorkShellHtml,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_graderWorkStudentChanged']} */ _graderWorkStudentChanged,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_refreshGraderChrome']} */ _refreshGraderChrome,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['_refreshGraderReflection']} */ _refreshGraderReflection,
+    /** @type {import('../types/strict/L2-22').GraderKeysHandover['closeGrader']} */ closeGrader;
+  /** @param {import('../types/strict/L2-22').GraderKeysHandover} h */
   function configure(h) {
     if ('_focusGraderPoints' in h) _focusGraderPoints = h._focusGraderPoints;
     if ('_scrollIntoViewIfNeeded' in h) _scrollIntoViewIfNeeded = h._scrollIntoViewIfNeeded;
@@ -65,6 +66,7 @@ export const AssignGraderKeys = (function () {
   /* Escape closes the dialog once nothing inside it (a menu, Mark Up's
      tools, a comment box, the rubric window, a confirm) is using the key. In a points box it first
      puts back the saved points (_graderCardKey); a second Escape closes. */
+  /** @param {FvDomEvent<KeyboardEvent> & { target: AssignDataInput }} e */
   function _graderKeydown(e) {
     if (!pageState._grader || e.defaultPrevented) return;
     // An open menu (Show, ⋯, the zoom) has the keys first; then Mark Up's (M, Undo, Redo).
@@ -105,6 +107,7 @@ export const AssignGraderKeys = (function () {
      1–4 picks a level and + / − fine-tunes it on a focused criterion or
      competency card, and ↓ / ↑ move to the next or previous one. True when
      the key was used. */
+  /** @param {FvDomEvent<KeyboardEvent> & { target: AssignDataInput }} e */
   function _graderCardKey(e) {
     var t = e.target;
     var cls = t && t.classList;
@@ -170,13 +173,13 @@ export const AssignGraderKeys = (function () {
     if (['1', '2', '3', '4'].indexOf(e.key) >= 0) {
       e.preventDefault();
       if (card) _graderSetLevel(aid, card.dataset.critid, parseInt(e.key, 10));
-      else _graderSetTagLevel(aid, tagCard.dataset.tag, parseInt(e.key, 10));
+      else _graderSetTagLevel(aid, /** @type {AssignDataInput} */ (tagCard).dataset.tag, parseInt(e.key, 10));
       return true;
     }
     if (up || e.key === '-' || e.key === '_') {
       e.preventDefault();
       if (card) _graderSetMod(aid, card.dataset.critid, up ? 1 : -1);
-      else _graderSetTagMod(aid, tagCard.dataset.tag, up ? 1 : -1);
+      else _graderSetTagMod(aid, /** @type {AssignDataInput} */ (tagCard).dataset.tag, up ? 1 : -1);
       return true;
     }
     // ↓ and ↑ move to the next and previous criterion or competency, so
@@ -197,11 +200,11 @@ export const AssignGraderKeys = (function () {
 
   function _renderGrader() {
     var cid = pageState.activeCourse;
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
-    var a = getAssessments(cid).find(function (x) {
+    var dialog = /** @type {HTMLElement} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
+    var a = getAssessments(cid).find(function (/** @type {FvAssessment} */ x) {
       return x.id === pageState._grader.aid;
     });
-    var st = getStudents(cid).find(function (x) {
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ x) {
       return x.id === pageState.focusStudentId;
     });
     if (!a || !st) {
@@ -227,19 +230,19 @@ export const AssignGraderKeys = (function () {
     var view = _graderGroupView(cid, a, st.id);
     var lead = GraderGroupRows.lead(cid, a, view); // the source, or with rows split one with the group on every row
     if (view && lead !== st.id) {
-      pageState.focusStudentId = lead;
-      st = getStudents(cid).find(function (x) {
+      pageState.focusStudentId = /** @type {string} */ (lead); // a group view always has a source, so a lead
+      st = getStudents(cid).find(function (/** @type {FvStudent} */ x) {
         return x.id === lead;
       });
     }
     _graderWorkStudentChanged();
     _drawGraderToolbar(dialog, cid, a);
-    _drawGraderHead(_graderPart(dialog, 'head'), cid, a, st, view);
+    _drawGraderHead(/** @type {HTMLElement} */ (_graderPart(dialog, 'head')), cid, a, st, view);
     pageState._grader.source = view ? view.source : null;
-    _drawGraderPanel(_graderPart(dialog, 'panel'), cid, a, st);
+    _drawGraderPanel(/** @type {HTMLElement} */ (_graderPart(dialog, 'panel')), cid, a, st);
     GraderGroupRows.draw(dialog, pageState, cid, a, view); // rows split: a grid per row graded for each student
     var shown = GraderGroupRows.workView(pageState, cid, a, st, view); // and the chosen member's own pages
-    if (work) _drawGraderWork(dialog, cid, a, shown.st, shown.view);
+    if (work) _drawGraderWork(dialog, cid, a, /** @type {FvStudent} */ (shown.st), shown.view);
     _refreshGraderReflection(dialog, cid, a, st);
     _refreshGraderChrome();
   }

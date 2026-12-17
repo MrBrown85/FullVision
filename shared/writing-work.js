@@ -19,7 +19,9 @@
 export const WritingWork = (function () {
   'use strict';
   var BASE_PX = 16;
+  /** @type {Record<string, import('../types/strict/L0-04').WrittenWork>} */
   var loaded = {}; // submission id → { body } | { failed: true }, held while the class is open
+  /** @type {Record<string, Promise<import('../types/strict/L0-04').WrittenWork | null>>} */
   var asked = {}; // submission id → the promise of its writing
 
   /** @param {string} s */

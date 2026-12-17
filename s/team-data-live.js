@@ -33,9 +33,13 @@ export const TeamDataLive = (function () {
     return {
       state: t.state,
       code: t.code || null,
-      members: (Array.isArray(t.members) ? t.members : []).map(function (m) {
-        return member(m, mine);
-      }),
+      members: (Array.isArray(t.members) ? t.members : []).map(
+        function (
+          /** @type {{ id: string | number, name?: string | null, joined_at?: string | null, started_it?: boolean }} */ m,
+        ) {
+          return member(m, mine);
+        },
+      ),
       canStart: t.can_start === true,
       needsOk: t.needs_ok === true,
       max: typeof t.max === 'number' ? t.max : null,

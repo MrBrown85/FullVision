@@ -27,7 +27,7 @@ export const WebsiteAsk = (function () {
   /** @type {{ box: HTMLElement, back: HTMLElement | null, close: () => void } | null} */
   var openNow = null;
 
-  /** @returns {any} */
+  /** @param {string} tag @param {string} [cls] @param {string} [text] @returns {HTMLElement & Partial<HTMLButtonElement>} */
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -102,7 +102,7 @@ export const WebsiteAsk = (function () {
     }
     go.addEventListener('click', function () {
       me.close();
-      window.open(u.href, '_blank', 'noopener,noreferrer');
+      window.open(/** @type {URL} */ (u).href, '_blank', 'noopener,noreferrer');
     });
     no.addEventListener('click', me.close);
     if (back) back.addEventListener('click', me.close);

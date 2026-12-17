@@ -7,6 +7,10 @@
    comment state: the caller hands in what a drag needs (configure) and
    decides what a drop saves. With Reduce Motion nothing glides: what would have
    moved fades up where it is. */
+/**
+ * @typedef {{ top: number, rel: number, box: string }} QnMotionPos
+ * @typedef {{ pos: Record<string, QnMotionPos>, menus: Record<string, boolean> }} QnMotionSnap
+ */
 export const ReportQnMotion = (function () {
   'use strict';
 
@@ -24,10 +28,14 @@ export const ReportQnMotion = (function () {
 
   /* Where every box and sentence of the card is now: { key: { top, rel,
      box } } (rel: its top within its box), and which menus are open. */
+  /** @param {HTMLElement | null | undefined} card */
   function measure(card) {
+    /** @type {Record<string, QnMotionPos>} */
     var pos = {};
+    /** @type {Record<string, boolean>} */
     var menus = {};
     if (!card || typeof card.querySelectorAll !== 'function') return { pos: pos, menus: menus };
+    /** @type {Record<string, number>} */
     var boxTop = {};
     card.querySelectorAll('[data-bk]').forEach(function (el) {
       var k = 'b:' + el.getAttribute('data-bk');
@@ -50,13 +58,19 @@ export const ReportQnMotion = (function () {
      a sentence that is new opens downward; a menu that is new grows from
      its button. skip: a key that must not glide (the sentence being
      dragged). */
+  /**
+   * @param {HTMLElement | null | undefined} card
+   * @param {QnMotionSnap | null | undefined} before
+   * @param {string | null | undefined} [skip]
+   */
   function play(card, before, skip) {
     if (!card || !before || !card.animate || typeof card.querySelectorAll !== 'function') return;
     const calm = still();
     var now = measure(card);
+    /** @type {Element[]} */
     var fresh = [];
     var ease = { duration: GLIDE, easing: EASE };
-    var live = function (k) {
+    var live = function (/** @type {string} */ k) {
       return k in before.pos && k in now.pos;
     };
     card.querySelectorAll('[data-bk],[data-rk]').forEach(function (el) {
@@ -106,18 +120,40 @@ export const ReportQnMotion = (function () {
      returning its new index (-1 when it cannot move); commit() saves the
      order; cancel() puts the order back; bounds(rk), if given, keeps the
      lifted sentence inside { top, bottom } of the card. */
+  /**
+   * @param {{
+   *   card: () => HTMLElement | null,
+   *   neighbors: (i: number) => { prev: number, next: number },
+   *   step: (i: number, dir: number) => number,
+   *   commit: (rk: string) => void,
+   *   cancel: () => void,
+   *   bounds?: (rk: string) => { top: number, bottom: number } | null | undefined,
+   * }} h
+   */
   function configure(h) {
     host = h;
   }
 
+  /**
+   * @param {HTMLElement} el
+   * @param {HTMLElement} card
+   */
   function layoutTop(el, card) {
     var t = 0;
     for (var n = el; n && n !== card; n = /** @type {HTMLElement} */ (n.offsetParent)) t += n.offsetTop;
     return t;
   }
+  /**
+   * @param {HTMLElement} card
+   * @param {string} rk
+   */
   function rowEl(card, rk) {
     return card.querySelector('[data-rk="' + rk + '"]');
   }
+  /**
+   * @param {{ clientY: number }} e
+   * @param {HTMLElement} card
+   */
   function cardY(e, card) {
     return e.clientY - card.getBoundingClientRect().top;
   }
@@ -164,6 +200,7 @@ export const ReportQnMotion = (function () {
     }
   }
 
+  /** @param {PointerEvent} e */
   function move(e) {
     if (!d) return;
     var card = host.card();
@@ -175,7 +212,7 @@ export const ReportQnMotion = (function () {
       card.classList.add('dragging');
     }
     apply();
-    var mid = function (i) {
+    var mid = function (/** @type {number} */ i) {
       var el = card.querySelector('[data-row="' + i + '"]');
       return el ? layoutTop(el, card) + el.offsetHeight / 2 : null;
     };
@@ -241,6 +278,7 @@ export const ReportQnMotion = (function () {
     var card = host.card();
     if (card) card.classList.remove('dragging');
   }
+  /** @param {KeyboardEvent} e */
   function key(e) {
     if (e.key === 'Escape' && d) {
       e.preventDefault();
@@ -251,10 +289,14 @@ export const ReportQnMotion = (function () {
 
   /* A press on a sentence's six-dot handle (pointer events, so a touch
      drags too). */
+  /**
+   * @param {PointerEvent} e
+   * @param {HTMLElement} handle
+   */
   function begin(e, handle) {
     if (!host || (e.button != null && e.button !== 0)) return;
     var card = host.card();
-    var row = handle.closest('[data-row]');
+    var row = /** @type {HTMLElement | null} */ (handle.closest('[data-row]'));
     if (!card || !row) return;
     e.preventDefault();
     var natural = layoutTop(row, card);

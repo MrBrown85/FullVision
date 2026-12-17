@@ -74,7 +74,7 @@ export const MGroupRows = (function () {
     var rows = groupRowIds(cid, a);
     return (
       !!rows &&
-      rows.some(function (r) {
+      rows.some(function (/** @type {string} */ r) {
         return isRowForEachStudent(cid, a, r) || _apartOn(cid, a, unit.view.linked, r).length > 0;
       })
     );
@@ -211,7 +211,7 @@ export const MGroupRows = (function () {
     var order = [st.id].concat(linked.filter((/** @type {string} */ m) => m !== st.id));
     var group = rows
       .filter(r => !isRowForEachStudent(cid, a, r))
-      .map(function (r) {
+      .map(function (/** @type {string} */ r) {
         var apart = _apartOn(cid, a, linked, r);
         var who =
           order.find(m => apart.indexOf(m) < 0 && !isGroupWithheld(cid, m, a.id)) ||

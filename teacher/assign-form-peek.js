@@ -9,6 +9,7 @@ export const AssignFormPeek = (function () {
   'use strict';
   var win = /** @type {any} */ (window);
 
+  /** @type {Record<string, string>} */
   var ICON = {
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path>',
@@ -20,6 +21,7 @@ export const AssignFormPeek = (function () {
       '<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6.5 6.5 0 0 1 3.5 6"></path>',
   };
   // Each button: its icon, its words, and the tick that lights it.
+  /** @type {Record<string, string[]>} */
   var BTN = {
     mic: ['mic', 'Record Here', 'recording'],
     cam: ['camera', 'Use the Camera', 'photos'],

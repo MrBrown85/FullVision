@@ -35,7 +35,7 @@ export const AssignCalendarAct = (function () {
             return was.indexOf(id) < 0;
           }),
         )
-      : was.filter(function (id) {
+      : was.filter(function (/** @type {string} */ id) {
           return ids.indexOf(id) < 0;
         });
     _K().setHiddenPieces(cid, now);
@@ -156,7 +156,7 @@ export const AssignCalendarAct = (function () {
       : '';
     var ids = _K()
       .hiddenPieces(cid)
-      .filter(function (id) {
+      .filter(function (/** @type {string} */ id) {
         return all.some(function (/** @type {any} */ a) {
           return a && a.id === id;
         });
@@ -164,7 +164,7 @@ export const AssignCalendarAct = (function () {
     if (!ids.length) return out;
     var items =
       ids
-        .map(function (id) {
+        .map(function (/** @type {string} */ id) {
           return G.AssignCalendarMenu.item(
             'data-acal-m="show" data-v="' + G.esc(id) + '"',
             I.show,

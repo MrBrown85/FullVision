@@ -9,6 +9,12 @@ interface CalcAssessment {
   [field: string]: any;
 }
 
+/** Work being made on the assessment form: the live values, with no id until it is saved. */
+interface CalcAssessmentDraft {
+  id?: string | null;
+  [field: string]: any;
+}
+
 /** A competency, folder or section of the learning map. */
 interface CalcSection {
   id: string;

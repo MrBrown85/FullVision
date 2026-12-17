@@ -7,6 +7,8 @@
    read it unchanged. OK keeps it there, Say No takes it off (each student keeps what they added, call 6),
    and Change Groups writes the groups the teacher set (shared/team-groups.js has its rules).
    window.TeamRequestsDemo has the same calls as TeamRequests. */
+/** @typedef {{ id: string, aid: string, code: string, state: 'asking' | 'ok' | 'no' | 'changed', members: string[], joined: Record<string, string>, startedBy: string, askedAt: string, removed?: { id: string, by: string, at: string }[], answeredAt?: string }} DemoTeam */
+/** @typedef {{ collaboration?: string, pairs?: unknown, groups?: unknown, [key: string]: unknown }} DemoPiece */
 /** @type {TeamRequestsApi} */
 export const TeamRequestsDemo = (function () {
   'use strict';
@@ -22,11 +24,15 @@ export const TeamRequestsDemo = (function () {
 
   /* ── Demo Mode's store ─────────────────────────────────────── */
 
+  /** @param {string} cid */
   function key(cid) {
     return 'gb-teams-' + cid;
   }
 
-  /** @returns {{ v: number, teams: any[] }} */
+  /**
+   * @param {string} cid
+   * @returns {{ v: number, teams: DemoTeam[] }}
+   */
   function stored(cid) {
     /** @type {any} */ var value = null;
     try {
@@ -46,25 +52,36 @@ export const TeamRequestsDemo = (function () {
     return seeded;
   }
 
+  /**
+   * @param {string} cid
+   * @param {{ v: number, teams: DemoTeam[] }} value
+   */
   function write(cid, value) {
     _safeLSSet(key(cid), JSON.stringify(value));
   }
 
+  /** @param {number} [minAgo] */
   function nowIso(minAgo) {
     return new Date(Date.now() - (minAgo || 0) * 60000).toISOString();
   }
 
   /** Science 8's three groups asking, once, on a device that has the piece and the students. */
+  /**
+   * @param {string} cid
+   * @returns {{ v: number, teams: DemoTeam[] } | null}
+   */
   function seed(cid) {
     if (cid !== 'sci8') return null;
-    var piece = (getAssessments(cid) || []).some(function (a) {
+    var piece = (getAssessments(cid) || []).some(function (/** @type {{ id?: string }} */ a) {
       return a && a.id === DEMO_PIECE;
     });
+    /** @type {Record<string, boolean>} */
     var ids = {};
-    (getStudents(cid) || []).forEach(function (s) {
+    (getStudents(cid) || []).forEach(function (/** @type {{ id: string }} */ s) {
       ids[s.id] = true;
     });
     if (!piece || !ids.st9) return null;
+    /** @type {DemoTeam[]} */
     var teams = DEMO_ASKING.map(function (row, i) {
       var members = /** @type {string[]} */ (row[0]);
       var asked = /** @type {number} */ (row[1]);
@@ -90,14 +107,19 @@ export const TeamRequestsDemo = (function () {
 
   /* ── Reading ───────────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function nameOf(cid, sid) {
-    var s = (getStudents(cid) || []).find(function (x) {
+    var s = (getStudents(cid) || []).find(function (/** @type {{ id: string }} */ x) {
       return x && x.id === sid;
     });
     if (!s) return 'A Student';
     return [s.preferred || s.firstName, s.lastName].filter(Boolean).join(' ');
   }
 
+  /** @param {unknown} name */
   function initials(name) {
     var words = String(name || '')
       .trim()
@@ -107,15 +129,24 @@ export const TeamRequestsDemo = (function () {
     return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase();
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function person(cid, sid) {
     var name = nameOf(cid, sid);
     return { id: sid, name: name, initials: initials(name) };
   }
 
   /** What the group has added so far: pages sent, writing, recorded parts. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} members
+   */
   function addedBy(cid, aid, members) {
     var out = { photos: 0, writing: false, parts: 0 };
-    members.forEach(function (sid) {
+    members.forEach(function (/** @type {string} */ sid) {
       var sub = typeof getStudentSubmission === 'function' ? getStudentSubmission(cid, sid, aid) : null;
       if (sub && sub.enrollment_id === sid) {
         out.photos += Array.isArray(sub.files) ? sub.files.length : 0;
@@ -127,6 +158,11 @@ export const TeamRequestsDemo = (function () {
   }
 
   // Recorded parts, when the recordings seam is on the page (shared/data-recordings.js).
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   */
   function partsOf(cid, aid, sid) {
     var RD = /** @type {any} */ (window).RecordingData;
     var rec = RD && typeof RD.of === 'function' ? RD.of(cid, aid, sid) : null;
@@ -136,6 +172,10 @@ export const TeamRequestsDemo = (function () {
     }).length;
   }
 
+  /**
+   * @param {string} cid
+   * @param {DemoTeam} t
+   */
   function askOut(cid, t) {
     return {
       id: t.id,
@@ -149,16 +189,22 @@ export const TeamRequestsDemo = (function () {
     };
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function titleOf(cid, aid) {
-    var a = (getAssessments(cid) || []).find(function (x) {
+    var a = (getAssessments(cid) || []).find(function (/** @type {{ id?: string, title?: string }} */ x) {
       return x && x.id === aid;
     });
     return a ? a.title || '' : null;
   }
 
+  /** @param {string} cid */
   function demoAsking(cid) {
-    /** @type {Record<string, any>} */
+    /** @type {Record<string, { assessmentId: string, title: string, groups: TeamAsk[] }>} */
     var by = {};
+    /** @type {{ assessmentId: string, title: string, groups: TeamAsk[] }[]} */
     var out = [];
     stored(cid).teams.forEach(function (t) {
       if (t.state !== 'asking') return;
@@ -180,17 +226,28 @@ export const TeamRequestsDemo = (function () {
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} [aid]
+   */
   function demoCount(cid, aid) {
     return stored(cid).teams.filter(function (t) {
       return t.state === 'asking' && (!aid || t.aid === aid);
     }).length;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function demoMade(cid, aid) {
     return stored(cid)
-      .teams.filter(function (t) {
-        return t.aid === aid && (t.state === 'asking' || t.state === 'ok');
-      })
+      .teams.filter(
+        /** @returns {t is DemoTeam & { state: 'asking' | 'ok' }} */
+        function (t) {
+          return t.aid === aid && (t.state === 'asking' || t.state === 'ok');
+        },
+      )
       .map(function (t) {
         return {
           id: t.id,
@@ -205,35 +262,45 @@ export const TeamRequestsDemo = (function () {
 
   /* ── The piece's groups (the app's own collaboration data) ─── */
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function pieceOf(cid, aid) {
     var list = getAssessments(cid) || [];
-    var a = list.find(function (x) {
+    var a = list.find(function (/** @type {{ id?: string }} */ x) {
       return x && x.id === aid;
     });
     return { list: list, a: a || null };
   }
 
   /** The piece's groups as lists of ids: its groups, or its pairs on a Pair piece. */
+  /** @param {DemoPiece} a */
   function groupsOf(a) {
     var lists = a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : null;
-    return (Array.isArray(lists) ? lists : []).filter(Array.isArray).map(function (g) {
+    return (Array.isArray(lists) ? lists : []).filter(Array.isArray).map(function (/** @type {string[]} */ g) {
       return g.slice();
     });
   }
 
   /** Writes the groups onto the piece as Group work, sent as One per Group. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[][]} groups
+   */
   function setGroups(cid, aid, groups) {
     var p = pieceOf(cid, aid);
     if (!p.a) return;
     var a = Object.assign({}, p.a);
     delete a.pairs;
     a.collaboration = 'group';
-    a.groups = groups.filter(function (g) {
+    a.groups = groups.filter(function (/** @type {string[]} */ g) {
       return g.length >= 2;
     });
     saveAssessments(
       cid,
-      p.list.map(function (x) {
+      p.list.map(function (/** @type {{ id?: string }} */ x) {
         return x && x.id === aid ? a : x;
       }),
     );
@@ -241,6 +308,10 @@ export const TeamRequestsDemo = (function () {
   }
 
   // A group's work is shared: the piece takes one send per group (Students Send's group_work).
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function oneSendPerGroup(cid, aid) {
     if (typeof getCourseSubmissions !== 'function' || typeof saveDemoStudentWork !== 'function') return;
     var work = getCourseSubmissions(cid);
@@ -256,25 +327,40 @@ export const TeamRequestsDemo = (function () {
   }
 
   /** The piece's groups with `members` as one group, each member taken out of any other. */
+  /**
+   * @param {DemoPiece} a
+   * @param {string[]} members
+   */
   function withGroup(a, members) {
-    var rest = groupsOf(a).map(function (g) {
-      return g.filter(function (sid) {
+    var rest = groupsOf(a).map(function (/** @type {string[]} */ g) {
+      return g.filter(function (/** @type {string} */ sid) {
         return members.indexOf(sid) < 0;
       });
     });
     return rest
-      .filter(function (g) {
+      .filter(function (/** @type {string[]} */ g) {
         return g.length;
       })
       .concat([members.slice()]);
   }
 
+  /**
+   * @param {DemoPiece} a
+   * @param {string[]} members
+   */
   function withoutGroup(a, members) {
     return groupsOf(a).filter(function (g) {
       return !(g.length === members.length && g.every((/** @type {string} */ sid) => members.indexOf(sid) >= 0));
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} teamId
+   * @param {'ok' | 'no'} answer
+   * @param {string} [askedAt]
+   */
   function demoAnswer(cid, aid, teamId, answer, askedAt) {
     var store = stored(cid);
     var t = store.teams.find(function (x) {
@@ -294,6 +380,10 @@ export const TeamRequestsDemo = (function () {
     return Promise.resolve({ ok: true, state: t.state });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function demoOkAll(cid, aid) {
     var asking = stored(cid).teams.filter(function (t) {
       return t.aid === aid && t.state === 'asking';
@@ -307,15 +397,23 @@ export const TeamRequestsDemo = (function () {
         },
         Promise.resolve(/** @type {any} */ (null)),
       )
-      .then(function () {
-        return { ok: true, count: asking.length };
-      });
+      .then(
+        /** @returns {{ ok: true, count: number }} */
+        function () {
+          return { ok: true, count: asking.length };
+        },
+      );
   }
 
   const refuse = /** @type {any} */ (window).TeamRequests.refuse;
 
   /* ── Change Groups ─────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[][]} groups
+   */
   function demoChange(cid, aid, groups) {
     var a = pieceOf(cid, aid).a;
     if (!a) return refuse('not_found');
@@ -333,6 +431,11 @@ export const TeamRequestsDemo = (function () {
   }
 
   // Whether a student has added anything to the piece yet (sent work, writing, a recorded part).
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   */
   function started(cid, aid, sid) {
     var added = addedBy(cid, aid, [sid]);
     return added.photos > 0 || added.writing || added.parts > 0;
@@ -340,11 +443,16 @@ export const TeamRequestsDemo = (function () {
 
   /* A group students made that the teacher has changed is the teacher's now: it stops being Made by Students
      and its code stops working. One the teacher left as it was stays theirs. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[][]} groups
+   */
   function followTeams(cid, aid, groups) {
     var store = stored(cid);
     store.teams.forEach(function (t) {
       if (t.aid !== aid || (t.state !== 'asking' && t.state !== 'ok')) return;
-      var same = groups.some(function (g) {
+      var same = groups.some(function (/** @type {string[]} */ g) {
         return g.length === t.members.length && t.members.every((/** @type {string} */ sid) => g.indexOf(sid) >= 0);
       });
       if (!same) t.state = 'changed';

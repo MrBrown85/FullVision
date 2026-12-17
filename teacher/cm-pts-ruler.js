@@ -26,6 +26,7 @@ export const CmPtsRuler = (function () {
 
   // A marker's name. A whole level that reads back as another level is
   // flagged, not blocked (DECISIONS, "Proficiency percents").
+  /** @param {string} key @param {number} v @param {import('../types/strict/L2-23').PtsScaleIn} scale */
   function markerName(key, v, scale) {
     var name = M.stepLabel(key) + ' counts as ' + M.pctText(v) + '%';
     if (key.length === 1) {
@@ -35,10 +36,12 @@ export const CmPtsRuler = (function () {
     return name;
   }
 
+  /** @param {import('../types/strict/L2-23').PtsPick | null | undefined} pick @param {string} kind @param {string | number} k */
   function isPicked(pick, kind, k) {
     return !!pick && pick.kind === kind && (kind === 'step' ? pick.key === k : pick.level === k);
   }
 
+  /** @param {import('../types/strict/L2-23').PtsView} v @param {number} i @param {number[]} rowsNow */
   function markerHtml(v, i, rowsNow) {
     var key = COUNTS_AS_STEPS[i].key;
     var val = M.values(v.shown)[i];
@@ -74,6 +77,7 @@ export const CmPtsRuler = (function () {
     );
   }
 
+  /** @param {Record<number, number>} at */
   function bandsHtml(at) {
     var cuts = [0, at[2], at[3], at[4], 100];
     var n = M.names();
@@ -94,6 +98,7 @@ export const CmPtsRuler = (function () {
       .join('');
   }
 
+  /** @param {import('../types/strict/L2-23').PtsView} v @param {number} l @param {Record<number, number>} at */
   function edgeHtml(v, l, at) {
     var on = v.editing && isPicked(v.pick, 'edge', l);
     var name = /** @type {any} */ (M.names())[l] + ' starts at ' + at[l] + '%';
@@ -124,8 +129,9 @@ export const CmPtsRuler = (function () {
     );
   }
 
-  // html-safe: fixed markup and numbers
   // A dotted line from a ghost to its live marker.
+  /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup and numbers
   function tethersHtml(plan) {
     return plan.tethers
       .map(function (t) {
@@ -141,8 +147,9 @@ export const CmPtsRuler = (function () {
       })
       .join('');
   }
-  // html-safe: fixed markup, numbers and esc-escaped keys and titles
   // A dashed pill, or a small ring, where a step was saved.
+  /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup, numbers and esc-escaped keys and titles
   function stepGhostsHtml(plan) {
     return plan.ghosts
       .map(function (g) {
@@ -168,8 +175,9 @@ export const CmPtsRuler = (function () {
       })
       .join('');
   }
-  // html-safe: fixed markup, numbers and esc-escaped titles
   // A dashed line and tab where a band started.
+  /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup, numbers and esc-escaped titles
   function edgeGhostsHtml(plan) {
     return plan.edges
       .map(function (e) {
@@ -195,11 +203,13 @@ export const CmPtsRuler = (function () {
   /* The marks left behind where the saved scale had them: a dotted tether
      // html-safe: its parts are fixed markup, numbers and esc-escaped keys and labels
      to the live marker, a dashed pill or ring, a dashed line and tab. */
+  /** @param {import('../types/strict/L2-23').PtsPlan} plan */
   function ghostsHtml(plan) {
     return tethersHtml(plan) + stepGhostsHtml(plan) + edgeGhostsHtml(plan);
   }
 
   // The line to type a picked marker's or handle's percent in.
+  /** @param {import('../types/strict/L2-23').PtsView} v */
   function typeHtml(v) {
     var pick = v.pick;
     if (!v.editing || !pick) return '';
@@ -228,6 +238,7 @@ export const CmPtsRuler = (function () {
   }
 
   // Use in Other Classes… and Edit at rest; Cancel and Save while editing.
+  /** @param {import('../types/strict/L2-23').PtsView} v */
   function headHtml(v) {
     var buttons = v.editing
       ? '<button type="button" class="cm-action-btn" id="cm-pts-cancel" data-action="cmPtsCancel">Cancel</button>' +
@@ -245,6 +256,7 @@ export const CmPtsRuler = (function () {
   }
 
   // The line under the ruler while editing: the box for a picked marker, the refusal, and the grade preview.
+  /** @param {import('../types/strict/L2-23').PtsView} v */
   function editRowHtml(v) {
     if (!v.editing) return '';
     return (
@@ -259,6 +271,7 @@ export const CmPtsRuler = (function () {
 
   /* v: { cid, editing, shown (the scale on the ruler), saved, pick, typed,
      error, previewing, dirty }. */
+  /** @param {import('../types/strict/L2-23').PtsView} v */
   function render(v) {
     var steps = M.values(v.shown);
     var rowsNow = M.rows(steps);
@@ -308,8 +321,9 @@ export const CmPtsRuler = (function () {
   /* Moves what is on the page to a scale, with no redraw: the markers, bands
      and handles, the two-row height and the ghosts. glide: let the markers
      slide there (a preview), not jump (a drag). */
+  /** @param {{ querySelector(sel: string): Element | null } | null} root @param {import('../types/strict/L2-23').PtsView} v @param {boolean} [glide] */
   function sync(root, v, glide) {
-    var ruler = root && root.querySelector && root.querySelector('#cm-pts-ruler');
+    var ruler = /** @type {HTMLElement} */ (root && root.querySelector && root.querySelector('#cm-pts-ruler'));
     if (!ruler || typeof CSS === 'undefined' || !CSS.escape) return;
     var steps = M.values(v.shown);
     var rowsNow = M.rows(steps);
@@ -318,7 +332,9 @@ export const CmPtsRuler = (function () {
     ruler.classList.toggle('is-gliding', !!glide);
     ruler.classList.toggle('is-two-rows', true);
     COUNTS_AS_STEPS.forEach(function (s, i) {
-      var m = ruler.querySelector('.cm-pts-marker[data-key="' + CSS.escape(s.key) + '"]:not(.cm-pts-ghost)');
+      var m = /** @type {HTMLElement | null} */ (
+        ruler.querySelector('.cm-pts-marker[data-key="' + CSS.escape(s.key) + '"]:not(.cm-pts-ghost)')
+      );
       if (!m) return;
       m.style.left = M.left(steps[i]);
       m.classList.toggle('is-low', rowsNow[i] === 1);
@@ -331,9 +347,13 @@ export const CmPtsRuler = (function () {
     });
     var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];
     [1, 2, 3, 4].forEach(function (l) {
-      var band = ruler.querySelector('.cm-pts-band[data-lv="' + l + '"]');
+      var band = /** @type {HTMLElement | null} */ (ruler.querySelector('.cm-pts-band[data-lv="' + l + '"]'));
       if (band) band.style.width = Math.max(0, cuts[l] - cuts[l - 1]) + '%';
-      var edge = l > 1 && ruler.querySelector('.cm-pts-edge[data-level="' + l + '"]:not(.cm-pts-ghost)');
+      var edge =
+        l > 1 &&
+        /** @type {HTMLElement | null} */ (
+          ruler.querySelector('.cm-pts-edge[data-level="' + l + '"]:not(.cm-pts-ghost)')
+        );
       if (!edge) return;
       edge.style.left = M.left(/** @type {any} */ (at)[l]);
       var tab = edge.querySelector('.cm-pts-handle');
@@ -361,6 +381,7 @@ export const CmPtsRuler = (function () {
   }
   // The line the categories use, with its What You Typed list and Dismiss (cm-cat-notice).
   // html-safe: the sentence is a constant; each typed line through esc
+  /** @param {{ typed: string[] }} n */
   function noticeHtml(n) {
     return (
       '<div class="cm-cat-notice" tabindex="-1"><div class="cm-cat-notice-text">' +

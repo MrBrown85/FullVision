@@ -33,6 +33,7 @@ export const ReportLegend = (function () {
   };
 
   /* What a level means, its first word in bold. */
+  /** @param {string} text */
   function _desc(text) {
     var at = text.indexOf(' ');
     return '<strong class="report-legend-key">' + text.slice(0, at) + '</strong>' + text.slice(at);
@@ -45,6 +46,7 @@ export const ReportLegend = (function () {
      levels are proficiencies", 2026-11-12). A Letter class never prints
      the Ministry's statements. */
   // html-safe: the level words and statements are fixed text; formatLevel's figure is escaped
+  /** @param {{ size?: string, descriptors?: boolean } | null | undefined} options @param {string | null | undefined} cid */
   function html(options, cid) {
     var half = options && options.size === 'half';
     var asPct = cid != null && courseGradeMode(cid) === 'letter';
@@ -55,10 +57,10 @@ export const ReportLegend = (function () {
         '<div class="report-legend-item"><div class="report-legend-step report-legend-step-' +
         n +
         '" aria-hidden="true"></div><div class="report-legend-word">' +
-        (asPct ? esc(formatLevel(cid, n)) + ' · ' : '') +
+        (asPct ? esc(formatLevel(/** @type {string} */ (cid), n)) + ' · ' : '') +
         PROF_LABELS[n] +
         '</div><div class="report-legend-desc">' +
-        _desc(ministry ? MINISTRY[n] : String(l[1])) +
+        _desc(ministry ? MINISTRY[/** @type {1 | 2 | 3 | 4} */ (n)] : String(l[1])) +
         '</div></div>'
       );
     }).join('');

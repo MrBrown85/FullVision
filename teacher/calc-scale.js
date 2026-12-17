@@ -14,7 +14,13 @@
 /** Run `fn` with the class's grades worked out under `scale` (a Points and
  * Proficiency scale: boundaries, percents, labels), and give back what it
  * returns. `fn` must finish at once, as withReturnedOnly's must. Calls can sit
- * inside each other, and inside readAsOfTerm. */
+ * inside each other, and inside readAsOfTerm.
+ * @template T
+ * @param {string} cid
+ * @param {ReturnType<typeof import('../shared/data-courses-terms.js').getGradingScale>} scale
+ * @param {() => T} fn
+ * @returns {T}
+ */
 export function withGradingScale(cid, scale, fn) {
   var was = _scaleOverride;
   var result;
@@ -27,7 +33,7 @@ export function withGradingScale(cid, scale, fn) {
     _scaleOverride = was;
     _swapProfCaches(cachesWere);
   }
-  if (result && typeof result.then === 'function') {
+  if (result && typeof (/** @type {{ then?: unknown }} */ (result).then) === 'function') {
     throw new Error(
       'withGradingScale was given work that does not finish at once (it returned a promise). ' +
         'The rest of that work would use the saved scale. Work the grades out first, then wait.',

@@ -23,10 +23,12 @@
  * to var(--text-3). */
 export var _CSS_COLOR_RE =
   /^(?:#[0-9a-fA-F]{3,8}|rgb\(\s*\d{1,3}(?:\s*,\s*\d{1,3}){2}\s*\)|rgba\(\s*\d{1,3}(?:\s*,\s*\d{1,3}){2}\s*,\s*(?:0|1|0?\.\d+)\s*\)|hsl\(\s*\d{1,3}(?:\s*,\s*\d{1,3}%?){2}\s*\)|hsla\(\s*\d{1,3}(?:\s*,\s*\d{1,3}%?){2}\s*,\s*(?:0|1|0?\.\d+)\s*\)|var\(--[a-zA-Z0-9_-]+\))$/;
+/** @param {unknown} c */
 export function cssColor(c) {
   if (typeof c !== 'string' || c.length > 64) return 'var(--text-3)';
   return _CSS_COLOR_RE.test(c) ? c : 'var(--text-3)';
 }
+/** @param {string | import('../types/strict/L0-02').L002NamedStudent | null | undefined} st */
 export function initials(st) {
   if (!st) return '??';
   if (typeof st === 'string') {
@@ -42,6 +44,7 @@ export function initials(st) {
 }
 
 /* ── Student Display Helpers ───────────────────────────────── */
+/** @param {import('../types/strict/L0-02').L002NamedStudent} st */
 export function fullName(st) {
   return ((st.firstName || '') + ' ' + (st.lastName || '')).trim();
 }
@@ -49,14 +52,17 @@ export function fullName(st) {
    (the first name when there is none), then the last name ("Teddy Okafor"
    for Theodore Okafor). fullName stays the legal name for the roster's
    fields, sorting, import matching and exports. */
+/** @param {import('../types/strict/L0-02').L002NamedStudent} st */
 export function displayName(st) {
   return displayNameWithLast(st) || fullName(st);
 }
+/** @param {import('../types/strict/L0-02').L002NamedStudent} st */
 export function displayNameFirst(st) {
   return st.preferred || st.firstName || st.lastName || '';
 }
 /* The name a teacher calls the student by, then the last name: "Cece Adeyemi".
    Keeps a preferred name ("Bobby Smith" for Robert Smith). */
+/** @param {import('../types/strict/L0-02').L002NamedStudent} st */
 export function displayNameWithLast(st) {
   return ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
 }
@@ -64,6 +70,10 @@ export function displayNameWithLast(st) {
    first name when there is none), or the first name when `style` is
    'first', then always the last name. A preferred name that already ends
    in the last name keeps it once ("Bobby Smith"). */
+/**
+ * @param {import('../types/strict/L0-02').L002NamedStudent | null | undefined} st
+ * @param {string} [style]
+ */
 export function printedStudentName(st, style) {
   st = st || {};
   var first = String((style === 'first' ? st.firstName || st.preferred : st.preferred || st.firstName) || '').trim();
@@ -74,6 +84,7 @@ export function printedStudentName(st, style) {
   return (first + ' ' + last).trim();
 }
 
+/** @param {object[]} students */
 export function anonymizeStudents(students) {
   var shuffled = students.slice();
   for (var i = shuffled.length - 1; i > 0; i--) {
@@ -82,7 +93,7 @@ export function anonymizeStudents(students) {
     shuffled[i] = shuffled[j];
     shuffled[j] = tmp;
   }
-  return shuffled.map(function (st, idx) {
+  return shuffled.map(function (/** @type {object} */ st, /** @type {number} */ idx) {
     return Object.assign({}, st, { _anonLabel: 'Student ' + String(idx + 1).padStart(3, '0') });
   });
 }
@@ -90,6 +101,7 @@ export function anonymizeStudents(students) {
 /* Parse a date-only 'YYYY-MM-DD' string as a local calendar date.
    new Date('YYYY-MM-DD') is read as UTC midnight, which lands on the
    previous day in Pacific time. Anything else goes to new Date as-is. */
+/** @param {string | number | Date} v */
 export function parseLocalDate(v) {
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const p = v.split('-');
@@ -97,6 +109,7 @@ export function parseLocalDate(v) {
   }
   return new Date(v);
 }
+/** @param {string | number | Date | null | undefined} ts */
 export function formatDate(ts) {
   if (!ts) return '';
   return parseLocalDate(ts).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -104,12 +117,16 @@ export function formatDate(ts) {
 /* Short date for gradebook column headers: "Apr 25" in the current school
    year, "Apr 25, 2025" otherwise. A school year runs August to July, the
    same boundary as reportingSchoolYear. `today` is for tests. */
+/**
+ * @param {string | number | Date | null | undefined} ts
+ * @param {string | number | Date} [today]
+ */
 export function formatShortDate(ts, today) {
   if (!ts) return '';
   const d = parseLocalDate(ts);
   if (isNaN(d.getTime())) return '';
   const now = today ? parseLocalDate(today) : new Date();
-  const schoolYear = x => (x.getMonth() >= 7 ? x.getFullYear() : x.getFullYear() - 1);
+  const schoolYear = (/** @type {Date} */ x) => (x.getMonth() >= 7 ? x.getFullYear() : x.getFullYear() - 1);
   /** @type {Intl.DateTimeFormatOptions} */
   const opts = { month: 'short', day: 'numeric' };
   if (schoolYear(d) !== schoolYear(now)) opts.year = 'numeric';
@@ -152,9 +169,16 @@ export function _idempotencyKey() {
    own key and both land. Only endpoints in FV_IDEMPOTENT_RPCS are stamped —
    PostgREST resolves overloads by argument name, so sending the parameter to an
    RPC that lacks it would fail the call outright. */
+/**
+ * @template {Record<string, unknown> | null | undefined} P
+ * @param {string} name
+ * @param {P} params
+ * @returns {P}
+ */
 export function _stampIdempotencyKey(name, params) {
   if (!params || typeof params !== 'object') return params;
-  var accepts = typeof FV_IDEMPOTENT_RPCS !== 'undefined' && FV_IDEMPOTENT_RPCS[name];
+  var accepts =
+    typeof FV_IDEMPOTENT_RPCS !== 'undefined' && /** @type {Record<string, boolean>} */ (FV_IDEMPOTENT_RPCS)[name];
   if (!accepts) return params;
   if (Object.prototype.hasOwnProperty.call(params, 'p_idempotency_key')) return params;
   var key = _idempotencyKey();
@@ -169,6 +193,7 @@ export function getTodayStr() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+/** @param {string | number | Date | null | undefined} value */
 export function _dateOnly(value) {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);
@@ -183,6 +208,7 @@ export function _dateOnly(value) {
  * slicing it gives tomorrow's date for anything written after 5 pm
  * Pacific; observations created on this device get getTodayStr() (local),
  * and hydrated rows must agree. A date-only string passes through as is. */
+/** @param {string | number | Date | null | undefined} value */
 export function _localDayOf(value) {
   if (!value) return '';
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -191,10 +217,16 @@ export function _localDayOf(value) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+/**
+ * @template T
+ * @param {T} value
+ * @returns {value is T & AnyMap}
+ */
 export function _plainObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** @param {unknown} data */
 export function _rpcRows(data) {
   if (data == null) return [];
   if (typeof data === 'string') {
@@ -213,6 +245,7 @@ export function _rpcRows(data) {
   return [];
 }
 
+/** @param {unknown} data */
 export function _rpcObject(data) {
   if (data == null) return null;
   if (typeof data === 'string') {
@@ -229,6 +262,7 @@ export function _rpcObject(data) {
 
 /* UUID detection — distinguishes canonical enrollment_ids from local uid()s */
 export var _UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** @param {unknown} v */
 export function _isUuid(v) {
   return typeof v === 'string' && _UUID_RE.test(v);
 }

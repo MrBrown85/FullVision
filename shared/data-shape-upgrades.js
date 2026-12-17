@@ -7,6 +7,9 @@
 import { ClassCopies } from './class-copies.js';
 import { _scoreEntriesByKey } from './data-report-notes.js';
 
+/**
+ * @param {FvStudent} st
+ */
 export function migrateStudent(st) {
   if (typeof st.designation === 'string' && st.designation) {
     st.designations = [st.designation];
@@ -30,124 +33,191 @@ export function migrateAllStudents() {
     var students = getStudents(cid);
     if (
       students.length &&
-      students.some(function (s) {
-        return s.firstName === undefined;
-      })
+      students.some(
+        /** @param {FvStudent} s */ function (s) {
+          return s.firstName === undefined;
+        },
+      )
     ) {
       saveStudents(cid, students.map(migrateStudent));
     }
   });
 }
 
+/**
+ * @param {FvStudent[]} arr
+ * @param {string} mode
+ * @param {string} [cid]
+ */
 export function sortStudents(arr, mode, cid) {
   var c = arr.slice();
   if (mode === 'firstName') {
-    return c.sort(function (a, b) {
-      return (a.firstName || '').localeCompare(b.firstName || '') || (a.lastName || '').localeCompare(b.lastName || '');
-    });
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        return (
+          (a.firstName || '').localeCompare(b.firstName || '') || (a.lastName || '').localeCompare(b.lastName || '')
+        );
+      },
+    );
   }
   if (mode === 'proficiency' && cid) {
+    /** @type {Record<string, number>} */
     var profMap = {};
-    c.forEach(function (st) {
-      profMap[st.id] = getOverallProficiency(cid, st.id) || 0;
-    });
-    return c.sort(function (a, b) {
-      return profMap[b.id] - profMap[a.id];
-    });
+    c.forEach(
+      /** @param {FvStudent} st */ function (st) {
+        profMap[st.id] = getOverallProficiency(cid, st.id) || 0;
+      },
+    );
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        return profMap[b.id] - profMap[a.id];
+      },
+    );
   }
   if (mode === 'missing' && cid) {
     var statuses = getAssignmentStatuses(cid);
     var assessments = getAssessments(cid);
+    /** @type {Record<string, number>} */
     var missingMap = {};
-    c.forEach(function (st) {
-      missingMap[st.id] = assessments.filter(function (a) {
-        return statuses[st.id + ':' + a.id] === 'NS';
-      }).length;
-    });
-    return c.sort(function (a, b) {
-      return missingMap[b.id] - missingMap[a.id];
-    });
+    c.forEach(
+      /** @param {FvStudent} st */ function (st) {
+        missingMap[st.id] = assessments.filter(
+          /** @param {FvAssessment} a */ function (a) {
+            return statuses[st.id + ':' + a.id] === 'NS';
+          },
+        ).length;
+      },
+    );
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        return missingMap[b.id] - missingMap[a.id];
+      },
+    );
   }
   // Lowest grade first, as the class is set to grade: percent for a Letter
   // class, proficiency otherwise. Students with no grade yet go last.
   if (mode === 'gradeLow' && cid) {
     var letter = courseGradeMode(cid) === 'letter';
+    /** @type {Record<string, number | null>} */
     var gradeMap = {};
-    c.forEach(function (st) {
-      var v = letter ? getCourseLetterData(cid, st.id).R : getOverallProficiency(cid, st.id);
-      gradeMap[st.id] = v > 0 ? v : null;
-    });
-    return c.sort(function (a, b) {
-      var va = gradeMap[a.id];
-      var vb = gradeMap[b.id];
-      if (va === null || vb === null) return Number(va === null) - Number(vb === null);
-      return va - vb;
-    });
+    c.forEach(
+      /** @param {FvStudent} st */ function (st) {
+        var v = letter ? getCourseLetterData(cid, st.id).R : getOverallProficiency(cid, st.id);
+        gradeMap[st.id] = v > 0 ? v : null;
+      },
+    );
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        var va = gradeMap[a.id];
+        var vb = gradeMap[b.id];
+        if (va === null || vb === null) return Number(va === null) - Number(vb === null);
+        return va - vb;
+      },
+    );
   }
   if (mode === 'flagged' && cid) {
     var flags = getFlags(cid);
-    return c.sort(function (a, b) {
-      return (flags[b.id] ? 1 : 0) - (flags[a.id] ? 1 : 0);
-    });
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        return (flags[b.id] ? 1 : 0) - (flags[a.id] ? 1 : 0);
+      },
+    );
   }
   if (mode === 'lastObserved' && cid) {
+    /** @type {Record<string, string>} */
     var lastObsMap = {};
-    c.forEach(function (st) {
-      var obs = getStudentQuickObs(cid, st.id);
-      lastObsMap[st.id] = obs.length ? obs[0].created : '';
-    });
-    return c.sort(function (a, b) {
-      return (lastObsMap[b.id] || '').localeCompare(lastObsMap[a.id] || '');
-    });
+    c.forEach(
+      /** @param {FvStudent} st */ function (st) {
+        var obs = getStudentQuickObs(cid, st.id);
+        lastObsMap[st.id] = obs.length ? obs[0].created : '';
+      },
+    );
+    return c.sort(
+      /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+        return (lastObsMap[b.id] || '').localeCompare(lastObsMap[a.id] || '');
+      },
+    );
   }
-  return c.sort(function (a, b) {
-    return (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || '');
-  });
+  return c.sort(
+    /** @param {FvStudent} a @param {FvStudent} b */ function (a, b) {
+      return (a.lastName || '').localeCompare(b.lastName || '') || (a.firstName || '').localeCompare(b.firstName || '');
+    },
+  );
 }
 
 /* What a scores object was moved under: the class's rubrics, and which work
    is scored on which rubric (as _rubricLegacyKeyIndex picks it). Read from
    the list itself, so a rubric given to work in any way (the assessment
    form, a linked copy's edit, another tab, a load) is seen. */
+/**
+ * @param {string} cid
+ */
 export function _rubricKeySig(cid) {
   return _rubricWorkSig(cid, _rubricsRev[cid] || 0); // shared/data-assessments.js: built only when they change
 }
 /* Rubric work whose criteria feed competencies: { assessmentId: criteria }
    and, per assessment, the competency ids an old entry would sit under. */
+/**
+ * @param {string} cid
+ */
 export function _rubricLegacyKeyIndex(cid) {
+  /** @type {Record<string, import('../types/strict/L2-19').FeedingCriterion[]>} */
   var byAssessment = {};
+  /** @type {Record<string, import('../types/strict/L2-19').RowSet>} */
   var legacyTags = {};
-  (getAssessments(cid) || []).forEach(function (a) {
-    var rubricId = a && (a.rubricId || a.rubric_id);
-    if (!rubricId || isPointsScored(a)) return;
-    var rubric = getRubricById(cid, rubricId);
-    var criteria = ((rubric && rubric.criteria) || []).filter(function (c) {
-      return c && c.id && c.tagIds && c.tagIds.length;
-    });
-    if (!criteria.length) return;
-    byAssessment[a.id] = criteria;
-    var tags = {};
-    criteria.forEach(function (c) {
-      c.tagIds.forEach(function (t) {
-        tags[t] = true;
-      });
-    });
-    legacyTags[a.id] = tags;
-  });
+  (getAssessments(cid) || []).forEach(
+    /** @param {FvAssessment} a */ function (a) {
+      var rubricId = a && (a.rubricId || a.rubric_id);
+      if (!rubricId || isPointsScored(a)) return;
+      var rubric = getRubricById(cid, rubricId);
+      /** @type {import('../types/strict/L2-19').FeedingCriterion[]} */
+      var criteria = ((rubric && rubric.criteria) || []).filter(
+        /** @param {FvCriterion} c */ function (c) {
+          return c && c.id && c.tagIds && c.tagIds.length;
+        },
+      );
+      if (!criteria.length) return;
+      byAssessment[a.id] = criteria;
+      /** @type {import('../types/strict/L2-19').RowSet} */
+      var tags = {};
+      criteria.forEach(
+        /** @param {import('../types/strict/L2-19').FeedingCriterion} c */ function (c) {
+          c.tagIds.forEach(
+            /** @param {string} t */ function (t) {
+              tags[t] = true;
+            },
+          );
+        },
+      );
+      legacyTags[a.id] = tags;
+    },
+  );
   return { byAssessment: byAssessment, legacyTags: legacyTags };
 }
 // Whether any entry still sits under a competency on rubric work.
+/**
+ * @param {Record<string, KeyedEntry[]>} scores
+ * @param {Record<string, import('../types/strict/L2-19').RowSet>} legacyTags
+ */
 export function _hasLegacyRubricKeys(scores, legacyTags) {
   return Object.keys(scores).some(function (sid) {
     var entries = scores[sid];
     return (
       Array.isArray(entries) &&
-      entries.some(function (e) {
-        return e && legacyTags[e.assessmentId] && legacyTags[e.assessmentId][e.tagId];
-      })
+      entries.some(
+        /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+          return e && legacyTags[e.assessmentId] && legacyTags[e.assessmentId][e.tagId];
+        },
+      )
     );
   });
 }
+/**
+ * @template {Record<string, KeyedEntry[]>} T
+ * @param {string} cid
+ * @param {T} scores
+ * @returns {T}
+ */
 export function _migrateRubricScoreKeys(cid, scores) {
   if (!scores || typeof scores !== 'object') return scores;
   var sig = _rubricKeySig(cid);
@@ -163,53 +233,73 @@ export function _migrateRubricScoreKeys(cid, scores) {
   Object.keys(scores).forEach(function (sid) {
     var entries = scores[sid];
     if (!Array.isArray(entries) || !entries.length) return;
+    /** @type {import('../types/strict/L2-19').KeyedEntry[]} */
     var added = [];
+    /** @type {import('../types/strict/L2-19').KeyedEntry[]} */
     var drop = [];
     Object.keys(byAssessment).forEach(function (aid) {
-      var own = entries.filter(function (e) {
-        return e && e.assessmentId === aid;
-      });
+      var own = entries.filter(
+        /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+          return e && e.assessmentId === aid;
+        },
+      );
       if (!own.length) return;
+      /** @type {import('../types/strict/L2-19').RowSet} */
       var tagOwned = {};
-      byAssessment[aid].forEach(function (c) {
-        c.tagIds.forEach(function (t) {
-          tagOwned[t] = true;
-        });
-        var has = own.find(function (e) {
-          return e.tagId === c.id;
-        });
-        /** @type {Record<string, any> | null} */
-        var legacy = null;
-        for (var i = 0; i < c.tagIds.length && !legacy; i++) {
-          legacy =
-            own.find(function (e) {
-              return e.tagId === c.tagIds[i];
-            }) || null;
-        }
-        if (!legacy) return;
-        if (!has) {
-          added.push(Object.assign({}, legacy, { id: aid + ':' + c.id, tagId: c.id }));
-          return;
-        }
-        // The criterion's own entry wins; a note only the old entry holds moves.
-        ['critNote', 'critBeyond', 'critOwn'].forEach(function (field) {
-          if (/** @type {Record<string, any>} */ (legacy)[field] && !has[field])
-            has[field] = /** @type {Record<string, any>} */ (legacy)[field];
-        });
-      });
-      own.forEach(function (e) {
-        if (tagOwned[e.tagId]) drop.push(e);
-      });
+      byAssessment[aid].forEach(
+        /** @param {import('../types/strict/L2-19').FeedingCriterion} c */ function (c) {
+          c.tagIds.forEach(
+            /** @param {string} t */ function (t) {
+              tagOwned[t] = true;
+            },
+          );
+          var has = own.find(
+            /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+              return e.tagId === c.id;
+            },
+          );
+          /** @type {import('../types/strict/L2-19').KeyedEntry | null} */
+          var legacy = null;
+          for (var i = 0; i < c.tagIds.length && !legacy; i++) {
+            legacy =
+              own.find(
+                /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+                  return e.tagId === c.tagIds[i];
+                },
+              ) || null;
+          }
+          if (!legacy) return;
+          if (!has) {
+            added.push(Object.assign({}, legacy, { id: aid + ':' + c.id, tagId: c.id }));
+            return;
+          }
+          // The criterion's own entry wins; a note only the old entry holds moves.
+          ['critNote', 'critBeyond', 'critOwn'].forEach(function (field) {
+            if (/** @type {KeyedEntry} */ (legacy)[field] && !(/** @type {KeyedEntry} */ (has)[field]))
+              /** @type {KeyedEntry} */ (has)[field] = /** @type {KeyedEntry} */ (legacy)[field];
+          });
+        },
+      );
+      own.forEach(
+        /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+          if (tagOwned[e.tagId]) drop.push(e);
+        },
+      );
     });
     if (!added.length && !drop.length) return;
     for (var i = entries.length - 1; i >= 0; i--) if (drop.indexOf(entries[i]) >= 0) entries.splice(i, 1);
-    added.forEach(function (e) {
-      entries.push(e);
-    });
+    added.forEach(
+      /** @param {import('../types/strict/L2-19').KeyedEntry} e */ function (e) {
+        entries.push(e);
+      },
+    );
   });
   _rubricKeyedScores.set(scores, sig);
   return scores;
 }
+/**
+ * @param {string} cid
+ */
 export function getScores(cid) {
   if (_cache.scores[cid] !== undefined) return _migrateRubricScoreKeys(cid, _cache.scores[cid]);
   try {
@@ -222,6 +312,11 @@ export function getScores(cid) {
 /* The data-loss guard's rule, as saveScores applies it below: saving `next`
    over `prev` (the saved copy) drops more than half the students or more
    than 70% of the entries. */
+/**
+ * @param {Record<string, unknown[]> | null | undefined} prev
+ * @param {Record<string, unknown[]> | null | undefined} next
+ * @param {number} [fillUndone]
+ */
 export function _scoreGuardDrop(prev, next, fillUndone) {
   var prevCount = prev ? Object.keys(prev).length : 0;
   var newCount = next ? Object.keys(next).length : 0;
@@ -237,32 +332,48 @@ export function _scoreGuardDrop(prev, next, fillUndone) {
    neither this tab's list nor the saved list. Delete Assessment takes them
    out of the saved copy, but that write can fail (storage full). Null while
    either list is empty or not loaded: then nothing counts as gone. */
+/**
+ * @param {string} cid
+ * @param {Record<string, KeyedEntry[]>} prev
+ */
 export function _scoresOfLiveRows(cid, prev) {
+  /** @param {string} field */
   function ids(field) {
     var mine = _cache[field][cid];
     var saved = _readCopy(_DATA_KEYS[field], cid, null);
     if (!Array.isArray(mine) || !mine.length || !Array.isArray(saved) || !saved.length) return null;
+    /** @type {import('../types/strict/L2-19').RowSet} */
     var out = {};
-    mine.concat(saved).forEach(function (row) {
-      if (row && row.id) out[row.id] = true;
-    });
+    mine.concat(saved).forEach(
+      /** @param {{ id?: string } | null} row */ function (row) {
+        if (row && row.id) out[row.id] = true;
+      },
+    );
     return out;
   }
   var work = ids('assessments');
   var roster = ids('students');
   if (!work || !roster) return null;
+  /** @type {Record<string, KeyedEntry[]>} */
   var out = {};
   Object.keys(prev).forEach(function (sid) {
     if (!(/** @type {Record<string, any>} */ (roster)[sid])) return;
-    out[sid] = (prev[sid] || []).filter(function (e) {
-      return e && /** @type {Record<string, any>} */ (work)[e.assessmentId];
-    });
+    out[sid] = (prev[sid] || []).filter(
+      /** @param {KeyedEntry} e */ function (e) {
+        return e && /** @type {Record<string, any>} */ (work)[e.assessmentId];
+      },
+    );
   });
   return out;
 }
 
 // fillUndone: how many entries restoreScoreCells took out because the fill
 // it undoes added them. Only those may take the entry count past the guard.
+/**
+ * @param {string} cid
+ * @param {Record<string, FvScoreEntry[]>} obj
+ * @param {number} [fillUndone]
+ */
 export function saveScores(cid, obj, fillUndone) {
   var kept = _keptText['gb-scores-' + cid];
   // `obj` is often this tab's memory, already changed: until it is saved
@@ -349,12 +460,18 @@ export function saveScores(cid, obj, fillUndone) {
    a few seconds after the fill rebuilds every entry with the server's id
    and dates, and the cell still holds what the fill wrote. A proficiency 0
    and no entry are the same unscored cell (the server deletes a 0). */
+/**
+ * @param {string} cid
+ * @param {Record<string, FvScoreEntry[]>} before
+ * @param {Record<string, FvScoreEntry[]>} after
+ */
 export function restoreScoreCells(cid, before, after) {
   var now = getScores(cid);
   var next = structuredClone(now);
   var was = _scoreEntriesByKey(before);
   var made = _scoreEntriesByKey(after);
   var cur = _scoreEntriesByKey(next);
+  /** @param {{ sid: string, entry: FvScoreEntry & { assessmentId: string } } | undefined} x */
   var value = function (x) {
     if (!x || !isScoreEntered(_assessmentById(cid, x.entry.assessmentId), x.entry)) return '';
     // A points score's own total is part of it (a quiz's Confirm writes it, 2026120502).
@@ -362,6 +479,7 @@ export function restoreScoreCells(cid, before, after) {
     return String(Number(x.entry.score)) + ':' + (x.entry.mod || 0) + ':' + own;
   };
   var removed = 0;
+  /** @param {{ sid: string, entry: FvScoreEntry & { assessmentId: string } } | undefined} x @param {{ sid: string, entry: FvScoreEntry & { assessmentId: string } } | undefined} y */
   var same = function (x, y) {
     return value(x) === value(y);
   };
@@ -417,3 +535,5 @@ Object.defineProperties(window, {
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
   restoreScoreCells: { get: () => restoreScoreCells, set: value => (restoreScoreCells = value), configurable: true },
 });
+
+/** @typedef {import('../types/strict/L2-19').KeyedEntry} KeyedEntry */

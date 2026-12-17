@@ -547,7 +547,7 @@ export const PageDashboard = (function () {
     CM.handleChange(el);
   }
 
-  function _handleBlur(/** @type {FvDomEvent<FocusEvent>} */ e) {
+  function _handleBlur(/** @type {FvDomEvent<FocusEvent> & { target: FvActionEl }} */ e) {
     CM.handleBlur(e.target);
   }
 
@@ -585,7 +585,7 @@ export const PageDashboard = (function () {
     _focusSel(id ? '#' + id : '');
   }
 
-  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent>} */ e) {
+  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent> & { target: FvActionEl }} */ e) {
     if (_compTabKeydown(e)) return;
     CM.handleKeydown(e);
   }

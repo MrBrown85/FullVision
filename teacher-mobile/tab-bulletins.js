@@ -898,7 +898,7 @@ export const MBulletins = (function () {
     if (W.takeBackBulletin(cid, key)) return _drawFeed();
     if (!retry) {
       // Said on its card, as a refused delete is.
-      var card = feedModel(W.getBulletins(cid)).filter(function (c) {
+      var card = feedModel(W.getBulletins(cid)).filter(function (/** @type {{ id: string, key?: string }} */ c) {
         return c.key === key || c.id === 'waiting:' + key;
       })[0];
       if (card) _notes[card.id] = 'It could not be taken back. Open it and choose Delete This Bulletin.';

@@ -22,6 +22,7 @@ export const GraderRowNotes = (function () {
 
   /* What `sid` holds in a box of `kind` on row `rowId`: own (a criterion's line of their own), work (its comment),
      beyond (Went Beyond), tag (a competency's comment). '' for none. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @param {string} kind */
   function noteOf(cid, a, sid, rowId, kind) {
     if (kind === 'tag') return getTagComment(cid, sid, a.id, rowId) || '';
     var crit = _rubricCriterionById(cid, a, rowId);
@@ -31,6 +32,7 @@ export const GraderRowNotes = (function () {
     return getRubricCriterionOwn(cid, sid, a.id, crit) || '';
   }
   /* True when any of `members` holds a comment of any kind on `rowId` (its Comment chip shows it has one). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string[]} members */
   function anyNote(cid, a, rowId, members) {
     var kinds = _rubricCriterionById(cid, a, rowId) ? ['own', 'work', 'beyond'] : ['tag'];
     return members.some(function (/** @type {string} */ m) {
@@ -41,6 +43,7 @@ export const GraderRowNotes = (function () {
   }
 
   // html-safe: words and comments through esc; ids are ours
+  /** @param {string} kind @param {string} sid @param {string} rowId @param {string} label @param {string} placeholder @param {string} text @param {string} cls */
   function _box(kind, sid, rowId, label, placeholder, text, cls) {
     return (
       '<textarea class="grdt-note gf-note' +
@@ -63,6 +66,7 @@ export const GraderRowNotes = (function () {
   }
   /* Under a member's boxes: each other comment they hold on the row, labelled, the whole width. */
   // html-safe: built by _box; the labels through esc
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {FvStudent} st @param {string[]} kinds */
   function _othersHtml(cid, a, rowId, st, kinds) {
     return kinds
       .map(function (/** @type {string} */ kind) {
@@ -82,6 +86,7 @@ export const GraderRowNotes = (function () {
   /* A box of `kind` for each of `members`, on their sheet and student page only, and under it each comment of
      `others` they already hold on the row. */
   // html-safe: names through esc; boxes built by _box
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string[]} members @param {string} kind @param {string[]} others */
   function _membersHtml(cid, a, rowId, members, kind, others) {
     var crit = _rubricCriterionById(cid, a, rowId);
     return (
@@ -111,12 +116,14 @@ export const GraderRowNotes = (function () {
     );
   }
   /* A row Graded Individually: a line of each member's own (critOwn), or a competency's comment. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string[]} members */
   function eachHtml(cid, a, rowId, members) {
     var crit = _rubricCriterionById(cid, a, rowId);
     return _membersHtml(cid, a, rowId, members, crit ? 'own' : 'tag', ['work', 'beyond']);
   }
   /* The members apart on a group's row: their comment there (critNote; the group's, when they went apart, until it
      is changed or cleared), or a Single-Point rubric's Work On and Went Beyond. The copy skips them there. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string[]} members */
   function apartHtml(cid, a, rowId, members) {
     var crit = _rubricCriterionById(cid, a, rowId);
     if (crit && W.GraderRowKinds.single(cid, a)) return singleHtml(cid, a, rowId, members);
@@ -125,13 +132,14 @@ export const GraderRowNotes = (function () {
 
   /* Work On and Went Beyond in two columns, headed once; a line for each of `people` ({ sid, name, hint, st }). */
   // html-safe: names through esc; boxes built by _box
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {import('../types/strict/L1-16').GrPerson[]} people */
   function _singleHtml(cid, a, rowId, people) {
     return (
       '<div class="gf-notes is-single"><span aria-hidden="true"></span>' +
       '<span class="grsp-note-label is-work"><span class="grsp-dot" aria-hidden="true"></span>Work On</span>' +
       '<span class="grsp-note-label is-beyond"><span class="grsp-dot" aria-hidden="true"></span>Went Beyond</span>' +
       people
-        .map(function (/** @type {any} */ p) {
+        .map(function (/** @type {import('../types/strict/L1-16').GrPerson} */ p) {
           return (
             '<span class="gf-notes-name">' +
             esc(p.name) +
@@ -154,30 +162,34 @@ export const GraderRowNotes = (function () {
     );
   }
   /* A Single-Point rubric's row Graded Individually: Work On and Went Beyond for each member. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string[]} members */
   function singleHtml(cid, a, rowId, members) {
     return _singleHtml(
       cid,
       a,
       rowId,
-      members
-        .map(function (/** @type {string} */ m) {
-          var st = W.GraderGroupRows.student(cid, m);
-          return st
-            ? {
-                sid: m,
-                st: st,
-                name: displayNameWithLast(st),
-                hint: 'Only on ' + displayNameFirst(st) + '’s sheet and page',
-              }
-            : null;
-        })
-        .filter(Boolean),
+      /** @type {import('../types/strict/L1-16').GrPerson[]} */ (
+        members
+          .map(function (/** @type {string} */ m) {
+            var st = W.GraderGroupRows.student(cid, m);
+            return st
+              ? {
+                  sid: m,
+                  st: st,
+                  name: displayNameWithLast(st),
+                  hint: 'Only on ' + displayNameFirst(st) + '’s sheet and page',
+                }
+              : null;
+          })
+          .filter(Boolean)
+      ),
     );
   }
 
   /* A group's row drawn for `sid`, a member with the group on it (the lead is apart there): the group's comment, or
      a Single-Point rubric's Work On and Went Beyond, named for the group (`label`) and copied to it. */
   // html-safe: the label through esc; boxes built by _box
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string} sid @param {string} label */
   function groupHtml(cid, a, rowId, sid, label) {
     if (W.GraderRowKinds.single(cid, a) && _rubricCriterionById(cid, a, rowId))
       return _singleHtml(cid, a, rowId, [{ sid: sid, st: null, name: label, hint: 'For all of ' + label }]);
@@ -201,6 +213,7 @@ export const GraderRowNotes = (function () {
   }
 
   /* A box left: saved when it changed, through the Grader action for its kind. True when it was written. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @param {string} kind @param {string} text */
   function saveNote(cid, a, sid, rowId, kind, text) {
     if (kind !== 'tag' && !_rubricCriterionById(cid, a, rowId)) return false;
     if (text === noteOf(cid, a, sid, rowId, kind).trim()) return false;

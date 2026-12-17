@@ -55,6 +55,7 @@ export const GradebookStudentMenu = (function () {
 
   /* The last use on one student's row, kept on this device for Undo Last
      Marking: [{ aid, was, now }]. */
+  /** @param {string} cid @param {string} sid @returns {import('../types/strict/L1-15').GsmChange[]} */
   function _stored(cid, sid) {
     try {
       return JSON.parse(localStorage.getItem('gb_rowStatus_' + cid + '_' + sid) || '[]');
@@ -62,6 +63,7 @@ export const GradebookStudentMenu = (function () {
       return [];
     }
   }
+  /** @param {string} cid @param {string} sid @param {import('../types/strict/L1-15').GsmChange[]} changes */
   function _store(cid, sid, changes) {
     try {
       if (changes.length) localStorage.setItem('gb_rowStatus_' + cid + '_' + sid, JSON.stringify(changes));
@@ -70,6 +72,7 @@ export const GradebookStudentMenu = (function () {
   }
 
   // A piece's date as its column shows it, under its title (the month lines and the copied list).
+  /** @param {FvAssessment} a */
   function _day(a) {
     return String(a.date || a.dueDate || '').slice(0, 10);
   }
@@ -77,15 +80,16 @@ export const GradebookStudentMenu = (function () {
   /* The student's cells in the columns on screen, by what they hold:
      { blank, missing, both, excused, late }, each a list of assessments in
      the columns' order. */
+  /** @param {string} cid @param {string} sid */
   function _cells(cid, sid) {
     /** @type {Record<string, boolean>} */
     var shown = {};
     document.querySelectorAll('#gb-data tr[data-sid="' + sid + '"] td[data-aid]').forEach(function (td) {
       shown[/** @type {HTMLElement} */ (td).dataset.aid || ''] = true;
     });
-    /** @type {Record<string, any[]>} */
+    /** @type {Record<string, FvAssessment[]>} */
     var out = { blank: [], missing: [], both: [], excused: [], late: [] };
-    getAssessments(cid).forEach(function (a) {
+    getAssessments(cid).forEach(function (/** @type {FvAssessment} */ a) {
       if (!shown[a.id]) return;
       var status = getAssignmentStatus(cid, sid, a.id);
       if (status === 'NS') {
@@ -103,12 +107,14 @@ export const GradebookStudentMenu = (function () {
 
   /* ── One use, and its undo ──────────────────────────────────── */
 
+  /** @param {Record<string, string>} statuses @param {string} sid @param {import('../types/strict/L1-15').GsmChange} change */
   function _holds(statuses, sid, change) {
     return (statuses[sid + ':' + change.aid] || null) === change.now;
   }
 
   /* Puts back what one use changed, where the cell still holds what the use
      left, from the toast, Cmd+Z or Undo Last Marking. */
+  /** @param {import('../types/strict/L1-15').GsmPieces} h @param {import('../types/strict/L1-15').GsmUse} use */
   function _undo(h, use) {
     var i = h.undoStack.indexOf(use);
     if (i >= 0) h.undoStack.splice(i, 1);
@@ -129,9 +135,11 @@ export const GradebookStudentMenu = (function () {
 
   /* The cells of `list` become `to` ('NS', 'EXC', or null for none), with an
      Undo toast and Cmd+Z; `say(n)` words the toast. */
+  /** @param {import('../types/strict/L1-15').GsmPieces} h @param {string} cid @param {FvStudent} student @param {FvAssessment[]} list @param {string | null} to @param {(n: number) => string} say */
   function _mark(h, cid, student, list, to, say) {
     var sid = student.id;
     var statuses = getAssignmentStatuses(cid);
+    /** @type {import('../types/strict/L1-15').GsmChange[]} */
     var changes = [];
     list.forEach(function (a) {
       var key = sid + ':' + a.id;
@@ -145,6 +153,7 @@ export const GradebookStudentMenu = (function () {
     G.Grader.markStudentCells(cid, sid, statuses);
     _store(cid, sid, changes);
     h.redraw(cid);
+    /** @type {import('../types/strict/L1-15').GsmMarked} */
     var use = {
       cid: cid,
       sid: sid,
@@ -175,9 +184,10 @@ export const GradebookStudentMenu = (function () {
 
   /* Undo Last Marking: this session's use when it is still on the stack,
      else the one kept on this device. */
+  /** @param {import('../types/strict/L1-15').GsmPieces} h @param {string} cid @param {string} sid */
   function _undoLast(h, cid, sid) {
     for (var i = h.undoStack.length - 1; i >= 0; i--) {
-      var use = h.undoStack[i];
+      var use = /** @type {import('../types/strict/L1-15').GsmUse} */ (h.undoStack[i]);
       if (use.back && use.cid === cid && use.sid === sid) return _undo(h, use);
     }
     _undo(h, { cid: cid, sid: sid, changes: _stored(cid, sid) });
@@ -185,6 +195,7 @@ export const GradebookStudentMenu = (function () {
 
   /* The student's missing work as lines to paste into a message: who and
      which class, then a line a piece with its day. */
+  /** @param {string} cid @param {FvStudent} student @param {FvAssessment[]} missing */
   function _copyMissing(cid, student, missing) {
     var lines = [displayName(student) + ': missing work in ' + ((COURSES[cid] || {}).name || 'this class')].concat(
       missing.map(function (a) {
@@ -192,6 +203,7 @@ export const GradebookStudentMenu = (function () {
         return (a.title || 'Assessment') + (day ? ' (' + day + ')' : '');
       }),
     );
+    /** @param {boolean} ok */
     var done = function (ok) {
       showSyncToast(ok ? 'Missing work list copied' : 'The list could not be copied', 'info');
     };
@@ -209,21 +221,25 @@ export const GradebookStudentMenu = (function () {
   /* ── The menu ───────────────────────────────────────────────── */
 
   // html-safe: every label is fixed text or goes through esc; counts are numbers; icons are fixed markup.
+  /** @param {{ clientX: number, clientY: number }} at @param {HTMLElement} name @param {import('../types/strict/L1-15').GsmPieces} h */
   function open(at, name, h) {
     h.dismiss();
     var cid = h.cid;
-    var sid = name.dataset.sid;
-    var student = getStudents(cid).find(function (s) {
+    var sid = /** @type {string} */ (name.dataset.sid);
+    var student = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!student) return;
     var c = _cells(cid, sid);
+    /** @type {Record<string, () => void>} */
     var acts = {};
     var n = 0;
+    /** @param {number} count */
     var hint = function (count) {
       return count ? '<span class="gb-ctx-hint">' + count + '</span>' : '';
     };
     // One line of a list: its label, how many cells it changes, and what it does.
+    /** @param {string} label @param {FvAssessment[]} list @param {string | null} to @param {(n: number) => string} say @returns {import('../types/strict/L1-15').GsmLine} */
     var line = function (label, list, to, say) {
       var key = 'row' + n++;
       acts[key] = function () {
@@ -235,9 +251,10 @@ export const GradebookStudentMenu = (function () {
       };
     };
     // The same cells a category at a time, then a month at a time.
+    /** @param {FvAssessment[]} list @param {string | null} to @param {(n: number) => string} say */
     var narrowed = function (list, to, say) {
       var cats = (getCategories(cid) || [])
-        .map(function (cat) {
+        .map(function (/** @type {FvCategory} */ cat) {
           return line(
             'In ' + cat.name,
             list.filter(function (a) {
@@ -247,9 +264,10 @@ export const GradebookStudentMenu = (function () {
             say,
           );
         })
-        .filter(function (l) {
+        .filter(function (/** @type {import('../types/strict/L1-15').GsmLine} */ l) {
           return l.n > 0;
         });
+      /** @type {string[]} */
       var months = [];
       list.forEach(function (a) {
         var m = _day(a).slice(0, 7);
@@ -265,11 +283,12 @@ export const GradebookStudentMenu = (function () {
           say,
         );
       });
+      /** @param {import('../types/strict/L1-15').GsmLine[]} lines */
       var html = function (lines) {
         return lines.length
           ? RULE +
               lines
-                .map(function (l) {
+                .map(function (/** @type {import('../types/strict/L1-15').GsmLine} */ l) {
                   return l.html;
                 })
                 .join('')
@@ -277,20 +296,25 @@ export const GradebookStudentMenu = (function () {
       };
       return html(cats) + html(byMonth.length > 1 ? byMonth : []);
     };
+    /** @param {number} count */
     var sayMissing = function (count) {
       return _plural(count, 'blank cell', 'blank cells') + ' marked Missing';
     };
+    /** @param {number} count */
     var sayExcused = function (count) {
       return _plural(count, 'cell', 'cells') + ' marked Excused';
     };
+    /** @param {string} what */
     var sayCleared = function (what) {
-      return function (count) {
+      return function (/** @type {number} */ count) {
         return what + ' cleared from ' + _plural(count, 'cell', 'cells');
       };
     };
+    /** @param {string} key @param {string} label @param {string} html */
     var list = function (key, label, html) {
       return '<div class="gb-ctx-sub" data-sub="' + key + '" aria-label="' + label + '" hidden>' + html + '</div>';
     };
+    /** @param {string} key @param {string} icon @param {string} label */
     var parent = function (key, icon, label) {
       return h.item('sub:' + key, icon, label, 'gb-ctx-parent', '', CHEVRON);
     };
@@ -359,6 +383,7 @@ export const GradebookStudentMenu = (function () {
 
     /* One list open at a time, beside its line: to the left when the window
        has no room on the right, and never past the window's foot. */
+    /** @param {string | null} key */
     function openSub(key) {
       menu.querySelectorAll('.gb-ctx-sub').forEach(function (/** @type {any} */ sub) {
         sub.hidden = sub.dataset.sub !== key;
@@ -380,10 +405,12 @@ export const GradebookStudentMenu = (function () {
       sub.style.top = top + 'px';
       return sub;
     }
+    /** @param {HTMLElement | null} item */
     var subOf = function (item) {
       var ctx = (item && item.dataset.ctx) || '';
       return ctx.indexOf('sub:') === 0 ? ctx.slice(4) : null;
     };
+    /** @param {HTMLElement} box */
     var choices = function (box) {
       return Array.prototype.filter.call(box.children, function (el) {
         return el.classList.contains('gb-ctx-item') && !el.classList.contains('is-disabled');

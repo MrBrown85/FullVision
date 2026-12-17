@@ -10,163 +10,164 @@ export const CmDispatch = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var _cmCloseRosterPicker,
-    _cmRosterKeydown,
-    _cmShownTabs,
-    _cmTabShown,
-    _cwRailSync,
-    blockChipSelect,
-    blockOtherInput,
-    closeClassManager,
-    cmAddCompGroup,
-    cmAddStd,
-    cmAddSubject,
-    cmBcPointsScale,
-    cmCancelImport,
-    cmCatAdd,
-    cmCatAssignUncategorized,
-    cmCatDelete,
-    cmCatMode,
-    cmCatMoveCancel,
-    cmCatMoveDelete,
-    cmCatNameLive,
-    cmCatNoticeDone,
-    cmCatSave,
-    cmCatWeightLive,
-    cmCheckStudent,
-    cmChooseRosterFile,
-    cmCloseAddStudent,
-    cmCloseImportDone,
-    cmCloseImportFormat,
-    cmCompCSV,
-    cmCompExport,
-    cmCompImport,
-    cmCompMove,
-    cmCompRemoveSelected,
-    cmCompSelectAll,
-    cmCompSelectDone,
-    cmCompSelectStart,
-    cmCompToggle,
-    cmConfirmImport,
-    cmDeleteCompGroup,
-    cmDeleteCourse,
-    cmDeleteSubject,
-    cmDownloadBackup,
-    cmDuplicateCourse,
-    cmFolderCountChoice,
-    cmHandleCSV,
-    cmImportChooseNames,
-    cmImportDateOrder,
-    cmImportFix,
-    cmImportMap,
-    cmImportPick,
-    cmImportRoster,
-    cmImportShowAll,
-    cmImportShowBlanks,
-    cmImportShowColumns,
-    cmImportToggle,
-    cmImportToggleAll,
-    cmMatchPointsScale,
-    cmOpenDemoMode,
-    cmOpenGradebook,
-    cmOpenGroupColorPop,
-    cmOpenSetupCopy,
-    cmOpenStudentPage,
-    cmPickColor,
-    cmPtsLive,
-    cmRemoveStudent,
-    cmResetPointsScale,
-    cmRestoreBackup,
-    cmRosterDesigAdd,
-    cmRosterDesigOpen,
-    cmRosterDesigRemove,
-    cmRosterEll,
-    cmRosterField,
-    cmRosterSearch,
-    cmRosterSort,
-    cmRoundPercentSelect,
-    cmSaveDecay,
-    cmSavePointsScale,
-    cmSaveStudent,
-    cmSetCalcMethod,
-    cmSetCoursesCountEqually,
-    cmSetFolderCountsAsOne,
-    cmSetFoldersCountAsOne,
-    cmSetGradingSystem,
-    cmSetLevelOrder,
-    cmSetRecentLimit,
-    cmSetRoundPercent,
-    cmSetTab,
-    cmShowAddStudent,
-    cmShowStdHelp,
-    cmTermLive,
-    cmTermSchool,
-    cmToggleArchive,
-    cmToggleColorPalette,
-    cmUndoImport,
-    cmUpdateCompGroupName,
-    cmUpdateDecay,
-    cmUpdateField,
-    cmUpdateStdColor,
-    cmUpdateStdGroup,
-    cmUpdateStdName,
-    cmUpdateStdSubject,
-    cmUpdateSubjectColor,
-    cmUpdateSubjectName,
-    cwCompToggle,
-    cwFindInput,
-    cwFinishCreate,
-    cwFolderSet,
-    cwGoBack,
-    cwGoToStep2,
-    cwNameInput,
-    cwOpenRow,
-    cwSelectGrade,
-    cwSkipToCustom,
-    cwToggleCourse,
-    cwTogglePreset,
-    openClassManager,
-    readBlockPicker,
-    renderClassManager,
-    state,
-    _cmCloseStdMenus,
-    cmAddTag,
-    cmCancelCreate,
-    cmCompReviewApply,
-    cmCompReviewCancel,
-    cmCompReviewPick,
-    cmCompReviewShowSame,
-    cmCompReviewToggle,
-    cmCreateToggle,
-    cmDeleteStd,
-    cmDeleteTag,
-    cmDeleteWithdrawn,
-    cmIcanAdd,
-    cmIcanDelete,
-    cmIcanEdit,
-    cmLevelsCancel,
-    cmLevelsDraft,
-    cmLevelsEdit,
-    cmLevelsSave,
-    cmReenrolStudent,
-    cmRelinkCancel,
-    cmRelinkNext,
-    cmSelectClass,
-    cmStartCreate,
-    cmStartRelink,
-    cmStdCodeLive,
-    cmStdEditWording,
-    cmStdFinishWording,
-    cmStdLabelLive,
-    cmStdRestoreWording,
-    cmStdToggleMenu,
-    cmToggleStdCard,
-    cmToggleStdFolder,
-    cmUpdateStdCode,
-    cmUpdateStdLabel,
-    cmUpdateTagLabel,
-    cmUpdateTagText,
-    cwGradeInput;
+  var /** @type {import('../types/strict/L4-27').CmDispatchHost['_cmCloseRosterPicker']} */ _cmCloseRosterPicker,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['_cmRosterKeydown']} */ _cmRosterKeydown,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['_cmShownTabs']} */ _cmShownTabs,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['_cmTabShown']} */ _cmTabShown,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['_cwRailSync']} */ _cwRailSync,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['blockChipSelect']} */ blockChipSelect,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['blockOtherInput']} */ blockOtherInput,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['closeClassManager']} */ closeClassManager,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmAddCompGroup']} */ cmAddCompGroup,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmAddStd']} */ cmAddStd,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmAddSubject']} */ cmAddSubject,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmBcPointsScale']} */ cmBcPointsScale,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCancelImport']} */ cmCancelImport,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatAdd']} */ cmCatAdd,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatAssignUncategorized']} */ cmCatAssignUncategorized,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatDelete']} */ cmCatDelete,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatMode']} */ cmCatMode,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatMoveCancel']} */ cmCatMoveCancel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatMoveDelete']} */ cmCatMoveDelete,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatNameLive']} */ cmCatNameLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatNoticeDone']} */ cmCatNoticeDone,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatSave']} */ cmCatSave,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCatWeightLive']} */ cmCatWeightLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCheckStudent']} */ cmCheckStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmChooseRosterFile']} */ cmChooseRosterFile,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCloseAddStudent']} */ cmCloseAddStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCloseImportDone']} */ cmCloseImportDone,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCloseImportFormat']} */ cmCloseImportFormat,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompCSV']} */ cmCompCSV,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompExport']} */ cmCompExport,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompImport']} */ cmCompImport,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompMove']} */ cmCompMove,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompRemoveSelected']} */ cmCompRemoveSelected,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompSelectAll']} */ cmCompSelectAll,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompSelectDone']} */ cmCompSelectDone,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompSelectStart']} */ cmCompSelectStart,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompToggle']} */ cmCompToggle,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmConfirmImport']} */ cmConfirmImport,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteCompGroup']} */ cmDeleteCompGroup,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteCourse']} */ cmDeleteCourse,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteSubject']} */ cmDeleteSubject,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDownloadBackup']} */ cmDownloadBackup,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDuplicateCourse']} */ cmDuplicateCourse,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmFolderCountChoice']} */ cmFolderCountChoice,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmHandleCSV']} */ cmHandleCSV,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportChooseNames']} */ cmImportChooseNames,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportDateOrder']} */ cmImportDateOrder,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportFix']} */ cmImportFix,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportMap']} */ cmImportMap,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportPick']} */ cmImportPick,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportRoster']} */ cmImportRoster,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportShowAll']} */ cmImportShowAll,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportShowBlanks']} */ cmImportShowBlanks,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportShowColumns']} */ cmImportShowColumns,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportToggle']} */ cmImportToggle,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmImportToggleAll']} */ cmImportToggleAll,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmMatchPointsScale']} */ cmMatchPointsScale,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmOpenDemoMode']} */ cmOpenDemoMode,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmOpenGradebook']} */ cmOpenGradebook,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmOpenGroupColorPop']} */ cmOpenGroupColorPop,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmOpenSetupCopy']} */ cmOpenSetupCopy,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmOpenStudentPage']} */ cmOpenStudentPage,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmPickColor']} */ cmPickColor,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmPtsLive']} */ cmPtsLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRemoveStudent']} */ cmRemoveStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmResetPointsScale']} */ cmResetPointsScale,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRestoreBackup']} */ cmRestoreBackup,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterDesigAdd']} */ cmRosterDesigAdd,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterDesigOpen']} */ cmRosterDesigOpen,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterDesigRemove']} */ cmRosterDesigRemove,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterEll']} */ cmRosterEll,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterField']} */ cmRosterField,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterSearch']} */ cmRosterSearch,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRosterSort']} */ cmRosterSort,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRoundPercentSelect']} */ cmRoundPercentSelect,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSaveDecay']} */ cmSaveDecay,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSavePointsScale']} */ cmSavePointsScale,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSaveStudent']} */ cmSaveStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetCalcMethod']} */ cmSetCalcMethod,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetCoursesCountEqually']} */ cmSetCoursesCountEqually,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetFolderCountsAsOne']} */ cmSetFolderCountsAsOne,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetFoldersCountAsOne']} */ cmSetFoldersCountAsOne,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetGradingSystem']} */ cmSetGradingSystem,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetLevelOrder']} */ cmSetLevelOrder,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetRecentLimit']} */ cmSetRecentLimit,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetRoundPercent']} */ cmSetRoundPercent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSetTab']} */ cmSetTab,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmShowAddStudent']} */ cmShowAddStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmShowStdHelp']} */ cmShowStdHelp,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmTermLive']} */ cmTermLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmTermSchool']} */ cmTermSchool,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmToggleArchive']} */ cmToggleArchive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmToggleColorPalette']} */ cmToggleColorPalette,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUndoImport']} */ cmUndoImport,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateCompGroupName']} */ cmUpdateCompGroupName,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateDecay']} */ cmUpdateDecay,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateField']} */ cmUpdateField,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdColor']} */ cmUpdateStdColor,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdGroup']} */ cmUpdateStdGroup,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdName']} */ cmUpdateStdName,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdSubject']} */ cmUpdateStdSubject,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateSubjectColor']} */ cmUpdateSubjectColor,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateSubjectName']} */ cmUpdateSubjectName,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwCompToggle']} */ cwCompToggle,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwFindInput']} */ cwFindInput,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwFinishCreate']} */ cwFinishCreate,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwFolderSet']} */ cwFolderSet,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwGoBack']} */ cwGoBack,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwGoToStep2']} */ cwGoToStep2,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwNameInput']} */ cwNameInput,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwOpenRow']} */ cwOpenRow,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwSelectGrade']} */ cwSelectGrade,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwSkipToCustom']} */ cwSkipToCustom,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwToggleCourse']} */ cwToggleCourse,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwTogglePreset']} */ cwTogglePreset,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['openClassManager']} */ openClassManager,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['readBlockPicker']} */ readBlockPicker,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['renderClassManager']} */ renderClassManager,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['state']} */ state,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['_cmCloseStdMenus']} */ _cmCloseStdMenus,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmAddTag']} */ cmAddTag,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCancelCreate']} */ cmCancelCreate,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompReviewApply']} */ cmCompReviewApply,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompReviewCancel']} */ cmCompReviewCancel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompReviewPick']} */ cmCompReviewPick,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompReviewShowSame']} */ cmCompReviewShowSame,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCompReviewToggle']} */ cmCompReviewToggle,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmCreateToggle']} */ cmCreateToggle,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteStd']} */ cmDeleteStd,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteTag']} */ cmDeleteTag,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmDeleteWithdrawn']} */ cmDeleteWithdrawn,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmIcanAdd']} */ cmIcanAdd,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmIcanDelete']} */ cmIcanDelete,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmIcanEdit']} */ cmIcanEdit,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmLevelsCancel']} */ cmLevelsCancel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmLevelsDraft']} */ cmLevelsDraft,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmLevelsEdit']} */ cmLevelsEdit,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmLevelsSave']} */ cmLevelsSave,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmReenrolStudent']} */ cmReenrolStudent,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRelinkCancel']} */ cmRelinkCancel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmRelinkNext']} */ cmRelinkNext,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmSelectClass']} */ cmSelectClass,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStartCreate']} */ cmStartCreate,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStartRelink']} */ cmStartRelink,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdCodeLive']} */ cmStdCodeLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdEditWording']} */ cmStdEditWording,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdFinishWording']} */ cmStdFinishWording,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdLabelLive']} */ cmStdLabelLive,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdRestoreWording']} */ cmStdRestoreWording,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmStdToggleMenu']} */ cmStdToggleMenu,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmToggleStdCard']} */ cmToggleStdCard,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmToggleStdFolder']} */ cmToggleStdFolder,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdCode']} */ cmUpdateStdCode,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateStdLabel']} */ cmUpdateStdLabel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateTagLabel']} */ cmUpdateTagLabel,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cmUpdateTagText']} */ cmUpdateTagText,
+    /** @type {import('../types/strict/L4-27').CmDispatchHost['cwGradeInput']} */ cwGradeInput;
+  /** @param {import('../types/strict/L4-27').CmDispatchHandover | import('../types/strict/L4-27').CmDispatchTermHandover} h */
   function configure(h) {
     if ('_cmCloseRosterPicker' in h) _cmCloseRosterPicker = h._cmCloseRosterPicker;
     if ('_cmRosterKeydown' in h) _cmRosterKeydown = h._cmRosterKeydown;
@@ -328,6 +329,7 @@ export const CmDispatch = (function () {
   }
 
   /* ── Action dispatcher (called from parent's _handleClick) ── */
+  /** @param {string} action @param {FvActionEl} el @param {FvDomEvent<MouseEvent> | null | undefined} [e] */
   function handleAction(action, el, e) {
     state._cmKeepFocusSel = null;
     // Any click other than on a card's More button closes its open menu.
@@ -339,6 +341,7 @@ export const CmDispatch = (function () {
       return CmStudentPage.handleAction(action, el);
     if (/^cmTerm[A-Z]/.test(action) && CmTerms.handleAction(action, el)) return true;
     if (/^cmPts[A-Z]/.test(action) && CmPtsEdit.handleAction(action, el)) return true;
+    /** @type {Record<string, () => void>} */
     var handlers = {
       openClassManager: function () {
         openClassManager();
@@ -567,7 +570,7 @@ export const CmDispatch = (function () {
         cmShowStdHelp(el.dataset.secid);
       },
       cmStdMenu: function () {
-        cmStdToggleMenu(el);
+        cmStdToggleMenu(/** @type {import('../types/strict/L4-27').StdMenuButton} */ (el));
       },
       cmSetTab: function () {
         cmSetTab(el.dataset.tab);
@@ -670,6 +673,7 @@ export const CmDispatch = (function () {
     return false;
   }
 
+  /** @param {FvActionEl} el */
   function handleInput(el) {
     if (el.dataset.actionInput === 'cwNameInput') {
       cwNameInput(el);
@@ -680,7 +684,7 @@ export const CmDispatch = (function () {
       return true;
     }
     if (el.dataset.actionInput === 'cmBlockOtherInput') {
-      blockOtherInput(el);
+      blockOtherInput(/** @type {import('../types/strict/L4-27').BlockPickerInput} */ (el));
       if (el.dataset.picker === 'cm-new-block') {
         state.cwStep2Block = readBlockPicker('cm-new-block');
         _cwRailSync();
@@ -735,6 +739,7 @@ export const CmDispatch = (function () {
     return false;
   }
 
+  /** @param {FvActionEl} el */
   function handleChange(el) {
     state._cmKeepFocusSel = _cmControlSelector(el);
     return _handleChange(el);
@@ -744,10 +749,11 @@ export const CmDispatch = (function () {
     if (!state._cmKeepFocusSel) return;
     var active = document.activeElement;
     if (active && active !== document.body) return;
-    var again = document.querySelector(state._cmKeepFocusSel);
+    var again = /** @type {HTMLElement | null} */ (document.querySelector(state._cmKeepFocusSel));
     if (again && typeof again.focus === 'function') again.focus({ preventScroll: true });
   }
 
+  /** @param {FvActionEl | null | undefined} el */
   function _cmControlSelector(el) {
     if (!el || !el.tagName || typeof CSS === 'undefined' || !CSS.escape) return null;
     var keep = el.tagName === 'SELECT' || (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio'));
@@ -763,8 +769,13 @@ export const CmDispatch = (function () {
     return parts.length ? el.tagName.toLowerCase() + parts.join('') : null;
   }
 
+  /** @param {FvActionEl} el */
   function _handleChange(el) {
-    if (typeof CmQuestionnaires !== 'undefined' && CmQuestionnaires.handleChange(el)) return true;
+    if (
+      typeof CmQuestionnaires !== 'undefined' &&
+      CmQuestionnaires.handleChange(/** @type {import('../types/strict/L4-27').QuestionnaireControl} */ (el))
+    )
+      return true;
     if (_cmTabShown('student-page', state.cmSelectedCourse) && CmStudentPage.handleChange(el)) return true;
     if (el.dataset.actionChange === 'cmCSV') {
       cmHandleCSV(el);
@@ -787,7 +798,11 @@ export const CmDispatch = (function () {
       return true;
     }
     if (el.dataset.actionChange === 'cmImportToggle') {
-      cmImportToggle(el.dataset.kind, Number(el.dataset.idx), el.checked);
+      cmImportToggle(
+        /** @type {import('../types/strict/L4-27').ImportKind} */ (el.dataset.kind),
+        Number(el.dataset.idx),
+        el.checked,
+      );
       return true;
     }
     if (el.dataset.actionChange === 'cmImportToggleAll') {
@@ -866,7 +881,7 @@ export const CmDispatch = (function () {
       return true;
     }
     if (el.dataset.actionChange === 'cmRosterEll') {
-      cmRosterEll(el);
+      cmRosterEll(/** @type {import('../types/strict/L4-27').RosterBox} */ (el));
       return true;
     }
     return false;
@@ -874,11 +889,12 @@ export const CmDispatch = (function () {
 
   // Enter in an Add/Edit Student field saves, as the Save button does.
   // In the starter editor Enter saves and Escape cancels.
+  /** @param {FvDomEvent<KeyboardEvent> & { target: FvActionEl }} e */
   function handleKeydown(e) {
     var el = e.target;
     if (e.key === 'Escape' && _cmCloseStdMenus()) {
       var wrap = el && el.closest && el.closest('.cm-std-menu-wrap');
-      var opener = wrap && wrap.querySelector('[aria-haspopup="menu"]');
+      var opener = /** @type {HTMLElement | null} */ (wrap && wrap.querySelector('[aria-haspopup="menu"]'));
       if (opener) opener.focus();
       e.preventDefault();
       return true;
@@ -943,16 +959,20 @@ export const CmDispatch = (function () {
     return true;
   }
 
+  /** @param {FvActionEl} el */
   function handleBlur(el) {
     if (typeof CmQuestionnaires !== 'undefined' && CmQuestionnaires.handleBlur(el)) return true;
     if (_cmTabShown('student-page', state.cmSelectedCourse) && CmStudentPage.handleBlur(el)) return true;
     if (el.dataset.actionBlur === 'cmRosterField') {
-      cmRosterField(el);
+      cmRosterField(/** @type {import('../types/strict/L4-27').RosterBox} */ (el));
       return true;
     }
     if (el.dataset.actionBlur === 'cmBlockOtherBlur') {
       var typed = normalizeCourseBlock(el.value);
-      var cur = normalizeCourseBlock(COURSES[state.cmSelectedCourse] && COURSES[state.cmSelectedCourse].block);
+      var cur = normalizeCourseBlock(
+        COURSES[/** @type {string} */ (state.cmSelectedCourse)] &&
+          COURSES[/** @type {string} */ (state.cmSelectedCourse)].block,
+      );
       var isChip = COURSE_BLOCK_CHOICES.indexOf(cur) >= 0;
       // Leaving the box empty keeps a chosen chip; a typed label replaces it.
       if (typed) cmUpdateField('block', typed);

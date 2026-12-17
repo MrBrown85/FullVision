@@ -15,7 +15,9 @@ export const RecRevise = (function () {
   /** Opens the screen on a piece returned for revision. @param {string} aid */
   function open(aid) {
     if (!S || !on()) return;
-    var view = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
+    var view = /** @type {StudentPageFull} */ (StudentPage).viewOf
+      ? /** @type {StudentPageFull} */ (StudentPage).viewOf(S)
+      : null;
     var piece = view && view.work.filter((/** @type {any} */ x) => x.id === aid)[0];
     Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(
       function (/** @type {any[]} */ got) {

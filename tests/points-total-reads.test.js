@@ -52,7 +52,9 @@ describe('a teacher screen reads the piece’s total only where it may', () => {
     for (const dir of ['teacher', 'teacher-mobile']) {
       for (const f of readdirSync(resolve(ROOT, dir))) {
         if (!f.endsWith('.js')) continue;
-        const n = (readFileSync(resolve(ROOT, dir, f), 'utf-8').match(/maxPoints/g) || []).length;
+        // Type labels (`/** @param {number} maxPoints */`) name the field without reading it.
+        const code = readFileSync(resolve(ROOT, dir, f), 'utf-8').replace(/\/\*\*[\s\S]*?\*\//g, '');
+        const n = (code.match(/maxPoints/g) || []).length;
         if (n) found[dir + '/' + f] = n;
       }
     }

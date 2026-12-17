@@ -158,7 +158,7 @@ interface AssignFormResItem {
   kind: string;
   title: string;
   id?: string;
-  url?: string;
+  url?: string | null;
   host?: string;
   named?: string;
   status?: string;
@@ -167,7 +167,6 @@ interface AssignFormResItem {
   original?: File;
   bytes?: number;
   blob?: Blob;
-  [field: string]: unknown;
 }
 
 /** What HandoutFiles.prepare answers for the files picked: the ones kept as they are, and the PDFs still to read. */

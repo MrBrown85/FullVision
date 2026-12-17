@@ -9,6 +9,7 @@ import { ClassCopies } from './class-copies.js';
    caller of saveCourseConfig can copy: the class's saved-copy record
    (gb-bundle-meta-<cid>) holds it, written only when the class's row comes
    from the server and when the server answers a change of the switch. */
+/** @param {string} cid */
 export function _serverSaysStudentPage(cid) {
   if (!cid) return false;
   if (_serverStudentPage[cid] === undefined) {
@@ -16,6 +17,7 @@ export function _serverSaysStudentPage(cid) {
   }
   return _serverStudentPage[cid];
 }
+/** @param {string} cid @param {boolean | undefined} on */
 export function _setServerStudentPage(cid, on) {
   if (!cid) return;
   _serverStudentPage[cid] = on === true;
@@ -29,6 +31,7 @@ export function _setServerStudentPage(cid, on) {
    on_save. `saved` reads them from a copy of the class's settings in place
    of the ones in the cache. For a signed-in teacher the switch is on only
    when the server has said so as well. */
+/** @param {string} cid @param {Record<string, unknown> | null} [saved] */
 export function getReturnSettings(cid, saved) {
   var cfg = saved || getCourseConfig(cid) || {};
   var choice = cfg.return_grades;
@@ -38,6 +41,7 @@ export function getReturnSettings(cid, saved) {
   };
 }
 // True when rows are kept for the class: the switch alone, nothing else read.
+/** @param {string} cid */
 export function _gradesKept(cid) {
   return (
     (getCourseConfig(cid) || {}).student_page_enabled === true && (!_writesEnabled() || _serverSaysStudentPage(cid))
@@ -47,11 +51,13 @@ export function _gradesKept(cid) {
    teacher's class, with its server id, whose student page is on. Every
    call this build adds for a class asks this first, so a class with the
    switch off is sent nothing new. */
+/** @param {string} cid */
 export function _serverKeepsRows(cid) {
   return _useSupabase && _writesEnabled() && _isUuid(cid) && _gradesKept(cid);
 }
 /* The rule failed. The save it followed is done; the failure goes to the
    error channel, never to the teacher (no banner, no toast). */
+/** @param {string} doing @param {unknown} e */
 export function _gradeStateFailed(doing, e) {
   console.error('Draft and Returned: ' + doing + ' failed.', e);
   try {
@@ -71,10 +77,12 @@ export function _gradeStateFailed(doing, e) {
    Return Them. Turning it off returns every waiting draft.
    A signed-in teacher's class: answers saveReturnSettings' promise. Turned
    on, it keeps the choice the server holds for it, unless one is given. */
+/** @param {string} cid @param {boolean} on @param {import('../types/strict/L2-19').ReturnChoice} [returnGrades] */
 export function setStudentPageSwitch(cid, on, returnGrades) {
   if (!cid) return false;
   var chosen = returnGrades === 'on_return' || returnGrades === 'on_save';
   if (_writesEnabled()) {
+    /** @type {import('../types/strict/L2-19').ReturnPatch} */
     var change = { student_page_enabled: !!on };
     if (on && chosen) change.return_grades = returnGrades;
     return saveReturnSettings(cid, change);
@@ -95,9 +103,11 @@ export function setStudentPageSwitch(cid, on, returnGrades) {
    place). A class the server does not have yet (one being made on this
    device) keeps the Return Grades choice it is handed, which goes up when
    the class does, and never the switch. Never throws. */
+/** @param {string} cid @param {Record<string, unknown>} obj */
 export function _keepReturnSettings(cid, obj) {
   try {
     if (!obj || typeof obj !== 'object') return obj;
+    /** @param {object | null} o @param {string} key */
     var has = function (o, key) {
       return !!o && Object.prototype.hasOwnProperty.call(o, key);
     };
@@ -128,6 +138,7 @@ export function _keepReturnSettings(cid, obj) {
    patch of nothing but them is a change of them (saveReturnSettings). This
    is what stops a write queued by an earlier build, or by a caller this
    file does not know, from carrying a device's old copy of them. */
+/** @param {string} name @param {import('../types/strict/L2-19').UpdateCourseParams} params */
 export function _onlyOwnReturnSettings(name, params) {
   if (name !== 'update_course' || !params || !_plainObject(params.p_patch)) return params;
   var patch = params.p_patch;
@@ -143,12 +154,14 @@ export function _onlyOwnReturnSettings(name, params) {
 }
 
 // A promise that is already settled, with its answer on it as `now`.
+/** @param {unknown} answer */
 export function _settledNow(answer) {
   var p = /** @type {Promise<any> & { now?: any }} */ (Promise.resolve(answer));
   p.now = answer;
   return p;
 }
 // Resolves true once nothing waits to be sent, false if `ms` pass first.
+/** @param {number} ms */
 export async function _unsentWritesGone(ms) {
   var until = Date.now() + ms;
   var q = window.v2Queue;
@@ -189,6 +202,7 @@ export function _isOffline() {
      server, which returns them itself.
    What is sent is the changed key or keys and nothing else: never this
    device's copy of the other one. */
+/** @param {string} cid @param {import('../types/strict/L2-19').ReturnPatch} [change] */
 export function saveReturnSettings(cid, change) {
   change = change || {};
   var patch = {};
@@ -242,6 +256,7 @@ export function saveReturnSettings(cid, change) {
   );
   return _settledNow({ ok: true });
 }
+/** @param {string} cid @param {import('../types/strict/L2-19').ReturnPatch} patch @param {boolean} turningOn */
 export async function _startHolding(cid, patch, turningOn) {
   var asked = false;
   try {
@@ -281,7 +296,7 @@ export async function _startHolding(cid, patch, turningOn) {
     _applyReturnSettingsHere(cid, patch);
     // The class again, whole: the server's own Return Grades choice (this
     // device's copy of it was not sent and may be old), then its rows.
-    _gradeReturnsStale[cid] = true;
+    /** @type {Record<string, boolean>} */ (_gradeReturnsStale)[cid] = true;
     if (turningOn) delete _classVersion[cid];
     _handleExternalCourseUpdate(cid, 'gradebook');
     return { ok: true };
@@ -294,6 +309,7 @@ export async function _startHolding(cid, patch, turningOn) {
 /* The change, on this device: the settings saved, the server's word on the
    switch kept, and every waiting draft returned if the class stopped
    holding. Nothing is sent. */
+/** @param {string} cid @param {import('../types/strict/L2-19').ReturnPatch} patch */
 export function _applyReturnSettingsHere(cid, patch) {
   var held = _returnSettingsBefore(cid);
   var cfg = Object.assign({}, getCourseConfig(cid));
@@ -314,6 +330,7 @@ export function _applyReturnSettingsHere(cid, patch) {
    student's and one under Missing or Excused, and know nothing at all of a
    class it has not loaded this session. Writes still to be sent go first,
    so a draft made a moment ago is counted. */
+/** @param {string} cid */
 export function draftsWaitingToReturn(cid) {
   if (!_writesEnabled()) {
     var holds = !!cid && GradeState.holds(getReturnSettings(cid));
@@ -348,10 +365,11 @@ export function draftsWaitingToReturn(cid) {
    its settings and its rows, and the read is retried like any failed class
    load until it works. If the class is not in memory its saved copy is
    marked so that the next time it opens it is downloaded, not trusted. */
+/** @param {string | undefined} cid */
 export function _convergeOnServer(cid) {
   try {
     if (!cid || !_useSupabase || !_writesEnabled() || !_isUuid(cid)) return;
-    _gradeReturnsStale[cid] = true;
+    /** @type {Record<string, boolean>} */ (_gradeReturnsStale)[cid] = true;
     delete _classVersion[cid];
     _markSavedCopyDirty(cid);
     if (_classMeta(cid)) _saveClassMeta(cid, { dirty: true });
@@ -361,6 +379,7 @@ export function _convergeOnServer(cid) {
   }
 }
 // The class an assessment in memory belongs to, or null.
+/** @param {string | undefined} aid */
 export function _classOfAssessment(aid) {
   var cids = Object.keys(_cache.assessments);
   for (var i = 0; i < cids.length; i++) {
@@ -378,16 +397,19 @@ export function _classOfAssessment(aid) {
 /* The outbox says the server refused a write (_onOutboxEvent). A refused
    Return puts the row back to the draft it was at once, then both kinds
    have the class read again. */
+/** @param {string} endpoint @param {import('../types/strict/L2-19').RefusedPayload} payload */
 export function _onReturnWriteRefused(endpoint, payload) {
   try {
     payload = payload || {};
     if (endpoint === 'return_grades' || endpoint === 'return_work') {
-      var cid = _classOfAssessment(payload.p_assessment_id);
+      const cid = _classOfAssessment(payload.p_assessment_id);
       if (!cid) return;
       var back = false;
-      (payload.p_enrollment_ids || []).forEach(function (sid) {
-        if (_unreturn(cid, payload.p_assessment_id, sid)) back = true;
-      });
+      (payload.p_enrollment_ids || []).forEach(
+        /** @param {string} sid */ function (sid) {
+          if (_unreturn(cid, /** @type {string} */ (payload.p_assessment_id), sid)) back = true;
+        },
+      );
       if (back) _invalidateAndRerender();
       _convergeOnServer(cid);
     } else if (endpoint === 'update_course') {
@@ -402,6 +424,7 @@ export function _onReturnWriteRefused(endpoint, payload) {
 /* saveCourseConfig, before it saves: how the class returned grades, from
    the saved copy (a caller may have changed the cached settings in place).
    null unless it held them. Never throws. */
+/** @param {string} cid */
 export function _returnSettingsBefore(cid) {
   try {
     var was = getReturnSettings(cid, _readCopy('courseconfig', cid, null));
@@ -414,6 +437,7 @@ export function _returnSettingsBefore(cid) {
 /* saveCourseConfig, once the settings are saved and sent. A class that
    stops holding grades (As Soon As I Save is chosen, or the student page
    is turned off) returns every waiting draft as part of the change. */
+/** @param {string} cid @param {import('../types/strict/L2-19').ReturnSettings | null} was */
 export function _returnSettingsSaved(cid, was) {
   if (!was) return;
   try {
@@ -444,6 +468,7 @@ export function _returnSettingsSaved(cid, was) {
    cell, does not read localStorage each time. It holds until the class's
    cache is dropped (every way rows come in on this page sets the cache
    first) or another tab writes the rows. */
+/** @param {string} cid */
 export function getGradeReturns(cid) {
   if (_cache.gradeReturns[cid] !== undefined) return _cache.gradeReturns[cid];
   if (_cache.gradeReturnsNone[cid]) return {};
@@ -456,15 +481,18 @@ export function getGradeReturns(cid) {
   return stored;
 }
 // Another tab wrote a class's rows, or cleared this device's storage.
+/** @param {StorageEvent} e */
 export function _gradeReturnsElsewhere(e) {
   if (!e.key) _cache.gradeReturnsNone = {};
   else if (e.key.indexOf(ClassCopies.key('grade-returns', '')) === 0) delete _cache.gradeReturnsNone[e.key.slice(17)];
 }
 
 // One student's row on one assessment, or null.
+/** @param {string} cid @param {string} sid @param {string} aid */
 export function getGradeReturn(cid, sid, aid) {
   return (getGradeReturns(cid)[aid] || {})[sid] || null;
 }
+/** @param {string} cid @param {GsRows} rows */
 export function _saveGradeReturns(cid, rows) {
   _saveCourseField('gradeReturns', cid, rows);
   // Returned-only numbers follow the rows.
@@ -475,18 +503,20 @@ export function _saveGradeReturns(cid, rows) {
    (_fetchGradeReturns). The only way they get in: it marks the class
    loaded, drops the returned set built from the rows before, and has
    returned-only numbers worked out again. */
+/** @param {string} cid @param {unknown} rows */
 export function _loadGradeReturns(cid, rows) {
   _cache.gradeReturns[cid] = _plainObject(rows) ? rows : {};
-  _gradeReturnsLoadedFor[cid] = true;
+  /** @type {Record<string, boolean>} */ (_gradeReturnsLoadedFor)[cid] = true;
   _saveCopy('grade-returns', cid, JSON.stringify(_cache.gradeReturns[cid]));
   delete _returnedSets[cid];
 }
 /* A signed-in class's student page was just turned on: the rows this
    device kept from an earlier time it was on are dropped, and the class's
    rows are not loaded until the server's have been read. */
+/** @param {string} cid */
 export function _forgetGradeReturns(cid) {
-  delete _gradeReturnsReadThisSession[cid];
-  delete _gradeReturnsLoadedFor[cid];
+  delete (/** @type {Record<string, boolean>} */ (_gradeReturnsReadThisSession)[cid]);
+  delete (/** @type {Record<string, boolean>} */ (_gradeReturnsLoadedFor)[cid]);
   delete _returnedSets[cid];
   _cache.gradeReturns[cid] = {};
   try {

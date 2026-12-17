@@ -18,6 +18,11 @@
  * written here. shared/data.js keeps the ticks (getRubricCheckIds,
  * setRubricCheck); the scoring UI writes the level it gets back.
  */
+/**
+ * @typedef {{ id: string, level: number | string, label?: string, displayOrder?: number | string }} RubricCheck
+ * @typedef {{ checks?: RubricCheck[] | null }} RubricCheckCriterion
+ * @typedef {Set<string> | string[] | string | null | undefined} RubricTicked
+ */
 export const RubricChecks = (function () {
   'use strict';
 
@@ -25,6 +30,7 @@ export const RubricChecks = (function () {
   // four-level rubric has no boxes there, so it never reaches them.
   var LEVELS = [6, 5, 4, 3, 2, 1];
 
+  /** @param {RubricTicked} ticked @returns {Set<string>} */
   function _ids(ticked) {
     if (!ticked) return new Set();
     if (ticked instanceof Set) return ticked;
@@ -32,6 +38,7 @@ export const RubricChecks = (function () {
   }
 
   /* The checkboxes of one level, in display order. */
+  /** @param {RubricCheckCriterion | null | undefined} criterion @param {number | string} level */
   function checksAt(criterion, level) {
     return ((criterion && criterion.checks) || [])
       .filter(function (check) {
@@ -43,12 +50,14 @@ export const RubricChecks = (function () {
       });
   }
 
+  /** @param {RubricCheckCriterion | null | undefined} criterion */
   function hasChecks(criterion) {
     return !!(criterion && criterion.checks && criterion.checks.length);
   }
 
   /* The level the ticked boxes suggest: the highest level whose boxes are all
      ticked, or 0 when no level is complete. */
+  /** @param {RubricCheckCriterion | null | undefined} criterion @param {RubricTicked} ticked */
   function suggestedLevel(criterion, ticked) {
     var on = _ids(ticked);
     for (var i = 0; i < LEVELS.length; i++) {
@@ -68,6 +77,7 @@ export const RubricChecks = (function () {
      before this change and `tickedAfter` the ticked ids after it. Returns
      the new suggestion when the current level was unset or came from the
      boxes, else the current level; 0 means no level. */
+  /** @param {RubricCheckCriterion | null | undefined} criterion @param {number | string | null | undefined} currentLevel @param {RubricTicked} tickedBefore @param {RubricTicked} tickedAfter */
   function levelAfterTick(criterion, currentLevel, tickedBefore, tickedAfter) {
     var current = Number(currentLevel) || 0;
     var before = suggestedLevel(criterion, tickedBefore);
@@ -77,6 +87,7 @@ export const RubricChecks = (function () {
   }
 
   /* How many of a criterion's boxes are ticked: { ticked, total }. */
+  /** @param {RubricCheckCriterion | null | undefined} criterion @param {RubricTicked} ticked */
   function tickedCount(criterion, ticked) {
     var on = _ids(ticked);
     var checks = (criterion && criterion.checks) || [];
@@ -88,6 +99,7 @@ export const RubricChecks = (function () {
   }
 
   /* Every checkbox in a rubric, for "{n} Criteria · {k} Checkboxes". */
+  /** @param {{ criteria?: RubricCheckCriterion[] | null } | null | undefined} rubric */
   function countChecks(rubric) {
     return ((rubric && rubric.criteria) || []).reduce(function (sum, criterion) {
       return sum + (((criterion && criterion.checks) || []).length || 0);

@@ -780,6 +780,7 @@ export const NEEDS_CATEGORY_TIP =
 if (typeof window !== 'undefined') {
   window.categoryTintByIndex = categoryTintByIndex;
 }
+/** @type {Record<number, string>} The colour of each proficiency level, by level. */
 export const PROF_COLORS = {
   0: '#bbb',
   1: 'var(--score-1)',

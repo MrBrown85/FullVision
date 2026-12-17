@@ -41,6 +41,8 @@
    Questionnaire's report picker shows it when a class uses that school's
    terms. A term with no published report has none. */
 
+/** @typedef {{ ordinal?: number | string, starts_on?: string, ends_on?: string }} ReportingTermRow */
+
 export var REPORTING_TERM_PRESETS = {
   schoolYear: '2026-2027',
   defaultSchool: 'grandviewheights',
@@ -207,7 +209,8 @@ export var REPORTING_TERM_PRESETS = {
   ],
 };
 
-/** The school year a date falls in, as 'YYYY-YYYY'. August and later start a new year. */
+/** The school year a date falls in, as 'YYYY-YYYY'. August and later start a new year.
+ * @param {unknown} date */
 export function reportingSchoolYear(date) {
   var d = String(date || '');
   var y = parseInt(d.slice(0, 4), 10);
@@ -276,7 +279,9 @@ export function reportingTermSchoolGroups() {
 
 /** A school's terms as editor rows (ordinals 1..n), or null when the school
  * is unknown or the presets are for a different school year than `date`
- * (default today) falls in. */
+ * (default today) falls in.
+ * @param {string | null | undefined} schoolId
+ * @param {string} [date] */
 export function reportingTermPreset(schoolId, date) {
   // Today on this device (BC), not UTC's: UTC is tomorrow from 5 p.m.
   var year = reportingSchoolYear(date || new Date().toLocaleDateString('en-CA'));
@@ -293,7 +298,8 @@ export function reportingTermPreset(schoolId, date) {
 /** The school whose preset a class's terms come from: every term matches the
  * school's term with the same number (Term 3 is the school's third term), so
  * a semester class carrying only Terms 3 and 4 still matches. Null when the
- * terms match no school. */
+ * terms match no school.
+ * @param {ReportingTermRow[] | null | undefined} terms */
 export function reportingTermsSchoolMatch(terms) {
   if (!Array.isArray(terms) || !terms.length) return null;
   var school = REPORTING_TERM_PRESETS.schools.find(function (s) {
@@ -314,7 +320,8 @@ export function reportingTermsSchoolMatch(terms) {
 
 /** The report name for each of a class's terms when they are a school's
  * preset terms (all of them, or one semester's), else null. Entries are ''
- * for a term with no published report. */
+ * for a term with no published report.
+ * @param {ReportingTermRow[]} terms */
 export function reportingTermReportNames(terms) {
   var match = reportingTermsSchoolMatch(terms);
   if (!match) return null;

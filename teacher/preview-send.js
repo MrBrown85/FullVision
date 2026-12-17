@@ -16,6 +16,7 @@
    - the card behind it is drawn from the teacher's copy, which a send here
      never changes, so the card still shows Hand In My Work.
    Closing the preview empties the state, and the photos with it. */
+/** @typedef {{ share?: (state: unknown) => void, click?: (act: string, el: HTMLElement) => void, input?: (el: HTMLElement) => void, change?: (el: HTMLElement) => void, render?: { send?: (state: unknown) => string } }} Screen - one screen module of s/ (s/send.js adds its own) */
 // Only where the student page itself is not loaded (it never is in the teacher app).
 // Set on window here, at once: PreviewSend below reads it as it loads.
 /** @type {any} */ (window).StudentPage =
@@ -28,19 +29,20 @@
     var state = null;
     /** @type {any} */
     var draw = null;
+    /** @param {unknown} [focus] */
     function paint(focus) {
       if (state && draw) draw(focus);
     }
     return {
-      addScreens: function (m) {
+      addScreens: function (/** @type {Screen} */ m) {
         screens.push(m);
       },
-      viewOf: function (s) {
+      viewOf: function (/** @type {{ view?: unknown } | null} */ s) {
         return (s && s.view) || null;
       },
       paint: paint,
       paintKeepingCaret: paint,
-      whileCurrent: function (p) {
+      whileCurrent: function (/** @type {unknown} */ p) {
         return p;
       },
       later: function () {
@@ -49,7 +51,7 @@
       MESSAGES: {},
       // What s/send.js calls the host for (preview-send.js's own API, below, goes through these).
       _screens: screens,
-      _set: function (s, fn) {
+      _set: function (/** @type {unknown} */ s, /** @type {unknown} */ fn) {
         state = s;
         draw = fn;
       },
@@ -63,13 +65,15 @@ export const PreviewSend = (function () {
   /** @type {any} */
   var state = null;
 
+  /** @param {(m: Screen) => void} fn */
   function each(fn) {
-    SP._screens.forEach(function (m) {
+    SP._screens.forEach(function (/** @type {Screen} */ m) {
       if (m) fn(m);
     });
   }
 
   /* A new preview of student `sid`: `redraw(focus)` draws the device's screen again. */
+  /** @param {string} sid @param {(focus?: string | null) => void} redraw */
   function start(sid, redraw) {
     if (!hosted) return;
     state = {
@@ -103,11 +107,13 @@ export const PreviewSend = (function () {
     });
   }
 
+  /** @param {string} act */
   function mine(act) {
     return /^(send-|revise-open$)/.test(act);
   }
 
   /* A press on the send's buttons; true when it was one. `view` is the page as the cache draws it now. */
+  /** @param {string} act @param {HTMLElement} el @param {unknown} view */
   function press(act, el, view) {
     if (!state || !mine(act)) return false;
     state.view = view;
@@ -117,6 +123,7 @@ export const PreviewSend = (function () {
     return true;
   }
 
+  /** @param {HTMLElement} el */
   function input(el) {
     if (state)
       each(function (m) {
@@ -124,6 +131,7 @@ export const PreviewSend = (function () {
       });
   }
 
+  /** @param {HTMLElement} el */
   function change(el) {
     if (state)
       each(function (m) {
@@ -132,21 +140,23 @@ export const PreviewSend = (function () {
   }
 
   // The Check and Send screen, while it is open; '' otherwise.
+  /** @param {unknown} view */
   function screenHtml(view) {
     if (!state || state.screen !== 'send') return '';
     state.view = view;
-    var m = SP._screens.filter(function (x) {
+    var m = SP._screens.filter(function (/** @type {Screen} */ x) {
       return x.render && x.render.send;
     })[0];
     if (!m) return '';
     // Under .sp-view, which carries the student page's colours and buttons (s/page-view.css). Demo Mode's line becomes the preview's.
-    var html = m.render
+    var html = /** @type {{ send: (state: unknown) => string }} */ (m.render)
       .send(state)
       .replace('This is Demo Mode. Nothing is sent anywhere.', 'This is a preview. Nothing is sent.');
     return '<div class="sp-view">' + html + '</div>';
   }
 
   // The Unsend or Replace question over the card, or ''.
+  /** @param {unknown} view */
   function dialogHtml(view) {
     if (!state || !state.sendAsk || typeof SP.sendDialog !== 'function') return '';
     state.view = view;
@@ -158,13 +168,23 @@ export const PreviewSend = (function () {
     end: end,
     press: press,
     // A new preview's start: the note typed and the photos chosen, heard on its overlay.
-    listen: function (box, sid, redraw) {
+    listen: function (
+      /** @type {HTMLElement} */ box,
+      /** @type {string} */ sid,
+      /** @type {(focus?: string | null) => void} */ redraw,
+    ) {
       start(sid, redraw);
       box.addEventListener('input', function (e) {
-        if (e.target && e.target.id === 'sp-send-note') input(e.target);
+        if (e.target && /** @type {HTMLElement} */ (e.target).id === 'sp-send-note')
+          input(/** @type {HTMLElement} */ (e.target));
       });
       box.addEventListener('change', function (e) {
-        if (e.target && e.target.classList && e.target.classList.contains('sp-send-input')) change(e.target);
+        if (
+          e.target &&
+          /** @type {HTMLElement} */ (e.target).classList &&
+          /** @type {HTMLElement} */ (e.target).classList.contains('sp-send-input')
+        )
+          change(/** @type {HTMLElement} */ (e.target));
       });
     },
     showing: function () {

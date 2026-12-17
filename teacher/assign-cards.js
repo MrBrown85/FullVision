@@ -9,7 +9,15 @@ export const AssignCards = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _NOT_SCORED_ICON, _criterionState, _quizOn, pageState, render, _expandSegOn, _graderPickHtml, _holdsGrades;
+  var /** @type {import('../types/strict/L1-10').AssignCardsHandover['_NOT_SCORED_ICON']} */ _NOT_SCORED_ICON,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['_criterionState']} */ _criterionState,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['_quizOn']} */ _quizOn,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['render']} */ render,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['_expandSegOn']} */ _expandSegOn,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['_graderPickHtml']} */ _graderPickHtml,
+    /** @type {import('../types/strict/L1-10').AssignCardsHandover['_holdsGrades']} */ _holdsGrades;
+  /** @param {Omit<import('../types/strict/L1-10').AssignCardsHandover, '_NOT_SCORED_ICON'> | Pick<import('../types/strict/L1-10').AssignCardsHandover, '_NOT_SCORED_ICON'>} h */
   function configure(h) {
     if ('_NOT_SCORED_ICON' in h) _NOT_SCORED_ICON = h._NOT_SCORED_ICON;
     if ('_criterionState' in h) _criterionState = h._criterionState;
@@ -22,6 +30,7 @@ export const AssignCards = (function () {
   }
 
   /* ── Assessment Filters ────────────────────────────────── */
+  /** @param {string} catId */
   function toggleCategoryFilter(catId) {
     var idx = pageState.filterCategories.indexOf(catId);
     if (idx >= 0) pageState.filterCategories.splice(idx, 1);
@@ -31,8 +40,9 @@ export const AssignCards = (function () {
 
   /* The Assignments list order. A teacher's drag sets display_order 1..n;
      anything never placed (0, e.g. a new assessment) sits on top, newest first. */
+  /** @param {FvAssessment[]} arr */
   function sortAssessmentsForList(arr) {
-    return arr.slice().sort(function (a, b) {
+    return arr.slice().sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
       var oa = Number(a.display_order || 0);
       var ob = Number(b.display_order || 0);
       if (oa !== ob) return oa - ob;
@@ -40,8 +50,9 @@ export const AssignCards = (function () {
     });
   }
 
+  /** @param {string} cid */
   function _getSortedCategories(cid) {
-    return (getCategories(cid) || []).slice().sort(function (a, b) {
+    return (getCategories(cid) || []).slice().sort(function (/** @type {FvCategory} */ a, /** @type {FvCategory} */ b) {
       var orderA = Number(a.displayOrder || 0);
       var orderB = Number(b.displayOrder || 0);
       if (orderA !== orderB) return orderA - orderB;
@@ -49,19 +60,22 @@ export const AssignCards = (function () {
     });
   }
 
+  /** @param {FvAssessment | null | undefined} assessment */
   function _getAssessmentCategoryId(assessment) {
     return (assessment && (assessment.categoryId || assessment.category_id)) || '';
   }
 
+  /** @param {string} cid @param {string} categoryId */
   function _getCategoryName(cid, categoryId) {
     if (!categoryId) return 'No Category';
     var category = getCategoryById(cid, categoryId);
     return category && category.name ? category.name : 'Unknown Category';
   }
 
+  /** @param {string} val */
   function setAssessSearch(val) {
     pageState.assessSearch = (val || '').trim();
-    clearTimeout(pageState._searchTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._searchTimer)); // null is a no-op
     pageState._searchTimer = setTimeout(function () {
       render();
       var inp = /** @type {any} */ (document.querySelector('.assess-search-input'));
@@ -88,6 +102,7 @@ export const AssignCards = (function () {
 
   /* ── Toolbar ────────────────────────────────────────────── */
   // What the toolbar (assign-toolbar.js) draws, from the page's own state.
+  /** @param {string} cid */
   function _toolbarState(cid) {
     var all = getAssessments(cid);
     var open = _expandSegOn();
@@ -96,7 +111,7 @@ export const AssignCards = (function () {
       cid: cid,
       courses: getPickerCourses(cid),
       search: pageState.assessSearch,
-      cats: _getSortedCategories(cid).map(function (cat, i) {
+      cats: _getSortedCategories(cid).map(function (/** @type {FvCategory} */ cat, /** @type {number} */ i) {
         var t = typeof categoryTintByIndex === 'function' ? categoryTintByIndex(i, cat.name) : { fg: '' };
         return { id: cat.id, name: cat.name, color: t.fg, on: pageState.filterCategories.indexOf(cat.id) >= 0 };
       }),
@@ -111,9 +126,11 @@ export const AssignCards = (function () {
       copy: !!targets && !!(targets.sameCourse.length || targets.other.length),
     };
   }
+  /** @param {string} cid */
   function _returnState(cid) {
     return { holds: _holdsGrades(cid), total: pageState._toReturnTotal, pressed: pageState._toReturnOnly };
   }
+  /** @param {string} cid */
   function renderAssessToolbar(cid) {
     var toolbarHtml = AssignToolbar.html(
       _toolbarState(cid),
@@ -122,7 +139,7 @@ export const AssignCards = (function () {
 
     // Focus banner when grading a single student
     if (pageState.focusStudentId) {
-      var focusSt = getStudents(cid).find(function (s) {
+      var focusSt = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
         return s.id === pageState.focusStudentId;
       });
       if (focusSt) {
@@ -145,9 +162,10 @@ export const AssignCards = (function () {
      comment), the Proficient standard with the level control and − | +
      under it, and Went Beyond. Both notes are optional and save when they
      lose focus; 1–4 and + / − work on a focused card. */
+  /** @param {string} cid @param {FvCriterion} crit */
   function _rubricCodesHtml(cid, crit) {
     return (crit.tagIds || [])
-      .map(function (tid) {
+      .map(function (/** @type {string} */ tid) {
         var t = getTagById(cid, tid);
         if (!t) return '';
         // The printed rubric's rule: the tag's code, else an id that isn't a database id.
@@ -158,6 +176,7 @@ export const AssignCards = (function () {
   }
   // Ids carry the assessment: one student's view can show several cards
   // on the same rubric.
+  /** @param {string} kind @param {string} aid @param {FvCriterion} crit @param {string} text */
   function _singlePointNoteHtml(kind, aid, crit, text) {
     var work = kind === 'work';
     var id = (work ? 'grsp-work-' : 'grsp-beyond-') + aid + '-' + crit.id;
@@ -181,6 +200,7 @@ export const AssignCards = (function () {
       '</textarea></div>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvRubric} rubric @param {FvStudent} st */
   function _singlePointHtml(cid, a, rubric, st) {
     var order = levelOrderFor(cid);
     var html =
@@ -189,11 +209,11 @@ export const AssignCards = (function () {
       '<span class="is-standard"><span class="grsp-dot" aria-hidden="true"></span>Proficient Standard</span>' +
       '<span class="is-beyond"><span class="grsp-dot" aria-hidden="true"></span>Went Beyond</span>' +
       '</div>';
-    (rubric.criteria || []).forEach(function (crit) {
+    (rubric.criteria || []).forEach(function (/** @type {FvCriterion} */ crit) {
       if (!crit) return;
       var state = _criterionState(cid, st.id, a.id, crit);
       var seg = order
-        .map(function (lv) {
+        .map(function (/** @type {number} */ lv) {
           var on = state.level === lv;
           var btn =
             '<button type="button" class="grdl-level' +

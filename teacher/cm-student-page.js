@@ -378,7 +378,7 @@ export var CmStudentPage = (function () {
       return c.value === value;
     });
     if (!known || /** @type {CmStudentPageSettings} */ (_settings(cid)).return_grades === value) return;
-    var change = { return_grades: value };
+    var change = { return_grades: /** @type {import('../types/strict/L2-19').ReturnChoice} */ (value) };
     // The redraw makes the chosen button a new element: the focus goes back to it.
     if (value === 'on_return') _make(cid, 'return', change, 'sp-return-' + value);
     else _askThenMake(cid, 'return', change, 'sp-return-' + value);
@@ -918,11 +918,11 @@ export var CmStudentPage = (function () {
   /* With the student page off there are no cards, and no card to hold Print
      Sticker Sheets: its row stands on its own (Add Work for the Class, and
      with it the stickers, is in every class). */
-  // html-safe: the row is StudentCards.stickersHtml's fixed words; the id goes through esc
   /**
    * @param {string} cid
    * @returns {string}
    */
+  // html-safe: the row is StudentCards.stickersHtml's fixed words; the id goes through esc
   function _stickersCard(cid) {
     var row = typeof StudentCards !== 'undefined' && StudentCards.stickersHtml ? StudentCards.stickersHtml(cid) : '';
     if (!row) return '';
@@ -1074,7 +1074,7 @@ if (typeof window !== 'undefined') window.CmStudentPage = CmStudentPage;
 
 /**
  * What a change to the class's two settings asks (saveReturnSettings takes one).
- * @typedef {{ student_page_enabled?: boolean, return_grades?: unknown }} CmSpChange
+ * @typedef {import('../types/strict/L2-19').ReturnPatch} CmSpChange
  */
 
 /**

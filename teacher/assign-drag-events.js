@@ -6,47 +6,100 @@ export const AssignDragEvents = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var AC,
-    _canStack,
-    _clearDropMarker,
-    _clearMergeState,
-    _hasNameTip,
-    _hideChipTip,
-    _queueNameTip,
-    _setDropMarker,
-    _showChipTip,
-    mergeToNewModule,
-    onAssessDragEnd,
-    onAssessDragStart,
-    onFolderDrop,
-    onModuleDragEnd,
-    onModuleDragStart,
-    onModuleDropZoneDrop,
-    pageState,
-    reorderAssessment,
-    collabDragStart,
-    collabDrop;
+  var /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['AC']} */ AC,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_canStack']} */ _canStack,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_clearDropMarker']} */ _clearDropMarker,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_clearMergeState']} */ _clearMergeState,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_hasNameTip']} */ _hasNameTip,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_hideChipTip']} */ _hideChipTip,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_queueNameTip']} */ _queueNameTip,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_setDropMarker']} */ _setDropMarker,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_showChipTip']} */ _showChipTip,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['mergeToNewModule']} */ mergeToNewModule,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onAssessDragEnd']} */ onAssessDragEnd,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onAssessDragStart']} */ onAssessDragStart,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onFolderDrop']} */ onFolderDrop,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDragEnd']} */ onModuleDragEnd,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDragStart']} */ onModuleDragStart,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDropZoneDrop']} */ onModuleDropZoneDrop,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['reorderAssessment']} */ reorderAssessment,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['collabDragStart']} */ collabDragStart,
+    /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['collabDrop']} */ collabDrop;
+  /** @param {Partial<import('../types/strict/L0-06').AssignDragEventsHandover>} h */
   function configure(h) {
-    if ('AC' in h) AC = h.AC;
-    if ('_canStack' in h) _canStack = h._canStack;
-    if ('_clearDropMarker' in h) _clearDropMarker = h._clearDropMarker;
-    if ('_clearMergeState' in h) _clearMergeState = h._clearMergeState;
-    if ('_hasNameTip' in h) _hasNameTip = h._hasNameTip;
-    if ('_hideChipTip' in h) _hideChipTip = h._hideChipTip;
-    if ('_queueNameTip' in h) _queueNameTip = h._queueNameTip;
-    if ('_setDropMarker' in h) _setDropMarker = h._setDropMarker;
-    if ('_showChipTip' in h) _showChipTip = h._showChipTip;
-    if ('mergeToNewModule' in h) mergeToNewModule = h.mergeToNewModule;
-    if ('onAssessDragEnd' in h) onAssessDragEnd = h.onAssessDragEnd;
-    if ('onAssessDragStart' in h) onAssessDragStart = h.onAssessDragStart;
-    if ('onFolderDrop' in h) onFolderDrop = h.onFolderDrop;
-    if ('onModuleDragEnd' in h) onModuleDragEnd = h.onModuleDragEnd;
-    if ('onModuleDragStart' in h) onModuleDragStart = h.onModuleDragStart;
-    if ('onModuleDropZoneDrop' in h) onModuleDropZoneDrop = h.onModuleDropZoneDrop;
-    if ('pageState' in h) pageState = h.pageState;
-    if ('reorderAssessment' in h) reorderAssessment = h.reorderAssessment;
-    if ('collabDragStart' in h) collabDragStart = h.collabDragStart;
-    if ('collabDrop' in h) collabDrop = h.collabDrop;
+    if ('AC' in h) AC = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['AC']} */ (h.AC);
+    if ('_canStack' in h)
+      _canStack = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_canStack']} */ (h._canStack);
+    if ('_clearDropMarker' in h)
+      _clearDropMarker = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_clearDropMarker']} */ (
+        h._clearDropMarker
+      );
+    if ('_clearMergeState' in h)
+      _clearMergeState = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_clearMergeState']} */ (
+        h._clearMergeState
+      );
+    if ('_hasNameTip' in h)
+      _hasNameTip = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_hasNameTip']} */ (
+        h._hasNameTip
+      );
+    if ('_hideChipTip' in h)
+      _hideChipTip = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_hideChipTip']} */ (
+        h._hideChipTip
+      );
+    if ('_queueNameTip' in h)
+      _queueNameTip = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_queueNameTip']} */ (
+        h._queueNameTip
+      );
+    if ('_setDropMarker' in h)
+      _setDropMarker = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_setDropMarker']} */ (
+        h._setDropMarker
+      );
+    if ('_showChipTip' in h)
+      _showChipTip = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['_showChipTip']} */ (
+        h._showChipTip
+      );
+    if ('mergeToNewModule' in h)
+      mergeToNewModule = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['mergeToNewModule']} */ (
+        h.mergeToNewModule
+      );
+    if ('onAssessDragEnd' in h)
+      onAssessDragEnd = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onAssessDragEnd']} */ (
+        h.onAssessDragEnd
+      );
+    if ('onAssessDragStart' in h)
+      onAssessDragStart = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onAssessDragStart']} */ (
+        h.onAssessDragStart
+      );
+    if ('onFolderDrop' in h)
+      onFolderDrop = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onFolderDrop']} */ (
+        h.onFolderDrop
+      );
+    if ('onModuleDragEnd' in h)
+      onModuleDragEnd = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDragEnd']} */ (
+        h.onModuleDragEnd
+      );
+    if ('onModuleDragStart' in h)
+      onModuleDragStart = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDragStart']} */ (
+        h.onModuleDragStart
+      );
+    if ('onModuleDropZoneDrop' in h)
+      onModuleDropZoneDrop =
+        /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['onModuleDropZoneDrop']} */ (
+          h.onModuleDropZoneDrop
+        );
+    if ('pageState' in h)
+      pageState = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['pageState']} */ (h.pageState);
+    if ('reorderAssessment' in h)
+      reorderAssessment = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['reorderAssessment']} */ (
+        h.reorderAssessment
+      );
+    if ('collabDragStart' in h)
+      collabDragStart = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['collabDragStart']} */ (
+        h.collabDragStart
+      );
+    if ('collabDrop' in h)
+      collabDrop = /** @type {import('../types/strict/L0-06').AssignDragEventsHandover['collabDrop']} */ (h.collabDrop);
   }
 
   /* ── Drag event handlers (delegated) ────────────────────── */
@@ -58,24 +111,25 @@ export const AssignDragEvents = (function () {
   var _gripped = null;
   /* What an event's target sits inside: its closest match for a selector. A drag of selected text has a
      Text node for a target, which has no closest(), so the parent element stands in (null when none). */
+  /** @param {{ target: HTMLElement | null }} e @param {string} sel @returns {AssignDataEl | null} */
   function _adeClosest(e, sel) {
     var t = e.target;
     if (t && t.nodeType === 3) t = t.parentElement;
-    return t && t.closest ? t.closest(sel) : null;
+    return /** @type {AssignDataEl | null} */ (t && t.closest ? t.closest(sel) : null);
   }
   function _letGo() {
     if (_gripped) _gripped.draggable = false;
     _gripped = null;
   }
-  function _grip(e) {
+  function _grip(/** @type {import('../types/strict/L0-06').PointerEv} */ e) {
     _letGo();
     var grip = _adeClosest(e, '.assess-grip, .mod-folder-grip');
-    var item = grip && grip.closest('[data-assess-drag], [data-module-drag]');
+    var item = /** @type {HTMLElement | null} */ (grip && grip.closest('[data-assess-drag], [data-module-drag]'));
     if (!item) return;
     item.draggable = true;
     _gripped = item;
   }
-  function _handleDragStart(e) {
+  function _handleDragStart(/** @type {import('../types/strict/L0-06').DragEv} */ e) {
     // Dragging selected text is the browser's own drag: nothing here touches it.
     if (!e.target || e.target.nodeType !== 1) return;
     // Collab drag must be checked FIRST — members are nested inside assess cards
@@ -100,7 +154,7 @@ export const AssignDragEvents = (function () {
       return;
     }
   }
-  function _handleDragEnd(e) {
+  function _handleDragEnd(/** @type {import('../types/strict/L0-06').DragEv} */ e) {
     _letGo();
     // A student dropped nowhere, or back where they were, comes back into view.
     AC.collabDragEnd();
@@ -115,7 +169,7 @@ export const AssignDragEvents = (function () {
     pageState._dragSid = null;
     pageState._dragFromGroup = null;
   }
-  function _handleDragOver(e) {
+  function _handleDragOver(/** @type {import('../types/strict/L0-06').DragEv} */ e) {
     // Module drop zone
     var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone && pageState._dragModuleId) {
@@ -175,7 +229,7 @@ export const AssignDragEvents = (function () {
       return;
     }
   }
-  function _handleDragLeave(e) {
+  function _handleDragLeave(/** @type {import('../types/strict/L0-06').DragLeaveEv} */ e) {
     var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone) {
       dropZone.classList.remove('drag-over');
@@ -200,7 +254,7 @@ export const AssignDragEvents = (function () {
       return;
     }
   }
-  function _handleDrop(e) {
+  function _handleDrop(/** @type {import('../types/strict/L0-06').DragEv} */ e) {
     // Module drop zone
     var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone && pageState._dragModuleId) {
@@ -243,20 +297,20 @@ export const AssignDragEvents = (function () {
   }
 
   /* ── Mouseenter/mouseleave for rubric tooltips ──────────── */
-  function _handleMouseOver(e) {
+  function _handleMouseOver(/** @type {import('../types/strict/L0-06').MouseEv} */ e) {
     var chip = _adeClosest(e, '[data-chip-tip]');
     if (chip && chip !== pageState._chipTipSource) _showChipTip(chip);
     var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (nameLabel && nameLabel !== pageState._chipTipSource && Date.now() - pageState._lastTouch > 800)
       _queueNameTip(nameLabel);
   }
-  function _handleMouseOut(e) {
+  function _handleMouseOut(/** @type {import('../types/strict/L0-06').MouseEv} */ e) {
     var chip = _adeClosest(e, '[data-chip-tip]');
     if (chip && chip === pageState._chipTipSource && !(e.relatedTarget && chip.contains(e.relatedTarget)))
       _hideChipTip();
     var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (nameLabel && !(e.relatedTarget && nameLabel.contains(e.relatedTarget))) {
-      clearTimeout(pageState._nameTipTimer);
+      clearTimeout(pageState._nameTipTimer ?? undefined);
       // A tap's emulated mouseout (a mouse pointer left elsewhere) is not
       // the finger leaving: the tip a tap showed stays until the next tap.
       if (nameLabel === pageState._chipTipSource && Date.now() - pageState._lastTouch > 800) _hideChipTip();
@@ -268,13 +322,13 @@ export const AssignDragEvents = (function () {
      Report RubricNew Rubric"); the default name is now selected when its box
      gets the focus, so typing replaces it (Nov 3 sweep). */
   var DEFAULT_NAME_RE = /^(New Rubric|Criterion \d+)$/;
-  function _selectDefaultName(e) {
+  function _selectDefaultName(/** @type {import('../types/strict/L0-06').BoxFocusEv} */ e) {
     var t = e.target;
     if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') || !DEFAULT_NAME_RE.test(t.value)) return;
     if (!t.closest('#rubric-modal, #new-assess-form')) return;
     t.select();
     // A click that gave the focus would put the caret back on mouseup.
-    var keep = function (ev) {
+    var keep = function (/** @type {Event} */ ev) {
       if (ev.target === t) ev.preventDefault();
     };
     t.addEventListener('mouseup', keep, { once: true });
@@ -283,7 +337,7 @@ export const AssignDragEvents = (function () {
     }, 500);
   }
 
-  function _handlePointerDown(e) {
+  function _handlePointerDown(/** @type {import('../types/strict/L0-06').PointerEv} */ e) {
     _grip(e);
     var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (pageState._chipTipSource && pageState._chipTipSource.classList.contains('rsg-criterion-label')) _hideChipTip();

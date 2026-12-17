@@ -32,7 +32,7 @@
    or after its returned_at), the work sent (getCourseSubmissions), the
    questions waiting (getQuestionsWaiting) and the class's reflections
    (Questionnaires). Nothing is read from the server for it. */
-import { StudentCards } from './student-cards.js';
+import { StudentCards, focusSelector } from './student-cards.js';
 import { esc } from '../shared/html.js';
 
 export var StudentPageStudents = (function () {
@@ -50,10 +50,11 @@ export var StudentPageStudents = (function () {
 
   /* cid → { picked: { student id: true }, open: student id or null, fresh:
      true for the one draw that slides the panel in, looking, asked }. */
-  var _state = {};
+  var _state = /** @type {Record<string, import('../types/strict/L2-24').SpsState>} */ ({});
   /** @type {((e: KeyboardEvent) => void) | null} */
   var _onKey = null;
 
+  /** @param {string} cid */
   function _st(cid) {
     return _state[cid] || (_state[cid] = { picked: {}, open: null, fresh: false, looking: false, asked: false });
   }
@@ -64,12 +65,6 @@ export var StudentPageStudents = (function () {
     if (DashClassManager.classManagerOpen) DashClassManager.renderClassManager();
   }
 
-  function _focus(selector) {
-    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
-    var el = document.querySelector(selector);
-    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
-  }
-
   // The element with the focus, or null when nothing on the page has it.
   function _active() {
     if (typeof document === 'undefined') return null;
@@ -78,6 +73,7 @@ export var StudentPageStudents = (function () {
   }
 
   // True when this class's Students list is on the page.
+  /** @param {string} cid */
   function _onScreen(cid) {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
     var card = /** @type {HTMLElement | null} */ (document.querySelector('.sc-card'));
@@ -85,6 +81,7 @@ export var StudentPageStudents = (function () {
   }
 
   // A value for a [data-…="…"] selector.
+  /** @param {unknown} v */
   function _attr(v) {
     var s = String(v == null ? '' : v);
     return typeof CSS !== 'undefined' && CSS && typeof CSS.escape === 'function'
@@ -92,30 +89,39 @@ export var StudentPageStudents = (function () {
       : s.replace(/["\\]/g, '\\$&');
   }
 
+  /** @param {string} iso */
   function _fmtDay(iso) {
     var t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso + 'T12:00:00' : iso);
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
+  /** @param {string | null | undefined} iso */
   function _time(iso) {
     var t = iso ? Date.parse(iso) : NaN;
     return isNaN(t) ? null : t;
   }
 
+  /** @param {FvStudent | null | undefined} s */
   function _first(s) {
     return ((s && (s.preferred || s.firstName)) || '').trim();
   }
+  /** @param {FvStudent | null | undefined} s */
   function _name(s) {
     return (_first(s) + ' ' + ((s && s.lastName) || '')).trim();
   }
 
+  /** @param {string} cid */
   function _roster(cid) {
     return typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : [];
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function _student(cid, sid) {
     return (
-      (getStudents(cid) || []).filter(function (s) {
+      (getStudents(cid) || []).filter(function (/** @type {FvStudent | null} */ s) {
         return s && s.id === sid;
       })[0] || null
     );
@@ -126,6 +132,7 @@ export var StudentPageStudents = (function () {
   /* True where the options are drawn: Demo Mode, or a signed-in class whose
      list_student_page_options has been read. A signed-in class's list is
      read a moment after a draw that shows the Students list. */
+  /** @param {string} cid */
   function offered(cid) {
     if (typeof studentPageOptionsOffered !== 'function') return false;
     _readIfShown(cid);
@@ -136,6 +143,7 @@ export var StudentPageStudents = (function () {
      class's own Show Overall Grade row (CmStudentPage.learningSettings), so a
      student's grade is never shown or hidden against a switch the teacher
      can't see. */
+  /** @param {string} cid */
   function gradeOffered(cid) {
     if (!offered(cid)) return false;
     return typeof CmStudentPage === 'undefined' || !CmStudentPage.learningSettings
@@ -143,6 +151,7 @@ export var StudentPageStudents = (function () {
       : CmStudentPage.learningSettings(cid).offered === true;
   }
 
+  /** @param {string} cid */
   function _readIfShown(cid) {
     if (typeof loadStudentPageOptions !== 'function') return;
     var st = _st(cid);
@@ -166,8 +175,12 @@ export var StudentPageStudents = (function () {
 
   /* The class's options, read once a turn: a draw asks for them on every
      row. Forgotten at the end of the turn, and at once after a change. */
-  var _memo = {};
+  var _memo = /** @type {Record<string, Record<string, B20SpoRow>>} */ ({});
   var _memoClearing = false;
+  /**
+   * @param {string} cid
+   * @returns {Record<string, B20SpoRow>}
+   */
   function _options(cid) {
     if (typeof getStudentPageOptions !== 'function') return {};
     if (!_memo[cid]) {
@@ -184,6 +197,11 @@ export var StudentPageStudents = (function () {
   }
 
   // { grade: 'class'|'show'|'hide', paused: boolean, paused_at } for one student.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {import('../types/strict/L2-24').SpsOptions}
+   */
   function optionsOf(cid, sid) {
     var own = _options(cid)[sid];
     return {
@@ -193,17 +211,26 @@ export var StudentPageStudents = (function () {
     };
   }
 
+  /** @param {string} cid */
   function _classShows(cid) {
     if (typeof StudentView !== 'undefined' && /** @type {any} */ (StudentView).learningOn)
       return /** @type {any} */ (StudentView).learningOn(cid) === true;
     return typeof getCourseFeedbackOptions === 'function' && getCourseFeedbackOptions(cid).show_my_learning === true;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function _shows(cid, sid) {
     return typeof effectiveShowOverallGrade === 'function' ? effectiveShowOverallGrade(cid, sid) : _classShows(cid);
   }
 
   // A student whose options are not the class's: their own Show or Hide, or their page paused.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function isException(cid, sid) {
     var o = optionsOf(cid, sid);
     return o.grade !== 'class' || o.paused;
@@ -211,6 +238,10 @@ export var StudentPageStudents = (function () {
 
   /* The Overall Grade column's words, and their colour: Page Paused, Hidden
      or Shown for a student's own choice, else what the class does. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function gradeWord(cid, sid) {
     var o = optionsOf(cid, sid);
     if (o.paused) return { text: 'Page Paused', tone: 'paused' };
@@ -220,6 +251,7 @@ export var StudentPageStudents = (function () {
   }
 
   // "Jordan and Priya", "Jordan, Priya and Liam", "Jordan, Priya, Liam and 2 more".
+  /** @param {string[]} list */
   function _names(list) {
     if (list.length <= 3) {
       return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
@@ -231,21 +263,22 @@ export var StudentPageStudents = (function () {
      ("Hidden for Jordan and Priya" with the switch on, "Shown for Liam"
      with it off), by first name (full name where two share one). '' with
      none, or where the options are not offered. */
+  /** @param {string} cid */
   function exceptionsLine(cid) {
     if (!offered(cid)) return '';
     var on = _classShows(cid);
     var roster = _roster(cid);
-    var firsts = {};
-    roster.forEach(function (s) {
+    var /** @type {Record<string, number>} */ firsts = {};
+    roster.forEach(function (/** @type {FvStudent} */ s) {
       var f = _first(s);
       firsts[f] = (firsts[f] || 0) + 1;
     });
     var who = roster
-      .filter(function (s) {
+      .filter(function (/** @type {FvStudent} */ s) {
         var g = optionsOf(cid, s.id).grade;
         return on ? g === 'hide' : g === 'show';
       })
-      .map(function (s) {
+      .map(function (/** @type {FvStudent} */ s) {
         var f = _first(s);
         return firsts[f] > 1 || !f ? _name(s) : f;
       });
@@ -254,6 +287,7 @@ export var StudentPageStudents = (function () {
   }
 
   // The line as a button under Show Overall Grade's hint.
+  /** @param {string} cid */
   function exceptionsHtml(cid) {
     var line = exceptionsLine(cid);
     if (!line) return '';
@@ -267,14 +301,21 @@ export var StudentPageStudents = (function () {
 
   /* ── What a student has done ───────────────────────────────── */
 
+  /** @param {string} cid */
   function _pieces(cid) {
     var list = typeof getAssignedAssessments === 'function' ? getAssignedAssessments(cid) : getAssessments(cid);
-    return (list || []).filter(function (a) {
+    return (list || []).filter(function (/** @type {FvAssessment} */ a) {
       return a && a.id;
     });
   }
 
   // A piece the student has been given a grade on: returned, or a draft over a grade returned before.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {ReturnType<typeof getGradeReturn> | undefined} row
+   */
   function _back(cid, sid, aid, row) {
     if (row && row.returned_at) return true;
     if (row) return false;
@@ -282,17 +323,24 @@ export var StudentPageStudents = (function () {
   }
 
   // The class's work sent, by student: { student id: [submission] }.
+  /**
+   * @param {string} cid
+   * @returns {Record<string, import('../types/strict/L2-24').SpsSubmission[]>}
+   */
   function _sentByStudent(cid) {
-    var out = {};
+    var out = /** @type {Record<string, import('../types/strict/L2-24').SpsSubmission[]>} */ ({});
     if (typeof getCourseSubmissions !== 'function') return out;
-    ((getCourseSubmissions(cid) || {}).submissions || []).forEach(function (s) {
-      if (!s || !s.enrollment_id || !s.assessment_id) return;
-      (out[s.enrollment_id] = out[s.enrollment_id] || []).push(s);
-    });
+    ((getCourseSubmissions(cid) || {}).submissions || []).forEach(
+      function (/** @type {import('../types/strict/L2-24').SpsSubmission} */ s) {
+        if (!s || !s.enrollment_id || !s.assessment_id) return;
+        (out[s.enrollment_id] = out[s.enrollment_id] || []).push(s);
+      },
+    );
     return out;
   }
 
   // The class's reflections students see now (Reflect), or null when they have not been read here.
+  /** @param {string} cid */
   function _reflections(cid) {
     if (typeof Questionnaires === 'undefined' || !Questionnaires.loaded || !Questionnaires.loaded(cid)) return null;
     return Questionnaires.list(cid).filter(function (q) {
@@ -303,11 +351,18 @@ export var StudentPageStudents = (function () {
   /* What one student has done: { returned, opened, notOpened: [{ title,
      back }], sent, late, questions: [reflection], reflections: { answered,
      of } or null }. `sent` is the student's work sent, by piece. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {import('../types/strict/L2-24').SpsSubmission[] | undefined} sent
+   * @param {ReturnType<typeof _reflections>} reflections
+   * @returns {import('../types/strict/L2-24').SpsFacts}
+   */
   function factsOf(cid, sid, sent, reflections) {
     var returned = 0;
     var opened = 0;
-    var notOpened = [];
-    _pieces(cid).forEach(function (a) {
+    var /** @type {{ title: string, back: string | null }[]} */ notOpened = [];
+    _pieces(cid).forEach(function (/** @type {FvAssessment} */ a) {
       var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, a.id) : null;
       if (!_back(cid, sid, a.id, row)) return;
       // Missing or Excused: the student is shown no grade or feedback on it, so there is nothing to open.
@@ -323,7 +378,7 @@ export var StudentPageStudents = (function () {
       return String(y.back || '') < String(x.back || '') ? -1 : String(y.back || '') > String(x.back || '') ? 1 : 0;
     });
     // One piece, one count: a revision is the same piece. Late is the newest version's, as the grader reads it.
-    var byPiece = {};
+    var byPiece = /** @type {Record<string, import('../types/strict/L2-24').SpsSubmission>} */ ({});
     (sent || []).forEach(function (s) {
       var was = byPiece[s.assessment_id];
       if (!was || Number(s.version || 1) > Number(was.version || 1)) byPiece[s.assessment_id] = s;
@@ -351,10 +406,14 @@ export var StudentPageStudents = (function () {
   }
 
   // Every student's facts, read once for a draw: { student id: facts }.
+  /**
+   * @param {string} cid
+   * @param {FvStudent[] | null | undefined} students
+   */
   function classFacts(cid, students) {
     var sent = _sentByStudent(cid);
     var refl = _reflections(cid);
-    var out = {};
+    var out = /** @type {Record<string, import('../types/strict/L2-24').SpsFacts>} */ ({});
     (students || []).forEach(function (s) {
       out[s.id] = factsOf(cid, s.id, sent[s.id] || [], refl);
     });
@@ -366,17 +425,18 @@ export var StudentPageStudents = (function () {
   /* The filters this file adds, in the order after All: each { value,
      label, tone, empty, shows(card, student, facts) }. Exceptions only where
      the options are offered; Questions only with Reflect on Feedback on. */
+  /** @param {string} cid */
   function filters(cid) {
-    var out = [];
-    var opened = {
-      value: 'not_opened',
-      label: 'Feedback Not Opened',
-      tone: 'info',
-      empty: 'Every student has opened the feedback you returned.',
-      shows: function (card, s, f) {
-        return !!f && f.returned > f.opened;
-      },
-    };
+    var /** @type {import('../types/strict/L2-24').SpsFilter[]} */ out = [];
+    var /** @type {import('../types/strict/L2-24').SpsFilter} */ opened = {
+        value: 'not_opened',
+        label: 'Feedback Not Opened',
+        tone: 'info',
+        empty: 'Every student has opened the feedback you returned.',
+        shows: function (card, s, f) {
+          return !!f && f.returned > f.opened;
+        },
+      };
     if (TEACHER_SEES_OPENED) out.push(opened);
     var reflect = typeof getReflectOnFeedback === 'function' && getReflectOnFeedback(cid);
     if (reflect) {
@@ -404,6 +464,10 @@ export var StudentPageStudents = (function () {
     return out;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string[]} shownIds
+   */
   // html-safe: fixed words only
   function headHtml(cid, shownIds) {
     var st = _st(cid);
@@ -426,6 +490,10 @@ export var StudentPageStudents = (function () {
   }
 
   // The box to tick, at the start of a row.
+  /**
+   * @param {string} cid
+   * @param {FvStudent} s
+   */
   function pickHtml(cid, s) {
     var on = !!_st(cid).picked[s.id];
     return (
@@ -441,6 +509,10 @@ export var StudentPageStudents = (function () {
   }
 
   // The student's name: the button that opens their panel.
+  /**
+   * @param {string} cid
+   * @param {FvStudent} s
+   */
   function nameHtml(cid, s) {
     var open = _st(cid).open === s.id;
     return (
@@ -454,14 +526,21 @@ export var StudentPageStudents = (function () {
     );
   }
 
+  /** @param {import('../types/strict/L2-24').SpsFacts} f */
   function _feedbackText(f) {
     return f.returned ? f.opened + ' of ' + f.returned : 'None';
   }
+  /** @param {import('../types/strict/L2-24').SpsFacts} f */
   function _sentText(f) {
     return f.sent ? f.sent + (f.late ? ' · ' + f.late + ' late' : '') : '0';
   }
 
   // The columns after Status: Feedback Opened, Work Sent, Overall Grade.
+  /**
+   * @param {string} cid
+   * @param {FvStudent} s
+   * @param {import('../types/strict/L2-24').SpsFacts} f
+   */
   function cellsHtml(cid, s, f) {
     var g = gradeWord(cid, s.id);
     return (
@@ -478,13 +557,14 @@ export var StudentPageStudents = (function () {
   }
 
   // The ticked students still in the class, A to Z.
+  /** @param {string} cid */
   function picked(cid) {
     var st = _st(cid);
     return _roster(cid)
-      .filter(function (s) {
+      .filter(function (/** @type {FvStudent} */ s) {
         return st.picked[s.id];
       })
-      .map(function (s) {
+      .map(function (/** @type {FvStudent} */ s) {
         return s.id;
       });
   }
@@ -497,12 +577,21 @@ export var StudentPageStudents = (function () {
      card stops (it asks first). Each button's hover says what it does. Replace
      Card and Clear Selection always; the options where they are offered. `off`
      while a press is out or the list is being read. */
+  /**
+   * @param {string} cid
+   * @param {boolean} [off]
+   */
   // html-safe: the count is a number; the rest fixed words
   function barHtml(cid, off) {
     var ids = picked(cid);
     if (!ids.length) return '';
     var dis = off ? ' disabled' : '';
-    var btn = function (value, label, full, hint) {
+    var btn = function (
+      /** @type {string} */ value,
+      /** @type {string} */ label,
+      /** @type {string} */ full,
+      /** @type {string} */ hint,
+    ) {
       return (
         '<button type="button" class="cm-action-btn sps-bar-btn" data-action="spStudentBulk" data-value="' +
         value +
@@ -517,7 +606,7 @@ export var StudentPageStudents = (function () {
         '</button>'
       );
     };
-    var group = function (name, buttons) {
+    var group = function (/** @type {string} */ name, /** @type {string} */ buttons) {
       return (
         '<div class="sps-bar-group" role="group" aria-label="' +
         name +
@@ -576,6 +665,12 @@ export var StudentPageStudents = (function () {
 
   /* ── The side panel ────────────────────────────────────────── */
 
+  /**
+   * @param {string} label
+   * @param {string} id
+   * @param {{ value: string, label: string, action: string }[]} choices
+   * @param {string} value
+   */
   function _seg(label, id, choices, value) {
     return (
       '<div class="seg cm-seg sps-seg" role="radiogroup" aria-labelledby="' +
@@ -609,6 +704,10 @@ export var StudentPageStudents = (function () {
     );
   }
 
+  /**
+   * @param {string} label
+   * @param {string} valueHtml
+   */
   function _fact(label, valueHtml) {
     return (
       '<li><span class="sps-fact-label">' + esc(label) + '</span><span class="sps-fact">' + valueHtml + '</span></li>'
@@ -616,11 +715,20 @@ export var StudentPageStudents = (function () {
   }
 
   // The sentence under Overall Grade: what this student sees.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} first
+   */
   function _gradeHint(cid, sid, first) {
     return _shows(cid, sid)
       ? first + ' sees their overall grade at the top of My Learning.'
       : first + '’s overall grade stays off their page. Each piece’s result and feedback still show.';
   }
+  /**
+   * @param {boolean} paused
+   * @param {string} first
+   */
   function _pageHint(paused, first) {
     return paused
       ? first +
@@ -629,6 +737,12 @@ export var StudentPageStudents = (function () {
   }
 
   // The panel's Overall Grade control: Same as Class, Show, Hide, and what it does for this student.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} first
+   * @param {import('../types/strict/L2-24').SpsOptions} o
+   */
   function _gradeCtl(cid, sid, first, o) {
     return (
       '<div class="sps-ctl"><span class="sp-row-title" id="sps-grade-label">Overall Grade</span>' +
@@ -654,6 +768,10 @@ export var StudentPageStudents = (function () {
 
   /* The panel for the student open, or ''. `card` is what the Students
      list knows of their card: { card, cardText, status, until, off }. */
+  /**
+   * @param {string} cid
+   * @param {import('../types/strict/L2-24').SpsCard} card
+   */
   // html-safe: every name, title, question and date goes through esc(); the rest is fixed markup
   function panelHtml(cid, card) {
     var st = _st(cid);
@@ -691,7 +809,7 @@ export var StudentPageStudents = (function () {
         esc(_pageHint(o.paused, first)) +
         '</span></div></section>';
     }
-    var done = [];
+    var /** @type {string[]} */ done = [];
     if (TEACHER_SEES_OPENED) {
       done.push(
         _fact(
@@ -733,7 +851,7 @@ export var StudentPageStudents = (function () {
           f.questions.length === 1 ? 'Question' : 'Questions',
           f.questions
             .map(function (q) {
-              var a = (getAssessments(cid) || []).filter(function (x) {
+              var a = (getAssessments(cid) || []).filter(function (/** @type {FvAssessment} */ x) {
                 return x && x.id === q.assessment_id;
               })[0];
               var words = q.follow_up && !q.follow_up_answer ? q.follow_up : q.question;
@@ -749,7 +867,7 @@ export var StudentPageStudents = (function () {
         ),
       );
     }
-    var cardFacts = [];
+    var /** @type {string[]} */ cardFacts = [];
     cardFacts.push(_fact('Card', esc((card && card.cardText) || 'No Card Yet')));
     if (c && card.status) cardFacts.push(_fact('Status', esc(card.status)));
     if (c && card.until) cardFacts.push(_fact('Works Until', esc(card.until)));
@@ -828,6 +946,10 @@ export var StudentPageStudents = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function _open(cid, sid) {
     var st = _st(cid);
     if (!_student(cid, sid)) return;
@@ -845,10 +967,11 @@ export var StudentPageStudents = (function () {
     }
     _listen();
     _rerender();
-    _focus('#sps-panel-name');
+    focusSelector('#sps-panel-name');
   }
 
   // Close the panel; the focus goes back to the student's name on the list.
+  /** @param {string} cid */
   function close(cid) {
     var st = _st(cid);
     var sid = st.open;
@@ -857,7 +980,7 @@ export var StudentPageStudents = (function () {
     st.fresh = false;
     _unlisten();
     _rerender();
-    _focus('.sps-name[data-student="' + _attr(sid) + '"]');
+    focusSelector('.sps-name[data-student="' + _attr(sid) + '"]');
     return true;
   }
 
@@ -894,12 +1017,17 @@ export var StudentPageStudents = (function () {
 
   /* ── Changing the options ──────────────────────────────────── */
 
-  var GRADE_WORDS = {
+  var GRADE_WORDS = /** @type {Record<string, string[]>} */ ({
     hide: ['’s overall grade is hidden.', 'Overall grade hidden for '],
     show: ['’s overall grade is shown.', 'Overall grade shown for '],
     class: [' follows the class for Show Overall Grade.', 'Class setting for '],
-  };
+  });
 
+  /**
+   * @param {string} cid
+   * @param {string[]} ids
+   * @param {import('../types/strict/L2-24').SpsChange} change
+   */
   function _toastText(cid, ids, change) {
     var one = ids.length === 1 ? _student(cid, ids[0]) : null;
     var first = one ? _first(one) || _name(one) : '';
@@ -922,12 +1050,18 @@ export var StudentPageStudents = (function () {
      { paused }), then a toast with Undo, which puts each student back as
      they were. `focus` is the control to give the focus back to. A Promise
      of setStudentPageOptions' answer. */
+  /**
+   * @param {string} cid
+   * @param {string[]} ids
+   * @param {import('../types/strict/L2-24').SpsChange} what
+   * @param {string} [focus]
+   */
   function change(cid, ids, what, focus) {
     if (typeof setStudentPageOptions !== 'function' || !offered(cid)) {
       return Promise.resolve({ result: 'not_available' });
     }
     // Only the students it changes: a second press changes nobody, and shows no toast whose Undo would undo nothing.
-    var before = {};
+    var before = /** @type {Record<string, import('../types/strict/L2-24').SpsOptions>} */ ({});
     ids = ids.filter(function (sid) {
       var o = optionsOf(cid, sid);
       var same = 'paused' in what ? o.paused === what.paused : o.grade === what.show_overall_grade;
@@ -939,13 +1073,13 @@ export var StudentPageStudents = (function () {
     _memo = {};
     // Shown at once (Demo Mode keeps it; signed in it is laid over the server's until answered).
     _rerender();
-    if (focus) _focus(focus);
+    if (focus) focusSelector(focus);
     var pressed = _active();
     sent.then(function () {
       // A late answer (offline, slow) draws again, and gives the focus back only if the teacher has not moved on.
       var stay = _active() === pressed || _active() === null;
       _rerender();
-      if (focus && stay && _onScreen(cid)) _focus(focus);
+      if (focus && stay && _onScreen(cid)) focusSelector(focus);
     });
     if (typeof showUndoToast === 'function') {
       showUndoToast(_toastText(cid, ids, what), function () {
@@ -956,8 +1090,13 @@ export var StudentPageStudents = (function () {
   }
 
   // Undo: each student back as they were, one change for each value they had.
+  /**
+   * @param {string} cid
+   * @param {Record<string, import('../types/strict/L2-24').SpsOptions>} before
+   * @param {import('../types/strict/L2-24').SpsChange} what
+   */
   function _undo(cid, before, what) {
-    var groups = {};
+    var groups = /** @type {Record<string, string[]>} */ ({});
     Object.keys(before).forEach(function (sid) {
       var v = 'paused' in what ? String(before[sid].paused) : before[sid].grade;
       (groups[v] = groups[v] || []).push(sid);
@@ -970,15 +1109,16 @@ export var StudentPageStudents = (function () {
     Promise.all(sends).then(_rerender);
   }
 
-  var BULK = {
+  var BULK = /** @type {Record<string, import('../types/strict/L2-24').SpsChange>} */ ({
     hide: { show_overall_grade: 'hide' },
     show: { show_overall_grade: 'show' },
     class: { show_overall_grade: 'class' },
     pause: { paused: true },
     open: { paused: false },
-  };
+  });
 
   // Narrow the list to Exceptions and bring it into view (the line under Show Overall Grade).
+  /** @param {string} cid */
   function _showExceptions(cid) {
     if (typeof StudentCards !== 'undefined' && StudentCards.setFilter) StudentCards.setFilter(cid, 'exceptions');
     _rerender();
@@ -989,15 +1129,20 @@ export var StudentPageStudents = (function () {
     if (typeof title.focus === 'function') title.focus({ preventScroll: true });
   }
 
+  /** @param {HTMLElement | null | undefined} el */
   function _cidOf(el) {
-    var box = el && el.closest ? el.closest('[data-cid]') : null;
+    var box = el && el.closest ? /** @type {HTMLElement | null} */ (el.closest('[data-cid]')) : null;
     return box ? box.dataset.cid : null;
   }
 
   // True when the click was this file's.
+  /**
+   * @param {string} action
+   * @param {HTMLElement | null | undefined} el
+   */
   function handleAction(action, el) {
     var cid = _cidOf(el);
-    var data = (el && el.dataset) || {};
+    var data = /** @type {Record<string, string>} */ ((el && el.dataset) || {});
     if (!cid) return /^spStudent/.test(action);
     var st = _st(cid);
     switch (action) {
@@ -1036,7 +1181,7 @@ export var StudentPageStudents = (function () {
               cid,
               ids,
               function () {
-                clearPicked(cid);
+                clearPicked(/** @type {string} */ (cid));
               },
               data.value === 'showcards',
             );
@@ -1050,7 +1195,7 @@ export var StudentPageStudents = (function () {
       case 'spStudentClear':
         st.picked = {};
         _rerender();
-        _focus('.sc-filters .active');
+        focusSelector('.sc-filters .active');
         return true;
       case 'spStudentExceptions':
         _showExceptions(cid);
@@ -1061,6 +1206,7 @@ export var StudentPageStudents = (function () {
 
   /* True when the change was one of this file's ticks. `shownIds` for Select
      Every Student Shown comes from the list on the page. */
+  /** @param {FvActionEl} el */
   function handleChange(el) {
     var act = el && el.dataset ? el.dataset.actionChange : '';
     if (act !== 'spStudentPick' && act !== 'spStudentPickAll') return false;
@@ -1072,7 +1218,7 @@ export var StudentPageStudents = (function () {
       if (sid && el.checked) st.picked[sid] = true;
       else if (sid) delete st.picked[sid];
       _rerender();
-      if (sid) _focus('.sps-check[data-student="' + _attr(sid) + '"]');
+      if (sid) focusSelector('.sps-check[data-student="' + _attr(sid) + '"]');
       return true;
     }
     var table = el.closest ? el.closest('table') : null;
@@ -1084,12 +1230,13 @@ export var StudentPageStudents = (function () {
       else delete st.picked[id];
     });
     _rerender();
-    _focus('[data-action-change="spStudentPickAll"]');
+    focusSelector('[data-action-change="spStudentPickAll"]');
     return true;
   }
 
   /* The filter changed: the ticks go, so the bar acts only on students the
      teacher can see. */
+  /** @param {string} cid */
   function clearPicked(cid) {
     _st(cid).picked = {};
   }
@@ -1104,6 +1251,7 @@ export var StudentPageStudents = (function () {
   }
 
   // Another class is drawn: this one's ticks and panel go.
+  /** @param {string} cid */
   function leave(cid) {
     Object.keys(_state).forEach(function (id) {
       if (id === cid) return;
@@ -1142,17 +1290,17 @@ export var StudentPageStudents = (function () {
     clearPicked: clearPicked,
     closeAll: closeAll,
     // The student whose panel is open in class `cid`, or null.
-    openStudent: function (cid) {
+    openStudent: function (/** @type {string} */ cid) {
       return _st(cid).open;
     },
     handleAction: handleAction,
     handleChange: handleChange,
     // Tests: turn what the teacher sees of what a student opened on or off (off by default).
-    _setTeacherSeesOpened: function (on) {
+    _setTeacherSeesOpened: function (/** @type {boolean} */ on) {
       TEACHER_SEES_OPENED = !!on;
     },
     // Tests: open (or close, with null) a student's panel without drawing.
-    _setOpen: function (cid, sid) {
+    _setOpen: function (/** @type {string} */ cid, /** @type {string | null | undefined} */ sid) {
       _st(cid).open = sid || null;
     },
     _reset: _reset,

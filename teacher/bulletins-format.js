@@ -196,6 +196,7 @@ export const BulletinsFormat = (function () {
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(key) < 0) return null;
     var menu = from && from.closest ? from.closest('.bulletin-menu') : null;
     if (!menu) return null;
+    /** @type {(Element | null)[]} */
     var items = [].slice.call(menu.querySelectorAll('[role="menuitem"]')).filter(function (/** @type {any} */ n) {
       return !n.disabled;
     });

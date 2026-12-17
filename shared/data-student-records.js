@@ -7,7 +7,10 @@ import { ClassCopies } from './class-copies.js';
 import { _createQueued, _createRecFor } from './data-map-helpers.js';
 import { _isUuid } from './data-utilities.js';
 import { _runListSave } from './data-list-saves.js';
+/** @typedef {import('../types/strict/L5-29').ModuleRow} ModuleRow */
+/** @typedef {import('../types/strict/L5-29').CoreSelfEntry} CoreSelfEntry */
 
+/** @param {string} cid */
 export function getModules(cid) {
   if (_cache.modules[cid] !== undefined) return _cache.modules[cid];
   // Pre-init fallback
@@ -26,6 +29,10 @@ export function getModules(cid) {
     return [];
   }
 }
+/**
+ * @param {string} cid
+ * @param {ModuleRow[] | null | undefined} arr
+ */
 export function saveModules(cid, arr) {
   var prev = _loadPersistedCourseFieldSnapshot('modules', cid, (_cache.modules && _cache.modules[cid]) || []);
   _saveCourseField('modules', cid, arr);
@@ -36,8 +43,15 @@ export function saveModules(cid, arr) {
 }
 
 /* Per-course save lock — same pattern as students / assessments. */
+/** @type {Record<string, Promise<unknown>>} */
 export var _moduleSaveQueue = {};
 
+/**
+ * @param {ModuleRow} before
+ * @param {ModuleRow} after
+ * @param {number} beforeIdx
+ * @param {number} afterOrder
+ */
 export function _moduleChanged(before, after, beforeIdx, afterOrder) {
   var beforeOrder = before.sortOrder != null ? Number(before.sortOrder) : beforeIdx;
   return (
@@ -75,6 +89,11 @@ export function _deleteRemovedModules(cid, prev, arrById) {
   return ops;
 }
 
+/**
+ * @param {string} cid
+ * @param {ModuleRow[]} prev
+ * @param {ModuleRow[]} arr
+ */
 export function _persistModulesToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.upsertModule) return;
@@ -83,14 +102,17 @@ export function _persistModulesToCanonical(cid, prev, arr) {
     var hasBaseline = _hasServerState('modules', cid);
     prev = _serverStateOr('modules', cid, prev);
     arr = _cache.modules[cid] || arr;
+    /** @type {Record<string, ModuleRow>} */
     var prevById = {};
     prev.forEach(function (m) {
       if (m && m.id) prevById[m.id] = m;
     });
+    /** @type {Record<string, ModuleRow>} */
     var arrById = {};
     arr.forEach(function (m) {
       if (m && m.id) arrById[m.id] = m;
     });
+    /** @type {Promise<unknown>[]} */
     var ops = [];
     // Adds + updates (idempotent — upsert_module handles both)
     arr.forEach(function (m, idx) {
@@ -134,10 +156,15 @@ export function _persistModulesToCanonical(cid, prev, arr) {
   return _moduleSaveQueue[cid];
 }
 
+/**
+ * @param {string} cid
+ * @param {string} moduleId
+ */
 export function getModuleById(cid, moduleId) {
-  return getModules(cid).find(u => u.id === moduleId);
+  return getModules(cid).find((/** @type {ModuleRow} */ u) => u.id === moduleId);
 }
 
+/** @param {string} cid */
 export function getNotes(cid) {
   if (_cache.notes[cid] !== undefined) return _cache.notes[cid];
   try {
@@ -149,9 +176,15 @@ export function getNotes(cid) {
 }
 /* Per-course note ids: enrollmentId → [note uuid, …], from get_student_profile at load time. A note is saved
    whole by set_student_note, which replaces every row of the student, so the ids are no longer sent. */
+/** @type {Record<string, string[]>} */
 export var _noteIds = {};
+/** @type {Record<string, Promise<unknown>>} */
 export var _noteSaveQueue = {};
 
+/**
+ * @param {string} cid
+ * @param {Record<string, string>} obj
+ */
 export function saveNotes(cid, obj) {
   var prev = _loadPersistedCourseFieldSnapshot('notes', cid, (_cache.notes && _cache.notes[cid]) || {});
   _saveCourseField('notes', cid, obj);
@@ -160,6 +193,11 @@ export function saveNotes(cid, obj) {
   _persistNotesToCanonical(cid, prev, obj);
 }
 
+/**
+ * @param {string} cid
+ * @param {Record<string, string>} prev
+ * @param {Record<string, string>} obj
+ */
 export function _persistNotesToCanonical(cid, prev, obj) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.setStudentNote) return;
@@ -168,7 +206,9 @@ export function _persistNotesToCanonical(cid, prev, obj) {
     var before = _serverStateOr('notes', cid, prev) || {};
     var after = _cache.notes[cid] || obj;
     _rememberServerState('notes', cid, after);
+    /** @type {Promise<unknown>[]} */
     var ops = [];
+    /** @type {Record<string, boolean>} */
     var eids = {};
     Object.keys(before).forEach(function (eid) {
       eids[eid] = true;
@@ -197,6 +237,7 @@ export function _persistNotesToCanonical(cid, prev, obj) {
 }
 
 /* ── Flags ──────────────────────────────────────────────────── */
+/** @param {string} cid */
 export function getFlags(cid) {
   if (_cache.flags[cid] !== undefined) return _cache.flags[cid];
   try {
@@ -206,12 +247,24 @@ export function getFlags(cid) {
     return {};
   }
 }
+/**
+ * @param {string} cid
+ * @param {Record<string, boolean>} obj
+ */
 export function saveFlags(cid, obj) {
   _saveCourseField('flags', cid, obj);
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 export function isStudentFlagged(cid, sid) {
   return !!getFlags(cid)[sid];
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 export function toggleFlag(cid, sid) {
   const flags = getFlags(cid);
   var nextFlagged = !flags[sid];
@@ -235,6 +288,7 @@ export function toggleFlag(cid, sid) {
 }
 
 /* ── Goals & Reflections Storage ───────────────────────────── */
+/** @param {string} cid */
 export function getGoals(cid) {
   if (_cache.goals[cid] !== undefined) return _cache.goals[cid];
   try {
@@ -244,6 +298,10 @@ export function getGoals(cid) {
     return {};
   }
 }
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} obj
+ */
 export function saveGoals(cid, obj) {
   _saveCourseField('goals', cid, obj);
 }
@@ -251,10 +309,17 @@ export function saveGoals(cid, obj) {
 /* When each goal was set (last saved): { sid: { sectionId: ISO date } }.
    Signed in, the server's dates fill it as the class loads; a goal saved here
    dates itself at once, and in Demo Mode that is the only source. */
+/** @param {string} cid */
 export function getGoalDates(cid) {
   if (_cache.goalDates[cid] !== undefined) return _cache.goalDates[cid];
   return _readCopy('goal-dates', cid, {}) || {};
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} sectionId
+ * @param {string | null | undefined} date
+ */
 export function setGoalDate(cid, sid, sectionId, date) {
   const all = Object.assign({}, getGoalDates(cid));
   const mine = Object.assign({}, all[sid] || {});
@@ -268,14 +333,25 @@ export function setGoalDate(cid, sid, sectionId, date) {
    { sid: { termKey: { coreId: { level 1–4, text, goal, date } } } }.
    termKey is 'T' + the term's ordinal, or '' for a class without terms. The
    student's own words, entered by the teacher; never a teacher's grade. */
+/** @param {string} cid */
 export function getCoreSelf(cid) {
   if (_cache.coreSelf[cid] !== undefined) return _cache.coreSelf[cid];
   return _readCopy('core-self', cid, {}) || {};
 }
 /* Saves one self-assessment (entry null, or with nothing in it, removes it). window.v2.saveCoreSelfAssessment
    decides whether it is sent: for a student the server has, or one whose own save waits. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string | null | undefined} termKey
+ * @param {string} coreId
+ * @param {CoreSelfEntry | null | undefined} entry
+ */
 export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
-  const level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
+  const level =
+    entry && /** @type {number} */ (entry.level) >= 1 && /** @type {number} */ (entry.level) <= 4
+      ? Number(entry.level)
+      : null;
   const text = entry && entry.text ? String(entry.text).trim() : '';
   const goal = entry && entry.goal ? String(entry.goal).trim() : '';
   const all = Object.assign({}, getCoreSelf(cid));
@@ -291,6 +367,7 @@ export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
   }
 }
 
+/** @param {string} cid */
 export function getReflections(cid) {
   if (_cache.reflections[cid] !== undefined) return _cache.reflections[cid];
   try {
@@ -300,6 +377,10 @@ export function getReflections(cid) {
     return {};
   }
 }
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} obj
+ */
 export function saveReflections(cid, obj) {
   _saveCourseField('reflections', cid, obj);
 }

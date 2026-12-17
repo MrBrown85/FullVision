@@ -116,6 +116,7 @@ export const CommentLint = (function () {
     ['write', 'down'],
     ['write', 'up'],
   ];
+  /** @type {Record<string, string[]>} */
   var IRREGULAR = {
     bring: ['brought'],
     build: ['built'],
@@ -140,7 +141,7 @@ export const CommentLint = (function () {
     take: ['took', 'taken'],
     write: ['wrote', 'written'],
   };
-  function forms(v) {
+  function forms(/** @type {string} */ v) {
     var out = [v];
     if (/e$/.test(v)) out.push(v + 's', v + 'd', v.slice(0, -1) + 'ing');
     else if (/[^aeiou]y$/.test(v)) out.push(v.slice(0, -1) + 'ies', v.slice(0, -1) + 'ied', v + 'ing');
@@ -374,6 +375,7 @@ export const CommentLint = (function () {
     'brief',
   ];
   // The controlled vocabulary, and why each word is allowed.
+  /** @type {Record<string, string>} */
   var CONTROLLED = {
     // The Letter Grades Order standing words (plan, Sentence grammar).
     excellent: 'standing word; also "work habits are excellent" (plan PR 7)',
@@ -402,7 +404,7 @@ export const CommentLint = (function () {
   /* ── The check ─────────────────────────────────────────────────────── */
 
   /* A template as plain words: each slot and verb choice one word ("X"). */
-  function plain(text) {
+  function plain(/** @type {string} */ text) {
     return String(text)
       .replace(/\{\w+\}/g, 'X')
       .replace(/\[([^|\]]*)\|[^\]]*\]/g, '$1');
@@ -410,7 +412,7 @@ export const CommentLint = (function () {
   // Compounds whose word is no judgement: "high school" is a place, not a
   // mark ("high" alone is evaluative).
   /** @type {[RegExp, string][]} */ var COMPOUNDS = [[/\bhigh school\b/gi, 'highschool']];
-  function words(text) {
+  function words(/** @type {string} */ text) {
     var t = plain(text);
     COMPOUNDS.forEach(function (c) {
       t = t.replace(c[0], c[1]);
@@ -432,7 +434,7 @@ export const CommentLint = (function () {
      the draft holds one such sentence (CommentBank.advises). */
   var ADVICE_RE =
     /\bnext step\b|\bto do next\b|\b(one|the) thing to do\b|\bthe aim this (term|year)\b|\bthe change to make\b|\bthe place to start\b|\bcan start with\b|\bthe first thing for \w+ to do\b/i;
-  function advisesText(text) {
+  function advisesText(/** @type {string} */ text) {
     return ADVICE_RE.test(plain(text));
   }
 
@@ -459,7 +461,7 @@ export const CommentLint = (function () {
     /\bgetting started as soon as class begins\b/gi,
   ];
 
-  function findings(text) {
+  function findings(/** @type {string} */ text) {
     var out = [];
     var p = plain(text);
     var pp = PLAN_PHRASES.reduce(function (t, re) {
@@ -535,7 +537,7 @@ export const CommentLint = (function () {
     'went',
     'won',
   ];
-  function startsPastTense(note) {
+  function startsPastTense(/** @type {string} */ note) {
     var m = String(note || '')
       .trim()
       .toLowerCase()

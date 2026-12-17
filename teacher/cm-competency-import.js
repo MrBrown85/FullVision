@@ -7,30 +7,44 @@ import { esc } from '../shared/html.js';
 export const CmCompetencyImport = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-13').CmCand} CmCand */
+  /** @typedef {import('../types/strict/L1-13').CmReviewOpts} CmReviewOpts */
+  /** @typedef {import('../types/strict/L1-13').CmPairing} CmPairing */
+  /** @typedef {import('../types/strict/L1-13').CmCrosswalkPairs} CmCrosswalkPairs */
+  /** @typedef {import('../types/strict/L1-13').CmMatchKey} CmMatchKey */
+  /** @typedef {import('../types/strict/L1-13').CmReview} CmReview */
+  /** @typedef {import('../types/strict/L1-13').CmAddItem} CmAddItem */
+  /** @typedef {import('../types/strict/L1-13').CmReviewState} CmReviewState */
+  /** @typedef {{ state: CmReviewState, _cmStdCode: (tag: FvTag | undefined) => string, _currentId: (kind: string, id: string) => string, CM_FOLDER_COUNT_SENT: string, _cmAttr: (v: unknown) => string, _cmCompTitle: (sec: FvSection) => string, _cmCrosswalkPairs: (cid: string, secs: FvSection[], live: CmPairing, cands: CmCand[], tags: string[]) => CmCrosswalkPairs, _cmGradeChangeMessage: (cid: string, preview: CePreview) => string, _cmJoinNames: (names: string[], noun: string) => string, _cmRenderAndFocus: (sel: string) => void, renderClassManager: () => void }} CiHost */
+
   /* Handed over by DashClassManager (configure). */
-  var CM_FOLDER_COUNT_SENT,
-    _cmAttr,
-    _cmCompTitle,
-    _cmCrosswalkPairs,
-    _cmGradeChangeMessage,
-    _cmJoinNames,
-    _cmRenderAndFocus,
-    renderClassManager,
-    state,
-    _cmStdCode,
-    _currentId;
+  var /** @type {CiHost['CM_FOLDER_COUNT_SENT']} */ CM_FOLDER_COUNT_SENT,
+    /** @type {CiHost['_cmAttr']} */ _cmAttr,
+    /** @type {CiHost['_cmCompTitle']} */ _cmCompTitle,
+    /** @type {CiHost['_cmCrosswalkPairs']} */ _cmCrosswalkPairs,
+    /** @type {CiHost['_cmGradeChangeMessage']} */ _cmGradeChangeMessage,
+    /** @type {CiHost['_cmJoinNames']} */ _cmJoinNames,
+    /** @type {CiHost['_cmRenderAndFocus']} */ _cmRenderAndFocus,
+    /** @type {CiHost['renderClassManager']} */ renderClassManager,
+    /** @type {CiHost['state']} */ state,
+    /** @type {CiHost['_cmStdCode']} */ _cmStdCode,
+    /** @type {CiHost['_currentId']} */ _currentId;
+  /** @param {Partial<Omit<CiHost, 'state'>> & { state?: import('./dash-class-manager.js').CmState }} h */
   function configure(h) {
-    if ('CM_FOLDER_COUNT_SENT' in h) CM_FOLDER_COUNT_SENT = h.CM_FOLDER_COUNT_SENT;
-    if ('_cmAttr' in h) _cmAttr = h._cmAttr;
-    if ('_cmCompTitle' in h) _cmCompTitle = h._cmCompTitle;
-    if ('_cmCrosswalkPairs' in h) _cmCrosswalkPairs = h._cmCrosswalkPairs;
-    if ('_cmGradeChangeMessage' in h) _cmGradeChangeMessage = h._cmGradeChangeMessage;
-    if ('_cmJoinNames' in h) _cmJoinNames = h._cmJoinNames;
-    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = h._cmRenderAndFocus;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_cmStdCode' in h) _cmStdCode = h._cmStdCode;
-    if ('_currentId' in h) _currentId = h._currentId;
+    if ('CM_FOLDER_COUNT_SENT' in h)
+      CM_FOLDER_COUNT_SENT = /** @type {CiHost['CM_FOLDER_COUNT_SENT']} */ (h.CM_FOLDER_COUNT_SENT);
+    if ('_cmAttr' in h) _cmAttr = /** @type {CiHost['_cmAttr']} */ (h._cmAttr);
+    if ('_cmCompTitle' in h) _cmCompTitle = /** @type {CiHost['_cmCompTitle']} */ (h._cmCompTitle);
+    if ('_cmCrosswalkPairs' in h) _cmCrosswalkPairs = /** @type {CiHost['_cmCrosswalkPairs']} */ (h._cmCrosswalkPairs);
+    if ('_cmGradeChangeMessage' in h)
+      _cmGradeChangeMessage = /** @type {CiHost['_cmGradeChangeMessage']} */ (h._cmGradeChangeMessage);
+    if ('_cmJoinNames' in h) _cmJoinNames = /** @type {CiHost['_cmJoinNames']} */ (h._cmJoinNames);
+    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = /** @type {CiHost['_cmRenderAndFocus']} */ (h._cmRenderAndFocus);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {CiHost['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {CiHost['state']} */ (/** @type {unknown} */ (h.state));
+    if ('_cmStdCode' in h) _cmStdCode = /** @type {CiHost['_cmStdCode']} */ (h._cmStdCode);
+    if ('_currentId' in h) _currentId = /** @type {CiHost['_currentId']} */ (h._currentId);
   }
 
   /* ── Review: Re-link and CSV import ─────────────────────────
@@ -40,6 +54,7 @@ export const CmCompetencyImport = (function () {
      version. Not in the class: added, or put back with its scores if the
      teacher removed it earlier. In the class but not incoming: kept unless
      the teacher picks Remove (scores kept either way). */
+  /** @param {unknown} s */
   function _cmNorm(s) {
     return String(s || '')
       .replace(/\s+/g, ' ')
@@ -48,6 +63,7 @@ export const CmCompetencyImport = (function () {
   }
 
   // Wording compared without its closing full stop or curly quotes.
+  /** @param {unknown} s */
   function _cmLoose(s) {
     return _cmNorm(s)
       .replace(/[\u2018\u2019]/g, "'")
@@ -55,6 +71,7 @@ export const CmCompetencyImport = (function () {
       .replace(/[.\s]+$/, '');
   }
 
+  /** @param {string[] | undefined} a @param {string[] | undefined} b */
   function _cmSameList(a, b) {
     a = (a || []).map(_cmNorm);
     b = (b || []).map(_cmNorm);
@@ -66,28 +83,33 @@ export const CmCompetencyImport = (function () {
     );
   }
 
+  /** @param {string} cid @param {string} tagId */
   function _cmScoredAssessments(cid, tagId) {
+    /** @type {Record<string, boolean>} */
     var seen = {};
     var scores = getScores(cid) || {};
     Object.keys(scores).forEach(function (sid) {
-      (scores[sid] || []).forEach(function (s) {
+      (scores[sid] || []).forEach(function (/** @type {FvScoreEntry & { score: number, assessmentId: string }} */ s) {
         if (s && s.tagId === tagId && s.score > 0) seen[s.assessmentId] = true;
       });
     });
     return Object.keys(seen).length;
   }
 
+  /** @param {string} cid @param {FvTag | undefined} tag */
   function _cmScoresNote(cid, tag) {
     var n = tag ? _cmScoredAssessments(cid, tag.id) : 0;
     return n ? 'Has scores in ' + n + (n === 1 ? ' assessment.' : ' assessments.') : 'No scores yet.';
   }
 
+  /** @param {number} n */
   function _cmIcanNote(n) {
     return n + (n === 1 ? ' I Can statement' : ' I Can statements');
   }
 
   // Pair incoming competencies with sections, one pass per key so a
   // wording match is never taken by an earlier code or title match.
+  /** @param {CmCand[]} cands @param {FvSection[]} secs @param {CmMatchKey[]} keys @param {CmPairing} [start] @returns {CmPairing} */
   function _cmMatch(cands, secs, keys, start) {
     var pairs = start ? start.pairs : {};
     var used = start ? start.used : {};
@@ -109,6 +131,7 @@ export const CmCompetencyImport = (function () {
     return { pairs: pairs, used: used };
   }
 
+  /** @type {CmMatchKey[]} */
   var CM_MATCH_KEYS = [
     // The bank's own id: a class built from the rebuilt bank.
     {
@@ -149,8 +172,10 @@ export const CmCompetencyImport = (function () {
     },
   ];
 
+  /** @param {string} cid @param {CmCand[]} cands @param {CmReviewOpts} opts @returns {CmReview} */
   function _cmBuildCompReview(cid, cands, opts) {
-    var secs = (getLearningMap(cid).sections || []).filter(function (s) {
+    /** @type {FvSection[]} */
+    var secs = (getLearningMap(cid).sections || []).filter(function (/** @type {FvSection} */ s) {
       return s.tags && s.tags[0];
     });
     var removed = getRemovedSections(cid).filter(function (r) {
@@ -161,13 +186,17 @@ export const CmCompetencyImport = (function () {
     // curriculum's version is a replacement, not the teacher's edit); then
     // wording, code and title.
     var live = _cmMatch(cands, secs, CM_MATCH_KEYS.slice(0, 1));
+    /** @type {CmCrosswalkPairs} */
     var crosswalk =
-      opts.kind === 'curriculum' ? _cmCrosswalkPairs(cid, secs, live, cands, opts.tags || []) : { by: {}, exact: {} };
+      opts.kind === 'curriculum'
+        ? _cmCrosswalkPairs(cid, secs, live, cands, opts.tags || [])
+        : { by: {}, exact: {}, match: {} };
     var replacedBy = crosswalk.by;
     Object.keys(crosswalk.match).forEach(function (si) {
       live.used[si] = true;
       live.pairs[crosswalk.match[si]] = Number(si);
     });
+    /** @type {Record<string, boolean>} */
     var takenCand = {};
     Object.keys(replacedBy).forEach(function (si) {
       live.used[si] = true;
@@ -177,6 +206,7 @@ export const CmCompetencyImport = (function () {
       });
     });
     _cmMatch(cands, secs, CM_MATCH_KEYS.slice(1), live);
+    /** @type {number[]} */
     var rest = [];
     cands.forEach(function (c, ci) {
       if (live.pairs[ci] == null) rest.push(ci);
@@ -190,7 +220,7 @@ export const CmCompetencyImport = (function () {
       }),
       CM_MATCH_KEYS,
     );
-    /** @type {any} */
+    /** @type {CmReview} */
     var review = {
       cid: cid,
       kind: opts.kind,
@@ -256,6 +286,7 @@ export const CmCompetencyImport = (function () {
 
   /* Open the review. A signed-in teacher's removed competencies come from
      the server too, so one removed on another device is offered back. */
+  /** @param {string} cid @param {CmCand[]} cands @param {CmReviewOpts} opts */
   function _cmOpenCompReview(cid, cands, opts) {
     state.cmCompReview = _cmBuildCompReview(cid, cands, opts);
     state.cmCompReview.cands = cands;
@@ -278,11 +309,14 @@ export const CmCompetencyImport = (function () {
     }
   }
 
+  /** @param {string[] | undefined} mine @param {string[] | undefined} theirs */
   function _cmIcanDiffNote(mine, theirs) {
+    /** @type {Record<string, boolean>} */
     var t = {};
     (theirs || []).forEach(function (s) {
       t[_cmNorm(s)] = true;
     });
+    /** @type {Record<string, boolean>} */
     var m = {};
     (mine || []).forEach(function (s) {
       m[_cmNorm(s)] = true;
@@ -299,6 +333,7 @@ export const CmCompetencyImport = (function () {
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
 
+  /** @param {string} cid */
   function _cmRenderCompReview(cid) {
     var r = state.cmCompReview;
     if (!r) return '';
@@ -310,10 +345,17 @@ export const CmCompetencyImport = (function () {
         return c ? c.course_name : t;
       })
       .join(', ');
+    /** @param {FvSection | { color?: string } | null | undefined} sec @param {string | undefined} code */
     function chip(sec, code) {
       var color = (sec && sec.color) || (getLearningMap(cid).subjects || [{}])[0].color || 'var(--active)';
       return code ? '<span class="cm-std-code" style="--chip:' + color + '">' + esc(code) + '</span>' : '';
     }
+    /**
+     * @template T
+     * @param {string} title
+     * @param {T[]} items
+     * @param {(item: T, i: number) => string} body
+     */
     function group(title, items, body) {
       if (!items.length) return '';
       return (
@@ -348,6 +390,7 @@ export const CmCompetencyImport = (function () {
       var tag = x.sec.tags[0];
       var many = x.cands.length > 1;
       var note = !many ? 'Your scores stay with it.' : _cmReplacedNote(cid, x);
+      /** @param {string} pick @param {string} label @param {string} inner */
       function option(pick, label, inner) {
         return (
           '<label class="cm-cr-option' +
@@ -452,6 +495,7 @@ export const CmCompetencyImport = (function () {
       var mineIcans = tag.i_can_statements || [];
       var wording =
         _cmNorm(tag.text) === _cmNorm(c.cand.text) ? '' : tag.text ? ' \u00B7 wording edited' : ' \u00B7 no wording';
+      /** @param {string} pick @param {string} label @param {string} name @param {string} note */
       function option(pick, label, name, note) {
         return (
           '<label class="cm-cr-option' +
@@ -507,6 +551,7 @@ export const CmCompetencyImport = (function () {
     html += group('Only in Your Class', r.onlyMine, function (o, i) {
       var tag = o.sec.tags[0];
       var why = file ? 'Not in the file.' : tag.source_text ? 'Not in this curriculum.' : 'One of your own.';
+      /** @param {string} pick @param {string} label */
       function seg(pick, label) {
         return (
           '<label class="cm-cr-seg' +
@@ -600,18 +645,22 @@ export const CmCompetencyImport = (function () {
     return html;
   }
 
+  /** @param {CmReview} r */
   function _cmCompReviewLinkChanges(r) {
     if (r.kind === 'file') return false;
     var now = (COURSES[r.cid] && COURSES[r.cid].curriculumTags) || [];
     return now.slice().sort().join('|') !== (r.tags || []).slice().sort().join('|');
   }
 
+  /** @param {CmReview} r */
   function _cmCompReviewParts(r) {
     var file = r.kind === 'file';
     return {
-      back: r.add.filter(function (a) {
-        return a.on && a.removed;
-      }),
+      back: /** @type {Array<CmAddItem & { removed: FvSection }>} */ (
+        r.add.filter(function (a) {
+          return a.on && a.removed;
+        })
+      ),
       add: r.add.filter(function (a) {
         return a.on && !a.removed;
       }),
@@ -629,11 +678,13 @@ export const CmCompetencyImport = (function () {
     };
   }
 
+  /** @param {CmReview} r */
   function _cmCompReviewCount(r) {
     var p = _cmCompReviewParts(r);
     return p.back.length + p.add.length + p.theirs.length + p.replaced.length + p.fill.length + p.remove.length;
   }
 
+  /** @param {CmReview} r */
   function _cmCompReviewSummary(r) {
     var p = _cmCompReviewParts(r);
     var n = _cmCompReviewCount(r);
@@ -642,6 +693,11 @@ export const CmCompetencyImport = (function () {
         ? '<strong>No competency changes.</strong> Apply saves the new curriculum link.'
         : '<strong>No changes.</strong>';
     }
+    /**
+     * @template T
+     * @param {T[]} list
+     * @param {(item: T) => string} fn
+     */
     function names(list, fn) {
       return list.map(fn);
     }
@@ -742,14 +798,20 @@ export const CmCompetencyImport = (function () {
     return '<strong>' + n + (n === 1 ? ' change:' : ' changes:') + '</strong> ' + esc(phrases.join('; ')) + '.' + tail;
   }
 
+  /** @param {number} idx @param {unknown} on */
   function cmCompReviewToggle(idx, on) {
     if (!state.cmCompReview || !state.cmCompReview.add[idx]) return;
     state.cmCompReview.add[idx].on = !!on;
     _cmRenderAndFocus('[data-action-change="cmCompReviewToggle"][data-idx=' + _cmAttr(idx) + ']');
   }
 
+  /** @param {string} group @param {number} idx @param {string} pick */
   function cmCompReviewPick(group, idx, pick) {
-    var list = state.cmCompReview && state.cmCompReview[group];
+    var list =
+      state.cmCompReview &&
+      /** @type {Record<string, Array<{ pick: string }> | undefined>} */ (/** @type {unknown} */ (state.cmCompReview))[
+        group
+      ];
     if (!list || !list[idx]) return;
     list[idx].pick = pick;
     _cmRenderAndFocus(
@@ -785,6 +847,7 @@ export const CmCompetencyImport = (function () {
   /* Apply the review. Changes to the learning map that would move any
      student's overall proficiency ask first, with the count, as the
      grading settings do. */
+  /** @param {boolean} [confirmed] */
   function cmCompReviewApply(confirmed) {
     var r = state.cmCompReview;
     if (!r) return;
@@ -797,7 +860,7 @@ export const CmCompetencyImport = (function () {
 
     if ((touchesMap || p.back.length || p.remove.length) && confirmed !== true) {
       // The copy gets the whole Apply, in its order: put back, map edits, removals.
-      var preview = previewLearningMapChange(cid, function (copy) {
+      var preview = previewLearningMapChange(cid, function (/** @type {FvLearningMap} */ copy) {
         if (!copy.sections) copy.sections = [];
         p.back.forEach(function (a) {
           var id = a.removed.id;
@@ -809,6 +872,7 @@ export const CmCompetencyImport = (function () {
             copy.sections.push(structuredClone(a.removed));
         });
         if (touchesMap) _cmApplyReviewToMap(cid, copy, p);
+        /** @type {Record<string, boolean>} */
         var drop = {};
         removeIds.forEach(function (id) {
           drop[resolveLearningMapId(cid, 'section', id)] = true;
@@ -854,10 +918,12 @@ export const CmCompetencyImport = (function () {
   /* The review's changes to a learning map: Replaced in the Curriculum
      first (it makes the Ministry folders), then the additions, the I Can
      fills and the curriculum versions. */
+  /** @param {string} cid @param {FvLearningMap} map @param {ReturnType<typeof _cmCompReviewParts>} p */
   function _cmApplyReviewToMap(cid, map, p) {
     if (!map.subjects) map.subjects = [];
     if (!map.sections) map.sections = [];
     if (!map.competencyGroups) map.competencyGroups = [];
+    /** @type {Record<string, boolean>} */
     var taken = {};
     map.sections.forEach(function (s) {
       taken[s.id] = true;
@@ -865,17 +931,20 @@ export const CmCompetencyImport = (function () {
     getRemovedSections(cid).forEach(function (x) {
       if (x && x.section) taken[x.section.id] = true;
     });
+    /** @param {string} base */
     function freshId(base) {
       var id = base && !taken[base] ? base : (base ? base + '_' : '') + uid();
       taken[id] = true;
       return id;
     }
+    /** @param {string} id */
     function findSec(id) {
       return map.sections.find(function (s) {
         return s.id === _currentId('section', id);
       });
     }
     // The class's folder with a Ministry folder's name, made if missing.
+    /** @param {string} name @param {string} [color] */
     function folderFor(name, color) {
       if (!name) return null;
       var grp = _cmFolderNamed(map, name);
@@ -884,15 +953,16 @@ export const CmCompetencyImport = (function () {
           id: 'grp_' + uid(),
           name: name,
           color: color || '#6366f1',
-          sortOrder: map.competencyGroups.length,
+          sortOrder: /** @type {FvCompetencyGroup[]} */ (map.competencyGroups).length,
         };
-        map.competencyGroups.push(grp);
+        /** @type {FvCompetencyGroup[]} */ (map.competencyGroups).push(grp);
       }
       return grp;
     }
     // A curriculum competency as a new row of this class.
+    /** @param {CmCand} c @param {FvCompetencyGroup | null | undefined} grp */
     function addFromCurriculum(c, grp) {
-      var add = structuredClone(c.section);
+      var add = structuredClone(/** @type {FvSection} */ (c.section));
       add.id = freshId('');
       add.tags[0].id = add.id;
       var subjectId = _cmClassSubjectFor(map, c.subject);
@@ -915,7 +985,7 @@ export const CmCompetencyImport = (function () {
       var subjectId = _cmClassSubjectFor(map, lead.subject);
       if (subjectId && sec.subject !== subjectId) {
         sec.subject = tag.subject = subjectId;
-        sec.color = tag.color = lead.section.color;
+        sec.color = tag.color = /** @type {FvSection} */ (lead.section).color;
       }
       if (x.cands.length === 1) {
         tag.label = lead.label;
@@ -925,13 +995,13 @@ export const CmCompetencyImport = (function () {
         tag.i_can_statements = lead.icans.slice();
         tag.bank_id = lead.bank_id || null;
         sec.name = tag.name = lead.label;
-        sec.shortName = tag.shortName = lead.section.shortName;
+        sec.shortName = tag.shortName = /** @type {FvSection} */ (lead.section).shortName;
         return;
       }
       var home = _cmReplacedHome(x);
-      if (home) sec.groupId = folderFor(home, sec.color).id;
+      if (home) sec.groupId = /** @type {FvCompetencyGroup} */ (folderFor(home, sec.color)).id;
       x.cands.forEach(function (c) {
-        addFromCurriculum(c, folderFor(c.folder, c.section.color));
+        addFromCurriculum(c, folderFor(c.folder, /** @type {FvSection} */ (c.section).color));
       });
     });
 
@@ -948,12 +1018,13 @@ export const CmCompetencyImport = (function () {
       var id = freshId('');
       var label = c.label || c.text.slice(0, 40);
       var short = label.split(' ')[0];
+      /** @type {FvSection} */
       var sec = {
         id: id,
         subject: sub.id,
         name: label,
         shortName: short,
-        color: sub.color,
+        color: /** @type {string} */ (sub.color),
         tags: [
           {
             id: id,
@@ -961,7 +1032,7 @@ export const CmCompetencyImport = (function () {
             label: label,
             text: c.text,
             i_can_statements: c.icans.slice(),
-            color: sub.color,
+            color: /** @type {string} */ (sub.color),
             subject: sub.id,
             name: label,
             shortName: short,
@@ -969,7 +1040,7 @@ export const CmCompetencyImport = (function () {
         ],
       };
       if (!sec.tags[0].code) delete sec.tags[0].code;
-      if (c.folder) sec.groupId = folderFor(c.folder, '#6366f1').id;
+      if (c.folder) sec.groupId = /** @type {FvCompetencyGroup} */ (folderFor(c.folder, '#6366f1')).id;
       map.sections.push(sec);
     });
 
@@ -994,6 +1065,7 @@ export const CmCompetencyImport = (function () {
 
   /* The class's course for a curriculum candidate's: the one with its id
      or its name, else a new one with a fresh id. */
+  /** @param {FvLearningMap} map @param {FvSubject | undefined} subject */
   function _cmClassSubjectFor(map, subject) {
     if (!subject) return null;
     var own = (map.subjects || []).find(function (s) {
@@ -1008,8 +1080,10 @@ export const CmCompetencyImport = (function () {
 
   /* Where Add the Curriculum Version puts things, in words: each Ministry
      folder the statements go to, and where the old competency goes. */
+  /** @param {string} cid @param {import('../types/strict/L1-13').CmReplacedItem} x */
   function _cmReplacedNote(cid, x) {
     var map = getLearningMap(cid);
+    /** @type {string[]} */
     var folders = [];
     x.cands.forEach(function (c) {
       if (c.folder && folders.indexOf(c.folder) < 0) folders.push(c.folder);
@@ -1033,7 +1107,9 @@ export const CmCompetencyImport = (function () {
   }
 
   // The Ministry folder most of a merged line's statements go to.
+  /** @param {import('../types/strict/L1-13').CmReplacedItem} x */
   function _cmReplacedHome(x) {
+    /** @type {Record<string, number>} */
     var count = {};
     var best = '';
     x.cands.forEach(function (c) {
@@ -1044,6 +1120,7 @@ export const CmCompetencyImport = (function () {
     return best;
   }
 
+  /** @param {FvLearningMap} map @param {string} name */
   function _cmFolderNamed(map, name) {
     return (map.competencyGroups || []).find(function (g) {
       return _cmNorm(g.name) === _cmNorm(name);
@@ -1052,6 +1129,7 @@ export const CmCompetencyImport = (function () {
 
   /* The Remove confirm: what it does to grades, then that the scores are
      kept for putting it back. */
+  /** @param {string} cid @param {string[]} secIds @param {string} lead */
   function _cmRemoveMessage(cid, secIds, lead) {
     var preview = previewCompetencyRemoval(cid, secIds);
     var moves = preview.changed

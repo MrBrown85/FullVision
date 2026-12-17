@@ -47,6 +47,47 @@ import {
   levelOrderFor,
 } from '../shared/constants.js';
 
+/**
+ * @typedef {{ text: string, word: string, letter: string }} FeedbackGrade
+ * @typedef {{ text: string, date: string, dateIso: string }} FeedbackLine
+ * @typedef {{
+ *   criterionId: string,
+ *   name: string,
+ *   codes: string[],
+ *   levels: Record<string, string>,
+ *   level: number,
+ *   mod: number,
+ *   mixed: boolean,
+ *   comment: string,
+ *   beyond: string,
+ *   checks: Record<string, { id: string, label: string, ticked: boolean }[]> | null,
+ * }} FeedbackRubricRow
+ * @typedef {{
+ *   name: string,
+ *   style: string,
+ *   levelOrder: (number | string)[],
+ *   rows: FeedbackRubricRow[],
+ *   scale?: import('../types/strict/L0-04').RubricColumn[],
+ * }} FeedbackRubric
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   date: string,
+ *   dateIso: string,
+ *   category: string,
+ *   kind: string,
+ *   grade: FeedbackGrade | null,
+ *   status: string,
+ *   feedback: FeedbackLine[],
+ *   rubric: FeedbackRubric | null,
+ *   mark?: unknown,
+ *   score?: string,
+ *   outOf?: string,
+ *   percent?: string,
+ * }} FeedbackItem
+ * @typedef {{ id: string, date: string, dateIso: string, text: string, tags: string[] }} FeedbackObservation
+ */
+
 export const ReportFeedback = (function () {
   'use strict';
 
@@ -58,20 +99,20 @@ export const ReportFeedback = (function () {
 
   var LEVELS = [4, 3, 2, 1];
 
-  function _when(iso) {
+  function _when(/** @type {string | null | undefined} */ iso) {
     if (!iso) return '';
     var d = parseLocalDate(iso);
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function _statusLabel(status) {
+  function _statusLabel(/** @type {string | null | undefined} */ status) {
     return status === 'NS' ? 'Missing' : status === 'EXC' ? 'Excused' : status === 'LATE' ? 'Late' : '';
   }
 
   /* The pill: the proficiency word unless the class is Letter, the letter
      and % unless it is Proficiency. Null when the cell has no score. */
-  function _grade(cid, sid, assessment) {
+  function _grade(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvAssessment} */ assessment) {
     var cv = assessmentCellValue(cid, sid, assessment);
     if (cv.kind === 'complete') {
       return { text: cv.mark === 'complete' ? 'Complete' : 'Incomplete', word: '', letter: '' };
@@ -87,15 +128,20 @@ export const ReportFeedback = (function () {
     return text ? { text: text, word: word, letter: letter } : null;
   }
 
-  function _feedback(cid, sid, aid) {
+  function _feedback(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return RubricPrint.feedbackItems(cid, sid, aid).map(function (f) {
       return { text: f.text, date: _when(f.date), dateIso: f.date };
     });
   }
 
   /* An Advanced Rubric's checkboxes at every level, ticked or not. */
+  /**
+   * @param {FvCriterion} criterion
+   * @param {string[]} ticked
+   * @param {(number | string)[]} [levels]
+   */
   function _checks(criterion, ticked, levels) {
-    var out = {};
+    var /** @type {Record<string, { id: string, label: string, ticked: boolean }[]>} */ out = {};
     (levels || LEVELS).forEach(function (lv) {
       out[lv] = RubricChecks.checksAt(criterion, lv).map(function (check) {
         return { id: check.id, label: check.label || '', ticked: ticked.indexOf(check.id) >= 0 };
@@ -104,72 +150,79 @@ export const ReportFeedback = (function () {
     return out;
   }
 
-  function _rubric(cid, sheet) {
+  function _rubric(/** @type {string} */ cid, /** @type {RubricGradedSheet} */ sheet) {
     var r = sheet.rubric;
     var style = r.kind ? 'standard' : rubricStyle(r);
     // A Six-Point rubric's levels are its six scores, read back from the
     // stored level and ± (shared/rubric-scale.js); they carry no ±.
     var six = !!window.RubricScale && RubricScale.has(r);
     var order = six ? RubricScale.keys(r, levelOrderFor(cid)) : levelOrderFor(cid);
-    var out = {
-      name: r.name || '',
-      style: style,
-      levelOrder: order,
-      rows: sheet.rows.map(function (row) {
-        var c = row.criterion;
-        var levels = {};
-        (six ? order : LEVELS).forEach(function (lv) {
-          levels[lv] = (c.levels && (c.levels[lv] || c.levels[String(lv)])) || '';
-        });
-        if (six)
+    var /** @type {FeedbackRubric} */ out = {
+        name: r.name || '',
+        style: style,
+        levelOrder: order,
+        rows: sheet.rows.map(function (row) {
+          var c = row.criterion;
+          var /** @type {Record<string, string>} */ levels = {};
+          (six ? order : LEVELS).forEach(function (lv) {
+            levels[lv] = (c.levels && (c.levels[lv] || c.levels[String(lv)])) || '';
+          });
+          if (six)
+            return {
+              criterionId: c.id,
+              name: c.name || '',
+              codes: row.codes.slice(),
+              levels: levels,
+              level: row.level ? RubricScale.fromStored(r, row.level, row.mod) : 0,
+              mod: 0,
+              mixed: row.mixed,
+              comment: row.comment || '',
+              beyond: '',
+              checks: style === 'advanced' ? _checks(c, sheet.ticked || [], order) : null,
+            };
           return {
             criterionId: c.id,
             name: c.name || '',
             codes: row.codes.slice(),
             levels: levels,
-            level: row.level ? RubricScale.fromStored(r, row.level, row.mod) : 0,
-            mod: 0,
+            level: row.level,
+            mod: row.mod,
             mixed: row.mixed,
             comment: row.comment || '',
-            beyond: '',
-            checks: style === 'advanced' ? _checks(c, sheet.ticked || [], order) : null,
+            beyond: style === 'single_point' ? row.beyond || '' : '',
+            checks: style === 'advanced' ? _checks(c, sheet.ticked || []) : null,
           };
-        return {
-          criterionId: c.id,
-          name: c.name || '',
-          codes: row.codes.slice(),
-          levels: levels,
-          level: row.level,
-          mod: row.mod,
-          mixed: row.mixed,
-          comment: row.comment || '',
-          beyond: style === 'single_point' ? row.beyond || '' : '',
-          checks: style === 'advanced' ? _checks(c, sheet.ticked || []) : null,
-        };
-      }),
-    };
+        }),
+      };
     // Its own level columns; the cards name each by RubricScale.label.
     if (six) out.scale = RubricScale.columns(r);
     return out;
   }
 
   /* The item for one assessment, or null when it has nothing to show. */
-  function _item(cid, student, a, dateIso, cats) {
+  function _item(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {FvAssessment} */ a,
+    /** @type {string} */ dateIso,
+    /** @type {Record<string, string | undefined>} */ cats,
+  ) {
     var sid = student.id;
     var status = ReportScores.getAssignmentStatus(cid, sid, a.id);
     var feedback = _feedback(cid, sid, a.id);
-    var item = {
-      id: a.id,
-      title: a.title || '',
-      date: _when(dateIso),
-      dateIso: dateIso,
-      category: cats[a.categoryId || a.category_id] || '',
-      kind: '',
-      grade: /** @type {ReturnType<typeof _grade>} */ (null),
-      status: _statusLabel(status),
-      feedback: feedback,
-      rubric: /** @type {ReturnType<typeof _rubric> | null} */ (null),
-    };
+    var catId = a.categoryId || a.category_id;
+    var /** @type {FeedbackItem} */ item = {
+        id: a.id,
+        title: a.title || '',
+        date: _when(dateIso),
+        dateIso: dateIso,
+        category: (catId && cats[catId]) || '',
+        kind: '',
+        grade: /** @type {ReturnType<typeof _grade>} */ (null),
+        status: _statusLabel(status),
+        feedback: feedback,
+        rubric: /** @type {ReturnType<typeof _rubric> | null} */ (null),
+      };
     var off = status === 'NS' || status === 'EXC';
     if (isPointsScored(a)) {
       if (!feedback.length) return null;
@@ -203,39 +256,45 @@ export const ReportFeedback = (function () {
     // stays there. A rubric of the teacher's own prints whenever scored.
     if (!written && (!sheet || /** @type {any} */ (sheet.rubric).kind)) return null;
     item.kind = sheet ? /** @type {any} */ (sheet.rubric).kind || 'rubric' : 'general';
-    item.rubric = sheet ? _rubric(cid, sheet) : null;
+    item.rubric = sheet ? _rubric(cid, /** @type {RubricGradedSheet} */ (sheet)) : null;
     item.grade = off ? null : _grade(cid, sid, a);
     return item;
   }
 
   /* The recording a card prints (teacher/report-feedback-recording.js), or null; behind the recordings flag. The call
      goes by name, so the scores-memory guard does not follow it into the recordings code. */
-  function _recording(cid, student, aid) {
+  function _recording(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {string} */ aid) {
     var mod = window['ReportFeedbackRecording'];
     return mod ? mod['forItem'](cid, student, aid) : null;
   }
 
   /* One student's feedback items, the year to date as of the report's end
      (Colin, 2026-11-03). opts.order: 'oldest' (default) or 'newest'. */
-  function forStudentBare(cid, student, opts) {
+  function forStudentBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent | null | undefined} */ student,
+    /** @type {{ order?: string } | undefined} */ opts,
+  ) {
     if (!student) return [];
-    var cats = {};
-    (getCategories(cid) || []).forEach(function (c) {
+    var /** @type {Record<string, string | undefined>} */ cats = {};
+    (getCategories(cid) || []).forEach(function (/** @type {FvCategory} */ c) {
       cats[c.id] = c.name;
     });
     var list = getAssignedAssessments(cid)
-      .filter(function (a) {
+      .filter(function (/** @type {FvAssessment} */ a) {
         return a && !isDibelsScored(a) && assessmentInYearToDate(cid, a);
       })
-      .map(function (a) {
+      .map(function (/** @type {FvAssessment} */ a) {
         return { a: a, d: _assessmentDate(a) || '' };
       })
-      .sort(function (x, y) {
-        return x.d.localeCompare(y.d) || String(x.a.title || '').localeCompare(String(y.a.title || ''));
-      });
+      .sort(
+        function (/** @type {{ a: FvAssessment, d: string }} */ x, /** @type {{ a: FvAssessment, d: string }} */ y) {
+          return x.d.localeCompare(y.d) || String(x.a.title || '').localeCompare(String(y.a.title || ''));
+        },
+      );
     if (opts && opts.order === 'newest') list.reverse();
     return list
-      .map(function (x) {
+      .map(function (/** @type {{ a: FvAssessment, d: string }} */ x) {
         var item = _item(cid, student, x.a, x.d, cats);
         // A recording prints one line, the comments at their times and the students' transcript (call 9).
         var rec = item ? _recording(cid, student, String(x.a.id)) : null;
@@ -246,11 +305,11 @@ export const ReportFeedback = (function () {
 
   /* The dates a report term covers: the class's reporting term for
      'term-N', else the term in view, else all time (null). */
-  function _termRange(cid, termId) {
+  function _termRange(/** @type {string} */ cid, /** @type {string | null | undefined} */ termId) {
     var m = String(termId || '').match(/^term-(\d+)$/);
     if (m) {
       var n = Number(m[1]);
-      var term = getReportingTerms(cid).find(function (t) {
+      var term = getReportingTerms(cid).find(function (/** @type {{ ordinal: number }} */ t) {
         return t.ordinal === n;
       });
       if (term && term.starts_on && term.ends_on) return { from: term.starts_on, to: term.ends_on };
@@ -261,8 +320,8 @@ export const ReportFeedback = (function () {
 
   /* The labels an observation is tagged with: its linked competency, then
      its tags (dispositions, Core Competencies, the teacher's own). */
-  function _obsTags(cid, ob) {
-    var out = [];
+  function _obsTags(/** @type {string} */ cid, /** @type {FvObservation} */ ob) {
+    var /** @type {string[]} */ out = [];
     if (ob.competencyId) {
       var tag = getTagById(cid, ob.competencyId);
       if (tag && (tag.label || tag.name)) out.push(tag.label || tag.name);
@@ -277,7 +336,11 @@ export const ReportFeedback = (function () {
   /* The student's observations in the term, oldest first:
      [{ id, date ("Oct 6"), dateIso, text, tags }]. Comments on an
      assessment are left out: they are that card's feedback. */
-  function observations(cid, student, termId) {
+  function observations(
+    /** @type {string} */ cid,
+    /** @type {FvStudent | null | undefined} */ student,
+    /** @type {string | null | undefined} */ termId,
+  ) {
     if (!student) return [];
     var range = _termRange(cid, termId);
     return getStudentQuickObs(cid, student.id)
@@ -304,13 +367,24 @@ export const ReportFeedback = (function () {
       });
   }
 
-  var ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
+  var /** @type {Record<string, string>} */ ENTITIES = {
+      '&amp;': '&',
+      '&lt;': '<',
+      '&gt;': '>',
+      '&quot;': '"',
+      '&#39;': "'",
+      '&nbsp;': ' ',
+    };
 
   /* The Term Questionnaire's comment for the student as plain text, a
      paragraph per line, or ''. The questionnaire saves plain text; a
      comment from the old editor is HTML until it is next edited
      (renderBlockTeacherNarrative's rule). */
-  function termComment(cid, student, termId) {
+  function termComment(
+    /** @type {string} */ cid,
+    /** @type {FvStudent | null | undefined} */ student,
+    /** @type {string | null | undefined} */ termId,
+  ) {
     if (!student) return '';
     var rating = getStudentTermRating(cid, student.id, termId);
     var narrative = rating && rating.narrative ? String(rating.narrative) : '';

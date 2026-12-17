@@ -56,7 +56,7 @@ export const AssignCalendarSelbar = (function () {
     var esc = G.esc;
     var now = lateChoices(cid, piece);
     var items = now.list
-      .map(function (c) {
+      .map(function (/** @type {{ value: string, icon: string, label: string, on: boolean }} */ c) {
         return (
           '<button type="button" role="menuitemradio" class="assess-menu-item" aria-checked="' +
           c.on +

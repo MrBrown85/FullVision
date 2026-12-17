@@ -21,24 +21,32 @@
    answers what to attach (shared/data.js addAssessmentHandoutFile keeps
    it) and what to say. Every window.HandoutFiles.* is its public surface.
 */
+/**
+ * @typedef {{ ready?: { title: string, missing?: string[], web?: string[] }[], refused?: { name?: string, why?: string }[], unused?: string[], noPage?: boolean }} HandoutPrepared
+ */
 export const HandoutFiles = (function () {
   'use strict';
 
   var MAX_BYTES = 20971520; // 20 MB: the bucket's limit
-  var TYPES = { html: 'text/html', txt: 'text/plain', epub: 'application/epub+zip' };
-  var PICTURE_TYPES = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    gif: 'image/gif',
-    svg: 'image/svg+xml',
-    webp: 'image/webp',
-    bmp: 'image/bmp',
-    avif: 'image/avif',
-    ico: 'image/x-icon',
-  };
+  var /** @type {Record<string, string>} */ TYPES = {
+      html: 'text/html',
+      txt: 'text/plain',
+      epub: 'application/epub+zip',
+    };
+  var /** @type {Record<string, string>} */ PICTURE_TYPES = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+      webp: 'image/webp',
+      bmp: 'image/bmp',
+      avif: 'image/avif',
+      ico: 'image/x-icon',
+    };
   var PICTURE_EXT = /\.(png|jpe?g|gif|svg|webp|bmp|avif|ico)$/i;
 
+  /** @param {unknown} name */
   function extOf(name) {
     var m = /\.([a-z0-9]+)$/i.exec(String(name || ''));
     return m ? m[1].toLowerCase() : '';
@@ -47,6 +55,7 @@ export const HandoutFiles = (function () {
   /* What a picked file is: 'pdf' | 'html' | 'txt' | 'epub' | 'picture', or
      null for anything else. By its name first (a browser often gives an
      EPUB no type), then by its type. */
+  /** @param {File | null | undefined} file */
   function kindOf(file) {
     var ext = extOf(file && file.name);
     var type = String((file && file.type) || '').toLowerCase();
@@ -65,6 +74,7 @@ export const HandoutFiles = (function () {
   }
 
   // The name students see: the file's name without its ending, at most 200 characters.
+  /** @param {unknown} name */
   function titleOf(name) {
     var t = String(name || '')
       .replace(/\.[a-z0-9]+$/i, '')
@@ -75,6 +85,7 @@ export const HandoutFiles = (function () {
   }
 
   // A size as a teacher reads it: 900 bytes, 52 KB, 2.9 MB.
+  /** @param {unknown} bytes */
   function sizeWord(bytes) {
     var n = Number(bytes) || 0;
     if (n < 1024) return n + (n === 1 ? ' byte' : ' bytes');
@@ -85,6 +96,7 @@ export const HandoutFiles = (function () {
 
   /* Text from bytes: UTF-8 (a byte-order mark dropped), or Windows-1252
      when the bytes are not UTF-8. */
+  /** @param {ArrayBuffer | Uint8Array | null | undefined} buffer @returns {string} */
   function decodeText(buffer) {
     var bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer || new ArrayBuffer(0));
     try {
@@ -95,12 +107,14 @@ export const HandoutFiles = (function () {
   }
 
   // An address inside the page that names a file beside it: no scheme, not //host, not #anchor.
+  /** @param {unknown} ref */
   function isLocal(ref) {
     var s = String(ref || '').trim();
     return !!s && !/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^\/\//.test(s) && s.charAt(0) !== '#';
   }
 
   // The file name an address names, as picked files are matched: decoded, lower case, no folder.
+  /** @param {unknown} ref */
   function nameOf(ref) {
     var s = String(ref || '')
       .trim()
@@ -115,6 +129,7 @@ export const HandoutFiles = (function () {
   }
 
   // The file name as the page wrote it, for saying which is missing.
+  /** @param {unknown} ref */
   function shownName(ref) {
     var last =
       String(ref || '')
@@ -136,6 +151,7 @@ export const HandoutFiles = (function () {
      picture's address). → { html, used: [names], missing: [names as the
      page wrote them, each once] } — missing are the pictures the page names
      in src, poster, srcset or url(...) that were not picked. */
+  /** @param {unknown} html @param {Record<string, string>} pictures */
   function inlinePictures(html, pictures) {
     pictures = pictures || {};
     /** @type {Record<string, boolean>} */
@@ -144,6 +160,7 @@ export const HandoutFiles = (function () {
     var missing = [];
     /** @type {Record<string, boolean>} */
     var seenMissing = {};
+    /** @param {unknown} ref */
     function swap(ref) {
       if (!isLocal(ref)) return null;
       var n = nameOf(ref);
@@ -153,6 +170,7 @@ export const HandoutFiles = (function () {
       }
       return null;
     }
+    /** @param {unknown} ref */
     function note(ref) {
       if (!isLocal(ref) || !PICTURE_EXT.test(nameOf(ref)) || swap(ref)) return;
       var key = nameOf(ref);
@@ -166,7 +184,7 @@ export const HandoutFiles = (function () {
     out = out.replace(/(\ssrcset\s*=\s*)(["'])([\s\S]*?)\2/gi, function (all, lead, q, list) {
       var next = list
         .split(',')
-        .map(function (part) {
+        .map(function (/** @type {string} */ part) {
           var bits = part.trim().split(/\s+/);
           note(bits[0]);
           var to = swap(bits[0]);
@@ -209,6 +227,7 @@ export const HandoutFiles = (function () {
      internet, so no third party sees a student's address or what they type).
      → [ host ], each once, in the order the page names them. A link the
      student clicks is not one of them: it opens in a new tab. */
+  /** @param {unknown} html */
   function webSites(html) {
     /** @type {string[]} */
     var hosts = [];
@@ -242,12 +261,13 @@ export const HandoutFiles = (function () {
     return hosts;
   }
 
+  /** @param {File} file @returns {Promise<ArrayBuffer>} */
   function readBuffer(file) {
     if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
     return new Promise(function (resolve, reject) {
       var r = new FileReader();
       r.onload = function () {
-        resolve(r.result);
+        resolve(/** @type {ArrayBuffer} */ (r.result));
       };
       r.onerror = function () {
         reject(r.error || new Error('The file could not be read'));
@@ -256,15 +276,20 @@ export const HandoutFiles = (function () {
     });
   }
 
+  /** @param {Uint8Array} bytes */
   function base64(bytes) {
     var out = '';
     for (var i = 0; i < bytes.length; i += 0x8000) {
-      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      out += String.fromCharCode.apply(
+        null,
+        /** @type {number[]} */ (/** @type {unknown} */ (bytes.subarray(i, i + 0x8000))),
+      );
     }
     return btoa(out);
   }
 
   // A picture as a data: address, typed by its name (or its own type).
+  /** @param {File} file */
   function pictureAddress(file) {
     var type = PICTURE_TYPES[extOf(file.name)] || String(file.type || 'image/png');
     return readBuffer(file).then(function (buf) {
@@ -283,6 +308,7 @@ export const HandoutFiles = (function () {
                       'unreadable' } ]
          unused:  [ picture names no page used ]
          noPage:  true when pictures were picked with no web page } */
+  /** @param {ArrayLike<File> | null | undefined} files */
   function prepare(files) {
     var list = Array.prototype.slice.call(files || []);
     /** @type {{ ready: any[], pdfs: any[], refused: { name: string, why: string }[], unused: string[], noPage: boolean }} */
@@ -389,8 +415,9 @@ export const HandoutFiles = (function () {
 
   /* What to tell the teacher about what prepare() answered, in plain
      sentences ('' when there is nothing to say). */
+  /** @param {HandoutPrepared} out */
   function sayAbout(out) {
-    var words = [];
+    var /** @type {string[]} */ words = [];
     (out.ready || []).forEach(function (r) {
       if (r.missing && r.missing.length) {
         words.push(

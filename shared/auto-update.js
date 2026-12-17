@@ -45,6 +45,7 @@ export function _autoUpdateOutboxBusy() {
   }
 }
 
+/** @param {{ isContentEditable?: boolean, tagName?: string } | null | undefined} el */
 export function _autoUpdateIsField(el) {
   if (!el) return false;
   if (el.isContentEditable) return true;
@@ -54,6 +55,7 @@ export function _autoUpdateIsField(el) {
 
 /* A text box whose contents differ from what the page drew: typed, not yet
    saved and drawn again. Search boxes don't count. */
+/** @param {{ tagName?: string, type?: string, className?: unknown, value?: string, defaultValue?: string }} el */
 export function _autoUpdateIsDirtyField(el) {
   var tag = String(el.tagName || '').toUpperCase();
   var type = String(el.type || 'text').toLowerCase();
@@ -80,6 +82,7 @@ export function _autoUpdateEditing() {
   return false;
 }
 
+/** @param {number} now */
 export function _autoUpdateSafeNow(now) {
   if (!_autoUpdate.pending || _autoUpdate.reloading) return false;
   if (document.visibilityState !== 'hidden') {

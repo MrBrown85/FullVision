@@ -355,6 +355,7 @@ export var StudentQuizView = (function () {
      the teacher's comment on an answer, the right answer, any other answer that
      counts and the "why" line only where the quiz shows them. "Grade
      Only" stops after the comment. */
+  /** @type {Record<string, { word: string, mark: string, cls: string }>} */
   var MARKS = {
     right: { word: 'Right', mark: '✓', cls: 'y' },
     partly: { word: 'Partly Right', mark: '½', cls: 'p' },

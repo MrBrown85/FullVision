@@ -38,19 +38,25 @@ export const ReportResponse = (function () {
 
   /* Does the response dock at the foot of the last side (as it always
      did), or print after the part above it. m: One Report's model. */
-  function docks(m) {
+  function docks(/** @type {{ options?: Record<string, Record<string, unknown>> } | null | undefined} */ m) {
     var o = (m && m.options && m.options[KEY]) || {};
     return o.place !== 'follow';
   }
   /* The line under the part's name in the panel. */
-  function where(m) {
+  function where(/** @type {{ options?: Record<string, Record<string, unknown>> } | null | undefined} */ m) {
     return docks(m) ? 'At the bottom of the last page' : 'After the part above';
   }
 
   /* Docks the response, px tall, at the foot of the last side of the
      report (before the sides printed after it), or on a side of its own
      when there is no room left there. Returns the sides. */
-  function dock(sides, px, H, headPx, GAP) {
+  function dock(
+    /** @type {import('../types/strict/L1-17').DockSide[]} */ sides,
+    /** @type {number} */ px,
+    /** @type {number} */ H,
+    /** @type {number} */ headPx,
+    /** @type {number} */ GAP,
+  ) {
     var ph = Math.min(px, H - headPx - GAP);
     var afters = sides.filter(function (sd) {
       return sd.kind === 'after';
@@ -80,7 +86,7 @@ export const ReportResponse = (function () {
   var DUE_SCHOOL = 'Please review this report with your child and return this section to the school by {date}.';
 
   /* A return-by date (YYYY-MM-DD) as it prints: "Friday, December 4". */
-  function dueDate(iso) {
+  function dueDate(/** @type {unknown} */ iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
     if (!m) return '';
     // Noon UTC, read in UTC: the day picked, in any time zone.
@@ -93,7 +99,12 @@ export const ReportResponse = (function () {
      "return this section to {teacher} by {date}"; a class's own can name
      {date}, and one that does not gets "Please return it by {date}." after
      it. */
-  function _introHtml(w, student, o, h) {
+  function _introHtml(
+    /** @type {ReportWording} */ w,
+    /** @type {FvStudent} */ student,
+    /** @type {import('../types/strict/L1-17').ResponseOptions} */ o,
+    /** @type {import('../types/strict/L1-17').ResponseHelpers} */ h,
+  ) {
     var due = dueDate(o.due);
     var text = w.intro == null ? '' : String(w.intro);
     if (due) {
@@ -105,7 +116,12 @@ export const ReportResponse = (function () {
       return esc(due);
     });
   }
-  function _titleHtml(cid, student, o, title) {
+  function _titleHtml(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {import('../types/strict/L1-17').ResponseOptions} */ o,
+    /** @type {string} */ title,
+  ) {
     if (!o.name) return '<div class="report-block-title">' + title + '</div>';
     var course = COURSES[cid] || {};
     var who = [printedStudentName(student), course.name].filter(Boolean).join(' · ');
@@ -123,7 +139,12 @@ export const ReportResponse = (function () {
      say (prints a string of today's wording as is, else escaped), intro
      (fills {name} and {teacher}), today (today's instruction) }. With none
      of the options on it prints as it always did. */
-  function html(cid, student, options, h) {
+  function html(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {import('../types/strict/L1-17').ResponseOptions | null | undefined} */ options,
+    /** @type {import('../types/strict/L1-17').ResponseHelpers} */ h,
+  ) {
     var o = options || {};
     var lines = Math.max(1, Number(o.lines || 3));
     var w = h.wording;

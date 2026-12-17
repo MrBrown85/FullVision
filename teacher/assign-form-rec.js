@@ -16,6 +16,7 @@ export const AssignFormRec = (function () {
   var REC_KEYS = ['takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link'];
   var TOG_KEYS = ['self_groups', 'self_group_max'];
   var KIND_KEYS = ['takes_photos', 'takes_writing'];
+  /** @type {Record<string, unknown>} */
   var DEFAULTS = {
     takes_recording: false,
     recording_minutes: null,
@@ -26,6 +27,7 @@ export const AssignFormRec = (function () {
     takes_photos: true,
     takes_writing: true,
   };
+  /** @param {string} name */
   function flagOn(name) {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on(name);
   }
@@ -35,15 +37,18 @@ export const AssignFormRec = (function () {
   function togFlag() {
     return flagOn('workTogether');
   }
+  /** @param {Record<string, unknown>} w */
   function isQuiz(w) {
     return !!(win.QuizBuilder && win.QuizBuilder.chosen(w.students_send) === 'quiz');
   }
+  /** @param {Record<string, unknown>} w */
   function togOn(w) {
     return togFlag() && (w.self_groups === 'yes' || w.self_groups === 'ok') && !isQuiz(w);
   }
 
   /* ── The model ─────────────────────────────────────────────────────────── */
 
+  /** @param {unknown} v */
   function wholeNumber(v) {
     var n = typeof v === 'number' ? v : parseInt(String(v == null ? '' : v), 10);
     return isFinite(n) && n >= 1 && n <= 999 ? Math.floor(n) : null;
@@ -51,6 +56,7 @@ export const AssignFormRec = (function () {
 
   /* `out`, the form's answers, with the new ones added for the flags that are on. `saved` is what the piece holds. rec_target ('none' | 'all' | 'each') and group_cap ('any' | 'upto') are the form's
      own state for the two segmented controls and never leave it. */
+  /** @param {Record<string, unknown> | null | undefined} saved @param {Record<string, unknown>} out */
   function seed(saved, out) {
     var s = saved || {};
     // Photos and Text Editor are on unless the piece says otherwise.
@@ -74,6 +80,7 @@ export const AssignFormRec = (function () {
   /* The answers as they are saved: the plan's keys only. What the teacher did not touch is saved as it was stored:
      No keeps the piece's ticks (the plan's Data section), and Each Student stays until pressed. A new quiz takes
      neither a recording nor groups. */
+  /** @param {Record<string, unknown> | null | undefined} w */
   function forSave(w) {
     if (!w || (!('takes_recording' in w) && !('self_groups' in w) && !('takes_photos' in w))) return w;
     var out = Object.assign({}, w);
@@ -98,7 +105,9 @@ export const AssignFormRec = (function () {
      the server already holds it or it differs from its default (so a piece nobody touched sends nothing new). Demo
      Mode keeps what was asked, and what the piece held when the form did not ask (a flag off). Signed in, they go
      through RecordingData.settingsOut, never the row: set_assessment_student_work refuses them. */
+  /** @param {Record<string, unknown>} w @param {Record<string, unknown>} now @param {boolean} demo @param {string} cid @param {string} aid */
   function rowKeys(w, now, demo, cid, aid) {
+    /** @type {Record<string, unknown>} */
     var out = {};
     KIND_KEYS.forEach(function (k) {
       // Signed in, only to a server that keeps them, and only a change: never a patch an older server refuses.
@@ -111,6 +120,7 @@ export const AssignFormRec = (function () {
       } else if (demo && k in now) out[k] = now[k];
     });
     if (demo || !cid || !win.RecordingData) return out;
+    /** @type {Record<string, unknown>} */
     var rec = {};
     Object.keys(out).forEach(function (k) {
       // On a No piece, set_assessment_recording would turn a recording or link on into Yes: not sent.
@@ -136,6 +146,7 @@ export const AssignFormRec = (function () {
      (shared/data-assessment-dates.js): this write is queued at once and the dates a step later, which is right for a
      due date moved later. Moved earlier or cleared, Late Work waits for the dates, as moveAssessmentDates does.
      `w._dueWas` is the due date the form opened with. */
+  /** @param {string} cid @param {string} aid @param {AssignFormWorkState} w */
   function save(cid, aid, w) {
     var out = forSave(w);
     var a = (getAssessments(cid) || []).find((/** @type {any} */ x) => x && x.id === aid);

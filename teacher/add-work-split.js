@@ -598,7 +598,7 @@ export const AddWorkSplit = (function () {
   function _cardHtml(s, p, twice) {
     var n = p.at + 1;
     var crop = s.crops[p.first];
-    var first = s.m.page(p.first);
+    var first = /** @type {AwsSlot} */ (s.m.page(p.first));
     var sharp = crop && crop.page === first.page;
     var src = sharp ? crop.url : _thumbOf(s, p.first);
     var bad = p.sid && twice[p.sid];
@@ -711,7 +711,7 @@ export const AddWorkSplit = (function () {
    */
   // html-safe: numbers and urls are ours (esc too); words are fixed; icons are fixed
   function _tileHtml(s, no) {
-    var p = s.m.page(no);
+    var p = /** @type {AwsSlot} */ (s.m.page(no));
     var url = _thumbOf(s, no);
     var img = url ? '<img src="' + esc(url) + '" alt="" draggable="false">' : '';
     var num = esc(String(no));
@@ -878,7 +878,7 @@ export const AddWorkSplit = (function () {
     if (s.phase !== 'split' || s.cropping) return;
     var next = /** @type {{ no: number, page: AwsPage } | null} */ (null);
     s.m.pieces().some(function (p) {
-      var page = s.m.page(p.first).page;
+      var page = /** @type {AwsSlot} */ (s.m.page(p.first)).page;
       var held = s.crops[p.first];
       if (held && held.page === page) return false;
       if (s.cropFailed[p.first] === page) return false;

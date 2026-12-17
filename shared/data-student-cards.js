@@ -403,7 +403,13 @@ export function listStudentCards(cid) {
               cid,
               _withPendingUnlocks(
                 cid,
-                _withPendingPrints(cid, _rpcRows(res.data).map(_cardWithoutCode).filter(Boolean), asked),
+                _withPendingPrints(
+                  cid,
+                  _rpcRows(res.data)
+                    .map(_cardWithoutCode)
+                    .filter(/** @param {ScCard | null} c @returns {c is ScCard} */ c => !!c),
+                  asked,
+                ),
               ),
             )
           : null,

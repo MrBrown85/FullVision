@@ -75,7 +75,7 @@ export const DashComingUp = (function () {
   function cards(cid, skip) {
     var GW = /** @type {any} */ (window).GraderWork;
     if (!cid || !GW || !GW.workOnInClass(cid)) return [];
-    var ids = (getStudents(cid) || []).map(function (s) {
+    var ids = (getStudents(cid) || []).map(function (/** @type {FvStudent} */ s) {
       return s.id;
     });
     return _next(

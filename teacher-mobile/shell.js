@@ -328,8 +328,8 @@ import {
     _stopInbox = startCheckInbox({
       email: email,
       justSent: justSent,
-      emailEl: document.getElementById('m-inbox-email'),
-      resendBtn: document.getElementById('m-inbox-resend'),
+      emailEl: /** @type {HTMLElement} */ (document.getElementById('m-inbox-email')),
+      resendBtn: /** @type {HTMLButtonElement} */ (document.getElementById('m-inbox-resend')),
       showSuccess: _authSuccess,
       showError: _authError,
       clearMessages: _authClearMessages,
@@ -400,7 +400,7 @@ import {
     } catch (err) {
       btn.disabled = false;
       btn.textContent = 'Sign In';
-      if (isEmailNotConfirmed(err)) {
+      if (isEmailNotConfirmed(/** @type {{ code?: string, message?: string }} */ (err))) {
         _showInbox(email.trim(), false);
         _authError("Your email isn't confirmed yet. Open the link we sent, or send a new one.");
         return;
@@ -526,7 +526,7 @@ import {
   function _restorePushed(/** @type {PhonePushedScreen} */ p) {
     var desc = p.desc;
     var html;
-    if (desc.kind === 'detail') html = MStudents.renderDetail(_cid, desc.sid);
+    if (desc.kind === 'detail') html = MStudents.renderDetail(_cid, /** @type {string} */ (desc.sid));
     else if (desc.kind === 'swiper')
       html = MGrade.renderSwiper(_cid, /** @type {string} */ (desc.aid), {
         only: desc.only,
@@ -1194,7 +1194,7 @@ import {
       }
 
       if (action === 'm-jump-student') {
-        MStudents.jumpToStudent(target.getAttribute('data-sid'));
+        MStudents.jumpToStudent(/** @type {string} */ (target.getAttribute('data-sid')));
         return;
       }
 

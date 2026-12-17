@@ -10,6 +10,7 @@ export var CmBlockPicker = (function () {
      None, A–E, X, or "Other" text. Used in Details, the new-class wizard
      and Duplicate Class. */
   // html-safe: ids are fixed by the callers, blocks come from COURSE_BLOCK_CHOICES, an Other value is escaped.
+  /** @param {string} id @param {string | null | undefined} value */
   function blockPickerHtml(id, value) {
     var v = normalizeCourseBlock(value);
     var isChoice = v === '' || COURSE_BLOCK_CHOICES.indexOf(v) >= 0;
@@ -54,6 +55,7 @@ export var CmBlockPicker = (function () {
       '</div>'
     );
   }
+  /** @param {string} id */
   function readBlockPicker(id) {
     var other = /** @type {HTMLInputElement | null} */ (document.getElementById(id + '-other'));
     var typed = other ? normalizeCourseBlock(other.value) : '';
@@ -61,12 +63,14 @@ export var CmBlockPicker = (function () {
     var on = /** @type {HTMLElement | null} */ (document.querySelector('#' + id + ' .seg-btn.active'));
     return on ? on.dataset.val || '' : '';
   }
+  /** @param {HTMLElement} btn */
   function blockChipSelect(btn) {
     segSelect(btn);
     var other = /** @type {HTMLInputElement | null} */ (document.getElementById(btn.dataset.picker + '-other'));
     if (other) other.value = '';
   }
   // Typing an "Other" label clears the chips; clearing it selects None.
+  /** @param {HTMLInputElement & { dataset: { picker: string } }} input */
   function blockOtherInput(input) {
     var picker = document.getElementById(input.dataset.picker);
     if (!picker) return;
@@ -165,6 +169,7 @@ export var CmBlockPicker = (function () {
 
   /* One row in Choose Courses: a course, or a preset that ticks several.
      A row the find box leaves out is hidden. */
+  /** @param {{ name: string, subject?: string, sub?: string, counts: { competencies: number }, on: boolean, action: string, key: string, q?: string }} r */
   function _cwCourseRow(r) {
     var find = _cwFindText(r.name, r.subject);
     var n = r.counts.competencies;
@@ -195,6 +200,13 @@ export var CmBlockPicker = (function () {
     );
   }
 
+  /**
+   * @param {string} id
+   * @param {string} labelId
+   * @param {Array<{ value: string, label: string }>} list
+   * @param {string} value
+   * @param {string | ((o: { value: string, label: string }) => string)} action
+   */
   function _cwSeg(id, labelId, list, value, action) {
     return (
       '<div class="seg cm-seg" id="' +
@@ -230,6 +242,14 @@ export var CmBlockPicker = (function () {
 
   /* One row of Already Set for You: what Create Class sets, and Change to
      open it here (openKey: the row open now). A row with nothing to change here shows it with Show. */
+  /**
+   * @param {string} openKey
+   * @param {string} key
+   * @param {string} label
+   * @param {string} value
+   * @param {(() => string) | null} [panel]
+   * @param {boolean} [readOnly]
+   */
   function _cwSetRow(openKey, key, label, value, panel, readOnly) {
     var open = openKey === key;
     return (

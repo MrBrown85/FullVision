@@ -8,33 +8,38 @@ export const AssignRubricEditor = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _blankCardHtml,
-    _blankSizeCells,
-    _blankState,
-    _newBlankDraft,
-    _renderRubricView,
-    _useRubricInForm,
-    _whenWordingLoaded,
-    pageState,
-    render,
-    saveRubricEdit,
-    setScoreMode,
-    showNewForm,
-    openCopyIn;
+  /** @typedef {import('../types/strict/L1-12').RubricEditorHandover} Host */
+  /** @typedef {import('../types/strict/L1-12').RubricEditorDraft} Draft */
+  /** @typedef {import('../types/strict/L1-12').RubricEditorBlank} Blank */
+  var /** @type {Host['_blankCardHtml']} */ _blankCardHtml,
+    /** @type {Host['_blankSizeCells']} */ _blankSizeCells,
+    /** @type {Host['_blankState']} */ _blankState,
+    /** @type {Host['_newBlankDraft']} */ _newBlankDraft,
+    /** @type {Host['_renderRubricView']} */ _renderRubricView,
+    /** @type {Host['_useRubricInForm']} */ _useRubricInForm,
+    /** @type {Host['_whenWordingLoaded']} */ _whenWordingLoaded,
+    /** @type {Host['pageState']} */ pageState,
+    /** @type {Host['render']} */ render,
+    /** @type {Host['saveRubricEdit']} */ saveRubricEdit,
+    /** @type {Host['setScoreMode']} */ setScoreMode,
+    /** @type {Host['showNewForm']} */ showNewForm,
+    /** @type {Host['openCopyIn']} */ openCopyIn;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('_blankCardHtml' in h) _blankCardHtml = h._blankCardHtml;
-    if ('_blankSizeCells' in h) _blankSizeCells = h._blankSizeCells;
-    if ('_blankState' in h) _blankState = h._blankState;
-    if ('_newBlankDraft' in h) _newBlankDraft = h._newBlankDraft;
-    if ('_renderRubricView' in h) _renderRubricView = h._renderRubricView;
-    if ('_useRubricInForm' in h) _useRubricInForm = h._useRubricInForm;
-    if ('_whenWordingLoaded' in h) _whenWordingLoaded = h._whenWordingLoaded;
-    if ('pageState' in h) pageState = h.pageState;
-    if ('render' in h) render = h.render;
-    if ('saveRubricEdit' in h) saveRubricEdit = h.saveRubricEdit;
-    if ('setScoreMode' in h) setScoreMode = h.setScoreMode;
-    if ('showNewForm' in h) showNewForm = h.showNewForm;
-    if ('openCopyIn' in h) openCopyIn = h.openCopyIn;
+    if ('_blankCardHtml' in h) _blankCardHtml = /** @type {Host['_blankCardHtml']} */ (h._blankCardHtml);
+    if ('_blankSizeCells' in h) _blankSizeCells = /** @type {Host['_blankSizeCells']} */ (h._blankSizeCells);
+    if ('_blankState' in h) _blankState = /** @type {Host['_blankState']} */ (h._blankState);
+    if ('_newBlankDraft' in h) _newBlankDraft = /** @type {Host['_newBlankDraft']} */ (h._newBlankDraft);
+    if ('_renderRubricView' in h) _renderRubricView = /** @type {Host['_renderRubricView']} */ (h._renderRubricView);
+    if ('_useRubricInForm' in h) _useRubricInForm = /** @type {Host['_useRubricInForm']} */ (h._useRubricInForm);
+    if ('_whenWordingLoaded' in h)
+      _whenWordingLoaded = /** @type {Host['_whenWordingLoaded']} */ (h._whenWordingLoaded);
+    if ('pageState' in h) pageState = /** @type {Host['pageState']} */ (h.pageState);
+    if ('render' in h) render = /** @type {Host['render']} */ (h.render);
+    if ('saveRubricEdit' in h) saveRubricEdit = /** @type {Host['saveRubricEdit']} */ (h.saveRubricEdit);
+    if ('setScoreMode' in h) setScoreMode = /** @type {Host['setScoreMode']} */ (h.setScoreMode);
+    if ('showNewForm' in h) showNewForm = /** @type {Host['showNewForm']} */ (h.showNewForm);
+    if ('openCopyIn' in h) openCopyIn = /** @type {Host['openCopyIn']} */ (h.openCopyIn);
   }
 
   /* ── Rubric Builder UI ──────────────────────────────────── */
@@ -47,7 +52,7 @@ export const AssignRubricEditor = (function () {
       newRubric: newRubricUI,
       remove: deleteRubricUI,
       // Another class's rubric prints blank; this class's opens on its uses.
-      print: function (rid, cid) {
+      print: function (/** @type {string} */ rid, /** @type {string} */ cid) {
         if (!window.RubricPrint) return;
         var other = cid && cid !== pageState.activeCourse;
         RubricPrint.open(other ? cid : pageState.activeCourse, null, {
@@ -58,14 +63,14 @@ export const AssignRubricEditor = (function () {
       },
       // A new form opens on the Blank Rubric draft; the rubric chosen in the
       // bank takes its place, as Choose a Rubric does inside the form.
-      useInNew: function (rid) {
+      useInNew: function (/** @type {string} */ rid) {
         showNewForm();
         if (!document.getElementById('af-rubric')) return;
         setScoreMode('proficiency');
         _useRubricInForm(rid, true);
         _renderRubricView();
       },
-      goToAssessment: function (aid) {
+      goToAssessment: function (/** @type {string} */ aid) {
         openCopyIn(pageState.activeCourse, aid);
       },
       changed: render,
@@ -78,12 +83,13 @@ export const AssignRubricEditor = (function () {
      Standard, Advanced, Single-Point or Six-Point. `template` is one of the
      English 12 scoring guides (SixPoint.templates), a Six-Point rubric with
      its wording and checkboxes filled in. */
+  /** @param {string} style @param {string} [template] */
   function newRubricUI(style, template) {
     _closeRubricsPanel();
     _whenWordingLoaded();
     pageState._rubricBefore = null;
     var next = rubricStyle({ style: style });
-    var draft;
+    var /** @type {Draft} */ draft;
     if (template && window.RubricScale) draft = RubricScale.fromTemplate(template, uid);
     else {
       draft = _newBlankDraft();
@@ -100,6 +106,7 @@ export const AssignRubricEditor = (function () {
     draft.created = new Date().toISOString();
     _openRubricModal(draft, true, !!template);
   }
+  /** @param {string} rubricId */
   function editRubricUI(rubricId) {
     var rubric = getRubricById(pageState.activeCourse, rubricId);
     if (!rubric) return;
@@ -108,6 +115,7 @@ export const AssignRubricEditor = (function () {
     _openRubricModal(structuredClone(rubric), false, false);
   }
 
+  /** @param {Draft} draft @param {boolean} isNew @param {boolean} touched */
   function _openRubricModal(draft, isNew, touched) {
     _closeRubricsPanel();
     _whenWordingLoaded();
@@ -124,6 +132,7 @@ export const AssignRubricEditor = (function () {
     _renderRubricModal('#af-ge-name');
     _blankSizeCells();
   }
+  /** @param {string} [focusSel] */
   function _renderRubricModal(focusSel) {
     if (!pageState._blank || pageState._blank.host !== 'modal') return;
     var modal = document.getElementById('rubric-modal');
@@ -159,7 +168,7 @@ export const AssignRubricEditor = (function () {
       guard.hidden = !note;
     }
     if (focusSel) {
-      var to = modal.querySelector(focusSel);
+      var to = /** @type {HTMLElement | null} */ (modal.querySelector(focusSel));
       if (to) to.focus({ preventScroll: true });
     }
   }
@@ -176,7 +185,7 @@ export const AssignRubricEditor = (function () {
   /* Save Rubric in the window: into the class's rubrics, as the editor
      always saved (saveRubricEdit). */
   function _saveModalRubric() {
-    var d = pageState._blank.draft;
+    var d = /** @type {Blank} */ (pageState._blank).draft;
     var name = String(d.name || '').trim();
     var input = /** @type {any} */ (document.querySelector('#rubric-modal #af-ge-name'));
     if (!name) {
@@ -192,8 +201,8 @@ export const AssignRubricEditor = (function () {
     held.criteria = held.criteria.map(function (c, n) {
       return Object.assign(c, { name: String(c.name || '').trim() || 'Criterion ' + (n + 1) });
     });
-    if (pageState._blank.isNew) held._isNew = true;
-    if (pageState._blank.forForm) held._forForm = true;
+    if (/** @type {Blank} */ (pageState._blank).isNew) held._isNew = true;
+    if (/** @type {Blank} */ (pageState._blank).forForm) held._forForm = true;
     pageState._editingRubric = held;
     var before = pageState._rubricBefore;
     var scored = pageState._rubricScored;
@@ -203,6 +212,7 @@ export const AssignRubricEditor = (function () {
     pageState._rubricScored = scored;
     saveRubricEdit(name);
   }
+  /** @param {string} rubricId */
   function deleteRubricUI(rubricId) {
     var rubric = getRubricById(pageState.activeCourse, rubricId);
     if (!rubric) return;
@@ -214,7 +224,7 @@ export const AssignRubricEditor = (function () {
       });
       return;
     }
-    var linked = getAssessments(pageState.activeCourse).filter(function (a) {
+    var linked = getAssessments(pageState.activeCourse).filter(function (/** @type {FvAssessment} */ a) {
       return a.rubricId === rubricId;
     }).length;
     var msg =
@@ -240,15 +250,15 @@ export const AssignRubricEditor = (function () {
     six_point: 'Six-Point',
   };
 
-  var _RUBRIC_STYLE_HINTS = {
-    standard: '',
-    advanced:
-      'Each level has a descriptor and checkboxes. When scoring, ticking boxes suggests the level: the highest level whose boxes are all ticked. You can always pick a different level.',
-    single_point:
-      'Write only what meeting the standard looks like. When scoring, you pick a level and can note what to work on and where the student went beyond.',
-    six_point:
-      'The BC six-point scale, scored holistically: 6 Superior to 1 Unacceptable. Each score has a descriptor and checkboxes; ticking boxes suggests the highest score whose boxes are all ticked. Each score counts as the FullVision level shown under it. A blank paper (NR) is Missing.',
-  };
+  var /** @type {Record<string, string>} */ _RUBRIC_STYLE_HINTS = {
+      standard: '',
+      advanced:
+        'Each level has a descriptor and checkboxes. When scoring, ticking boxes suggests the level: the highest level whose boxes are all ticked. You can always pick a different level.',
+      single_point:
+        'Write only what meeting the standard looks like. When scoring, you pick a level and can note what to work on and where the student went beyond.',
+      six_point:
+        'The BC six-point scale, scored holistically: 6 Superior to 1 Unacceptable. Each score has a descriptor and checkboxes; ticking boxes suggests the highest score whose boxes are all ticked. Each score counts as the FullVision level shown under it. A blank paper (NR) is Missing.',
+    };
 
   return {
     configure: configure,

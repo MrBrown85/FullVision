@@ -54,23 +54,33 @@ import { esc } from '../shared/html.js';
 export const AddWorkSplitStickers = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-10').StickerRead} StickerRead */
+  /** @typedef {import('../types/strict/L1-10').StickerLabel} StickerLabel */
+  /** @typedef {import('../types/strict/L1-10').StickerResolved} StickerResolved */
+
   var W = /** @type {any} */ (window);
+  /** @param {string} cid */
   function _defaultList(cid) {
     return W.listScanLabels(cid);
   }
+  /** @param {object} picture @param {AbortSignal} [signal] */
   function _defaultRead(picture, signal) {
     return W.ScanLabelRead.read(picture, { signal: signal });
   }
   // A sticker on a page that is not of these classes, or of a student no longer on the list.
   var OTHER = '?';
+  /** @type {(cid: string) => Promise<import('../types/strict/L1-10').StickerListAnswer | null>} */
   var _list = _defaultList;
+  /** @type {(picture: object, signal?: AbortSignal) => Promise<StickerRead | null>} */
   var _read = _defaultRead;
   /** @type {number | null} how many pages are read at once (tests); null: the reader's own lanes() */
   var _lanes = null;
   // Each picture read: picture → { code, upsideDown, turn } or null. Pictures are let go with the scan.
+  /** @type {WeakMap<object, StickerRead | null>} */
   var _seen = new WeakMap();
 
   // A sticker read upside down says its page is: only that page, never turned.
+  /** @param {AwsPage} page */
   function _finder(page) {
     var r = page && typeof page === 'object' ? _seen.get(page) : null;
     return Promise.resolve(r && r.turn === 180 ? true : null);
@@ -81,10 +91,12 @@ export const AddWorkSplitStickers = (function () {
   }
   _addFinder();
 
+  /** @param {AwsState} s @param {AwsCtx} ctx @param {AwsModel} m */
   function _alive(s, ctx, m) {
     return ctx.state() === s && s.m === m && !!s.stk && !!s.stk.labels;
   }
 
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function start(s, ctx) {
     if (!s || !s.m || !W.ScanLabelRead) return Promise.resolve(false);
     if (_list === _defaultList && typeof W.listScanLabels !== 'function') return Promise.resolve(false);
@@ -94,7 +106,7 @@ export const AddWorkSplitStickers = (function () {
     s.stk = { labels: null, busy: 0, done: 0, total: 0, got: new Map(), flying: new Map(), watch: null };
     var stk = s.stk;
     return Promise.all(
-      cids.map(function (cid) {
+      cids.map(function (/** @type {string} */ cid) {
         return Promise.resolve()
           .then(function () {
             return _list(cid);
@@ -105,6 +117,7 @@ export const AddWorkSplitStickers = (function () {
       }),
     ).then(function (answers) {
       if (ctx.state() !== s || s.m !== m || s.stk !== stk) return false;
+      /** @type {StickerLabel[]} */
       var labels = [];
       var ok = answers.every(function (a) {
         if (!a || a.refused || a.error || !a.data || !Array.isArray(a.data.labels)) return false;
@@ -123,27 +136,31 @@ export const AddWorkSplitStickers = (function () {
   }
 
   // The read of a piece's first page, or undefined while it has not been read.
+  /** @param {AwsState} s @param {number} no */
   function _readOf(s, no) {
     var p = s.m.page(no);
     return p && _seen.has(p.page) ? _seen.get(p.page) : undefined;
   }
 
   // The stickers of the pieces' first pages, as the model keeps them, then the next read.
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function sync(s, ctx) {
     var stk = s && s.stk;
     if (!stk || !stk.labels || !s.m) return;
     var ps = s.m.pieces();
-    var reads = ps.map(function (p) {
+    var reads = ps.map(function (/** @type {AwsPiece} */ p) {
       var r = _readOf(s, p.first);
       return r || null;
     });
     var res = W.ScanLabelRead.resolve(reads, stk.labels, s.list);
+    /** @type {Record<number, import('../types/strict/L0-05').ScanSticker>} */
     var map = {};
-    res.pieces.forEach(function (r, i) {
+    res.pieces.forEach(function (/** @type {StickerResolved} */ r, /** @type {number} */ i) {
       if (!r.code) return;
+      /** @type {number[]} */
       var also = [];
       if (r.why === 'twice')
-        res.pieces.forEach(function (o, j) {
+        res.pieces.forEach(function (/** @type {StickerResolved} */ o, /** @type {number} */ j) {
           if (j !== i && o.code === r.code) also.push(ps[j].at);
         });
       map[ps[i].first] = { sid: r.sid || '', why: r.why || '', code: r.code, also: also };
@@ -152,25 +169,29 @@ export const AddWorkSplitStickers = (function () {
        retired), or OTHER for a code not these classes' or of a student no
        longer on the list. On a later page of a piece, anyone's but the
        piece's own student's is a wrong cut. */
+    /** @type {Record<string, boolean>} */
     var listed = {};
-    (s.list || []).forEach(function (st) {
+    (s.list || []).forEach(function (/** @type {FvStudent} */ st) {
       if (st && st.id) listed[st.id] = true;
     });
+    /** @type {Record<string, string>} */
     var whose = {};
-    stk.labels.forEach(function (l) {
+    stk.labels.forEach(function (/** @type {StickerLabel} */ l) {
       if (l && listed[l.enrollment_id]) whose[l.code] = l.enrollment_id;
     });
+    /** @type {Record<number, string>} */
     var inside = {};
+    /** @type {Record<number, boolean>} */
     var read = {};
     var order = _order(s);
-    order.forEach(function (no) {
+    order.forEach(function (/** @type {number} */ no) {
       var r = _readOf(s, no);
       if (r !== undefined) read[no] = true;
       if (r && r.code) inside[no] = whose[r.code] || OTHER;
     });
     s.m.setStickers(map, inside, read);
     stk.total = order.length;
-    stk.done = order.filter(function (no) {
+    stk.done = order.filter(function (/** @type {number} */ no) {
       return _readOf(s, no) !== undefined;
     }).length;
     _next(s, ctx);
@@ -179,9 +200,11 @@ export const AddWorkSplitStickers = (function () {
   /* The pages to read, in order: piece by piece, each piece's kept pages
      from its first, so names appear steadily from the top (a piece is
      named by its sticker only once all its pages are read). */
+  /** @param {AwsState} s */
   function _order(s) {
+    /** @type {number[]} */
     var out = [];
-    s.m.pieces().forEach(function (p) {
+    s.m.pieces().forEach(function (/** @type {AwsPiece} */ p) {
       out = out.concat(p.nos);
     });
     return out;
@@ -190,6 +213,7 @@ export const AddWorkSplitStickers = (function () {
   /* A scan closed or replaced mid-read: its reads are stopped, so their work
      in the workers ends and the next scan's pages are read at once. One
      watch a scan, on while any of its pages is being read. */
+  /** @param {AwsState} s @param {AwsCtx} ctx @param {AwsModel} m @param {import('../types/strict/L1-10').SplitStickerRun} stk */
   function _watchOn(s, ctx, m, stk) {
     if (stk.watch || typeof AbortController !== 'function') return;
     var ctl = new AbortController();
@@ -198,6 +222,7 @@ export const AddWorkSplitStickers = (function () {
     }, 250);
     stk.watch = { ctl: ctl, timer: timer };
   }
+  /** @param {import('../types/strict/L1-10').SplitStickerRun} stk */
   function _watchOff(stk) {
     if (stk.busy || !stk.watch) return;
     clearInterval(stk.watch.timer);
@@ -212,13 +237,14 @@ export const AddWorkSplitStickers = (function () {
 
   /* Reads that came back are taken in page order: a page's answer is used
      only once every page before it has its answer, whichever came first. */
+  /** @param {AwsState} s @param {AwsCtx} ctx @param {import('../types/strict/L1-10').SplitStickerRun} stk */
   function _commit(s, ctx, stk) {
     var turned = false;
-    _order(s).every(function (no) {
-      var pic = s.m.page(no).page;
+    _order(s).every(function (/** @type {number} */ no) {
+      var pic = /** @type {AwsSlot} */ (s.m.page(no)).page;
       if (_seen.has(pic)) return true;
       if (!stk.got.has(pic)) return false;
-      var got = stk.got.get(pic);
+      var got = /** @type {StickerRead | null} */ (stk.got.get(pic));
       stk.got.delete(pic);
       _seen.set(pic, got);
       if (got && got.turn === 180) turned = true;
@@ -228,6 +254,7 @@ export const AddWorkSplitStickers = (function () {
   }
 
   /* What one page's read came to: its answer, null, or nothing at all (stopped). */
+  /** @param {AwsState} s @param {import('../types/strict/L1-10').SplitStickerRun} stk @param {object} pic @param {{ reason?: string } | null} err @param {StickerRead | null} got */
   function _landed(s, stk, pic, err, got) {
     if (!err) return stk.got.set(pic, got && got.code ? got : null);
     // Stopped: the scan is gone, and this page was not read.
@@ -241,6 +268,7 @@ export const AddWorkSplitStickers = (function () {
   }
 
   /** One page's read, from start to its answer taken. */
+  /** @param {AwsState} s @param {AwsCtx} ctx @param {AwsModel} m @param {import('../types/strict/L1-10').SplitStickerRun} stk @param {object} pic */
   function _readOne(s, ctx, m, stk, pic) {
     stk.busy++;
     stk.flying.set(pic, true);
@@ -270,41 +298,45 @@ export const AddWorkSplitStickers = (function () {
   }
 
   // The next pages not yet read, in order, as many at once as the reader reads.
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function _next(s, ctx) {
-    var stk = s.stk;
+    var stk = /** @type {import('../types/strict/L1-10').SplitStickerRun} */ (s.stk); // null is checked next
     var m = s.m;
     if (!stk || !m) return;
     var lanes = _lanesNow();
-    _order(s).every(function (no) {
+    _order(s).every(function (/** @type {number} */ no) {
       if (stk.busy >= lanes) return false;
-      var pic = m.page(no).page;
+      var pic = /** @type {AwsSlot} */ (m.page(no)).page;
       if (!_seen.has(pic) && !stk.flying.has(pic) && !stk.got.has(pic)) _readOne(s, ctx, m, stk, pic);
       return true;
     });
   }
 
+  /** @param {AwsState} s */
   function line(s) {
     var stk = s && s.stk;
     if (!stk || !stk.labels || !s.m || !stk.total) return '';
     if (stk.done < stk.total) return 'Reading stickers: ' + stk.done + ' of ' + stk.total;
     var ps = s.m.pieces();
-    var by = ps.filter(function (p) {
+    var by = ps.filter(function (/** @type {AwsPiece} */ p) {
       return p.bySticker;
     }).length;
-    var left = ps.filter(function (p) {
+    var left = ps.filter(function (/** @type {AwsPiece} */ p) {
       return !p.sid;
     }).length;
     return _plural(by, 'piece', 'pieces') + ' named by sticker, ' + left + ' left to type.';
   }
 
   // html-safe: counts and fixed words, through esc
+  /** @param {AwsState} s */
   function html(s) {
     var words = line(s);
     return words ? '<p class="aws-hint aws-stk-line" role="status">' + esc(words) + '</p>' : '';
   }
 
+  /** @param {number[]} ats */
   function _nums(ats) {
-    var nums = ats.map(function (at) {
+    var nums = ats.map(function (/** @type {number} */ at) {
       return String(at + 1);
     });
     if (nums.length < 2) return 'piece ' + nums[0];
@@ -313,9 +345,10 @@ export const AddWorkSplitStickers = (function () {
   }
 
   // What a piece's sticker says, in words; '' when there is nothing to say.
+  /** @param {AwsState} s @param {AwsPiece} p @param {AwsCtx} [ctx] */
   function note(s, p, ctx) {
     var k = p.sticker;
-    var call = function (sid) {
+    var call = function (/** @type {string} */ sid) {
       return (ctx && ctx.call ? ctx.call(s, sid) : '') || 'a student';
     };
     var two = Array.isArray(s.cids) && s.cids.length > 1;
@@ -331,7 +364,14 @@ export const AddWorkSplitStickers = (function () {
           : call(p.wrong.sid) + '’s sticker.') +
         ' Check where this piece ends.'
       );
-    if (p.clash >= 0) return 'The sticker says ' + call(k.sid) + ', who is typed on piece ' + (p.clash + 1) + '.';
+    if (p.clash >= 0)
+      return (
+        'The sticker says ' +
+        call(/** @type {{ sid: string }} */ (k).sid) +
+        ', who is typed on piece ' +
+        (p.clash + 1) +
+        '.'
+      );
     if (p.clashFrom && p.clashFrom.length)
       return 'The sticker on ' + _nums(p.clashFrom) + ' says ' + call(p.sid) + ' too.';
     if (!k) return '';
@@ -347,6 +387,7 @@ export const AddWorkSplitStickers = (function () {
   }
 
   // html-safe: words through esc; numbers are ours (esc too)
+  /** @param {AwsState} s @param {AwsPiece} p @param {AwsCtx} ctx */
   function cardHtml(s, p, ctx) {
     if (!s.stk || !s.stk.labels) return '';
     var words = note(s, p, ctx);
@@ -368,12 +409,14 @@ export const AddWorkSplitStickers = (function () {
     );
   }
 
+  /** @param {AwsState} s @param {string} what @param {Element} btn @param {AwsCtx} ctx */
   function click(s, what, btn, ctx) {
     if (what !== 'useSticker') return false;
     if (s.m && s.m.useSticker(Number(btn.getAttribute('data-at')))) ctx.draw();
     return true;
   }
 
+  /** @param {import('../types/strict/L1-10').StickerSeams} [opts] */
   function configure(opts) {
     opts = opts || {};
     if ('list' in opts) _list = opts.list || _defaultList;

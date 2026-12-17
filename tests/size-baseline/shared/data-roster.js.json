@@ -1,6 +1,7 @@
 {
+  "lines": 452,
   "functions": {
-    "_persistStudentsToCanonical": 69,
-    "_persistStudentsToCanonical > then callback 1": 51
+    "_persistStudentsToCanonical": 74,
+    "_persistStudentsToCanonical > then callback 1": 56
   }
 }

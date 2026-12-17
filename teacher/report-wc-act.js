@@ -17,6 +17,12 @@ export const ReportWcAct = (function () {
   var ui = /** @type {any} */ (null);
   var mk = /** @type {any} */ (null);
   var redraw = /** @type {any} */ (null);
+  /**
+   * @param {import('../types/strict/L3-26').WcHost} host
+   * @param {import('../types/strict/L3-26').WcActUi} state
+   * @param {(st: FvStudent, f: CbFacts) => import('../types/strict/L2-24').WcEnv} makeEnv
+   * @param {() => void} draw
+   */
   function configure(host, state, makeEnv, draw) {
     H = host;
     ui = state;
@@ -26,6 +32,10 @@ export const ReportWcAct = (function () {
 
   /* ── Say This ────────────────────────────────────────────── */
 
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {import('../types/strict/L0-08').WcSayData} d
+   */
   function sayCtx(env, d) {
     var kind = d.box === 'strength' ? 'strength' : d.box === 'next' ? 'next' : d.box === 'best' ? 'best' : '';
     if (!kind) return env.ctx;
@@ -34,14 +44,18 @@ export const ReportWcAct = (function () {
     return c ? B.ctxFor(env, kind, c) : null;
   }
   var _kept = {};
+  /**
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {import('../types/strict/L0-08').WcSayData} d
+   */
   function canSay(env, d) {
     if (d.box === 'voice' || d.fact === 'close') return true;
     if (d.box === 'best' && env.rows.some(env.isBest)) return true;
-    var ids = env.rows.map(function (r) {
+    var ids = env.rows.map(function (/** @type {QnRow} */ r) {
       return r.id;
     });
     var marks = (env.f.comps || [])
-      .map(function (c) {
+      .map(function (/** @type {CbComp} */ c) {
         return c.id + ':' + c.level + ':' + (c.scores || []).length;
       })
       .join(',');
@@ -55,21 +69,32 @@ export const ReportWcAct = (function () {
   }
 
   /* A new row in the comment after the last sentence of its box. */
+  /**
+   * @param {FvStudent} st
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {QnRow} row
+   * @param {string} box
+   */
   function insert(st, env, row, box) {
-    var boxes = env.rows.map(function (r) {
+    var boxes = env.rows.map(function (/** @type {QnRow} */ r) {
       return P.boxOf(r, env.isBest(r));
     });
     H.setRows(st, H.insertRow(env.rows, row, P.insertAt(boxes, box)), row);
   }
 
+  /**
+   * @param {FvStudent} st
+   * @param {import('../types/strict/L2-24').WcEnv} env
+   * @param {string} key
+   */
   function sayVoice(st, env, key) {
-    var a = H.wordsAnswers(env.f).find(function (x) {
+    var a = H.wordsAnswers(env.f).find(function (/** @type {QnWordsAnswer} */ x) {
       return x.key === key;
     });
     if (a) insert(st, env, H.wordsRow(st, a, 0), 'voice');
   }
 
-  function say(ds) {
+  function say(/** @type {import('../types/strict/L0-08').WcSayData} */ ds) {
     var st = H.current();
     if (!st) return;
     var f = H.facts(st, true);
@@ -89,7 +114,7 @@ export const ReportWcAct = (function () {
   }
 
   /* A class line (support, closing, late work) put in the comment. */
-  function sayClass(ds) {
+  function sayClass(/** @type {{ kind: string }} */ ds) {
     var st = H.current();
     if (!st) return;
     var f = H.facts(st, true);
@@ -99,7 +124,7 @@ export const ReportWcAct = (function () {
 
   /* ── Other Ways, edit in place, Write Your Own ───────────── */
 
-  function use(ds) {
+  function use(/** @type {{ row: string, sentence: string }} */ ds) {
     var st = H.current();
     var env = mk(st, H.facts(st));
     var row = env.rows[Number(ds.row)];
@@ -107,7 +132,7 @@ export const ReportWcAct = (function () {
     if (row) H.useWording(st, Number(ds.row), ds.sentence, env.ctxForRow(row));
   }
 
-  function editField(orig) {
+  function editField(/** @type {string} */ orig) {
     var field = document.createElement('input');
     field.type = 'text';
     field.className = 'wc-edit';
@@ -115,14 +140,14 @@ export const ReportWcAct = (function () {
     field.setAttribute('aria-label', 'Edit this sentence');
     return field;
   }
-  function edit(el) {
+  function edit(/** @type {HTMLElement} */ el) {
     var st = H.current();
     var line = el.closest('.wc-line');
     if (!st || !line || line.classList.contains('editing')) return;
     var orig = el.textContent;
     var field = editField(orig);
     var done = false;
-    var close = function (keep) {
+    var close = function (/** @type {boolean} */ keep) {
       if (done) return;
       done = true;
       var next = field.value.replace(/\s+/g, ' ').trim();
@@ -132,7 +157,7 @@ export const ReportWcAct = (function () {
       }
       field.remove();
       el.hidden = false;
-      line.classList.remove('editing');
+      /** @type {Element} */ (line).classList.remove('editing');
     };
     field.addEventListener('keydown', function (e) {
       e.stopPropagation();
@@ -171,15 +196,15 @@ export const ReportWcAct = (function () {
 
   /* A sentence moves only where its box shows it move: see ReportWcBoxesMore.arrange. A line with
      nowhere to go has no handle. */
-  function lineEl(i) {
+  function lineEl(/** @type {number} */ i) {
     return document.querySelector('#wc-boxes .wc-line[data-row="' + i + '"]');
   }
-  function rowOf(el) {
+  function rowOf(/** @type {Element | null} */ el) {
     return el ? Number(el.getAttribute('data-row')) : -1;
   }
   /* The rows of the lines a sentence can pass: { prev, next }, -1 for none.
      prev is the row to go in front of, next the row to go after. */
-  function reach(i) {
+  function reach(/** @type {number} */ i) {
     var none = { prev: -1, next: -1 };
     var el = lineEl(i);
     var box = el && el.closest('.wc-box');
@@ -192,18 +217,20 @@ export const ReportWcAct = (function () {
     if (box.getAttribute('data-float') !== '1' || own.length > 1)
       return { prev: rowOf(own[k - 1]), next: rowOf(own[k + 1]) };
     // A sentence alone on its skill passes the whole of the next skill's.
-    var units = Array.prototype.slice.call(box.querySelectorAll('.wc-fact-wrap')).filter(function (w) {
-      return w.querySelector('.wc-line');
-    });
+    var units = Array.prototype.slice
+      .call(box.querySelectorAll('.wc-fact-wrap'))
+      .filter(function (/** @type {Element} */ w) {
+        return w.querySelector('.wc-line');
+      });
     var u = units.indexOf(wrap);
     var before = units[u - 1] ? units[u - 1].querySelector('.wc-line') : null;
     var after = units[u + 1] ? units[u + 1].querySelectorAll('.wc-line') : [];
     return { prev: rowOf(before), next: rowOf(after[after.length - 1]) };
   }
-  function sameOrder(a, b) {
+  function sameOrder(/** @type {QnRow[]} */ a, /** @type {QnRow[]} */ b) {
     return (
       a.length === b.length &&
-      a.every(function (r, i) {
+      a.every(function (/** @type {QnRow} */ r, /** @type {number} */ i) {
         return String(r.id) + '|' + r.text === String(b[i].id) + '|' + b[i].text;
       })
     );
@@ -211,7 +238,7 @@ export const ReportWcAct = (function () {
   /* Row i one place on in the comment, in front of or after the row the box
      shows it passing; draws the boxes again. Returns its new index, -1 when
      it has nowhere to go. */
-  function step(i, dir) {
+  function step(/** @type {number} */ i, /** @type {number} */ dir) {
     var st = H.current();
     if (!st) return -1;
     var n = reach(i);
@@ -220,7 +247,7 @@ export const ReportWcAct = (function () {
     var row = rows[i];
     var target = rows[to];
     if (!row || !target || to < 0) return -1;
-    var out = rows.filter(function (r) {
+    var out = rows.filter(function (/** @type {QnRow} */ r) {
       return r !== row;
     });
     var at = out.indexOf(target);
@@ -230,12 +257,12 @@ export const ReportWcAct = (function () {
     return out.indexOf(row);
   }
   /* The comment as it was when the move began; the toast waits for the drop. */
-  function toastIf(st, snap) {
+  function toastIf(/** @type {FvStudent} */ st, /** @type {QnSnapshot | null} */ snap) {
     var now = H.rows(st, H.facts(st));
     if (!snap || sameOrder(snap.rows, now)) return;
     H.undoToast(st, 'Moved.', snap);
   }
-  function nudge(i, by) {
+  function nudge(/** @type {number} */ i, /** @type {number} */ by) {
     var st = H.current();
     if (!st) return;
     var snap = H.snapshot(st);
@@ -250,12 +277,12 @@ export const ReportWcAct = (function () {
         return document.getElementById('wc-boxes');
       },
       neighbors: reach,
-      step: function (i, dir) {
+      step: function (/** @type {number} */ i, /** @type {number} */ dir) {
         var st = H.current();
         if (st && !_snap) _snap = H.snapshot(st);
         return step(i, dir);
       },
-      bounds: function (rk) {
+      bounds: function (/** @type {string} */ rk) {
         var el = document.querySelector('#wc-boxes .wc-line[data-rk="' + rk + '"]');
         var box = el && el.closest('.wc-box');
         var card = document.getElementById('wc-boxes');
@@ -281,19 +308,24 @@ export const ReportWcAct = (function () {
       },
     };
   }
-  function dragStart(e) {
-    var g = e.target && e.target.closest && e.target.closest('.wc-grip');
+  function dragStart(/** @type {PointerEvent} */ e) {
+    var g =
+      e.target && /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('.wc-grip');
     if (!g || e.button !== 0) return;
     var st = H.current();
     _snap = st ? H.snapshot(st) : null;
-    ReportQnMotion.begin(e, g);
+    ReportQnMotion.begin(e, /** @type {HTMLElement} */ (g));
   }
-  function gripKey(e) {
-    var g = e.target && e.target.closest && e.target.closest('.wc-grip');
+  function gripKey(/** @type {KeyboardEvent} */ e) {
+    var g =
+      e.target && /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('.wc-grip');
     if (g && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       e.stopPropagation();
-      nudge(Number(g.closest('.wc-line').getAttribute('data-row')), e.key === 'ArrowUp' ? -1 : 1);
+      nudge(
+        Number(/** @type {Element} */ (g.closest('.wc-line')).getAttribute('data-row')),
+        e.key === 'ArrowUp' ? -1 : 1,
+      );
     }
   }
   function wireDrag() {
@@ -360,7 +392,7 @@ export const ReportWcAct = (function () {
   }
   /* The gap a place in the text falls at: before the sentence it starts,
      else after the sentence it is in. */
-  function gapOf(rows, at) {
+  function gapOf(/** @type {QnRow[]} */ rows, /** @type {number} */ at) {
     var pos = 0;
     for (var i = 0; i < rows.length; i++) {
       if (at <= pos) return i;

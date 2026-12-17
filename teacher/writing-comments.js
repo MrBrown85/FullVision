@@ -104,7 +104,7 @@ export const WritingComments = (function () {
   function edit(id) {
     var c =
       on &&
-      on.s.comments.find(function (x) {
+      on.s.comments.find(function (/** @type {{ id: string }} */ x) {
         return x.id === id;
       });
     if (!c) return;
@@ -127,7 +127,7 @@ export const WritingComments = (function () {
     var e = s.editing;
     s.editing = null;
     if (!text) return redraw();
-    var list = s.comments.filter(function (c) {
+    var list = s.comments.filter(function (/** @type {{ id: string }} */ c) {
       return c.id !== e.id;
     });
     var id = e.id !== NEW ? e.id : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -139,7 +139,7 @@ export const WritingComments = (function () {
   /** @param {string} id */
   function remove(id) {
     if (!on) return;
-    var list = on.s.comments.filter(function (c) {
+    var list = on.s.comments.filter(function (/** @type {{ id: string }} */ c) {
       return c.id !== id;
     });
     on.s.lit = null;
@@ -174,14 +174,15 @@ export const WritingComments = (function () {
     var a = _assessmentById(on.cid, on.sub.assessment_id);
     var rubric = a && a.rubricId ? getRubricById(on.cid, a.rubricId) : null;
     if (!rubric) return [];
-    var st = (getStudents(on.cid) || []).find(function (x) {
+    var st = (getStudents(on.cid) || []).find(function (/** @type {{ id: string }} */ x) {
       return x.id === on.sub.enrollment_id;
     });
     var first = st ? displayNameFirst(st) : '';
+    /** @type {{ text: string, raw: string, label: string, n: number }[]} */
     var out = [];
     (rubric.criteria || []).forEach(function (/** @type {any} */ c) {
       var used = RubricComments.uses(on.cid, rubric.id, c) || {};
-      RubricComments.all(c).forEach(function (/** @type {any} */ x) {
+      RubricComments.all(c).forEach(function (/** @type {{ text: string, level: number }} */ x) {
         out.push({
           text: RubricComments.fill(x.text, first),
           raw: x.text,
@@ -209,12 +210,12 @@ export const WritingComments = (function () {
   /** @param {string} id */
   function addToBank(id) {
     if (!on) return;
-    var c = on.s.comments.find(function (x) {
+    var c = on.s.comments.find(function (/** @type {{ id: string }} */ x) {
       return x.id === id;
     });
     var a = _assessmentById(on.cid, on.sub.assessment_id);
     if (!c || !a || !a.rubricId) return;
-    var st = (getStudents(on.cid) || []).find(function (x) {
+    var st = (getStudents(on.cid) || []).find(function (/** @type {{ id: string }} */ x) {
       return x.id === on.sub.enrollment_id;
     });
     RubricComments.addOverallComment(on.cid, a.rubricId, RubricComments.slot(c.text, st ? displayNameFirst(st) : ''));

@@ -27,37 +27,46 @@ export const CmPtsModel = (function () {
   var SAME = 0.049;
 
   // The proficiency words, by level: the scale's own legend.
+  /** @returns {Record<number, string>} */
   function names() {
+    /** @type {Record<number, string>} */
     var out = {};
     [1, 2, 3, 4].forEach(function (l) {
       out[l] = PROF_LABELS[l];
     });
     return out;
   }
+  /** @param {string} key */
   function stepId(key) {
     return key.replace('+', 'p').replace('-', 'm');
   }
   // 2- reads 2−.
+  /** @param {string} key */
   function stepLabel(key) {
     return key.replace('-', '−');
   }
   // Every step's percent, keyed as COUNTS_AS_STEPS.
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale @returns {Record<string, number>} */
   function stepValues(scale) {
     var list = countsAsStepPercents(scale && scale.percents);
+    /** @type {Record<string, number>} */
     var out = {};
     COUNTS_AS_STEPS.forEach(function (step, i) {
       out[step.key] = list[i];
     });
     return out;
   }
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale @param {string} key */
   function hasOwnStep(scale, key) {
     var p = scale && scale.percents;
     return !!p && p[key] != null && p[key] !== '';
   }
   // The percents a save writes: every whole level, and each + or − that has
   // a value of its own.
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale @returns {Record<string, number>} */
   function ownPercents(scale) {
     var saved = stepValues(scale);
+    /** @type {Record<string, number>} */
     var out = {};
     COUNTS_AS_STEPS.forEach(function (step) {
       if (step.key.length === 1 || hasOwnStep(scale, step.key)) out[step.key] = saved[step.key];
@@ -65,7 +74,9 @@ export const CmPtsModel = (function () {
     return out;
   }
   // Where each proficiency starts on a points score: { 1: 0, 2: 50, 3: 73, 4: 86 }.
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale @returns {Record<number, number>} */
   function starts(scale) {
+    /** @type {Record<number, number>} */
     var at = { 1: 0 };
     ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (row) {
       if (row.proficiency > 1) at[row.proficiency] = Number(row.min) || 0;
@@ -73,12 +84,15 @@ export const CmPtsModel = (function () {
     return at;
   }
   // One decimal at most: 91.7, 86.
+  /** @param {number} v */
   function pctText(v) {
     return String(Math.round(v * 10) / 10);
   }
+  /** @param {number} v */
   function left(v) {
     return Math.max(0, Math.min(100, v)) + '%';
   }
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale @returns {number[]} */
   function values(scale) {
     var v = stepValues(scale);
     return COUNTS_AS_STEPS.map(function (s) {
@@ -88,6 +102,7 @@ export const CmPtsModel = (function () {
 
   // Row 0 or 1 for each marker, lowest first: one too close to the last
   // marker on the top row drops to the second.
+  /** @param {number[]} vals @returns {number[]} */
   function rows(vals) {
     var last = [-Infinity, -Infinity];
     return vals.map(function (v) {
@@ -99,6 +114,7 @@ export const CmPtsModel = (function () {
 
   // A scale from its starts and its own percents; labels saved before the
   // scale moved here are kept as they were.
+  /** @param {Record<number, number>} at @param {Record<string, number>} percents @param {unknown} [labels] @returns {import('../types/strict/L2-22').ModelScale} */
   function build(at, percents, labels) {
     return {
       boundaries: DEFAULT_GRADING_SCALE.boundaries.map(function (db) {
@@ -110,17 +126,20 @@ export const CmPtsModel = (function () {
   }
 
   // Everything a scale stores, as one string: starts, own percents and level names.
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} scale */
   function stored(scale) {
     return JSON.stringify([starts(scale), ownPercents(scale), (scale && scale.labels) || null]);
   }
 
   // Whether two scales are the same to the teacher: the same starts and the same own percents.
+  /** @param {import('../types/strict/L2-22').ModelScale | null | undefined} a @param {import('../types/strict/L2-22').ModelScale | null | undefined} b */
   function sameScale(a, b) {
     return JSON.stringify([starts(a), ownPercents(a)]) === JSON.stringify([starts(b), ownPercents(b)]);
   }
 
   // The sentence for a scale that breaks a rule, or null: each proficiency
   // starts higher than the one below, each step counts for more than the one below.
+  /** @param {import('../types/strict/L2-22').ModelScale} scale @returns {string | null} */
   function invalid(scale) {
     var at = starts(scale);
     if (!(at[2] > at[1] && at[3] > at[2] && at[4] > at[3]))
@@ -140,6 +159,7 @@ export const CmPtsModel = (function () {
      Gives { scale } (the draft with the change; the same scale when nothing
      changes), { back: true } (blank or not a number: leave it as it is), or
      { error } with the sentence to show. */
+  /** @param {import('../types/strict/L2-22').ModelScale} scale @param {import('../types/strict/L2-23').PtsPick} pick @param {string | number | null | undefined} raw @returns {import('../types/strict/L2-22').PtsEditResult} */
   function edit(scale, pick, raw) {
     var saved = stepValues(scale);
     var at = starts(scale);
@@ -172,6 +192,7 @@ export const CmPtsModel = (function () {
   }
 
   /* How far a drag can take a marker or handle: between its neighbours. */
+  /** @param {import('../types/strict/L2-22').ModelScale} scale @param {import('../types/strict/L2-23').PtsPick} p @returns {number[]} */
   function range(scale, p) {
     if (p.kind === 'edge') {
       var at = starts(scale);
@@ -188,6 +209,7 @@ export const CmPtsModel = (function () {
 
   // What a preset button would make of a scale: BC Letter Bands and Match
   // Columns move Counts As only; Reset to Defaults moves both.
+  /** @param {string} name @param {import('../types/strict/L2-22').ModelScale} scale @returns {import('../types/strict/L2-22').ModelScale} */
   function preset(name, scale) {
     var labels = scale.labels || null;
     if (name === 'bc')
@@ -195,7 +217,9 @@ export const CmPtsModel = (function () {
     if (name === 'match')
       return {
         boundaries: scale.boundaries,
-        percents: CmGradingBars.matchedPercents(scale.boundaries),
+        percents: CmGradingBars.matchedPercents(
+          /** @type {import('../types/strict/L1-14').PtsBoundary[]} */ (scale.boundaries),
+        ),
         labels: labels,
       };
     return structuredClone(DEFAULT_GRADING_SCALE);
@@ -209,6 +233,7 @@ export const CmPtsModel = (function () {
      else a small ring. A ghost on its marker's row is tied to it by a dotted
      line. A band start that moved leaves a dashed line and tab.
      previewing: the live markers are a preset's, so none was set by hand. */
+  /** @param {import('../types/strict/L2-22').ModelScale} saved @param {import('../types/strict/L2-22').ModelScale} shown @param {boolean | undefined} previewing @returns {import('../types/strict/L2-23').PtsPlan} */
   function ghosts(saved, shown, previewing) {
     var sv = values(saved);
     var nv = values(shown);
@@ -222,7 +247,9 @@ export const CmPtsModel = (function () {
       var mine =
         !previewing &&
         hasOwnStep(shown, key) &&
-        (!hasOwnStep(saved, key) || Number(shown.percents[key]) !== Number(saved.percents[key]));
+        (!hasOwnStep(saved, key) ||
+          Number(/** @type {Record<string, number>} */ (shown.percents)[key]) !==
+            Number(/** @type {Record<string, number>} */ (saved.percents)[key]));
       var room = !nv.some(function (v, j) {
         return rowsNow[j] === rowsSaved[i] && Math.abs(v - sv[i]) < NEAR;
       });
@@ -254,6 +281,7 @@ export const CmPtsModel = (function () {
   /* What a draft moved, for the question at Save and the lines in Copy
      Grading Setup: each step whose value changed (from → to, as shown), each
      band start that moved. */
+  /** @param {import('../types/strict/L2-22').ModelScale} from @param {import('../types/strict/L2-22').ModelScale} to */
   function changes(from, to) {
     var a = values(from);
     var b = values(to);
@@ -278,6 +306,7 @@ export const CmPtsModel = (function () {
   }
 
   // The lines Copy Grading Setup lists: "3: 75% → 80%." and "Proficient starts at 73% → 70%."
+  /** @param {import('../types/strict/L2-22').ModelScale} from @param {import('../types/strict/L2-22').ModelScale} to @returns {string[]} */
   function lines(from, to) {
     var c = changes(from, to);
     return c.steps
@@ -292,6 +321,7 @@ export const CmPtsModel = (function () {
   }
 
   // Whether two scales differ in anything a teacher sees: a step's percent or a band start.
+  /** @param {import('../types/strict/L2-22').ModelScale} a @param {import('../types/strict/L2-22').ModelScale} b @returns {boolean} */
   function differs(a, b) {
     var c = changes(a, b);
     return c.steps.length > 0 || c.edges.length > 0;
@@ -301,14 +331,16 @@ export const CmPtsModel = (function () {
      so far: { pctMoves } (any student's course % as shown would differ) and
      { moves } (each student whose letter changes, in last-name order, with
      { name, from, to }). A Proficiency class shows no course %: nothing moves. */
+  /** @param {string} cid @param {import('../types/strict/L2-22').FullScale} from @param {import('../types/strict/L2-22').FullScale} to @returns {{ pctMoves: boolean, moves: import('../types/strict/L2-22').PtsGradeMove[] }} */
   function gradeEffects(cid, from, to) {
     var none = { pctMoves: false, moves: [] };
     if (courseGradeMode(cid) === 'proficiency') return none;
     var students = sortStudents(getStudents(cid), 'lastName');
+    /** @param {import('../types/strict/L2-22').FullScale} scale */
     function read(scale) {
       return readAsOfTerm(cid, null, function () {
         return withGradingScale(cid, scale, function () {
-          return students.map(function (s) {
+          return students.map(function (/** @type {FvStudent} */ s) {
             var l = getCourseLetterData(cid, s.id);
             return { letter: (l && l.S) || '', pct: formatCoursePercent(cid, l ? l.R : null) };
           });
@@ -318,9 +350,9 @@ export const CmPtsModel = (function () {
     if (!differs(from, to)) return none;
     var a = read(from);
     var b = read(to);
-    /** @type {{ pctMoves: boolean, moves: any[] }} */
+    /** @type {{ pctMoves: boolean, moves: import('../types/strict/L2-22').PtsGradeMove[] }} */
     var out = { pctMoves: false, moves: [] };
-    students.forEach(function (s, i) {
+    students.forEach(function (/** @type {FvStudent} */ s, /** @type {number} */ i) {
       if (a[i].pct !== b[i].pct) out.pctMoves = true;
       if (a[i].letter !== b[i].letter)
         out.moves.push({ name: fullName(s), from: a[i].letter || '—', to: b[i].letter || '—' });

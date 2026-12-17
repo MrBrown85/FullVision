@@ -3,23 +3,25 @@
    Moved from teacher/page-student.js on 2026-11-12. */
 import { esc } from '../shared/html.js';
 
+/** @typedef {{ key: string, name: string | undefined, assessments: FvAssessment[], category?: FvCategory, rubric?: FvRubric }} AssessmentGroup */
+
 export const StudentGroups = (function () {
   'use strict';
 
   /* ── Groups of assessments (the Grades tab's Group By) ── */
   // Types in the form's order (ASSESSMENT_TYPES, shared/constants.js); Audio reads as Oral.
   var TYPE_ORDER = ASSESSMENT_TYPES.concat(ASSESSMENT_TYPES_RETIRED);
-  function _typeLabel(t) {
+  function _typeLabel(/** @type {unknown} */ t) {
     return assessmentTypeLabel(t);
   }
 
-  function _rubricIdOf(a) {
+  function _rubricIdOf(/** @type {FvAssessment} */ a) {
     return isPointsScored(a) ? '' : a.rubricId || a.rubric_id || '';
   }
 
   /* A category group takes its category's Calculation (Total Points or
      Average of Percentages); a module, type or rubric group is points. */
-  function _groupCalcMode(g) {
+  function _groupCalcMode(/** @type {{ category?: FvCategory } | null | undefined} */ g) {
     return g && g.category ? categoryCalcMode(g.category) : 'points';
   }
 
@@ -27,8 +29,17 @@ export const StudentGroups = (function () {
      rubric, in the class's own order, with the ones in no group last. Each
      group is { key, name, assessments, category?, rubric? }; empty groups
      are left out. */
-  function _assessGroups(cid, assessments, by) {
-    var groups = [];
+  function _assessGroups(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment[]} */ assessments,
+    /** @type {string} */ by,
+  ) {
+    var /** @type {AssessmentGroup[]} */ groups = [];
+    /**
+     * @param {string} key
+     * @param {string | undefined} name
+     * @param {{ category?: FvCategory, rubric?: FvRubric }} [extra]
+     */
     var add = function (key, name, extra) {
       var list = assessments.filter(function (a) {
         return _groupKeyOf(cid, a, by) === key;
@@ -36,17 +47,17 @@ export const StudentGroups = (function () {
       if (list.length) groups.push(Object.assign({ key: key, name: name, assessments: list }, extra || {}));
     };
     if (by === 'category') {
-      (getCategories(cid) || []).forEach(function (cat) {
+      (getCategories(cid) || []).forEach(function (/** @type {FvCategory} */ cat) {
         add(cat.id, cat.name, { category: cat });
       });
       add('', 'No Category');
     } else if (by === 'module') {
-      (getModules(cid) || []).forEach(function (m) {
+      (getModules(cid) || []).forEach(function (/** @type {{ id: string, name?: string }} */ m) {
         add(m.id, m.name || 'Untitled Module');
       });
       add('', 'No Module');
     } else if (by === 'type') {
-      var seen = [];
+      var /** @type {string[]} */ seen = [];
       assessments.forEach(function (a) {
         var t = assessmentTypeOf(a);
         if (t && seen.indexOf(t) < 0) seen.push(t);
@@ -64,7 +75,7 @@ export const StudentGroups = (function () {
       });
       add('', 'No Type');
     } else if (by === 'rubric') {
-      var ids = [];
+      var /** @type {string[]} */ ids = [];
       assessments.forEach(function (a) {
         var r = _rubricIdOf(a);
         if (r && ids.indexOf(r) < 0) ids.push(r);
@@ -78,12 +89,12 @@ export const StudentGroups = (function () {
     return groups;
   }
 
-  function _groupKeyOf(cid, a, by) {
+  function _groupKeyOf(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {string} */ by) {
     if (by === 'category') return getAssessmentCategoryId(a) || '';
     if (by === 'module') {
       var mid = a.moduleId || '';
       return mid &&
-        (getModules(cid) || []).some(function (m) {
+        (getModules(cid) || []).some(function (/** @type {{ id: string, name?: string }} */ m) {
           return m.id === mid;
         })
         ? mid
@@ -95,7 +106,7 @@ export const StudentGroups = (function () {
   }
 
   /* A group grade as a tinted pill, as the class shows grades. */
-  function _gradePill(g) {
+  function _gradePill(/** @type {{ level: number, text: string } | null | undefined} */ g) {
     return '<span class="stu-level stu-level-' + (g ? g.level : 0) + '">' + esc(g ? g.text : '\u2014') + '</span>';
   }
 
