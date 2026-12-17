@@ -836,10 +836,12 @@ export async function mockAuth(page) {
     }
 
     function fakeRpc(name, params) {
-      window.__e2eRpcLog.push({ name, params: params || null, at: Date.now() });
+      const call = { name, params: params || null, at: Date.now() };
+      window.__e2eRpcLog.push(call);
       return loadServerDb().then(() => {
         if (!window.__e2eFailWrites) keepDeleted(name, params || {});
-        return answer(name, params);
+        // Answered: `ok` says whether the server took it (a write refused by __e2eFailWrites is not).
+        return Promise.resolve(answer(name, params)).then(res => ((call.ok = !(res && res.error)), res));
       });
     }
     /* Recently Deleted (migrations/2026121716): the server keeps what delete_assessment hid, for this tab's session,

@@ -78,6 +78,8 @@ async function deleteFromAssignments(page, cid, aid, title) {
   await go(page, '/assignments?course=' + cid);
   const card = page.locator('#ac-' + aid);
   await expect(card).toBeVisible();
+  if (!(await card.evaluate(el => el.classList.contains('open')))) await card.locator('.assess-title').click();
+  await expect(card).toHaveClass(/\bopen\b/);
   await (await cardMenuItem(card, 'deleteAssess')).click();
   const dialog = page.locator('.confirm-overlay');
   await expect(dialog.locator('.confirm-title')).toHaveText('Delete “' + title + '”?');
@@ -205,16 +207,15 @@ test('signed in, offline: a delete and its Undo wait, outlast a reload, and are 
   await page.reload();
   await go(page, '/assignments?course=' + CID);
   await expect(page.locator('#ac-' + BIG)).toBeVisible();
-  const online = await page.evaluate(() => {
+  await page.evaluate(() => {
     sessionStorage.removeItem('e2e-rd-offline');
     window.__e2eFailWrites = false;
     window.dispatchEvent(new Event('online'));
-    return Date.now();
   });
+  // What the server took since the reload: each once, the delete first.
   const landed = () =>
-    page.evaluate(
-      t => (window.__e2eRpcLog || []).filter(c => c.at >= t && /assessment$/.test(c.name)).map(c => c.name),
-      online,
+    page.evaluate(() =>
+      (window.__e2eRpcLog || []).filter(c => c.ok && /^(delete|restore)_assessment$/.test(c.name)).map(c => c.name),
     );
   await expect.poll(landed, { timeout: 15_000 }).toEqual(['delete_assessment', 'restore_assessment']);
   await expect(page.locator('#ac-' + BIG)).toBeVisible();
