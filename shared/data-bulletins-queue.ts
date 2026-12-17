@@ -68,7 +68,7 @@ export function _bltSigningOut() {
 /** The photo queue, told how a bulletin's pages go up and are finished. Signed in only.*/
 export function _bltQueue(): any {
   if (_isDemoSession() || typeof _wireWorkQueue !== 'function') return null;
-  var q = _wireWorkQueue() as any;
+  var q = _wireWorkQueue();
   if (!q || typeof q.addBulletin !== 'function' || typeof q.placeBulletin !== 'function') return null;
   if (!_bltQueueWired) {
     _bltQueueWired = true;

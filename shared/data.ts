@@ -1652,7 +1652,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
     var aid = w.row.p_assessment_id;
     var cell = function (blob: Record<string, FvScoreEntry[]>) {
       var out: Record<string, any> = {};
-      ((blob && blob[sid]) || []).forEach(function (e: any) {
+      ((blob && blob[sid]) || []).forEach(function (e) {
         if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e) as string] = e;
       });
       return out;

@@ -29,7 +29,7 @@ export const RecordingData = (function () {
   function demo() {
     return typeof _isDemoSession === 'function' && _isDemoSession();
   }
-  var wrapped = { src: null as any, api: null as any };
+  var wrapped = { src: null as any, api: null };
   function live() {
     var L = (window as any).RecordingDataLive || null;
     var Shape = window.RecordingShape;
