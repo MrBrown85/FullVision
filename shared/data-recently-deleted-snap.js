@@ -98,7 +98,8 @@ export function _putBack(snap) {
   const there = list.some(function (a) {
     return a.id === aid;
   });
-  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid) || {});
+  // A copy, saved whole below: the class's list in memory is never changed in place (tests/scores-memory-guard.test.js).
+  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (structuredClone(getScores(cid) || {}));
   Object.keys(snap.scores).forEach(function (sid) {
     scores[sid] = (scores[sid] || [])
       .filter(function (e) {
