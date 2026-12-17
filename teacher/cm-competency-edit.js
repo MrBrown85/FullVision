@@ -110,7 +110,8 @@ export const CmCompetencyEdit = (function () {
 
   /** @param {Entry} entry @param {string} [focusSel] */
   function _cmStdSave(entry, focusSel) {
-    saveLearningMap(/** @type {string} */ (state.cmSelectedCourse), entry.map);
+    if (!state.cmSelectedCourse) return;
+    saveLearningMap(state.cmSelectedCourse, entry.map);
     renderClassManager();
     if (!focusSel) return;
     requestAnimationFrame(function () {
