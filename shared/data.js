@@ -116,6 +116,7 @@ import {
   _resumeHandoutUploads,
 } from './data-resources.js';
 // _readBackOwed, _resolveRubricCriteria (rubric-rows-as-sent.js): globals, not imports; a test reruns it as a new page.
+import { AppLevel, appOldDotState } from './app-level.js';
 import { ClassCopies } from './class-copies.js';
 import { _scoreEntryKey, _scoreEntryRemoteChanged } from './data-report-notes.js';
 import { _withOwnTotal } from './score-own-total.js';
@@ -460,6 +461,8 @@ export function _withTimeout(promise, ms, label) {
    "Syncing..." with an empty queue when one never settled, and a second
    painter flipped it to "All changes saved" with changes still queued. */
 export function getSyncDotState() {
+  const old = appOldDotState();
+  if (old) return old;
   var problem = getSaveProblem();
   if (problem) return { status: 'error', title: problem };
   if (_syncStatus === 'degraded') return { status: 'error', title: 'Cloud sync paused — saving on this device' };
@@ -551,6 +554,7 @@ export function _updateSyncIndicator() {
    couldn't load loads again. Otherwise it does nothing; the outbox already
    retries on its own. The desktop top bar and the phone's bars share it. */
 export function retryFromSyncDot() {
+  if (AppLevel.reload) return AppLevel.reload();
   if (getSyncDotState().status !== 'error') return;
   if (typeof retryHeldStudentWork === 'function') retryHeldStudentWork();
   if (_supabaseDegraded) {

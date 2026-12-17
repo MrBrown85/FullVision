@@ -264,6 +264,8 @@ for (const file of desktopTestFiles()) {
 // test reads them here, and so does a file a test runs as text, whose imports are taken out (helpers/app-source.js).
 for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
+// The same for shared/app-level.js (the app's number), which shared/supabase.js imports.
+Object.assign(globalThis, await loadModule('shared/app-level.js'));
 // The same for teacher/held-score.js (a score kept under Missing or Excused), which the grader imports.
 Object.assign(globalThis, await loadModule('teacher/held-score.js'));
 

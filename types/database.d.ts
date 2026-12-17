@@ -5779,6 +5779,7 @@ export type Database = {
         }
         Returns: Json
       }
+      fv_app_too_old: { Args: { p_needs: number }; Returns: undefined }
       fv_assessment_overall: {
         Args: { p_assessment_id: string; p_enrollment_id: string }
         Returns: Database["public"]["CompositeTypes"]["score_result"]
@@ -5828,6 +5829,7 @@ export type Database = {
       }
       fv_owns_term_rating: { Args: { trid: string }; Returns: boolean }
       fv_q_to_percentage: { Args: { q: number }; Returns: number }
+      fv_require_app: { Args: { p_needs: number }; Returns: undefined }
       fv_retention_cleanup: { Args: Record<PropertyKey, never>; Returns: Json }
       fv_section_proficiency: {
         Args: { p_enrollment_id: string; p_section_id: string }

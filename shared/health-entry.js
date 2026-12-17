@@ -5,6 +5,7 @@
 // add a new file's import where it should run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). Unit tests
 // never import it, since it starts the app: tests/setup*.js read its list instead.
 
+import './app-level.js';
 import './supabase.js';
 import './health.js';
 

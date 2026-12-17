@@ -272,6 +272,7 @@ public.finish_handout_original(p_resource_id uuid, p_idempotency_key uuid) a7a50
 public.finish_handout_upload(p_resource_id uuid, p_idempotency_key uuid) 03444c3bd55e4826285eeac20bdcfc40 2634
 public.finish_quiz_picture_upload(p_picture_id uuid, p_idempotency_key uuid) 9ed0f4d2dff942ce43e4b84e3b6060e9 2114
 public.finish_work_upload(p_submission_id uuid, p_files jsonb, p_idempotency_key uuid) 005384268d5a0be403bdcd52c31b2ad0 5888
+public.fv_app_too_old(p_needs integer) b794599fa4d331dcea88dc20284b4102 404
 public.fv_assessment_overall(p_enrollment_id uuid, p_assessment_id uuid) 533e4340d2899d159ad2051e8ede6b47 231
 public.fv_check_category_weight_sum() e8eacc25dcedf642c1d77a159a194a7d 1159
 public.fv_check_reporting_terms(p jsonb) 23dc1434a8d9ceec5aeb607bc40a64b4 1318
@@ -289,6 +290,7 @@ public.fv_owns_score_cell(eid uuid, aid uuid) af9e8c17c46771a9d5b8e1fd52c9e8d2 5
 public.fv_owns_tag_score_cell(eid uuid, aid uuid, tid uuid) 203a005e3675cb82d90e48cb94eee3ca 716
 public.fv_owns_term_rating(trid uuid) 000876617e013acb95c56932b42d1f02 459
 public.fv_q_to_percentage(q numeric) 69b51ad8e422853580960613e8f3623b 181
+public.fv_require_app(p_needs integer) 42adb0cf486fa06a4611e634e5e2909b 664
 public.fv_retention_cleanup() 3c196d813950a92e1838e4de40f87887 2307
 public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) 7712c1ae1c2588c3453fee863dd7dba0 212
 public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) 099ffee42b63f7a6ff8f9aca37402e79 1279
