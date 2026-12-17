@@ -1,6 +1,6 @@
 # Two Tabs on One Class: Design
 
-Status: a design, revised Dec 17 2026 after an independent review ("fix first"; section 17 says where each finding is answered). Nothing here is built, and it changes no code and no SQL. It replaces the fix in `docs/plans/stale-tab-plan.md` (PR 1263, closed Nov 13 as unsound), which stays as the record of the fault. Under the Dec 15 rule, a data-layer change gets a written design and an independent review before a builder starts; this revision goes back to the reviewer before slice 1.
+Status: a design, revised twice on Dec 17 2026 after an independent review and its second pass (both "fix first"; section 17 says where each finding is answered). Nothing here is built, and it changes no code and no SQL. It replaces the fix in `docs/plans/stale-tab-plan.md` (PR 1263, closed Nov 13 as unsound), which stays as the record of the fault. Under the Dec 15 rule, a data-layer change gets a written design and an independent review before a builder starts; this revision goes back to the reviewer before slice 1.
 
 No grade math changes. Nothing is deleted on the server. A tab may now keep another tab's change where today it throws it away. Because that changes which marks a saved copy holds, Colin reviews it (CLAUDE.md rule 2).
 
@@ -26,21 +26,26 @@ Since then, every saved-copy write goes through one doorway: `_saveCopy` or `Cla
 
 For each part of each class, the doorway keeps, per tab:
 
-- **base**: two texts set together. `baseText` is the stored text this tab's memory came from. `baseValue` is this tab's memory of the part, serialised right after that load or write, upgrades included.
+- **base**: a pair set together. `baseText` is the stored text this tab's memory came from or last wrote. `baseValue` is the value of exactly that text, in this tab's memory shape: memory right after the load, upgrades included, or the value the write was made from. Never memory at a later moment, which may hold edits not yet written.
 - **mine**: the value this tab is writing now.
 - **stored**: what the shared store holds at the moment of the write.
 
-**Who sets base.** Only the data layer, explicitly, through `ClassCopies.adopt(part, cid, storedText, memoryValue)`. It calls it right after it reads a part into memory (after `migrateStudent`, `_migrateRubricScoreKeys`, `_applyIdRekeysToScores` and every other read upgrade) and right after a write succeeds. A plain `get`, a compare (`_persistLoadedField`), a count (`countStorage`) or a check (`_savedScoresAreMine`, `_scoresOfLiveRows`) never sets it. A part that has no base, such as one set before `ready()`, is written as today.
+**Who sets base.** Only the data layer, explicitly, through `ClassCopies.adopt(part, cid, storedText, memoryValue)`. It calls it right after it reads a part into memory (after `migrateStudent`, `_migrateRubricScoreKeys`, `_applyIdRekeysToScores` and every other read upgrade). A write sets base by itself when it succeeds (below). A plain `get`, a compare (`_persistLoadedField`), a count (`countStorage`) or a check (`_savedScoresAreMine`, `_scoresOfLiveRows`) never sets it. A part that has no base, such as one set before `ready()`, is written as today.
+
+Writers that keep no memory of their own read the copy, change it and write it back: quick observations (`shared/data-observations.js`, `saveQuickObs` and its readers), No School (`shared/data-no-school.js`, `teacher/assign-calendar-keep.js`), Quiz Confirm's record (`shared/data-quiz-written.js`) and report issues (`teacher/report-issues.js`). Each calls `adopt` right after its read, so its write merges like any other. Slice 1 lists every such writer; a test fails for a read-then-write of a copy with no `adopt` between.
 
 **The rule:**
 
 - If `stored` equals `baseText`, nobody else wrote the part, and `mine` is written as today. That is nearly every write.
-- If `stored` is missing or will not parse, another tab or a wipe removed it. The write is skipped, `onMerged` is not called, and the class is left unopenable, as a removal already leaves it, so it downloads at its next opening. Signed in, this tab's change is in the outbox. In Demo Mode a part goes missing only when Demo Mode is left.
-- Otherwise another tab wrote the part. The doorway reads `stored` through the same upgrades the load uses, works out this tab's change as `diff(baseValue, mine)`, and applies only that change to the upgraded `stored`. Then it writes the result.
+- If `stored` is missing, it depends on the class. **If the class's `bundle-meta` is gone or marks it unopenable,** the class was wiped (sign-out, the 14-day purge, storage-full eviction, a teacher switch): the write is skipped, `onMerged` is not called, and the class downloads at its next opening. Signed in, this tab's change is in the outbox. **Otherwise the part is simply empty,** because several parts are removed as their normal empty state: Reset Learning Map removes `learningmap` (`resetLearningMap`), `_forgetGradeReturns` removes `grade-returns`, No School removes its part when no day is left, and the `units` rename removes `units`. Then `stored` is the part's empty value, and the write merges against it, or is written whole for a whole-value part.
+- If `stored` will not parse, it is treated as a wipe, as above.
+- Otherwise another tab wrote the part. The doorway reads `stored` through the read upgrades (below), works out this tab's change as `diff(baseValue, mine)`, and applies only that change to the upgraded `stored`. Then it writes the result.
+
+**Read upgrades inside a merge.** Not every read upgrade can run there. `_migrateRubricScoreKeys` depends on this tab's memory of assessments and rubrics (`_rubricLegacyKeyIndex`) and sets `_scoresApart`; the `units` to `modules` rename writes and removes copies as it reads; and `shared/class-copies-idb.js` cannot import the data layer. So slice 1 lists every read upgrade and what it depends on, and gives each a pure form with no side effects, which the data layer hands to the doorway with the write. An upgrade that cannot have one, such as the `units` rename, runs once at the class's load, before any merge, never inside one.
 
 Because `baseValue` and `mine` are both this tab's memory, in the same shape, an upgrade done on read is never counted as this tab's edit. The change is worked out from two values of this tab's own, so it can never contain another tab's data. This is `stale-tab-plan.md`'s option B, moved down into the doorway.
 
-**When base moves.** Only after a write succeeds: then `baseText` is the text written and `baseValue` is memory at that moment. A write that fails (storage full, a refused transaction) leaves base where it was, so this tab's unsaved change stays in every later `diff`.
+**When base moves.** Only after a write succeeds, and only to what was written: `baseText` is the text written and `baseValue` is the value it was written from, or the merged result when it merged. `ClassCache.set` keeps that value beside its queued text, so an IndexedDB flush that completes in a later task adopts the pair it wrote, not memory as it is by then. An edit typed between the flush and its completion stays outside base, so it is still this tab's change in the next `diff`. A write that fails (storage full, a refused transaction) leaves base where it was.
 
 `base` generalises what the app already keeps for scores and statuses (`_keptText`, `_keepText`, `shared/data.js`; `docs/plans/one-mark-save-design.md`, step 4). In slice 2, `_keptText` becomes a reader of `baseValue`. Today `_safeLSSet` keeps the text it was handed before any merge (`shared/data.js`, `_safeLSSet`); after slice 2 it keeps the merged one, so a save with no server baseline never sends the other tab's rows again.
 
@@ -74,7 +79,7 @@ Slice 1 puts the table in `shared/storage-kinds.js` beside each part. A test fai
 When a write had to merge, the doorway hands back `theirs`, the other tab's change, worked out as `diff(baseValue, upgraded stored)`, through one callback, `onMerged(part, cid, theirs)`. In one task, before anything else can run, the data layer:
 
 1. Applies `theirs` to this tab's memory (`_cache`), in place. It does not replace memory with the merged result: memory may already hold a later edit than the one written, and replacing it would drop that edit. In place also keeps every object other code holds the same object. The calls after a save use the very object passed in (`_rememberServerState`, `_cleanOrphanedScores`); a replaced list would make `_cleanOrphanedScores` remove the other tab's new work's marks.
-2. Applies `theirs` to this tab's server baseline (`_serverState`), in the same order as memory, so the next save sends only this tab's own changes. The other tab already sent its own through the shared outbox. A write of the other tab's that is refused or dead-lettered is put back in that tab's own baseline, as today; this tab never had it to resend.
+2. Applies `theirs` to this tab's server baseline (`_serverState`), in the same order as memory, so the next save sends only this tab's own changes. The other tab already sent its own through the shared outbox. A write of the other tab's that is refused or dead-lettered is put back in that tab's own baseline, as today; this tab never had it to resend. Where a save has no server baseline and falls back to a copy it read before writing (saveScores' `before` and `groupBefore` in `shared/data-shape-upgrades.js`, saveAssignmentStatuses' `before` in `shared/data-scoring.js`), that fallback is read after `_saveCourseField` returns, so it already holds `theirs`. Read before, it would send the other tab's rows again as this tab's change.
 3. Moves `base` on by `theirs` too, and, in IndexedDB, re-bases any text this tab has queued and not yet flushed onto the result (section 8).
 4. Bumps the grade data version (`bumpGradeData`) for a grade part, and asks for one redraw through the existing `_invalidateAndRerender`. The redraw waits for 2 seconds with no edit here, the quiet `_waitForQuietCourse` uses, so it never redraws under a teacher's typing. It does not wait for the outbox to empty, as that function does, so it also redraws offline. Memory already holds the merged change, so a save made before the redraw is right.
 
@@ -92,8 +97,8 @@ With the cache on, `stored` is in IndexedDB, and a tab's memory of it can be old
 
 1. **A flush** (`flushClass`) opens one `readwrite` transaction per class. For each queued part it reads the stored text. If that equals `baseText`, it writes the queued text. If not, it merges (section 3) and writes the result. The merge is plain JavaScript and runs inside the read's success handler, so the transaction stays open and no other tab can write in between. The transaction commits after the last write, not before (`putQueued`'s `t.commit()` moves to the end).
 2. **Edits during a flush.** A `ClassCache.set` that arrives while a merging flush is open queues its text as today. When the flush's `onMerged` runs (section 6), the queued text is re-based onto the result in the same task: `theirs` is applied to it. So the next flush sees `stored` equal to `baseText` only when its queued text already holds `theirs`.
-3. **Pagehide.** `flushNow` writes at once because the browser may not run later callbacks. A read, merge and write cannot be relied on there. So `flushNow` writes a part only if this tab has heard of no other tab's write to it since its base: it compares `baseText` with the last text it read or wrote, kept in memory. Otherwise it does not write the part and marks the class dirty in its `bundle-meta` (localStorage, written at once). A dirty class is checked against the server in full at its next opening (`class-copies-indexeddb-plan.md`, "Two tabs and two devices"). Signed in, the change is in the outbox, which has its own notes for pagehide (`shared/outbox-notes.js`). The cache is only on when signed in, so Demo Mode never reaches this path.
-4. **A download's commit.** `commit` puts all 14 parts and checks only the stamp's version (`ClassCache.commit`). A download whose fetch began before another tab's write would put back the older text. So `begin` notes each part's stored text, and `commit` compares each part inside its transaction. If any differs, the commit is aborted with the existing `NewerCopy` path and the class downloads again at its next check.
+3. **Pagehide.** `flushNow` writes at once because the browser may not run later callbacks, and a read, merge and write cannot be relied on there. With no broadcast, a tab cannot know at that moment whether another tab wrote. So `flushNow` writes no part. The class is already marked dirty, because `_markSavedCopyDirty` runs before an edit's first `set` (`shared/data-class-bundle.js`). A dirty class opens from its copy and is then checked against the server. `class-copies-indexeddb-plan.md` ("Dirty, and a tab closed early") already accepts that a tab closed before its last write reopens showing the older value until that check. Signed in, the change itself is in the outbox, which keeps its own notes through pagehide (`shared/outbox-notes.js`). The cache is only on when signed in, so Demo Mode never reaches this path.
+4. **A download's commit.** `commit` puts all 14 parts and checks only the stamp's version (`ClassCache.commit`). A download whose fetch began before another tab's write would put back the older text. `beginDownload` runs only after the bundle has arrived (`_downloadIntoCache`, `shared/class-state.js`), and it can see only this tab's memory, so it is too late and in the wrong place to note what is stored. Instead `_doInitData` records each part's `baseText` before it calls the bundle function, and `commit` compares each part's stored text with it inside the commit's transaction. On a mismatch the commit is skipped: nothing is written, and the cache is not dropped. The existing `NewerCopy` path is not used, because it calls `drop(cid, true)`, which sets `s.dropped` and turns every later `set` into memory only for the rest of the page. The class's next check downloads again.
 5. **No broadcast.** An earlier draft sent each written text to the other tabs. It is dropped: a tab's memory of a part (`s.parts`) is also its queued text, and replacing it would lose an unflushed edit. Each flush reads `stored` inside its own transaction, which is all the merge needs.
 
 A failed transaction drops the class's cache, as today (`drop`), and the class downloads at its next opening. Base does not move (section 3).
@@ -104,7 +109,9 @@ Demo Mode, classes with a local id, and any page with the cache off keep their p
 
 ## 10. Re-keys
 
-A local id that becomes a server id changes the text of every part that names it. A merge that diffed across a re-key would read it as one row deleted and another added, and section 5's "this tab's delete wins" would then drop the other tab's edit to that row. So the merge maps ids first: before any `diff`, it applies the re-keys this page knows (`_idRekeys`) to all three of `baseValue`, `mine` and the upgraded `stored`. A row is then the same row in all three.
+A local id that becomes a server id changes the text of every part that names it. A merge that diffed across a re-key would read it as one row deleted and another added, and section 5's "this tab's delete wins" would then drop the other tab's edit to that row. So the merge maps ids first: before any `diff`, it applies the re-keys this page knows to all three of `baseValue`, `mine` and the upgraded `stored`. A row is then the same row in all three.
+
+The re-keys are in two maps: `_idRekeys` (students, work, categories and the rest) and `_learningMapIdRemap` (subjects, groups, sections and tags, `_rekey` in `shared/data.js`). Both are applied, by the same per-kind rules `_rekey` already uses to rewrite memory: a tag's new id changes `tagId` inside score entries, which is part of a score's record key, and `tagIds` on rubrics and work; a section's new id changes the section keys in goals, reflections and overrides. Slice 1 takes those rules out of `_rekey` into one pure function that both `_rekey` and the merge call.
 
 `_rekeyField` and `_applyRemoteRekey` re-key `baseValue` as they already re-key `_keptText`. A re-key message that arrives late, or one from an older build that sends none, still leaves an id this page does not know. That is the case section 5's delete rule covers, and it is listed in section 12.
 
@@ -141,7 +148,13 @@ Each slice is one pull request, with the checks in `docs/testing.md`.
 - Another tab's 14-day purge or storage-full eviction removes a part: this tab's next write is skipped, nothing is emptied, and the class downloads.
 - An edit made while a merging flush is open keeps both it and the other tab's change.
 - A download that began before another tab's write does not commit over it.
-- Pagehide with another tab's write unknown here writes nothing and marks the class dirty.
+- Pagehide writes no part, and the class reopens dirty and is checked against the server.
+- An edit typed while an IndexedDB flush is still completing stays this tab's change: another tab's write before the next flush does not drop it.
+- Reset Learning Map in one tab, then a learning-map edit in the other: the edit is written, not skipped.
+- A download whose fetch spans another tab's write skips its commit, keeps the cache, and downloads again.
+- A tag re-keyed in one tab while the other marks that tag: the mark stays one cell, not a delete and an add.
+- A quick observation added in each tab, cache on: both stay.
+- A save with no server baseline after a merge sends only this tab's change.
 - A re-key in one tab while the other edits the same row keeps the edit.
 - `_cleanOrphanedScores` after a merged assessments save keeps the other tab's new work's marks.
 - Three tabs, where the tab behind keeps both other tabs' changes and its own.
@@ -175,3 +188,14 @@ Verdict: fix first. The merge in the doorway held up, and the review found no wr
 6. The old-app check claimed to reload older tabs (should fix): section 11.
 7. Gaps in the table: `courses`, seven unlisted parts, a score entry with no key, student and assessment order (should fix): sections 4 and 5.
 8. The broadcast replacing a tab's queued text (should fix): section 8, step 5, dropped.
+
+Second pass (Dec 17), on the revision: fix first. It found findings 2, 4, 6, 7 and 8 answered and most of 1 and 3, with these still open, now answered:
+
+1. `baseValue` taken from memory after an IndexedDB write completes, holding edits not yet written (must fix): section 3, base is the value of the text written.
+2. The pagehide rule could never see another tab's write (must fix): section 8, step 3, pagehide writes no part.
+3. A download's `begin` too late and blind, and `NewerCopy` dropping the cache for the page (must fix): section 8, step 4.
+4. Parts removed as their normal empty state read as a wipe (must fix): section 3, a missing part is a wipe only when `bundle-meta` is.
+5. Read upgrades that cannot run inside a merge (should fix): section 3, "Read upgrades inside a merge".
+6. Learning-map re-keys missing from `_idRekeys` (should fix): section 10.
+7. Read-then-write writers with no `adopt` (should fix): section 3, "Who sets base".
+8. A save's fallback baseline read before the merge (should fix): section 6, step 2.
