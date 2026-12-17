@@ -1156,7 +1156,7 @@ export const WorkWall = (function () {
         return { cid: t.cid, sid: t.sid, aid: p.a.id };
       });
     var grade = function (/** @type {{ cid?: string, sid?: string, aid: string | null }} */ it) {
-      if (_tab !== t || !window.PageAssignments || !PageAssignments.openGrader) return;
+      if (_tab !== t || !it.aid || !window.PageAssignments || !PageAssignments.openGrader) return;
       PageAssignments.openGrader(t.cid, it.aid, t.sid, {
         studentIds: [t.sid],
         onClose: function () {
@@ -1344,7 +1344,7 @@ export const WorkWall = (function () {
     if (!r || !box) return;
     var aid = box.getAttribute('data-aid');
     var pa = window.PageAssignments;
-    if (pa && pa.openGrader) return pa.openGrader(r.cid, aid, r.sid, { studentIds: [r.sid] });
+    if (pa && pa.openGrader && aid) return pa.openGrader(r.cid, aid, r.sid, { studentIds: [r.sid] });
     WorkViewer.open([{ cid: r.cid, sid: r.sid, aid: aid }], 0, {
       step: 'Piece',
       page: Number(/** @type {HTMLElement} */ (btn).getAttribute('data-ovw')) || 0,

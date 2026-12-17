@@ -8,33 +8,45 @@ import { esc } from '../shared/html.js';
 export const CmStudents = (function () {
   'use strict';
 
+  /** @typedef {{ id?: string, enrollment_id?: string, name: string, email: string, relationship?: string, phone?: string, language?: string, created_at?: string }} CsGuardian */
+  /** @typedef {HTMLInputElement & { dataset: { col: string, sid: string } }} CsBox A box of the roster as this file draws it: it carries its column and its student. */
+  /** @typedef {{ added?: Record<string, boolean> | null, only?: Record<string, boolean> | null }} CsMarks */
+  /** @typedef {Omit<import('./dash-class-manager.js').CmState, '_cmGuardiansLoading'> & { _cmGuardiansLoading: Record<string, Promise<void>> }} CsState */
+  /** @typedef {{ _cmGuardians: Record<string, Record<string, CsGuardian[]>>, state: CsState, _cmAddGuardianEmail: (cid: string, st: FvStudent, email: string) => void, _cmCloseStdMenus: () => void, _cmFlushPendingGuardians: (cid: string) => void, _cmImportNewIds: (cid: string) => Record<string, boolean>, _cmNoteOpened: (cid: string) => void, _cmRosterOnlyIds: () => Record<string, boolean> | null, _isServerPerson: (st: FvStudent | null | undefined) => boolean, renderClassManager: () => void, withdrawStudentUI: (sid: string) => void }} CsHost */
+  /** @typedef {Partial<Omit<CsHost, 'state'>> & { state?: unknown }} CsHostArg What configure() is handed: any of it, in any order. */
+
   /* Handed over by DashClassManager (configure). */
-  var _cmGuardians,
-    state,
-    _cmAddGuardianEmail,
-    _cmCloseStdMenus,
-    _cmFlushPendingGuardians,
-    _cmImportNewIds,
-    _cmNoteOpened,
-    _cmRosterOnlyIds,
-    _isServerPerson,
-    renderClassManager,
-    withdrawStudentUI;
+  var /** @type {CsHost['_cmGuardians']} */ _cmGuardians,
+    /** @type {CsState} */ state,
+    /** @type {CsHost['_cmAddGuardianEmail']} */ _cmAddGuardianEmail,
+    /** @type {CsHost['_cmCloseStdMenus']} */ _cmCloseStdMenus,
+    /** @type {CsHost['_cmFlushPendingGuardians']} */ _cmFlushPendingGuardians,
+    /** @type {CsHost['_cmImportNewIds']} */ _cmImportNewIds,
+    /** @type {CsHost['_cmNoteOpened']} */ _cmNoteOpened,
+    /** @type {CsHost['_cmRosterOnlyIds']} */ _cmRosterOnlyIds,
+    /** @type {CsHost['_isServerPerson']} */ _isServerPerson,
+    /** @type {CsHost['renderClassManager']} */ renderClassManager,
+    /** @type {CsHost['withdrawStudentUI']} */ withdrawStudentUI;
+  /** @param {CsHostArg} h */
   function configure(h) {
-    if ('_cmGuardians' in h) _cmGuardians = h._cmGuardians;
-    if ('state' in h) state = h.state;
-    if ('_cmAddGuardianEmail' in h) _cmAddGuardianEmail = h._cmAddGuardianEmail;
-    if ('_cmCloseStdMenus' in h) _cmCloseStdMenus = h._cmCloseStdMenus;
-    if ('_cmFlushPendingGuardians' in h) _cmFlushPendingGuardians = h._cmFlushPendingGuardians;
-    if ('_cmImportNewIds' in h) _cmImportNewIds = h._cmImportNewIds;
-    if ('_cmNoteOpened' in h) _cmNoteOpened = h._cmNoteOpened;
-    if ('_cmRosterOnlyIds' in h) _cmRosterOnlyIds = h._cmRosterOnlyIds;
-    if ('_isServerPerson' in h) _isServerPerson = h._isServerPerson;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('withdrawStudentUI' in h) withdrawStudentUI = h.withdrawStudentUI;
+    if ('_cmGuardians' in h) _cmGuardians = /** @type {CsHost['_cmGuardians']} */ (h._cmGuardians);
+    if ('state' in h) state = /** @type {CsState} */ (h.state);
+    if ('_cmAddGuardianEmail' in h)
+      _cmAddGuardianEmail = /** @type {CsHost['_cmAddGuardianEmail']} */ (h._cmAddGuardianEmail);
+    if ('_cmCloseStdMenus' in h) _cmCloseStdMenus = /** @type {CsHost['_cmCloseStdMenus']} */ (h._cmCloseStdMenus);
+    if ('_cmFlushPendingGuardians' in h)
+      _cmFlushPendingGuardians = /** @type {CsHost['_cmFlushPendingGuardians']} */ (h._cmFlushPendingGuardians);
+    if ('_cmImportNewIds' in h) _cmImportNewIds = /** @type {CsHost['_cmImportNewIds']} */ (h._cmImportNewIds);
+    if ('_cmNoteOpened' in h) _cmNoteOpened = /** @type {CsHost['_cmNoteOpened']} */ (h._cmNoteOpened);
+    if ('_cmRosterOnlyIds' in h) _cmRosterOnlyIds = /** @type {CsHost['_cmRosterOnlyIds']} */ (h._cmRosterOnlyIds);
+    if ('_isServerPerson' in h) _isServerPerson = /** @type {CsHost['_isServerPerson']} */ (h._isServerPerson);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {CsHost['renderClassManager']} */ (h.renderClassManager);
+    if ('withdrawStudentUI' in h) withdrawStudentUI = /** @type {CsHost['withdrawStudentUI']} */ (h.withdrawStudentUI);
   }
 
   /* ── Class Manager Student Functions ────────────────────── */
+  /** @param {string} [added] */
   function cmShowAddStudent(added) {
     var form = document.getElementById('cm-add-student-form');
     if (form) {
@@ -78,6 +90,7 @@ export const CmStudents = (function () {
 
   /* Save closes the form; Save and Add Another (and Enter in a field) keeps
      it open, empty, with the focus in First Name for the next student. */
+  /** @param {boolean} [another] */
   function cmSaveStudent(another) {
     if (!state.cmSelectedCourse) return;
     var firstName = /** @type {any} */ (
@@ -115,7 +128,7 @@ export const CmStudents = (function () {
     var adding = !state.cmEditingStudentId;
 
     if (state.cmEditingStudentId) {
-      var st = students.find(function (s) {
+      var st = students.find(function (/** @type {FvStudent} */ s) {
         return s.id === state.cmEditingStudentId;
       });
       if (st) {
@@ -168,7 +181,7 @@ export const CmStudents = (function () {
     });
   }
 
-  function cmRemoveStudent(sid) {
+  function cmRemoveStudent(/** @type {string} */ sid) {
     if (!state.cmSelectedCourse) return;
     withdrawStudentUI(sid);
   }
@@ -181,43 +194,43 @@ export const CmStudents = (function () {
      student's first two guardian rows. */
   var ROSTER_COLS = ['last', 'first', 'pref', 'pron', 'num', 'dob', 'email', 'g0', 'g1', 'desig', 'ell'];
 
-  function _cmRosterStudents(cid) {
+  function _cmRosterStudents(/** @type {string} */ cid) {
     return sortStudents(getStudents(cid), state.cmRosterSortMode === 'firstName' ? 'firstName' : 'lastName');
   }
 
-  function _cmGuardiansFor(cid, sid) {
+  function _cmGuardiansFor(/** @type {string} */ cid, /** @type {string} */ sid) {
     var byStudent = _cmGuardians[cid] || {};
     return byStudent[sid] || [];
   }
 
   /* Loads the class's guardians once per visit to the tab, then fills in
      the Parent Email boxes in place, so a box being typed in keeps focus. */
-  function _cmLoadGuardians(cid) {
+  function _cmLoadGuardians(/** @type {string} */ cid) {
     if (state._cmGuardiansLoaded[cid] || !(window.v2 && window.v2.listCourseGuardians))
       return state._cmGuardiansLoading[cid] || Promise.resolve();
     state._cmGuardiansLoaded[cid] = true;
     return (state._cmGuardiansLoading[cid] = /** @type {any} */ (window.v2.listCourseGuardians)(cid).then(
-      function (res) {
+      function (/** @type {{ data?: (CsGuardian & { enrollment_id: string })[] | null } | null | undefined} */ res) {
         // With no server rows (Demo Mode, a failed read) the emails still
         // waiting on the students are all there is; keep what is in memory.
         var rows = res && res.data;
         if (rows) state._cmGuardiansReady[cid] = true;
-        var byStudent = rows ? {} : _cmGuardians[cid] || {};
+        var /** @type {Record<string, CsGuardian[]>} */ byStudent = rows ? {} : _cmGuardians[cid] || {};
         (rows || []).forEach(function (g) {
           var sid = g.enrollment_id;
           if (!byStudent[sid]) byStudent[sid] = [];
           byStudent[sid].push(g);
         });
         Object.keys(byStudent).forEach(function (sid) {
-          byStudent[sid].sort(function (a, b) {
+          byStudent[sid].sort(function (/** @type {CsGuardian} */ a, /** @type {CsGuardian} */ b) {
             return String(a.created_at || '').localeCompare(String(b.created_at || ''));
           });
         });
-        getStudents(cid).forEach(function (st) {
-          (st.pendingGuardianEmails || []).forEach(function (email) {
+        getStudents(cid).forEach(function (/** @type {FvStudent} */ st) {
+          (st.pendingGuardianEmails || []).forEach(function (/** @type {string} */ email) {
             var mine = (byStudent[st.id] = byStudent[st.id] || []);
             if (
-              !mine.some(function (g) {
+              !mine.some(function (/** @type {CsGuardian} */ g) {
                 return g.email === email;
               })
             )
@@ -244,7 +257,7 @@ export const CmStudents = (function () {
 
   /* A student's first two parent emails ('' for none), once the class's
      guardians are loaded. The Edit Student dialog shows them. */
-  function _cmGuardianEmails(cid, sid) {
+  function _cmGuardianEmails(/** @type {string} */ cid, /** @type {string} */ sid) {
     return _cmLoadGuardians(cid).then(function () {
       var mine = _cmGuardiansFor(cid, sid);
       return [0, 1].map(function (i) {
@@ -253,12 +266,12 @@ export const CmStudents = (function () {
     });
   }
 
-  function _cmRosterSummary(cid) {
+  function _cmRosterSummary(/** @type {string} */ cid) {
     var students = getStudents(cid);
     var desig = 0,
       ell = 0,
       noParent = 0;
-    students.forEach(function (st) {
+    students.forEach(function (/** @type {FvStudent} */ st) {
       var ds = st.designations || [];
       if (
         ds.some(function (c) {
@@ -269,7 +282,7 @@ export const CmStudents = (function () {
       if (ds.indexOf('ELL') >= 0) ell++;
       if (
         state._cmGuardiansReady[cid] &&
-        !_cmGuardiansFor(cid, st.id).some(function (g) {
+        !_cmGuardiansFor(cid, st.id).some(function (/** @type {CsGuardian} */ g) {
           return g.email;
         })
       )
@@ -282,6 +295,13 @@ export const CmStudents = (function () {
     return parts.join(' · ');
   }
 
+  /**
+   * @param {FvStudent} st
+   * @param {string} col
+   * @param {string | null | undefined} value
+   * @param {string} label
+   * @param {string} [extra]
+   */
   function _cmRosterInput(st, col, value, label, extra) {
     return (
       '<input class="cm-rs-in' +
@@ -300,7 +320,7 @@ export const CmStudents = (function () {
     );
   }
 
-  function _cmRosterDesigCell(st) {
+  function _cmRosterDesigCell(/** @type {FvStudent} */ st) {
     var ds = st.designations || [];
     var chips = ds
       .filter(function (code) {
@@ -347,6 +367,12 @@ export const CmStudents = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvStudent} st
+   * @param {number} i
+   * @param {CsMarks} [marks]
+   */
   function _cmRosterRowHtml(cid, st, i, marks) {
     var g = _cmGuardiansFor(cid, st.id);
     var ell = (st.designations || []).indexOf('ELL') >= 0;
@@ -404,9 +430,9 @@ export const CmStudents = (function () {
     );
   }
 
-  function _cmRosterHtml(cid) {
+  function _cmRosterHtml(/** @type {string} */ cid) {
     var students = _cmRosterStudents(cid);
-    var sortBtn = function (mode, label) {
+    var sortBtn = function (/** @type {string} */ mode, /** @type {string} */ label) {
       var on = state.cmRosterSortMode === mode;
       return (
         '<button type="button" class="cm-rs-sort" data-action="cmRosterSort" data-sort="' +
@@ -440,7 +466,7 @@ export const CmStudents = (function () {
       '</div>';
     var marks = { added: _cmImportNewIds(cid), only: _cmRosterOnlyIds() };
     var shown = 0;
-    students.forEach(function (st) {
+    students.forEach(function (/** @type {FvStudent} */ st) {
       var hide = marks.only && !marks.only[st.id];
       html += _cmRosterRowHtml(cid, st, hide ? 0 : shown++, marks);
     });
@@ -448,12 +474,12 @@ export const CmStudents = (function () {
     return html;
   }
 
-  function cmRosterSort(mode) {
+  function cmRosterSort(/** @type {string} */ mode) {
     state.cmRosterSortMode = mode === 'firstName' ? 'firstName' : 'lastName';
     renderClassManager();
   }
 
-  function cmRosterSearch(q) {
+  function cmRosterSearch(/** @type {string | null | undefined} */ q) {
     state.cmRosterQuery = String(q || '')
       .trim()
       .toLowerCase();
@@ -469,19 +495,19 @@ export const CmStudents = (function () {
     });
   }
 
-  var ROSTER_FIELD = {
-    last: 'lastName',
-    first: 'firstName',
-    pref: 'preferred',
-    pron: 'pronouns',
-    num: 'studentNumber',
-    dob: 'dateOfBirth',
-    email: 'email',
-  };
+  var /** @type {Record<string, string>} */ ROSTER_FIELD = {
+      last: 'lastName',
+      first: 'firstName',
+      pref: 'preferred',
+      pron: 'pronouns',
+      num: 'studentNumber',
+      dob: 'dateOfBirth',
+      email: 'email',
+    };
 
   /* A roster box lost focus: save it if it changed. First name can't be
      blank and an email must look like one; either puts the old value back. */
-  function cmRosterField(el) {
+  function cmRosterField(/** @type {CsBox} */ el) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
     var col = el.dataset.col;
@@ -490,7 +516,7 @@ export const CmStudents = (function () {
     var key = ROSTER_FIELD[col];
     if (!key) return;
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === el.dataset.sid;
     });
     if (!st) return;
@@ -507,7 +533,7 @@ export const CmStudents = (function () {
     st[key] = value;
     if (col === 'first' || col === 'last') st.sortName = ((st.lastName || '') + ' ' + (st.firstName || '')).trim();
     saveStudents(cid, students);
-    var row = el.closest('.cm-rs-row');
+    var row = /** @type {HTMLElement | null} */ (el.closest('.cm-rs-row'));
     if (row)
       row.dataset.name = ((st.firstName || '') + ' ' + (st.lastName || '') + ' ' + (st.preferred || '')).toLowerCase();
     var sum = document.getElementById('cm-rs-summary');
@@ -515,7 +541,7 @@ export const CmStudents = (function () {
   }
 
   /* What a roster box holds on record now, or null when it isn't a field. */
-  function _cmRosterSavedValue(el) {
+  function _cmRosterSavedValue(/** @type {CsBox} */ el) {
     var cid = state.cmSelectedCourse;
     var col = el.dataset.col;
     if (!cid) return null;
@@ -525,13 +551,13 @@ export const CmStudents = (function () {
     }
     var key = ROSTER_FIELD[col];
     if (!key) return null;
-    var st = getStudents(cid).find(function (s) {
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === el.dataset.sid;
     });
     return st ? st[key] || '' : null;
   }
 
-  function _cmSaveGuardianEmail(cid, el, email) {
+  function _cmSaveGuardianEmail(/** @type {string} */ cid, /** @type {CsBox} */ el, /** @type {string} */ email) {
     var idx = el.dataset.col === 'g0' ? 0 : 1;
     var g = _cmGuardiansFor(cid, el.dataset.sid)[idx];
     if ((g ? g.email || '' : '') === email) return;
@@ -549,12 +575,17 @@ export const CmStudents = (function () {
   /* Sets a student's first (idx 0) or second (idx 1) parent email; blank
      removes that guardian. The roster and the Edit Student dialog both save
      through here. */
-  function _cmSetGuardianEmail(cid, sid, idx, email) {
+  function _cmSetGuardianEmail(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {number} */ idx,
+    /** @type {string} */ email,
+  ) {
     var list = (_cmGuardians[cid] = _cmGuardians[cid] || {});
     var mine = (list[sid] = list[sid] || []);
     var g = mine[idx];
     if ((g ? g.email || '' : '') === email) return;
-    var st = getStudents(cid).find(function (s) {
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!email) {
@@ -580,10 +611,10 @@ export const CmStudents = (function () {
     // emails on the record, in step with the change.
     if (st && !_isServerPerson(st)) {
       st.pendingGuardianEmails = mine
-        .filter(function (x) {
+        .filter(function (/** @type {CsGuardian} */ x) {
           return !x.id;
         })
-        .map(function (x) {
+        .map(function (/** @type {CsGuardian} */ x) {
           return x.email;
         });
       if (!st.pendingGuardianEmails.length) delete st.pendingGuardianEmails;
@@ -593,14 +624,15 @@ export const CmStudents = (function () {
     if (sum) sum.textContent = _cmRosterSummary(cid);
   }
 
-  function cmRosterEll(el) {
+  function cmRosterEll(/** @type {CsBox} */ el) {
     var cid = state.cmSelectedCourse;
+    if (!cid) return;
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === el.dataset.sid;
     });
     if (!st) return;
-    var ds = (st.designations || []).filter(function (c) {
+    var ds = (st.designations || []).filter(function (/** @type {string} */ c) {
       return c !== 'ELL';
     });
     if (el.checked) ds.push('ELL');
@@ -610,10 +642,11 @@ export const CmStudents = (function () {
     if (sum) sum.textContent = _cmRosterSummary(cid);
   }
 
-  function _cmSetDesignations(sid, ds) {
+  function _cmSetDesignations(/** @type {string} */ sid, /** @type {string[]} */ ds) {
     var cid = state.cmSelectedCourse;
+    if (!cid) return;
     var students = getStudents(cid);
-    var st = students.find(function (s) {
+    var st = students.find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;
@@ -625,26 +658,30 @@ export const CmStudents = (function () {
     if (add) /** @type {any} */ (add).focus();
   }
 
-  function cmRosterDesigRemove(sid, code) {
-    var st = getStudents(state.cmSelectedCourse).find(function (s) {
+  function cmRosterDesigRemove(/** @type {string} */ sid, /** @type {string} */ code) {
+    var cid = state.cmSelectedCourse;
+    if (!cid) return;
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;
     _cmSetDesignations(
       sid,
-      (st.designations || []).filter(function (c) {
+      (st.designations || []).filter(function (/** @type {string} */ c) {
         return c !== code;
       }),
     );
   }
 
   /* The + in Designations opens the BC codes under it; picking one adds it. */
-  function cmRosterDesigOpen(btn) {
-    var wrap = btn.parentElement;
+  function cmRosterDesigOpen(/** @type {HTMLElement} */ btn) {
+    var wrap = /** @type {HTMLElement} */ (btn.parentElement);
     var open = wrap.querySelector('.cm-rs-picker');
     _cmCloseRosterPicker();
     if (open) return;
-    var st = getStudents(state.cmSelectedCourse).find(function (s) {
+    var cid = state.cmSelectedCourse;
+    if (!cid) return;
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === btn.dataset.sid;
     });
     if (!st) return;
@@ -688,8 +725,10 @@ export const CmStudents = (function () {
     return any;
   }
 
-  function cmRosterDesigAdd(sid, code) {
-    var st = getStudents(state.cmSelectedCourse).find(function (s) {
+  function cmRosterDesigAdd(/** @type {string} */ sid, /** @type {string} */ code) {
+    var cid = state.cmSelectedCourse;
+    if (!cid) return;
+    var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!st) return;
@@ -699,8 +738,8 @@ export const CmStudents = (function () {
 
   /* Enter or ↓ to the same box one row down, ↑ one row up; Escape leaves.
      Rows hidden by the search are skipped. */
-  function _cmRosterKeydown(e) {
-    var el = e.target;
+  function _cmRosterKeydown(/** @type {KeyboardEvent} */ e) {
+    var el = /** @type {CsBox} */ (e.target);
     if (!el || !el.dataset || !el.dataset.col || !el.closest('.cm-rs-row')) return false;
     if (e.isComposing) return false;
     var k = e.key;
@@ -727,9 +766,12 @@ export const CmStudents = (function () {
     var dir = k === 'Enter' || k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
     if (!dir || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
     if (el.type === 'date' && k !== 'Enter') return false;
-    var rows = Array.prototype.filter.call(document.querySelectorAll('.cm-rs-row'), function (r) {
-      return !r.hidden;
-    });
+    var rows = Array.prototype.filter.call(
+      document.querySelectorAll('.cm-rs-row'),
+      function (/** @type {HTMLElement} */ r) {
+        return !r.hidden;
+      },
+    );
     var at = rows.indexOf(el.closest('.cm-rs-row'));
     var next = rows[at + dir];
     if (!next) return false;
@@ -744,8 +786,8 @@ export const CmStudents = (function () {
   /* A menu opened inside the roster's sideways-scrolling table would be cut
      off by it, so it floats over the page under its button instead, and
      closes if the table or page scrolls. */
-  function _cmFloatOverScroll(menu, btn) {
-    var box = btn.closest('.cm-rs-scroll, .cm-import-cols-scroll');
+  function _cmFloatOverScroll(/** @type {HTMLElement} */ menu, /** @type {HTMLElement} */ btn) {
+    var box = /** @type {Element} */ (btn.closest('.cm-rs-scroll, .cm-import-cols-scroll'));
     if (!box) return;
     var r = btn.getBoundingClientRect();
     menu.style.position = 'fixed';
@@ -784,7 +826,7 @@ export const CmStudents = (function () {
     }, 150);
   }
 
-  function cmOpenStudentPage(sid) {
+  function cmOpenStudentPage(/** @type {string} */ sid) {
     var cid = state.cmSelectedCourse;
     if (!cid || !sid) return;
     state.classManagerOpen = false;

@@ -39,6 +39,8 @@ export const PageAssignments = (function () {
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
   var pageState = /** @type {AssignPageState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
+  // The same state as the grader's files read it: they run only while the grader is open, so a student is in focus and the grader's own state is set.
+  var graderPage = /** @type {GraderPageState} */ (pageState);
   /* In assign-revisions.js (moved 2026-11-26). */
   var _graderRevisionAction = AssignRevisions._graderRevisionAction;
   var _graderRevisionOf = AssignRevisions._graderRevisionOf;
@@ -914,7 +916,7 @@ export const PageAssignments = (function () {
   );
   AssignCommentPopover.configure({ pageState: pageState });
   AssignGraderKeys.configure({
-    pageState: pageState,
+    pageState: graderPage,
     _drawGraderHead: _drawGraderHead,
     _drawGraderPanel: _drawGraderPanel,
     _drawGraderToolbar: _drawGraderToolbar,
@@ -940,7 +942,7 @@ export const PageAssignments = (function () {
     stepFocusStudent: stepFocusStudent,
   });
   AssignGraderDialog.configure({
-    pageState: pageState,
+    pageState: graderPage,
     _addDocListener: _addDocListener,
     _graderAddWorkFiles: _graderAddWorkFiles,
     _graderAfterEvent: _graderAfterEvent,
@@ -1085,7 +1087,7 @@ export const PageAssignments = (function () {
     }),
   );
   AssignRevisions.configure({
-    pageState: pageState,
+    pageState: graderPage,
     _criterionState: _criterionState,
     _refreshGraderChrome: _refreshGraderChrome,
     _scoreTagObjs: _scoreTagObjs,
@@ -1622,7 +1624,7 @@ export const PageAssignments = (function () {
     // The row's Attach a Link form closes on a click anywhere else.
     if (!e.target.closest('.rsg-attach-link, [data-action="attachWorkLink"]')) _closeAttachLink(false);
     // KB focus on score cells
-    var critRow = e.target.closest('.rsg-criterion-row');
+    var critRow = /** @type {HTMLElement | null} */ (e.target.closest('.rsg-criterion-row'));
     if (critRow) {
       kbFocusCell(critRow);
     } else if (pageState._kbFocusEl && !e.target.closest('.col-fill-menu') && !e.target.closest('.row-fill-btn')) {
@@ -2258,7 +2260,7 @@ export const PageAssignments = (function () {
     }
   }
 
-  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent> & { target: HTMLInputElement }} */ e) {
+  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent> & { target: AssignDataInput }} */ e) {
     if (
       pageState._fillUndoOpen &&
       (e.metaKey || e.ctrlKey) &&

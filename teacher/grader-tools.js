@@ -23,11 +23,13 @@ export const GraderTools = (function () {
   var CARET =
     '<svg class="grader-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   // The fits as icons, for a bar with little room (fitBars).
+  /** @type {Record<string, string>} */
   var FIT_ICONS = {
     width: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
     page: '<rect x="6" y="3" width="12" height="18" rx="2"/>',
     all: '<rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/>',
   };
+  /** @param {string} f */
   function _fitIcon(f) {
     return (
       '<svg class="grader-fit-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -37,6 +39,7 @@ export const GraderTools = (function () {
   }
 
   // html-safe: fixed words and numbers
+  /** @param {string} key @param {string} name @param {boolean} on */
   function _zoomItem(key, name, on) {
     return (
       '<button type="button" class="grader-menu-item" role="menuitemradio" aria-checked="' +
@@ -51,6 +54,7 @@ export const GraderTools = (function () {
 
   /* − 100% ▾ +: the percent opens a menu of the fits and percents. */
   // html-safe: fixed words, icons and numbers
+  /** @param {import('../types/strict/L1-16').GrToolsWork} w @param {string[]} fits @param {string} fit */
   function _zoomHtml(w, fits, fit) {
     var pct = w.zoom || 100;
     var items =
@@ -97,6 +101,7 @@ export const GraderTools = (function () {
      the zoom, Rotate and, where marks can be made, Mark Up. '' with no
      pages. */
   // html-safe: fixed words and icons; `versions` is AssignGraderWork's, which escapes its dates
+  /** @param {import('../types/strict/L1-16').GrToolsWork} w @param {number} n @param {string} versions @param {boolean} markUp @param {boolean} marking */
   function toolsHtml(w, n, versions, markUp, marking) {
     if (!n) return '';
     var fit = GraderView.fitOf(w, n);
@@ -153,13 +158,14 @@ export const GraderTools = (function () {
      fits, words, then icons, then icons on two rows. The pages start
      under the bar, however tall it is. */
   var FORMS = ['is-compact', 'is-tiny', 'is-wrap'];
+  /** @param {HTMLElement | null} work */
   function fitBars(work) {
     var dialog = work && work.closest('.grader-dialog');
-    if (!dialog || !work.clientWidth) return;
+    if (!work || !dialog || !work.clientWidth) return;
     var col = dialog.querySelector('.grader-panel-col');
     var wr = work.getBoundingClientRect();
     var over = dialog.classList.contains('is-over') && !!col && getComputedStyle(col).position === 'absolute';
-    var visible = over ? col.getBoundingClientRect().left - wr.left : wr.width;
+    var visible = over ? /** @type {Element} */ (col).getBoundingClientRect().left - wr.left : wr.width;
     work.style.setProperty('--work-visible', Math.max(0, Math.round(visible)) + 'px');
     // What the rubric covers, Over: the pages get that much room to move out from under it.
     work.style.setProperty('--work-covered', Math.max(0, Math.round(wr.width - visible)) + 'px');
@@ -168,16 +174,17 @@ export const GraderTools = (function () {
       var bar = work.querySelector(sel);
       if (!bar) return;
       FORMS.forEach(function (f) {
-        bar.classList.remove(f);
+        /** @type {Element} */ (bar).classList.remove(f);
       });
       for (var i = 0; i < FORMS.length && bar.scrollWidth > room + 1; i++) bar.classList.add(FORMS[i]);
     });
-    var first = work.querySelector('.grader-work-bar');
+    var first = /** @type {HTMLElement | null} */ (work.querySelector('.grader-work-bar'));
     work.style.setProperty('--bar-h', (first && first.offsetHeight ? first.offsetHeight : 40) + 'px');
   }
 
   /* ── Mark Up's tools (teacher/markup.js draws their state) ── */
 
+  /** @type {Record<string, string>} */
   var TOOL_NAMES = {
     hand: 'Hand',
     pen: 'Pen',
@@ -188,10 +195,13 @@ export const GraderTools = (function () {
     eraser: 'Eraser',
   };
   // The Hand's hover says how to reach it from the keyboard (teacher/grader-pan.js).
+  /** @type {Record<string, string>} */
   var TOOL_TIPS = { hand: 'Hand: drag to move the work (H, or hold Space)' };
+  /** @type {Record<string, string>} */
   var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
 
   // The board's line icons, drawn in the button's own colour.
+  /** @type {Record<string, string>} */
   var ICONS = {
     hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -205,6 +215,7 @@ export const GraderTools = (function () {
     redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   };
+  /** @param {string} name @param {number} size */
   function _icon(name, size) {
     return (
       '<svg viewBox="0 0 24 24" width="' +
@@ -218,6 +229,7 @@ export const GraderTools = (function () {
   }
 
   // One of Mark Up's tools, its name beside its icon. html-safe: fixed words, icons and tool names
+  /** @param {string} t */
   function _toolHtml(t) {
     return (
       '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
@@ -235,6 +247,7 @@ export const GraderTools = (function () {
   }
 
   // html-safe: fixed words, icons and tool names
+  /** @param {{ TOOLS: string[], COLORS: Record<string, unknown> }} D */
   function trayHtml(D) {
     // The Hand first: it moves the work instead of marking it (GraderPan).
     var tools = ['hand'].concat(D.TOOLS).map(_toolHtml).join('');
@@ -277,9 +290,10 @@ export const GraderTools = (function () {
   /* One page: a sheet with its own Rotate (shown in Side by Side) and its
      surface, the picture with whatever is drawn over it. */
   // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
+  /** @param {FvAssessment} a @param {import('../types/strict/L1-16').GrSheetFile} file @param {number} at @param {number} n */
   function sheetHtml(a, file, at, n) {
     var size =
-      file.width > 0 && file.height > 0
+      file.width && file.height && file.width > 0 && file.height > 0
         ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
         : '';
     return (
@@ -308,17 +322,20 @@ export const GraderTools = (function () {
   /* The links on a submission, each opening in a new tab. Only http(s)
      addresses are drawn (addStudentWorkLink checked them as they came in). */
   // html-safe: the address, its site and its name go through esc; the icon is fixed
+  /** @param {FvWorkSubmission | null | undefined} sub */
   function linksHtml(sub) {
-    var links = ((sub && sub.links) || []).filter(function (l) {
-      return l && /^https?:\/\//i.test(String(l.url || ''));
-    });
+    var links = ((sub && sub.links) || []).filter(
+      function (/** @type {import('../types/strict/L1-16').GrSubLink} */ l) {
+        return l && /^https?:\/\//i.test(String(l.url || ''));
+      },
+    );
     if (!links.length) return '';
     return (
       '<div class="grader-work-links"><h3 class="grader-work-note-title">' +
       (links.length === 1 ? 'Link' : 'Links') +
       '</h3><ul class="grader-work-link-list">' +
       links
-        .map(function (l) {
+        .map(function (/** @type {import('../types/strict/L1-16').GrSubLink} */ l) {
           return (
             '<li><a class="grader-work-link" href="' +
             esc(l.url) +
@@ -341,6 +358,7 @@ export const GraderTools = (function () {
   /* What came in, as a chip that opens its whole line ("Submitted Oct 30,
      8:41 pm · 2 photos"); the line is its name and its hover too. */
   // html-safe: the words go through esc
+  /** @param {string} text @param {string} line */
   function chipHtml(text, line) {
     return (
       '<span class="grader-chip-wrap"><button type="button" class="grader-chip grader-work-what" data-grader-menu="chip" aria-haspopup="dialog" aria-expanded="false" title="' +
@@ -356,6 +374,7 @@ export const GraderTools = (function () {
   }
 
   // Text being typed (a checkbox or a button is not): M there is a letter.
+  /** @param {HTMLElement | null | undefined} t */
   function typing(t) {
     if (!t || !t.tagName) return false;
     if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
@@ -365,6 +384,7 @@ export const GraderTools = (function () {
   }
 
   /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
+  /** @param {KeyboardEvent} e */
   function toolbarKey(e) {
     var t = /** @type {any} */ (e.target);
     var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;

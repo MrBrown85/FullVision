@@ -11,6 +11,9 @@
    DashClassManager hands over its document listener function. */
 import { CmPtsEdit } from './cm-pts-edit.js';
 
+/** @typedef {{ closest(selector: string): HTMLElement | null }} Closest */
+/** @typedef {{ type: string, button: number, pointerId: number, clientX: number, target: Closest, relatedTarget: Closest | null, preventDefault(): void }} PtrEv */
+
 export const CmPtsPointer = (function () {
   'use strict';
 
@@ -33,11 +36,13 @@ export const CmPtsPointer = (function () {
     btn.classList.add('is-nudge');
   }
 
+  /** @param {PtrEv} e @param {HTMLElement} t */
   function startPull(e, t) {
     var pill = t.classList.contains('cm-pts-pill') && !reduced();
     _pull = { pointer: e.pointerId, x0: e.clientX, el: pill ? t : null };
     if (_pull.el) _pull.el.classList.add('is-pulling');
   }
+  /** @param {PtrEv} e */
   function movePull(e) {
     if (!_pull || e.pointerId !== _pull.pointer || !_pull.el) return;
     var dx = Math.max(-8, Math.min(8, (e.clientX - _pull.x0) * 0.35));
@@ -54,6 +59,7 @@ export const CmPtsPointer = (function () {
     nudgeEdit();
   }
 
+  /** @param {PtrEv} e @param {HTMLElement} btn @param {string} cid */
   function startDrag(e, btn, cid) {
     var ruler = btn.closest('.cm-pts-ruler');
     var p = E.fromEl(cid, btn);
@@ -76,6 +82,7 @@ export const CmPtsPointer = (function () {
       // No capture: the drag still follows the document's pointer events.
     }
   }
+  /** @param {PtrEv} e */
   function moveDrag(e) {
     var d = _drag;
     if (!d || e.pointerId !== d.pointer || !d.rect.width) return;
@@ -85,8 +92,11 @@ export const CmPtsPointer = (function () {
     var snap = d.pick.kind === 'edge' ? 1 : 0.1;
     var v = Math.round(((e.clientX - d.rect.left) / d.rect.width) * 100 * (1 / snap)) / (1 / snap);
     d.value = Math.max(d.lo, Math.min(d.hi, v));
-    E.show(d.cid, E.trial(d.cid, d.pick, d.value), false, false);
+    var scale = E.trial(d.cid, d.pick, d.value);
+    if (!scale) return;
+    E.show(d.cid, scale, false, false);
   }
+  /** @param {PtrEv} e */
   function endDrag(e) {
     var d = _drag;
     if (!d || e.pointerId !== d.pointer) return;
@@ -99,11 +109,13 @@ export const CmPtsPointer = (function () {
   }
 
   // The preset button an event is on, as 'bc' | 'match' | 'reset', or null.
+  /** @param {Closest | null} el */
   function presetAt(el) {
     var b = el && el.closest && el.closest('.cm-pts-actions [data-action]');
-    return b ? E.presetOf(b.dataset.action) : null;
+    return b ? E.presetOf(/** @type {string} */ (b.dataset.action)) : null;
   }
 
+  /** @param {(type: string, handler: (e: PtrEv) => void, options?: boolean | AddEventListenerOptions) => void} addDocListener */
   function init(addDocListener) {
     addDocListener('pointerdown', function (e) {
       var cid = E.selected();
@@ -114,12 +126,13 @@ export const CmPtsPointer = (function () {
         e.target.closest('.cm-pts-ruler .cm-pts-pill, .cm-pts-ruler .cm-pts-handle');
       if (!t || t.closest('.cm-pts-ghost')) return;
       if (!E.editing(cid)) return startPull(e, t);
-      if (t.dataset.action === 'cmPtsPick') startDrag(e, t, cid);
+      if (t.dataset.action === 'cmPtsPick') startDrag(e, t, /** @type {string} */ (cid));
     });
     addDocListener('pointermove', function (e) {
       movePull(e);
       moveDrag(e);
     });
+    /** @param {PtrEv} e */
     function up(e) {
       if (_pull && e.pointerId === _pull.pointer) endPull();
       endDrag(e);

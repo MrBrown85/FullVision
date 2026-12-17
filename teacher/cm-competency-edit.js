@@ -9,38 +9,56 @@ export const CmCompetencyEdit = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var _cmFloatOverScroll, _cmLevelsEdit, _cmWordingEdit, renderClassManager, state, _cmRemoveMessage, _currentId;
+  /** @typedef {import('../types/strict/L1-12').CmCompEditHandover} Host */
+  /** @typedef {import('../types/strict/L1-12').CmStdEntry} Entry */
+  /** @typedef {import('../types/strict/L1-12').CmLevelsForm} Form */
+  var /** @type {Host['_cmFloatOverScroll']} */ _cmFloatOverScroll,
+    /** @type {Host['_cmLevelsEdit']} */ _cmLevelsEdit,
+    /** @type {Host['_cmWordingEdit']} */ _cmWordingEdit,
+    /** @type {Host['renderClassManager']} */ renderClassManager,
+    /** @type {Host['state']} */ state,
+    /** @type {Host['_cmRemoveMessage']} */ _cmRemoveMessage,
+    /** @type {Host['_currentId']} */ _currentId;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('_cmFloatOverScroll' in h) _cmFloatOverScroll = h._cmFloatOverScroll;
-    if ('_cmLevelsEdit' in h) _cmLevelsEdit = h._cmLevelsEdit;
-    if ('_cmWordingEdit' in h) _cmWordingEdit = h._cmWordingEdit;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_cmRemoveMessage' in h) _cmRemoveMessage = h._cmRemoveMessage;
-    if ('_currentId' in h) _currentId = h._currentId;
+    if ('_cmFloatOverScroll' in h)
+      _cmFloatOverScroll = /** @type {Host['_cmFloatOverScroll']} */ (h._cmFloatOverScroll);
+    if ('_cmLevelsEdit' in h) _cmLevelsEdit = /** @type {Host['_cmLevelsEdit']} */ (h._cmLevelsEdit);
+    if ('_cmWordingEdit' in h) _cmWordingEdit = /** @type {Host['_cmWordingEdit']} */ (h._cmWordingEdit);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {Host['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {Host['state']} */ (h.state);
+    if ('_cmRemoveMessage' in h) _cmRemoveMessage = /** @type {Host['_cmRemoveMessage']} */ (h._cmRemoveMessage);
+    if ('_currentId' in h) _currentId = /** @type {Host['_currentId']} */ (h._currentId);
   }
 
+  /** @param {string} secId */
   function cmDeleteStd(secId) {
     var current = _currentId('section', secId);
+    var cid = state.cmSelectedCourse;
+    if (!cid) return;
     showConfirm(
       'Remove Competency',
-      _cmRemoveMessage(state.cmSelectedCourse, [current], 'Remove this competency from the class?'),
+      _cmRemoveMessage(cid, [current], 'Remove this competency from the class?'),
       'Remove',
       'danger',
       function () {
         // Resolved now: the id may have been re-keyed while the dialog was open.
-        removeCompetencies(state.cmSelectedCourse, [_currentId('section', secId)]);
+        var now = state.cmSelectedCourse;
+        if (!now) return;
+        removeCompetencies(now, [_currentId('section', secId)]);
         renderClassManager();
       },
     );
   }
 
+  /** @param {string} secId @param {string} val */
   function cmUpdateStdLabel(secId, val) {
     secId = _currentId('section', secId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
     var map = ensureCustomLearningMap(cid);
-    var sec = map.sections.find(function (s) {
+    var sec = map.sections.find(function (/** @type {FvSection} */ s) {
       return s.id === secId;
     });
     if (sec && sec.tags[0]) {
@@ -50,6 +68,7 @@ export const CmCompetencyEdit = (function () {
   }
 
   /* Typing a title renames the card header as you go; blur saves it. */
+  /** @param {string} secId @param {string} val */
   function cmStdLabelLive(secId, val) {
     var card = document.getElementById('cm-std-' + secId);
     if (!card) return;
@@ -61,12 +80,13 @@ export const CmCompetencyEdit = (function () {
     if (menuBtn) menuBtn.setAttribute('aria-label', 'More actions for ' + title);
   }
 
+  /** @param {string} secId @param {string} val */
   function cmUpdateStdText(secId, val) {
     secId = _currentId('section', secId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
     var map = ensureCustomLearningMap(cid);
-    var sec = map.sections.find(function (s) {
+    var sec = map.sections.find(function (/** @type {FvSection} */ s) {
       return s.id === secId;
     });
     if (sec && sec.tags[0]) {
@@ -76,19 +96,21 @@ export const CmCompetencyEdit = (function () {
   }
 
   /* The card's own competency, from a fresh copy of the map. */
+  /** @param {string} secId @returns {Entry | null} */
   function _cmStdEntry(secId) {
     if (!state.cmSelectedCourse) return null;
     secId = _currentId('section', secId);
     var map = ensureCustomLearningMap(state.cmSelectedCourse);
-    var sec = (map.sections || []).find(function (s) {
+    var sec = (map.sections || []).find(function (/** @type {FvSection} */ s) {
       return s.id === secId;
     });
     if (!sec || !sec.tags || !sec.tags[0]) return null;
     return { map: map, sec: sec, tag: sec.tags[0] };
   }
 
+  /** @param {Entry} entry @param {string} [focusSel] */
   function _cmStdSave(entry, focusSel) {
-    saveLearningMap(state.cmSelectedCourse, entry.map);
+    saveLearningMap(/** @type {string} */ (state.cmSelectedCourse), entry.map);
     renderClassManager();
     if (!focusSel) return;
     requestAnimationFrame(function () {
@@ -103,6 +125,7 @@ export const CmCompetencyEdit = (function () {
      Your Own opens the four levels for the teacher's own wording, saved to
      the descriptor bank printed rubrics read; a level left empty keeps the
      other wording. */
+  /** @param {FvSection} sec @param {FvTag | null | undefined} tag */
   function _cmLevelsHtml(sec, tag) {
     if (!tag || !tag.id || !window.CompetencyWording || !window.RubricPrint) return '';
     var levels = [1, 2, 3, 4];
@@ -178,6 +201,7 @@ export const CmCompetencyEdit = (function () {
     return '<div class="cm-std-levels" aria-labelledby="cm-std-levels-label-' + sec.id + '">' + head + body + '</div>';
   }
 
+  /** @param {string} secId */
   function cmLevelsEdit(secId) {
     var entry = _cmStdEntry(secId);
     if (!entry) return;
@@ -188,6 +212,7 @@ export const CmCompetencyEdit = (function () {
       if (el) /** @type {any} */ (el).focus();
     });
   }
+  /** @param {string} secId */
   function cmLevelsCancel(secId) {
     delete _cmLevelsEdit[_currentId('section', secId)];
     delete _cmLevelsEdit[secId];
@@ -195,6 +220,7 @@ export const CmCompetencyEdit = (function () {
   }
   // What the teacher types is kept as they type, so a redraw of the card
   // (another field's save) keeps it.
+  /** @param {string} secId @param {number | string} level @param {string} val */
   function cmLevelsDraft(secId, level, val) {
     var form = _cmLevelsEdit[secId] || _cmLevelsEdit[_currentId('section', secId)];
     if (form) form.drafts[level] = val;
@@ -202,16 +228,17 @@ export const CmCompetencyEdit = (function () {
   /* Saves each level the teacher changed: its text as their own, or, emptied,
      back to the curriculum wording. A level left as it was filled is not
      saved, so wording shown before the bank loaded never becomes their own. */
+  /** @param {string} secId */
   function cmLevelsSave(secId) {
     var entry = _cmStdEntry(secId);
     var form = entry && _cmLevelsEdit[entry.sec.id];
     if (!form || typeof RubricDraft === 'undefined') return;
     var key = RubricDraft.competencyKey(/** @type {any} */ (entry).tag);
-    var entries = [];
+    var /** @type {Array<{ key: string, level: number, text: string }>} */ entries = [];
     Object.keys(form.drafts).forEach(function (l) {
       var level = Number(l);
-      var text = String(form.drafts[l] || '').trim();
-      if (text === String(form.base[l] || '').trim()) return;
+      var text = String(/** @type {Form} */ (form).drafts[l] || '').trim();
+      if (text === String(/** @type {Form} */ (form).base[l] || '').trim()) return;
       var base = RubricPrint.levelWording(/** @type {any} */ (entry).tag, level, true).text;
       var baseLine = window.CompetencyWording ? CompetencyWording.sentence(base) : base;
       if (text === baseLine || text === base) text = '';
@@ -222,6 +249,7 @@ export const CmCompetencyEdit = (function () {
     renderClassManager();
   }
 
+  /** @param {string} secId */
   function cmStdEditWording(secId) {
     var entry = _cmStdEntry(secId);
     if (!entry) return;
@@ -239,6 +267,7 @@ export const CmCompetencyEdit = (function () {
     });
   }
 
+  /** @param {string} secId @param {string} val */
   function cmStdFinishWording(secId, val) {
     cmUpdateStdText(secId, val);
     delete _cmWordingEdit[_currentId('section', secId)];
@@ -246,6 +275,7 @@ export const CmCompetencyEdit = (function () {
     renderClassManager();
   }
 
+  /** @param {string} secId */
   function cmStdRestoreWording(secId) {
     var entry = _cmStdEntry(secId);
     if (!entry || !entry.tag.source_text) return;
@@ -254,8 +284,9 @@ export const CmCompetencyEdit = (function () {
     _cmStdSave(entry);
   }
 
+  /** @param {HTMLElement & { parentElement: HTMLElement }} btn */
   function cmStdToggleMenu(btn) {
-    var menu = btn.parentElement.querySelector('.cm-std-menu');
+    var menu = /** @type {HTMLElement | null} */ (btn.parentElement.querySelector('.cm-std-menu'));
     if (!menu) return;
     var open = menu.hidden;
     _cmCloseStdMenus();
@@ -263,8 +294,9 @@ export const CmCompetencyEdit = (function () {
       menu.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       _cmFloatOverScroll(menu, btn);
-      var first =
-        menu.querySelector('.cm-std-menu-item[aria-checked="true"]') || menu.querySelector('.cm-std-menu-item');
+      var first = /** @type {HTMLElement | null} */ (
+        menu.querySelector('.cm-std-menu-item[aria-checked="true"]') || menu.querySelector('.cm-std-menu-item')
+      );
       if (first) first.focus();
     }
   }
@@ -280,6 +312,7 @@ export const CmCompetencyEdit = (function () {
     return any;
   }
 
+  /** @param {string} secId @param {unknown} val */
   function cmIcanAdd(secId, val) {
     var text = String(val || '').trim();
     if (!text) return;
@@ -289,6 +322,7 @@ export const CmCompetencyEdit = (function () {
     _cmStdSave(entry, '.cm-ican-new');
   }
 
+  /** @param {string} secId @param {number} idx @param {unknown} val */
   function cmIcanEdit(secId, idx, val) {
     var entry = _cmStdEntry(secId);
     if (!entry) return;
@@ -302,6 +336,7 @@ export const CmCompetencyEdit = (function () {
     _cmStdSave(entry);
   }
 
+  /** @param {string} secId @param {number} idx */
   function cmIcanDelete(secId, idx) {
     var entry = _cmStdEntry(secId);
     if (!entry) return;
@@ -312,6 +347,7 @@ export const CmCompetencyEdit = (function () {
     _cmStdSave(entry);
   }
 
+  /** @param {string} secId @param {number} from @param {number} to */
   function cmIcanMove(secId, from, to) {
     var entry = _cmStdEntry(secId);
     if (!entry) return;
@@ -325,6 +361,7 @@ export const CmCompetencyEdit = (function () {
 
   // A competency's code (e.g. "RD1", "ENG10A") is its own column, apart from
   // its id; saveLearningMap sends the changed tag.
+  /** @param {string} val */
   function _cmCleanCode(val) {
     return val
       .trim()
@@ -335,6 +372,7 @@ export const CmCompetencyEdit = (function () {
 
   /* Typing a code updates the header chip as you go; blur saves it. A blank
      box shows the saved code, since saving ignores a blank code. */
+  /** @param {string} secId @param {string} val */
   function cmStdCodeLive(secId, val) {
     var card = document.getElementById('cm-std-' + secId);
     var chip = card && card.querySelector('.cm-std-code');
@@ -344,13 +382,14 @@ export const CmCompetencyEdit = (function () {
     /** @type {any} */ (chip).hidden = !code;
   }
 
+  /** @param {string} secId @param {string} val */
   function cmUpdateStdCode(secId, val) {
     secId = _currentId('section', secId);
     if (!state.cmSelectedCourse) return;
     var newCode = _cmCleanCode(val);
     if (!newCode) return;
     var map = ensureCustomLearningMap(state.cmSelectedCourse);
-    var sec = map.sections.find(function (s) {
+    var sec = map.sections.find(function (/** @type {FvSection} */ s) {
       return s.id === secId;
     });
     if (!sec || !sec.tags || !sec.tags[0]) return;
@@ -361,15 +400,19 @@ export const CmCompetencyEdit = (function () {
     renderClassManager();
   }
 
+  /** @param {string} secId */
   function cmAddTag(secId) {
     /* no-op in flat mode */
   }
+  /** @param {string} secId @param {string} tagId @param {string} val */
   function cmUpdateTagLabel(secId, tagId, val) {
     cmUpdateStdLabel(secId, val);
   }
+  /** @param {string} secId @param {string} tagId @param {string} val */
   function cmUpdateTagText(secId, tagId, val) {
     cmUpdateStdText(secId, val);
   }
+  /** @param {string} secId @param {string} tagId */
   function cmDeleteTag(secId, tagId) {
     cmDeleteStd(secId);
   }

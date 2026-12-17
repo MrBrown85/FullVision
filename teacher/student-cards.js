@@ -348,7 +348,7 @@ export var StudentCards = (function () {
     /** @type {string | null} */ origin,
     /** @type {boolean} */ demo,
   ) {
-    if (!demo) return QrSlips.slipUrl(card.code, origin);
+    if (!demo) return QrSlips.slipUrl(String(card.code), origin || undefined);
     var base = origin || (typeof location !== 'undefined' && location.origin) || 'https://fullvision.ca';
     return base.replace(/\/$/, '') + '/s/#demo-card' + (card.password ? '-password' : '');
   }
@@ -925,7 +925,7 @@ export var StudentCards = (function () {
     /** @type {FvStudent} */ st,
     /** @type {StudentCardRow | null} */ card,
     /** @type {boolean} */ off,
-    /** @type {unknown} */ facts,
+    /** @type {import('../types/strict/L2-24').SpsFacts | null | undefined} */ facts,
   ) {
     var status = _status(cid, card);
     var name = _name(st);
@@ -988,7 +988,7 @@ export var StudentCards = (function () {
      Not Printed is the students Make and Print is for (no card, or a card
      never printed and never opened); Never Opened is a card that was
      printed and has not been opened. */
-  /** @typedef {{ value: string, label: string, tone?: string, empty: string, shows?: (card: StudentCardRow | null | undefined, student?: FvStudent, facts?: unknown) => boolean }} StudentCardsFilter */
+  /** @typedef {{ value: string, label: string, tone?: string, empty: string, shows?: (card: StudentCardRow | null | undefined, student: FvStudent, facts?: import("../types/strict/L2-24.js").SpsFacts) => boolean }} StudentCardsFilter */
   /** @type {StudentCardsFilter[]} */
   var FILTERS = [
     { value: 'all', label: 'All', empty: '' },
@@ -1042,7 +1042,7 @@ export var StudentCards = (function () {
     /** @type {FvStudent[]} */ students,
     /** @type {Record<string, StudentCardRow>} */ byStudent,
     /** @type {string} */ cid,
-    /** @type {Record<string, unknown>} */ facts,
+    /** @type {Record<string, import('../types/strict/L2-24').SpsFacts>} */ facts,
   ) {
     var on = _filter(st, cid).value;
     return (
@@ -1377,7 +1377,7 @@ export var StudentCards = (function () {
     var dis = off ? ' disabled' : '';
     var sps = _sps();
     if (sps) sps.leave(cid);
-    /** @type {Record<string, unknown>} */
+    /** @type {Record<string, import('../types/strict/L2-24').SpsFacts>} */
     var facts = known && sps ? sps.classFacts(cid, students) : {};
     var filter = _filter(st, cid);
     var shown = students.filter(function (s) {

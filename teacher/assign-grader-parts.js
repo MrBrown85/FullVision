@@ -146,7 +146,7 @@ export const AssignGraderParts = (function () {
     needsCat.hidden = !assessmentNeedsCategory(cid, a);
     needsCat.textContent = NEEDS_CATEGORY_LABEL;
     needsCat.title = NEEDS_CATEGORY_TIP;
-    var name = dialog.querySelector('.grader-rubric-name');
+    var name = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-rubric-name'));
     GraderFoot.setRubricName(name, GraderTop.rubricName(cid, a));
   }
 
@@ -192,7 +192,7 @@ export const AssignGraderParts = (function () {
     );
     if (!slot) return;
     slot.textContent = '';
-    var overall = body.querySelector('.grdt-overall');
+    var overall = /** @type {HTMLElement | null} */ (body.querySelector('.grdt-overall'));
     GraderFoot.placeComment(slot, overall);
   }
 
@@ -486,8 +486,10 @@ export const AssignGraderParts = (function () {
     var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
-    for (var i = pageState._grader.qi + dir; i >= 0 && i < pageState._grader.queue.length; i += dir) {
-      var q = pageState._grader.queue[i];
+    var queue = pageState._grader.queue;
+    if (!queue) return -1;
+    for (var i = pageState._grader.qi + dir; i >= 0 && i < queue.length; i += dir) {
+      var q = queue[i];
       if (!_assessmentById(cid, q.aid)) continue;
       var anyone = q.studentIds.some(function (id) {
         return roster.indexOf(id) >= 0;
@@ -532,6 +534,7 @@ export const AssignGraderParts = (function () {
   /** @param {number} qi @param {string} which */
   function _graderSwitchPiece(qi, which) {
     var cid = pageState.activeCourse;
+    if (!pageState._grader.queue) return;
     var q = pageState._grader.queue[qi];
     // A field being typed in saves on blur, so finish it first.
     var active = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -646,7 +649,7 @@ export const AssignGraderParts = (function () {
     });
     /** @type {Record<string, boolean>} */ var seen = {};
     /** @type {GraderWaiting[]} */ var out = [];
-    pageState._grader.queue.forEach(function (q) {
+    (pageState._grader.queue || []).forEach(function (q) {
       var a = _assessmentById(cid, q.aid);
       if (!a || seen[q.aid]) return;
       seen[q.aid] = true;
@@ -920,7 +923,7 @@ export const AssignGraderParts = (function () {
      name, "Same as group" (or what was changed for them) at the right,
      their own Missing | Excused | Late, and ⋯ (Grade Separately) or Back
      to Group Grade. */
-  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {string | null} menuSid @param {string | undefined} source @returns {string} */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {string | null | undefined} menuSid @param {string | undefined} source @returns {string} */
   // html-safe: names go through esc(); ids are ours; labels are constants
   function _graderMemberHtml(cid, a, st, menuSid, source) {
     var sid = st.id;

@@ -1787,9 +1787,11 @@ export const MGrade = (function () {
       /** @type {NodeListOf<HTMLTextAreaElement>} */ (card.querySelectorAll('.m-crit-comment')).forEach(function (el) {
         _saveCritComment(cid, el);
       });
-      card.querySelectorAll('.m-crit-own-input').forEach(function (el) {
-        MCritOwn.save(cid, el);
-      });
+      /** @type {NodeListOf<HTMLTextAreaElement>} */ (card.querySelectorAll('.m-crit-own-input')).forEach(
+        function (el) {
+          MCritOwn.save(cid, el);
+        },
+      );
       /** @type {NodeListOf<HTMLTextAreaElement>} */ (card.querySelectorAll('.m-overall-comment')).forEach(
         function (el) {
           _saveOverallComment(cid, el);
@@ -2330,7 +2332,9 @@ export const MGrade = (function () {
     ) {
       group.setAttribute(
         'data-level',
-        current ? /** @type {RsStored} */ (RubricScale.toStored(rubric, current)).level : 0,
+        /** @type {string} */ (
+          /** @type {unknown} */ (current ? /** @type {RsStored} */ (RubricScale.toStored(rubric, current)).level : 0)
+        ),
       );
       /** @type {NodeListOf<HTMLElement>} */ (group.querySelectorAll('.m-six-btn')).forEach(
         function (/** @type {HTMLElement} */ btn) {
@@ -2810,7 +2814,16 @@ export const MGrade = (function () {
       );
       if (!found) return;
       var text = el.value.trim();
-      if (text === getRubricCriterionComment(cid, el.dataset.sid, el.dataset.aid, found.crit)) return;
+      if (
+        text ===
+        getRubricCriterionComment(
+          cid,
+          /** @type {string} */ (el.dataset.sid),
+          /** @type {string} */ (el.dataset.aid),
+          found.crit,
+        )
+      )
+        return;
       Grader.setCriterionComment(
         cid,
         /** @type {string} */ (el.dataset.sid),
@@ -2863,6 +2876,7 @@ export const MGrade = (function () {
       var unit = _drawnUnits(cid, assessment).find(function (/** @type {PhoneGradeUnit} */ u) {
         return u.st.id === on;
       });
+      if (!unit) return;
       // The card is its own vertical scroller: keep its place, or every tap on
       // a lower criterion jumps back to the top.
       var top = card.scrollTop;
@@ -3520,8 +3534,8 @@ export const MGrade = (function () {
           return _closeEmptyCritComment(/** @type {HTMLTextAreaElement} */ (e.target));
         }
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-own-input')) {
-          MCritOwn.save(cid, e.target);
-          return MCritOwn.closeEmpty(e.target);
+          MCritOwn.save(cid, /** @type {HTMLTextAreaElement} */ (e.target));
+          return MCritOwn.closeEmpty(/** @type {HTMLTextAreaElement} */ (e.target));
         }
         if (!(/** @type {HTMLInputElement} */ (e.target).classList.contains('m-pts-input'))) return;
         selectOnUp = null;
@@ -3530,7 +3544,7 @@ export const MGrade = (function () {
       // The Overall Comment saves as the teacher types and when they leave it.
       swiper.addEventListener('input', function (e) {
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-own-input'))
-          return MCritOwn.input(cid, /** @type {HTMLElement} */ (e.target));
+          return MCritOwn.input(cid, /** @type {HTMLTextAreaElement} */ (e.target));
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-comment')) {
           var box = /** @type {HTMLTextAreaElement} */ (e.target);
           _fitCritComment(box);
@@ -3630,7 +3644,8 @@ export const MGrade = (function () {
       clearTimeout(_commentTimers[key]);
       delete _commentTimers[key];
       var text = el.value.trim();
-      if (text === getScoreComment(cid, el.dataset.sid, el.dataset.aid)) return;
+      if (text === getScoreComment(cid, /** @type {string} */ (el.dataset.sid), /** @type {string} */ (el.dataset.aid)))
+        return;
       Grader.setOverallComment(
         cid,
         /** @type {string} */ (el.dataset.sid),

@@ -9,17 +9,23 @@ import { SUBJECT_COLOURS } from './constants.js';
 import { _isUuid } from './data-utilities.js';
 import { noteDeviceOnlyLoad } from './device-only-count.js';
 
+/**
+ * @param {string} endpoint
+ * @param {Record<string, unknown> | null | undefined} params
+ * @param {(kind: string, id: string) => unknown} visit
+ */
 export function _mapIdParams(endpoint, params, visit) {
   var changed = false;
-  var one = function (kind, v) {
+  var one = function (/** @type {string} */ kind, /** @type {unknown} */ v) {
     var out = typeof v === 'string' ? visit(kind, v) : v;
     if (out !== v) changed = true;
     return out;
   };
+  /** @type {Record<string, unknown>} */
   var next = {};
   Object.keys(params || {}).forEach(function (name) {
-    var value = params[name];
-    var kind = _paramKind(endpoint, name);
+    var value = /** @type {Record<string, unknown>} */ (params)[name];
+    const kind = _paramKind(endpoint, name);
     if (kind && Array.isArray(value)) value = value.map(v => one(kind, v));
     else if (kind) value = one(kind, value);
     // The students named inside save_collab's and change_groups' jsonb (shared/data-group-rows-set.js),
@@ -147,6 +153,10 @@ export function _rowParamIds(endpoint, name, rows, one) {
   return changed ? next : rows;
 }
 
+/**
+ * @param {string} cid
+ * @param {FvLearningMap | null | undefined} map
+ */
 export function _registerLearningMapRows(cid, map) {
   if (!_isUuid(cid) || !map) return;
   _registerLocalRows(cid, 'group', map.competencyGroups, 'upsert_competency_group');
@@ -243,25 +253,34 @@ export function _registerRubricRows(cid, rubrics) {
   });
 }
 
+/**
+ * @param {string} cid
+ * @param {Partial<FvLearningMap>} payload
+ */
 export function _canonicalLearningMapToCache(cid, payload) {
   payload = _rpcObject(payload) || payload || {};
   var course = COURSES[cid] || {};
-  var groups = (payload.competency_groups || payload.competencyGroups || []).map(function (g, idx) {
-    return {
-      id: g.id,
-      name: g.name || '',
-      color: g.color || '#6366f1',
-      sortOrder: Number(g.display_order ?? g.displayOrder ?? idx),
-      displayOrder: Number(g.display_order ?? g.displayOrder ?? idx),
-      countsAsOne: (g.counts_as_one ?? g.countsAsOne) !== false,
-    };
-  });
+  var groups = (payload.competency_groups || payload.competencyGroups || []).map(
+    function (/** @type {FvCompetencyGroup} */ g, /** @type {number} */ idx) {
+      return {
+        id: g.id,
+        name: g.name || '',
+        color: g.color || '#6366f1',
+        sortOrder: Number(g.display_order ?? g.displayOrder ?? idx),
+        displayOrder: Number(g.display_order ?? g.displayOrder ?? idx),
+        countsAsOne: (g.counts_as_one ?? g.countsAsOne) !== false,
+      };
+    },
+  );
+  /** @type {FvSubject[]} */
   var subjects = [];
+  /** @type {FvSection[]} */
   var sections = [];
 
-  (payload.subjects || []).forEach(function (subject, subjectIdx) {
+  (payload.subjects || []).forEach(function (/** @type {FvSubject} */ subject, /** @type {number} */ subjectIdx) {
     if (!subject || !subject.id) return;
-    var subjectColor = subject.color || SUBJECT_COLOURS[course.subjectCode] || '#6366f1';
+    var subjectColor =
+      subject.color || /** @type {Record<string, string>} */ (SUBJECT_COLOURS)[course.subjectCode] || '#6366f1';
     subjects.push({
       id: subject.id,
       name: subject.name || course.name || 'Learning Outcomes',
@@ -270,13 +289,13 @@ export function _canonicalLearningMapToCache(cid, payload) {
       displayOrder: Number(subject.display_order ?? subject.displayOrder ?? subjectIdx),
     });
 
-    (subject.sections || []).forEach(function (section, sectionIdx) {
+    (subject.sections || []).forEach(function (/** @type {FvSection} */ section, /** @type {number} */ sectionIdx) {
       if (!section || !section.id) return;
       var sectionName = section.name || 'Standard';
       var shortName = section.short_name || section.shortName || sectionName.replace(/\s*\(.*?\)\s*/g, '').trim();
       if (shortName.length > 20) shortName = shortName.slice(0, 18) + '\u2026';
       var sectionColor = section.color || subjectColor;
-      var tags = (section.tags || []).map(function (tag, tagIdx) {
+      var tags = (section.tags || []).map(function (/** @type {FvTag} */ tag, /** @type {number} */ tagIdx) {
         var label = tag.label || tag.code || sectionName;
         return {
           id: tag.id,
@@ -334,6 +353,7 @@ export function _canonicalLearningMapToCache(cid, payload) {
   };
 }
 
+/** @param {string} cid */
 export async function _hydrateLearningMap(cid) {
   try {
     var res = await window.v2.getLearningMap(cid);
@@ -350,6 +370,10 @@ export async function _hydrateLearningMap(cid) {
 /* The class's BC Curriculum Link from the bundle's course row. Null there
    means never saved on the server: this device's link stays, and the next
    boot sends it up (_sendUpCurriculumTags). */
+/**
+ * @param {string} cid
+ * @param {{ curriculum_tags?: unknown } | null | undefined} courseRow
+ */
 export function _applyBundleCurriculumTags(cid, courseRow) {
   if (!courseRow || !Array.isArray(courseRow.curriculum_tags) || !COURSES[cid]) return;
   COURSES[cid].curriculumTags = courseRow.curriculum_tags.slice();
@@ -358,22 +382,27 @@ export function _applyBundleCurriculumTags(cid, courseRow) {
 
 // Demo Mode's built-in learning map for its class (LEARNING_MAP, in
 // shared/seed-data.js), else an empty map.
+/** @param {string} cid */
 export function _builtInLearningMap(cid) {
   return (typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP[cid]) || { subjects: [], sections: [] };
 }
 
 /* A link only this device holds (saved before the server stored it) goes
    up once, so the class shows it on every device. */
+/**
+ * @param {{ id: string, curriculum_tags?: unknown }[] | null | undefined} rows
+ * @param {Record<string, FvCourse> | null | undefined} prev
+ */
 export function _sendUpCurriculumTags(rows, prev) {
   if (!_writesEnabled()) return;
-  (rows || []).forEach(function (r) {
+  (rows || []).forEach(function (/** @type {{ id: string, curriculum_tags?: unknown }} */ r) {
     if (!r || !_isUuid(r.id) || Array.isArray(r.curriculum_tags)) return;
     var mine = prev && prev[r.id] && prev[r.id].curriculumTags;
     if (!Array.isArray(mine) || !mine.length) return;
     noteDeviceOnlyLoad('K link');
     _trackPendingSync(
       _writeRpc('update_course', { p_course_id: r.id, p_patch: { curriculum_tags: mine.slice() } }).then(
-        function (res) {
+        function (/** @type {{ error?: unknown }} */ res) {
           if (res.error) console.warn('update_course (curriculum link upload) failed:', res.error);
         },
       ),

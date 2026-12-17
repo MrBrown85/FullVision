@@ -677,9 +677,10 @@ export const PageObservations = (function () {
 
   function focusDelete() {
     var sid = _focusSid;
-    var obId = _focusObId;
+    const obId = _focusObId;
     var host = _focusHost;
     var cid = activeCourse;
+    if (!obId) return;
     closeFocus();
     // One with follow-ups asks first. Another page's card deletes the way
     // that page does (with its Undo).
