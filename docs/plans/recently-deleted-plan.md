@@ -164,20 +164,21 @@ Take Back (`docs/plans/take-back-return-plan.md`, branch `claude/bundle-take-bac
 
 ## 8. Migrations
 
-Numbers 2026121710 to 2026121719 are this plan's. Each follows `docs/migrations.md`: fingerprints from live, guards first, rehearsed on PostgreSQL 17, a tested undo, a concurrency test, an independent review. Applied one at a time, in this order, after Take Back's.
+Numbers 2026121710 to 2026121719 are this plan's. Each follows `docs/migrations.md`: fingerprints from live, guards first, rehearsed on PostgreSQL 17, a tested undo, a concurrency test, an independent review. Applied one at a time, in this order, after Take Back's. As built there are seven (the reads split in two so each file can be sent whole; the largest is 44 KB); the record is `migrations/local-test/sections/2026-12-17-recently-deleted.md`.
 
 1. **`2026121710_score_history_stands_alone`** (section 5). **Writes to existing rows:** fills three new columns on every `score_audit` row (about 3,500); no value changes and no row is deleted. Needs none of the others.
 2. **`2026121711_assessment_deleted_at`.** `deleted_at` and `deleted_changed_at` (null on every row; no rewrite), a partial index, `_listed` and the eight student routes.
-3. **`2026121712_hidden_from_class_load`.** The bundle and what it calls, and the student, learning map and assessment reads.
-4. **`2026121713_hidden_from_lists`.** The `list_` functions, `get_submission_writing`, the counts and `bulletin_json`.
-5. **`2026121714_writes_leave_hidden_whole`.** `clear_row_scores`, `term_rating_lists`, `bulletin_patched`, `delete_category`, `save_categories` and the two duplicates.
-6. **`2026121715_assessment_recently_deleted`.** The switch: `delete_assessment` hides; the three new functions; the purge. **Deletes data and moves grades (rule 2).** Concurrency: delete, restore, Delete Forever and the purge (with several due pieces in several classes) against `upsert_score`, `clear_row_scores`, `return_grades`, `take_back_return` and a student's send.
+3. **`2026121712_hidden_from_class_load`.** `get_class_bundle` (with the class's `recently_deleted` count) and `get_gradebook`.
+4. **`2026121713_hidden_from_class_reads`.** The observation, learning map, student profile, assessment detail and withdrawn-student reads.
+5. **`2026121714_hidden_from_lists`.** The `list_` functions, `get_submission_writing`, the counts, `_push_class_to_grade`, `list_no_school_days` (found by the catalog test) and `bulletin_json`.
+6. **`2026121715_writes_leave_hidden_whole`.** `clear_row_scores`, `term_rating_lists`, `bulletin_patched`, `delete_category`, `save_categories` and `duplicate_assessment` (`duplicate_course` copies no assessments and is unchanged).
+7. **`2026121716_assessment_recently_deleted`.** The switch: `delete_assessment` hides; the three new functions; the purge. **Deletes data and moves grades (rule 2).** Concurrency: delete, restore, Delete Forever and the purge (with several due pieces in several classes) against `upsert_score`, `clear_row_scores`, `return_grades`, `take_back_return` and a student's send.
 
-Nothing can be hidden until 6, so 2 to 5 change nothing anyone sees. They are separate because `docs/migrations.md` asks for files small enough to send whole: together these functions are about 150 KB.
+Nothing can be hidden until 7, so 2 to 6 change nothing anyone sees. They are separate because `docs/migrations.md` asks for files small enough to send whole: together these functions are about 150 KB.
 
-**Undoing 6 once pieces are hidden:** putting the old `delete_assessment` back is the fast stop, and hidden pieces stay hidden and restorable. Dropping the columns would show or lose them, so the full undo refuses while any piece is hidden.
+**Undoing 7 once pieces are hidden:** putting the old `delete_assessment` back is the fast stop, and hidden pieces stay hidden and restorable. Dropping the columns would show or lose them, so the full undo refuses while any piece is hidden.
 
-**Order with the release:** the migrations are applied, then the pull request merges, then the release goes out. The app already open works throughout (its deletes become restorable), so no build switch is needed. Rolling the app back after that is safe for the same reason.
+**Order with the release:** the migrations are applied, then the pull request merges, then the release goes out. The release must not go before 2026121716 is live: the app sends `p_idempotency_key` to `delete_assessment`, which only 16 gives it. The app already open works throughout (its deletes become restorable), so no build switch is needed. Rolling the app back after that is safe for the same reason.
 
 ## 9. The Build: One Branch
 

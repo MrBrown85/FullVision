@@ -255,3 +255,43 @@ test('Demo Mode: delete, Undo, the list, Restore and Delete Forever work with no
   await expect(column(page, first.id)).not.toHaveCount(0);
   await expect(column(page, second.id)).toHaveCount(0);
 });
+
+for (const wide of [false, true])
+  test(`the list fits at 1366 wide${wide ? ', in a wide font' : ''}: name, date, Delete Forever and Restore in each row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    if (wide)
+      await page.addInitScript(() =>
+        document.addEventListener('DOMContentLoaded', () => {
+          const s = document.createElement('style');
+          s.textContent =
+            '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
+          document.head.appendChild(s);
+        }),
+      );
+    await page.goto('/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
+    await page.waitForFunction(() => getAssessments('sci8').length > 0);
+    const piece = await page.evaluate(() => {
+      const a = getAssignedAssessments('sci8').find(x => !/quiz/.test(x.id));
+      a.title = 'Periodic Table Scavenger Hunt and Element Families Research Poster';
+      saveAssessments('sci8', getAssessments('sci8'));
+      return { id: a.id, title: a.title };
+    });
+    await deleteFromAssignments(page, 'sci8', piece.id, piece.title);
+    const list = await openRecentlyDeleted(page);
+    const r = row(list, piece.title);
+    await expect(r).toBeVisible();
+    const box = await list.locator('.rd-card').boundingBox();
+    for (const part of ['.rd-name', '.rd-when', '.rd-forever', '.rd-restore']) {
+      const b = await r.locator(part).boundingBox();
+      expect(b.x, part).toBeGreaterThanOrEqual(box.x);
+      expect(b.x + b.width, part).toBeLessThanOrEqual(box.x + box.width);
+    }
+    const restore = await r.locator('.rd-restore').boundingBox();
+    const forever = await r.locator('.rd-forever').boundingBox();
+    expect(forever.x + forever.width).toBeLessThanOrEqual(restore.x);
+    expect(await r.locator('.rd-when').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
