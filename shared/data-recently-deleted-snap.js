@@ -98,16 +98,7 @@ export function _putBack(snap) {
   const there = list.some(function (a) {
     return a.id === aid;
   });
-  // A copy, saved whole below: the class's list in memory is never changed in place (tests/scores-memory-guard.test.js).
-  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (structuredClone(getScores(cid) || {}));
-  Object.keys(snap.scores).forEach(function (sid) {
-    scores[sid] = (scores[sid] || [])
-      .filter(function (e) {
-        return e.assessmentId !== aid;
-      })
-      .concat(structuredClone(snap.scores[sid]));
-  });
-  _saveCourseField('scores', cid, scores);
+  _putScoresBack(snap);
   _merge('statuses', cid, getAssignmentStatuses(cid), snap.statuses);
   _merge('rubricChecks', cid, getRubricChecks(cid), snap.checks);
   _merge('rubricPrints', cid, getRubricPrints(cid), snap.prints);
@@ -140,6 +131,20 @@ export function _putBack(snap) {
     // Its marks go too, as the whole list a delete saves (the grader is the one writer of scores).
     if (_writesEnabled()) Grader.deleteAssessmentScores(cid, aid, getScores(cid));
   }
+}
+
+/* A copy, saved whole: the class's list in memory is never changed in place (tests/scores-memory-guard.test.js). */
+/** @param {RdSnap} snap */
+function _putScoresBack(snap) {
+  const scores = /** @type {Record<string, FvScoreEntry[]>} */ (structuredClone(getScores(snap.cid) || {}));
+  Object.keys(snap.scores).forEach(function (sid) {
+    scores[sid] = (scores[sid] || [])
+      .filter(function (e) {
+        return e.assessmentId !== snap.aid;
+      })
+      .concat(structuredClone(snap.scores[sid]));
+  });
+  _saveCourseField('scores', snap.cid, scores);
 }
 
 /** @param {string} field @param {string} cid @param {Record<string, any>} now @param {Record<string, any>} back */
