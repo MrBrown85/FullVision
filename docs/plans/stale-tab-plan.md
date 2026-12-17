@@ -9,6 +9,9 @@
 > code and its tests, which fail on `main` and describe the fault exactly
 > (`tests/stale-tab-catches-up.test.js`, `e2e/stale-tab-catches-up.spec.js`),
 > stay on GitHub in closed PR 1263 (commit `984d239a`).
+>
+> **Dec 17 2026:** the faults still happen on `main` (checked with PR 1263's
+> harness). The new fix is designed in `docs/plans/two-tabs-design.md`, for review.
 
 ## The fault
 
