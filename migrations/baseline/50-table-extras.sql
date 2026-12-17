@@ -85,6 +85,8 @@ create policy goal_via_enrollment on public.goal as permissive for all to public
   with check (public.fv_owns_enrollment(enrollment_id));
 create policy grade_return_read on public.grade_return as permissive for select to public
   using (public.fv_owns_enrollment(enrollment_id));
+create policy grade_return_take_back_read on public.grade_return_take_back as permissive for select to authenticated
+  using (public.fv_owns_enrollment(enrollment_id));
 create policy guardian_owner on public.guardian as permissive for all to authenticated
   using ((EXISTS ( SELECT 1
    FROM public.student s

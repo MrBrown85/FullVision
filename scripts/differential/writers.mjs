@@ -74,6 +74,7 @@ export const WRITERS = {
   returnWork: ['return', 'Return with Mark Up: return_work (shared/data-markup.js)'],
   returnForRevision: ['return', 'Return for Revision (shared/data-revisions.js)'],
   cancelRevision: ['return', 'Take Back a revision request (shared/data-revisions.js)'],
+  takeBackReturn: ['return', 'Take Back a returned grade: the student sees none of it until the next Return'],
   setRevisionRequest: ['return', "an open revision request's What to Fix, Revise By or criteria"],
   saveReturnSettings: ['return', "the class's Return Grades choice; turning holding off returns every waiting draft"],
   setStudentPageSwitch: ['return', "the student page's switch; off returns every waiting draft"],

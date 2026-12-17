@@ -5,6 +5,7 @@ import { ObsCapture } from '../shared/obs-capture.js';
 import { PageAssignments } from './page-assignments.js';
 import { WritingWork } from '../shared/writing-work.js';
 import { esc } from '../shared/html.js';
+import { gradebookTakeBackHtml } from './take-back-ui.js';
 
 export const PageGradebook = (function () {
   'use strict';
@@ -3246,7 +3247,8 @@ export const PageGradebook = (function () {
       statusItem('excuseCell', 'EXC', LINE_ICONS.excused, status === 'EXC' ? 'Undo Excuse' : 'Excuse') +
       statusItem('lateCell', 'LATE', LINE_ICONS.late, status === 'LATE' ? 'Undo Late' : 'Mark Late') +
       '<div class="gb-ctx-divider"></div>' +
-      _ctxItem('addObservation', LINE_ICONS.observe, 'Add Observation');
+      _ctxItem('addObservation', LINE_ICONS.observe, 'Add Observation') +
+      gradebookTakeBackHtml(state.activeCourse, aid, [sid], false);
     _placeContextMenu(menu, e.clientX, e.clientY);
     _wireMenu(menu, cell);
     menu.addEventListener('click', function (ev) {
@@ -3470,6 +3472,7 @@ export const PageGradebook = (function () {
       (_bulkStatusUndo(state.activeCourse, aid).length
         ? _ctxItem('undoBulkStatus', LINE_ICONS.undo, 'Undo Marking Blank Cells')
         : '') +
+      gradebookTakeBackHtml(state.activeCourse, aid, /** @type {string[]} */ (_rowIds()), true) +
       '<div class="gb-ctx-divider"></div>' +
       _ctxItem('deleteAssess', LINE_ICONS.trash, 'Delete Assessment', 'gb-ctx-danger');
     // The column stays highlighted while its menu is open, so it is clear

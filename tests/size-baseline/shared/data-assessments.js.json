@@ -1,8 +1,8 @@
 {
   "lines": 742,
   "functions": {
-    "_persistAssessmentsToCanonical": 65,
     "_assessmentFieldsAgree": 59,
-    "_assessmentFieldsAgree > forEach callback 1": 56
+    "_assessmentFieldsAgree > forEach callback 1": 56,
+    "_persistAssessmentsToCanonical": 65
   }
 }

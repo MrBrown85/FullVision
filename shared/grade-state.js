@@ -30,7 +30,7 @@
  *
  * A ROW (the server's grade_return row, nulls left out):
  *   { is_draft, returned_at, returned_copy, previous_copy, updated_at,
- *     seen_at }
+ *     seen_at, taken_back_at }
  *   is_draft       the working copy holds something the student has not
  *                  been given
  *   returned_at    when the grade was last returned
@@ -39,6 +39,9 @@
  *   previous_copy  the grade the student had before the newest return
  *   updated_at     when a returned grade last changed for the student
  *   seen_at        when the student last opened the piece
+ *   taken_back_at  the piece was taken back then, and waits for the next
+ *                  Return whatever is saved in between, grade or no grade;
+ *                  previous_copy is the grade the student had
  * No row and no grade: nothing is returned and nothing waits. No row and a
  * grade: the grade was there before the rule was kept, so it is Returned
  * (existing scores become Returned).
@@ -205,7 +208,15 @@ export const GradeState = (function () {
     return !!klass && klass.student_page === true && klass.return_grades === 'on_return';
   }
 
-  var _FIELDS = ['returned_at', 'returned_copy', 'previous_copy', 'updated_at', 'seen_at', 'held_note', 'held_note_at'];
+  // prettier-ignore
+  var _FIELDS = ['returned_at', 'returned_copy', 'previous_copy', 'updated_at', 'seen_at', 'held_note', 'held_note_at', 'taken_back_at'];
+
+  /* The row waits for a Return: a draft, or a piece taken back, which waits
+     whether or not it holds a grade. */
+  /** @param {GsRow | null | undefined} row @returns {boolean} */
+  function waits(row) {
+    return !!row && (!!row.is_draft || !!row.taken_back_at);
+  }
 
   // The row as it is kept: nulls left out, and no row at all when it says
   // nothing.
@@ -250,6 +261,8 @@ export const GradeState = (function () {
     if (sameCopy(before, after)) return row || null;
     var g = row ? Object.assign({}, row) : null;
 
+    // Taken back: it stays so through any save in a class that holds grades.
+    if (g && g.taken_back_at) return holds(klass) ? _kept({ ...g, is_draft: !!after }) : afterReturn(g, after, now);
     if (holds(klass)) {
       // When I Return Them: the change waits as a draft.
       if (!g) {
@@ -353,9 +366,10 @@ export const GradeState = (function () {
    * @returns {GsRow | null}
    */
   function afterReturn(row, working, now) {
-    if (!row || !row.is_draft) return row || null;
+    if (!row || !waits(row)) return row || null;
     var g = Object.assign({}, row);
     g.is_draft = false;
+    g.taken_back_at = null;
     // A held Note for the Report (E3) ends with the Return: the note on the work prints from now on.
     g.held_note = g.held_note_at = null;
     if (!copyOf(working)) {
@@ -365,10 +379,32 @@ export const GradeState = (function () {
       if (g.returned_copy) {
         g.previous_copy = g.returned_copy;
         g.updated_at = now;
+      } else if (row.taken_back_at) {
+        // The grade taken back is the Before; the same grade again is plain New.
+        if (sameCopy(g.previous_copy, working)) g.previous_copy = null;
+        g.updated_at = g.previous_copy ? now : null;
       }
       g.returned_copy = null;
     }
     return _kept(g);
+  }
+
+  /* The teacher takes a returned grade back (take_back_return): the student
+     has nothing until the next Return, and the grade they had is kept as its
+     Before. A row never returned, or already taken back, is as it was. A
+     grade with no row was returned before the rule was kept. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {GsGradeIn | null | undefined} working
+   * @param {string} now
+   * @returns {GsRow | null}
+   */
+  function afterTakeBack(row, working, now) {
+    const copy = copyOf(working);
+    if (row ? !row.returned_at : !copy) return row || null;
+    const had = (row && row.returned_copy) || copy;
+    const gone = { returned_at: null, returned_copy: null, updated_at: null };
+    return _kept(Object.assign({}, row, gone, { is_draft: !!copy, previous_copy: had, taken_back_at: now }));
   }
 
   // The student opened the piece.
@@ -401,7 +437,7 @@ export const GradeState = (function () {
     Object.keys(rows || {}).forEach(function (aid) {
       Object.keys(rows[aid] || {}).forEach(function (sid) {
         var row = rows[aid][sid];
-        if (!row || !row.is_draft) return;
+        if (!waits(row)) return;
         if (out === rows) out = Object.assign({}, rows);
         if (out[aid] === rows[aid]) out[aid] = Object.assign({}, rows[aid]);
         var kept = afterReturn(row, workingOf(sid, aid), at);
@@ -484,7 +520,7 @@ export const GradeState = (function () {
    * @returns {string}
    */
   function stateOfRow(row, working) {
-    if (row && row.is_draft) return DRAFT;
+    if (waits(row)) return DRAFT;
     if (row && row.returned_at) return RETURNED;
     // No row: a grade that is here was here before the rule was kept.
     return !row && copyOf(working) ? RETURNED : NONE;
@@ -581,7 +617,7 @@ export const GradeState = (function () {
    * @returns {GsCopy | null}
    */
   function studentPrevious(row, status, scoring) {
-    if (status === 'NS' || !row) return null;
+    if (status === 'NS' || !row || row.taken_back_at) return null;
     return partInUse(row.previous_copy, scoring);
   }
 
@@ -649,13 +685,13 @@ export const GradeState = (function () {
       };
       own.forEach(function (entry) {
         var row = entry ? rowOf(sid, /** @type {string} */ (entry.assessmentId)) : null;
-        if (row && row.is_draft) place(/** @type {string} */ (entry.assessmentId));
+        if (waits(row)) place(/** @type {string} */ (entry.assessmentId));
         else list.push(entry);
       });
       // A returned grade cleared since has no working entry; it still counts.
       Object.keys(rows).forEach(function (aid) {
         var row = rowOf(sid, aid);
-        if (row && row.is_draft) place(aid);
+        if (waits(row)) place(aid);
       });
       out[sid] = list;
     });
@@ -678,7 +714,7 @@ export const GradeState = (function () {
    */
   function returnedCheckIds(row, workingIds, holds) {
     var working = (workingIds || []).slice();
-    if (!holds || !row || !row.is_draft) return working;
+    if (!holds || !row || !waits(row)) return working;
     return ((row.returned_copy && row.returned_copy.checks) || []).slice();
   }
 
@@ -706,7 +742,7 @@ export const GradeState = (function () {
     });
     if (isDibelsScored(piece)) return null;
     var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
-    if (row && row.is_draft) return _hidesGrade(getAssignmentStatus(cid, sid, aid)) ? null : DRAFT;
+    if (waits(row)) return _hidesGrade(getAssignmentStatus(cid, sid, aid)) ? null : DRAFT;
     // A tick is part of a grade: work with only ticks left has one.
     return hasScoreOrFeedback(cid, sid, aid) || getRubricCheckIds(cid, sid, aid).length ? RETURNED : null;
   }
@@ -912,6 +948,8 @@ export const GradeState = (function () {
     holds: holds,
     afterWrite: afterWrite,
     afterReturn: afterReturn,
+    afterTakeBack: afterTakeBack,
+    waits: waits,
     afterNote: afterNote,
     heldNote: heldNote,
     afterSeen: afterSeen,

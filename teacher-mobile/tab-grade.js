@@ -5,6 +5,7 @@ import { Grader } from '../shared/grader.js';
 import { MCritOwn } from './crit-own.js';
 import { MGradeLook } from './grade-look.js';
 import { MGradeQuiz } from './grade-quiz.js';
+import { phoneTakeBackHtml } from './grade-take-back.js';
 import { MGroupMoves } from './grade-group-moves.js';
 import { MGroupRows } from './grade-group-rows.js';
 import { QuizPiece } from '../shared/quiz-piece.js';
@@ -1501,7 +1502,7 @@ export const MGrade = (function () {
         var on = area.returnedAt ? formatShortDate(area.returnedAt) : '';
         return {
           state: '<span class="m-returned-mark">' + MC.esc(on ? 'Returned ' + on : 'Returned') + '</span>',
-          act: '',
+          act: phoneTakeBackHtml(cid, a, unit, area),
         };
       }
       var given = area.given;
