@@ -41,7 +41,7 @@ run('convert-all.cjs', root);
 run('post-optional.cjs', root);
 run('post-fields.cjs', root, before);
 const list = path.join(before, 'ts-files.txt');
-const tsFiles = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'shared', 'teacher', 'teacher-mobile', 's'], { cwd: root, encoding: 'utf8' })
+const tsFiles = execFileSync('git', ['ls-files', '-co', '--exclude-per-directory=.gitignore', 'shared', 'teacher', 'teacher-mobile', 's'], { cwd: root, encoding: 'utf8' })
   .split('\n')
   .filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts'));
 fs.writeFileSync(list, tsFiles.join('\n') + '\n');
