@@ -1,6 +1,6 @@
 # Dead Leftovers Removed From a Device (the Server Move, Step 4a)
 
-Built, not merged, not released; waits for Colin's review because it deletes data from a teacher's device (CLAUDE.md rule 2). Nothing on the server is deleted and there is no migration. The code is `shared/dead-leftovers.js`; the test is `tests/dead-leftovers.test.js`.
+Released Dec 16 2026 in #2761 (merged in #2760). It deletes data from a teacher's device, so it was listed for Colin's review (CLAUDE.md rule 2). Nothing on the server is deleted and there is no migration. The code is `shared/dead-leftovers.js`; the test is `tests/dead-leftovers.test.js`.
 
 Three things an older build left on a device, which nothing reads, are removed from it, never while a save waits in the outbox:
 
