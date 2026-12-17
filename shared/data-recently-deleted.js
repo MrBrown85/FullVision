@@ -23,9 +23,21 @@ const DEMO_KEY = 'gb-deleted-';
 
 /** @type {Map<string, RdSnap>} cid + aid → what this page took out (signed in) */
 const _held = new Map();
-/** @type {Record<string, number>} cid → the class's count in Recently Deleted, as the server last said */
-const _count = {};
+const COUNT_KEY = 'gb-deleted-count-';
 let _listening = false;
+
+/* How many pieces the class has in Recently Deleted, as the server last said (the class load's count, or the list),
+   kept on this device so the ⋯ menu's item is there after a reload the server answers "not modified". */
+/** @param {string} cid @returns {number} */
+function _countOf(cid) {
+  const n = Number(_safeParseLS(COUNT_KEY + cid, 0));
+  return isFinite(n) && n > 0 ? n : 0;
+}
+/** @param {string} cid @param {number} n */
+function _setCount(cid, n) {
+  if (n > 0) _safeLSSet(COUNT_KEY + cid, String(n));
+  else localStorage.removeItem(COUNT_KEY + cid);
+}
 
 /** @param {string} cid @param {string} aid */
 function _key(cid, aid) {
@@ -128,7 +140,7 @@ export const RecentlyDeleted = {
     );
     if (_isDemoSession()) _demoSave(cid, _demoLoad(cid).concat([snap]));
     else _held.set(_key(cid, aid), snap);
-    if (_count[cid] != null) _count[cid]++;
+    _setCount(cid, _countOf(cid) + 1);
     return true;
   },
 
@@ -159,7 +171,7 @@ export const RecentlyDeleted = {
       return Promise.resolve({ restored: !!snap, gone: !snap || undefined });
     }
     _held.delete(_key(cid, aid));
-    if (_count[cid]) _count[cid]--;
+    _setCount(cid, _countOf(cid) - 1);
     if (!_writesEnabled() || !_isSendableId(aid)) return Promise.resolve({ restored: !!snap });
     return Promise.resolve(_writeRpc('restore_assessment', { p_id: aid })).then(function (/** @type {any} */ res) {
       const data = (res && res.data) || {};
@@ -172,7 +184,7 @@ export const RecentlyDeleted = {
    * @param {string} cid @param {RdRow} row @returns {Promise<{ deleted: boolean }>} */
   forever(cid, row) {
     _held.delete(_key(cid, row.id));
-    if (_count[cid]) _count[cid]--;
+    _setCount(cid, _countOf(cid) - 1);
     if (_isDemoSession()) {
       _demoDrop(cid, row.id);
       forgetQuiz(cid, row.id);
@@ -206,16 +218,15 @@ export const RecentlyDeleted = {
     const rows = (Array.isArray(res.data) ? res.data : []).map(function (/** @type {any} */ r) {
       return { id: r.id, title: r.title || '', deletedAt: r.deleted_at, goneAfter: r.gone_after };
     });
-    _count[cid] = rows.length;
+    _setCount(cid, rows.length);
     return { rows: rows };
   },
 
-  /** Whether the Assignments page's ⋯ menu shows Recently Deleted: the class has something there, or the server
-   * has not said (a record from before the count). @param {string} cid */
+  /** Whether the Assignments page's ⋯ menu shows Recently Deleted: the class has something there. @param {string} cid */
   shown(cid) {
     if (_isDemoSession()) return _demoLoad(cid).length > 0;
     for (const s of _held.values()) if (s.cid === cid) return true;
-    return _count[cid] == null || _count[cid] > 0;
+    return _countOf(cid) > 0;
   },
 
   /** After a class load: its count in Recently Deleted, and out goes any piece whose newest waiting save is its
@@ -224,7 +235,7 @@ export const RecentlyDeleted = {
    * @param {string} cid @param {{ recently_deleted?: unknown, [field: string]: any }} bundle */
   loaded(cid, bundle) {
     const n = bundle && bundle.recently_deleted;
-    if (typeof n === 'number' && isFinite(n)) _count[cid] = n;
+    if (typeof n === 'number' && isFinite(n)) _setCount(cid, n);
     const q = window.v2Queue;
     if (!q || typeof q.queuedEach !== 'function') return false;
     const waiting = q.queuedEach(['delete_assessment', 'restore_assessment']);

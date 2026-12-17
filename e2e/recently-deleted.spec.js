@@ -184,8 +184,10 @@ test('signed in: Delete Forever asks, then sends delete_assessment_forever once 
   expect(Date.parse(sent.p_deleted_at)).not.toBeNaN();
 
   await list.getByRole('button', { name: 'Done' }).click();
-  const again = await openRecentlyDeleted(page);
-  await expect(again.locator('.rd-note')).toHaveText(/Nothing is here/);
+  // Nothing left in it: the ⋯ menu no longer offers it.
+  await page.locator('.atb-more-wrap [data-action="toggleCardMenu"]').click();
+  await expect(page.locator('.atb-more-wrap [data-action="openRubricBank"]')).toBeVisible();
+  await expect(page.locator('.atb-more-wrap [data-action="openRecentlyDeleted"]')).toHaveCount(0);
 });
 
 test('signed in, offline: a delete and its Undo wait, outlast a reload, and are sent once each, in order', async ({

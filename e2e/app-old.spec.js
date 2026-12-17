@@ -78,8 +78,10 @@ const save = page =>
     await window.v2Queue.ready();
     window.v2Queue.push('upsert_goal', s);
   }, SAVE);
-const loads = page => page.evaluate(() => Number(sessionStorage.getItem('e2e-loads')));
-const waiting = page => page.evaluate(async () => (await window.v2Queue.ready(), window.v2Queue.stats().queued));
+// Read while the page may be reloading: a read the reload cuts off counts as not yet (the poll asks again).
+const loads = page => page.evaluate(() => Number(sessionStorage.getItem('e2e-loads'))).catch(() => 0);
+const waiting = page =>
+  page.evaluate(async () => (await window.v2Queue.ready(), window.v2Queue.stats().queued)).catch(() => -1);
 
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -103,7 +105,7 @@ test.describe('desktop', () => {
     await page.waitForTimeout(4000); // never reloaded under the teacher
     expect(await loads(page)).toBe(1);
 
-    await card.getByRole('button', { name: 'Reload' }).click();
+    await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Reload' }).click()]);
     await expect.poll(() => loads(page)).toBe(2);
     await appBooted(page);
     await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(0);

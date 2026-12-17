@@ -3,6 +3,8 @@
    the Delete question both pages ask, its Undo toast and Ctrl/Cmd+Z, and the list the Assignments page's ⋯ menu opens,
    with Restore and Delete Forever. The data is shared/data-recently-deleted.js's. Text goes into HTML through esc. */
 
+import { html, setHtml } from '../shared/html.js';
+
 const UNDO_MS = 10000;
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -95,10 +97,16 @@ export const RecentlyDeletedUi = {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'rd-title');
-    overlay.innerHTML =
-      '<div class="rd-card"><div class="rd-head"><h2 class="rd-title" id="rd-title">Recently Deleted</h2>' +
-      '<button type="button" class="rd-done" data-rd="done">Done</button></div>' +
-      '<div class="rd-body" aria-live="polite"><p class="rd-note">Loading…</p></div></div>';
+    setHtml(
+      overlay,
+      html`<div class="rd-card">
+        <div class="rd-head">
+          <h2 class="rd-title" id="rd-title">Recently Deleted</h2>
+          <button type="button" class="rd-done" data-rd="done">Done</button>
+        </div>
+        <div class="rd-body" aria-live="polite"><p class="rd-note">Loading…</p></div>
+      </div>`,
+    );
     document.body.appendChild(overlay);
     const list = { cid: cid, after: after, overlay: overlay, rows: /** @type {RdRow[]} */ ([]) };
     const onKey = function (/** @type {KeyboardEvent} */ e) {
@@ -129,30 +137,28 @@ export const RecentlyDeletedUi = {
 /** @param {RdList} list @param {string} [note] */
 function _draw(list, note) {
   const body = /** @type {HTMLElement} */ (list.overlay.querySelector('.rd-body'));
-  if (note || !list.rows.length) {
-    body.innerHTML =
-      '<p class="rd-note">' +
-      esc(note || 'Nothing is here. A deleted assessment stays here for 30 days, then it is deleted for good.') +
-      '</p>';
-    return;
-  }
-  body.innerHTML = '<ul class="rd-list">' + list.rows.map(_rowHtml).join('') + '</ul>';
+  setHtml(
+    body,
+    note || !list.rows.length
+      ? html`<p class="rd-note">
+          ${note || 'Nothing is here. A deleted assessment stays here for 30 days, then it is deleted for good.'}
+        </p>`
+      : html`<ul class="rd-list">
+          ${list.rows.map(_rowView)}
+        </ul>`,
+  );
 }
 
 /** @param {RdRow} r */
-function _rowHtml(r) {
-  return (
-    '<li class="rd-row" data-rd-id="' +
-    esc(r.id) +
-    '"><div class="rd-what"><div class="rd-name">' +
-    esc(r.title) +
-    '</div><div class="rd-when">Deleted ' +
-    esc(DATE.format(new Date(r.deletedAt))) +
-    ' · ' +
-    esc(RecentlyDeleted.daysLeft(r.goneAfter)) +
-    '</div></div><button type="button" class="rd-forever" data-rd="forever">Delete Forever</button>' +
-    '<button type="button" class="rd-restore" data-rd="restore">Restore</button></li>'
-  );
+function _rowView(r) {
+  return html`<li class="rd-row" data-rd-id="${r.id}">
+    <div class="rd-what">
+      <div class="rd-name">${r.title}</div>
+      <div class="rd-when">Deleted ${DATE.format(new Date(r.deletedAt))} · ${RecentlyDeleted.daysLeft(r.goneAfter)}</div>
+    </div>
+    <button type="button" class="rd-forever" data-rd="forever">Delete Forever</button>
+    <button type="button" class="rd-restore" data-rd="restore">Restore</button>
+  </li>`;
 }
 
 /* Restore sends at once and the page redraws when the class has it back; Delete Forever asks first. */

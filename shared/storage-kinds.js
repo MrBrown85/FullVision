@@ -275,6 +275,8 @@ const VIEW = [
   'fv-s-pins-done',
   'fv-t-pins-done',
   'sp-a2hs-dismissed',
+  // Recently Deleted's count for a class, as its last load said: shows the ⋯ menu's item (shared/data-recently-deleted.js).
+  'gb-deleted-count-',
   // Notes this device keeps for itself.
   'gb-owner', // the teacher whose copies these are
   'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)

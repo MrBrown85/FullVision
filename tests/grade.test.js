@@ -287,6 +287,8 @@ describe('grade-format-guard', () => {
       'a Counts As % dragged on its slider',
     'teacher/grading-setup-copy.js round calc.decayWeight * 100': 'a Decaying Average weight, a setting',
     'teacher/rubric-print.js round (f - 0.05) * 100': 'a print scale',
+    'shared/data-recently-deleted.js ceil (Date.parse(goneAfter) - (now || Date.now())) / DAY_MS':
+      'days left in Recently Deleted',
     'teacher/rubric-print.js round out.scale * 100': 'a print scale',
     'shared/data-dibels.js floor Number(v)': 'a whole-number setting',
     'shared/data-term-ratings.js floor v': 'a whole-number check (a habit rating, a count)',

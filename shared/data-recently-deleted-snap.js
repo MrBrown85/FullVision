@@ -136,7 +136,8 @@ export function _putBack(snap) {
     _baselineBack(snap);
   } else if (!there) {
     saveAssessments(cid, list); // Demo Mode, or a piece the server never had: its create goes now
-    if (_writesEnabled() && typeof saveScores === 'function') saveScores(cid, getScores(cid));
+    // Its marks go too, as the whole list a delete saves (the grader is the one writer of scores).
+    if (_writesEnabled()) Grader.deleteAssessmentScores(cid, aid, getScores(cid));
   }
 }
 
