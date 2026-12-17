@@ -9,12 +9,9 @@ declare var _gradeStateFailed: typeof import('../../../shared/data-draft-returne
 declare var setStudentPageSwitch: typeof import('../../../shared/data-draft-returned.js').setStudentPageSwitch;
 declare var _keepReturnSettings: typeof import('../../../shared/data-draft-returned.js')._keepReturnSettings;
 declare var _onlyOwnReturnSettings: typeof import('../../../shared/data-draft-returned.js')._onlyOwnReturnSettings;
-declare var _settledNow: typeof import('../../../shared/data-draft-returned.js')._settledNow;
 declare var _unsentWritesGone: typeof import('../../../shared/data-draft-returned.js')._unsentWritesGone;
-declare var _isOffline: typeof import('../../../shared/data-draft-returned.js')._isOffline;
 declare var saveReturnSettings: typeof import('../../../shared/data-draft-returned.js').saveReturnSettings;
 declare var _startHolding: typeof import('../../../shared/data-draft-returned.js')._startHolding;
-declare var _applyReturnSettingsHere: typeof import('../../../shared/data-draft-returned.js')._applyReturnSettingsHere;
 declare var draftsWaitingToReturn: typeof import('../../../shared/data-draft-returned.js').draftsWaitingToReturn;
 declare var _convergeOnServer: typeof import('../../../shared/data-draft-returned.js')._convergeOnServer;
 declare var _classOfAssessment: typeof import('../../../shared/data-draft-returned.js')._classOfAssessment;

@@ -672,11 +672,9 @@ export function getPickerCourses(activeCid) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   createCourse,
-  _nextVisibleCourseId,
   _clearCourseLocalState,
   deleteCourseData,
   REPORTING_TERMS_MAX,
-  _DATE_ONLY_RE,
   reportingTermsError,
   TERM_SPANS,
   semesterTwoStart,
@@ -684,11 +682,8 @@ Object.assign(window, {
   termSpanOf,
   saveReportingTerms,
   reportingTermOn,
-  _CLASS_OPENED_KEY,
-  _classOpenedToday,
   noteClassOpened,
   noteClassOpenedSoon,
-  _perfNow,
   recordLoadTiming,
   COURSE_BLOCK_CHOICES,
   COURSE_BLOCK_MAX,
@@ -696,7 +691,6 @@ Object.assign(window, {
   courseBlockLabel,
   courseDisplayName,
   coursePickerName,
-  _courseBlockRank,
   sortCoursesByBlock,
 });
 
