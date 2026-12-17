@@ -67,6 +67,12 @@ import { CardShow } from './card-show.js';
 import { QrSlips } from './qr-slips.js';
 import { esc } from '../shared/html.js';
 
+export function focusSelector(/** @type {string} */ selector) {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  var el = /** @type {HTMLElement | null} */ (document.querySelector(selector));
+  if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+}
+
 export var StudentCards = (function () {
   'use strict';
 
@@ -1168,7 +1174,7 @@ export var StudentCards = (function () {
     if (choice === 'day') {
       st.picking = true;
       _rerender();
-      _focus('#sc-until-date');
+      focusSelector('#sc-until-date');
       return null;
     }
     st.picking = false;
@@ -1180,7 +1186,7 @@ export var StudentCards = (function () {
     // Nothing to change (it is that day already): the menu is drawn again as it is.
     if (!out) {
       _rerender();
-      _focus('#sc-until-pick');
+      focusSelector('#sc-until-pick');
     }
     return out;
   }
@@ -1209,18 +1215,12 @@ export var StudentCards = (function () {
       });
       if (_shown(cid)) {
         _rerender();
-        _focus(
+        focusSelector(
           _untilKind(cid, getCardsWorkUntil(cid), _untilDays(cid)) === 'day' ? '#sc-until-date' : '#sc-until-pick',
         );
       }
     });
     return true;
-  }
-
-  function _focus(/** @type {string} */ selector) {
-    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
-    var el = /** @type {HTMLElement | null} */ (document.querySelector(selector));
-    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
   // True when the change was one of this card's: the Cards Work Until menu, or its day.
@@ -1571,7 +1571,7 @@ export var StudentCards = (function () {
         setFilter(cid, data.value);
         _rerender();
         // The redraw makes the chosen filter a new button: the focus goes back to it.
-        _focus('.sc-filters [data-value="' + data.value + '"]');
+        focusSelector('.sc-filters [data-value="' + data.value + '"]');
       }
       return true;
     }

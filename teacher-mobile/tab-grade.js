@@ -2038,7 +2038,6 @@ export const MGrade = (function () {
     /* A competency's row (work scored by competency, not by rubric
        criterion): its name over a track, with − and + beside the name once a
        level is chosen, and `more` (a ⋯ on a group's split card) after them. */
-    // html-safe: labels go through MC.esc; colours through cssColor; ids and levels are ours or numbers
     /**
      * @param {string} cid
      * @param {FvStudent} st
@@ -2047,6 +2046,7 @@ export const MGrade = (function () {
      * @param {FvScoreEntry[]} [stScores]
      * @param {boolean} [more]
      */
+    // html-safe: labels go through MC.esc; colours through cssColor; ids and levels are ours or numbers
     function _tagGroupHtml(cid, st, assessment, tid, stScores, more) {
       var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
       var info = _tagInfo(cid, assessment, tid);
@@ -2566,11 +2566,11 @@ export const MGrade = (function () {
     /* One criterion: its name (a button with a chevron when there is more
        behind it: an Advanced Rubric's checklist, a Standard rubric's level
        words), − and + and the comment beside it, then the track. */
-    // html-safe: names and descriptors go through MC.esc; ids and levels are ours or numbers; _checklistHtml, _levelWordsHtml, MCritOwn.html and MC.levelButtonsHTML are checked
     /* The board's "Suggested: Proficient" over the levels, from the ticks
        (`show`: an Advanced criterion whose checklist is closed; an open one
        says it in its own head). */
     // html-safe: the words go through MC.esc; the tone is a number
+    // html-safe: names and descriptors go through MC.esc; ids and levels are ours or numbers; _checklistHtml, _levelWordsHtml, MCritOwn.html and MC.levelButtonsHTML are checked
     function _suggestedHtml(
       /** @type {string} */ cid,
       /** @type {FvStudent} */ st,

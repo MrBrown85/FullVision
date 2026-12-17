@@ -129,9 +129,9 @@ export const CmPtsRuler = (function () {
     );
   }
 
-  // html-safe: fixed markup and numbers
   // A dotted line from a ghost to its live marker.
   /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup and numbers
   function tethersHtml(plan) {
     return plan.tethers
       .map(function (t) {
@@ -147,9 +147,9 @@ export const CmPtsRuler = (function () {
       })
       .join('');
   }
-  // html-safe: fixed markup, numbers and esc-escaped keys and titles
   // A dashed pill, or a small ring, where a step was saved.
   /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup, numbers and esc-escaped keys and titles
   function stepGhostsHtml(plan) {
     return plan.ghosts
       .map(function (g) {
@@ -175,9 +175,9 @@ export const CmPtsRuler = (function () {
       })
       .join('');
   }
-  // html-safe: fixed markup, numbers and esc-escaped titles
   // A dashed line and tab where a band started.
   /** @param {import('../types/strict/L2-23').PtsPlan} plan */
+  // html-safe: fixed markup, numbers and esc-escaped titles
   function edgeGhostsHtml(plan) {
     return plan.edges
       .map(function (e) {

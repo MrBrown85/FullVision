@@ -486,7 +486,7 @@ export const AssignGraderParts = (function () {
     var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
-    var queue = pageState._grader.queue;
+    const queue = pageState._grader.queue;
     if (!queue) return -1;
     for (var i = pageState._grader.qi + dir; i >= 0 && i < queue.length; i += dir) {
       var q = queue[i];

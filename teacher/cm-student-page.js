@@ -918,11 +918,11 @@ export var CmStudentPage = (function () {
   /* With the student page off there are no cards, and no card to hold Print
      Sticker Sheets: its row stands on its own (Add Work for the Class, and
      with it the stickers, is in every class). */
-  // html-safe: the row is StudentCards.stickersHtml's fixed words; the id goes through esc
   /**
    * @param {string} cid
    * @returns {string}
    */
+  // html-safe: the row is StudentCards.stickersHtml's fixed words; the id goes through esc
   function _stickersCard(cid) {
     var row = typeof StudentCards !== 'undefined' && StudentCards.stickersHtml ? StudentCards.stickersHtml(cid) : '';
     if (!row) return '';

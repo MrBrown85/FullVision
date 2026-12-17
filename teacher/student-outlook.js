@@ -339,11 +339,11 @@ export const StudentOutlook = (function () {
   /* The card: the student's name, the grade as the class shows it with how
      it has moved in a month and a line of it over the year, the categories,
      then the missing work. Built when the card opens, not for every row. */
-  // html-safe: names, titles, categories and grade text go through esc; levels and colours come from calc.js.
   /**
    * @param {string} cid
    * @param {FvStudent} student
    */
+  // html-safe: names, titles, categories and grade text go through esc; levels and colours come from calc.js.
   function cardHtml(cid, student) {
     var sid = student.id;
     var assessments = _scopedAssessments(cid);

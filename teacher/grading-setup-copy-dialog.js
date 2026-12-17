@@ -25,9 +25,9 @@ export const GradingSetupCopyDialog = (function () {
   var G = /** @type {any} */ (window).GradingSetupCopy;
   var M = CmPtsModel;
 
-  // html-safe: fixed markup and numbers from the scale
   // A picture of a class's markers: the four bands, a tick for every step.
   /** @param {ReturnType<typeof getGradingScale>} scale */
+  // html-safe: fixed markup and numbers from the scale
   function miniHtml(scale) {
     var at = M.starts(scale);
     var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];

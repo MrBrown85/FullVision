@@ -670,12 +670,12 @@ export const DashClassManager = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  /**
-   * @param {string} type
-   * @param {(e: any) => void} handler
-   * @param {boolean | AddEventListenerOptions} [options]
-   */
-  function _addDocListener(type, handler, options) {
+  /** @param {boolean | AddEventListenerOptions} [options] */
+  function _addDocListener(
+    /** @type {string} */ type,
+    /** @type {(e: any) => void} */ handler,
+    /** @type {boolean | AddEventListenerOptions | undefined} */ options,
+  ) {
     document.addEventListener(type, handler, options);
     state._listeners.push({ type: type, handler: handler, options: options });
   }

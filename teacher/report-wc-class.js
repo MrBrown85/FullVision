@@ -35,7 +35,6 @@ export const ReportWcClass = (function () {
   }
 
   /* The save box of a line being edited for the class. */
-  // html-safe: the course name and the text esc()'d; ids are fixed
   /**
    * @param {import('../types/strict/L2-24').WcClassRq} rq
    * @param {string} which
@@ -44,6 +43,7 @@ export const ReportWcClass = (function () {
    * @param {string} tip
    * @param {string} saveDo
    */
+  // html-safe: the course name and the text esc()'d; ids are fixed
   function editBox(rq, which, label, text, tip, saveDo) {
     var course = rq.courseName(rq.cid());
     return `<div class="wc-line-edit"><input type="text" class="qn-line-input" id="tq-line-${which}" data-tq-line-input="${which}" aria-label="${esc(label)} for ${esc(course)}" title="${esc(tip)}" value="${esc(text)}">

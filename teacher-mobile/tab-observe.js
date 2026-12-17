@@ -221,9 +221,9 @@ export const MObserve = (function () {
     return filtered;
   }
 
-  // html-safe: fixed markup, the escaped day label, and cardHtml (checked above).
   // The cards from `from` up to `to`, each day's header once (a page that
   // starts mid-day goes on under the day already shown).
+  // html-safe: fixed markup, the escaped day label, and cardHtml (checked above).
   function _feedCardsHtml(
     /** @type {string} */ cid,
     /** @type {FvObservation[]} */ list,

@@ -3177,7 +3177,6 @@ export const PageGradebook = (function () {
     'This student has a score or feedback on this work. Clear it first to mark Missing or Excused.';
   /* One cell or column menu item: its line icon, then its label, as on the
      Assignments page's menus. A disabled item says why in its title. */
-  // html-safe: ctx, icon, cls and title are fixed; callers escape any label that is not
   /**
    * @param {string} ctx
    * @param {string} icon
@@ -3186,6 +3185,7 @@ export const PageGradebook = (function () {
    * @param {string} [title]
    * @param {string} [after]
    */
+  // html-safe: ctx, icon, cls and title are fixed; callers escape any label that is not
   function _ctxItem(ctx, icon, label, cls, title, after) {
     return (
       '<div class="gb-ctx-item' +

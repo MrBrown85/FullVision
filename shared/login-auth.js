@@ -183,8 +183,8 @@ export function showInbox(email, justSent) {
   setFormsHidden(true);
   var panel = /** @type {HTMLElement} */ (document.getElementById('panel-inbox'));
   panel.hidden = false;
-  var emailEl = document.getElementById('inbox-email');
-  var resendBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('inbox-resend'));
+  const emailEl = document.getElementById('inbox-email');
+  const resendBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('inbox-resend'));
   if (!emailEl || !resendBtn) return;
   if (stopInbox) stopInbox();
   stopInbox = startCheckInbox({

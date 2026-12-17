@@ -178,13 +178,13 @@ export const AssignCalendarDraw = (function () {
 
   /* One week: the days behind, the bars over them, and "+ N More" or
      "Show Less" under them when the week has more than three rows. */
-  // html-safe: bars and days build their own; the counts are numbers
   /* v also carries the selection and a drag (B2): sel, the selected piece's
      id; drag, { id, from, memo } while one is dragged (from: the piece as it
      was, drawn as a dashed outline in its row; memo: each piece's row, so
      nothing else moves until the drag ends); target, the days it will
      cover. */
   /** @param {number} ws @param {any[]} pieces @param {any} v */
+  // html-safe: bars and days build their own; the counts are numbers
   function weekHtml(ws, pieces, v) {
     var drag = v.drag || null;
     var lay = _L().weekRows(pieces, ws, {

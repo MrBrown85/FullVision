@@ -92,7 +92,7 @@ export const CmPtsPointer = (function () {
     var snap = d.pick.kind === 'edge' ? 1 : 0.1;
     var v = Math.round(((e.clientX - d.rect.left) / d.rect.width) * 100 * (1 / snap)) / (1 / snap);
     d.value = Math.max(d.lo, Math.min(d.hi, v));
-    var scale = E.trial(d.cid, d.pick, d.value);
+    const scale = E.trial(d.cid, d.pick, d.value);
     if (!scale) return;
     E.show(d.cid, scale, false, false);
   }

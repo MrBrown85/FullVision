@@ -32,7 +32,7 @@
    or after its returned_at), the work sent (getCourseSubmissions), the
    questions waiting (getQuestionsWaiting) and the class's reflections
    (Questionnaires). Nothing is read from the server for it. */
-import { StudentCards } from './student-cards.js';
+import { StudentCards, focusSelector } from './student-cards.js';
 import { esc } from '../shared/html.js';
 
 export var StudentPageStudents = (function () {
@@ -63,13 +63,6 @@ export var StudentPageStudents = (function () {
     _memo = {};
     if (typeof DashClassManager === 'undefined' || !DashClassManager.renderClassManager) return;
     if (DashClassManager.classManagerOpen) DashClassManager.renderClassManager();
-  }
-
-  /** @param {string} selector */
-  function _focus(selector) {
-    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
-    var el = /** @type {HTMLElement | null} */ (document.querySelector(selector));
-    if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
   // The element with the focus, or null when nothing on the page has it.
@@ -471,11 +464,11 @@ export var StudentPageStudents = (function () {
     return out;
   }
 
-  // html-safe: fixed words only
   /**
    * @param {string} cid
    * @param {string[]} shownIds
    */
+  // html-safe: fixed words only
   function headHtml(cid, shownIds) {
     var st = _st(cid);
     var all =
@@ -584,11 +577,11 @@ export var StudentPageStudents = (function () {
      card stops (it asks first). Each button's hover says what it does. Replace
      Card and Clear Selection always; the options where they are offered. `off`
      while a press is out or the list is being read. */
-  // html-safe: the count is a number; the rest fixed words
   /**
    * @param {string} cid
    * @param {boolean} [off]
    */
+  // html-safe: the count is a number; the rest fixed words
   function barHtml(cid, off) {
     var ids = picked(cid);
     if (!ids.length) return '';
@@ -775,11 +768,11 @@ export var StudentPageStudents = (function () {
 
   /* The panel for the student open, or ''. `card` is what the Students
      list knows of their card: { card, cardText, status, until, off }. */
-  // html-safe: every name, title, question and date goes through esc(); the rest is fixed markup
   /**
    * @param {string} cid
    * @param {import('../types/strict/L2-24').SpsCard} card
    */
+  // html-safe: every name, title, question and date goes through esc(); the rest is fixed markup
   function panelHtml(cid, card) {
     var st = _st(cid);
     if (!st.open) return '';
@@ -974,7 +967,7 @@ export var StudentPageStudents = (function () {
     }
     _listen();
     _rerender();
-    _focus('#sps-panel-name');
+    focusSelector('#sps-panel-name');
   }
 
   // Close the panel; the focus goes back to the student's name on the list.
@@ -987,7 +980,7 @@ export var StudentPageStudents = (function () {
     st.fresh = false;
     _unlisten();
     _rerender();
-    _focus('.sps-name[data-student="' + _attr(sid) + '"]');
+    focusSelector('.sps-name[data-student="' + _attr(sid) + '"]');
     return true;
   }
 
@@ -1080,13 +1073,13 @@ export var StudentPageStudents = (function () {
     _memo = {};
     // Shown at once (Demo Mode keeps it; signed in it is laid over the server's until answered).
     _rerender();
-    if (focus) _focus(focus);
+    if (focus) focusSelector(focus);
     var pressed = _active();
     sent.then(function () {
       // A late answer (offline, slow) draws again, and gives the focus back only if the teacher has not moved on.
       var stay = _active() === pressed || _active() === null;
       _rerender();
-      if (focus && stay && _onScreen(cid)) _focus(focus);
+      if (focus && stay && _onScreen(cid)) focusSelector(focus);
     });
     if (typeof showUndoToast === 'function') {
       showUndoToast(_toastText(cid, ids, what), function () {
@@ -1202,7 +1195,7 @@ export var StudentPageStudents = (function () {
       case 'spStudentClear':
         st.picked = {};
         _rerender();
-        _focus('.sc-filters .active');
+        focusSelector('.sc-filters .active');
         return true;
       case 'spStudentExceptions':
         _showExceptions(cid);
@@ -1225,7 +1218,7 @@ export var StudentPageStudents = (function () {
       if (sid && el.checked) st.picked[sid] = true;
       else if (sid) delete st.picked[sid];
       _rerender();
-      if (sid) _focus('.sps-check[data-student="' + _attr(sid) + '"]');
+      if (sid) focusSelector('.sps-check[data-student="' + _attr(sid) + '"]');
       return true;
     }
     var table = el.closest ? el.closest('table') : null;
@@ -1237,7 +1230,7 @@ export var StudentPageStudents = (function () {
       else delete st.picked[id];
     });
     _rerender();
-    _focus('[data-action-change="spStudentPickAll"]');
+    focusSelector('[data-action-change="spStudentPickAll"]');
     return true;
   }
 

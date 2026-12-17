@@ -84,12 +84,12 @@ export const AssignGroupLines = (function () {
 
   /* ── Drawing ──────────────────────────────────────────────── */
 
-  // html-safe: the name through esc; the label is fixed words
   /**
    * @param {string} label
    * @param {string} cls
    * @param {string} inner
    */
+  // html-safe: the name through esc; the label is fixed words
   function _wrapHtml(label, cls, inner) {
     return '<div class="gfl-rows' + cls + '" role="group" aria-label="' + esc(label) + '">' + inner + '</div>';
   }
@@ -133,7 +133,6 @@ export const AssignGroupLines = (function () {
   }
   /* A row with lines of a member's own: its name above them, then (as the desktop grader names its grids) the lines
      Graded Individually, or the group's line, Graded for the Group, and the lines Graded Separately. */
-  // html-safe: names and words through esc; lines are the list's own row builders'
   /**
    * @param {string} cid
    * @param {FvAssessment} a
@@ -142,6 +141,7 @@ export const AssignGroupLines = (function () {
    * @param {GroupLineRow} row
    * @param {GroupLineDraw} draw
    */
+  // html-safe: names and words through esc; lines are the list's own row builders'
   function _rowHtml(cid, a, view, split, row, draw) {
     var name = W.GraderGroupRows.rowName(cid, a, row.id);
     var who = _lineSids(cid, a, view, split, row.id);
@@ -167,7 +167,6 @@ export const AssignGroupLines = (function () {
   /* The rows of `sid`'s block, each drawn by `draw(sid, row)` for the student it writes for. `rows` are objects with
      the row's `id` (a criterion, or a competency). As before for a student drawn as themselves, and on a piece with
      no split. */
-  // html-safe: the sentence is fixed words; rows are drawn by the list's own builders
   /**
    * @param {string} cid
    * @param {FvAssessment} a
@@ -175,6 +174,7 @@ export const AssignGroupLines = (function () {
    * @param {GroupLineRow[]} rows
    * @param {GroupLineDraw} draw
    */
+  // html-safe: the sentence is fixed words; rows are drawn by the list's own builders
   function rowsHtml(cid, a, sid, rows, draw) {
     var view = _view(a, sid);
     if (view && (a.eachStudent || a.apart) && _groupRowsBlocked(cid, a))
@@ -201,7 +201,6 @@ export const AssignGroupLines = (function () {
   }
   /* The name at the left of a criterion row: `html` as drawn, or on a member's own line (a linked member on a row
      Graded Individually or a row they are apart on) their face and name. */
-  // html-safe: the name through esc; the colour and initials are ours
   /**
    * @param {string} cid
    * @param {string} aid
@@ -209,6 +208,7 @@ export const AssignGroupLines = (function () {
    * @param {string} rowId
    * @param {string} html
    */
+  // html-safe: the name through esc; the colour and initials are ours
   function labelHtml(cid, aid, sid, rowId, html) {
     var a = _assessmentById(cid, aid);
     if (!a || !(a.eachStudent || a.apart) || !isLinkedGroupMember(cid, aid, sid)) return html;
@@ -230,7 +230,6 @@ export const AssignGroupLines = (function () {
 
   /* The group's line on a row with lines Graded Separately under it is named for the group, as the grader's is (its
      face hidden); elsewhere `html`. */
-  // html-safe: the group's name through esc
   /**
    * @param {string} cid
    * @param {FvAssessment} a
@@ -239,6 +238,7 @@ export const AssignGroupLines = (function () {
    * @param {string} rowId
    * @param {string} html
    */
+  // html-safe: the group's name through esc
   function _groupLabelHtml(cid, a, split, sid, rowId, html) {
     var view = _blockView(a.id, sid);
     var who = view ? _lineSids(cid, a, view, split, rowId) : null;
@@ -389,13 +389,13 @@ export const AssignGroupLines = (function () {
     return states[a.id] !== undefined ? states[a.id] : true;
   }
   /* The card menu's Grade by Competencies (or Grade by Rubric), after a line; '' on a piece whose rows split. */
-  // html-safe: ids are ours; the words are fixed
   /**
    * @param {string} cid
    * @param {FvAssessment} a
    * @param {boolean | undefined} shown
    * @param {(attrs: string, icon: null, label: string) => string} item
    */
+  // html-safe: ids are ours; the words are fixed
   function viewMenuHtml(cid, a, shown, item) {
     if (_split(cid, a)) return '';
     return (

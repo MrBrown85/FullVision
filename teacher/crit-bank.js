@@ -276,10 +276,10 @@ export const CritBank = (function () {
     return html;
   }
 
-  // html-safe: built by _chipsHtml; the label and chevron are ours
   /* Drawn on every key while the teacher types, so the row and panel are put in again only when they change:
      a new row each key, on a long Assignments page, made typing lag on a slow computer (Nov 25, 2026). */
   /** @param {import('../types/strict/L1-15').BankInst} inst @param {import('../types/strict/L1-15').BankView} [view] @returns {import('../types/strict/L1-15').BankView} */
+  // html-safe: built by _chipsHtml; the label and chevron are ours
   function _render(inst, view) {
     var v = view || _view(inst);
     inst.items = [];

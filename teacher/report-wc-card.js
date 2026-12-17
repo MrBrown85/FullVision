@@ -11,13 +11,13 @@ export const ReportWcCard = (function () {
 
   /* ── The head of the page ────────────────────────────────── */
 
-  // html-safe: name, initials, pronouns, designations and ids esc()'d; the avatar colour is from a fixed palette
   /**
    * @param {import('../types/strict/L1-17').WcCardRq} rq
    * @param {FvStudent} student
    * @param {CbFacts} f
    * @param {string} [q]
    */
+  // html-safe: name, initials, pronouns, designations and ids esc()'d; the avatar colour is from a fixed palette
   function header(rq, student, f, q) {
     var sid = student.id;
     var cid = rq.cid();
@@ -60,13 +60,13 @@ export const ReportWcCard = (function () {
     </div>`;
   }
 
-  // html-safe: totals are whole numbers or empty; the note is drawn by the main file with esc()
   /**
    * @param {import('../types/strict/L1-17').WcCardRq} rq
    * @param {FvStudent} student
    * @param {QnFacts} f
    * @param {string} [box]
    */
+  // html-safe: totals are whole numbers or empty; the note is drawn by the main file with esc()
   function attendance(rq, student, f, box) {
     var /** @type {QnAttendance} */ att = getTermAttendance(rq.cid(), student.id, rq.termId());
     var warn = function (/** @type {string} */ k, /** @type {string} */ p) {

@@ -44,7 +44,7 @@ export const CmCompetencyEdit = (function () {
       'danger',
       function () {
         // Resolved now: the id may have been re-keyed while the dialog was open.
-        var now = state.cmSelectedCourse;
+        const now = state.cmSelectedCourse;
         if (!now) return;
         removeCompetencies(now, [_currentId('section', secId)]);
         renderClassManager();

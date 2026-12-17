@@ -1229,7 +1229,6 @@ export const WorkWall = (function () {
      pieceHtml and mountPiece: the student's pages for one piece, whole, beside the rubric in an open row of All
      Your Work on the teacher's student page, to sit with a student and talk it through. A page opens the grader
      on the piece. unmountTab(true) lets these pictures go too. */
-  // html-safe: ids are ours; fixed words
   // icon: the Assignments page's row draws the button as that icon (fixed markup, LINE_ICONS), named See the
   // Work; it then answers null, not '', when the piece shows work but none is in, so the row can offer its +
   // without asking again. known: true or false when the caller has already looked for the student's work, so it
@@ -1241,6 +1240,7 @@ export const WorkWall = (function () {
    * @param {string} [icon]
    * @param {boolean} [known]
    */
+  // html-safe: ids are ours; fixed words
   function seeWorkHtml(cid, aid, sid, icon, known) {
     var a = _piece(cid, aid);
     if (!a || !GraderWork.workShown(cid, a)) return '';
@@ -1274,9 +1274,9 @@ export const WorkWall = (function () {
     });
   }
 
-  // html-safe: the title goes through esc; ids are ours; fixed words
   /* The student's pages beside the feedback on the teacher's student page, each opening the grader:
      thumbnails where the file has one, so a list of many pieces stays light. */
+  // html-safe: the title goes through esc; ids are ours; fixed words
   function pieceHtml(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     var a = _piece(cid, aid);
     if (!a || !GraderWork.workShown(cid, a)) return '';

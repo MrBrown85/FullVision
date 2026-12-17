@@ -82,11 +82,11 @@ export const ReportQnVoiceObservations = (function () {
 
   /* The strip's five segments. On the card each opens the drawer on its
      type; in the drawer (`on`, the chosen type) each filters the list. */
-  // html-safe: counts are numbers, type keys and labels are OBS_SENTIMENTS' own, labels esc()'d
   /**
    * @param {Record<string, number>} counts
    * @param {string} [on]
    */
+  // html-safe: counts are numbers, type keys and labels are OBS_SENTIMENTS' own, labels esc()'d
   function _obsStripHtml(counts, on) {
     var inDrawer = on != null;
     return _obsTypes()

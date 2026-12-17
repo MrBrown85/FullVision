@@ -40,7 +40,7 @@ export const PageAssignments = (function () {
      file that moves to its own file can be handed it once. */
   var pageState = /** @type {AssignPageState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
   // The same state as the grader's files read it: they run only while the grader is open, so a student is in focus and the grader's own state is set.
-  var graderPage = /** @type {GraderPageState} */ (pageState);
+  const graderPage = /** @type {GraderPageState} */ (pageState);
   /* In assign-revisions.js (moved 2026-11-26). */
   var _graderRevisionAction = AssignRevisions._graderRevisionAction;
   var _graderRevisionOf = AssignRevisions._graderRevisionOf;
