@@ -1754,10 +1754,9 @@ export const MGrade = (function () {
         var held = !!document.activeElement && act.contains(document.activeElement);
         // html-safe: built by _returnBarParts
         act.innerHTML = parts.act;
-        if (held)
-          /** @type {HTMLElement} */ (act.querySelector('button:not([disabled])') || bar).focus({
-            preventScroll: true,
-          });
+        // Never to Take Back: an Enter meant for Return and Next must not take a grade back.
+        var to = act.querySelector('button:not([disabled]):not([data-m-take-back])') || bar;
+        if (held) /** @type {HTMLElement} */ (to).focus({ preventScroll: true });
       }
       bar.classList.toggle('is-empty', !parts.state && !parts.act);
       // "Returned Nov 3" stands alone, with no button under it.

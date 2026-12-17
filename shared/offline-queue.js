@@ -328,7 +328,7 @@ export const v2Queue = (function () {
   function _returnOf(entry) {
     var p = entry.payload || {};
     // Take Back (take_back_return) takes away what a cell gave, so it is held in the same order.
-    var gives = /^(return_grades|return_work|return_for_revision|take_back_return)$/.test(entry.endpoint);
+    const gives = /^(return_grades|return_work|return_for_revision|take_back_return)$/.test(entry.endpoint);
     if (!gives || !p.p_assessment_id) return null;
     /** @type {QueueIdSet} */
     var ids = {};

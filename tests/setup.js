@@ -268,6 +268,8 @@ for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-
 Object.assign(globalThis, await loadModule('shared/app-level.js'));
 // The same for teacher/held-score.js (a score kept under Missing or Excused), which the grader imports.
 Object.assign(globalThis, await loadModule('teacher/held-score.js'));
+// The same for teacher/take-back-ui.js (Take Back in the menus), which the gradebook imports.
+Object.assign(globalThis, await loadModule('teacher/take-back-ui.js'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

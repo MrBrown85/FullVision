@@ -346,7 +346,7 @@ export function _fbRevisions(cid) {
         return Object.assign(r, { _live: true });
       },
     );
-    var writes = ['return_for_revision', 'set_revision_request', 'cancel_revision', 'take_back_return'];
+    const writes = ['return_for_revision', 'set_revision_request', 'cancel_revision', 'take_back_return'];
     _fbQueuedWrites(writes).forEach(function (w) {
       var p = w.payload;
       var at = w.at || new Date().toISOString();

@@ -248,8 +248,12 @@ describe('signed in', () => {
 
   it('changes the row at once and sends one call per student under the cell, with its key and age', async () => {
     await openClass();
+    // A grade from before the switch came on has no row, and the server takes back only rows: none is offered.
+    expect(state(MATEO, CAUSES)).toBe('returned');
+    expect(getGradeReturn(CID, MATEO, CAUSES)).toBe(null);
+    expect(canTakeBack(CID, MATEO, CAUSES)).toBe(false);
     level(NOOR, CAUSES, SIGNIFICANCE, 2);
-    level(MATEO, CAUSES, SIGNIFICANCE, 3);
+    level(MATEO, CAUSES, SIGNIFICANCE, 1); // a new grade: a draft, then a returned row
     level(NOOR, WEEK1, CHANGE, 2); // a draft never returned: nothing to take back
     Grader.returnGrades(CID, CAUSES, [NOOR, MATEO]);
     await sendAll();

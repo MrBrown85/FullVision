@@ -88,10 +88,14 @@ async function teacher(page, returnGrades = 'on_return') {
           });
         if (name === 'list_course_grade_returns') {
           window.__e2eRpcLog.push({ name, params, at: Date.now() });
-          return Promise.resolve({
-            data: JSON.parse(JSON.stringify(getGradeReturns(params.p_course_id))),
-            error: null,
-          });
+          // The first read is the server's: both grades returned on Oct 6 (Take Back takes back only rows it has).
+          const first = !window.__e2eRowsRead;
+          window.__e2eRowsRead = true;
+          const row = { is_draft: false, returned_at: '2026-10-06T16:00:00.000Z' };
+          const rows = first
+            ? { [seed.assessments[0].id]: Object.fromEntries(seed.students.map(st => [st.id, Object.assign({}, row)])) }
+            : getGradeReturns(params.p_course_id);
+          return Promise.resolve({ data: JSON.parse(JSON.stringify(rows)), error: null });
         }
         if (name === 'return_grades' || name === 'take_back_return') {
           window.__e2eRpcLog.push({ name, params, at: Date.now() });
@@ -233,14 +237,18 @@ test('Demo Mode: Take Back, then Return, with no server', async ({ page }) => {
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0, null, {
     timeout: 15000,
   });
-  // A returned grade in the sample class (Science 8 holds grades: When I Return Them).
+  // A draft in the sample class (Science 8 holds grades: When I Return Them), returned: Take Back takes back a grade
+  // with a row, not one from before the switch came on.
   const at = await page.evaluate(() => {
     for (const a of getAssessments('sci8'))
       for (const s of getStudents('sci8'))
-        if (!isDibelsScored(a) && GradeState.stateOf('sci8', s.id, a.id) === 'returned')
+        if (!isDibelsScored(a) && GradeState.stateOf('sci8', s.id, a.id) === 'draft') {
+          Grader.returnGrades('sci8', a.id, [s.id]);
           return { aid: a.id, sid: s.id };
+        }
     return null;
   });
+  expect(await page.evaluate(x => GradeState.stateOf('sci8', x.sid, x.aid), at)).toBe('returned');
   await page.goto('/gradebook');
   await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
   const c = page.locator('.gb-scores-cell[data-sid="' + at.sid + '"][data-aid="' + at.aid + '"]');

@@ -39,13 +39,13 @@ export function takeBackOffered(cid, aid) {
 }
 
 /** True when the student has been given the piece and it can be taken back: a returned row (a draft over a returned
- * grade too), or a grade with no row, which was returned before the rule was kept. Missing and Excused included.
+ * grade too). Missing and Excused included. A grade with no row is not offered: take_back_return takes back only the
+ * rows it has.
  * @param {string} cid @param {string} sid @param {string} aid @returns {boolean} */
 export function canTakeBack(cid, sid, aid) {
   if (!takeBackOffered(cid, aid)) return false;
   const row = getGradeReturn(cid, sid, aid);
-  if (row) return !!row.returned_at;
-  return GradeState.stateOf(cid, sid, aid) === GradeState.RETURNED;
+  return !!(row && row.returned_at);
 }
 
 /** Who of `studentIds` can be taken back on `aid`, in the order given.

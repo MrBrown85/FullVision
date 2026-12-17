@@ -1905,3 +1905,28 @@ button.grader-chip {
 .grader-dialog.words-hidden .grdr-crit .rsg-words {
   display: none;
 }
+
+/* Take Back on a grade returned with nothing to return: the Returned mark is a ▾
+   that holds it (teacher/take-back-ui.js), so the foot keeps its one row. */
+.grader-foot .grader-returned-wrap {
+  position: relative;
+  display: inline-flex;
+  margin-right: auto;
+}
+.grader-foot .grader-returned-wrap .grader-returned-btn {
+  /* The ▾ sits in the mark's own right padding, so the mark grows by little. */
+  gap: 0;
+  margin-right: 0;
+  padding-right: 2px;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.grader-foot .grader-returned-btn:hover,
+.grader-foot .grader-returned-btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--score-3-text) 14%, var(--score-3-bg));
+}
+.grader-foot .grader-returned-wrap .grader-return-menu {
+  right: auto;
+  left: 0;
+}
