@@ -82,7 +82,7 @@ export const AssignReturns = (function () {
     if (!attrs && own.indexOf('class="grader-return-btn" data-grader="return">') >= 0)
       own +=
         '<button type="button" class="grader-return-next" data-grader="return-next" title="Return, then the next student (Ctrl+Enter or ⌘+Enter)">Return &amp; Next ›</button>';
-    var back = attrs ? '' : graderTakeBackHtml(cid, a, _graderReturnIds(sid, view), area, view ? view.label : '');
+    var back = attrs ? '' : graderTakeBackHtml(cid, a, _graderReturnIds(sid, view), area);
     return own + _graderRevisionReturnHtml(cid, a, sid, area, !attrs) + back;
   }
 
