@@ -897,16 +897,8 @@ Object.assign(window, {
   _onRoster,
   _linkedGroupPeers,
   groupGradingUnits,
-  _syncGroupFrom,
-  _copyGroupGradeTo,
-  _groupAsideOf,
-  _setGroupGradeAside,
-  _restoreGroupGradeAside,
-  _clearGroupCopy,
-  _groupWrite,
   _groupGradesIn,
   _syncChangedGroups,
-  _syncGroupStatuses,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

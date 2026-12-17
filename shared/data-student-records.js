@@ -307,11 +307,7 @@ export function saveReflections(cid, obj) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   saveModules,
-  _moduleChanged,
-  _deleteRemovedModules,
-  _persistModulesToCanonical,
   saveNotes,
-  _persistNotesToCanonical,
   saveFlags,
   getGoals,
   saveGoals,

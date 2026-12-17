@@ -60,6 +60,8 @@ interface QueueEntry {
   last_try?: boolean;
   /** The tab whose start-up re-check this entry waits on. */
   held?: string;
+  /** The number of the app that queued it (shared/app-level.js); none: an app from before it had one. */
+  app?: number;
 }
 
 /** What fv-sync-queue-v1 holds, and what the outbox's copy reads from any store. */
@@ -78,6 +80,8 @@ type QueueStats = {
   lastFlushAt: string | null;
   online: boolean;
   flushing: boolean;
+  /** What this tab queues waits for start-up's sign-in re-check, and goes if the page leaves first. */
+  signInHeld: boolean;
   owner: boolean;
   /** The store has loaded (ready() has resolved). */
   loaded: boolean;
@@ -129,6 +133,7 @@ type QueueConfig = {
   send?: (endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any;
   isPaused?: () => boolean;
   onSend?: (info: { endpoint: string; fromThisTab: boolean }) => void;
+  appLevel?: number;
 };
 
 /** What enqueue() and push() take. */

@@ -8,7 +8,5 @@ declare var _rubricLegacyKeyIndex: typeof import('../../../shared/data-shape-upg
 declare var _hasLegacyRubricKeys: typeof import('../../../shared/data-shape-upgrades.js')._hasLegacyRubricKeys;
 declare var _migrateRubricScoreKeys: typeof import('../../../shared/data-shape-upgrades.js')._migrateRubricScoreKeys;
 declare var getScores: typeof import('../../../shared/data-shape-upgrades.js').getScores;
-declare var _scoreGuardDrop: typeof import('../../../shared/data-shape-upgrades.js')._scoreGuardDrop;
-declare var _scoresOfLiveRows: typeof import('../../../shared/data-shape-upgrades.js')._scoresOfLiveRows;
 declare var saveScores: typeof import('../../../shared/data-shape-upgrades.js').saveScores;
 declare var restoreScoreCells: typeof import('../../../shared/data-shape-upgrades.js').restoreScoreCells;

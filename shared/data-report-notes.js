@@ -546,8 +546,6 @@ export const setCellStatus = function (enrollmentId, assessmentId, status) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _CRITERION_NOTE_PARAMS,
-  _CRITERION_OWN_PARAM,
   _withOwnLine,
   getRubricCriterionOwn,
   _saveRubricCriterionNote,
@@ -555,7 +553,6 @@ Object.assign(window, {
   _saveRubricCriterionBeyondOne,
   _saveTagCommentOne,
   _saveScoreCommentOne,
-  REPORT_NOTE_MAX,
   _scoreEntryKey,
   _scoreEntryRemoteChanged,
   _scoreEntriesByKey,

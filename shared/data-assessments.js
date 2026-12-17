@@ -676,10 +676,7 @@ export function _cleanOrphanedScores(cid, validArr) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   isDraftAssessment,
-  _assignedLists,
-  _assessmentIndexes,
   _assessmentInClass,
-  _rubricSigs,
   _rubricWorkSig,
   _assessmentFieldsAgree,
   saveAssessments,
@@ -688,7 +685,6 @@ Object.assign(window, {
   _localCollabModeFromCanonical,
   _canonicalCollabModeFromAssessment,
   _collabConfigFromAssessment,
-  _persistAssessmentCollab,
   _changedPatch,
   _assessmentPatchOf,
   _assessmentFieldsPatchOf,

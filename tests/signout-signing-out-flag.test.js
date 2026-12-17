@@ -10,6 +10,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import * as appLevel from '../shared/app-level.js';
+
+// shared/supabase.js imports these; run as text here, it reads them as globals.
+Object.assign(globalThis, appLevel);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const saved = { localStorage: globalThis.localStorage, PhotoQueue: globalThis.PhotoQueue, v2Queue: globalThis.v2Queue };

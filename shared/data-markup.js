@@ -364,11 +364,7 @@ export function saveDemoMarkup(cid, pages) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  MARKUP_MAX_MARKS,
-  MARKUP_MAX_BYTES,
   MARKUP_NOTE_MAX,
-  _MARKUP_TYPES,
-  _IDEM_KEPT,
   _studentFeedback,
   _studentFeedbackStored,
   _studentFeedbackDraft,
@@ -376,15 +372,12 @@ Object.assign(window, {
   _feedbackRemembered,
   _feedbackRemember,
   _idemKeyOk,
-  _markupBytes,
   _markupValid,
   _markupPage,
   _markupHeld,
   _markupKeptMap,
   _markupRow,
   _markupAny,
-  _markupSaved,
-  _markupChanged,
   _teacherMarksOnWork,
   saveDemoMarkup,
 });

@@ -196,8 +196,6 @@ export const leaveDemoUnsentText = function (n) {
 Object.assign(window, {
   _loadSeedScript,
   _applyDemoStudentPageAndDrafts,
-  DEMO_STUDENT_KEY,
-  DEMO_STUDENT_CLASS,
   applyDemoStudentPage,
   loadSeedIfNeeded,
   resetDemoData,

@@ -689,7 +689,6 @@ export function moveRubricScores(cid, aid, maps) {
   });
   _saveCourseField('rubricChecks', cid, checks);
   _repointGradeReturns(cid, aid, crit, chk);
-  if (typeof clearProfCache === 'function') clearProfCache();
   return _writeRpc('move_rubric_scores', {
     p_assessment_id: aid,
     p_rubric_id: maps.rubricId || null,

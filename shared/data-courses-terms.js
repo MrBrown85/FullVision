@@ -414,7 +414,6 @@ export function saveReportingTerms(cid, terms) {
   var cc = Object.assign({}, getCourseConfig(cid) || {});
   cc.reportingTerms = clean;
   saveCourseConfig(cid, cc);
-  if (typeof clearProfCache === 'function') clearProfCache();
   return null;
 }
 

@@ -25,7 +25,6 @@ const SENTRY_DSN = readFileSync(new URL('../shared/sentry-init.js', import.meta.
   /SENTRY_DSN = '([^']+)'/,
 )[1];
 const SENTRY_INGEST = new URL(SENTRY_DSN).origin;
-const NETLIFY_RUM = 'https://ingesteer.services-prod.nsvcs.net';
 
 const directivesOf = csp =>
   Object.fromEntries(
@@ -97,13 +96,14 @@ describe('Content-Security-Policy', () => {
   });
 
   /* Every host a page may reach is named exactly (Dec 10 2026): this deploy's
-     Supabase project, Netlify's analytics, the DSN's Sentry ingest host, and
+     Supabase project, the DSN's Sentry ingest host, and
      GitHub on /health only. A wildcard lets a page post to anyone's project
      on the same service. Scripts come from this site only, Sentry's included
      (vendor/sentry/README.md). */
   it('names each host exactly, with no wildcard in connect-src or script-src', async () => {
     const d = directivesOf(await cspFor('<html></html>'));
-    expect(d['connect-src']).toBe(`'self' https://x.supabase.co wss://x.supabase.co ${NETLIFY_RUM} ${SENTRY_INGEST}`);
+    expect(d['connect-src']).toBe(`'self' https://x.supabase.co wss://x.supabase.co ${SENTRY_INGEST}`);
+    expect(d['connect-src']).not.toContain('nsvcs.net');
     expect(d['script-src']).toMatch(/^'self' 'nonce-[^']+'$/);
     const health = directivesOf(await cspFor('<html></html>', '/health'));
     expect(health['connect-src']).toBe(d['connect-src'] + ' https://api.github.com');
@@ -115,26 +115,20 @@ describe('Content-Security-Policy', () => {
   it('lets a deploy with no https SUPABASE_URL reach no Supabase host', async () => {
     for (const url of ['', 'not a url', 'http://x.supabase.co']) {
       const d = directivesOf(await cspFor('<html></html>', '/', {}, { SUPABASE_URL: url }));
-      expect(d['connect-src']).toBe(`'self' ${NETLIFY_RUM} ${SENTRY_INGEST}`);
+      expect(d['connect-src']).toBe(`'self' ${SENTRY_INGEST}`);
     }
   });
 
   /* Only a plain host name goes into the policy (independent review of #2586).
      Each value is what a mistyped or hostile SUPABASE_URL yields. */
-  const ONLY = `'self' ${NETLIFY_RUM} ${SENTRY_INGEST}`;
+  const ONLY = `'self' ${SENTRY_INGEST}`;
   const HOST_CASES = [
     ['https://*', ONLY],
     ['https://*.supabase.co', ONLY],
     ['https://x.supabase.co;sandbox', ONLY],
-    ['https://X.Supabase.CO', `'self' https://x.supabase.co wss://x.supabase.co ${NETLIFY_RUM} ${SENTRY_INGEST}`],
-    [
-      'https://x.supabase.co:8443',
-      `'self' https://x.supabase.co:8443 wss://x.supabase.co:8443 ${NETLIFY_RUM} ${SENTRY_INGEST}`,
-    ],
-    [
-      'https://münchen.example',
-      `'self' https://xn--mnchen-3ya.example wss://xn--mnchen-3ya.example ${NETLIFY_RUM} ${SENTRY_INGEST}`,
-    ],
+    ['https://X.Supabase.CO', `'self' https://x.supabase.co wss://x.supabase.co ${SENTRY_INGEST}`],
+    ['https://x.supabase.co:8443', `'self' https://x.supabase.co:8443 wss://x.supabase.co:8443 ${SENTRY_INGEST}`],
+    ['https://münchen.example', `'self' https://xn--mnchen-3ya.example wss://xn--mnchen-3ya.example ${SENTRY_INGEST}`],
   ];
 
   it('puts only a plain host name in connect-src, and no Supabase host otherwise', async () => {
@@ -153,7 +147,7 @@ describe('Content-Security-Policy', () => {
     expect(grab('../scripts/dev-local.mjs')).toBe(grab('../netlify/edge-functions/inject-env.js'));
     const fn = new Function(grab('../scripts/dev-local.mjs') + '; return supabaseSources;')();
     for (const [url, want] of HOST_CASES) {
-      expect(`'self'${fn(url)} ${NETLIFY_RUM} ${SENTRY_INGEST}`, url).toBe(want);
+      expect(`'self'${fn(url)} ${SENTRY_INGEST}`, url).toBe(want);
     }
   });
 
@@ -161,6 +155,6 @@ describe('Content-Security-Policy', () => {
     const dev = readFileSync(new URL('../scripts/dev-local.mjs', import.meta.url), 'utf-8');
     const line = dev.match(/`connect-src [^`]+`/)[0];
     expect(line).not.toContain('*');
-    expect(line).toBe("`connect-src 'self'${supabaseSources(SUPABASE_URL)} " + NETLIFY_RUM + ' ' + SENTRY_INGEST + '`');
+    expect(line).toBe("`connect-src 'self'${supabaseSources(SUPABASE_URL)} " + SENTRY_INGEST + '`');
   });
 });

@@ -666,103 +666,32 @@ export const AssignPast = (function () {
     render();
   }
 
-  /* Said only when students have sent photos for it (Colin, ruling 102):
-     the photos go with the assessment. Counts students, not pages. Demo
-     Mode's sample work only until S5-W1. */
-  /**
-   * @param {string} cid
-   * @param {string} aid
-   * @param {boolean} maybe
-   * @returns {string}
-   */
-  function _photosGoNote(cid, aid, maybe) {
-    if (typeof getCourseSubmissions !== 'function') return '';
-    /** @type {Record<string, boolean>} */
-    var who = {};
-    /** @type {FvWorkSubmission[]} */ (getCourseSubmissions(cid).submissions || []).forEach(function (sub) {
-      if (sub.assessment_id === aid && sub.files && sub.files.length)
-        who[/** @type {string} */ (sub.enrollment_id)] = true;
-    });
-    var n = Object.keys(who).length;
-    // The class's work could not be read: photos may go, so it says so rather than miss them.
-    if (!n && maybe) return " Any photos students sent for it are deleted too. Deleted photos can't come back.";
-    if (!n) return '';
-    return (
-      ' The photos ' +
-      n +
-      (n === 1 ? ' student' : ' students') +
-      " sent for it are deleted too. Deleted photos can't come back."
-    );
-  }
-
-  /* A signed-in class whose work this session has not read is read first
-     (readStudentWorkForDelete; Send Work off reads nothing else), then
-     the dialog: if that read failed it says photos may go. At once when
-     nothing needs reading. */
+  /* Delete… asks, then moves the piece to Recently Deleted with everything under it, with Undo and Ctrl/Cmd+Z
+     (teacher/recently-deleted-ui.js; docs/plans/recently-deleted-plan.md). Its photos stay, as its scores do. */
   /** @param {string} aid */
   function deleteAssess(aid) {
-    var cid0 = pageState.activeCourse;
-    /** @type {Promise<{ known?: boolean } | undefined> | null} */
-    var read = typeof readStudentWorkForDelete === 'function' ? readStudentWorkForDelete(cid0) : null;
-    if (!read) return _confirmDeleteAssess(aid, false);
-    return read.then(function (res) {
-      if (pageState.activeCourse === cid0) _confirmDeleteAssess(aid, !(res && res.known));
-    });
+    var cid = pageState.activeCourse;
+    RecentlyDeletedUi.ask(cid, aid, _redrawFor(cid, aid), { keys: true });
   }
 
-  /**
-   * @param {string} aid
-   * @param {boolean} maybe
-   * @returns {void}
-   */
-  function _confirmDeleteAssess(aid, maybe) {
-    var target = /** @type {FvAssessment[]} */ (getAssessments(pageState.activeCourse)).find(function (a) {
-      return a.id === aid;
-    });
-    var note = window.AssessmentCopy && target ? AssessmentCopy.deleteNote(pageState.activeCourse, target) : '';
-    showConfirm(
-      'Delete Assessment',
-      'Delete this assessment and all its scores?' + _photosGoNote(pageState.activeCourse, aid, maybe) + note,
-      'Delete',
-      'danger',
-      function () {
-        var cid = pageState.activeCourse;
-        saveAssessments(
-          cid,
-          /** @type {FvAssessment[]} */ (getAssessments(cid)).filter(function (a) {
-            return a.id !== aid;
-          }),
-        );
-        /** @type {Record<string, FvScoreEntry[]>} */
-        var scores = getScores(cid);
-        Object.keys(scores).forEach(function (sid) {
-          scores[sid] = (scores[sid] || []).filter(function (s) {
-            return s.assessmentId !== aid;
-          });
-        });
-        Grader.deleteAssessmentScores(cid, aid, scores);
-        var statuses = getAssignmentStatuses(cid);
-        var statusChanged = false;
-        Object.keys(statuses).forEach(function (k) {
-          if (k.endsWith(':' + aid)) {
-            delete statuses[k];
-            statusChanged = true;
-          }
-        });
-        if (statusChanged) Grader.deleteAssessmentStatuses(cid, aid, statuses);
-        // P6.5: dispatch delete_observation RPC for each linked observation
-        // before clearing LS. Replaces a bare saveQuickObs call that left
-        // server rows orphaned with stale assignmentContext.assessmentId.
-        deleteAssessmentObservations(cid, aid);
-        // Its quiz goes with it (Demo Mode's store; signed in, the server's own cascade).
-        if (window.QuizData) QuizData.forget(cid, aid);
-        pageState.openAssessIds.delete(aid);
-        pageState._collapsedIds.delete(aid);
-        render();
-        refreshSidebarGrades();
-      },
-    );
+  /* Redraws the page after a delete or a restore, while it still shows that class. */
+  /** @param {string} cid @param {string} [aid] */
+  function _redrawFor(cid, aid) {
+    return function () {
+      if (aid) pageState.openAssessIds.delete(aid);
+      if (aid) pageState._collapsedIds.delete(aid);
+      if (pageState.activeCourse !== cid || !document.querySelector('.atb-more-wrap')) return;
+      render();
+      refreshSidebarGrades();
+    };
   }
+
+  // The ⋯ menu's Recently Deleted (teacher/assign-toolbar.js): the class's list, and what is restored comes back here.
+  document.addEventListener('click', function (e) {
+    var t = e.target instanceof Element ? e.target : null;
+    if (!t || !t.closest('.atb-more-wrap [data-action="openRecentlyDeleted"]')) return;
+    RecentlyDeletedUi.open(pageState.activeCourse, _redrawFor(pageState.activeCourse));
+  });
 
   return {
     configure: configure,

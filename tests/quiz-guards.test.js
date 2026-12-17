@@ -322,7 +322,8 @@ describe('in Demo Mode', () => {
     expect(appSource(resolve(root, 'shared/supabase.js'))).toContain("key.startsWith('gb-')");
   });
 
-  it('the page’s Delete Assessment calls the quiz’s forget', async () => {
+  // Recently Deleted: Delete keeps the quiz, so a restore brings it back; Delete Forever (and the 30 days) forget it.
+  it('the page’s Delete Assessment keeps the quiz for a restore, and Delete Forever calls the quiz’s forget', async () => {
     openAssignments(
       seed({ scores: {} }, () => {
         QuizData.save(CID, NEWQ, { updated_at: null, ...QuizData.defaults(), questions: [question('Q')] }, [T1, T2]);
@@ -335,6 +336,12 @@ describe('in Demo Mode', () => {
     document.getElementById('confirm-ok-btn').onclick();
     await settled();
     expect(getAssessments(CID).some(a => a.id === NEWQ)).toBe(false);
+    expect(QuizData.get(CID, NEWQ).quiz).not.toBeNull();
+    const { rows } = await RecentlyDeleted.list(CID);
+    await RecentlyDeleted.forever(
+      CID,
+      rows.find(r => r.id === NEWQ),
+    );
     expect(QuizData.get(CID, NEWQ).quiz).toBeNull();
   });
 

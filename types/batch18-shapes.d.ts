@@ -198,6 +198,7 @@ interface RevisionGradeRow {
   previous_copy?: unknown;
   updated_at?: string;
   seen_at?: string | null;
+  taken_back_at?: string | null;
 }
 
 /** A Return for Revision request: Demo Mode's stored one, or the server's (`_live`). */

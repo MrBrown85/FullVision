@@ -6,8 +6,4 @@ declare var getCoursesByGrade: typeof import('../../../shared/data-curriculum-in
 declare var getSubjectsByGrade: typeof import('../../../shared/data-curriculum-index.js').getSubjectsByGrade;
 declare var buildLearningMapFromTags: typeof import('../../../shared/data-curriculum-index.js').buildLearningMapFromTags;
 declare var curriculumCompKey: typeof import('../../../shared/data-curriculum-index.js').curriculumCompKey;
-declare var _curriculumFolderPrefix: typeof import('../../../shared/data-curriculum-index.js')._curriculumFolderPrefix;
 declare var curriculumGradingDefaults: typeof import('../../../shared/data-curriculum-index.js').curriculumGradingDefaults;
-declare var _curriculumCourseMarks: typeof import('../../../shared/data-curriculum-index.js')._curriculumCourseMarks;
-declare var _curriculumShortName: typeof import('../../../shared/data-curriculum-index.js')._curriculumShortName;
-declare var _curriculumCategoryShortName: typeof import('../../../shared/data-curriculum-index.js')._curriculumCategoryShortName;

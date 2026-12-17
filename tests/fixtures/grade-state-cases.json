@@ -15,14 +15,15 @@
       "status": "Missing (NS), Excused (EXC), Late (LATE) or null to take it off.",
       "clear": "Clear Score.",
       "return": "The teacher returns this grade.",
+      "take_back": "The teacher takes this grade back: the student sees nothing of it until the next return.",
       "seen": "The student opens this piece.",
       "class": "The class settings change: student_page, return_grades.",
       "move_rubric": "Edit a Copy on rubric work: it moves to a copy of its rubric. c1 becomes c3, c2 becomes c4, k1 becomes k3, k2 becomes k4.",
       "delete": "The teacher deletes a criterion, a competency or a checkbox from the class: what (criterion, tag or check) and id.",
-      "student (on any step)": "Which student the step is about: s1 (the default) or s2. A return step may list students instead."
+      "student (on any step)": "Which student the step is about: s1 (the default) or s2. A return or take_back step may list students instead."
     },
     "expect": {
-      "state": "draft: the working copy holds something the student has not been given. returned: nothing is waiting and the student has a grade. none: no grade is returned and none is waiting.",
+      "state": "draft: the working copy holds something the student has not been given, or the piece was taken back and waits to be returned, grade or no grade. returned: nothing is waiting and the student has a grade. none: no grade is returned and none is waiting.",
       "student": "The grade the student is given, as a copy, or null for nothing. A draft is never in it; nothing is given while the piece is Missing or Excused; and only what the work is scored by now is in it (a deleted criterion, competency or checkbox is gone at once; on competency work the score value is given only when the grade holds no competency level at all).",
       "status": "The status the student sees. It is never a draft.",
       "previous": "The grade the student had before the newest return, as a copy, or null.",
@@ -2955,6 +2956,1151 @@
             "status": null,
             "previous": null,
             "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back: a returned grade is To Return again, the student has nothing, and the changed grade returns as Updated with the one taken back as its Before",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true,
+            "returned_at": "changed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back, then the same grade returned: plain New, with no Before",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back, changed and put back, then returned: still plain New",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back on a draft over a returned grade: the Before of the next Return is the grade the student had, not the draft",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back on a grade already marked Updated: its old Before goes, and the next Return's Before is the one taken back",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 5
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 9
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 9,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back on a draft never returned changes nothing",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back twice is one Take Back",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back under Missing: the piece still says Missing, and the next Return gives the grade once Missing is off",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "status",
+          "status": "NS"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": "NS",
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "status",
+          "status": null
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back under Excused: the piece says Excused with no grade until the next Return",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "status",
+          "status": "EXC"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": "EXC",
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": "EXC",
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": "EXC",
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back, then cleared: it still waits, and returns as no grade",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "none",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleared, then Take Back: it still waits with no grade, and returns as no grade",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "none",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Take Back, cleared, graded again, then returned: the Before is kept",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "score",
+          "value": 9
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 9,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleared, Take Back, graded again, then returned: the Before is the grade the student had",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "score",
+          "value": 9
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 9,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Taken back, cleared and returned as no grade, then graded: a new grade with no Before",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "none",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 6
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 6,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "A grade the student opened before it was taken back is Updated on the next Return",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "seen"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "do": "return"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switching to As Soon As I Save returns a grade taken back with the drafts, marked Updated",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "score",
+          "value": 8
+        },
+        {
+          "do": "class",
+          "student_page": true,
+          "return_grades": "on_save"
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 8,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": {
+              "v": 1,
+              "value": 7,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switching to As Soon As I Save returns a grade taken back and cleared as no grade",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "return"
+        },
+        {
+          "do": "take_back"
+        },
+        {
+          "do": "clear"
+        },
+        {
+          "do": "class",
+          "student_page": true,
+          "return_grades": "on_save"
+        },
+        {
+          "expect": {
+            "state": "none",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "do": "score",
+          "value": 5
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "One student of two taken back: the other keeps the grade",
+      "class": {
+        "student_page": true,
+        "return_grades": "on_return"
+      },
+      "work": "points",
+      "steps": [
+        {
+          "do": "score",
+          "value": 7
+        },
+        {
+          "do": "score",
+          "value": 6,
+          "student": "s2"
+        },
+        {
+          "do": "return",
+          "students": ["s1", "s2"]
+        },
+        {
+          "do": "take_back",
+          "students": ["s1"]
+        },
+        {
+          "expect": {
+            "state": "draft",
+            "student": null,
+            "status": null,
+            "previous": null,
+            "updated": false
+          }
+        },
+        {
+          "expect": {
+            "state": "returned",
+            "student": {
+              "v": 1,
+              "value": 6,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            },
+            "status": null,
+            "previous": null,
+            "updated": false,
+            "for": "s2"
           }
         }
       ]

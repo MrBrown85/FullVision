@@ -7,6 +7,7 @@ import { AssignShow } from './assign-show.js';
 import { GraderTop } from './grader-top.js';
 import { QuizCardGrade } from './quiz-card-grade.js';
 import { esc } from '../shared/html.js';
+import { graderTakeBackHtml } from './take-back-ui.js';
 
 export const AssignReturns = (function () {
   'use strict';
@@ -81,7 +82,9 @@ export const AssignReturns = (function () {
     if (!attrs && own.indexOf('class="grader-return-btn" data-grader="return">') >= 0)
       own +=
         '<button type="button" class="grader-return-next" data-grader="return-next" title="Return, then the next student (Ctrl+Enter or ⌘+Enter)">Return &amp; Next ›</button>';
-    return own + _graderRevisionReturnHtml(cid, a, sid, area, !attrs);
+    const back = attrs ? '' : graderTakeBackHtml(cid, a, _graderReturnIds(sid, view), area);
+    const revise = _graderRevisionReturnHtml(cid, a, sid, area, !attrs); // Take Back's Returned ▾ replaces the mark
+    return back && area.kind === 'returned' ? back + revise : own + revise + back;
   }
 
   /**
@@ -544,7 +547,6 @@ export const AssignReturns = (function () {
     var waiting = GraderWork.draftsIn(cid, aid, sids);
     if (!waiting.length) return false;
     returnEndsUndo(cid, aid, GradeState.returnTogether(cid, aid, waiting));
-    clearProfCache();
     QuizCardGrade.redraw(aid);
     return true;
   }

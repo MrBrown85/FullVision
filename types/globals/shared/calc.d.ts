@@ -30,6 +30,7 @@ declare var _everyAssessmentIds: typeof import('../../../shared/calc.js')._every
 declare var previousReportTerm: typeof import('../../../shared/calc.js').previousReportTerm;
 declare var readAsOfTerm: typeof import('../../../shared/calc.js').readAsOfTerm;
 declare var _swapProfCaches: typeof import('../../../shared/calc.js')._swapProfCaches;
+declare var bumpGradeData: typeof import('../../../shared/calc.js').bumpGradeData;
 declare var clearProfCache: typeof import('../../../shared/calc.js').clearProfCache;
 declare var _getAW: typeof import('../../../shared/calc.js')._getAW;
 declare var _getAssessMap: typeof import('../../../shared/calc.js')._getAssessMap;

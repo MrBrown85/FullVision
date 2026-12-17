@@ -39,6 +39,7 @@
    Sync problems show on the sync dot only: a refused write is the outbox's
    own dead letter. Nothing here shows a banner or a toast. */
 import { _classOfAssessment } from './data-draft-returned.js';
+import { takeBackCancels } from './take-back-match.js';
 import { _studentWorkCopy, _workQueued, _workRowsOnServer, _workServerView } from './data-student-work.js';
 
 export var _MARKUP_SAVE_WAIT_MS = 5000; // how long a save waits for the server's answer before the screen goes on
@@ -345,7 +346,8 @@ export function _fbRevisions(cid) {
         return Object.assign(r, { _live: true });
       },
     );
-    _fbQueuedWrites(['return_for_revision', 'set_revision_request', 'cancel_revision']).forEach(function (w) {
+    const writes = ['return_for_revision', 'set_revision_request', 'cancel_revision', 'take_back_return'];
+    _fbQueuedWrites(writes).forEach(function (w) {
       var p = w.payload;
       var at = w.at || new Date().toISOString();
       if (w.endpoint === 'return_for_revision') {
@@ -378,7 +380,7 @@ export function _fbRevisions(cid) {
         return;
       }
       var r = list.find(function (/** @type {RevisionRequest} */ x) {
-        return x.id === p.p_request_id;
+        return w.endpoint === 'take_back_return' ? takeBackCancels(x, p) : x.id === p.p_request_id;
       });
       if (!r || r.state === 'cancelled' || r.state === 'returned') return;
       if (w.endpoint === 'set_revision_request') {

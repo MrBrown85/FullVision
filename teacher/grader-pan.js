@@ -348,5 +348,3 @@ export const GraderPan = (function () {
     },
   };
 })();
-
-window.GraderPan = GraderPan; // bridge until the classic files that read it import it

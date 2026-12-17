@@ -211,7 +211,9 @@ async function deleteColumn(page, aid, title) {
   await expect(toast(page)).toContainText('Deleted “' + title + '”');
 }
 
-test('Delete Assessment: Undo keeps it, and letting the toast close removes it for good', async ({ page }) => {
+test('Delete Assessment: Undo keeps it; without Undo it is gone from the Gradebook at once and after a reload', async ({
+  page,
+}) => {
   test.slow(); // the toast stays up ten seconds
   await openScores(page);
   const title = await page.evaluate(aid => getAssessments('sci8').find(a => a.id === aid).title, SMALL);
@@ -227,9 +229,8 @@ test('Delete Assessment: Undo keeps it, and letting the toast close removes it f
   expect(await entries(page, SMALL)).toEqual(stored);
 
   await deleteColumn(page, SMALL, title);
-  // Until the toast closes, the assessment is only hidden.
-  expect(await page.evaluate(aid => getAssessments('sci8').some(a => a.id === aid), SMALL)).toBe(true);
-  await expect(toast(page)).toHaveCount(0, { timeout: 15_000 });
+  // Moved to Recently Deleted at once (e2e/recently-deleted.spec.js), not held until the toast closes.
+  expect(await page.evaluate(aid => getAssessments('sci8').some(a => a.id === aid), SMALL)).toBe(false);
   await reloadScores(page);
   await expect(cell(page, SMALL)).toHaveCount(0);
   await expect(page.locator('#gb-data td.gb-scores-cell').first()).toBeVisible();

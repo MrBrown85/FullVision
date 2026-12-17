@@ -379,7 +379,7 @@ export function _studentRevisionOf(cid, sid, a) {
   var r = _revisionNewest(cid, sid, a.id);
   if (!r) return null;
   var state = _revisionState(cid, r);
-  if (state === 'cancelled') return null;
+  if (state === 'cancelled' || (getGradeReturn(cid, sid, a.id) || {}).taken_back_at) return null;
   var status = getAssignmentStatus(cid, sid, a.id);
   var hidden = _revisionHidden(cid, r);
   var firstSub = r.first_submission_id ? _workSentIn(cid, 'sub', r.first_submission_id)[0] : null; // read only
@@ -527,6 +527,7 @@ export function _revisionRowKept(row) {
     'previous_copy',
     'updated_at',
     'seen_at',
+    'taken_back_at',
   ]).forEach(function (f) {
     if (row[f] != null) out[f] = row[f];
   });

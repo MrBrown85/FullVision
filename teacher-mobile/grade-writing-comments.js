@@ -301,5 +301,3 @@ export const MGradeWritingComments = (function () {
 
   return { openSheet: openSheet };
 })();
-
-window.MGradeWritingComments = MGradeWritingComments; // bridge until the classic files that read it import it

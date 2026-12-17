@@ -415,6 +415,7 @@ interface B20GradeRow {
   seen_at?: string;
   held_note_at?: string;
   held_note?: string;
+  taken_back_at?: string;
   [field: string]: any;
 }
 

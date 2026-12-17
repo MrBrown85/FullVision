@@ -528,13 +528,11 @@ describe('assessment-copy', () => {
 
     it('says a linked copy stays in the Gradebook delete dialog too', () => {
       // DECISIONS "One assessment in several classes" 9: every delete confirmation.
-      const src = appSource('teacher/page-gradebook.js');
-      const branch = src.slice(
-        src.indexOf("action === 'deleteAssess'"),
-        src.indexOf('_deleteAssessWithUndo(state.activeCourse'),
-      );
-      expect(branch).toContain('AssessmentCopy.deleteNote(state.activeCourse, assess)');
-      expect(branch).toMatch(/will be removed\.' \+\s+copyNote \+\s+' You can undo/);
+      // Both pages ask through teacher/recently-deleted-ui.js (Recently Deleted), whose question adds the sentence.
+      expect(appSource('teacher/page-gradebook.js')).toContain('RecentlyDeletedUi.ask(cid, aid');
+      const ask = appSource('teacher/recently-deleted-ui.js');
+      expect(ask).toContain('AssessmentCopy.deleteNote(cid, a)');
+      expect(ask).toMatch(/for 30 days\.' \+\s+copy,/);
     });
 
     it('describes a linked edit in plain words', () => {

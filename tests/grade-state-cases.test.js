@@ -145,7 +145,7 @@ const CLASS_STEPS = {
   },
 };
 
-const KNOWN = Object.keys(WRITES).concat(Object.keys(CLASS_STEPS), ['return', 'seen']);
+const KNOWN = Object.keys(WRITES).concat(Object.keys(CLASS_STEPS), ['return', 'take_back', 'seen']);
 
 /* A DIBELS benchmark has no Draft or Returned state, and shared/data.js
    keeps no grade_return row for one. So a save on it (an Overall Comment,
@@ -187,10 +187,11 @@ function run(world, step) {
   const now = new Date(world.clock).toISOString();
   if (world.scoring.kind === 'dibels') return runDibels(world, step);
   if (CLASS_STEPS[step.do]) return CLASS_STEPS[step.do](world, step, now);
-  if (step.do === 'return') {
+  if (step.do === 'return' || step.do === 'take_back') {
+    const rule = step.do === 'return' ? GradeState.afterReturn : GradeState.afterTakeBack;
     (step.students || [step.student || 's1']).forEach(sid => {
       const cell = cellOf(world, sid);
-      cell.row = GradeState.afterReturn(cell.row, cell.grade, now);
+      cell.row = rule(cell.row, cell.grade, now);
     });
     return;
   }

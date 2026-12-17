@@ -401,8 +401,6 @@ Object.assign(window, {
   _rubricLegacyKeyIndex,
   _hasLegacyRubricKeys,
   _migrateRubricScoreKeys,
-  _scoreGuardDrop,
-  _scoresOfLiveRows,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

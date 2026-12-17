@@ -163,7 +163,6 @@ export function categoryCalcMode(category) {
 }
 export function adoptCategoriesFromServer(cid, rows) {
   _persistLoadedField(cid, 'categories', rows || []);
-  if (typeof clearProfCache === 'function') clearProfCache();
 }
 /* A list of categories as rows to compare: id, name, weight and
    Calculation, in the order a read returns them (display_order; rows that

@@ -69,6 +69,16 @@ const state = (sid, aid) => GradeState.stateOf(CID, sid, aid);
 const row = (sid, aid) => getGradeReturn(CID, sid, aid);
 const level = (sid, aid, tid, value, mod) =>
   upsertScore(CID, sid, aid, tid, value, '2026-10-10', 'summative', '', mod || 0);
+// A marker in a calc.js cache: a grade read after a change to grade data finds it thrown away, with no clear call.
+const markCaches = () => {
+  const was = _swapProfCaches();
+  was[8].marker = true;
+  _swapProfCaches(was);
+};
+const markerKept = () => {
+  getCourseLetterData(CID, 's1'); // any grade read lets calc.js see the version moved
+  return _courseLetterCache.marker === true;
+};
 const give = (aid, ...sids) => returnGrades(CID, aid, sids);
 const storedRows = () => localStorage.getItem('gb-grade-returns-' + CID);
 const three = {
@@ -576,18 +586,12 @@ describe('Return', () => {
 
   it('drops the cached numbers, so returned-only grades are worked out again', () => {
     level('s1', 'essay', 't1', 3);
-    const real = globalThis.clearProfCache;
-    let cleared = 0;
-    globalThis.clearProfCache = () => {
-      cleared++;
-      real();
-    };
-    try {
-      give('essay', 's1');
-    } finally {
-      globalThis.clearProfCache = real;
-    }
-    expect(cleared).toBeGreaterThan(0);
+    getCourseLetterData(CID, 's1');
+    markCaches();
+    expect(markerKept()).toBe(true);
+    markCaches();
+    give('essay', 's1');
+    expect(markerKept()).toBe(false);
   });
 });
 
@@ -1442,23 +1446,27 @@ describe('review: rows from the server, and leftovers', () => {
     _saveGradeReturns(LIVE, { [U(31)]: { [U(11)]: { is_draft: false, returned_at: '2026-11-03T17:00:00.000Z' } } });
     expect(() => getReturnedScores(LIVE)).toThrow(/has not loaded/);
     // The load: the one way in. It drops what was built and the cached numbers.
-    const realClear = globalThis.clearProfCache;
-    let cleared = 0;
-    globalThis.clearProfCache = () => (cleared++, realClear());
-    try {
-      _loadGradeReturns(LIVE, {});
-      expect(cleared).toBe(1);
-      expect(getReturnedScores(LIVE)).toBe(getScores(LIVE));
-      _loadGradeReturns(LIVE, { [U(31)]: { [U(11)]: { is_draft: true } } });
-      expect(cleared).toBe(2);
-      expect(getReturnedScores(LIVE)).toEqual({ [U(11)]: [] });
-      expect(JSON.parse(localStorage.getItem('gb-grade-returns-' + LIVE))[U(31)][U(11)].is_draft).toBe(true);
-      // Something not a set of rows is none.
-      _loadGradeReturns(LIVE, null);
-      expect(getGradeReturns(LIVE)).toEqual({});
-    } finally {
-      globalThis.clearProfCache = realClear;
-    }
+    const marked = () => {
+      const was = _swapProfCaches();
+      was[8].marker = true;
+      _swapProfCaches(was);
+    };
+    const kept = () => {
+      getCourseLetterData(LIVE, U(11)); // a grade read lets calc.js see the version moved
+      return _courseLetterCache.marker === true;
+    };
+    marked();
+    _loadGradeReturns(LIVE, {});
+    expect(kept()).toBe(false);
+    expect(getReturnedScores(LIVE)).toBe(getScores(LIVE));
+    marked();
+    _loadGradeReturns(LIVE, { [U(31)]: { [U(11)]: { is_draft: true } } });
+    expect(kept()).toBe(false);
+    expect(getReturnedScores(LIVE)).toEqual({ [U(11)]: [] });
+    expect(JSON.parse(localStorage.getItem('gb-grade-returns-' + LIVE))[U(31)][U(11)].is_draft).toBe(true);
+    // Something not a set of rows is none.
+    _loadGradeReturns(LIVE, null);
+    expect(getGradeReturns(LIVE)).toEqual({});
   });
 
   it('5. rows loaded through the setter change the returned-only number calc.js had cached', () => {

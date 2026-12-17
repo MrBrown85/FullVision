@@ -82,12 +82,4 @@ export function quizPassagesCopied(reply, payload) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, {
-  QUIZ_PASSAGES_MAX,
-  QUIZ_PASSAGE_TITLE_MAX,
-  QUIZ_PASSAGE_TEXT_MAX,
-  quizPassagesProblem,
-  quizPassageOf,
-  quizPassagesKept,
-  quizPassagesCopied,
-});
+Object.assign(window, { quizPassagesProblem, quizPassageOf, quizPassagesKept, quizPassagesCopied });

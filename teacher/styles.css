@@ -3059,6 +3059,64 @@ body.offline-active #app-dock {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+/* ── FullVision Was Updated (shared/app-old.js), on the desktop and the phone ── */
+.app-old-card {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  width: min(360px, calc(100vw - 2 * var(--space-4)));
+  box-sizing: border-box;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-base);
+  z-index: var(--z-toast);
+}
+.app-old-card h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.app-old-card p {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+.app-old-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.app-old-row button {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--active);
+  font: 600 var(--text-md) var(--font-base);
+  cursor: pointer;
+}
+.app-old-row .app-old-reload {
+  background: var(--active-fill);
+  color: #fff;
+}
+.app-old-row .app-old-reload:hover {
+  background: var(--btn-hover-blue);
+}
+/* The phone: clear of its tab bar, with room for a thumb. */
+@media (max-width: 767px) {
+  .app-old-card {
+    right: var(--space-4);
+    bottom: calc(var(--m-tab-space, 0px) + var(--space-4));
+  }
+  .app-old-row button {
+    min-height: 44px;
+  }
+}
+
 /* ── Confirm modal ─────────────────────────────────────────── */
 .confirm-overlay {
   position: fixed;

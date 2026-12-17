@@ -3,7 +3,6 @@
 declare var groupRowIds: typeof import('../../../shared/data-group-rows.js').groupRowIds;
 declare var _groupRowList: typeof import('../../../shared/data-group-rows.js')._groupRowList;
 declare var _groupRowApartOf: typeof import('../../../shared/data-group-rows.js')._groupRowApartOf;
-declare var _groupKeyIds: typeof import('../../../shared/data-group-rows.js')._groupKeyIds;
 declare var _GROUP_ROWS_UNKNOWN: typeof import('../../../shared/data-group-rows.js')._GROUP_ROWS_UNKNOWN;
 declare var _groupRowSplit: typeof import('../../../shared/data-group-rows.js')._groupRowSplit;
 declare var _groupRowsBlocked: typeof import('../../../shared/data-group-rows.js')._groupRowsBlocked;

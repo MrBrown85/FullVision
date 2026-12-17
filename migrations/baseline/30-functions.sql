@@ -282,7 +282,8 @@ AS $function$
   select jsonb_build_object(
        'id', b.id, 'kind', b.kind, 'body', b.body, 'link_url', b.link_url, 'link_title', b.link_title,
        'pinned', fv_private.bulletin_pinned_now(b.pinned, b.pinned_until, c.timezone), 'pinned_until', b.pinned_until,
-       'assessment_id', b.assessment_id, 'reactions_on', b.reactions_on, 'visible', b.posted_at is not null,
+       -- 2026121714: no linked piece while it is in Recently Deleted
+       'assessment_id', (select x.id from assessment x where x.id = b.assessment_id and x.deleted_at is null), 'reactions_on', b.reactions_on, 'visible', b.posted_at is not null,
        'posted_at', b.posted_at, 'shown_again_at', b.shown_again_at, 'edited_at', b.edited_at,
        'created_at', b.created_at, 'updated_at', b.updated_at, 'idempotency_key', b.idempotency_key,
        'files', coalesce((select jsonb_agg(jsonb_build_object(
@@ -338,7 +339,15 @@ begin
         when 'pinned_until' then
           if _t !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception using errcode = '22007'; end if;
           p_b.pinned_until := _t::date;
-        else p_b.assessment_id := _t::uuid;
+        else
+          -- 2026121715: a bulletin loaded before its piece went to Recently Deleted is saved with no piece chosen;
+          -- the link is kept, unless the same patch makes it an announcement.
+          if _t is null and (_p->>'kind') is distinct from 'announcement'
+             and exists (select 1 from assessment x where x.id = p_b.assessment_id and x.deleted_at is not null) then
+            null;
+          else
+            p_b.assessment_id := _t::uuid;
+          end if;
       end case;
     exception when invalid_datetime_format or datetime_field_overflow or invalid_text_representation then
       raise exception '% must be a %', _k, case _k when 'pinned_until' then 'date' else 'id' end using errcode = '22023';
@@ -512,6 +521,19 @@ begin
            previous_copy = _grade_copy_remap(g.previous_copy, coalesce(p_criterion_map, '{}'::jsonb), coalesce(p_check_map, '{}'::jsonb))
      where g.assessment_id = p_assessment_id
        and (g.returned_copy is not null or g.previous_copy is not null);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.grade_return_take_back_gone()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+    -- As mark_audit_gone. A piece deleted for good keeps its history (2 years); a student's goes with them.
+    delete from public.grade_return_take_back h using old_rows o where h.enrollment_id = o.id;
+    return null;
 end;
 $function$;
 
@@ -1552,17 +1574,53 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION fv_private.score_audit_row()
+CREATE OR REPLACE FUNCTION fv_private.score_audit_gone()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 begin
-    if old.value is distinct from new.value or old.status is distinct from new.status then
-        insert into score_audit (score_id, changed_by, old_value, new_value, old_status, new_status)
-        values (new.id, (select auth.uid()), old.value, new.value, old.status, new.status);
+    -- As mark_audit_gone. A piece deleted for good keeps its history (2 years); a student's goes with them.
+    delete from score_audit h using old_rows o where h.enrollment_id = o.id;
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.score_audit_row()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _by uuid := (select auth.uid());
+begin
+    -- OLD is null for an insert and NEW for a delete (2026121710).
+    if tg_op = 'UPDATE' and (old.enrollment_id, old.assessment_id) is distinct from (new.enrollment_id, new.assessment_id) then
+        -- A move: the old cell is cleared and the new one set, at the same changed_at.
+        if old.value is not null or old.status is not null then
+            insert into score_audit (score_id, enrollment_id, assessment_id, course_id, changed_by, old_value, new_value, old_status, new_status)
+            values (old.id, old.enrollment_id, old.assessment_id, old.course_id, _by, old.value, null, old.status, null);
+        end if;
+        if new.value is not null or new.status is not null then
+            insert into score_audit (score_id, enrollment_id, assessment_id, course_id, changed_by, old_value, new_value, old_status, new_status)
+            values (new.id, new.enrollment_id, new.assessment_id, new.course_id, _by, null, new.value, null, new.status);
+        end if;
+        return null;
     end if;
+    if old.value is not distinct from new.value and old.status is not distinct from new.status then
+        return null;
+    end if;
+    -- The cascade from deleting the student or the class: the history goes with them. (A score cleared, or one of a
+    -- piece deleted for good, is logged: its history is kept.) Plain reads: they lock nothing.
+    if tg_op = 'DELETE' and not (exists (select 1 from enrollment where id = old.enrollment_id)
+                                 and exists (select 1 from course where id = old.course_id)) then
+        return null;
+    end if;
+    insert into score_audit (score_id, enrollment_id, assessment_id, course_id, changed_by, old_value, new_value, old_status, new_status)
+    values (coalesce(new.id, old.id), coalesce(new.enrollment_id, old.enrollment_id), coalesce(new.assessment_id, old.assessment_id),
+            coalesce(new.course_id, old.course_id), _by, old.value, new.value, old.status, new.status);
     return null;
 end;
 $function$;
@@ -1759,10 +1817,12 @@ begin
 
     if p_payload ? 'mention_assessments' and jsonb_typeof(p_payload->'mention_assessments') = 'array' then
         perform fv_private.term_rating_audit_field(p_tr_id, 'mention_assessments',
-            (select string_agg(assessment_id::text, ',' order by assessment_id) from term_rating_assessment where term_rating_id = p_tr_id),
+            (select string_agg(assessment_id::text, ',' order by assessment_id) from term_rating_assessment
+              where term_rating_id = p_tr_id and not exists (select 1 from assessment hx where hx.id = term_rating_assessment.assessment_id and hx.deleted_at is not null)),
             (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
                from jsonb_array_elements(p_payload->'mention_assessments') v));
-        delete from term_rating_assessment where term_rating_id = p_tr_id;
+        -- 2026121715: a mention of a piece in Recently Deleted is kept (the app's list lacks it).
+        delete from term_rating_assessment where term_rating_id = p_tr_id and not exists (select 1 from assessment hx where hx.id = term_rating_assessment.assessment_id and hx.deleted_at is not null);
         for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_assessments') v loop
             insert into term_rating_assessment (term_rating_id, assessment_id) values (p_tr_id, _u) on conflict do nothing;
         end loop;
@@ -1770,10 +1830,14 @@ begin
 
     if p_payload ? 'mention_observations' and jsonb_typeof(p_payload->'mention_observations') = 'array' then
         perform fv_private.term_rating_audit_field(p_tr_id, 'mention_observations',
-            (select string_agg(observation_id::text, ',' order by observation_id) from term_rating_observation where term_rating_id = p_tr_id),
+            (select string_agg(observation_id::text, ',' order by observation_id) from term_rating_observation
+              where term_rating_id = p_tr_id and not exists (select 1 from observation ho join assessment hx on hx.id = ho.assessment_id
+                                                            where ho.id = term_rating_observation.observation_id and hx.deleted_at is not null)),
             (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
                from jsonb_array_elements(p_payload->'mention_observations') v));
-        delete from term_rating_observation where term_rating_id = p_tr_id;
+        -- 2026121715: and so is one of an observation linked to such a piece.
+        delete from term_rating_observation where term_rating_id = p_tr_id and not exists (select 1 from observation ho join assessment hx on hx.id = ho.assessment_id
+                                                            where ho.id = term_rating_observation.observation_id and hx.deleted_at is not null);
         for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_observations') v loop
             insert into term_rating_observation (term_rating_id, observation_id) values (p_tr_id, _u) on conflict do nothing;
         end loop;
@@ -2331,6 +2395,19 @@ begin
        for update;
     _has := found;
 
+    if _has and _g.taken_back_at is not null then
+        -- 2026121701: taken back: whatever is saved, it stays taken back until a Return reaches it. The Before and
+        -- the Take Back's time are kept; only whether there is a grade now changes. (A class that does not hold
+        -- grades has returned every such row; one left over is returned by this save, as a draft is.)
+        if _grade_return_holds(p_enrollment_id) then
+            update grade_return set is_draft = _now is not null
+             where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+        elsif _changed then
+            perform _grade_return_one(p_enrollment_id, p_assessment_id, _at);
+        end if;
+        return;
+    end if;
+
     if _grade_return_holds(p_enrollment_id) then
         -- When I Return Them: a change waits as a draft.
         if not _has then
@@ -2364,41 +2441,43 @@ begin
         return;
     end if;
 
-    -- Any other class: a save that changes the grade is returned at once.
+    -- Any other class: a save that changes the grade is returned at once, and its time is the server's now
+    -- (return_changed_at, 2026121701).
     if not _changed then
         return;
     end if;
     if not _has then
         if _now is not null then
-            insert into grade_return (enrollment_id, assessment_id, is_draft, returned_at)
-            values (p_enrollment_id, p_assessment_id, false, _at)
+            insert into grade_return (enrollment_id, assessment_id, is_draft, returned_at, return_changed_at)
+            values (p_enrollment_id, p_assessment_id, false, _at, _at)
             on conflict (enrollment_id, assessment_id) do nothing;
         end if;
     elsif _now is null then
         update grade_return
-           set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null
+           set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null,
+               return_changed_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.is_draft then
         -- A draft left from When I Return Them: this save returns it.
         update grade_return
-           set is_draft = false, returned_at = _at, returned_copy = null,
+           set is_draft = false, returned_at = _at, returned_copy = null, return_changed_at = _at,
                previous_copy = case when _g.returned_copy is not null and _g.returned_copy <> _now
                                     then _g.returned_copy else previous_copy end,
                updated_at = case when _g.returned_copy is not null and _g.returned_copy <> _now
                                  then _at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.returned_at is null then
-        update grade_return set returned_at = _at
+        update grade_return set returned_at = _at, return_changed_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.seen_at is not null and _g.seen_at >= _g.returned_at and p_before is not null then
-        update grade_return set returned_at = _at, previous_copy = p_before, updated_at = _at
+        update grade_return set returned_at = _at, return_changed_at = _at, previous_copy = p_before, updated_at = _at
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     elsif _g.previous_copy is not null and _g.previous_copy = _now then
-        update grade_return set returned_at = _at, previous_copy = null, updated_at = null
+        update grade_return set returned_at = _at, return_changed_at = _at, previous_copy = null, updated_at = null
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     else
         update grade_return
-           set returned_at = _at, updated_at = case when previous_copy is not null then _at else updated_at end
+           set returned_at = _at, return_changed_at = _at, updated_at = case when previous_copy is not null then _at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     end if;
 end;
@@ -2558,7 +2637,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public._grade_return_one(p_enrollment_id uuid, p_assessment_id uuid, p_at timestamp with time zone)
+CREATE OR REPLACE FUNCTION public._grade_return_one(p_enrollment_id uuid, p_assessment_id uuid, p_at timestamp with time zone, p_changed timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -2567,23 +2646,33 @@ AS $function$
 declare
     _g   grade_return%rowtype;
     _now jsonb;
+    _changed timestamptz := coalesce(p_changed, p_at);   -- 2026121701: when the Return was made
 begin
     select * into _g from grade_return
-     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and is_draft
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and (is_draft or taken_back_at is not null)
        for update;
     if not found then
         return false;
     end if;
     _now := _grade_copy(p_enrollment_id, p_assessment_id);
     if _now is null then
-        -- The teacher cleared a returned grade: returned, there is no grade.
+        -- The teacher cleared a returned grade (or one taken back): returned, there is no grade.
         update grade_return
            set is_draft = false, returned_at = null, returned_copy = null, previous_copy = null, updated_at = null,
-               working_copy = null
+               working_copy = null, taken_back_at = null, return_changed_at = _changed
+         where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+    elsif _g.taken_back_at is not null then
+        -- 2026121701: the next Return after a Take Back. The grade taken back is the Before and the student sees
+        -- Updated; the same grade again is plain New.
+        update grade_return
+           set is_draft = false, returned_at = p_at, returned_copy = null, working_copy = _now,
+               taken_back_at = null, return_changed_at = _changed,
+               previous_copy = case when _g.previous_copy is distinct from _now then _g.previous_copy end,
+               updated_at = case when _g.previous_copy is not null and _g.previous_copy is distinct from _now then p_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     else
         update grade_return
-           set is_draft = false, returned_at = p_at, returned_copy = null, working_copy = _now,
+           set is_draft = false, returned_at = p_at, return_changed_at = _changed, returned_copy = null, working_copy = _now,
                previous_copy = case when _g.returned_copy is not null then _g.returned_copy else previous_copy end,
                updated_at = case when _g.returned_copy is not null then p_at else updated_at end
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
@@ -2604,7 +2693,7 @@ begin
     perform _grade_return_one(g.enrollment_id, g.assessment_id, clock_timestamp())
        from grade_return g
        join enrollment e on e.id = g.enrollment_id
-      where e.course_id = new.id and g.is_draft;
+      where e.course_id = new.id and (g.is_draft or g.taken_back_at is not null);
     return null;
 end;
 $function$;
@@ -3340,7 +3429,8 @@ AS $function$
     asm as (select a.id, a.is_draft, a.students_send, a.group_work, a.score_mode, a.collab_mode,
                    case when jsonb_typeof(a.collab_config) = 'object' then a.collab_config else '{}'::jsonb end as cfg
               from assessment a join crs on crs.id = a.course_id
-             where a.score_mode <> 'dibels' and (p_assessment_id is null or a.id = p_assessment_id)),
+             where a.score_mode <> 'dibels' and (p_assessment_id is null or a.id = p_assessment_id)
+               and a.deleted_at is null),   -- 2026121714: not in Recently Deleted
     stat as (select s.enrollment_id as eid, s.assessment_id as aid, s.status
                from score s join enr on enr.id = s.enrollment_id join asm on asm.id = s.assessment_id),
     -- Work handed in: a student's own (getStudentSubmission).
@@ -6051,17 +6141,18 @@ begin
 
     -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
     perform fv_private.class_lock_first(array[p_course_id]);
+    -- 2026121715: a piece in Recently Deleted keeps its marks, to come back whole.
 
     delete from score
      where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id);
+       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
     get diagnostics _n = row_count;
     delete from rubric_score
      where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id);
+       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
     delete from tag_score
      where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id);
+       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
     return _n;
 end; $function$;
 
@@ -6265,8 +6356,8 @@ AS $function$
     select count(*)::int
       from grade_return g
       join enrollment e on e.id = g.enrollment_id
-      join assessment a on a.id = g.assessment_id
-     where e.course_id = p_course_id and g.is_draft
+      join assessment a on a.id = g.assessment_id and a.deleted_at is null   -- 2026121714
+     where e.course_id = p_course_id and (g.is_draft or g.taken_back_at is not null)
        -- a DIBELS benchmark is not a grade that is returned (2026110905)
        and a.score_mode <> 'dibels';
 $function$;
@@ -6573,19 +6664,67 @@ begin
     return _result;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.delete_assessment(p_id uuid)
- RETURNS void
+CREATE OR REPLACE FUNCTION public.delete_assessment(p_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
  LANGUAGE plpgsql
- SET search_path TO 'public'
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
+declare
+    -- When it was made: the server's clock less the age the app measured, read before this call waits for a lock.
+    _at     timestamptz := fv_private.change_time(p_made_ms_ago);
+    _a      assessment%rowtype;
+    _cached jsonb;
+    _r      jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    -- The piece, then the class, before its scores and marks go with it: the one order every writer of marks follows
-    -- (2026121101).
+    -- The piece, then the class (2026121101). Locks nothing that is not this teacher's own.
     perform fv_private.delete_lock_first('assessment', p_id);
-    delete from assessment where id = p_id;
+    -- Asked under the lock: the same request twice at once waits above.
+    _cached := fv_idem_check(p_idempotency_key, 'delete_assessment');
+    if _cached is not null then return _cached; end if;
+    select * into _a from assessment where id = p_id;   -- row security: this teacher's own
     if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
-end; $function$;
+    if _at < _a.deleted_changed_at then
+        -- A restore made after this delete has landed: the newer change wins. Not an error.
+        _r := jsonb_build_object('deleted', false);
+    else
+        -- deleted_at is when it reached the server, and a repeat keeps the first: its 30 days do not restart.
+        update assessment set deleted_at = coalesce(deleted_at, now()), deleted_changed_at = _at where id = p_id;
+        _r := jsonb_build_object('deleted', true);
+    end if;
+    perform fv_idem_store(p_idempotency_key, 'delete_assessment', _r);
+    return _r;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.delete_assessment_forever(p_id uuid, p_deleted_at timestamp with time zone, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _a      assessment%rowtype;
+    _cached jsonb;
+    _r      jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    perform fv_private.delete_lock_first('assessment', p_id);
+    _cached := fv_idem_check(p_idempotency_key, 'delete_assessment_forever');
+    if _cached is not null then return _cached; end if;
+    select * into _a from assessment where id = p_id;
+    if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
+    if _a.deleted_at is null or _a.deleted_at is distinct from p_deleted_at then
+        -- Restored since the list was read, or restored and deleted again: never destroyed by an old press.
+        _r := jsonb_build_object('deleted', false);
+    else
+        delete from observation where assessment_id = p_id;
+        delete from assessment where id = p_id;
+        _r := jsonb_build_object('deleted', true);
+    end if;
+    perform fv_idem_store(p_idempotency_key, 'delete_assessment_forever', _r);
+    return _r;
+end;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.delete_bulletin(p_bulletin_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -6629,7 +6768,7 @@ begin
 
     select course_id into _course from category where id = p_id;
     if _course is not null
-       and exists (select 1 from assessment where category_id = p_id)
+       and exists (select 1 from assessment where category_id = p_id and deleted_at is null)   -- 2026121715
        and exists (select 1 from category where course_id = _course and id <> p_id) then
         raise exception 'category in use: move its assessments to another category first'
             using errcode = 'P0001';
@@ -7124,7 +7263,7 @@ begin
 
     select course_id, module_id into _course, _module
       from assessment
-     where id = p_src_id;
+     where id = p_src_id and deleted_at is null;   -- 2026121715: not one in Recently Deleted
     if _course is null then raise exception 'assessment not found' using errcode = 'P0002'; end if;
 
     select coalesce(max(display_order) + 1, 0) into _next_pos
@@ -7705,6 +7844,20 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.fv_app_too_old(p_needs integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+    raise exception using
+        errcode = 'PT503',
+        message = 'FullVision was updated. Reload the page to keep saving. (network: this copy of the app is too old)',
+        detail = coalesce(p_needs, 0)::text,
+        hint = 'fv_app_old';
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.fv_assessment_overall(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS public.score_result
  LANGUAGE sql
@@ -8024,6 +8177,33 @@ CREATE OR REPLACE FUNCTION public.fv_q_to_percentage(q numeric)
  SET search_path TO 'public'
 AS $function$ select null::numeric $function$;
 
+CREATE OR REPLACE FUNCTION public.fv_require_app(p_needs integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+    _headers text := nullif(current_setting('request.headers', true), '');
+    _sent text;
+    _level integer := 0;
+begin
+    if _headers is null or coalesce(p_needs, 0) <= 0 then
+        return;
+    end if;
+    begin
+        _sent := _headers::json ->> 'x-fv-app-level';
+    exception when others then
+        _sent := null;
+    end;
+    if _sent ~ '^[0-9]{1,6}$' then
+        _level := _sent::integer;
+    end if;
+    if _level < p_needs then
+        perform public.fv_app_too_old(p_needs);
+    end if;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.fv_retention_cleanup()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -8038,6 +8218,11 @@ declare
     _score_audit_purged int;
     _tr_audit_purged    int;
     _mark_audit_purged  int;
+    _take_back_purged   int;
+    _due                uuid[] := '{}';
+    _class              uuid;
+    _assessments_purged int := 0;
+    _purge_error        text;
 begin
     -- Hard-delete teachers whose soft-delete passed the 30-day grace window.
     -- Cascades: teacher -> student/enrollment/score/observation/term_rating/etc.
@@ -8066,6 +8251,30 @@ begin
        and not exists (select 1 from enrollment e where e.student_id = s.id);
     get diagnostics _students_purged = row_count;
 
+    -- 2026121716: pieces in Recently Deleted over 30 days, in a block of their own. Every due piece first, in id
+    -- order (one in use waits for tomorrow), then their classes in id order: a save locks its piece and then its
+    -- class, so this never holds a class while it waits for a piece. Then each is checked again, its linked
+    -- observations go (as a delete from the app removes them) and the piece goes, with all under it.
+    begin
+        select coalesce(array_agg(x.id order by x.id), '{}') into _due
+          from (select a.id from assessment a
+                 where a.deleted_at is not null and a.deleted_at < now() - interval '30 days'
+                 order by a.id
+                   for update skip locked) x;
+        for _class in select distinct a.course_id from assessment a where a.id = any (_due) order by 1 loop
+            perform _grade_return_lock(_class);
+        end loop;
+        delete from observation o using assessment a
+         where o.assessment_id = a.id and a.id = any (_due)
+           and a.deleted_at is not null and a.deleted_at < now() - interval '30 days';
+        delete from assessment a
+         where a.id = any (_due) and a.deleted_at is not null and a.deleted_at < now() - interval '30 days';
+        get diagnostics _assessments_purged = row_count;
+    exception when others then
+        _assessments_purged := 0;
+        _purge_error := sqlstate || ' ' || sqlerrm;
+    end;
+
     -- Audit retention: 2 years.
     delete from score_audit where changed_at < now() - interval '2 years';
     get diagnostics _score_audit_purged = row_count;
@@ -8076,6 +8285,9 @@ begin
     delete from mark_audit where changed_at < now() - interval '2 years';
     get diagnostics _mark_audit_purged = row_count;
 
+    delete from grade_return_take_back where created_at < now() - interval '2 years';
+    get diagnostics _take_back_purged = row_count;
+
     return jsonb_build_object(
         'teachers_purged',     _teachers_purged,
         'courses_purged',      _courses_purged,
@@ -8083,6 +8295,9 @@ begin
         'score_audit_purged',  _score_audit_purged,
         'term_rating_audit_purged', _tr_audit_purged,
         'mark_audit_purged',   _mark_audit_purged,
+        'take_back_purged',    _take_back_purged,
+        'assessments_purged',  _assessments_purged,
+        'assessments_purge_error', _purge_error,
         'ran_at', now()
     );
 end; $function$;
@@ -8109,7 +8324,7 @@ declare
     a record;
     s score%rowtype;
 begin
-    for a in select id from assessment where course_id = p_course_id loop
+    for a in select id from assessment where course_id = p_course_id and deleted_at is null loop   -- 2026121714
         select * into s from score
           where enrollment_id = p_enrollment_id and assessment_id = a.id;
         if not found then
@@ -8164,7 +8379,8 @@ declare
     _linked_tags jsonb;
     _cells jsonb;
 begin
-    select * into _a from assessment where id = p_assessment_id;
+    -- 2026121712: a piece in Recently Deleted answers as one that does not exist
+    select * into _a from assessment where id = p_assessment_id and deleted_at is null;
     if not found then
         raise exception 'assessment not found or not owned';
     end if;
@@ -8313,6 +8529,7 @@ begin
     asm as (
         select a.*, (row_number() over (order by a.display_order, a.created_at, a.id) - 1)::int as ix
           from public.assessment a where a.course_id = p_course_id
+           and a.deleted_at is null   -- 2026121712: not in Recently Deleted
     ),
     tg as (
         select t.id, (row_number() over (order by t.id) - 1)::int as ix
@@ -8560,6 +8777,7 @@ begin
     with
     obs as (
         select o.* from public.observation o where o.course_id = p_course_id and o.follow_up_of is null
+           and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)   -- 2026121712
          order by o.created_at desc limit 500
     ),
     os as (
@@ -8590,7 +8808,8 @@ begin
               left join os on os.observation_id = obs.id
               left join ot on ot.observation_id = obs.id
               left join oct on oct.observation_id = obs.id), '[]'::jsonb),
-        'total', (select count(*) from public.observation o where o.course_id = p_course_id and o.follow_up_of is null),
+        'total', (select count(*) from public.observation o where o.course_id = p_course_id and o.follow_up_of is null
+                     and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)),
         -- Follow-ups of these observations (2026111703): never one of the observations above.
         'follow_ups', coalesce((
             select jsonb_agg(jsonb_build_object(
@@ -8635,6 +8854,7 @@ begin
               from public.observation_student os
               join public.observation o on o.id = os.observation_id
              where o.course_id = p_course_id and os.enrollment_id in (select id from enr)
+               and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)   -- 2026121712
           ) x
          where x.rn <= 3
          group by x.enrollment_id
@@ -8679,10 +8899,13 @@ begin
                                            where x.term_rating_id = tr.id), '[]'::jsonb),
                'growth_tags', coalesce((select jsonb_agg(x.tag_id) from public.term_rating_growth_area x
                                          where x.term_rating_id = tr.id), '[]'::jsonb),
+               -- 2026121712: a mention of a piece in Recently Deleted, or of an observation linked to one, is kept
+               -- (fv_private.term_rating_lists) and not sent
                'mention_assessments', coalesce((select jsonb_agg(x.assessment_id) from public.term_rating_assessment x
-                                                 where x.term_rating_id = tr.id), '[]'::jsonb),
+                                                 where x.term_rating_id = tr.id and not exists (select 1 from public.assessment hx where hx.id = x.assessment_id and hx.deleted_at is not null)), '[]'::jsonb),
                'mention_observations', coalesce((select jsonb_agg(x.observation_id) from public.term_rating_observation x
-                                                  where x.term_rating_id = tr.id), '[]'::jsonb)
+                                                  where x.term_rating_id = tr.id and not exists (select 1 from public.observation ho join public.assessment hx on hx.id = ho.assessment_id
+                                                            where ho.id = x.observation_id and hx.deleted_at is not null)), '[]'::jsonb)
            )), '[]'::jsonb)
       into _term_ratings
       from tr;
@@ -8740,7 +8963,9 @@ begin
         'custom_tags', _custom_tags,
         'observation_templates', _observation_templates,
         'course_config', _course_config,
-        'withdrawn_students', _withdrawn
+        'withdrawn_students', _withdrawn,
+        -- 2026121712: how many pieces the class's Recently Deleted holds
+        'recently_deleted', (select count(*) from public.assessment a where a.course_id = p_course_id and a.deleted_at is not null)
     );
 end;
 $function$;
@@ -9023,7 +9248,7 @@ begin
                ), '[]'::jsonb)
            ) order by a.display_order, a.created_at)
       into assessments
-      from assessment a where a.course_id = p_course_id;
+      from assessment a where a.course_id = p_course_id and a.deleted_at is null;   -- 2026121712
 
     select jsonb_agg(jsonb_build_object(
                'id', cat.id, 'name', cat.name,
@@ -9049,7 +9274,7 @@ begin
                fv_assessment_overall(e.id, a.id) as ov
           from enrollment e cross join assessment a
          where e.course_id = p_course_id and e.withdrawn_at is null
-           and a.course_id = p_course_id
+           and a.course_id = p_course_id and a.deleted_at is null
     )
     select jsonb_object_agg(eid, cells_per_student)
       into cells
@@ -9158,6 +9383,7 @@ begin
              ts.enrollment_id, ts.tag_id, ts.value + ts.modifier / 3.0 as value
         from (select * from tag_score where value is not null) ts
         join active_enr e on e.id = ts.enrollment_id
+        join assessment a on a.id = ts.assessment_id and a.deleted_at is null   -- 2026121712
        order by ts.enrollment_id, ts.tag_id, ts.updated_at desc
     ),
     tag_avg as (
@@ -9170,7 +9396,7 @@ begin
       select at.tag_id, count(distinct at.assessment_id) as coverage
         from assessment_tag at
         join assessment a on a.id = at.assessment_id
-       where a.course_id = p_course_id
+       where a.course_id = p_course_id and a.deleted_at is null
        group by at.tag_id
     ),
     -- Tags hydrated with avg + coverage.
@@ -9301,6 +9527,7 @@ begin
         from observation o
        where o.course_id = p_course_id
          and o.follow_up_of is null
+         and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)   -- 2026121712
          and (_sent_filter is null or o.sentiment = any(_sent_filter))
          and (_asmt_filter is null or o.assessment_id = _asmt_filter)
          and (_search     is null or o.body ilike '%' || _search || '%')
@@ -9331,6 +9558,7 @@ begin
       select id from observation o
        where o.course_id = p_course_id
          and o.follow_up_of is null
+         and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)   -- 2026121712
          and (_sent_filter is null or o.sentiment = any(_sent_filter))
          and (_asmt_filter is null or o.assessment_id = _asmt_filter)
          and (_search     is null or o.body ilike '%' || _search || '%')
@@ -9686,7 +9914,7 @@ begin
     select * into stu from student where id = enr.student_id;
     select * into course_row from course where id = enr.course_id;
 
-    -- Compose the competency tree: subjects → sections → tags, each tag
+    -- Compose the competency tree: subjects -> sections -> tags, each tag
     -- carrying the student's latest tag_score value.
     with
     groups as (
@@ -9701,6 +9929,7 @@ begin
              ts.tag_id, ts.value + ts.modifier / 3.0 as value
         from (select * from tag_score where value is not null) ts
        where ts.enrollment_id = p_enrollment_id
+         and not exists (select 1 from public.assessment hx where hx.id = ts.assessment_id and hx.deleted_at is not null)   -- 2026121712
        order by ts.tag_id, ts.updated_at desc
     ),
     tag_rows as (
@@ -9709,7 +9938,7 @@ begin
              (select count(distinct at.assessment_id)
                 from assessment_tag at
                 join assessment a on a.id = at.assessment_id
-               where at.tag_id = t.id and a.course_id = enr.course_id) as coverage_count
+               where at.tag_id = t.id and a.course_id = enr.course_id and a.deleted_at is null) as coverage_count
         from tag t
         join section s on s.id = t.section_id
         left join latest_ts lts on lts.tag_id = t.id
@@ -9815,7 +10044,7 @@ begin
       into _r
       from submission s
       join submission_writing w on w.submission_id = s.id
-      join assessment a on a.id = s.assessment_id
+      join assessment a on a.id = s.assessment_id and a.deleted_at is null   -- 2026121714
       left join writing_comments c on c.submission_id = s.id
      where s.id = p_submission_id and s.state = 'sent' and fv_owns_course(s.course_id);
     if _r is null then
@@ -9995,7 +10224,7 @@ begin
                'value', sc.value, 'modifier', sc.modifier, 'status', sc.status, 'comment', sc.comment)
              order by coalesce(a.due_date, a.date_assigned), a.title)
         from public.score sc
-        join public.assessment a on a.id = sc.assessment_id
+        join public.assessment a on a.id = sc.assessment_id and a.deleted_at is null   -- 2026121712
        where sc.enrollment_id = p_enrollment_id), '[]'::jsonb),
     'tag_scores', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -10004,7 +10233,7 @@ begin
                'value', ts.value, 'modifier', ts.modifier)
              order by coalesce(a.due_date, a.date_assigned), a.title, t.label)
         from public.tag_score ts
-        join public.assessment a on a.id = ts.assessment_id
+        join public.assessment a on a.id = ts.assessment_id and a.deleted_at is null
         join public.tag t on t.id = ts.tag_id
        where ts.enrollment_id = p_enrollment_id), '[]'::jsonb),
     'rubric_scores', coalesce((
@@ -10013,7 +10242,7 @@ begin
                'criterion', c.name, 'value', rs.value, 'modifier', rs.modifier, 'comment', rs.comment, 'beyond', rs.beyond, 'own', rs.own_comment)
              order by coalesce(a.due_date, a.date_assigned), a.title, c.display_order)
         from public.rubric_score rs
-        join public.assessment a on a.id = rs.assessment_id
+        join public.assessment a on a.id = rs.assessment_id and a.deleted_at is null
         join public.criterion c on c.id = rs.criterion_id
        where rs.enrollment_id = p_enrollment_id), '[]'::jsonb),
     'observations', coalesce((
@@ -10022,7 +10251,8 @@ begin
              order by o.created_at)
         from public.observation o
         join public.observation_student os on os.observation_id = o.id
-       where os.enrollment_id = p_enrollment_id), '[]'::jsonb)
+       where os.enrollment_id = p_enrollment_id
+         and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)), '[]'::jsonb)
   );
 end;
 $function$;
@@ -10913,6 +11143,7 @@ AS $function$
       join course c on c.id = a.course_id
      where p_copy_group is not null
        and a.copy_group = p_copy_group
+       and a.deleted_at is null   -- 2026121714
        and c.teacher_id = (select auth.uid())
        and c.deleted_at is null
        and not c.is_archived
@@ -10927,7 +11158,8 @@ CREATE OR REPLACE FUNCTION public.list_assessment_markup(p_assessment_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if not fv_owns_assessment(p_assessment_id) then
+    if not fv_owns_assessment(p_assessment_id)
+       or exists (select 1 from assessment hx where hx.id = p_assessment_id and hx.deleted_at is not null) then   -- 2026121714
         raise exception 'assessment not found' using errcode = 'P0002';
     end if;
     return coalesce((
@@ -11102,6 +11334,7 @@ AS $function$
          ) order by d.assessment_id, d.enrollment_id, d.period), '[]'::jsonb)
     from dibels_score d
     join enrollment e on e.id = d.enrollment_id
+    join assessment a on a.id = d.assessment_id and a.deleted_at is null   -- 2026121714
    where e.course_id = p_course_id;
 $function$;
 
@@ -11126,14 +11359,16 @@ begin
                        'waiting', m.given_rev is distinct from m.working_rev
                                   and not (m.given is null and jsonb_array_length(coalesce(m.working->'marks', '[]'::jsonb)) = 0)
                                   and a.students_see_markup) order by m.assessment_id, m.enrollment_id, m.file_id)
-              from markup m join assessment a on a.id = m.assessment_id where m.course_id = p_course_id), '[]'::jsonb),
+              from markup m join assessment a on a.id = m.assessment_id and a.deleted_at is null   -- 2026121714
+             where m.course_id = p_course_id), '[]'::jsonb),
         'revisions', coalesce((
             select jsonb_agg(_revision_json(r.id) order by r.created_at, r.id)
-              from revision_request r where r.course_id = p_course_id), '[]'::jsonb),
+              from revision_request r where r.course_id = p_course_id and not exists (select 1 from assessment hx where hx.id = r.assessment_id and hx.deleted_at is not null)), '[]'::jsonb),
         'reflections', coalesce((
             select jsonb_agg(_reflection_json(f.id) order by f.sent_at, f.id)
               from feedback_reflection f join course c on c.id = f.course_id
-             where f.course_id = p_course_id and c.reflect_on_feedback), '[]'::jsonb));
+             where f.course_id = p_course_id and c.reflect_on_feedback
+               and not exists (select 1 from assessment hx where hx.id = f.assessment_id and hx.deleted_at is not null)), '[]'::jsonb));
 end;
 $function$;
 
@@ -11165,6 +11400,8 @@ AS $function$
       from (select g.assessment_id,
                    jsonb_object_agg(g.enrollment_id::text, jsonb_strip_nulls(jsonb_build_object(
                        'is_draft', g.is_draft, 'returned_at', g.returned_at, 'updated_at', g.updated_at,
+                       -- 2026121701: taken back and not returned since: To Return, grade or no grade
+                       'taken_back_at', g.taken_back_at,
                        'returned_copy', g.returned_copy, 'previous_copy', g.previous_copy,
                        -- E3: the Note for the Report the returned grade went out with, while a
                        -- regrade of it is open (sent only then; held_note null is an empty note)
@@ -11174,12 +11411,12 @@ AS $function$
                                          then g.held_note end))) as students
               from grade_return g
               join enrollment e on e.id = g.enrollment_id
-              join assessment a on a.id = g.assessment_id
+              join assessment a on a.id = g.assessment_id and a.deleted_at is null   -- 2026121714
              where e.course_id = p_course_id
                -- a row with nothing to say (a grade cleared, a save in flight) is left out.
                -- seen_at is the student's own and is not sent to the teacher, and a DIBELS
                -- benchmark is not a grade that is returned (2026110905).
-               and (g.is_draft or g.returned_at is not null)
+               and (g.is_draft or g.returned_at is not null or g.taken_back_at is not null)
                and a.score_mode <> 'dibels'
              group by g.assessment_id) x;
 $function$;
@@ -11267,7 +11504,7 @@ begin
                                                 'takes_link', a.takes_link, 'self_groups', a.self_groups, 'self_group_max', a.self_group_max)
                              order by a.id)
               from assessment a
-             where a.course_id = p_course_id
+             where a.course_id = p_course_id and a.deleted_at is null   -- 2026121714
                and (a.takes_recording or a.takes_link or a.recording_minutes is not null or a.self_groups <> 'no'
                     or a.self_group_max is not null or a.recording_minutes_per <> 'all')), '[]'::jsonb),
         'recordings', coalesce((
@@ -11296,13 +11533,15 @@ begin
                        'comments_rev', coalesce((select c.rev from recording_comments c where c.submission_id = s.id), 0))
                      order by r.sent_at, s.id)
               from submission s join submission_recording r on r.submission_id = s.id
-             where s.course_id = p_course_id and s.state = 'sent'), '[]'::jsonb),
+             where s.course_id = p_course_id and s.state = 'sent'
+               and not exists (select 1 from assessment hx where hx.id = s.assessment_id and hx.deleted_at is not null)), '[]'::jsonb),
         'links', coalesce((
             select jsonb_agg(jsonb_build_object('submission_id', s.id, 'assessment_id', s.assessment_id, 'enrollment_id', s.enrollment_id,
                                                 'sent_by', l.sent_by, 'url', l.url, 'at', l.added_at)
                              order by l.added_at, s.id)
               from submission s join submission_link l on l.submission_id = s.id
-             where s.course_id = p_course_id and s.state = 'sent'), '[]'::jsonb));
+             where s.course_id = p_course_id and s.state = 'sent'
+               and not exists (select 1 from assessment hx where hx.id = s.assessment_id and hx.deleted_at is not null)), '[]'::jsonb));
 end;
 $function$;
 
@@ -11321,6 +11560,7 @@ begin
         select jsonb_agg(_assessment_resource_json(r.id) order by r.assessment_id, r.position, r.created_at, r.id)
           from assessment_resource r
          where r.course_id = p_course_id
+           and not exists (select 1 from assessment hx where hx.id = r.assessment_id and hx.deleted_at is not null)   -- 2026121714
            and not (r.status = 'uploading' and r.created_at < now() - _work_hold())), '[]'::jsonb);
 end;
 $function$;
@@ -11417,6 +11657,7 @@ AS $function$
                   join observation_student os on os.observation_id = o.id
                  where o.course_id = e.course_id
                    and os.enrollment_id = e.id
+                   and not exists (select 1 from public.assessment hx where hx.id = o.assessment_id and hx.deleted_at is not null)   -- 2026121712
                  order by o.created_at desc
                  limit 3
             ) ro
@@ -11449,16 +11690,18 @@ begin
                      from course c where c.id = p_course_id),
         'assessments', coalesce((
             select jsonb_agg(_assessment_work_json(a.id) order by a.id)
-              from assessment a where a.course_id = p_course_id), '[]'::jsonb),
+              from assessment a where a.course_id = p_course_id and a.deleted_at is null), '[]'::jsonb),   -- 2026121714
         -- handed in: never one with a page missing
         'submissions', coalesce((
             select jsonb_agg(_submission_json(s.id) - 'intent' - 'target_id' order by s.sent_at, s.id)
-              from submission s where s.course_id = p_course_id and s.state = 'sent'), '[]'::jsonb),
+              from submission s where s.course_id = p_course_id and s.state = 'sent'
+               and not exists (select 1 from assessment hx where hx.id = s.assessment_id and hx.deleted_at is not null)), '[]'::jsonb),
         -- the teacher's own uploads that are not finished and still hold their place
         'uploads', coalesce((
             select jsonb_agg(_submission_json(s.id) || jsonb_build_object('finish_by', s.created_at + _work_hold()) order by s.created_at, s.id)
               from submission s
              where s.course_id = p_course_id and s.state = 'sending' and s.sent_by = 'teacher'
+               and not exists (select 1 from assessment hx where hx.id = s.assessment_id and hx.deleted_at is not null)
                and s.created_at >= now() - _work_hold()), '[]'::jsonb));
 end;
 $function$;
@@ -11498,6 +11741,24 @@ AS $function$
     ) x;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_deleted_assessments(p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_course(p_course_id) then raise exception 'course not found' using errcode = 'P0002'; end if;
+    return coalesce((
+        select jsonb_agg(jsonb_build_object('id', a.id, 'title', a.title, 'deleted_at', a.deleted_at,
+                                            'gone_after', a.deleted_at + interval '30 days')
+                         order by a.deleted_at desc, a.id)
+          from assessment a
+         where a.course_id = p_course_id and a.deleted_at is not null), '[]'::jsonb);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_no_school_days(p_course_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -11505,7 +11766,11 @@ CREATE OR REPLACE FUNCTION public.list_no_school_days(p_course_id uuid)
  SET search_path TO 'public'
 AS $function$
     -- A day School Is On again (is_off false) is left out. Row security gives another teacher nothing.
-    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), d.moves), '{}'::jsonb)
+    -- 2026121714: a move of a piece in Recently Deleted is left out (it is kept, and shown again after a restore).
+    select coalesce(jsonb_object_agg(to_char(d.day, 'YYYY-MM-DD'), coalesce((
+               select jsonb_agg(x.move order by x.n) from jsonb_array_elements(d.moves) with ordinality as x(move, n)
+                where not exists (select 1 from assessment hx where hx.id::text = x.move->>'aid' and hx.deleted_at is not null)),
+               '[]'::jsonb)), '{}'::jsonb)
       from no_school_day d
      where d.course_id = p_course_id and d.is_off;
 $function$;
@@ -11528,7 +11793,9 @@ CREATE OR REPLACE FUNCTION public.list_quiz(p_assessment_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    if not fv_owns_assessment(p_assessment_id)
+       or exists (select 1 from assessment hx where hx.id = p_assessment_id and hx.deleted_at is not null) then   -- 2026121714
+        raise exception 'not found' using errcode = 'P0002'; end if;
     return fv_private.quiz_json(p_assessment_id);
 end;
 $function$;
@@ -11541,7 +11808,8 @@ CREATE OR REPLACE FUNCTION public.list_quiz_pictures(p_assessment_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if not fv_owns_assessment(p_assessment_id) then
+    if not fv_owns_assessment(p_assessment_id)
+       or exists (select 1 from assessment hx where hx.id = p_assessment_id and hx.deleted_at is not null) then   -- 2026121714
         raise exception 'quiz not found' using errcode = 'P0002';
     end if;
     return jsonb_build_object('pictures', coalesce(
@@ -11558,7 +11826,9 @@ CREATE OR REPLACE FUNCTION public.list_quiz_tries(p_assessment_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    if not fv_owns_assessment(p_assessment_id)
+       or exists (select 1 from assessment hx where hx.id = p_assessment_id and hx.deleted_at is not null) then   -- 2026121714
+        raise exception 'not found' using errcode = 'P0002'; end if;
     -- Sent tries only. Of an unsent try, two booleans and nothing else.
     return jsonb_build_object('students', coalesce((
         select jsonb_agg(jsonb_build_object(
@@ -11610,7 +11880,8 @@ AS $function$
     -- A cell undone (mark null) is left out. Row security gives another teacher nothing.
     select coalesce(jsonb_object_agg(w.enrollment_id::text || '|' || w.target, w.mark), '{}'::jsonb)
       from quiz_written_mark w
-     where w.assessment_id = p_assessment_id and w.mark is not null;
+     where w.assessment_id = p_assessment_id and w.mark is not null
+       and not exists (select 1 from assessment hx where hx.id = w.assessment_id and hx.deleted_at is not null);   -- 2026121714
 $function$;
 
 CREATE OR REPLACE FUNCTION public.list_removed_sections(p_course_id uuid)
@@ -11805,7 +12076,8 @@ begin
                                     and s.state = 'sent')))
                order by t.asked_at, t.id)
           from assessment_team t
-         where t.course_id = p_course_id and t.state in ('asking', 'ok')), '[]'::jsonb));
+         where t.course_id = p_course_id and t.state in ('asking', 'ok')
+           and not exists (select 1 from assessment hx where hx.id = t.assessment_id and hx.deleted_at is not null)), '[]'::jsonb));   -- 2026121714
 end;
 $function$;
 
@@ -12868,6 +13140,39 @@ begin
     end loop;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.restore_assessment(p_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _at     timestamptz := fv_private.change_time(p_made_ms_ago);
+    _a      assessment%rowtype;
+    _cached jsonb;
+    _r      jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    perform fv_private.delete_lock_first('assessment', p_id);
+    _cached := fv_idem_check(p_idempotency_key, 'restore_assessment');
+    if _cached is not null then return _cached; end if;
+    select * into _a from assessment where id = p_id;
+    if not found then
+        -- Deleted for good (the purge, Delete Forever) or never this teacher's: nothing to bring back.
+        _r := jsonb_build_object('restored', false, 'gone', true);
+    elsif _at < _a.deleted_changed_at then
+        -- A delete made after this restore has landed: the newer change wins.
+        _r := jsonb_build_object('restored', false);
+    else
+        if _a.deleted_at is not null or _a.deleted_changed_at is distinct from _at then
+            update assessment set deleted_at = null, deleted_changed_at = _at where id = p_id;
+        end if;
+        _r := jsonb_build_object('restored', true);
+    end if;
+    perform fv_idem_store(p_idempotency_key, 'restore_assessment', _r);
+    return _r;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.restore_section(p_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -12917,7 +13222,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -12937,6 +13242,7 @@ declare
     _g       grade_return%rowtype;
     _ret     jsonb;
     _id      uuid;
+    _from    timestamptz := clock_timestamp();   -- 2026121701: this call's start, as in return_work
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -13012,7 +13318,14 @@ begin
     end if;
 
     -- The work is returned first, as Return would return it.
-    _ret := return_work(p_assessment_id, array[p_enrollment_id], null);
+    _ret := return_work(p_assessment_id, array[p_enrollment_id], null,
+                        (coalesce(greatest(p_made_ms_ago, 0), 0) + extract(epoch from clock_timestamp() - _from) * 1000)::bigint);
+    if _ret->'skipped' ? p_enrollment_id::text then
+        -- The piece was returned or taken back after this was asked for: nothing is returned and no request is made.
+        _cached := jsonb_build_object('result', 'skipped', 'returned', _ret);
+        perform fv_idem_store(p_idempotency_key, 'return_for_revision', _cached);
+        return _cached;
+    end if;
     _sub := _piece_latest(p_assessment_id, p_enrollment_id);
     select * into _g from grade_return where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
     insert into revision_request (course_id, assessment_id, enrollment_id, what_to_fix, revise_by, criterion_ids, keep_grade,
@@ -13030,7 +13343,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -13042,6 +13355,10 @@ declare
     _e      uuid;
     _at     timestamptz := clock_timestamp();
     _done   uuid[] := '{}';
+    -- 2026121701: when the Return was made (the server's clock less the age the app measured; no age is now). Read
+    -- before this call waits for the class's lock.
+    _made   timestamptz := fv_private.change_time(p_made_ms_ago);
+    _older  uuid[] := '{}';
     _result jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
@@ -13054,18 +13371,28 @@ begin
     select a.course_id into _course from assessment a where a.id = p_assessment_id;
     -- Wait for any save to this class that is under way, then read.
     perform _grade_return_lock_first(_course);
+    -- The newer change wins: a student whose piece was returned or taken back after this Return was made is skipped,
+    -- and that is no error. Only a class that holds grades can take one back; in any other, a save returns the grade
+    -- at the server's time, which says nothing about which was made first.
+    select coalesce(array_agg(g.enrollment_id order by g.enrollment_id), '{}') into _older
+      from grade_return g
+      join enrollment e on e.id = g.enrollment_id and e.course_id = _course
+     where g.assessment_id = p_assessment_id and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
+       and _grade_return_holds(g.enrollment_id)
+       and _made < coalesce(g.return_changed_at, g.returned_at);
     for _e in
         select g.enrollment_id from grade_return g
           join enrollment e on e.id = g.enrollment_id
          where g.assessment_id = p_assessment_id
            and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
            and e.course_id = _course
-           and g.is_draft
+           and (g.is_draft or g.taken_back_at is not null)
+           and g.enrollment_id <> all (_older)
            -- a DIBELS benchmark is not a grade that is returned (2026110905)
            and not exists (select 1 from assessment a where a.id = g.assessment_id and a.score_mode = 'dibels')
          order by g.enrollment_id
     loop
-        if _grade_return_one(_e, p_assessment_id, _at) then
+        if _grade_return_one(_e, p_assessment_id, _at, _made) then
             _done := _done || _e;
         end if;
     end loop;
@@ -13075,13 +13402,14 @@ begin
         perform _touch_course_sync_cursor(_course, 'gradebook');
     end if;
 
-    _result := jsonb_build_object('returned', cardinality(_done), 'enrollment_ids', to_jsonb(_done), 'returned_at', _at);
+    _result := jsonb_build_object('returned', cardinality(_done), 'enrollment_ids', to_jsonb(_done), 'returned_at', _at,
+                                  'skipped', to_jsonb(_older));
     perform fv_idem_store(p_idempotency_key, 'return_grades', _result);
     return _result;
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -13095,6 +13423,11 @@ declare
     _pages   int := 0;
     _who     uuid[] := '{}';
     _waiting uuid[];
+    -- 2026121701: this call's start, so the age handed on counts the wait for the class's lock; and the students
+    -- whose piece was returned or taken back after this Return was made: they are given nothing here.
+    _from    timestamptz := clock_timestamp();
+    _made    timestamptz := fv_private.change_time(p_made_ms_ago);
+    _older   uuid[];
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -13119,19 +13452,27 @@ begin
      where m.assessment_id = p_assessment_id and e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
        and m.given_rev is distinct from m.working_rev
        and not (m.given is null and jsonb_array_length(coalesce(m.working->'marks', '[]'::jsonb)) = 0);
-    _r := return_grades(p_assessment_id, p_enrollment_ids, null);
+    _r := return_grades(p_assessment_id, p_enrollment_ids, null,
+                        (coalesce(greatest(p_made_ms_ago, 0), 0) + extract(epoch from clock_timestamp() - _from) * 1000)::bigint);
+    select coalesce(array_agg(x::uuid), '{}') into _older from jsonb_array_elements_text(_r->'skipped') x;
     -- Then Return ends each listed student's request whose revision is in,
     -- graded or left at the same grade.
     perform _revision_settle(e.id, p_assessment_id, true)
-       from enrollment e where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course;
+       from enrollment e where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
+                           and e.id <> all (_older);
     for _e in
         select e.id from enrollment e
-         where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course
+         where e.id = any (coalesce(p_enrollment_ids, '{}')) and e.course_id = _course and e.id <> all (_older)
            and not exists (select 1 from grade_return g
-                            where g.enrollment_id = e.id and g.assessment_id = p_assessment_id and g.is_draft)
+                            where g.enrollment_id = e.id and g.assessment_id = p_assessment_id
+                              and (g.is_draft or g.taken_back_at is not null))
          order by e.id
     loop
         perform _markup_give(_e, p_assessment_id);
+        -- Marks given on a grade already returned are a Return too: an older Take Back does not beat it.
+        update grade_return set return_changed_at = _made
+         where enrollment_id = _e and assessment_id = p_assessment_id and returned_at is not null
+           and _made > coalesce(return_changed_at, returned_at);
     end loop;
     select count(*)::int, coalesce(array_agg(distinct m.enrollment_id order by m.enrollment_id), '{}')
       into _pages, _who
@@ -13354,7 +13695,7 @@ begin
         select 1 from category c
          where c.course_id = p_course_id
            and not (c.id = any (_keep))
-           and exists (select 1 from assessment a where a.category_id = c.id)
+           and exists (select 1 from assessment a where a.category_id = c.id and a.deleted_at is null)   -- 2026121715
     ) then
         raise exception 'category in use: move its assessments to another category first'
             using errcode = 'P0001';
@@ -15924,6 +16265,99 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.take_back_return(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached  jsonb;
+    _course  uuid;
+    _c       course%rowtype;
+    _g       grade_return%rowtype;
+    _now     jsonb;
+    _had     jsonb;
+    -- When it was made: the server's clock less the age the app measured, read before this call waits for a lock.
+    _at      timestamptz := fv_private.change_time(p_made_ms_ago);
+    _floor   timestamptz;
+    _key     text;
+    _done    uuid[] := '{}';
+    _older   uuid[] := '{}';
+    _result  jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'assessment not found' using errcode = 'P0002';
+    end if;
+    select a.course_id into _course from assessment a where a.id = p_assessment_id;
+    -- update_course's order: the class's own row, then the class's lock. This call writes the row (setting_changed).
+    select * into _c from course where id = _course for no key update;
+    if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
+    perform _grade_return_lock_first(_course);
+    -- Asked under the lock: the same request twice at once waits above.
+    _cached := fv_idem_check(p_idempotency_key, 'take_back_return');
+    if _cached is not null then return _cached; end if;
+    if not (_c.student_page_enabled and _c.return_grades is not distinct from 'on_return') then
+        raise exception 'not_holding' using errcode = 'P0001',
+            detail = 'A grade can be taken back only in a class on When I Return Them with its Student Page on.';
+    end if;
+
+    for _g in
+        select g.* from grade_return g
+          join enrollment e on e.id = g.enrollment_id and e.course_id = _course
+          join assessment a on a.id = g.assessment_id and a.score_mode <> 'dibels'
+         where g.assessment_id = p_assessment_id and g.enrollment_id = any (coalesce(p_enrollment_ids, '{}'))
+         order by g.enrollment_id
+    loop
+        -- The newer change wins: returned or taken back after this was made. Not an error.
+        if _at < coalesce(_g.return_changed_at, _g.returned_at) then
+            _older := _older || _g.enrollment_id;
+            continue;
+        end if;
+        continue when _g.returned_at is null;      -- nothing the student has been given
+        _now := _grade_copy(_g.enrollment_id, p_assessment_id);
+        -- What the student had: the returned copy under a draft, else the grade as it is.
+        _had := case when _g.is_draft then _g.returned_copy else _now end;
+        -- A revision already returned is done; one still open is cancelled, as cancel_revision cancels.
+        perform _revision_settle(_g.enrollment_id, p_assessment_id, false);
+        update revision_request set state = 'cancelled', closed_at = now(), updated_at = now()
+         where assessment_id = p_assessment_id and enrollment_id = _g.enrollment_id and state = 'open';
+        insert into grade_return_take_back (enrollment_id, assessment_id, course_id, taken_back_by, made_ms_ago,
+                                            returned_at, copy, previous_copy, updated_at, seen_at)
+        values (_g.enrollment_id, p_assessment_id, _course, (select auth.uid()), p_made_ms_ago,
+                _g.returned_at, _had, _g.previous_copy, _g.updated_at, _g.seen_at);
+        update grade_return
+           set is_draft = _now is not null, returned_at = null, returned_copy = null, updated_at = null,
+               previous_copy = _had, return_changed_at = _at, taken_back_at = _at
+         where enrollment_id = _g.enrollment_id and assessment_id = p_assessment_id;
+        _done := _done || _g.enrollment_id;
+    end loop;
+
+    if cardinality(_done) > 0 then
+        -- A Take Back says the class holds grades: an older change of either setting that arrives later is left out
+        -- by update_course (2026121608), so no draft is left in a class with no Return button.
+        _floor := coalesce((_c.setting_changed->>'_floor')::timestamptz,
+                           least(_c.updated_at, fv_private.class_settings_newer_since()));
+        foreach _key in array array['student_page_enabled', 'return_grades'] loop
+            if _at > coalesce((_c.setting_changed->>_key)::timestamptz, _floor, '-infinity'::timestamptz) then
+                _c.setting_changed := _c.setting_changed
+                    || jsonb_build_object(_key, to_char(_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+            end if;
+        end loop;
+        update course set setting_changed = _c.setting_changed
+         where id = _course and setting_changed is distinct from _c.setting_changed;
+        -- Other devices reload the class, as after a Return.
+        perform _touch_course_sync_cursor(_course, 'gradebook');
+    end if;
+
+    _result := jsonb_build_object('taken_back', cardinality(_done), 'enrollment_ids', to_jsonb(_done),
+                                  'taken_back_at', _at, 'skipped', to_jsonb(_older));
+    perform fv_idem_store(p_idempotency_key, 'take_back_return', _result);
+    return _result;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.toggle_report_block(p_course_id uuid, p_block_key text, p_enabled boolean)
  RETURNS void
  LANGUAGE plpgsql
@@ -17738,6 +18172,8 @@ CREATE OR REPLACE FUNCTION student_submit._listed(p_assessment public.assessment
 AS $function$
     select not p_assessment.is_draft
        and (p_assessment.date_assigned is null or p_assessment.date_assigned <= p_today)
+       -- 2026121711: not in Recently Deleted
+       and p_assessment.deleted_at is null
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid DEFAULT NULL::uuid, p_course_id uuid DEFAULT NULL::uuid)
@@ -19513,6 +19949,9 @@ begin
                                'reflection', rf.j) as j
                       from assessment a
                       left join score s on s.enrollment_id = p_enrollment_id and s.assessment_id = a.id
+                      -- 2026121702: a piece taken back (tb): its marks, revision and reflection are hidden with it
+                      left join grade_return tb on tb.enrollment_id = p_enrollment_id and tb.assessment_id = a.id
+                                               and tb.taken_back_at is not null
                       -- marks given on the student's own pages, and on their group's
                       left join lateral (
                           select case when count(*) = 0 then null else jsonb_build_object(
@@ -19534,6 +19973,7 @@ begin
                                   or not exists (select 1 from score gs where gs.enrollment_id = m.enrollment_id
                                                                        and gs.assessment_id = a.id and gs.status in ('NS', 'EXC')))
                              and jsonb_array_length(coalesce(m.given->'marks', '[]'::jsonb)) > 0
+                             and tb.assessment_id is null
                              and a.students_see_markup and coalesce(s.status, '') not in ('NS', 'EXC')
                              and exists (select 1 from submission_file f join submission x on x.id = f.submission_id
                                           where f.id = m.file_id and x.state = 'sent')) mk on true
@@ -19555,6 +19995,7 @@ begin
                             from revision_request r
                            cross join lateral (select public._revision_state(r.id) as st) z
                            where r.assessment_id = a.id and r.enrollment_id = p_enrollment_id and r.state <> 'cancelled'
+                             and tb.assessment_id is null
                            order by r.created_at desc limit 1) rv on true
                       left join lateral (
                           select jsonb_build_object(
@@ -19569,6 +20010,7 @@ begin
                                                    or (f.follow_up_answer is not null and f.follow_up_answer_seen_at is null)) as j
                             from feedback_reflection f
                            where f.assessment_id = a.id and f.enrollment_id = p_enrollment_id
+                             and tb.assessment_id is null
                              and _course.reflect_on_feedback) rf on true
                      where a.course_id = _course.id
                        and student_submit._listed(a, _today)
@@ -19577,6 +20019,9 @@ begin
                         from feedback_reflection f
                        where f.enrollment_id = p_enrollment_id and f.course_id = _course.id and f.plan is not null
                          and _course.reflect_on_feedback
+                         and not exists (select 1 from grade_return tb
+                                          where tb.enrollment_id = p_enrollment_id and tb.assessment_id = f.assessment_id
+                                            and tb.taken_back_at is not null)
                        order by f.plan_at desc, f.id limit 1));
 end;
 $function$;
@@ -20246,7 +20691,10 @@ begin
     if _a.id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
+    -- 2026121702: nothing given on a piece taken back, the group's marks included, until the next Return
     if not _a.students_see_markup
+       or exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null)
        or exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = _a.id and s.status in ('NS', 'EXC')) then
         return jsonb_build_object('ok', true, 'files', '[]'::jsonb);
     end if;
@@ -20643,7 +21091,8 @@ begin
     -- The quiz for key share, then this student's quiz lock, as quiz_send takes them. No class lock: nothing here
     -- writes a grade or the grade's copy.
     perform 1 from quiz z where z.assessment_id = p_assessment_id
-       and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
+       and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid
+                     and a.deleted_at is null) for key share;   -- 2026121711: not in Recently Deleted
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -21891,7 +22340,9 @@ begin
     return jsonb_build_object('ok', true, 'takes', coalesce((
         select jsonb_agg(_take_json(t, p_device) order by t.started_at, t.id)
           from recording_take t
-         where t.enrollment_id = p_enrollment_id and (p_assessment_id is null or t.assessment_id = p_assessment_id)), '[]'::jsonb));
+         where t.enrollment_id = p_enrollment_id and (p_assessment_id is null or t.assessment_id = p_assessment_id)
+           -- 2026121711: not a piece in Recently Deleted
+           and exists (select 1 from assessment a where a.id = t.assessment_id and a.deleted_at is null)), '[]'::jsonb));
 end;
 $function$;
 
@@ -22284,11 +22735,20 @@ begin
     if not (select c.reflect_on_feedback from course c where c.id = (_in->>'course_id')::uuid) then
         return jsonb_build_object('ok', false, 'error', 'reflect_off');
     end if;
+    -- 2026121711: a piece in Recently Deleted is not there
+    if exists (select 1 from assessment a where a.id = p_assessment_id and a.deleted_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
     select * into _f from feedback_reflection
      where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id and course_id = (_in->>'course_id')::uuid
        for update;
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    -- 2026121702: the piece is taken back: the reflection and its answers are hidden with it
+    if exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = p_assessment_id
+                                               and tb.taken_back_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_returned');
     end if;
     if _f.answer is null then
         return jsonb_build_object('ok', false, 'error', 'not_answered');
@@ -22367,6 +22827,10 @@ begin
     end if;
     if not _course.send_work then
         return jsonb_build_object('ok', false, 'error', 'send_off');
+    end if;
+    -- 2026121711: a piece in Recently Deleted is not there
+    if exists (select 1 from assessment a where a.id = _sub.assessment_id and a.deleted_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     if (select a.students_send from assessment a where a.id = _sub.assessment_id) = 'nothing' then
         return jsonb_build_object('ok', false, 'error', 'not_taking_work');
@@ -22511,7 +22975,8 @@ begin
     if not _course.send_work then
         return jsonb_build_object('ok', false, 'error', 'send_off');
     end if;
-    select * into _a from assessment where id = p_assessment_id and course_id = _course.id;
+    -- 2026121711: not one in Recently Deleted
+    select * into _a from assessment where id = p_assessment_id and course_id = _course.id and deleted_at is null;
     if _a.id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -22532,6 +22997,12 @@ begin
                                   'files', case when _sub.state = 'sending' then public._work_upload_json(_sub.id) else '[]'::jsonb end);
     end if;
 
+    -- 2026121702: the piece is taken back. (Not "not returned": a Return for Revision on marks with no grade leaves
+    -- no returned date, and that revision starts.)
+    if exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null) then
+        return jsonb_build_object('ok', false, 'error', 'not_returned');
+    end if;
     perform public._revision_settle(p_enrollment_id, _a.id, false);
     select * into _r from revision_request where assessment_id = _a.id and enrollment_id = p_enrollment_id and state = 'open';
     if _r.id is null then
@@ -22620,7 +23091,8 @@ begin
     _course := (_in->>'course_id')::uuid;
     perform public._grade_return_lock_first(_course);
     perform public._work_drop_expired(_course);
-    if not exists (select 1 from assessment a where a.id = p_assessment_id and a.course_id = _course) then
+    if not exists (select 1 from assessment a where a.id = p_assessment_id and a.course_id = _course
+                                                   and a.deleted_at is null) then   -- 2026121711
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     perform set_config('fv.work_removal_reason', 'abandoned', true);
@@ -22684,6 +23156,7 @@ begin
      where a.id = any (coalesce(p_assessment_ids, '{}')) and a.course_id = (_in->>'course_id')::uuid
        -- a DIBELS benchmark is a reading record: nothing is returned, so nothing is seen (2026110905)
        and a.score_mode <> 'dibels'
+       and a.deleted_at is null   -- 2026121711: not in Recently Deleted
        and exists (select 1 from enrollment e where e.id = p_enrollment_id)
      order by a.id
     on conflict (enrollment_id, assessment_id) do update set seen_at = excluded.seen_at;
@@ -22985,7 +23458,7 @@ begin
       into _r
       from submission_original o
       join submission s on s.id = o.submission_id
-      join assessment a on a.id = s.assessment_id
+      join assessment a on a.id = s.assessment_id and a.deleted_at is null   -- 2026121711
       join enrollment e on e.id = s.enrollment_id
       join student st on st.id = e.student_id
      where o.submission_id = p_submission_id and o.status = 'ready';
@@ -23474,7 +23947,10 @@ begin
     end if;
     _shown := _a.students_see_markup
               and not exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = _a.id
-                                                     and s.status in ('NS', 'EXC'));
+                                                     and s.status in ('NS', 'EXC'))
+              -- 2026121702: no comments on a piece taken back, until the next Return
+              and not exists (select 1 from grade_return tb where tb.enrollment_id = p_enrollment_id and tb.assessment_id = _a.id
+                                            and tb.taken_back_at is not null);
     return jsonb_build_object(
         'ok', true,
         'draft', (select jsonb_build_object('body', d.body, 'rev', d.rev, 'chars', d.chars, 'saved_at', d.saved_at)

@@ -836,8 +836,47 @@ export async function mockAuth(page) {
     }
 
     function fakeRpc(name, params) {
-      window.__e2eRpcLog.push({ name, params: params || null, at: Date.now() });
-      return loadServerDb().then(() => answer(name, params));
+      const call = { name, params: params || null, at: Date.now() };
+      window.__e2eRpcLog.push(call);
+      return loadServerDb().then(() => {
+        if (!window.__e2eFailWrites) keepDeleted(name, params || {});
+        // Answered: `ok` says whether the server took it (a write refused by __e2eFailWrites is not).
+        return Promise.resolve(answer(name, params)).then(res => ((call.ok = !(res && res.error)), res));
+      });
+    }
+    /* Recently Deleted (migrations/2026121716): the server keeps what delete_assessment hid, for this tab's session,
+       until restore_assessment or delete_assessment_forever; list_deleted_assessments lists a class's, newest first. */
+    const DELETED = 'e2e-server-deleted';
+    function keepDeleted(name, params) {
+      if (!/^(delete_assessment|restore_assessment|delete_assessment_forever)$/.test(name)) return;
+      const held = readSession(DELETED);
+      if (name !== 'delete_assessment') delete held[params.p_id];
+      else if (!held[params.p_id]) {
+        const { perCourse } = serverDb();
+        const cid = Object.keys(perCourse).find(c => perCourse[c].assessments.some(a => a.id === params.p_id));
+        const a = cid && perCourse[cid].assessments.find(x => x.id === params.p_id);
+        if (a) held[params.p_id] = { course: cid, title: a.title || '', at: new Date().toISOString() };
+      }
+      sessionStorage.setItem(DELETED, JSON.stringify(held));
+    }
+    function readSession(key) {
+      try {
+        return JSON.parse(sessionStorage.getItem(key) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+    function recentlyDeleted(cid) {
+      const held = readSession(DELETED);
+      return Object.keys(held)
+        .filter(id => held[id].course === cid)
+        .map(id => ({
+          id,
+          title: held[id].title,
+          deleted_at: held[id].at,
+          gone_after: new Date(Date.parse(held[id].at) + 30 * 86400000).toISOString(),
+        }))
+        .sort((x, y) => y.deleted_at.localeCompare(x.deleted_at));
     }
     function answer(name, params) {
       let res;
@@ -923,6 +962,8 @@ export async function mockAuth(page) {
             }),
           ),
         ).then(rows => ({ data: rows.flat(), error: null }));
+      } else if (name === 'list_deleted_assessments') {
+        res = { data: recentlyDeleted(params && params.p_course_id) };
       } else if (/^(get|list)_/.test(name)) {
         // Reads the bundle replaced: nothing.
         res = { data: null };

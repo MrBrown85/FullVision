@@ -379,7 +379,6 @@ export function _rekeyGroupRows(cid, kind, localId, serverId) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   _groupRowValue,
-  _groupRowTarget,
   backToGroupRowMoves,
   groupRowMovesOn,
   setRowForEachStudent,
@@ -389,7 +388,6 @@ Object.assign(window, {
   withEachStudentRows,
   _collabStudentIds,
   _collabParamIds,
-  _sendableStudent,
   _groupRowsSendable,
   _rekeyGroupRows,
 });

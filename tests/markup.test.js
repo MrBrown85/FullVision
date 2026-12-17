@@ -757,6 +757,7 @@ describe('markup-reflect-server', () => {
         p_enrollment_id: NOOR,
         p_request: { what_to_fix: 'Label the graph.', revise_by: '2026-11-20', criterion_ids: [], keep_grade: true },
         p_idempotency_key: key,
+        p_made_ms_ago: expect.any(Number), // its age (shared/change-age.js), since Take Back (2026121701)
       });
       // The work was returned first, as Return returns it: one student, one call, no return_grades.
       expect(callsTo('return_work').map(p => p.p_enrollment_ids)).toEqual([[NOOR]]);

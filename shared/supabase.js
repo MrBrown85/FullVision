@@ -14,6 +14,8 @@
  * after sign-in and routes each user to their correct interface.
  */
 
+import { FV_APP_LEVEL, appFetch } from './app-level.js';
+
 (function () {
   'use strict';
 
@@ -46,7 +48,10 @@
     // own changes from another device's when realtime reports them.
     window.__fvClientId = window.__fvClientId || _randomClientId();
     window._supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      global: { headers: { 'x-fv-client': window.__fvClientId } },
+      global: {
+        headers: { 'x-fv-client': window.__fvClientId, 'x-fv-app-level': String(FV_APP_LEVEL) },
+        fetch: appFetch,
+      },
     });
     return window._supabase;
   }

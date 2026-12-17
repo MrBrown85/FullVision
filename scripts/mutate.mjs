@@ -59,6 +59,7 @@ export const TESTS = [
   'tests/calc-advanced.test.js',
   'tests/calc-integration.test.js',
   'tests/calc-score-reader.test.js',
+  'tests/bc-rules.test.js',
   'tests/golden-grades.test.js',
   'tests/score-out-of-golden.test.js',
   'tests/quiz-corrections-golden.test.js',
