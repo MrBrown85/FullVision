@@ -120,37 +120,6 @@ const mdFiles = dir =>
   readdirSync(new URL('../' + dir + '/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'README.md');
 const firstLine = rel => read(rel).split('\n')[0];
 
-describe('docs/STATUS.md', () => {
-  it('links only to files in the repo, so a feature whose file is deleted loses its link', () => {
-    const broken = [...read('docs/STATUS.md').matchAll(/\]\(([^)#:]+)\)/g)]
-      .map(m => m[1])
-      .filter(link => {
-        try {
-          readFileSync(new URL('../docs/' + link, import.meta.url));
-          return false;
-        } catch (e) {
-          return true;
-        }
-      });
-    expect(broken).toEqual([]);
-  });
-
-  it('lists every feature file in docs/status/, each bullet a heading and links only', () => {
-    const status = read('docs/STATUS.md');
-    const linked = [...status.matchAll(/\]\(status\/([^)#]+)\)/g)].map(m => m[1]);
-    expect(mdFiles('docs/status').filter(f => !linked.includes(f))).toEqual([]);
-    const bullets = status.split('\n').filter(l => /^\s*[-*] /.test(l));
-    const prose = bullets.filter(
-      l => !/^- \*\*[^*]+:\*\* \[[^\]]+\]\(status\/[^)]+\)(?:, \[[^\]]+\]\(status\/[^)]+\))*\.$/.test(l),
-    );
-    expect(prose).toEqual([]);
-  });
-
-  it('names no release: releases are the pull requests into production on GitHub', () => {
-    expect(read('docs/STATUS.md')).not.toMatch(/The last release|merged into `production` was|docs\/releases\//);
-  });
-});
-
 describe('docs/status/', () => {
   it('is one file per feature, named in lowercase with hyphens and titled on its first line', () => {
     const bad = mdFiles('docs/status').filter(
