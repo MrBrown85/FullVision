@@ -323,14 +323,16 @@ test.describe('Assignments list actions in Demo Mode', () => {
     await expect(page.locator('.assess-card .assess-title')).toHaveText(['Data Reading Quiz']);
   });
 
-  test('Delete… asks first; Cancel keeps it, Delete removes it and its scores for good', async ({ page }) => {
+  test('Delete… asks first; Cancel keeps it, Delete moves it and its scores to Recently Deleted', async ({ page }) => {
     await openList(page);
     const quiz = await openCard(page, 'sci8q12');
     expect(await scoreCount(page, 'sci8q12')).toBe(27);
     await (await cardMenuItem(quiz, 'deleteAssess')).click();
     const dialog = page.locator('.confirm-overlay');
-    await expect(dialog.locator('.confirm-title')).toHaveText('Delete Assessment');
-    await expect(dialog.locator('.confirm-message')).toHaveText('Delete this assessment and all its scores?');
+    await expect(dialog.locator('.confirm-title')).toHaveText(/^Delete “.+”\?$/);
+    await expect(dialog.locator('.confirm-message')).toHaveText(
+      'It moves to Recently Deleted with its scores and the work students sent. You can restore it there for 30 days.',
+    );
     await dialog.locator('#confirm-cancel-btn').click();
     await expect(dialog).toHaveCount(0);
     await expect(card(page, 'sci8q12')).toBeVisible();

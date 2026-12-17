@@ -7,8 +7,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { mount, unmount } from './helpers/gradebook-dom.js';
-import { U, clearClass, click, confirmOk, seedClass, toastText } from './helpers/pin-save-paths.js';
+import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { damagedPdf, lockedPdf, pagesPdf } from './fixtures/pdf-fixtures.mjs';
@@ -19,8 +18,8 @@ describe('photo-delete-warnings', () => {
    * reads before deleting (docs/plans/student-page-build-plan.md S8; the
    * wording is Colin's ruling 102).
    *
-   * - The Gradebook column menu's Delete Assessment (teacher/page-gradebook.js)
-   *   names the photos students sent for it, counting students, not pages.
+   * - Delete Assessment no longer deletes photos: it moves the piece to Recently Deleted for 30 days
+   *   (docs/plans/recently-deleted-plan.md), so its question names no photos (e2e/recently-deleted.spec.js).
    * - Deleting a withdrawn student permanently, and Delete Class
    *   (teacher/dash-class-manager.js), name photos when that student or class
    *   has any; the withdrawn student's Download Records says the photos are not
@@ -42,8 +41,6 @@ describe('photo-delete-warnings', () => {
   const LAB = U(31);
   const QUIZ = U(32);
 
-  const TODAY_ASSESS =
-    'All scores, statuses, and observations linked to this assessment will be removed. You can undo this for a few seconds.';
   const TODAY_STUDENT =
     'Their scores, observations, goals, reflections and reports in this class are deleted. This cannot be undone.';
   const TODAY_CLASS =
@@ -126,138 +123,6 @@ describe('photo-delete-warnings', () => {
     window.isDemoMode = wasDemo;
     clearClass(CID);
     localStorage.clear();
-  });
-
-  /* ── The Gradebook's column menu ─────────────────────────────────────── */
-
-  function rightClick(target, x) {
-    const e = new document.defaultView.Event('contextmenu', { bubbles: true, cancelable: true });
-    e.clientX = x;
-    e.clientY = 0;
-    target.dispatchEvent(e);
-  }
-  /* The column menu's Delete Assessment for `aid`, picked: the dialog's words.
-   linkedom draws no layout, so each column is given 100px. */
-  function deleteAssessDialog(aid) {
-    const head = document.querySelector('.gb-grid-colhead[data-aid="' + aid + '"]');
-    const heads = Array.from(head.parentNode.querySelectorAll('.gb-grid-colhead'));
-    head.parentNode.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100 * heads.length, height: 0 });
-    heads[0].getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 0 });
-    rightClick(head, 100 * heads.indexOf(head) + 10);
-    click(document.querySelector('.gb-ctx-menu [data-ctx="deleteAssess"]'));
-    const card = document.querySelector('.confirm-card');
-    return {
-      title: card.querySelector('.confirm-title').textContent,
-      message: card.querySelector('.confirm-message').textContent,
-    };
-  }
-
-  describe('Gradebook: Delete Assessment', () => {
-    afterEach(() => unmount());
-
-    describe('reads as it always has', () => {
-      it.each([
-        ['with the build switch off', { on: false }],
-        ['with nothing sent', { sent: [] }],
-        ['with nothing sent and Send Work off', { sent: [], send: false }],
-        ['when only a paper copy was handed in', { sent: [sub(CARA, LAB, 0, { on_paper: true })] }],
-        ['for a signed-in teacher’s class', { demo: false }],
-      ])('%s', (_, opts) => {
-        mount(() => seed(opts), { course: CID });
-        const d = deleteAssessDialog(LAB);
-        expect(d.title).toBe('Delete “Cell Lab”?');
-        expect(d.message).toBe(TODAY_ASSESS);
-      });
-
-      it('for a piece nobody sent work for, in a class where others did', () => {
-        mount(() => seed(), { course: CID });
-        expect(deleteAssessDialog(QUIZ).message).toBe(TODAY_ASSESS);
-      });
-    });
-
-    describe('a signed-in class whose work this session has not read (S9-W1)', () => {
-      const NOTE = 'All scores, statuses, and observations linked to this assessment will be removed';
-      const asked = async known => {
-        const was = globalThis.readStudentWorkForDelete;
-        let release;
-        globalThis.readStudentWorkForDelete = vi.fn(() => new Promise(r => (release = r)));
-        try {
-          mount(() => seed({ sent: [] }), { course: CID });
-          const head = document.querySelector('.gb-grid-colhead[data-aid="' + LAB + '"]');
-          const heads = Array.from(head.parentNode.querySelectorAll('.gb-grid-colhead'));
-          head.parentNode.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100 * heads.length, height: 0 });
-          heads[0].getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 0 });
-          rightClick(head, 100 * heads.indexOf(head) + 10);
-          click(document.querySelector('.gb-ctx-menu [data-ctx="deleteAssess"]'));
-          // Nothing is said until the class's work has been read.
-          expect(document.querySelector('.confirm-card')).toBeNull();
-          release({ known });
-          await Promise.resolve();
-          await Promise.resolve();
-          const card = document.querySelector('.confirm-card');
-          return card && card.querySelector('.confirm-message').textContent;
-        } finally {
-          globalThis.readStudentWorkForDelete = was;
-        }
-      };
-
-      it('waits for the read, and says photos go when that read failed', async () => {
-        expect(await asked(false)).toBe(
-          NOTE +
-            ", and any photos students sent for it. You can undo this for a few seconds. After that, deleted photos can't come back.",
-        );
-      });
-
-      it('waits for the read, and reads as it always has when nothing was sent', async () => {
-        expect(await asked(true)).toBe(TODAY_ASSESS);
-      });
-    });
-
-    describe('names the photos when students have sent work for it', () => {
-      it('counts students, not pages or versions, and a paper copy is no photo', () => {
-        mount(() => seed(), { course: CID });
-        const d = deleteAssessDialog(LAB);
-        expect(d.title).toBe('Delete “Cell Lab”?');
-        expect(d.message).toBe(
-          "All scores, statuses, and observations linked to this assessment will be removed, and the photos 2 students sent for it. You can undo this for a few seconds. After that, deleted photos can't come back.",
-        );
-      });
-
-      it('one student', () => {
-        mount(() => seed({ sent: [sub(BEN, LAB, 3)] }), { course: CID });
-        expect(deleteAssessDialog(LAB).message).toBe(
-          "All scores, statuses, and observations linked to this assessment will be removed, and the photos 1 student sent for it. You can undo this for a few seconds. After that, deleted photos can't come back.",
-        );
-      });
-
-      it('a linked copy in another class is still named, between the two sentences', () => {
-        mount(() => seed(), { course: CID });
-        const note = AssessmentCopy.deleteNote;
-        AssessmentCopy.deleteNote = () => ' It is also in Science 8 B; that copy stays.';
-        try {
-          expect(deleteAssessDialog(LAB).message).toBe(
-            "All scores, statuses, and observations linked to this assessment will be removed, and the photos 2 students sent for it. It is also in Science 8 B; that copy stays. You can undo this for a few seconds. After that, deleted photos can't come back.",
-          );
-        } finally {
-          AssessmentCopy.deleteNote = note;
-        }
-      });
-
-      it('with Send Work turned off after the photos were sent', () => {
-        mount(() => seed({ send: false }), { course: CID });
-        expect(deleteAssessDialog(LAB).message).toBe(
-          "All scores, statuses, and observations linked to this assessment will be removed, and the photos 2 students sent for it. You can undo this for a few seconds. After that, deleted photos can't come back.",
-        );
-      });
-
-      it('Delete still waits for its few seconds, as the words say', () => {
-        mount(() => seed(), { course: CID });
-        deleteAssessDialog(LAB);
-        confirmOk();
-        expect(toastText()).toBe('Deleted “Cell Lab”');
-        expect(getAssessments(CID).map(a => a.id)).toEqual([LAB, QUIZ]);
-      });
-    });
   });
 
   /* ── Class Settings: deleting a withdrawn student, and Delete Class ──── */

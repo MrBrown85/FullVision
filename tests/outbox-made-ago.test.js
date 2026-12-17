@@ -57,6 +57,8 @@ describe('the saves that take an age', () => {
       'set_bank_answer',
       'set_bank_review_status',
     ];
+    // Recently Deleted (migrations/2026121716): restore was made with the age; delete took it there.
+    STEP_2.push('delete_assessment', 'restore_assessment');
     expect(Object.keys(FV_AGED_RPCS).sort()).toEqual(SIX.concat(STEP_2).sort());
     SIX.concat(STEP_2).forEach(name => expect(FV_IDEMPOTENT_RPCS[name], name + ' is keyed').toBe(true));
   });

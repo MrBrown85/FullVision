@@ -146,9 +146,8 @@ async function deleteFromGradebook(page) {
   await expect(page.locator('#confirm-title')).toHaveText('Delete “Big Test”?');
   await page.locator('#confirm-ok-btn').click();
   await expect(cell(page, BIG, GRADED)).toHaveCount(0);
-  // The delete is done when the ten-second Undo toast closes.
+  // Sent at once; the piece waits in Recently Deleted (e2e/recently-deleted.spec.js).
   await expect(page.locator('#undo-toast')).toContainText('Deleted “Big Test”');
-  await expect(page.locator('#undo-toast')).toHaveCount(0, { timeout: 15_000 });
 }
 
 async function deleteFromAssignments(page) {
@@ -159,7 +158,7 @@ async function deleteFromAssignments(page) {
   await expect(card).toHaveClass(/\bopen\b/);
   await (await cardMenuItem(card, 'deleteAssess')).click();
   const dialog = page.locator('.confirm-overlay');
-  await expect(dialog.locator('.confirm-title')).toHaveText('Delete Assessment');
+  await expect(dialog.locator('.confirm-title')).toHaveText('Delete “Big Test”?');
   await dialog.locator('#confirm-ok-btn').click();
   await expect(card).toHaveCount(0);
 }
@@ -186,7 +185,6 @@ async function expectNoBlock(page, guard) {
 for (const mode of ['Demo Mode', 'signed in'])
   for (const where of ['the Gradebook', 'the Assignments page'])
     test(`${mode}: Delete Assessment from ${where}, then a new mark saves and outlasts a reload`, async ({ page }) => {
-      test.slow(); // the Gradebook's Undo toast stays up ten seconds
       const guard = guardLines(page);
       const signedIn = mode === 'signed in';
       if (signedIn) await signIn(page);
