@@ -48,6 +48,9 @@ export default defineConfig({
   // multi-step persistence tests (e.g. setup-student-then-score-then-cycle)
   // can run a 4-RPC chain plus two sign-in/out cycles.
   timeout: 90_000,
+  // Each wait gets 15s, as the mocked suite's does on CI. Playwright's default of 5s is too short here:
+  // a Hand In (send-start, two uploads to the bucket, send-finish) took longer than that on Dec 17 2026.
+  expect: { timeout: 15_000 },
   retries: 0,
   // Force serial execution. Tests share a single test user account, so
   // parallel runs would race on cleanup.
