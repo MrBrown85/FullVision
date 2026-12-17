@@ -61,6 +61,7 @@ import '../shared/data-markup.js';
 import '../shared/data-markup-student.js';
 import '../shared/take-back-match.js';
 import '../shared/data-take-back.js';
+import './grade-take-back.js';
 import '../shared/data-writing-comments.js';
 import '../shared/data-reflect.js';
 import '../shared/data-bulletins.js';
