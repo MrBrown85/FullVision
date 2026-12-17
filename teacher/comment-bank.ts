@@ -3334,7 +3334,7 @@ export const CommentBank = (function () {
       if (!counts[text]) order.push(text);
       counts[text] = (counts[text] || 0) + 1;
     });
-    var best: string | null = null;
+    var best = null as string | null;
     order.forEach(function (t) {
       if (!best || counts[t] > counts[best]) best = t;
     });

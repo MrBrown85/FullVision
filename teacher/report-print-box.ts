@@ -1,4 +1,30 @@
 // @ts-check
+import type { ReportIssues } from './report-issues.ts';
+
+/** What the Print Box counts for the class (page-reports.js _issueCounts). */
+export interface ReportsIssueCounts {
+  ids: string[];
+  paper: string;
+  hashes: Record<string, string>;
+  last: ReturnType<typeof ReportIssues.latest>;
+  changed: string[];
+  ctx: ReturnType<typeof ReportBlocks.reportContext>;
+  summary: ReportsFitSummary;
+}
+
+/** The Print Box's own state while it is open (page-reports.js _issueState). */
+export interface ReportsIssueState {
+  counts: ReportsIssueCounts;
+  oneSid: string | null;
+  who: string;
+  trigger: HTMLElement | null;
+  nameChanged: boolean;
+  oneBefore: unknown;
+  counting?: string | false;
+  at: number;
+  unbind?: () => void;
+}
+
 /* report-print-box.js — Progress Reports' Print Reports in One Print Box
    (teacher/print-box.js; DECISIONS, One Print Box): its settings, which
    students each choice prints, its preview and its foot.
@@ -28,7 +54,7 @@ export const ReportPrintBox = (function () {
 
   /** The student on the canvas, if their report is in the counts; else null.
    */
-  function oneSid(state: any, c: any): string | null {
+  function oneSid(state: ReportsIssueState | null | undefined, c: ReportsIssueCounts): string | null {
     var sid = state && state.oneSid;
     return sid && c.summary.perStudent[sid] ? sid : null;
   }
@@ -36,7 +62,7 @@ export const ReportPrintBox = (function () {
   /** Which Students as chosen, falling back to the class when the choice
       is not on offer.
      */
-  function who(state: any, c: any): string {
+  function who(state: ReportsIssueState | null | undefined, c: ReportsIssueCounts): string {
     var w = (state && state.who) || 'all';
     if (w === 'one' && !oneSid(state, c)) return 'all';
     if (w === 'changed' && !(c.last && c.changed.length)) return 'all';
@@ -45,14 +71,14 @@ export const ReportPrintBox = (function () {
 
   /** The students a choice prints.
    */
-  function ids(state: any, c: any, w: string): string[] {
+  function ids(state: ReportsIssueState | null | undefined, c: ReportsIssueCounts, w: string): string[] {
     if (w === 'one') return [oneSid(state, c) as string];
     return w === 'changed' ? c.changed : c.ids;
   }
 
   /** Which Students' choices.
    */
-  function items(state: any, c: any): { value: string; label: string; help?: string }[] {
+  function items(state: ReportsIssueState | null | undefined, c: ReportsIssueCounts): { value: string; label: string; help?: string }[] {
     var out = [];
     var one = oneSid(state, c);
     if (one) out.push({ value: 'one', label: 'This Student' + ' · ' + c.summary.perStudent[one].name });
@@ -80,8 +106,8 @@ export const ReportPrintBox = (function () {
    */
   // html-safe: PrintBox esc()s its words; o.warn and o.legalStep are the caller's escaped markup
   function cardHtml(
-    state: any,
-    c: any,
+    state: ReportsIssueState,
+    c: ReportsIssueCounts,
     o: { sub: string; setup: string; paper: string; nameStyle: unknown; warn: string; legalStep: string },
   ) {
     var w = who(state, c);
@@ -152,7 +178,7 @@ export const ReportPrintBox = (function () {
 
   /** The foot, Print N Pages and the preview, for the choice made.
    */
-  function refresh(overlay: HTMLElement, state: any, legal: boolean) {
+  function refresh(overlay: HTMLElement, state: ReportsIssueState, legal: boolean) {
     var c = state.counts;
     var chosen = ids(state, c, who(state, c));
     var counting = !!state.counting;

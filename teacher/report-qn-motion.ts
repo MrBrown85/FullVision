@@ -10,6 +10,27 @@
 export type QnMotionPos = { top: number; rel: number; box: string };
 
 export type QnMotionSnap = { pos: Record<string, QnMotionPos>; menus: Record<string, boolean> };
+/** What a drag needs from the page (configure). */
+interface QnMotionHost {
+  card: () => HTMLElement | null;
+  neighbors: (i: number) => { prev: number; next: number };
+  step: (i: number, dir: number) => number;
+  commit: (rk: string) => void;
+  cancel: () => void;
+  bounds?: (rk: string) => { top: number; bottom: number } | null | undefined;
+}
+
+/** One sentence being dragged by its handle. */
+interface QnDrag {
+  rk: string;
+  idx: number;
+  startY: number;
+  y: number;
+  grab: number;
+  ty: number;
+  on: boolean;
+}
+
 export const ReportQnMotion = (function () {
   'use strict';
 
@@ -102,8 +123,8 @@ export const ReportQnMotion = (function () {
 
   /* ── Dragging a sentence by its handle ───────────────────── */
 
-  var host: any = null;
-  var d: any = null;
+  var host: QnMotionHost | null = null;
+  var d: QnDrag | null = null;
 
   /* What a drag needs from the page: card() the Sentences card; neighbors(i)
      the lead rows { prev, next } of the units around row i (-1 for none);
@@ -111,14 +132,7 @@ export const ReportQnMotion = (function () {
      returning its new index (-1 when it cannot move); commit() saves the
      order; cancel() puts the order back; bounds(rk), if given, keeps the
      lifted sentence inside { top, bottom } of the card. */
-  function configure(h: {
-    card: () => HTMLElement | null;
-    neighbors: (i: number) => { prev: number; next: number };
-    step: (i: number, dir: number) => number;
-    commit: (rk: string) => void;
-    cancel: () => void;
-    bounds?: (rk: string) => { top: number; bottom: number } | null | undefined;
-  }) {
+  function configure(h: QnMotionHost) {
     host = h;
   }
 
@@ -128,7 +142,7 @@ export const ReportQnMotion = (function () {
     return t;
   }
   function rowEl(card: HTMLElement, rk: string) {
-    return card.querySelector('[data-rk="' + rk + '"]');
+    return card.querySelector<HTMLElement>('[data-rk="' + rk + '"]');
   }
   function cardY(e: { clientY: number }, card: HTMLElement) {
     return e.clientY - card.getBoundingClientRect().top;
@@ -136,31 +150,31 @@ export const ReportQnMotion = (function () {
 
   /* The lifted sentence follows the pointer; the slot marks where it lands. */
   function apply() {
-    var card = host.card();
+    var card = host!.card();
     var el = card && d && rowEl(card, d.rk);
     if (!el) return;
-    var natural = layoutTop(el, card);
-    var ty = d.y - d.grab - natural;
+    var natural = layoutTop(el, card!);
+    var ty = d!.y - d!.grab - natural;
     var lo = -natural + 8;
-    var hi = card.offsetHeight - natural - el.offsetHeight - 8;
+    var hi = card!.offsetHeight - natural - el.offsetHeight - 8;
     // The page may keep the sentence in its own box: bounds(rk) is { top, bottom } within the card.
-    var in_ = host.bounds && host.bounds(d.rk);
+    var in_ = host!.bounds && host!.bounds(d!.rk);
     if (in_) {
       lo = in_.top - natural;
       hi = in_.bottom - natural - el.offsetHeight;
     }
     ty = Math.max(lo, Math.min(hi, ty));
-    d.ty = ty;
+    d!.ty = ty;
     var bg = getComputedStyle(el.closest('.qn-box, .wc-box') || el).backgroundColor;
     el.classList.add('lifted');
     el.style.setProperty('--lift-bg', bg);
     el.style.transform = 'translateY(' + ty + 'px) scale(1.012)';
-    var slot = card.querySelector('.qn-slot');
+    var slot = card!.querySelector('.qn-slot');
     if (!slot) {
       slot = document.createElement('div');
       slot.className = 'qn-slot';
       slot.setAttribute('aria-hidden', 'true');
-      card.appendChild(slot);
+      card!.appendChild(slot);
     }
     var s = slot as HTMLElement;
     s.style.top = natural - 4 + 'px';
@@ -170,7 +184,7 @@ export const ReportQnMotion = (function () {
   /* The card was drawn again during a drag: lift the sentence again. */
   function afterDraw() {
     if (d) {
-      var card = host.card();
+      var card = host!.card();
       if (card) card.classList.add('dragging');
       apply();
     }
@@ -178,7 +192,7 @@ export const ReportQnMotion = (function () {
 
   function move(e: PointerEvent) {
     if (!d) return;
-    var card = host.card();
+    var card = host!.card();
     if (!card) return;
     d.y = cardY(e, card);
     if (!d.on) {
@@ -188,22 +202,22 @@ export const ReportQnMotion = (function () {
     }
     apply();
     var mid = function (i: number) {
-      var el = card.querySelector('[data-row="' + i + '"]');
-      return el ? layoutTop(el, card) + el.offsetHeight / 2 : null;
+      var el = card!.querySelector<HTMLElement>('[data-row="' + i + '"]');
+      return el ? layoutTop(el, card!) + el.offsetHeight / 2 : null;
     };
     // A quick flick can pass several sentences in one move: step until it is no longer past one.
     var moved = false;
     for (var guard = 0; guard < 60; guard++) {
-      var n = host.neighbors(d.idx);
+      var n = host!.neighbors(d.idx);
       var m;
       var to = -1;
-      if (n.prev >= 0 && (m = mid(n.prev)) != null && d.y < m) to = host.step(d.idx, -1);
-      else if (n.next >= 0 && (m = mid(n.next)) != null && d.y > m) to = host.step(d.idx, 1);
+      if (n.prev >= 0 && (m = mid(n.prev)) != null && d.y < m) to = host!.step(d.idx, -1);
+      else if (n.next >= 0 && (m = mid(n.next)) != null && d.y > m) to = host!.step(d.idx, 1);
       if (to < 0) break;
       d.idx = to;
       moved = true;
-      var again = host.card().querySelector('[data-row="' + d.idx + '"]');
-      if (again) d.rk = again.getAttribute('data-rk');
+      var again = host!.card()!.querySelector('[data-row="' + d.idx + '"]');
+      if (again) d.rk = again.getAttribute('data-rk') as string;
     }
     if (moved) afterDraw();
   }
@@ -226,16 +240,16 @@ export const ReportQnMotion = (function () {
     var on = d.on;
     d = null;
     stop();
-    var card = host.card();
+    var card = host!.card();
     if (card) card.classList.remove('dragging');
     if (!on) return;
-    host.commit(rk);
-    var after = host.card();
+    host!.commit(rk);
+    var after = host!.card();
     var el = after && rowEl(after, rk);
     if (el) {
       el.classList.remove('lifted');
       el.style.transform = '';
-      if (el.animate && still()) window.MotionSafety && window.MotionSafety.fade(el);
+      if ((el as { animate?: unknown }).animate && still()) window.MotionSafety && window.MotionSafety.fade(el);
       else if (el.animate)
         el.animate([{ transform: 'translateY(' + ty + 'px) scale(1.012)' }, { transform: 'none' }], {
           duration: GLIDE,
@@ -249,8 +263,8 @@ export const ReportQnMotion = (function () {
     var on = d.on;
     d = null;
     stop();
-    if (on) host.cancel();
-    var card = host.card();
+    if (on) host!.cancel();
+    var card = host!.card();
     if (card) card.classList.remove('dragging');
   }
   function key(e: KeyboardEvent) {
@@ -272,7 +286,7 @@ export const ReportQnMotion = (function () {
     var natural = layoutTop(row, card);
     var y = cardY(e, card);
     d = {
-      rk: row.getAttribute('data-rk'),
+      rk: row.getAttribute('data-rk') as string,
       idx: Number(row.getAttribute('data-row')),
       startY: e.clientY,
       y: y,

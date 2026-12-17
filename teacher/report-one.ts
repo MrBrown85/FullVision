@@ -463,7 +463,7 @@ export const ReportOne = (function () {
      screen read it: on the Quick Report unless it chose Build Your Own, or
      built a form before there was a choice; its form, or the starting
      one. modelFor reads this; nothing saves it. */
-  function readSaved(rc: RORc) {
+  function readSaved(rc: RORc | null) {
     var r = Object.assign({}, rc);
     if (r.progressMode !== 'grade' && r.progressMode !== 'build') r.progressMode = r.form ? 'build' : 'grade';
     r.form = S().formFor({ form: (rc && rc.form) as any });

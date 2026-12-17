@@ -21,6 +21,26 @@ import { ReportWcLook } from './report-wc-look.ts';
 import { ReportWcParts } from './report-wc-parts.ts';
 import { saveReportConfig, saveTermAttendance } from '../shared/data-term-ratings.ts';
 
+/** The shared next step, worked out once per drawing. */
+interface QnSharedState {
+  key: string;
+  r: ReturnType<typeof CommentBank.sharedNextStep>;
+}
+
+/** The Observations and Skills drawer while it is open. */
+interface QnDrawerState {
+  kind: string;
+  filter: string;
+  q: string;
+  expanded: Record<string, boolean>;
+}
+
+/** The drawer's searchable rows, worked out when it draws. */
+interface QnObsIndex {
+  endsOn: string;
+  list: { ob: FvObservation; day: string; month: string; hay: string }[];
+}
+
 export interface ReportQuestionnaireState {
   _activeCourse: string;
   _renderReports: (() => void) | null;
@@ -43,16 +63,16 @@ export interface ReportQuestionnaireState {
   _strictAlign: boolean;
   _added: { row: QnRow; at: number } | null;
   _addedTimer: number | null;
-  _browse: any;
-  _own: any;
+  _browse: QnBrowse | null;
+  _own: QnOwn | null;
   _lineEdit: string | null;
   _supportMenu: boolean;
   _langMenu: boolean;
-  _shared: any;
-  _drawer: any;
+  _shared: QnSharedState | null;
+  _drawer: QnDrawerState | null;
   _drawerFrom: Element | null;
-  _obsIndex: any;
-  _screen: any;
+  _obsIndex: QnObsIndex | null;
+  _screen: string | null;
 }
 
 export const ReportQuestionnaire = (function () {
@@ -4817,13 +4837,13 @@ export const ReportQuestionnaire = (function () {
     return part + '|' + id;
   }
   function _groupOpen(part: string, id: string) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var k = _groupKey(part, id);
     if (b.q.trim()) return b.openQ[k] !== false;
     return !!b.open[k];
   }
   function _initGroups(part: string, own: string[]) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     if (b.init[part]) return;
     b.init[part] = true;
     own.forEach(function (id) {
@@ -4844,7 +4864,7 @@ export const ReportQuestionnaire = (function () {
      Closing the class's sentence, as their rows on the card use them. */
   // html-safe: sentences, class lines, case labels, ids and names esc()'d; counts are numbers
   function _browseRowsHtml(cid: string, student: FvStudent, f: QnFacts, ctx: QnCtx) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var course = _courseName(cid);
     var q = b.q.trim().toLowerCase();
@@ -4969,7 +4989,7 @@ export const ReportQuestionnaire = (function () {
   /* The Fits switch: only the sentences that fit the student, or every
      sentence for the part, each with its count. */
   function _fitsHtml(student: FvStudent, ctx: QnCtx) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var p = PARTS.find(function (x) {
       return x.id === b.part;
@@ -4996,7 +5016,7 @@ export const ReportQuestionnaire = (function () {
 
   // html-safe: first name, search text and part labels esc()'d; rows from _browseRowsHtml
   function _browseHtml(cid: string, student: FvStudent, f: QnFacts) {
-    var b = pageState._browse;
+    var b = pageState._browse!;
     var first = _first(student);
     var ctx = _bankContext(cid, student, f);
     var tabs = PARTS.map(function (p) {
@@ -5143,7 +5163,7 @@ export const ReportQuestionnaire = (function () {
      student and still sit under another case, previewed for that case
      ("{He} is {gradeWord}" under Emerging): that row does not fit. */
   function _browseRow(s: QnSentence, ctx: QnCtx, caseId: string | undefined) {
-    var b = pageState._browse || {};
+    var b = (pageState._browse || {}) as Partial<QnBrowse>;
     var part = b.part || (partOf(CommentBank.stepOf(s as any) as string) || {}).id;
     return (
       browseList(part, ctx, {}).rows.find(function (r) {
@@ -5165,7 +5185,7 @@ export const ReportQuestionnaire = (function () {
     if (!s) return;
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var b = pageState._browse || {};
+    var b = (pageState._browse || {}) as Partial<QnBrowse>;
     var step = CommentBank.stepOf(s) as string;
     var hit = _browseRow(s, ctx as any, caseId);
     var row;
@@ -5432,7 +5452,7 @@ export const ReportQuestionnaire = (function () {
   }
   function _ownRow(st: FvStudent) {
     if (!pageState._own || pageState._own.where !== 'row') return null;
-    return (_rows[_rowKey(st)] || [])[pageState._own.index] || null;
+    return (_rows[_rowKey(st)] || [])[pageState._own.index!] || null;
   }
   /* Whether the open box is bound already (no picker): to its row's case. */
   function _ownBound(st: FvStudent) {
@@ -5551,9 +5571,9 @@ export const ReportQuestionnaire = (function () {
   }
   function _ownBind(st: FvStudent, ctx: QnCtx) {
     if (_ownBound(st)) return { row: _ownRow(st) };
-    if (pageState._own.caseKey)
-      return _ownCaseBind(pageState._own.part, pageState._own.caseKey, ctx) || { step: _ownStep(pageState._own.part) };
-    return { step: _ownStep(pageState._own.part) };
+    if (pageState._own!.caseKey)
+      return _ownCaseBind(pageState._own!.part, pageState._own!.caseKey, ctx) || { step: _ownStep(pageState._own!.part) };
+    return { step: _ownStep(pageState._own!.part) };
   }
   /* Classmates' names, so a sentence naming one is not saved. */
   function _othersOf(st: FvStudent) {
@@ -5619,7 +5639,7 @@ export const ReportQuestionnaire = (function () {
 
   // html-safe: the sentence, names, part labels, ids and titles esc()'d; gap and row indexes are numbers; the choice buttons are drawn above with esc()
   function _ownBoxHtml(st: FvStudent) {
-    var o = pageState._own;
+    var o = pageState._own!;
     var first = _first(st);
     if (o.where === 'gap') {
       // At a gap: the sentence goes into the comment there, not the bank.
@@ -5797,7 +5817,7 @@ export const ReportQuestionnaire = (function () {
       var atGap = pageState._own;
       if (!atGap.text.trim()) return;
       pageState._own = null;
-      _insertTyped(st, atGap.gap, atGap.text, atGap.step);
+      _insertTyped(st, atGap.gap!, atGap.text, atGap.step);
       return;
     }
     var c = _ownCompose(st);
@@ -5809,10 +5829,10 @@ export const ReportQuestionnaire = (function () {
     var key = _rowKey(st);
     if (was.where === 'row') {
       var rows = _rows[key] || [];
-      var row = rows[was.index];
+      var row = rows[was.index!];
       var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
       if (was.mode === 'write' && s && row && row.step && !row.edited && CommentBank.fits(s, ctx)) {
-        rows[was.index] = rowFromSentence(s, ctx as any, row.step, was.index === 0);
+        rows[was.index!] = rowFromSentence(s, ctx as any, row.step, was.index === 0);
         _writeRows(st);
       } else _syncRequired();
       _focusSel(
@@ -5829,8 +5849,8 @@ export const ReportQuestionnaire = (function () {
       if (p) pageState._browse.part = p.id;
       // The new sentence's case opens, so it is seen at once.
       browseCase(pageState._browse.part, s).forEach(function (c: string) {
-        pageState._browse.open[_groupKey(pageState._browse.part, c)] = true;
-        pageState._browse.openQ[_groupKey(pageState._browse.part, c)] = true;
+        pageState._browse!.open[_groupKey(pageState._browse!.part, c)] = true;
+        pageState._browse!.openQ[_groupKey(pageState._browse!.part, c)] = true;
       });
     }
     _syncBrowse();
@@ -6572,7 +6592,7 @@ export const ReportQuestionnaire = (function () {
      (before the newest one shown dated on or before the report's last day),
      and the counts. */
   function _obsView() {
-    var d = pageState._drawer || {};
+    var d = (pageState._drawer || {}) as Partial<QnDrawerState>;
     var q = String(d.q || '')
       .trim()
       .toLowerCase();
@@ -6586,7 +6606,7 @@ export const ReportQuestionnaire = (function () {
       shown[x.ob.id] = true;
       n++;
       months[x.month] = (months[x.month] || 0) + 1;
-      if (!cp && pageState._obsIndex.endsOn && x.day <= pageState._obsIndex.endsOn) cp = x.ob.id;
+      if (!cp && pageState._obsIndex!.endsOn && x.day <= pageState._obsIndex!.endsOn) cp = x.ob.id;
     });
     return {
       shown: shown,
@@ -6638,7 +6658,7 @@ export const ReportQuestionnaire = (function () {
         var rows = g.items
           .map(function (x) {
             var id = x.ob.id;
-            var open = !!pageState._drawer.expanded[id];
+            var open = !!pageState._drawer!.expanded[id];
             return `<div class="qno-item" data-obid="${esc(id)}" data-day="${esc(x.day)}"${v.shown[id] ? '' : ' hidden'}>${
               v.cp === id ? `<div class="qno-checkpoint"><span>${esc(cpLine)}</span></div>` : ''
             }${ObsCard.html(x.ob, ctx, {
@@ -6667,9 +6687,9 @@ export const ReportQuestionnaire = (function () {
         </div>
         <button type="button" class="qno-close" data-action="tqCloseDrawer" title="Close (Esc)" aria-label="Close observations">✕</button>
       </div>
-      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), pageState._drawer.filter || 'all')}</div>
+      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), pageState._drawer!.filter || 'all')}</div>
       <div class="qno-search">
-        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(pageState._drawer.q || '')}" autocomplete="off"></div>
+        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(pageState._drawer!.q || '')}" autocomplete="off"></div>
         <span class="qno-showing" id="tq-obs-showing">${esc(_showingText(v))}</span>
       </div>
       <div class="qno-panel-list" id="tq-obs-list">
@@ -6685,7 +6705,7 @@ export const ReportQuestionnaire = (function () {
     if (!root || !pageState._drawer || pageState._drawer.kind !== 'obs' || !root.querySelectorAll) return;
     var v = _obsView();
     root.querySelectorAll('.qno-seg').forEach(function (b) {
-      var on = b.getAttribute('data-filter') === (pageState._drawer.filter || 'all');
+      var on = b.getAttribute('data-filter') === (pageState._drawer!.filter || 'all');
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
