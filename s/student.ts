@@ -30,19 +30,28 @@
    The render functions are pure (state in, HTML out) and exposed as
    StudentPage._test for tests. */
 import { StudentGrowBox } from './grow-box.ts';
+import type { StudentDataPage } from './student-data.ts';
+
+/** What a code opens, as the page holds it in `S.data`: a slip's or card's check, then its parts (Demo Mode's and a card's questionnaire too). */
+export interface StudentSlip extends SqData {
+  kind?: string;
+  also_password?: boolean;
+  /** The parts' titles and counts, kept for the check before the parts are shown. */
+  preview?: import('../types/strict/L1-09').SlipPart[];
+}
 
 export interface StudentPageState {
   screen: string;
   code: string;
   typed: string;
-  data: any;
+  data: StudentSlip | null;
   part: number;
   answers: Record<string, any>;
   message: string;
   sending: boolean;
   demo: boolean;
   demoSend: boolean;
-  send: any;
+  send: StudentSendJob | null;
   demoSent: Record<string, any>;
   realWork: any;
   demoReflect: boolean;
@@ -51,18 +60,18 @@ export interface StudentPageState {
   demoRevise: boolean;
   demoRevisions: any;
   compare: boolean;
-  reflect: any;
-  sendAsk: any;
+  reflect: RflState | null;
+  sendAsk: StudentSendAsk | null;
   ident: any;
   number: string;
   bday: { m: string; d: string; y: string };
-  page: any;
+  page: StudentDataPage | null;
   heading: string;
   again: boolean;
   from: string;
   settings: boolean;
   textSize: string;
-  reply: any;
+  reply: SvReplyPage | null;
   tab: string;
   segment: string;
   pick: string;
@@ -86,7 +95,7 @@ export interface StudentPageState {
   calm?: boolean;
   demoRec?: boolean;
   demoFail?: any;
-  reflectOn?: boolean;
+  reflectOn?: string | null;
   realFeedback?: any;
   realGroups?: any;
   realRevisionPages?: any;
@@ -348,8 +357,8 @@ export var StudentPage = (function () {
   /* Who are you? A birthday or student number, or the slip's or card's
      password. */
   function identityFields(state: StudentPageState) {
-    var by = state.data.check;
-    var paper = paperOf(state.data);
+    var by = state.data!.check;
+    var paper = paperOf(state.data!);
     var msg = state.message ? '<p class="sp-msg" role="alert" id="sp-check-msg">' + esc(state.message) + '</p>' : '';
     // With a message up, each field says it is the one the message is about.
     var told = state.message ? ' aria-describedby="sp-check-msg" aria-invalid="true"' : '';
@@ -369,7 +378,7 @@ export var StudentPage = (function () {
     }
     // A password printed before the teacher added a birthday or number still
     // works: the same box takes it.
-    var pw = !!state.data.also_password;
+    var pw = !!state.data!.also_password;
     return (
       '<p class="sp-lead">To make sure it\u2019s you, enter your birthday or your student number' +
       (pw ? ', or the password on your ' + paper : '') +
@@ -972,8 +981,8 @@ export var StudentPage = (function () {
                 message(reply) → the card's words for a refusal,
                 stops(reply) → whether that refusal ends the check }. */
   function verifyIdentity(card?: import('../types/strict/L1-09').CardCheck | null) {
-    var by = S.data.check;
-    var paper = paperOf(S.data);
+    var by = S.data!.check;
+    var paper = paperOf(S.data!);
     // Prettier moves this cast to the wrong brackets, so it leaves the line alone.
     // prettier-ignore
     var typed = (((root.querySelector('#sp-ident') || {}) as HTMLInputElement).value || '').trim();
@@ -1007,7 +1016,7 @@ export var StudentPage = (function () {
       }
       if (m && dd && y) ident.birthday = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
       if (typed) ident.student_number = typed;
-      if (typed && S.data.also_password && typed.length <= 16) ident.password = typed;
+      if (typed && S.data!.also_password && typed.length <= 16) ident.password = typed;
       if (!some && !typed && !(card && S.demo)) {
         S.message = 'Choose your birthday or type your student number.';
         paint(back);
@@ -1020,9 +1029,9 @@ export var StudentPage = (function () {
       if (res && res.ok && card) return card.ok(res);
       if (res && res.ok) {
         S.ident = ident;
-        S.data.parts = res.parts || [];
-        S.data.context = res.context || {};
-        S.data.check = null;
+        S.data!.parts = res.parts || [];
+        S.data!.context = res.context || {};
+        S.data!.check = null;
         S.part = 0;
         S.answers = {};
         loadDraft();
@@ -1190,18 +1199,18 @@ export var StudentPage = (function () {
       S.screen = 'loading';
       paint();
       loadDemoTemplates(function () {
-        S.data = demoData(/about/i.test(h) ? 'about' : 'reflection');
+        S.data = demoData(/about/i.test(h) ? 'about' : 'reflection') as StudentSlip;
         // The reflection asks who you are, as a real slip does (any answer
         // passes in Demo Mode); About Me shows the screen after the check.
-        if (!/about/i.test(h) && S.data.parts.length) {
-          S.demoParts = S.data.parts;
-          S.demoContext = S.data.context;
-          S.data.preview = slipParts(S.data);
-          delete S.data.parts;
-          delete S.data.context;
-          S.data.check = 'identity';
+        if (!/about/i.test(h) && S.data!.parts.length) {
+          S.demoParts = S.data!.parts;
+          S.demoContext = S.data!.context;
+          S.data!.preview = slipParts(S.data!);
+          delete (S.data as Partial<StudentSlip>).parts;
+          delete S.data!.context;
+          S.data!.check = 'identity';
         }
-        S.screen = S.data.parts || S.data.check ? 'confirm' : 'start';
+        S.screen = S.data!.parts || S.data!.check ? 'confirm' : 'start';
         paint();
       });
       return;
