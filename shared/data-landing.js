@@ -504,18 +504,12 @@ Object.assign(window, {
   _attemptInitialBootstrap,
   _bootstrapWithRetry,
   _enterDegradedMode,
-  _scheduleRecoveryProbe,
-  _attemptRecoveryProbe,
   retrySupabaseRecovery,
   _exitDegradedMode,
   _scopeLocalDataToTeacher,
   _purgeUnlistedCourseData,
-  _releaseDiscardsByClassList,
   _removeLocalKeys,
   _takeBootstrap,
-  _savedClassListFor,
-  _holdForSignIn,
-  _serverClassListAfterDraw,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
