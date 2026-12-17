@@ -90,11 +90,11 @@ export const BulletinSeen = (function () {
       true,
     );
 
-  var REACTIONS = [
-    ['got_it', 'is-got'],
-    ['done', 'is-done'],
-    ['question', 'is-question'],
-  ];
+  var /** @type {Array<['got_it' | 'done' | 'question', string]>} */ REACTIONS = [
+      ['got_it', 'is-got'],
+      ['done', 'is-done'],
+      ['question', 'is-question'],
+    ];
 
   /**
    * The panel's inside, once who has seen it has been read.

@@ -136,6 +136,7 @@ export const WritingModel = (function () {
 
   /** Where each run sits in the plain text, in code points: [{line, cell, run, start, end}]. @param {Doc} doc */
   function spans(doc) {
+    /** @type {{ line: number, cell: number, run: number, start: number, end: number }[]} */
     var out = [];
     var at = 0;
     lines(doc).forEach(function (cells, line) {

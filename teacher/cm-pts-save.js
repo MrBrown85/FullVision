@@ -38,6 +38,7 @@ export const CmPtsSave = (function () {
   /* Course Percentage's half first (its own question when a Calculation changes an ended term's %),
      then the markers; with only Course Percentage changed, the edit closes once it is saved. Nothing
      of either is written if the categories cannot be saved (offline, changed on another device). */
+  /** @param {string} cid */
   function both(cid) {
     // Only the markers changed: written at once, as always.
     if (!CmPctEdit.changed(cid)) return commit(cid, E.draft(cid));
@@ -52,6 +53,10 @@ export const CmPtsSave = (function () {
       });
     });
   }
+  /**
+   * @param {string} cid
+   * @param {import('../types/strict/L2-22').ModelScale | null} scale
+   */
   function commit(cid, scale) {
     // What was stored before; a class that never saved a scale has none.
     var was = getCourseConfig(cid).gradingScale;
@@ -75,6 +80,10 @@ export const CmPtsSave = (function () {
       E.host().render();
     });
   }
+  /**
+   * @param {string} cid
+   * @param {import('../types/strict/L2-22').ModelScale | null} scale
+   */
   function write(cid, scale) {
     var cc = getCourseConfig(cid);
     cc.gradingScale = scale;
@@ -82,8 +91,9 @@ export const CmPtsSave = (function () {
     if (typeof clearProfCache === 'function') clearProfCache();
   }
 
-  // html-safe: fixed markup; every step label, level and percent through esc
   // One row for each step that moved and a line for each band start.
+  /** @param {ReturnType<typeof CmPtsModel.changes>} c */
+  // html-safe: fixed markup; every step label, level and percent through esc
   function askRows(c) {
     var rows = c.steps
       .map(function (s) {
@@ -112,6 +122,10 @@ export const CmPtsSave = (function () {
       );
     return '<div class="cm-pts-ask">' + rows.join('') + '</div>';
   }
+  /**
+   * @param {string} cid
+   * @param {ReturnType<typeof CmPtsModel.gradeEffects>} fx
+   */
   function askMessage(cid, fx) {
     var n = fx.moves.length;
     var ended = E.host().endedTerm(cid);
@@ -148,8 +162,8 @@ export const CmPtsSave = (function () {
       'primary',
       function () {
         // The question was open a while: look again before writing.
-        if (E.reconcile(cid)) return E.host().render();
-        if (E.editing(cid) && E.changed(cid)) both(cid);
+        if (E.reconcile(/** @type {string} */ (cid))) return E.host().render();
+        if (E.editing(cid) && E.changed(/** @type {string} */ (cid))) both(/** @type {string} */ (cid));
       },
       'Cancel',
     );
@@ -165,6 +179,11 @@ export const CmPtsSave = (function () {
      78.9%" when the draft changes it, and the students whose letter changes
      (the first six, then "and N more"). The grades are calc.js's, worked out
      under the saved scale and under the draft; nothing is saved. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} nowText
+   */
   function checkNotes(cid, sid, nowText) {
     var none = { was: '', moves: '' };
     var shown = E.shownScale(cid);
@@ -202,12 +221,13 @@ export const CmPtsSave = (function () {
      picked in Check With a Student under the draft and as saved, and how many
      letter grades change. Empty when the draft moves no grade shown. */
   // html-safe: the name and every grade through esc
+  /** @param {string} cid */
   function previewHtml(cid) {
     var shown = E.shownScale(cid);
     var saved = getGradingScale(cid);
     var st = CmGrading.checkStudent(cid);
     if (!shown || !st || !M.differs(saved, shown)) return '';
-    var read = function (scale) {
+    var read = function (/** @type {import('../types/strict/L2-22').ModelScale} */ scale) {
       return readAsOfTerm(cid, null, function () {
         return withGradingScale(cid, scale, function () {
           return studentGradeSummary(cid, st.id).text || 'No scores yet';

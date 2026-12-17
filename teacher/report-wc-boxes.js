@@ -15,6 +15,10 @@ export const ReportWcBoxes = (function () {
   var M = ReportWcBoxesMore;
 
   /* A fact row of a box. */
+  /**
+   * @param {Partial<import('../types/strict/L0-08').WcFact>} o
+   * @returns {import('../types/strict/L0-08').WcFact}
+   */
   function fact(o) {
     return Object.assign(
       {
@@ -41,13 +45,23 @@ export const ReportWcBoxes = (function () {
       o,
     );
   }
+  /**
+   * @param {string} label
+   * @param {string} act
+   * @param {Record<string, unknown>} [data]
+   * @param {boolean} [on]
+   * @returns {import('../types/strict/L0-08').WcBtn}
+   */
   function btn(label, act, data, on) {
     return { label: label, act: act, data: data || {}, on: !!on };
   }
 
   /* The rows of the comment sitting in a box, as { ri, row }. */
-  function rowsIn(env, key) {
-    var out = [];
+  function rowsIn(
+    /** @type {Pick<import('../types/strict/L1-17').WcBoxesEnv, 'rows' | 'required' | 'isBest'>} */ env,
+    /** @type {string} */ key,
+  ) {
+    var /** @type {import('../types/strict/L0-08').WcMine[]} */ out = [];
     env.rows.forEach(function (row, ri) {
       if (env.required(row)) return;
       if (P.boxOf(row, env.isBest(row)) === key) out.push({ ri: ri, row: row });
@@ -56,8 +70,15 @@ export const ReportWcBoxes = (function () {
   }
   /* The lines of a fact: the rows of the box that rest on its key, each
      row under one fact only (the first that claims it). */
+  /**
+   * @param {Pick<import('../types/strict/L1-17').WcBoxesEnv, 'line'>} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @param {Record<number, boolean>} taken
+   * @param {string} key
+   * @param {(row: QnRow) => boolean} [pick]
+   */
   function takeLines(env, mine, taken, key, pick) {
-    var out = [];
+    var /** @type {import('../types/strict/L0-08').WcLine[]} */ out = [];
     mine.forEach(function (x) {
       if (taken[x.ri] || !(pick ? pick(x.row) : P.has(x.row, key))) return;
       taken[x.ri] = true;
@@ -71,7 +92,12 @@ export const ReportWcBoxes = (function () {
   /* The first bank sentence of the box's steps that fits the context, is not
      in the comment, and (with a fact key) rests on that fact; the least
      used in the class first. null when there is none. */
-  function _usable(pool, taken, factKey, ctx) {
+  function _usable(
+    /** @type {CbSentence[]} */ pool,
+    /** @type {Record<string, boolean>} */ taken,
+    /** @type {string | null | undefined} */ factKey,
+    /** @type {CbCtx} */ ctx,
+  ) {
     return pool.filter(function (s) {
       if (taken[s.id] || !CommentBank.fits(s, ctx)) return false;
       return !factKey || CommentBank.provenance(s, ctx).factKeys.indexOf(factKey) >= 0;
@@ -79,7 +105,12 @@ export const ReportWcBoxes = (function () {
   }
   /* The best tier of the step first; every bank sentence of the step when
      that tier has none that fits. */
-  function _poolFor(step, taken, factKey, ctx) {
+  function _poolFor(
+    /** @type {string} */ step,
+    /** @type {Record<string, boolean>} */ taken,
+    /** @type {string | null | undefined} */ factKey,
+    /** @type {CbCtx} */ ctx,
+  ) {
     var ok = _usable(CommentBank.stepPool(step, ctx) || [], taken, factKey, ctx);
     if (ok.length) return ok;
     var all = COMMENT_BANK.sentences.filter(function (s) {
@@ -87,12 +118,17 @@ export const ReportWcBoxes = (function () {
     });
     return _usable(all, taken, factKey, ctx);
   }
-  function candidate(env, boxKey, factKey, ctx) {
-    var taken = {};
+  function candidate(
+    /** @type {Pick<import('../types/strict/L1-17').WcBoxesEnv, 'rows' | 'usage'>} */ env,
+    /** @type {string} */ boxKey,
+    /** @type {string | null | undefined} */ factKey,
+    /** @type {CbCtx} */ ctx,
+  ) {
+    var /** @type {Record<string, boolean>} */ taken = {};
     env.rows.forEach(function (r) {
       taken[r.id] = true;
     });
-    var steps = P.BOX_STEPS[boxKey] || [];
+    var steps = /** @type {Record<string, string[]>} */ (P.BOX_STEPS)[boxKey] || [];
     for (var i = 0; i < steps.length; i++) {
       var ok = _poolFor(steps[i], taken, factKey, ctx);
       ok.sort(function (a, b) {
@@ -103,13 +139,17 @@ export const ReportWcBoxes = (function () {
     return null;
   }
   /* A context that names this skill as the strength or the next step. */
-  function ctxFor(env, kind, comp) {
+  function ctxFor(
+    /** @type {Pick<import('../types/strict/L1-17').WcBoxesEnv, 'f' | 'picks'>} */ env,
+    /** @type {string} */ kind,
+    /** @type {CbComp | { id: string }} */ comp,
+  ) {
     var f = Object.assign({}, env.f);
     if (kind === 'strength') f.strengthPickId = comp.id;
     if (kind === 'best') f.bestPickId = comp.id;
     var ctx = CommentBank.context(f, env.picks);
     if (kind === 'next') {
-      var sk = CommentBank.skillFor(env.f, comp);
+      var sk = 'scores' in comp ? CommentBank.skillFor(env.f, comp) : null;
       if (!sk) return null;
       var facts = Object.assign({}, ctx._facts || {}, { nextSkill: ['comp:' + comp.id] });
       ctx = Object.assign({}, ctx, { nextSkill: sk.skill, levelStep: '', _facts: facts });
@@ -119,8 +159,11 @@ export const ReportWcBoxes = (function () {
 
   /* ── The boxes ───────────────────────────────────────────── */
 
-  function gradeBox(env, mine) {
-    var said = {};
+  function gradeBox(
+    /** @type {import('../types/strict/L1-17').WcBoxesEnv} */ env,
+    /** @type {import('../types/strict/L0-08').WcMine[]} */ mine,
+  ) {
+    var /** @type {Record<number, boolean>} */ said = {};
     var g = fact({
       id: 'grade',
       name: 'Grade So Far This Year',
@@ -149,8 +192,11 @@ export const ReportWcBoxes = (function () {
     return { facts: facts, head: env.gradeText, foot: [], top: [] };
   }
 
-  function bestBox(env, mine) {
-    var taken = {};
+  function bestBox(
+    /** @type {import('../types/strict/L1-17').WcBoxesEnv} */ env,
+    /** @type {import('../types/strict/L0-08').WcMine[]} */ mine,
+  ) {
+    var /** @type {Record<number, boolean>} */ taken = {};
     var order = env.bestOrder;
     var named = mine.length
       ? order.find(function (w) {
@@ -172,7 +218,7 @@ export const ReportWcBoxes = (function () {
       }
       return f;
     });
-    var foot = [];
+    var /** @type {import('../types/strict/L0-08').WcBtn[]} */ foot = [];
     if (order.length > 6)
       foot.push(btn(env.piecesAll ? 'Show Fewer' : 'All ' + order.length + ' Assignments…', 'wcPieces', {}));
     var top = order[0];
@@ -199,8 +245,11 @@ export const ReportWcBoxes = (function () {
     };
   }
 
-  function strengthBox(env, mine) {
-    var taken = {};
+  function strengthBox(
+    /** @type {import('../types/strict/L1-17').WcBoxesEnv} */ env,
+    /** @type {import('../types/strict/L0-08').WcMine[]} */ mine,
+  ) {
+    var /** @type {Record<number, boolean>} */ taken = {};
     var comps = env.comps
       .filter(function (c) {
         return c.level > 0;
@@ -242,24 +291,25 @@ export const ReportWcBoxes = (function () {
     };
   }
 
-  var BUILD = {
-    grade: gradeBox,
-    best: bestBox,
-    strength: strengthBox,
-    habits: (env, mine) => ReportWcHabits.box(env, mine),
-    att: M.att,
-    voice: M.voice,
-    obs: M.obs,
-    missing: M.missing,
-    next: M.next,
-    cls: M.cls,
-    yours: M.yours,
-  };
+  var /** @type {Record<string, (env: import('../types/strict/L1-17').WcBoxesEnv, mine: import('../types/strict/L0-08').WcMine[]) => import('../types/strict/L0-08').WcBoxModel>} */ BUILD =
+      {
+        grade: gradeBox,
+        best: bestBox,
+        strength: strengthBox,
+        habits: (env, mine) => ReportWcHabits.box(env, mine),
+        att: M.att,
+        voice: M.voice,
+        obs: M.obs,
+        missing: M.missing,
+        next: M.next,
+        cls: M.cls,
+        yours: M.yours,
+      };
 
   /* Whether a typed search finds this fact or one of its lines. */
-  function hit(f, q) {
+  function hit(/** @type {import('../types/strict/L0-08').WcFact} */ f, /** @type {string} */ q) {
     if (!q) return true;
-    var has = function (t) {
+    var has = function (/** @type {unknown} */ t) {
       return (
         String(t || '')
           .toLowerCase()
@@ -278,19 +328,23 @@ export const ReportWcBoxes = (function () {
   /* The boxes for the student on screen, each { key, label, tint, icon,
      head, only, said (rows it holds), open, facts, top, foot, note }. */
   /* The Browse Sentences part each box opens ("All N Strength Sentences…"). */
-  var BROWSE_PART = {
-    grade: 'grade',
-    best: 'bestPiece',
-    strength: 'strengths',
-    habits: 'habits',
-    att: 'habits',
-    missing: 'notHandedIn',
-    next: 'nextStep',
-    cls: 'support',
-  };
+  var /** @type {Record<string, string>} */ BROWSE_PART = {
+      grade: 'grade',
+      best: 'bestPiece',
+      strength: 'strengths',
+      habits: 'habits',
+      att: 'habits',
+      missing: 'notHandedIn',
+      next: 'nextStep',
+      cls: 'support',
+    };
 
   /* A Say This shows only when the bank has a sentence for the fact; a skill or piece it has none for says so. */
-  function settleSay(env, key, facts) {
+  function settleSay(
+    /** @type {Pick<import('../types/strict/L1-17').WcBoxesEnv, 'canSay'>} */ env,
+    /** @type {string} */ key,
+    /** @type {import('../types/strict/L1-17').WcFactDrawn[]} */ facts,
+  ) {
     facts.forEach(function (f) {
       if (f.sayData && !env.canSay(f.sayData)) {
         if (/^(comp|work):/.test(f.sayData.fact)) f.writeBox = key;
@@ -299,7 +353,7 @@ export const ReportWcBoxes = (function () {
     });
   }
 
-  function build(env) {
+  function build(/** @type {import('../types/strict/L1-17').WcBoxesEnv} */ env) {
     var q = String(env.q || '')
       .trim()
       .toLowerCase();
@@ -314,7 +368,7 @@ export const ReportWcBoxes = (function () {
       var openNow = env.openOf(b.key) || !!q || !!requiredHere || attention;
       var model = BUILD[b.key](Object.assign({}, env, { open: true }), mine);
       var float = M.arrange(b.key, model);
-      var facts = model.facts.filter(function (f) {
+      var facts = /** @type {import('../types/strict/L1-17').WcFactDrawn[]} */ (model.facts).filter(function (f) {
         return hit(f, q);
       });
       if (openNow) settleSay(env, b.key, facts);

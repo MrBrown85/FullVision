@@ -18,7 +18,7 @@ export const CardShow = (function () {
      keeps only its fingerprint (DECISIONS, "Card codes the database cannot
      read"), so a lost card is replaced, not shown again. */
   // The QR maker (vendor/qrcode.js) loads on first use, as printing loads it (router.js withScripts).
-  function open(items, cardOf) {
+  function open(/** @type {StudentCardItem[]} */ items, /** @type {(item: StudentCardItem) => string} */ cardOf) {
     if (typeof document === 'undefined' || !items || !items.length) return;
     var R = /** @type {any} */ (window).Router;
     if (R && R.withScripts && typeof (/** @type {any} */ (window).qrcode) !== 'function') {
@@ -29,7 +29,7 @@ export const CardShow = (function () {
     }
     draw0(items, cardOf);
   }
-  function draw0(items, cardOf) {
+  function draw0(/** @type {StudentCardItem[]} */ items, /** @type {(item: StudentCardItem) => string} */ cardOf) {
     var at = 0;
     /** @type {any} */
     var trigger = document.activeElement;
@@ -72,14 +72,14 @@ export const CardShow = (function () {
           ? '<button type="button" class="btn btn-primary" data-sc-show="done">Done</button>'
           : '<button type="button" class="btn btn-ghost" data-sc-show="done">Done</button>' +
             '<button type="button" class="btn btn-primary" data-sc-show="next">' +
-            esc('Next: ' + next.name) +
+            esc('Next: ' + /** @type {StudentCardItem} */ (next).name) +
             '</button>') +
         '</div></div>';
       /** @type {any} */
       var primary = overlay.querySelector('.btn-primary');
       if (primary) primary.focus();
     };
-    var onKey = function (e) {
+    var onKey = function (/** @type {KeyboardEvent} */ e) {
       if (!overlay.isConnected) return;
       if (e.key === 'Escape') {
         e.preventDefault();

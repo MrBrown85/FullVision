@@ -10,13 +10,14 @@ export const CmClassActions = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var blockChipSelect,
-    blockOtherInput,
-    blockPickerHtml,
-    readBlockPicker,
-    renderClassManager,
-    state,
-    _cmPhotosBeforeDelete;
+  var /** @type {import('../types/strict/L2-22').CmClassActionsHandover['blockChipSelect']} */ blockChipSelect,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['blockOtherInput']} */ blockOtherInput,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['blockPickerHtml']} */ blockPickerHtml,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['readBlockPicker']} */ readBlockPicker,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['renderClassManager']} */ renderClassManager,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['state']} */ state,
+    /** @type {import('../types/strict/L2-22').CmClassActionsHandover['_cmPhotosBeforeDelete']} */ _cmPhotosBeforeDelete;
+  /** @param {import('../types/strict/L2-22').CmClassActionsHandover} h */
   function configure(h) {
     if ('blockChipSelect' in h) blockChipSelect = h.blockChipSelect;
     if ('blockOtherInput' in h) blockOtherInput = h.blockOtherInput;
@@ -28,6 +29,7 @@ export const CmClassActions = (function () {
   }
 
   /* ── CM Delete / Archive / Duplicate ────────────────────── */
+  /** @param {string} cid */
   function cmToggleArchive(cid) {
     var nextArchived = !isCourseArchived(cid);
     updateCourse(cid, { archived: nextArchived });
@@ -47,6 +49,7 @@ export const CmClassActions = (function () {
   // Only archived classes can be deleted, so a class is always archived (and
   // out of every class menu) before it can go. delete_course hides it now and
   // fv_retention_cleanup erases it 30 days later.
+  /** @param {string} cid */
   function cmDeleteCourse(cid) {
     var course = COURSES[cid];
     if (!course || !isCourseArchived(cid)) return;
@@ -57,6 +60,7 @@ export const CmClassActions = (function () {
     });
   }
 
+  /** @param {string} cid @param {FvCourse} course @param {boolean} photos */
   function _cmConfirmDeleteCourse(cid, course, photos) {
     showConfirm(
       'Delete Class',
@@ -94,6 +98,7 @@ export const CmClassActions = (function () {
   /* Everything the class holds, as one JSON file the teacher keeps.
      Restore Class from Backup (shared/backup-restore.js) reads it back.
      courseInfo and rubricChecks are in backups from Nov 2026 on. */
+  /** @param {string} cid */
   function cmDownloadBackup(cid) {
     if (!COURSES[cid]) return;
     var data = {
@@ -173,21 +178,24 @@ export const CmClassActions = (function () {
       document.removeEventListener('keydown', onKey, true);
       focusBack();
     }
+    /** @param {KeyboardEvent} e */
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
       }
     }
+    /** @param {number} n @param {string} word */
     function plural(n, word) {
       return n + ' ' + word + (n === 1 ? '' : 's');
     }
+    /** @param {string} text */
     function showFile(text) {
       try {
         backup = FVBackupRestore.parseBackup(text);
       } catch (err) {
         backup = null;
-        /** @type {any} */ (summary).textContent = err.message;
+        /** @type {any} */ (summary).textContent = /** @type {Error} */ (err).message;
         /** @type {any} */ (nameField).hidden = true;
         /** @type {any} */ (okBtn).disabled = true;
         return;
@@ -216,6 +224,7 @@ export const CmClassActions = (function () {
     function restore() {
       if (!backup) return;
       var name = /** @type {any} */ (nameInput).value.trim() || 'Restored Class';
+      /** @type {ReturnType<typeof FVBackupRestore.restoreClassFromBackup>} */
       var restored;
       try {
         restored = FVBackupRestore.restoreClassFromBackup(backup, { name: name });
@@ -243,7 +252,7 @@ export const CmClassActions = (function () {
       if (e.target === overlay || /** @type {any} */ (e.target).id === 'cm-restore-cancel') return close();
       if (/** @type {any} */ (e.target).id === 'cm-restore-ok') restore();
     });
-    /** @type {any} */ (nameInput).addEventListener('keydown', function (e) {
+    /** @type {any} */ (nameInput).addEventListener('keydown', function (/** @type {KeyboardEvent} */ e) {
       if (/** @type {any} */ (e).key === 'Enter') restore();
     });
     /** @type {any} */ (fileInput).addEventListener('change', function () {
@@ -256,6 +265,7 @@ export const CmClassActions = (function () {
     /** @type {any} */ (fileInput).focus();
   }
 
+  /** @param {string} sourceCid */
   function cmDuplicateCourse(sourceCid) {
     var src = COURSES[sourceCid];
     if (!src) return;
@@ -284,6 +294,7 @@ export const CmClassActions = (function () {
       document.removeEventListener('keydown', onKey, true);
       focusBack();
     }
+    /** @param {KeyboardEvent} e */
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -306,12 +317,14 @@ export const CmClassActions = (function () {
       }
     });
     overlay.addEventListener('input', function (e) {
-      if (/** @type {any} */ (e.target).classList.contains('cm-block-other')) blockOtherInput(e.target);
+      if (/** @type {any} */ (e.target).classList.contains('cm-block-other'))
+        blockOtherInput(/** @type {HTMLInputElement & { dataset: { picker: string } }} */ (e.target));
     });
     var first = overlay.querySelector('.cm-block-picker .seg-btn');
     if (first) /** @type {any} */ (first).focus();
   }
 
+  /** @param {string} sourceCid @param {string} block */
   function _cmDuplicateCourse(sourceCid, block) {
     var src = COURSES[sourceCid];
     if (!src) return;
@@ -337,10 +350,10 @@ export const CmClassActions = (function () {
     var cats = getCategories(sourceCid)
       .filter(Boolean)
       .slice()
-      .sort(function (a, b) {
+      .sort(function (/** @type {FvCategory} */ a, /** @type {FvCategory} */ b) {
         return (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
       })
-      .map(function (c, i) {
+      .map(function (/** @type {FvCategory} */ c, /** @type {number} */ i) {
         return { id: uid(), name: c.name, weight: c.weight, displayOrder: i, calcMode: categoryCalcMode(c) };
       });
     if (cats.length) saveCategories(newCourse.id, cats);

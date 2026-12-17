@@ -28,6 +28,11 @@
  *   without(marks, ids)           the marks with those taken out
  *   history(marks)                Undo and Redo over whole sets of marks
  */
+/**
+ * @typedef {MkMark} MarkupMark
+ * @typedef {{ v: number, marks: MarkupMark[] }} MarkupSet
+ * @typedef {{ x: number, y: number }} MarkupPlace
+ */
 export const MarkupDraw = (function () {
   'use strict';
 
@@ -49,17 +54,21 @@ export const MarkupDraw = (function () {
     return 'mk' + Date.now().toString(36) + _seq.toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
 
+  /** @param {unknown} v @param {number} lo @param {number} hi */
   function _num(v, lo, hi) {
     var n = Number(v);
     if (!isFinite(n)) return lo;
     return Math.min(hi, Math.max(lo, n));
   }
+  /** @param {number} n */
   function _f(n) {
     return String(Math.round(n * 10) / 10);
   }
+  /** @param {string | undefined} c */
   function _color(c) {
-    return COLORS[c] || COLORS.red;
+    return COLORS[/** @type {keyof typeof COLORS} */ (c)] || COLORS.red;
   }
+  /** @param {unknown} s */
   function _esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -69,10 +78,12 @@ export const MarkupDraw = (function () {
       .replace(/'/g, '&#39;');
   }
 
+  /** @returns {MarkupSet} */
   function empty() {
     return { v: 1, marks: [] };
   }
 
+  /** @param {MarkupSet | null | undefined} marks @returns {MarkupMark[]} */
   function _list(marks) {
     return (marks && Array.isArray(marks.marks) ? marks.marks : []).filter(function (m) {
       return m && typeof m === 'object';
@@ -81,6 +92,7 @@ export const MarkupDraw = (function () {
 
   /* The page's height over its width, from the picture once it has loaded;
      a letter page before then. */
+  /** @param {{ naturalWidth: number, naturalHeight: number }} img */
   function aspect(img) {
     var w = img && img.naturalWidth;
     var h = img && img.naturalHeight;
@@ -88,6 +100,7 @@ export const MarkupDraw = (function () {
   }
 
   /* The notes in the order they were made, each with its number. */
+  /** @param {MarkupSet | null | undefined} marks */
   function notes(marks) {
     var n = 0;
     return _list(marks)
@@ -100,6 +113,7 @@ export const MarkupDraw = (function () {
       });
   }
 
+  /** @param {number} x @param {number} y @param {number} n @param {string} cls @param {string | null | undefined} title */
   function _pin(x, y, n, cls, title) {
     var r = PIN * VIEW;
     return (
@@ -131,6 +145,7 @@ export const MarkupDraw = (function () {
      a pin's words are its <title>. `opts.pending` is a pin for a note being
      written: { x, y }. */
   // html-safe: every number is formatted by _f; a note's text goes through _esc
+  /** @param {MarkupSet | null | undefined} marks @param {number} asp @param {{ pending?: MarkupPlace | null } | null} [opts] */
   function svgHtml(marks, asp, opts) {
     var o = opts || {};
     var H = VIEW * (asp > 0 ? asp : LETTER);
@@ -237,6 +252,7 @@ export const MarkupDraw = (function () {
      (the centre of its bounding box, which turning does not move) and
      { w, h } its own width and height. `turn` is the CSS rotation, 0, 90,
      180 or 270 degrees clockwise. Answers { x, y }, each 0 to 1. */
+  /** @param {number} clientX @param {number} clientY @param {{ cx: number, cy: number, w: number, h: number }} box @param {number} [turn] */
   function toPage(clientX, clientY, box, turn) {
     var dx = clientX - box.cx;
     var dy = clientY - box.cy;
@@ -261,6 +277,7 @@ export const MarkupDraw = (function () {
   }
 
   // Distance from p to the segment a-b, in page widths (y scaled by aspect).
+  /** @param {MarkupPlace} p @param {number[]} a @param {number[]} b @param {number} asp */
   function _segDist(p, a, b, asp) {
     var px = p.x;
     var py = p.y * asp;
@@ -280,6 +297,7 @@ export const MarkupDraw = (function () {
 
   /* The id of the top mark (the last drawn) within `radius` (a fraction of
      the page's width; 0.015 when left out) of place p, or null. */
+  /** @param {MarkupSet | null | undefined} marks @param {MarkupPlace} p @param {number} asp @param {number} radius */
   function hitTest(marks, p, asp, radius) {
     var a = asp > 0 ? asp : LETTER;
     var r = radius > 0 ? radius : 0.015;
@@ -303,16 +321,18 @@ export const MarkupDraw = (function () {
     return null;
   }
 
+  /** @param {number} n */
   function _r(n) {
     return Math.round(n * 10000) / 10000;
   }
 
   /* A new pen or highlight line, started at p. */
+  /** @param {string} type @param {string} color @param {MarkupPlace} p @returns {MarkupMark & { points: number[][] }} */
   function stroke(type, color, p) {
     return {
       id: _id(),
       type: type === 'highlight' ? 'highlight' : 'pen',
-      color: COLORS[color] ? color : 'red',
+      color: COLORS[/** @type {keyof typeof COLORS} */ (color)] ? color : 'red',
       width: type === 'highlight' ? HIGHLIGHT_WIDTH : PEN_WIDTH,
       points: [[_r(p.x), _r(p.y)]],
     };
@@ -320,6 +340,7 @@ export const MarkupDraw = (function () {
 
   /* The line goes on to p, unless p is too close to its last point to
      matter. Answers true when a point was added. */
+  /** @param {{ points: number[][] }} line @param {MarkupPlace} p */
   function extend(line, p) {
     var last = line.points[line.points.length - 1];
     if (last && Math.abs(last[0] - p.x) < 0.002 && Math.abs(last[1] - p.y) < 0.002) return false;
@@ -328,31 +349,35 @@ export const MarkupDraw = (function () {
   }
 
   /* A note, tick or cross at p. A note takes its words. */
+  /** @param {string} type @param {string} color @param {MarkupPlace} p @param {unknown} [text] @returns {MarkupMark} */
   function place(type, color, p, text) {
-    var m = { id: _id(), type: type, x: _r(p.x), y: _r(p.y) };
+    var /** @type {MarkupMark} */ m = { id: _id(), type: type, x: _r(p.x), y: _r(p.y) };
     if (type === 'note') m.text = String(text || '');
-    else m.color = COLORS[color] ? color : type === 'tick' ? 'green' : 'red';
+    else m.color = COLORS[/** @type {keyof typeof COLORS} */ (color)] ? color : type === 'tick' ? 'green' : 'red';
     return m;
   }
 
+  /** @param {MarkupSet | null | undefined} marks @returns {MarkupSet} */
   function _copy(marks) {
     return JSON.parse(JSON.stringify(marks && marks.v === 1 ? marks : empty()));
   }
 
   /* The marks with the marks `ids` taken out (a new set). */
+  /** @param {MarkupSet | null | undefined} marks @param {string[] | null | undefined} ids */
   function without(marks, ids) {
     var out = _copy(marks);
-    var gone = {};
+    var /** @type {Record<string, boolean>} */ gone = {};
     (ids || []).forEach(function (id) {
       gone[id] = true;
     });
     out.marks = out.marks.filter(function (m) {
-      return !(m && gone[m.id]);
+      return !(m && gone[/** @type {string} */ (m.id)]);
     });
     return out;
   }
 
   /* With one more mark (a new set). */
+  /** @param {MarkupSet | null | undefined} marks @param {MarkupMark} mark */
   function plus(marks, mark) {
     var out = _copy(marks);
     out.marks.push(JSON.parse(JSON.stringify(mark)));
@@ -361,15 +386,16 @@ export const MarkupDraw = (function () {
 
   /* Undo and Redo over whole sets of marks. `now()` is the set on screen;
      `push(next)` makes `next` the set and forgets what was undone. */
+  /** @param {MarkupSet | null | undefined} start */
   function history(start) {
-    var past = [];
-    var future = [];
+    var /** @type {MarkupSet[]} */ past = [];
+    var /** @type {MarkupSet[]} */ future = [];
     var cur = _copy(start);
     return {
       now: function () {
         return _copy(cur);
       },
-      push: function (next) {
+      push: /** @param {MarkupSet} next */ function (next) {
         past.push(cur);
         if (past.length > 200) past.shift();
         cur = _copy(next);
@@ -379,13 +405,13 @@ export const MarkupDraw = (function () {
       undo: function () {
         if (!past.length) return null;
         future.push(cur);
-        cur = past.pop();
+        cur = /** @type {MarkupSet} */ (past.pop());
         return _copy(cur);
       },
       redo: function () {
         if (!future.length) return null;
         past.push(cur);
-        cur = future.pop();
+        cur = /** @type {MarkupSet} */ (future.pop());
         return _copy(cur);
       },
       canUndo: function () {
@@ -394,7 +420,7 @@ export const MarkupDraw = (function () {
       canRedo: function () {
         return future.length > 0;
       },
-      reset: function (marks) {
+      reset: /** @param {MarkupSet | null | undefined} marks */ function (marks) {
         past = [];
         future = [];
         cur = _copy(marks);

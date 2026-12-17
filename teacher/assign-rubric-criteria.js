@@ -10,19 +10,27 @@ export const AssignRubricCriteria = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _cancelBlank, _holdFormRubric, _syncCodes, onRubricSelect, openStart, pageState, render;
+  var /** @type {import('../types/strict/L1-11').L111CriteriaHandover['_cancelBlank']} */ _cancelBlank,
+    /** @type {import('../types/strict/L1-11').L111CriteriaHandover['_holdFormRubric']} */ _holdFormRubric,
+    /** @type {import('../types/strict/L1-11').L111CriteriaHandover['_syncCodes']} */ _syncCodes,
+    /** @type {import('../types/strict/L1-11').L111CriteriaHandover['onRubricSelect']} */ onRubricSelect,
+    /** @type {import('../types/strict/L1-11').L111CriteriaHandover['openStart']} */ openStart,
+    /** @type {import('../types/strict/L1-11').L111CriteriaPageState} */ pageState,
+    /** @type {import('../types/strict/L1-11').L111CriteriaHandover['render']} */ render;
+  /** @param {import('../types/strict/L1-11').L111CriteriaHandover} h */
   function configure(h) {
     if ('_cancelBlank' in h) _cancelBlank = h._cancelBlank;
     if ('_holdFormRubric' in h) _holdFormRubric = h._holdFormRubric;
     if ('_syncCodes' in h) _syncCodes = h._syncCodes;
     if ('onRubricSelect' in h) onRubricSelect = h.onRubricSelect;
     if ('openStart' in h) openStart = h.openStart;
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('render' in h) render = h.render;
   }
 
   /* ── Advanced Rubrics: the checkboxes in each level cell ──────────── */
   /* Replace one level's checkboxes, renumbering them; other levels stay. */
+  /** @param {import('../shared/rubric-checks.js').RubricCheckCriterion} crit @param {number} level @param {import('../shared/rubric-checks.js').RubricCheck[]} list */
   function _setLevelChecks(crit, level, list) {
     var others = (crit.checks || []).filter(function (k) {
       return k && Number(k.level) !== level;
@@ -34,6 +42,7 @@ export const AssignRubricCriteria = (function () {
     crit.checks = others.concat(list);
   }
   /* A checkbox without a label is nothing to save. */
+  /** @param {FvRubric} rubric */
   function _dropBlankChecks(rubric) {
     if (window.RubricCommentLines) RubricCommentLines.dropBlank(rubric);
     (rubric.criteria || []).forEach(function (c) {
@@ -81,6 +90,7 @@ export const AssignRubricCriteria = (function () {
       _doCancel,
     );
   }
+  /** @param {string} [givenName] */
   function saveRubricEdit(givenName) {
     if (!pageState._editingRubric) return;
     var nameInput = /** @type {any} */ (document.getElementById('re-name'));
@@ -124,8 +134,8 @@ export const AssignRubricCriteria = (function () {
     delete pageState._editingRubric._isNew;
     if (isNew) rubrics.push(pageState._editingRubric);
     else {
-      var idx = rubrics.findIndex(function (r) {
-        return r.id === pageState._editingRubric.id;
+      var idx = rubrics.findIndex(function (/** @type {FvRubric} */ r) {
+        return r.id === /** @type {FvRubric} */ (pageState._editingRubric).id;
       });
       if (idx >= 0) rubrics[idx] = pageState._editingRubric;
       else rubrics.push(pageState._editingRubric);
@@ -161,9 +171,11 @@ export const AssignRubricCriteria = (function () {
       if (linkedBefore && linkedAfter.copyGroup && window.RubricLibrary) {
         var finalId = result && result.idMap && result.idMap[savedId] ? result.idMap[savedId] : savedId;
         var saved =
-          (result && Array.isArray(result.rubrics) ? result.rubrics : getRubrics(cid)).find(function (r) {
-            return r.id === finalId;
-          }) || linkedAfter;
+          (result && Array.isArray(result.rubrics) ? result.rubrics : getRubrics(cid)).find(
+            function (/** @type {FvRubric} */ r) {
+              return r.id === finalId;
+            },
+          ) || linkedAfter;
         RubricLibrary.offerLinkedEdit(cid, linkedBefore, saved).then(function (names) {
           if (names && names.length) render();
         });
@@ -176,7 +188,7 @@ export const AssignRubricCriteria = (function () {
         dd.innerHTML =
           '<option value="">None</option>' +
           freshRubrics
-            .map(function (r) {
+            .map(function (/** @type {AssignHeldRubric} */ r) {
               return (
                 '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + r.criteria.length + ' criteria)</option>'
               );
@@ -184,11 +196,11 @@ export const AssignRubricCriteria = (function () {
             .join('');
         var finalId = result && result.idMap && result.idMap[savedId] ? result.idMap[savedId] : savedId;
         if (
-          !freshRubrics.find(function (r) {
+          !freshRubrics.find(function (/** @type {FvRubric} */ r) {
             return r.id === finalId;
           })
         ) {
-          var fallback = freshRubrics.find(function (r) {
+          var fallback = freshRubrics.find(function (/** @type {FvRubric} */ r) {
             return r.name === rubricName && (r.criteria || []).length === criteriaCount;
           });
           if (fallback) finalId = fallback.id;

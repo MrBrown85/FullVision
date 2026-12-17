@@ -1423,7 +1423,7 @@ export function getCategoryWeights(cid) {
  * Its points earned and possible are multiplied in the course % (6 points at
  * 4x count as 24), and its scores count that many times toward competency
  * proficiency and level averages. Any kind of scoring can have one.
- * @param {CalcAssessment | null | undefined} assessment - Assessment object; its `weight` is the Factor, 1 when it has none
+ * @param {CalcAssessmentDraft | null | undefined} assessment - Assessment object; its `weight` is the Factor, 1 when it has none
  * @returns {number} Assessment Factor
  */
 export function getAssessmentWeight(assessment) {
@@ -1654,7 +1654,7 @@ export function _rubricAssessmentPoints(cid, studentId, assessment) {
    counts out of. When every criterion weighs 0 they count equally. */
 /**
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function _rubricFullPoints(cid, assessment) {
   // assessment.rubric: a rubric not saved yet (the assessment form's draft).
@@ -2169,7 +2169,7 @@ export function getAssessmentGroupPercentage(cid, studentId, assessments, calcMo
 /**
  * @returns {CourseWorth | null}
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function assessmentCourseWorth(cid, assessment) {
   if (!assessment || isDibelsScored(assessment) || courseGradeMode(cid) === 'proficiency') return null;
@@ -2222,7 +2222,7 @@ export function assessmentCourseWorth(cid, assessment) {
    or null when no % is shown or the work counts toward no grade. */
 /**
  * @param {string} cid
- * @param {CalcAssessment} assessment
+ * @param {CalcAssessmentDraft} assessment
  */
 export function assessmentCategoryShare(cid, assessment) {
   var worth = assessmentCourseWorth(cid, assessment);
@@ -2231,7 +2231,7 @@ export function assessmentCategoryShare(cid, assessment) {
   var hasCategories = ((typeof getCategories === 'function' && getCategories(cid)) || []).length > 0;
   var categoryId = assessment.categoryId || assessment.category_id || null;
   var selfId = assessment.id || null;
-  var weightOf = function (/** @type {CalcAssessment} */ a, /** @type {CourseWorth | null} */ w) {
+  var weightOf = function (/** @type {CalcAssessmentDraft} */ a, /** @type {CourseWorth | null} */ w) {
     if (averaged) return getAssessmentWeight(a);
     return w && w.kind === 'points' ? w.points : 0;
   };
@@ -3063,7 +3063,7 @@ export function rubricWholeTagIds(cid, assessment) {
    order, then the whole rubric's (rubric.tagIds). Every view that lists a
    rubric's competencies reads them here. */
 /**
- * @param {CalcRubric} rubric
+ * @param {CalcRubric | null | undefined} rubric
  */
 export function rubricScoredTagIds(rubric) {
   /** @type {any[]} */
@@ -6163,44 +6163,21 @@ export const Calc = {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _scaleOf,
   withMissingLeftOut,
-  _isLeftOut,
-  _isScoreMap,
-  _activeTerm,
-  _termKey,
   _ck,
   _assessmentDate,
   _scopedAssessments,
-  _everyAssessmentIds,
   _swapProfCaches,
-  _getAW,
-  _getAssessMap,
-  _getSectionById,
-  _pieceIndex,
-  _pieceMeasures,
-  _cmpText,
-  _pieceMadeHereAt,
   _pieceMadeAt,
   _pieceOrderFacts,
-  _pieceRank,
-  _evidenceCompare,
   _orderedEntries,
-  _overallStandsAlone,
-  _holdsPoints,
   _pieceScoreEntry,
   pointsOwnTotal,
-  _ownOutOf,
   pointsPossibleFor,
   pieceTotal,
-  _quizSum,
-  _quizWorth,
-  QUIZ_LEVEL_RULES,
   quizByLevel,
   quizLevelOffered,
   quizLevelAverage,
-  _quizMarkLevel,
-  _quizCompetencyByLevel,
   quizCompetencyEvidence,
   quizDroppedPoints,
   quizResult,
@@ -6210,41 +6187,19 @@ Object.assign(window, {
   quizMatchRight,
   quizOrderRight,
   quizNumberResult,
-  _quizRightAnswer,
-  _quizMarkAnswer,
   quizShortResult,
-  QUIZ_POINTS_BACK,
   _quizFixed,
-  _quizBlank,
-  _quizMarkTry,
-  _quizCompetencies,
-  _quizScore,
   quizSuggestions,
   getCategoryWeights,
   getAssessmentWeight,
-  _scoreBucket,
-  _isScoredEvidence,
   courseShowsLetterGrades,
-  _normalizeAssessmentEntryValue,
-  _rubricLevelValue,
-  _rubricCriterionMax,
-  _isStandardCriterion,
-  _rubricCriterionWeight,
-  _rubricScoredCriteria,
   getRubricAssessmentScore,
-  _rubricAssessmentPoints,
-  _rubricFullPoints,
-  _isRemovedCompetency,
   getAssessmentOverallScore,
   _factoredMeanLevel,
   getCategoryAverage,
   countsAsStepPercents,
-  _levelPercents,
-  _isLinearPercents,
   levelToPercent,
-  _levelPoints,
   percentageToLetter,
-  _assessmentPoints,
   COLUMN_STATUS_RULES,
   columnCountedValue,
   isScoreOutOfRange,
@@ -6252,10 +6207,7 @@ Object.assign(window, {
   assessmentCourseWorth,
   assessmentCategoryShare,
   formatShare,
-  _categoryMode,
-  _assessmentEarnedPossible,
   classAssessmentGroupGrade,
-  _groupGrade,
   groupGradeGap,
   groupGradeDiff,
   groupGradeValue,
@@ -6264,17 +6216,10 @@ Object.assign(window, {
   averageLevels,
   categoryCourseShares,
   nearestScoreLevel,
-  _nearestStep,
   getRoundWholePercent,
-  _roundPercent,
   _onPaper,
   _wholePercent,
-  _oneDecimal,
-  _figureText,
   getRecentScoreLimit,
-  _lastScoredEntries,
-  _criterionIndex,
-  _rubricWholeIndex,
   _assessmentRubric,
   rubricWholeTagIds,
   rubricScoredTagIds,
@@ -6284,19 +6229,15 @@ Object.assign(window, {
   competencyLevelFromCriteria,
   rubricCompetencyRowKeys,
   rubricRowScoreKeys,
-  _columnScoreKeys,
   tagMarksByAssessment,
   countsTowardGrades,
   getCountedTagScores,
-  _assessmentScoreBucket,
   sectionOverrideInView,
   folderAverageNote,
   getCoursesCountEqually,
   courseSubjectIds,
   evidenceChange,
-  completionRing,
   _percentLevel,
-  _levelAtPercent,
   levelBarPercent,
   levelFigure,
   levelChange,
@@ -6306,10 +6247,8 @@ Object.assign(window, {
   studentPointsReading,
   formatPointsPercent,
   levelText,
-  REPORTING_BASES,
   REPORTING_BASIS_TEXT,
   REPORTING_BASIS_NOTE,
-  _reportTermId,
   reportingBasis,
   studentGradeBadges,
   levelCode,
@@ -6318,11 +6257,8 @@ Object.assign(window, {
   studentOverallSortValue,
   classGradeSummary,
   reportName,
-  MONTH_AGO_DAYS,
   monthAgoDate,
   _readAsOfDate,
-  _nowAndMonthAgo,
-  _wordLevel,
   skillMonthChange,
   gradeMonthChange,
   gradeOverYear,
@@ -6339,10 +6275,8 @@ Object.assign(window, {
   previewFolderCountChange,
   previewLearningMapChange,
   previewCoursesEqualChange,
-  _previewOverallChange,
   medianOf,
   classColumnSpread,
-  _spreadBand,
   classColumnLevelCounts,
   levelBands,
   _gridRow,
@@ -6350,11 +6284,9 @@ Object.assign(window, {
   classCompetencyGrid,
   classColumnStatusCounts,
   classFeedbackCounts,
-  _scoreKind,
   earlierInCategory,
   pointsBands,
   completionCounts,
-  DIBELS_RANK,
   dibelsClassResults,
   assessmentCourseShare,
   classSpreadText,

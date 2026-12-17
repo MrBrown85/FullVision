@@ -12,7 +12,9 @@
 export const WritingHtml = (function () {
   'use strict';
 
+  /** @type {Record<string, string>} */
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  /** @type {Record<string, string>} */
   var TAGS = { b: 'strong', i: 'em', u: 'u' };
 
   /** @param {string} s */
@@ -34,7 +36,7 @@ export const WritingHtml = (function () {
     return html;
   }
 
-  /** A line's runs; an empty line keeps its height with a <br>. @param {any[]} runs */
+  /** A line's runs; an empty line keeps its height with a <br>. @param {import('../types/strict/L0-04').WritingRun[] | undefined} runs */
   function line(runs) {
     return runs && runs.length ? runs.map(run).join('') : '<br>';
   }
@@ -80,7 +82,7 @@ export const WritingHtml = (function () {
   /** The document as markup, every word escaped. @param {any} doc */
   function toHTML(doc) {
     return ((doc && doc.blocks) || [])
-      .map(function (b) {
+      .map(function (/** @type {import('../types/strict/L0-04').WritingBlock} */ b) {
         if (b.t === 'ul' || b.t === 'ol') return list(b.t, b.items || []);
         if (b.t === 'table') return table(b.rows || []);
         var tag = b.t === 'h1' || b.t === 'h2' ? b.t : 'p';

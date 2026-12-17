@@ -11,6 +11,12 @@ export const ReportWcCard = (function () {
 
   /* ── The head of the page ────────────────────────────────── */
 
+  /**
+   * @param {import('../types/strict/L1-17').WcCardRq} rq
+   * @param {FvStudent} student
+   * @param {CbFacts} f
+   * @param {string} [q]
+   */
   // html-safe: name, initials, pronouns, designations and ids esc()'d; the avatar colour is from a fixed palette
   function header(rq, student, f, q) {
     var sid = student.id;
@@ -38,7 +44,7 @@ export const ReportWcCard = (function () {
 
   /* One habit's slider with four stops, drawn at its saved rating. */
   // html-safe: the habit's key and name are fixed words, esc()'d
-  function slider(rq, key) {
+  function slider(/** @type {import('../types/strict/L1-17').WcCardRq} */ rq, /** @type {string} */ key) {
     var h = CommentBank.HABITS.find(function (x) {
       return x.key === key;
     });
@@ -54,13 +60,25 @@ export const ReportWcCard = (function () {
     </div>`;
   }
 
+  /**
+   * @param {import('../types/strict/L1-17').WcCardRq} rq
+   * @param {FvStudent} student
+   * @param {QnFacts} f
+   * @param {string} [box]
+   */
   // html-safe: totals are whole numbers or empty; the note is drawn by the main file with esc()
   function attendance(rq, student, f, box) {
-    var att = getTermAttendance(rq.cid(), student.id, rq.termId());
-    var warn = function (k, p) {
+    var /** @type {QnAttendance} */ att = getTermAttendance(rq.cid(), student.id, rq.termId());
+    var warn = function (/** @type {string} */ k, /** @type {string} */ p) {
       return att[k] != null && att[p] != null && att[k] < att[p] ? ' warn' : '';
     };
-    var field = function (id, key, label, prev, v) {
+    var field = function (
+      /** @type {string} */ id,
+      /** @type {string} */ key,
+      /** @type {string} */ label,
+      /** @type {string} */ prev,
+      /** @type {number | null | undefined} */ v,
+    ) {
       return `<label class="qn-att-field">${label}<input type="number" min="0" max="200" step="1" inputmode="numeric" class="qn-att-input${warn(key, prev)}" id="${id}" data-tq-att="${key}" data-sid="${student.id}" aria-label="${label}" title="${label} so far this year, as a total to date. Optional." value="${v == null ? '' : v}"></label>`;
     };
     return (
@@ -73,13 +91,22 @@ export const ReportWcCard = (function () {
   /* ── Observations: for reading only ──────────────────────── */
 
   // html-safe: the observation cards come from ObsCard.html, which escapes every value
-  function observations(rq, student, f) {
+  function observations(
+    /** @type {import('../types/strict/L1-17').WcCardRq} */ rq,
+    /** @type {FvStudent} */ student,
+    /** @type {QnFacts} */ f,
+  ) {
     return /** @type {any} */ (window).ReportQnVoiceObservations._obsBody(rq.cid(), student, f);
   }
 
   /* ── The parts of the Teacher Comment card the main file keeps ── */
 
-  function tabs(rq, cid, sid, termId) {
+  function tabs(
+    /** @type {import('../types/strict/L1-17').WcCardRq} */ rq,
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ termId,
+  ) {
     var earlier = rq.earlierReports(cid, sid, termId);
     var tab = rq.commentTab();
     if (!earlier.length) return [];
@@ -99,7 +126,12 @@ export const ReportWcCard = (function () {
     });
   }
 
-  function parts(rq, cid, student, f) {
+  function parts(
+    /** @type {import('../types/strict/L1-17').WcCardRq} */ rq,
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {QnFacts} */ f,
+  ) {
     var sid = student.id;
     var termId = rq.termId();
     var rating = getStudentTermRating(cid, sid, termId) || {};
@@ -142,7 +174,11 @@ export const ReportWcCard = (function () {
   /* The amber note when a habit sentence says the student hands in work on
      time and the gradebook has work labelled Missing: Rate It a step lower,
      or Keep It. */
-  function habitNote(rq, st, rows) {
+  function habitNote(
+    /** @type {import('../types/strict/L1-17').WcCardRq} */ rq,
+    /** @type {FvStudent} */ st,
+    /** @type {QnRow[]} */ rows,
+  ) {
     var f = rq.facts(st);
     var v = rq.habitsOf(rq.cid(), st, f).completes;
     var nh = f.notHandedIn;

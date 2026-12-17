@@ -55,7 +55,15 @@ export const TakeSyncQueue = (function () {
 
   /** A take's state, held by the queue; no other take is touched. @param {any} q @param {any} take */
   function tqState(q, take) {
-    var st = { take: take, pending: {}, links: {}, done: {}, refused: [], started: false, dropping: false };
+    var st = {
+      take: take,
+      pending: /** @type {Record<number, { blob: Blob, ms: number }>} */ ({}),
+      links: {},
+      done: {},
+      refused: [],
+      started: false,
+      dropping: false,
+    };
     Object.assign(st, { active: false, again: false, running: null, timer: null, failures: 0, expiredOnce: false });
     Object.assign(st, { at: -1, sent: 0 });
     q.states[take.id] = st;

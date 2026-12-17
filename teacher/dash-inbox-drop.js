@@ -627,6 +627,7 @@ export const DashInboxDrop = (function () {
     _choose(all[to], true);
   }
 
+  /** @param {MouseEvent} e */
   function _click(e) {
     var t = /** @type {any} */ (e.target);
     if (!t || !t.closest || !_cid) return;

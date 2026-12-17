@@ -21,6 +21,10 @@
    the print stylesheet shows (shared/handout-out.css), one per sheet. It
    is taken away after printing.
 */
+/**
+ * @typedef {{ blob?: Blob | null, url: string }} HandoutPage
+ * @typedef {{ bytes: Uint8Array, width: number, height: number, components: number }} HandoutJpeg
+ */
 export const HandoutOut = (function () {
   'use strict';
 
@@ -30,6 +34,7 @@ export const HandoutOut = (function () {
   var sheetTimer = 0;
 
   // The title as the EPUB viewer's Save to Phone cleans it, plus .pdf.
+  /** @param {unknown} title */
   function fileName(title) {
     var name = String(title || '')
       .replace(/[\\/:*?"<>|]+/g, ' ')
@@ -39,12 +44,13 @@ export const HandoutOut = (function () {
     return (name || 'Handout') + '.pdf';
   }
 
+  /** @param {Blob} blob @returns {Promise<ArrayBuffer>} */
   function readBlob(blob) {
     if (blob && typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
     return new Promise(function (resolve, reject) {
       var r = new FileReader();
       r.onload = function () {
-        resolve(r.result);
+        resolve(/** @type {ArrayBuffer} */ (r.result));
       };
       r.onerror = function () {
         reject(new Error('read failed'));
@@ -54,6 +60,7 @@ export const HandoutOut = (function () {
   }
 
   // A picture at `url`, loaded.
+  /** @param {string} url @returns {Promise<HTMLImageElement>} */
   function loadImage(url) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
@@ -68,6 +75,7 @@ export const HandoutOut = (function () {
   }
 
   // The picture at `url` drawn on white and kept as a JPEG.
+  /** @param {string} url @returns {Promise<Blob>} */
   function redraw(url) {
     return loadImage(url).then(function (img) {
       var w = img.naturalWidth || img.width || 1000;
@@ -83,22 +91,26 @@ export const HandoutOut = (function () {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return new Promise(function (resolve, reject) {
-        canvas.toBlob(
-          function (b) {
-            if (b) resolve(b);
-            else reject(new Error('no jpeg'));
-          },
-          'image/jpeg',
-          0.92,
-        );
-      });
+      return /** @type {Promise<Blob>} */ (
+        new Promise(function (resolve, reject) {
+          canvas.toBlob(
+            function (b) {
+              if (b) resolve(b);
+              else reject(new Error('no jpeg'));
+            },
+            'image/jpeg',
+            0.92,
+          );
+        })
+      );
     });
   }
 
   // One page as { bytes, width, height, components } for the PDF writer.
+  /** @param {HandoutPage} page @returns {Promise<HandoutJpeg>} */
   function jpegOf(page) {
     var Pdf = /** @type {any} */ (window).HandoutPdf;
+    /** @param {Blob} blob @returns {Promise<HandoutJpeg | null>} */
     function parse(blob) {
       return readBlob(blob).then(function (buf) {
         var bytes = new Uint8Array(buf);
@@ -117,6 +129,7 @@ export const HandoutOut = (function () {
     });
   }
 
+  /** @param {HandoutPage[]} pages @param {unknown} title */
   function pdfFile(pages, title) {
     return Promise.all(pages.map(jpegOf)).then(function (list) {
       var bytes = /** @type {any} */ (window).HandoutPdf.build(list);
@@ -124,6 +137,7 @@ export const HandoutOut = (function () {
     });
   }
 
+  /** @param {File} file */
   function download(file) {
     var url = URL.createObjectURL(file);
     var a = document.createElement('a');
@@ -142,12 +156,14 @@ export const HandoutOut = (function () {
   /* The share sheet where the phone has one for a file (on an iPhone it
      has Print, Save to Files and Google Drive), else a download. A student
      who closes the sheet has changed their mind: that is not an error. */
+  /** @param {HandoutPage[]} pages @param {unknown} title */
   function save(pages, title) {
     return pdfFile(pages, title).then(function (file) {
       return shareFile(file, title);
     });
   }
 
+  /** @param {File} file @param {unknown} title */
   function shareFile(file, title) {
     return Promise.resolve(file).then(function (file) {
       var nav = /** @type {any} */ (navigator);
@@ -165,7 +181,7 @@ export const HandoutOut = (function () {
         function () {
           return 'shared';
         },
-        function (err) {
+        /** @param {{ name?: string } | null | undefined} err */ function (err) {
           if (err && err.name === 'AbortError') return 'cancelled';
           // The sheet would not open (Safari wants a tap more recent than this): the file still comes.
           download(file);
@@ -176,6 +192,7 @@ export const HandoutOut = (function () {
   }
 
   // A PDF blob as it is: the share sheet or a download, as Save to Phone gives.
+  /** @param {Blob} blob @param {unknown} title */
   function saveBlob(blob, title) {
     return shareFile(new File([blob], fileName(title), { type: 'application/pdf' }), title);
   }
@@ -184,6 +201,7 @@ export const HandoutOut = (function () {
      press itself, as a tab may only be opened by one: a link to a blob: address
      that opens a new tab. Android's Chrome has no viewer of its own and would
      only download it, so there the share sheet offers the apps that read PDFs. */
+  /** @param {Blob} blob @param {unknown} title */
   function openPdf(blob, title) {
     if (/Android/i.test(navigator.userAgent || '')) return saveBlob(blob, title);
     var url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
@@ -212,6 +230,7 @@ export const HandoutOut = (function () {
 
   /* Every page in a print-only container, one to a sheet, then the print
      sheet. Resolves when the container has been taken away. */
+  /** @param {HandoutPage[]} pages */
   function print(pages) {
     clearSheet();
     var box = document.createElement('div');

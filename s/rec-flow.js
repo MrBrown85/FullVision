@@ -23,7 +23,7 @@ export const RecFlow = (function () {
   function Safe() {
     return /** @type {any} */ (window).RecSafety || null;
   }
-  /** @param {any} S */
+  /** @param {any} S @param {{ aid: string }} R */
   function prefix(S, R) {
     return 'fvrec:' + S.page.student.id + ':' + R.aid + ':';
   }
@@ -37,7 +37,11 @@ export const RecFlow = (function () {
   }
 
   /** A saved take from the device, ready to listen to or keep. @param {any} saved @param {string} key */
+  /** @typedef {{ blob: Blob, mime: string, ms: number, peaks: number[], url: string, key: string, ready: Promise<void>, lead?: number, tail?: number }} RecTake */
+
+  /** @param {{ blob: Blob, mime: string, ms: number }} saved @param {string} key */
   function takeFrom(saved, key) {
+    /** @type {RecTake} */
     var take = {
       blob: saved.blob,
       mime: saved.mime,
@@ -89,8 +93,8 @@ export const RecFlow = (function () {
   function check(S, R) {
     var back = /** @type {any} */ (window).RecRecover;
     return leftOver(S, R)
-      .then(key => key || (back ? back.restore(S, R) : ''))
-      .then(key => (key ? toStopped(S, R, key) : false));
+      .then((/** @type {string} */ key) => key || (back ? back.restore(S, R) : ''))
+      .then((/** @type {string} */ key) => (key ? toStopped(S, R, key) : false));
   }
 
   /** @param {any} S @param {any} R @param {any} live @param {{ms:number, reason:string}} info */
@@ -99,7 +103,7 @@ export const RecFlow = (function () {
     clear(live);
     R.live = null;
     if (live.handle && Safe()) live.handle.stop().then(() => Safe().end(live));
-    toStopped(S, R, live.key).then(function (found) {
+    toStopped(S, R, live.key).then(function (/** @type {boolean} */ found) {
       if (!found) window.RecStudent.exit();
     });
   }
@@ -179,7 +183,7 @@ export const RecFlow = (function () {
   /** Opens the microphone and starts. Without `force`, a take left on the device is shown first. @param {any} S @param {any} R @param {boolean} [force] */
   function begin(S, R, force) {
     if (force) return launch(S, R);
-    return check(S, R).then(found => (found ? undefined : launch(S, R)));
+    return check(S, R).then((/** @type {boolean} */ found) => (found ? undefined : launch(S, R)));
   }
 
   /** Stop: the take is saved, and Listen Back opens. @param {any} S @param {any} R */

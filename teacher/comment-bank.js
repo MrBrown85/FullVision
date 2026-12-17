@@ -6858,7 +6858,7 @@ export const CommentBank = (function () {
     });
     // Filled in the comment's order, as the draft fills them (realise()).
     return R.realise(parts).sentences.map(
-      function (/** @type {{ key: string, label: string, id: string, text: string }} */ x) {
+      function (/** @type {{ key: string, label: string, id: string | null, text: string }} */ x) {
         return { key: x.key, label: x.label, id: x.id, text: x.id ? x.text : '' };
       },
     );

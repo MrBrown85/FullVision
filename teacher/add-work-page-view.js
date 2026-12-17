@@ -14,7 +14,9 @@ import { esc } from '../shared/html.js';
 export const AddWorkPageView = (function () {
   'use strict';
 
-  /** @type {any} */
+  /** @typedef {{ blob?: Blob | null, label?: string }} Page */
+  /** @typedef {{ el: HTMLElement, pages: Page[], at: number, title: string, url: string, onClose: (() => void) | null }} View */
+  /** @type {View | null} */
   var _v = null;
 
   var PREV_ICON =
@@ -22,6 +24,7 @@ export const AddWorkPageView = (function () {
   var NEXT_ICON =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
 
+  /** @param {Blob | null | undefined} blob */
   function _url(blob) {
     try {
       return blob && URL.createObjectURL ? URL.createObjectURL(blob) : '';
@@ -31,8 +34,9 @@ export const AddWorkPageView = (function () {
   }
 
   // html-safe: the title and labels go through esc; urls are ours (esc too); icons are fixed
+  /** @param {View} v */
   function _html(v) {
-    var page = v.pages[v.at] || {};
+    var page = /** @type {Page} */ (v.pages[v.at] || {});
     var many = v.pages.length > 1;
     var where = (page.label || '') + (many ? ' · ' + (v.at + 1) + ' of ' + v.pages.length : '');
     return (
@@ -63,6 +67,7 @@ export const AddWorkPageView = (function () {
     );
   }
 
+  /** @param {string} [focus] */
   function _draw(focus) {
     var v = _v;
     if (!v) return;
@@ -75,6 +80,7 @@ export const AddWorkPageView = (function () {
     if (el) el.focus();
   }
 
+  /** @param {number} d */
   function _go(d) {
     var v = _v;
     if (!v) return;
@@ -85,6 +91,7 @@ export const AddWorkPageView = (function () {
   }
 
   // First, before any page's own keys (window, capturing): this view's keys are its own.
+  /** @param {KeyboardEvent} e */
   function _key(e) {
     var v = _v;
     if (!v || document.querySelector('.confirm-overlay')) return;
@@ -104,10 +111,14 @@ export const AddWorkPageView = (function () {
     }
   }
 
+  /** @param {MouseEvent} e */
   function _click(e) {
-    var btn = e.target && e.target.closest ? e.target.closest('[data-awv]') : null;
+    var btn =
+      e.target && /** @type {Element} */ (e.target).closest
+        ? /** @type {Element} */ (e.target).closest('[data-awv]')
+        : null;
     if (!btn) {
-      if (e.target === _v.el) close();
+      if (e.target === /** @type {View} */ (_v).el) close();
       return;
     }
     var what = btn.getAttribute('data-awv');
@@ -115,10 +126,11 @@ export const AddWorkPageView = (function () {
     _go(what === 'prev' ? -1 : 1);
   }
 
+  /** @param {{ pages?: Page[], at?: number, title?: string, onClose?: (() => void) | null }} [opts] */
   function open(opts) {
     close(true);
     opts = opts || {};
-    var pages = (opts.pages || []).filter(function (p) {
+    var pages = (opts.pages || []).filter(function (/** @type {Page} */ p) {
       return p && p.blob;
     });
     if (!pages.length) return false;
@@ -139,6 +151,7 @@ export const AddWorkPageView = (function () {
     return true;
   }
 
+  /** @param {boolean} [quiet] */
   function close(quiet) {
     var v = _v;
     if (!v) return;

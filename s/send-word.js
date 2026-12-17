@@ -150,16 +150,18 @@ export const SendWord = (function () {
     var word = send.word;
     word.saving = true;
     word.message = '';
-    return StudentPage.whileCurrent(K.keep(host.state(), send, host)).then(function (kept) {
-      if (!host.current(send) || send.word !== word) return false;
-      word.saving = false;
-      word.saved = !!kept;
-      // Back was pressed while it went in: go back now.
-      if (word.backAfter) return (back(send), !!kept);
-      if (!kept) word.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
-      StudentPage.paint(kept ? undefined : '.sp-wd-msg');
-      return !!kept;
-    });
+    return StudentPage.whileCurrent(K.keep(host.state(), send, host)).then(
+      function (/** @type {boolean | undefined} */ kept) {
+        if (!host.current(send) || send.word !== word) return false;
+        word.saving = false;
+        word.saved = !!kept;
+        // Back was pressed while it went in: go back now.
+        if (word.backAfter) return (back(send), !!kept);
+        if (!kept) word.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
+        StudentPage.paint(kept ? undefined : '.sp-wd-msg');
+        return !!kept;
+      },
+    );
   }
 
   /** The file read into writing and its pictures made pages. @param {any} send @param {any} file @param {any} host */
@@ -184,16 +186,18 @@ export const SendWord = (function () {
   function use(send, then, host) {
     var word = send.word;
     if (!word || word.saving) return Promise.resolve();
-    return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept) {
-      if (!kept || !host.current(send) || send.word !== word) return;
-      settle(send, word);
-      if (then === 'edit') {
-        StudentPage.paint();
-        return /** @type {any} */ (window).Writing.open(send, host.pieceOf(send.id));
-      }
-      StudentPage.paint('#sp-send-title');
-      return host.go();
-    });
+    return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(
+      function (/** @type {boolean | undefined} */ kept) {
+        if (!kept || !host.current(send) || send.word !== word) return;
+        settle(send, word);
+        if (then === 'edit') {
+          StudentPage.paint();
+          return /** @type {any} */ (window).Writing.open(send, host.pieceOf(send.id));
+        }
+        StudentPage.paint('#sp-send-title');
+        return host.go();
+      },
+    );
   }
 
   /** The writing kept: its pictures join the pages, and the Word file goes with the send, to be kept for the

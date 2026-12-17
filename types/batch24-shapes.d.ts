@@ -397,7 +397,7 @@ type ScSent = { error?: ScError | null } | null | undefined;
 /** A page's marks: a version and the marks on it. */
 interface FlMarks {
   v?: number;
-  marks: unknown[];
+  marks: MkMark[];
 }
 
 /** list_assessment_markup's row for one marked page. */

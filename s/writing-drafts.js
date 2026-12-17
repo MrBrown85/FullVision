@@ -101,7 +101,7 @@ export const WritingDrafts = (function () {
   function prefetch(S, send) {
     if (!send) return Promise.resolve(null);
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
-    return fetch(S, w).then(function (got) {
+    return fetch(S, w).then(function (/** @type {Awaited<ReturnType<typeof fetch>>} */ got) {
       var mine = drafts[keyOf(w)];
       if (got && got.rev && !(mine && mine.waiting)) {
         drafts[keyOf(w)] = { doc: got.doc, rev: got.rev, chars: M.charCount(got.doc), waiting: false };

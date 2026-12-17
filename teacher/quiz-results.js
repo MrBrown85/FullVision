@@ -1098,7 +1098,7 @@ export var QuizResults = (function () {
         s.cells.find(function (/** @type {any} */ x) {
           return x.tagId === R.sel.tagId;
         });
-      if (!c || !c.suggested) return;
+      if (!s || !c || !c.suggested) return;
       var key = s.sid + '|' + c.tagId;
       var i =
         act === 'reset'

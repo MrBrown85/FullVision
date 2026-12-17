@@ -152,7 +152,7 @@ export const AssignCalendarEdit = (function () {
       after();
     }
     // A move that takes the date assigned across a term's end asks first, naming it.
-    var to1 = {};
+    var to1 = /** @type {Record<string, string>} */ ({});
     to1[piece.id] = _L().isoOf(to.a);
     var ask =
       to.a !== from.a && !keepA && G.GradeChange

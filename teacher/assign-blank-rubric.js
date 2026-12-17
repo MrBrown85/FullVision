@@ -12,33 +12,52 @@ export const AssignBlankRubric = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _RUBRIC_STYLE_NAMES,
-    _renderRubricView,
-    closeStart,
-    pageState,
-    _askBeforeScoredChange,
-    _closeRubricModal,
-    _dropBlankChecks,
-    _formDialog,
-    _holdFormRubric,
-    _renderRubricModal,
-    _saveModalRubric;
+  /** @typedef {import('../types/strict/L1-12').RubricEditorDraft} RubricEditorDraft */
+  /** @typedef {{
+    pageState: import('../types/strict/L2-20').BlankPageState;
+    _RUBRIC_STYLE_NAMES: Record<string, string>;
+    _renderRubricView: typeof import('./assign-form-rubric.js').AssignFormRubric['_renderRubricView'];
+    closeStart: typeof import('./assign-form-rubric.js').AssignFormRubric['closeStart'];
+    _askBeforeScoredChange: typeof import('./assign-copy-class-view.js').AssignCopyClassView['_askBeforeScoredChange'];
+    _closeRubricModal: typeof import('./assign-rubric-editor.js').AssignRubricEditor['_closeRubricModal'];
+    _dropBlankChecks: typeof import('./assign-rubric-criteria.js').AssignRubricCriteria['_dropBlankChecks'];
+    _formDialog: typeof import('./assign-crud.js').AssignCrud['_formDialog'];
+    _holdFormRubric: typeof import('./assign-past.js').AssignPast['_holdFormRubric'];
+    _renderRubricModal: typeof import('./assign-rubric-editor.js').AssignRubricEditor['_renderRubricModal'];
+    _saveModalRubric: typeof import('./assign-rubric-editor.js').AssignRubricEditor['_saveModalRubric'];
+  }} Host */
+  var /** @type {Host['_RUBRIC_STYLE_NAMES']} */ _RUBRIC_STYLE_NAMES,
+    /** @type {Host['_renderRubricView']} */ _renderRubricView,
+    /** @type {Host['closeStart']} */ closeStart,
+    /** @type {Host['pageState']} */ pageState,
+    /** @type {Host['_askBeforeScoredChange']} */ _askBeforeScoredChange,
+    /** @type {Host['_closeRubricModal']} */ _closeRubricModal,
+    /** @type {Host['_dropBlankChecks']} */ _dropBlankChecks,
+    /** @type {Host['_formDialog']} */ _formDialog,
+    /** @type {Host['_holdFormRubric']} */ _holdFormRubric,
+    /** @type {Host['_renderRubricModal']} */ _renderRubricModal,
+    /** @type {Host['_saveModalRubric']} */ _saveModalRubric;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('_RUBRIC_STYLE_NAMES' in h) _RUBRIC_STYLE_NAMES = h._RUBRIC_STYLE_NAMES;
-    if ('_renderRubricView' in h) _renderRubricView = h._renderRubricView;
-    if ('closeStart' in h) closeStart = h.closeStart;
-    if ('pageState' in h) pageState = h.pageState;
-    if ('_askBeforeScoredChange' in h) _askBeforeScoredChange = h._askBeforeScoredChange;
-    if ('_closeRubricModal' in h) _closeRubricModal = h._closeRubricModal;
-    if ('_dropBlankChecks' in h) _dropBlankChecks = h._dropBlankChecks;
-    if ('_formDialog' in h) _formDialog = h._formDialog;
-    if ('_holdFormRubric' in h) _holdFormRubric = h._holdFormRubric;
-    if ('_renderRubricModal' in h) _renderRubricModal = h._renderRubricModal;
-    if ('_saveModalRubric' in h) _saveModalRubric = h._saveModalRubric;
+    if ('_RUBRIC_STYLE_NAMES' in h)
+      _RUBRIC_STYLE_NAMES = /** @type {Host['_RUBRIC_STYLE_NAMES']} */ (h._RUBRIC_STYLE_NAMES);
+    if ('_renderRubricView' in h) _renderRubricView = /** @type {Host['_renderRubricView']} */ (h._renderRubricView);
+    if ('closeStart' in h) closeStart = /** @type {Host['closeStart']} */ (h.closeStart);
+    if ('pageState' in h) pageState = /** @type {Host['pageState']} */ (h.pageState);
+    if ('_askBeforeScoredChange' in h)
+      _askBeforeScoredChange = /** @type {Host['_askBeforeScoredChange']} */ (h._askBeforeScoredChange);
+    if ('_closeRubricModal' in h) _closeRubricModal = /** @type {Host['_closeRubricModal']} */ (h._closeRubricModal);
+    if ('_dropBlankChecks' in h) _dropBlankChecks = /** @type {Host['_dropBlankChecks']} */ (h._dropBlankChecks);
+    if ('_formDialog' in h) _formDialog = /** @type {Host['_formDialog']} */ (h._formDialog);
+    if ('_holdFormRubric' in h) _holdFormRubric = /** @type {Host['_holdFormRubric']} */ (h._holdFormRubric);
+    if ('_renderRubricModal' in h)
+      _renderRubricModal = /** @type {Host['_renderRubricModal']} */ (h._renderRubricModal);
+    if ('_saveModalRubric' in h) _saveModalRubric = /** @type {Host['_saveModalRubric']} */ (h._saveModalRubric);
   }
 
   // The editor's state: the draft, whether it was typed in, and the draft
   // as it opened (to tell a real edit from a click).
+  /** @param {import('../types/strict/L1-12').RubricEditorDraft} draft @param {boolean} touched @returns {import('../types/strict/L2-20').BlankCard} */
   function _blankState(draft, touched) {
     return { draft: draft, touched: touched, orig: JSON.stringify(draft) };
   }
@@ -79,6 +98,7 @@ export const AssignBlankRubric = (function () {
       criteria: [_newBlankCriterion(1)],
     };
   }
+  /** @param {number} n */
   function _newBlankCriterion(n) {
     return {
       id: uid(),
@@ -90,21 +110,30 @@ export const AssignBlankRubric = (function () {
       checks: [],
     };
   }
+  /** @param {string} cid @param {FvRubric} draft */
   function _blankLevels(cid, draft) {
     if (rubricStyle(draft) === 'single_point') return [3];
     // Its own level columns (shared/rubric-scale.js), in the class's order.
     if (window.RubricScale && RubricScale.has(draft)) return RubricScale.keys(draft, levelOrderFor(cid));
     return levelOrderFor(cid);
   }
+  /* The card the drawing code below reads. _blankCardHtml opens it before any of them runs. */
+  function _card() {
+    var card = pageState._blank;
+    if (!card) throw new Error('The Blank Rubric card is not open');
+    return card;
+  }
+
   /* One level's header: its name typed in place, its number, a ▾ menu
      (Counts As, Insert Before, Insert After, Remove Level) and, on a rubric
      with its own columns, what it counts as. As other gradebooks do. */
   // html-safe: names through esc; numbers and ids are ours
+  /** @param {FvRubric} d @param {number} lv */
   function _blankLevelHeadHtml(d, lv) {
     var own = window.RubricScale && RubricScale.has(d);
     var name = own ? RubricScale.name(d, lv) : PROF_LABELS[lv];
     var tone = own ? RubricScale.tone(d, lv) : lv;
-    var open = pageState._blank.colMenu === lv;
+    var open = _card().colMenu === lv;
     var cols = own ? RubricScale.columns(d).length : 4;
     var menu = '';
     if (open) {
@@ -174,6 +203,7 @@ export const AssignBlankRubric = (function () {
     );
   }
 
+  /** @param {string} cid @param {boolean} [inPlace] */
   function _blankCardHtml(cid, inPlace) {
     if (!pageState._blank) pageState._blank = _blankState(_newBlankDraft(), false);
     var d = pageState._blank.draft;
@@ -260,6 +290,7 @@ export const AssignBlankRubric = (function () {
   }
 
   // Competency chips with ×; i is the criterion, or -2 for the whole rubric.
+  /** @param {string} cid @param {string[]} tagIds @param {number} i */
   function _blankChipsHtml(cid, tagIds, i) {
     return tagIds
       .map(function (t) {
@@ -282,14 +313,16 @@ export const AssignBlankRubric = (function () {
   }
 
   // Comments in the editor (teacher/rubric-comment-lines.js): '' while its switch is off.
+  /** @param {string} what @param {unknown} [a] @param {unknown} [b] @param {unknown} [c] */
   function _cm(what, a, b, c) {
     return window.RubricCommentLines
       ? /** @type {any} */ (RubricCommentLines)[what](pageState._blank, pageState.activeCourse, a, b, c)
       : '';
   }
+  /** @param {string} cid @param {RubricEditorDraft} d @param {FvCriterion} c @param {number} i @param {number[]} levels @param {string} style */
   function _blankRowHtml(cid, d, c, i, levels, style) {
     var chips = _blankChipsHtml(cid, c.tagIds || [], i);
-    var menuOpen = pageState._blank.menu === i;
+    var menuOpen = _card().menu === i;
     var menu = menuOpen
       ? '<div class="af-ge-menu" role="group" aria-label="Criterion settings">' +
         '<label>Weight <input class="af-input" type="number" min="0" step="0.5" data-ge="weight" data-i="' +
@@ -402,7 +435,7 @@ export const AssignBlankRubric = (function () {
       _cm('tools', i) +
       '</div>' +
       menu +
-      (pageState._blank.picker && pageState._blank.picker.i === i ? _blankPickerHtml(cid, i) : '') +
+      (_card().picker?.i === i ? _blankPickerHtml(cid, i) : '') +
       '</th>' +
       cells +
       // The + column's empty cell, so the rows line up under it.
@@ -414,6 +447,7 @@ export const AssignBlankRubric = (function () {
   }
 
   // A competency picker: the class's competencies by folder, typed to narrow.
+  /** @param {string} cid @param {number} i */
   function _blankPickerHtml(cid, i) {
     return (
       '<div class="af-ge-picker" role="dialog" aria-label="' +
@@ -423,20 +457,21 @@ export const AssignBlankRubric = (function () {
           ? 'Add a competency the whole rubric scores'
           : 'Add a competency') +
       '"><input class="af-input" id="af-ge-pick-search" type="search" autocomplete="off" placeholder="Type a code or words" aria-label="Find a competency" value="' +
-      esc((pageState._blank.picker && pageState._blank.picker.query) || '') +
+      esc(_card().picker?.query || '') +
       '"><div class="af-ge-pick-list" id="af-ge-pick-list">' +
       _blankPickListHtml(cid, i) +
       '</div></div>'
     );
   }
+  /** @param {string} cid @param {number} i */
   function _blankPickListHtml(cid, i) {
-    var q = String((pageState._blank.picker && pageState._blank.picker.query) || '')
+    var q = String(_card().picker?.query || '')
       .trim()
       .toLowerCase();
     // A competency is on the whole rubric or on criteria, never both: the
     // whole rubric's picker leaves out every criterion's, and a criterion's
     // leaves out the whole rubric's.
-    var d = pageState._blank.draft;
+    var d = _card().draft;
     var have = (d.tagIds || []).slice();
     if (i >= 0) have = have.concat((d.criteria[i] || {}).tagIds || []);
     if (i === -2)
@@ -444,17 +479,17 @@ export const AssignBlankRubric = (function () {
         have = have.concat((c && c.tagIds) || []);
       });
     var groups = {};
-    (getCompetencyGroups(cid) || []).forEach(function (g) {
+    (getCompetencyGroups(cid) || []).forEach(function (/** @type {FvCompetencyGroup} */ g) {
       /** @type {any} */ (groups)[g.id] = g.name;
     });
-    var lastGroup = null;
+    var /** @type {string | null} */ lastGroup = null;
     var html = '';
-    (getSections(cid) || []).forEach(function (sec) {
+    (getSections(cid) || []).forEach(function (/** @type {FvSection} */ sec) {
       var tag = sec.tags && sec.tags[0];
       if (!tag || have.indexOf(tag.id) >= 0) return;
       var hay = [tag.code, tag.label, tag.shortName, tag.text].join(' ').toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
-      var g = /** @type {any} */ (groups)[sec.groupId] || '';
+      var g = sec.groupId ? /** @type {any} */ (groups)[sec.groupId] || '' : '';
       if (g !== lastGroup) {
         lastGroup = g;
         if (g) html += '<div class="af-start-group">' + esc(g) + '</div>';
@@ -499,6 +534,7 @@ export const AssignBlankRubric = (function () {
     if (overBy() > 0 && pop.classList.contains('af-ge-picker')) pop.classList.add('is-up');
   }
   // A click outside an open ··· menu or picker closes it, as Esc does.
+  /** @param {import('../types/strict/L2-20').BlankPointEvent} e */
   function _blankOutside(e) {
     if (!pageState._blank || (pageState._blank.menu == null && !pageState._blank.picker)) return;
     var t = e.target;
@@ -515,10 +551,13 @@ export const AssignBlankRubric = (function () {
   }
   /* In the competency picker: ↓ ↑ move between the search and the
      matches, Enter in the search picks the first match. */
+  /** @param {import('../types/strict/L2-20').BlankKeyEvent} e */
   function _blankPickerKey(e) {
-    var picker = e.target.closest('.af-ge-picker');
-    var picks = Array.from(picker.querySelectorAll('.af-ge-pick'));
-    var search = picker.querySelector('#af-ge-pick-search');
+    var picker = /** @type {HTMLElement} */ (e.target.closest('.af-ge-picker')); // the caller checks the target is inside one
+    var picks = /** @type {import('../types/strict/L2-20').BlankActEl[]} */ (
+      Array.from(picker.querySelectorAll('.af-ge-pick'))
+    );
+    var search = /** @type {HTMLElement | null} */ (picker.querySelector('#af-ge-pick-search'));
     var at = picks.indexOf(e.target);
     if (e.key === 'Enter' && e.target === search) {
       e.preventDefault();
@@ -536,6 +575,7 @@ export const AssignBlankRubric = (function () {
   }
 
   // Redraw the editor and put the cursor back where it was.
+  /** @param {string | null} [focusSel] */
   function _blankRender(focusSel) {
     var a = /** @type {any} */ (document.activeElement);
     var keep =
@@ -573,14 +613,23 @@ export const AssignBlankRubric = (function () {
   function _blankSizeCells() {
     _blankSizeRows(document.querySelectorAll('.af-ge-grid tbody tr'));
   }
+  /** @param {HTMLElement | null} tr */
   function _blankSizeRow(tr) {
     if (tr) _blankSizeRows([tr]);
   }
+  /** @param {ArrayLike<HTMLElement>} trs */
   function _blankSizeRows(trs) {
-    var rows = Array.prototype.map.call(trs, function (tr) {
-      var name = tr.querySelector('.af-ge-crit-name');
-      return { boxes: (name ? [name] : []).concat(Array.from(tr.querySelectorAll('.af-ge-text'))), name: !!name };
-    });
+    var rows = /** @type {import('../types/strict/L2-20').BlankSizeRow[]} */ (
+      Array.prototype.map.call(trs, function (/** @type {HTMLElement} */ tr) {
+        var name = /** @type {HTMLElement | null} */ (tr.querySelector('.af-ge-crit-name'));
+        return {
+          boxes: (name ? [name] : []).concat(
+            /** @type {HTMLElement[]} */ (Array.from(tr.querySelectorAll('.af-ge-text'))),
+          ),
+          name: !!name,
+        };
+      })
+    );
     rows.forEach(function (r) {
       r.boxes.forEach(function (t) {
         t.style.height = 'auto';
@@ -601,6 +650,7 @@ export const AssignBlankRubric = (function () {
   }
 
   // Typing: the draft follows each field; nothing redraws.
+  /** @param {import('../types/strict/L2-20').BlankFieldEvent} e */
   function _blankInput(e) {
     var t = e.target;
     if (!pageState._blank || !t || !t.closest || !t.closest('.af-ge-card')) return;
@@ -611,10 +661,14 @@ export const AssignBlankRubric = (function () {
       return;
     }
     if (t.id === 'af-ge-pick-search') {
-      pageState._blank.picker.query = t.value;
+      /** @type {import('../types/strict/L2-20').BlankPicker} */ (pageState._blank.picker).query = t.value;
       var list = document.getElementById('af-ge-pick-list');
       // html-safe: _blankPickListHtml escapes every code and name
-      if (list) list.innerHTML = _blankPickListHtml(pageState.activeCourse, pageState._blank.picker.i);
+      if (list)
+        list.innerHTML = _blankPickListHtml(
+          pageState.activeCourse,
+          /** @type {import('../types/strict/L2-20').BlankPicker} */ (pageState._blank.picker).i,
+        );
       return;
     }
     var kind = t.dataset && t.dataset.ge;
@@ -656,11 +710,12 @@ export const AssignBlankRubric = (function () {
       c.levelValues[lv] = isNaN(v) ? lv : v;
     } else if (kind === 'check') {
       var list2 = RubricChecks.checksAt(c, lv);
-      var k = list2[Number(t.dataset.k)];
-      if (k) k.label = t.value;
+      var box = list2[Number(t.dataset.k)];
+      if (box) box.label = t.value;
     }
   }
 
+  /** @param {string} action @param {import('../types/strict/L2-20').BlankActEl} el */
   function _blankAct(action, el) {
     if (!pageState._blank) return;
     var d = pageState._blank.draft;
@@ -731,7 +786,8 @@ export const AssignBlankRubric = (function () {
       }
       if (i >= 0) {
         var crit = d.criteria[i];
-        if (crit && crit.tagIds.indexOf(tag.id) < 0) crit.tagIds = crit.tagIds.concat([tag.id]);
+        if (crit && /** @type {string[]} */ (crit.tagIds).indexOf(tag.id) < 0)
+          crit.tagIds = /** @type {string[]} */ (crit.tagIds).concat([tag.id]);
         return _blankRender();
       }
       // + From Competency: a criterion with the competency's wording, in
@@ -749,7 +805,7 @@ export const AssignBlankRubric = (function () {
         var first = d.criteria[0];
         var untouched =
           d.criteria.length === 1 &&
-          !first.tagIds.length &&
+          !(/** @type {string[]} */ (first.tagIds).length) &&
           /^Criterion 1$/.test(first.name || '') &&
           ![1, 2, 3, 4].some(function (l) {
             return String((first.levels || {})[l] || '').trim();
@@ -809,7 +865,11 @@ export const AssignBlankRubric = (function () {
         return cc.name === 'New Level';
       })[0];
       _blankRender(made ? '[data-ge="colname"][data-k="' + made.k + '"]' : null);
-      var box = made && document.querySelector('.af-ge-card [data-ge="colname"][data-k="' + made.k + '"]');
+      var box =
+        made &&
+        /** @type {HTMLInputElement | null} */ (
+          document.querySelector('.af-ge-card [data-ge="colname"][data-k="' + made.k + '"]')
+        );
       if (box) box.select();
       return;
     } else if (action === 'geSave') {
@@ -850,6 +910,7 @@ export const AssignBlankRubric = (function () {
      the form. Without a name, Save asks for one; Create names it after the
      assessment. On scored work a new rubric asks first, as any rubric change
      does; `then` runs once it is held. */
+  /** @param {boolean} auto @param {() => void} [then] */
   function _blankSave(auto, then) {
     if (!pageState._blank) return false;
     var d = pageState._blank.draft;
@@ -890,6 +951,7 @@ export const AssignBlankRubric = (function () {
   }
   // A rubric named after its assessment; a title that already ends in
   // "Rubric" isn't given a second one.
+  /** @param {string} title @param {string} fallback */
   function _rubricNameFrom(title, fallback) {
     if (!title) return fallback;
     return /\brubric$/i.test(title) ? title : title + ' Rubric';
@@ -898,6 +960,7 @@ export const AssignBlankRubric = (function () {
      open or folded away (its tab clicked again, or another start opened).
      True while scored work asks first; `resume` runs the save again once the
      teacher changes the rubric. */
+  /** @param {() => void} resume */
   function _commitOpenBlank(resume) {
     var mode = (document.getElementById('af-scoremode') || /** @type {any} */ ({})).value || 'proficiency';
     var written = pageState._blank && (pageState._startOpen === 'blank' ? pageState._blank.touched : _blankWritten());

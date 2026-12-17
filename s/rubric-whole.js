@@ -42,7 +42,7 @@ export const StudentRubric = (function () {
   function cards(p) {
     var style = p.rubric.style;
     return p.rubric.rows
-      .map(function (row) {
+      .map(function (/** @type {import('../types/strict/L1-09').SvWholeRow} */ row) {
         var levels = row.whole.filter(function (l) {
           if (style === 'single_point') return l.level === 3;
           return l.you || l.descriptor || l.checks.length;

@@ -64,7 +64,7 @@
     return new Blob(parts).arrayBuffer();
   }
 
-  /** Downloads one file into the cache, whole and checked, or not at all. */
+  /** Downloads one file into the cache, whole and checked, or not at all. @param {Cache} cache @param {import('../types/strict/L0-04').ModelFile} file @param {(n: number) => void} onBytes */
   async function fetchOne(cache, file, onBytes) {
     var res = await guardFetch(file.url, { cache: 'no-store' });
     if (!res.ok) throw Object.assign(new Error(file.url + ': HTTP ' + res.status), { code: 'download' });
@@ -82,7 +82,7 @@
     await cache.put(file.url, new Response(buf, { headers: { 'Content-Type': type } }));
   }
 
-  /** Every file in the cache, downloading what is missing; reports { loaded, total } as it goes. */
+  /** Every file in the cache, downloading what is missing; reports { loaded, total } as it goes. @param {Cache} cache @param {import('../types/strict/L0-04').ModelFile[]} files */
   async function download(cache, files) {
     var total = files.reduce(function (s, f) {
       return s + f.bytes;
@@ -124,7 +124,7 @@
     );
   }
 
-  /** Points the library at this site and this cache only. */
+  /** Points the library at this site and this cache only. @param {import('../types/strict/L0-04').SpeechLib} lib @param {Cache} cache @param {string} wasmUrl */
   async function configure(lib, cache, wasmUrl) {
     var env = lib.env;
     env.allowRemoteModels = false;
@@ -143,7 +143,7 @@
     };
     env.fetch = guardFetch;
     var wasm = env.backends.onnx.wasm;
-    wasm.wasmBinary = await (await cache.match(wasmUrl)).arrayBuffer();
+    wasm.wasmBinary = await /** @type {Response} */ (await cache.match(wasmUrl)).arrayBuffer();
     wasm.wasmPaths = { mjs: new URL(GLUE, scope.location.href).href };
     wasm.numThreads = 1;
     wasm.proxy = false;

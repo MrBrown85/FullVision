@@ -6,16 +6,40 @@
 export const ReportWcBoxesMore = (function () {
   'use strict';
 
+  /**
+   * @param {Partial<import('../types/strict/L0-08').WcFact>} o
+   * @returns {import('../types/strict/L0-08').WcFact}
+   */
   var fact = function (o) {
     return ReportWcBoxes.fact(o);
   };
+  /**
+   * @param {string} a
+   * @param {string} b
+   * @param {Record<string, unknown> | undefined} c
+   * @param {boolean} [d]
+   * @returns {import('../types/strict/L0-08').WcBtn}
+   */
   var btn = function (a, b, c, d) {
     return ReportWcBoxes.btn(a, b, c, d);
   };
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} a
+   * @param {import('../types/strict/L0-08').WcMine[]} b
+   * @param {Record<number, boolean>} c
+   * @param {string} d
+   * @param {(row: QnRow) => boolean} [e]
+   * @returns {import('../types/strict/L0-08').WcLine[]}
+   */
   var takeLines = function (a, b, c, d, e) {
     return ReportWcBoxes.takeLines(a, b, c, d, e);
   };
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function att(env, mine) {
     var f = fact({
       id: 'att',
@@ -29,6 +53,11 @@ export const ReportWcBoxesMore = (function () {
   }
 
   /* Whether the comment quotes this answer, as a sentence from it or typed. */
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcVoiceAnswer} a
+   * @param {import('../types/strict/L0-08').WcLine[]} lines
+   */
   function said(env, a, lines) {
     var t = String(a.text || '')
       .replace(/[“”"]/g, '')
@@ -42,7 +71,13 @@ export const ReportWcBoxesMore = (function () {
     );
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function voice(env, mine) {
+    /** @type {Record<number, boolean>} */
     var taken = {};
     var facts = env.voice.map(function (a) {
       var lines = takeLines(env, mine, taken, '', function (r) {
@@ -73,6 +108,10 @@ export const ReportWcBoxesMore = (function () {
     return { facts: facts, head: env.voiceHead, foot: [link], top: left.map(env.line) };
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function obs(env) {
     var n = env.obsList.length;
     return {
@@ -84,6 +123,11 @@ export const ReportWcBoxesMore = (function () {
     };
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function missing(env, mine) {
     if (!env.missing.length && !mine.length) return { facts: [], head: 'None Missing', foot: [], top: [] };
     var n = env.missing.filter(function (m) {
@@ -106,8 +150,15 @@ export const ReportWcBoxesMore = (function () {
     return { facts: [f], head: n ? n + ' Missing' : 'None Missing', foot: [], top: [] };
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function next(env, mine) {
+    /** @type {Record<number, boolean>} */
     var taken = {};
+    /** @type {import('../types/strict/L0-08').WcFact[]} */
     var facts = [];
     env.habitsLow.forEach(function (h) {
       var lines = takeLines(env, mine, taken, 'habit:' + h.key);
@@ -133,9 +184,19 @@ export const ReportWcBoxesMore = (function () {
     return { facts: facts, head: said, foot: [], top: left.map(env.line) };
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function cls(env, mine) {
     return { facts: env.classFacts(mine), head: '', foot: [], top: [] };
   }
+  /**
+   * @param {import('../types/strict/L0-08').WcBoxesMoreEnv} env
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @returns {import('../types/strict/L0-08').WcBoxModel}
+   */
   function yours(env, mine) {
     return { facts: [], head: '', foot: [], top: mine.map(env.line) };
   }
@@ -145,14 +206,19 @@ export const ReportWcBoxesMore = (function () {
      moves its row; a sentence on no skill is a row of its own, and the rest keep their order. Every
      other box lists its sentences in the comment's order. A line has a handle only where it can move:
      another line in its list to pass, or, in a box of skills, another row that holds a sentence. */
+  /** @type {Record<string, boolean>} */
   var FLOAT = { best: true, strength: true, voice: true, next: true };
-  var firstRow = function (f) {
+  var firstRow = function (/** @type {import('../types/strict/L0-08').WcFact} */ f) {
     return f.lines.reduce(function (m, l) {
       return Math.min(m, l.ri);
     }, Infinity);
   };
 
   /* Puts the model's facts in order, loose lines among them; returns whether the box floats. */
+  /**
+   * @param {string} key
+   * @param {import('../types/strict/L0-08').WcBoxModel} model
+   */
   function arrange(key, model) {
     if (!FLOAT[key]) return false;
     var all = (model.top || [])
@@ -173,6 +239,11 @@ export const ReportWcBoxesMore = (function () {
     return true;
   }
 
+  /**
+   * @param {import('../types/strict/L0-08').WcFact[]} facts
+   * @param {import('../types/strict/L0-08').WcLine[]} top
+   * @param {boolean} float
+   */
   function markMovable(facts, top, float) {
     if (float) {
       var held = facts.filter(function (f) {

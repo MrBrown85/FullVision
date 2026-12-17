@@ -11,46 +11,67 @@ export const AssignCopyClassView = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _afGroupBox,
-    _afSecTagIds,
-    _focusRubricCard,
-    _formChosenRubric,
-    _formMode,
-    _hideAfTip,
-    _refreshCompHint,
-    _renderRubricView,
-    _rubricNameFrom,
-    _rubricTagIds,
-    _storedScoreMode,
-    pageState,
-    setScoreMode,
-    _formDialog,
-    _holdFormRubric,
-    _openRubricModal,
-    onTagChange;
+  /** @typedef {{
+    pageState: AssignPageState;
+    _afGroupBox: typeof import('./assign-form-tips.js').AssignFormTips['_afGroupBox'];
+    _afSecTagIds: typeof import('./assign-form-tips.js').AssignFormTips['_afSecTagIds'];
+    _focusRubricCard: typeof import('./assign-form-rubric.js').AssignFormRubric['_focusRubricCard'];
+    _formChosenRubric: typeof import('./assign-form-checks.js').AssignFormChecks['_formChosenRubric'];
+    _formMode: typeof import('./assign-form-helpers.js').AssignFormHelpers['_formMode'];
+    _hideAfTip: typeof import('./assign-form-tips.js').AssignFormTips['_hideAfTip'];
+    _refreshCompHint: typeof import('./assign-form-helpers.js').AssignFormHelpers['_refreshCompHint'];
+    _renderRubricView: typeof import('./assign-form-rubric.js').AssignFormRubric['_renderRubricView'];
+    _rubricNameFrom: typeof import('./assign-blank-rubric.js').AssignBlankRubric['_rubricNameFrom'];
+    _rubricTagIds: typeof import('./assign-form-checks.js').AssignFormChecks['_rubricTagIds'];
+    _storedScoreMode: typeof import('./assign-form-helpers.js').AssignFormHelpers['_storedScoreMode'];
+    setScoreMode: typeof import('./assign-form-helpers.js').AssignFormHelpers['setScoreMode'];
+    _formDialog: typeof import('./assign-crud.js').AssignCrud['_formDialog'];
+    _holdFormRubric: typeof import('./assign-past.js').AssignPast['_holdFormRubric'];
+    _openRubricModal: typeof import('./assign-rubric-editor.js').AssignRubricEditor['_openRubricModal'];
+    onTagChange: typeof import('./assign-crud.js').AssignCrud['onTagChange'];
+  }} Host */
+  var /** @type {Host['_afGroupBox']} */ _afGroupBox,
+    /** @type {Host['_afSecTagIds']} */ _afSecTagIds,
+    /** @type {Host['_focusRubricCard']} */ _focusRubricCard,
+    /** @type {Host['_formChosenRubric']} */ _formChosenRubric,
+    /** @type {Host['_formMode']} */ _formMode,
+    /** @type {Host['_hideAfTip']} */ _hideAfTip,
+    /** @type {Host['_refreshCompHint']} */ _refreshCompHint,
+    /** @type {Host['_renderRubricView']} */ _renderRubricView,
+    /** @type {Host['_rubricNameFrom']} */ _rubricNameFrom,
+    /** @type {Host['_rubricTagIds']} */ _rubricTagIds,
+    /** @type {Host['_storedScoreMode']} */ _storedScoreMode,
+    /** @type {Host['pageState']} */ pageState,
+    /** @type {Host['setScoreMode']} */ setScoreMode,
+    /** @type {Host['_formDialog']} */ _formDialog,
+    /** @type {Host['_holdFormRubric']} */ _holdFormRubric,
+    /** @type {Host['_openRubricModal']} */ _openRubricModal,
+    /** @type {Host['onTagChange']} */ onTagChange;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('_afGroupBox' in h) _afGroupBox = h._afGroupBox;
-    if ('_afSecTagIds' in h) _afSecTagIds = h._afSecTagIds;
-    if ('_focusRubricCard' in h) _focusRubricCard = h._focusRubricCard;
-    if ('_formChosenRubric' in h) _formChosenRubric = h._formChosenRubric;
-    if ('_formMode' in h) _formMode = h._formMode;
-    if ('_hideAfTip' in h) _hideAfTip = h._hideAfTip;
-    if ('_refreshCompHint' in h) _refreshCompHint = h._refreshCompHint;
-    if ('_renderRubricView' in h) _renderRubricView = h._renderRubricView;
-    if ('_rubricNameFrom' in h) _rubricNameFrom = h._rubricNameFrom;
-    if ('_rubricTagIds' in h) _rubricTagIds = h._rubricTagIds;
-    if ('_storedScoreMode' in h) _storedScoreMode = h._storedScoreMode;
-    if ('pageState' in h) pageState = h.pageState;
-    if ('setScoreMode' in h) setScoreMode = h.setScoreMode;
-    if ('_formDialog' in h) _formDialog = h._formDialog;
-    if ('_holdFormRubric' in h) _holdFormRubric = h._holdFormRubric;
-    if ('_openRubricModal' in h) _openRubricModal = h._openRubricModal;
-    if ('onTagChange' in h) onTagChange = h.onTagChange;
+    if ('_afGroupBox' in h) _afGroupBox = /** @type {Host['_afGroupBox']} */ (h._afGroupBox);
+    if ('_afSecTagIds' in h) _afSecTagIds = /** @type {Host['_afSecTagIds']} */ (h._afSecTagIds);
+    if ('_focusRubricCard' in h) _focusRubricCard = /** @type {Host['_focusRubricCard']} */ (h._focusRubricCard);
+    if ('_formChosenRubric' in h) _formChosenRubric = /** @type {Host['_formChosenRubric']} */ (h._formChosenRubric);
+    if ('_formMode' in h) _formMode = /** @type {Host['_formMode']} */ (h._formMode);
+    if ('_hideAfTip' in h) _hideAfTip = /** @type {Host['_hideAfTip']} */ (h._hideAfTip);
+    if ('_refreshCompHint' in h) _refreshCompHint = /** @type {Host['_refreshCompHint']} */ (h._refreshCompHint);
+    if ('_renderRubricView' in h) _renderRubricView = /** @type {Host['_renderRubricView']} */ (h._renderRubricView);
+    if ('_rubricNameFrom' in h) _rubricNameFrom = /** @type {Host['_rubricNameFrom']} */ (h._rubricNameFrom);
+    if ('_rubricTagIds' in h) _rubricTagIds = /** @type {Host['_rubricTagIds']} */ (h._rubricTagIds);
+    if ('_storedScoreMode' in h) _storedScoreMode = /** @type {Host['_storedScoreMode']} */ (h._storedScoreMode);
+    if ('pageState' in h) pageState = /** @type {Host['pageState']} */ (h.pageState);
+    if ('setScoreMode' in h) setScoreMode = /** @type {Host['setScoreMode']} */ (h.setScoreMode);
+    if ('_formDialog' in h) _formDialog = /** @type {Host['_formDialog']} */ (h._formDialog);
+    if ('_holdFormRubric' in h) _holdFormRubric = /** @type {Host['_holdFormRubric']} */ (h._holdFormRubric);
+    if ('_openRubricModal' in h) _openRubricModal = /** @type {Host['_openRubricModal']} */ (h._openRubricModal);
+    if ('onTagChange' in h) onTagChange = /** @type {Host['onTagChange']} */ (h.onTagChange);
   }
 
   /* Editing scored work (redesign PR 9): changing its scoring or its rubric
      asks first and names how many students it touches. Scores are kept
      under the rubric's criteria and the scoring they were given in. */
+  /** @param {string} what @param {() => void} go @param {string} [nextMode] */
   function _askBeforeScoredChange(what, go, nextMode) {
     var aid = pageState._editingAssessId;
     var scored = aid ? _scoredStudentCount(pageState.activeCourse, aid) : 0;
@@ -58,7 +79,7 @@ export const AssignCopyClassView = (function () {
     var keepsScores =
       what === 'scoring' &&
       (nextMode === current ||
-        (_storedScoreMode(nextMode) === _storedScoreMode(current) &&
+        (_storedScoreMode(/** @type {string} */ (nextMode)) === _storedScoreMode(current) &&
           !(current === 'proficiency' && (document.getElementById('af-rubric') || /**@type {*}*/ ({})).value)));
     if (!scored || keepsScores) return go();
     var title = ((document.getElementById('af-title') || /**@type {*}*/ ({})).value || '').trim() || 'This assessment';
@@ -82,14 +103,16 @@ export const AssignCopyClassView = (function () {
   }
 
   // How many students have a score or feedback on an assessment.
+  /** @param {string} cid @param {string} aid */
   function _scoredStudentCount(cid, aid) {
-    return getStudents(cid).filter(function (st) {
+    return getStudents(cid).filter(function (/** @type {FvStudent} */ st) {
       return typeof hasScoreOrFeedback === 'function' && hasScoreOrFeedback(cid, st.id, aid);
     }).length;
   }
 
   /* Edit a Copy: the rubric with new ids, named after the assessment, opened
      in the editor; it's saved only when the assessment is created. */
+  /** @param {string} rid */
   function editRubricCopyForForm(rid) {
     var cid = pageState.activeCourse;
     var src = getRubricById(cid, rid);
@@ -97,12 +120,12 @@ export const AssignCopyClassView = (function () {
     var copy = structuredClone(src);
     copy.id = uid();
     delete copy.copyGroup;
-    copy.criteria = (copy.criteria || []).map(function (c) {
+    copy.criteria = (copy.criteria || []).map(function (/** @type {FvCriterion} */ c) {
       var next = Object.assign({}, c, { id: uid() });
       if (c.checks)
         next.checks = window.RubricLibrary
           ? RubricLibrary.freshChecks(c.checks)
-          : c.checks.map(function (k) {
+          : c.checks.map(function (/** @type {FvRubricCheck} */ k) {
               return Object.assign({}, k, { id: uid() });
             });
       return next;
@@ -111,12 +134,15 @@ export const AssignCopyClassView = (function () {
     // so this assessment's scores can move to the copy when it's saved
     // (PR 10). Criteria added, removed or reordered in the editor keep or
     // lose their entry by id, never by position.
-    var from = { criteria: {}, checks: {} };
-    (src.criteria || []).forEach(function (c, i) {
+    var /** @type {{ criteria: Record<string, string>, checks: Record<string, string> }} */ from = {
+        criteria: {},
+        checks: {},
+      };
+    (src.criteria || []).forEach(function (/** @type {FvCriterion} */ c, /** @type {number} */ i) {
       var made = copy.criteria[i];
       if (!made) return;
       from.criteria[made.id] = c.id;
-      (c.checks || []).forEach(function (k, j) {
+      (c.checks || []).forEach(function (/** @type {FvRubricCheck} */ k, /** @type {number} */ j) {
         var mk = (made.checks || [])[j];
         if (mk) from.checks[mk.id] = k.id;
       });
@@ -132,9 +158,10 @@ export const AssignCopyClassView = (function () {
   }
 
   // Edit a Copy: the copy opens in the editor window, held for the form on save.
+  /** @param {FvRubric} rubric */
   function _openFormRubricEditor(rubric) {
-    _openRubricModal(rubric, true, true);
-    pageState._blank.forForm = true;
+    _openRubricModal(/** @type {import('../types/strict/L1-12').RubricEditorDraft} */ (rubric), true, true);
+    /** @type {import('../types/strict/L1-12').RubricEditorBlank} */ (pageState._blank).forForm = true;
   }
 
   /* Use This Rubric (rubric starts PR 2, replacing Draft From
@@ -165,7 +192,7 @@ export const AssignCopyClassView = (function () {
         id: uid(),
         name: _rubricNameFrom(title, 'Competency Rubric'),
         criteria: tags.map(function (tag) {
-          var levels = {};
+          var /** @type {Record<string, string>} */ levels = {};
           [1, 2, 3, 4].forEach(function (l) {
             levels[l] = CompetencyWording.levelWording(tag, l).text;
           });
@@ -205,7 +232,7 @@ export const AssignCopyClassView = (function () {
     }
     var ready = true;
     var criteria = tags.map(function (tag) {
-      var levels = {};
+      var /** @type {Record<string, string>} */ levels = {};
       [1, 2, 3, 4].forEach(function (l) {
         var w = CompetencyWording.levelWording(tag, l);
         if (!w.ready) ready = false;
@@ -287,7 +314,7 @@ export const AssignCopyClassView = (function () {
       var b = /** @type {any} */ (e.target).closest('[data-wording]');
       if (e.target === overlay || (b && b.dataset.wording === 'cancel')) return close();
       if (!b || b.dataset.wording !== 'save') return;
-      var entries = [];
+      var /** @type {{ key: string, level: number, text: string }[]} */ entries = [];
       /** @type {NodeListOf<any>} */ (overlay.querySelectorAll('textarea[data-tag]')).forEach(function (ta) {
         var tag = getTagById(cid, ta.dataset.tag);
         if (tag) entries.push({ key: RubricDraft.competencyKey(tag), level: Number(ta.dataset.level), text: ta.value });
@@ -330,36 +357,46 @@ export const AssignCopyClassView = (function () {
   function openCompPicker() {
     return _cp().openCompPicker();
   }
+  /** @param {boolean} [restore] */
   function closeCompPicker(restore) {
     return _cp().closeCompPicker(restore);
   }
+  /** @param {string} tagId */
   function _removeComp(tagId) {
     return _cp()._removeComp(tagId);
   }
+  /** @param {string} view */
   function setCompView(view) {
     return _cp().setCompView(view);
   }
+  /** @param {string} cid @param {string | null} exceptId */
   function _compCounts(cid, exceptId) {
     return _cp()._compCounts(cid, exceptId);
   }
+  /** @param {string} cid @param {FvAssessment | null | undefined} assess @param {FvSection[]} sections @param {FvCompetencyGroup[]} compGroups */
   function _compPickerHtml(cid, assess, sections, compGroups) {
     return _cp()._compPickerHtml(cid, assess, sections, compGroups);
   }
   function _syncCodes() {
     return _cp()._syncCodes();
   }
+  /** @param {HTMLElement} chip */
   function toggleCode(chip) {
     return _cp().toggleCode(chip);
   }
+  /** @param {string} tagIds */
   function _tickExactly(tagIds) {
     return _cp()._tickExactly(tagIds);
   }
+  /** @param {FvDomEvent} e */
   function _codeHover(e) {
     return _cp()._codeHover(e);
   }
+  /** @param {import('../types/strict/L1-11').L111Event<KeyboardEvent>} e */
   function _compKeydown(e) {
     return _cp()._compKeydown(e);
   }
+  /** @param {import('../types/strict/L1-11').L111Event} e */
   function _compInput(e) {
     return _cp()._compInput(e);
   }
@@ -370,8 +407,9 @@ export const AssignCopyClassView = (function () {
      is not a hover-over: it follows the pointer at once. */
   var AF_HOVER_DELAY = 500;
 
+  /** @param {HTMLElement} el @param {() => void} show */
   function _afAfterPause(el, show) {
-    clearTimeout(pageState._afHoverTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._afHoverTimer)); // null is a no-op
     pageState._afHoverTimer = setTimeout(function () {
       pageState._afHoverTimer = null;
       if (document.body.contains(el) && el.matches(':hover')) show();

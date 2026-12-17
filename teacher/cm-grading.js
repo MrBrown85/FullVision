@@ -11,22 +11,31 @@ import { esc } from '../shared/html.js';
 export const CmGrading = (function () {
   'use strict';
 
+  /** @typedef {typeof import('./cm-edit-actions.js').CmEditActions} GrEdit */
+  /** @typedef {{ state: import('./dash-class-manager.js').CmState, renderClassManager: () => void, _cmDefaultGradingSystem: GrEdit['_cmDefaultGradingSystem'], _cmRenderLevelOrderField: GrEdit['_cmRenderLevelOrderField'], _cmStdCode: (tag: FvTag | undefined) => string, cmSetFolderCountsAsOne: GrEdit['cmSetFolderCountsAsOne'], cmSetFoldersCountAsOne: GrEdit['cmSetFoldersCountAsOne'] }} GrHost */
+
   /* Handed over by DashClassManager (configure). */
-  var renderClassManager,
-    state,
-    _cmDefaultGradingSystem,
-    _cmRenderLevelOrderField,
-    _cmStdCode,
-    cmSetFolderCountsAsOne,
-    cmSetFoldersCountAsOne;
+  var /** @type {GrHost['renderClassManager']} */ renderClassManager,
+    /** @type {GrHost['state']} */ state,
+    /** @type {GrHost['_cmDefaultGradingSystem']} */ _cmDefaultGradingSystem,
+    /** @type {GrHost['_cmRenderLevelOrderField']} */ _cmRenderLevelOrderField,
+    /** @type {GrHost['_cmStdCode']} */ _cmStdCode,
+    /** @type {GrHost['cmSetFolderCountsAsOne']} */ cmSetFolderCountsAsOne,
+    /** @type {GrHost['cmSetFoldersCountAsOne']} */ cmSetFoldersCountAsOne;
+  /** @param {Partial<GrHost>} h */
   function configure(h) {
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_cmDefaultGradingSystem' in h) _cmDefaultGradingSystem = h._cmDefaultGradingSystem;
-    if ('_cmRenderLevelOrderField' in h) _cmRenderLevelOrderField = h._cmRenderLevelOrderField;
-    if ('_cmStdCode' in h) _cmStdCode = h._cmStdCode;
-    if ('cmSetFolderCountsAsOne' in h) cmSetFolderCountsAsOne = h.cmSetFolderCountsAsOne;
-    if ('cmSetFoldersCountAsOne' in h) cmSetFoldersCountAsOne = h.cmSetFoldersCountAsOne;
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {GrHost['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {GrHost['state']} */ (h.state);
+    if ('_cmDefaultGradingSystem' in h)
+      _cmDefaultGradingSystem = /** @type {GrHost['_cmDefaultGradingSystem']} */ (h._cmDefaultGradingSystem);
+    if ('_cmRenderLevelOrderField' in h)
+      _cmRenderLevelOrderField = /** @type {GrHost['_cmRenderLevelOrderField']} */ (h._cmRenderLevelOrderField);
+    if ('_cmStdCode' in h) _cmStdCode = /** @type {GrHost['_cmStdCode']} */ (h._cmStdCode);
+    if ('cmSetFolderCountsAsOne' in h)
+      cmSetFolderCountsAsOne = /** @type {GrHost['cmSetFolderCountsAsOne']} */ (h.cmSetFolderCountsAsOne);
+    if ('cmSetFoldersCountAsOne' in h)
+      cmSetFoldersCountAsOne = /** @type {GrHost['cmSetFoldersCountAsOne']} */ (h.cmSetFoldersCountAsOne);
   }
 
   /* ── Grading tab ────────────────────────────────────────────
@@ -40,18 +49,19 @@ export const CmGrading = (function () {
     { value: 'letter', label: 'Letter', desc: 'Letter grade and %', sample: 'B 82%' },
     { value: 'both', label: 'Both', desc: 'Proficiency day to day, letter and % on reports', sample: '3.0 · B 82%' },
   ];
-  var CM_METHOD_TEXT = {
-    mostRecent: { label: 'Most Recent Score', desc: 'Only the latest score counts.' },
-    highest: { label: 'Highest Score', desc: 'The best score counts.' },
-    decayingAvg: { label: 'Decaying Average', desc: 'Every score counts; newer ones count more.' },
-    average: { label: 'Mean', desc: 'Every score counts the same.' },
-    median: { label: 'Median', desc: 'The middle score.' },
-    mode: { label: 'Mode', desc: 'The score that comes up most.' },
-  };
+  var /** @type {Record<string, { label: string, desc: string }>} */ CM_METHOD_TEXT = {
+      mostRecent: { label: 'Most Recent Score', desc: 'Only the latest score counts.' },
+      highest: { label: 'Highest Score', desc: 'The best score counts.' },
+      decayingAvg: { label: 'Decaying Average', desc: 'Every score counts; newer ones count more.' },
+      average: { label: 'Mean', desc: 'Every score counts the same.' },
+      median: { label: 'Median', desc: 'The middle score.' },
+      mode: { label: 'Mode', desc: 'The score that comes up most.' },
+    };
   var CM_METHOD_ORDER = ['mostRecent', 'highest', 'decayingAvg', 'average', 'median', 'mode'];
   var CM_EXAMPLE_SCORES = [1, 2, 2, 3, 4];
-  var _cmCheckSid = {}; // cid -> the student Check With a Student shows
+  var /** @type {Record<string, string>} */ _cmCheckSid = {}; // cid -> the student Check With a Student shows
 
+  /** @param {string} method @param {number} dw */
   function _cmMethodRule(method, dw) {
     var w = Math.round(dw * 100);
     switch (method) {
@@ -77,6 +87,7 @@ export const CmGrading = (function () {
   }
 
   // The grading system and calculation method the class shows.
+  /** @param {string} cid */
   function _cmKnobs(cid) {
     var course = COURSES[cid];
     var cc = getCourseConfig(cid);
@@ -88,6 +99,7 @@ export const CmGrading = (function () {
     };
   }
 
+  /** @param {string} cid */
   function _cmRenderGradingTab(cid) {
     var course = COURSES[cid];
     var cc = getCourseConfig(cid);
@@ -234,6 +246,7 @@ export const CmGrading = (function () {
 
   /* "Count Only the Most Recent": All Scores, or a competency's last 3 or 5.
      Most Recent Score already counts one, so there it does nothing. */
+  /** @param {string} method @param {number | null} lastN */
   function _cmRenderRecentLimit(method, lastN) {
     var off = method === 'mostRecent';
     var opts = [{ value: '', label: 'All Scores' }].concat(
@@ -281,20 +294,24 @@ export const CmGrading = (function () {
      while any folder counts as one; with every folder on Each Competency
      it is the class's switch off. Not shown until a folder holds
      competencies. */
+  /** @param {string} cid */
   function _cmRenderFoldersCountAsOne(cid) {
     var grouped = getGroupedSections(cid);
-    var folders = grouped.groups.filter(function (gi) {
-      return gi.sections.length > 0;
-    });
+    var folders = grouped.groups.filter(
+      function (/** @type {{ group: FvCompetencyGroup, sections: FvSection[] }} */ gi) {
+        return gi.sections.length > 0;
+      },
+    );
     if (!folders.length) return '';
     var loose = (grouped.ungrouped || []).length;
     var parts = loose;
     var rows = folders
-      .map(function (gi) {
+      .map(function (/** @type {{ group: FvCompetencyGroup, sections: FvSection[] }} */ gi) {
         var g = gi.group || {};
         var one = folderCountsAsOne(cid, g);
         var n = gi.sections.length;
         parts += one ? 1 : n;
+        /** @param {string} value @param {string} label */
         function seg(value, label) {
           var on = (value === 'one') === one;
           return (
@@ -345,6 +362,7 @@ export const CmGrading = (function () {
      the class switch on, it is the folder's own Counts as One (asks first when grades move).
      With it off every folder counts each competency, so As One turns the switch on with only
      this folder as one: the others go to Each first, which moves nothing while it is off. */
+  /** @param {string} grpId @param {string} value */
   function cmFolderCountChoice(grpId, value) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -353,7 +371,7 @@ export const CmGrading = (function () {
       window.CSS && '.cm-fc-seg[data-grpid="' + CSS.escape(grpId) + '"][data-value="' + value + '"]';
     if (getFoldersCountAsOne(cid)) {
       var map = getLearningMap(cid);
-      var others = (map.competencyGroups || []).filter(function (g) {
+      var others = (map.competencyGroups || []).filter(function (/** @type {FvCompetencyGroup} */ g) {
         return g.id !== grpId && g.countsAsOne !== false;
       });
       // The last folder going to Each is the class switch going off.
@@ -362,7 +380,7 @@ export const CmGrading = (function () {
     }
     if (!one) return;
     var lm = ensureCustomLearningMap(cid);
-    (lm.competencyGroups || []).forEach(function (g) {
+    (lm.competencyGroups || []).forEach(function (/** @type {FvCompetencyGroup} */ g) {
       g.countsAsOne = g.id === grpId;
     });
     saveLearningMap(cid, lm);
@@ -373,6 +391,7 @@ export const CmGrading = (function () {
      rolled up on its own and the courses are averaged; off, one roll-up
      across every competency. Shown only when the class has two or more
      courses with competencies. */
+  /** @param {string} cid */
   function _cmRenderCoursesCountEqually(cid) {
     var subjectIds = courseSubjectIds(cid);
     if (subjectIds.length < 2) return '';
@@ -403,16 +422,18 @@ export const CmGrading = (function () {
   }
 
   // The Points and Proficiency section: teacher/cm-pts-edit.js.
+  /** @param {string} cid */
   function _cmRenderPointsScale(cid) {
     return CmPtsEdit.render(cid);
   }
 
   // The first reporting term that has already ended, or null.
+  /** @param {string} cid */
   function _cmEndedTerm(cid) {
     var today = typeof courseToday === 'function' ? courseToday(cid) : '';
     if (!today) return null;
     return (
-      getReportingTerms(cid).find(function (t) {
+      getReportingTerms(cid).find(function (/** @type {FvReportingTerm} */ t) {
         return t.ends_on && t.ends_on < today;
       }) || null
     );
@@ -422,6 +443,7 @@ export const CmGrading = (function () {
      scores: the year so far, as the gradebook shows it, even when Class
      // html-safe: the card is built by _cmRenderCheckStudentNow, which escapes every name and number
      Management opens over a report (Colin, 2026-11-03). */
+  /** @param {string} cid @param {string} gs @param {string} method */
   function _cmRenderCheckStudent(cid, gs, method) {
     // Editing Points and Proficiency, the card reads the draft (or the preset pointed at).
     var draft = CmPtsEdit.shownScale(cid);
@@ -434,6 +456,7 @@ export const CmGrading = (function () {
   }
 
   // The student Check With a Student shows for a class: the one picked, else the first.
+  /** @param {string} cid */
   function checkStudent(cid) {
     var list = sortStudents(getStudents(cid), 'lastName');
     return (
@@ -446,6 +469,7 @@ export const CmGrading = (function () {
   }
 
   // The card redrawn in place, while a marker is dragged or a preset pointed at.
+  /** @param {string} cid */
   function refreshCheck(cid) {
     var el = document.querySelector('.cm-check');
     if (!el || cid !== state.cmSelectedCourse) return;
@@ -453,13 +477,14 @@ export const CmGrading = (function () {
     el.outerHTML = _cmRenderCheckStudent(cid, k.gs, k.method);
   }
   // The competency rows of Check With a Student: each one's scores, then its level.
+  /** @param {string} cid @param {string} sid @param {string} method */
   function _cmCheckRows(cid, sid, method) {
     var lm = getLearningMap(cid);
     // With "Count Only the Most Recent N", only those N count, so only
     // those are listed (Most Recent Score already counts one).
     var lastN = method !== 'mostRecent' ? getRecentScoreLimit(cid) : null;
     return (lm.sections || [])
-      .map(function (sec) {
+      .map(function (/** @type {FvSection} */ sec) {
         var tag = sec.tags && sec.tags[0];
         if (!tag) return '';
         var scores = getCountedTagScores(cid, sid, tag.id)
@@ -495,6 +520,7 @@ export const CmGrading = (function () {
       .join('');
   }
 
+  /** @param {string} cid @param {string} gs @param {string} method */
   function _cmRenderCheckStudentNow(cid, gs, method) {
     var students = sortStudents(getStudents(cid), 'lastName');
     var head =
@@ -547,11 +573,11 @@ export const CmGrading = (function () {
       var scoped = _scopedAssessments(cid);
       var letter = getCourseLetterData(cid, sid);
       var catRows = cats
-        .map(function (c) {
+        .map(function (/** @type {FvCategory} */ c) {
           var p = getAssessmentGroupPercentage(
             cid,
             sid,
-            scoped.filter(function (a) {
+            scoped.filter(function (/** @type {FvAssessment} */ a) {
               return (a.categoryId || a.category_id || null) === c.id;
             }),
             categoryCalcMode(c),
@@ -586,6 +612,7 @@ export const CmGrading = (function () {
     return html + '</aside>';
   }
 
+  /** @param {string} sid */
   function cmCheckStudent(sid) {
     if (!state.cmSelectedCourse) return;
     /** @type {any} */ (_cmCheckSid)[state.cmSelectedCourse] = sid;
@@ -593,6 +620,7 @@ export const CmGrading = (function () {
   }
 
   // Show the % As is held until Save, with the rest of the edit (CmPctEdit).
+  /** @param {string} value */
   function cmRoundPercentSelect(value) {
     CmPctEdit.pickRound(value);
   }

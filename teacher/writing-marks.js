@@ -23,6 +23,7 @@ export const WritingMarks = (function () {
 
   /** Every text node of the writing with its offset: { nodes: [{ t, start, n }], length }. @param {any} box */
   function index(box) {
+    /** @type {{ t: Text, start: number, n: number }[]} */
     var nodes = [];
     var at = 0;
     Array.prototype.forEach.call(box.querySelectorAll(LINES), function (/** @type {any} */ line, i) {
@@ -107,6 +108,7 @@ export const WritingMarks = (function () {
 
   /** The text nodes split wherever a comment starts or ends. @param {any} box @param {any[]} comments */
   function cut(box, comments) {
+    /** @type {Record<number, boolean>} */
     var cuts = {};
     comments.forEach(function (c) {
       cuts[c.start] = true;
@@ -147,6 +149,7 @@ export const WritingMarks = (function () {
 
   /** Each piece of a comment's words in a <mark>: the last piece of each, by comment id. @param {any} box @param {any[]} comments @param {string|null} lit */
   function wrap(box, comments, lit) {
+    /** @type {Record<string, HTMLElement>} */
     var lastOf = {};
     index(box).nodes.forEach(function (/** @type {any} */ e) {
       var on = comments.filter(function (c) {

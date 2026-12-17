@@ -33,6 +33,10 @@
             keeps the .epub on the device, for a book app.
    A message from the frame is read only when it comes from that frame,
    and only for its page numbers. Nothing here is sent anywhere. */
+/**
+ * @typedef {{ host?: Element, title?: string, kind?: string, load?: () => Promise<Blob | null> | Blob | null, returnTo?: (Element & { focus?: () => void }) | null, onClose?: () => void, frameUrl?: string }} HandoutViewerOpts
+ * @typedef {{ unzipSync: (bytes: Uint8Array) => Record<string, Uint8Array> }} HandoutZip
+ */
 export const HandoutViewer = (function () {
   'use strict';
 
@@ -43,13 +47,13 @@ export const HandoutViewer = (function () {
   var FFLATE_URL = '/vendor/fflate/fflate.min.js';
   // No allow-popups: nothing in the frame can open a window (a web link goes through askToOpen).
   var SANDBOX = 'allow-scripts allow-forms allow-modals';
-  var KIND_WORDS = { html: 'Web Page', txt: 'Text File', epub: 'Book' };
+  var /** @type {Record<string, string>} */ KIND_WORDS = { html: 'Web Page', txt: 'Text File', epub: 'Book' };
   /** @type {{ layer: HTMLElement, close: () => void } | null} */
   var open_ = null; // the viewer on screen
   /** @type {Promise<any> | null} */
   var fflateLoading = null;
 
-  /** @returns {any} an element (a button's type and disabled are set on it) */
+  /** @param {string} tag @param {string} [cls] @param {string | null} [text] @returns {any} an element (a button's type and disabled are set on it) */
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -77,6 +81,7 @@ export const HandoutViewer = (function () {
   }
 
   // Text from bytes: UTF-8, or Windows-1252 when it is not (shared/handout-files.js stores UTF-8).
+  /** @param {Uint8Array} bytes @returns {string} */
   function decode(bytes) {
     if (w.HandoutFiles && typeof w.HandoutFiles.decodeText === 'function') return w.HandoutFiles.decodeText(bytes);
     try {
@@ -86,6 +91,7 @@ export const HandoutViewer = (function () {
     }
   }
 
+  /** @param {Blob} blob @returns {Promise<Uint8Array<ArrayBuffer>>} */
   function bytesOf(blob) {
     if (blob && typeof blob.arrayBuffer === 'function') {
       return blob.arrayBuffer().then(function (b) {
@@ -129,21 +135,22 @@ export const HandoutViewer = (function () {
     return loading;
   }
 
-  var MEDIA = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    gif: 'image/gif',
-    svg: 'image/svg+xml',
-    webp: 'image/webp',
-    css: 'text/css',
-    ttf: 'font/ttf',
-    otf: 'font/otf',
-    woff: 'font/woff',
-    woff2: 'font/woff2',
-  };
+  var /** @type {Record<string, string>} */ MEDIA = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+      webp: 'image/webp',
+      css: 'text/css',
+      ttf: 'font/ttf',
+      otf: 'font/otf',
+      woff: 'font/woff',
+      woff2: 'font/woff2',
+    };
 
   // A path inside the book, from `href` written in the file at `base`.
+  /** @param {string | null | undefined} base @param {string | null | undefined} href */
   function resolvePath(base, href) {
     try {
       var u = new URL(String(href || ''), 'https://book.invalid/' + String(base || ''));
@@ -154,10 +161,14 @@ export const HandoutViewer = (function () {
     }
   }
 
+  /** @param {Uint8Array} bytes */
   function base64(bytes) {
     var out = '';
     for (var i = 0; i < bytes.length; i += 0x8000)
-      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      out += String.fromCharCode.apply(
+        null,
+        /** @type {number[]} */ (/** @type {unknown} */ (bytes.subarray(i, i + 0x8000))),
+      );
     return btoa(out);
   }
 
@@ -171,6 +182,7 @@ export const HandoutViewer = (function () {
      ZIP64 entry (its sizes are not in the plain fields), and Error('not a
      zip') when there is no directory. fflate inflates each entry into a
      buffer of its stated size, so the stated sizes bound what is made. */
+  /** @param {Uint8Array} bytes */
   function unzippedSize(bytes) {
     var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     var end = -1;
@@ -199,22 +211,24 @@ export const HandoutViewer = (function () {
   /* Read an EPUB: { chapters: [ { path, html, css } ] }, in reading order.
      Each picture, font and stylesheet a chapter names is put inside it as
      a data: address; scripts are left out. Throws when it is not a book. */
+  /** @param {Uint8Array} bytes @param {HandoutZip} [zip] */
   function readBook(bytes, zip) {
     var lib = zip || w.fflate;
     unzippedSize(bytes);
     var files = lib.unzipSync(bytes);
-    var types = {};
-    var dataOf = function (path) {
+    var /** @type {Record<string, string>} */ types = {};
+    var dataOf = /** @param {string | null | undefined} path */ function (path) {
       var b = path && files[path];
       if (!b) return null;
-      var ext = (/\.([a-z0-9]+)$/i.exec(path) || [])[1];
-      var type = types[path] || MEDIA[String(ext || '').toLowerCase()] || 'application/octet-stream';
+      var ext = (/\.([a-z0-9]+)$/i.exec(/** @type {string} */ (path)) || [])[1];
+      var type =
+        types[/** @type {string} */ (path)] || MEDIA[String(ext || '').toLowerCase()] || 'application/octet-stream';
       return 'data:' + type + ';base64,' + base64(b);
     };
-    var textOf = function (path) {
+    var textOf = /** @param {string | null | undefined} path */ function (path) {
       return path && files[path] ? decode(files[path]) : null;
     };
-    var parse = function (text, type) {
+    var parse = /** @param {string} text @param {DOMParserSupportedType} type */ function (text, type) {
       var doc = new DOMParser().parseFromString(text, type);
       return doc.getElementsByTagName('parsererror').length ? null : doc;
     };
@@ -223,20 +237,20 @@ export const HandoutViewer = (function () {
     var opfPath = root && root.getAttribute('full-path');
     var opf = opfPath ? parse(textOf(opfPath) || '', 'application/xml') : null;
     if (!opf) throw new Error('not an EPUB');
-    var items = {};
+    var /** @type {Record<string, string>} */ items = {};
     Array.prototype.forEach.call(opf.getElementsByTagName('item'), function (it) {
       var path = resolvePath(opfPath, it.getAttribute('href'));
       if (!path) return;
       items[it.getAttribute('id')] = path;
       if (it.getAttribute('media-type')) types[path] = it.getAttribute('media-type');
     });
-    var spine = [];
+    var /** @type {string[]} */ spine = [];
     Array.prototype.forEach.call(opf.getElementsByTagName('itemref'), function (ref) {
       var path = items[ref.getAttribute('idref')];
       if (path && files[path] && ref.getAttribute('linear') !== 'no') spine.push(path);
     });
     if (!spine.length) throw new Error('an EPUB with no chapters');
-    var inCss = function (css, base) {
+    var inCss = /** @param {unknown} css @param {string | null | undefined} base */ function (css, base) {
       return String(css || '').replace(/url\(\s*(["']?)([^"')]+?)\1\s*\)/gi, function (all, q, ref) {
         if (/^(data|https?):/i.test(ref)) return all;
         var d = dataOf(resolvePath(base, ref));
@@ -291,13 +305,14 @@ export const HandoutViewer = (function () {
     if (open_) open_.close();
   }
 
+  /** @param {HandoutViewerOpts} opts */
   function open(opts) {
     opts = opts || {};
     close();
-    var kind = KIND_WORDS[opts.kind] ? opts.kind : '';
+    var kind = KIND_WORDS[/** @type {string} */ (opts.kind)] ? /** @type {string} */ (opts.kind) : '';
     var host = opts.host || document.body;
     var title = String(opts.title || 'Handout');
-    var urls = [];
+    var /** @type {string[]} */ urls = [];
     /** @type {any} */
     var frame = null;
     var where = { page: 0, pages: 0, chapter: 0, chapters: 0 };
@@ -348,6 +363,7 @@ export const HandoutViewer = (function () {
     if (kind === 'epub') layer.appendChild(bar);
     host.appendChild(layer);
 
+    /** @param {string} text @param {boolean} [retry] */
     function say(text, retry) {
       while (body.firstChild) body.removeChild(body.firstChild);
       var p = el('p', 'hv-msg', text);
@@ -371,6 +387,7 @@ export const HandoutViewer = (function () {
       next.disabled = where.chapter >= where.chapters - 1 && where.page >= where.pages - 1;
     }
 
+    /** @param {number} by */
     function turn(by) {
       if (frame && frame.contentWindow) frame.contentWindow.postMessage({ fv: 'handout-turn', by: by }, '*');
     }
@@ -380,11 +397,13 @@ export const HandoutViewer = (function () {
        presses Open Website, here in FullVision's own page, with the address
        in front of them; then it opens in a new tab, with no way back. The
        question is the one Bulletins asks too (shared/website-ask.js). */
+    /** @param {string} url */
     function askToOpen(url) {
       if (w.WebsiteAsk) w.WebsiteAsk.open({ host: layer, url: url, cls: 'hv-ask' });
     }
 
     // Only the frame's own messages: its page numbers, and a link to ask about.
+    /** @param {MessageEvent} e */
     function onMessage(e) {
       if (!frame || e.source !== frame.contentWindow || !e.data) return;
       if (e.data.fv === 'handout-link' && typeof e.data.url === 'string') return askToOpen(e.data.url);
@@ -396,7 +415,7 @@ export const HandoutViewer = (function () {
         frame.contentWindow.postMessage(send, '*');
         return;
       }
-      var whole = function (n) {
+      var whole = /** @param {unknown} n */ function (n) {
         return typeof n === 'number' && isFinite(n) && n >= 0 && Math.floor(n) === n && n < 100000;
       };
       if (whole(d.page) && whole(d.pages) && whole(d.chapter) && whole(d.chapters)) {
@@ -405,6 +424,7 @@ export const HandoutViewer = (function () {
       }
     }
 
+    /** @param {object} message */
     function sealed(message) {
       while (body.firstChild) body.removeChild(body.firstChild);
       frame = document.createElement('iframe');
@@ -417,6 +437,7 @@ export const HandoutViewer = (function () {
       body.appendChild(frame);
     }
 
+    /** @param {string} text */
     function showText(text) {
       while (body.firstChild) body.removeChild(body.firstChild);
       var pre = el('pre', 'hv-text');
@@ -487,6 +508,7 @@ export const HandoutViewer = (function () {
       a.remove();
     }
 
+    /** @param {KeyboardEvent} e */
     function onKey(e) {
       if (e.key === 'Escape' && layer.querySelector('.hv-ask')) {
         e.preventDefault();
@@ -495,7 +517,7 @@ export const HandoutViewer = (function () {
         e.preventDefault();
         finish();
       } else if (kind === 'epub' && frame && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-        var t = e.target;
+        var t = /** @type {HTMLElement | null} */ (e.target);
         if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
         e.preventDefault();
         turn(e.key === 'ArrowRight' ? 1 : -1);

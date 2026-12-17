@@ -11,47 +11,75 @@ export const AssignCardList = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState,
-    _checklistAdvice,
-    _checklistKey,
-    _completeCardHtml,
-    _dibelsCardHtml,
-    _dibelsGridHtml,
-    _graderOverallCommentHtml,
-    _graderPickHtml,
-    _isAdvancedRubric,
-    _isChecklistOpen,
-    _levelCardsHtml,
-    _pointsCardHtml,
-    _singlePointHtml,
-    _sixButtonsHtml,
-    _sixChecklistAdvice,
-    _sixChecklistColsHtml,
-    renderCompletionGrid,
-    renderPointsGrid,
-    renderRubricGradingView,
-    renderTagGrid;
+  /** @typedef {{
+    pageState: AssignPageState;
+    _checklistAdvice: typeof import('./assign-rubric-grading.js').AssignRubricGrading['_checklistAdvice'];
+    _checklistKey: typeof import('./assign-rubric-grading.js').AssignRubricGrading['_checklistKey'];
+    _completeCardHtml: typeof import('./assign-dibels.js').AssignDibels['_completeCardHtml'];
+    _dibelsCardHtml: typeof import('./assign-dibels.js').AssignDibels['_dibelsCardHtml'];
+    _dibelsGridHtml: typeof import('./assign-dibels.js').AssignDibels['_dibelsGridHtml'];
+    _graderOverallCommentHtml: typeof import('./assign-rubric-grading.js').AssignRubricGrading['_graderOverallCommentHtml'];
+    _graderPickHtml: typeof import('./assign-dibels.js').AssignDibels['_graderPickHtml'];
+    _isAdvancedRubric: typeof import('./assign-rubric-grading.js').AssignRubricGrading['_isAdvancedRubric'];
+    _isChecklistOpen: typeof import('./assign-rubric-grading.js').AssignRubricGrading['_isChecklistOpen'];
+    _levelCardsHtml: typeof import('./assign-dibels.js').AssignDibels['_levelCardsHtml'];
+    _pointsCardHtml: typeof import('./assign-dibels.js').AssignDibels['_pointsCardHtml'];
+    _singlePointHtml: typeof import('./assign-cards.js').AssignCards['_singlePointHtml'];
+    _sixButtonsHtml: typeof import('./assign-levels.js').AssignLevels['_sixButtonsHtml'];
+    _sixChecklistAdvice: typeof import('./assign-levels.js').AssignLevels['_sixChecklistAdvice'];
+    _sixChecklistColsHtml: typeof import('./assign-levels.js').AssignLevels['_sixChecklistColsHtml'];
+    renderCompletionGrid: typeof import('./assign-ledger.js').AssignLedger['renderCompletionGrid'];
+    renderPointsGrid: typeof import('./assign-ledger.js').AssignLedger['renderPointsGrid'];
+    renderRubricGradingView: typeof import('./assign-rubric-grading.js').AssignRubricGrading['renderRubricGradingView'];
+    renderTagGrid: typeof import('./assign-rubric-grading.js').AssignRubricGrading['renderTagGrid'];
+  }} Host */
+  var /** @type {Host['pageState']} */ pageState,
+    /** @type {Host['_checklistAdvice']} */ _checklistAdvice,
+    /** @type {Host['_checklistKey']} */ _checklistKey,
+    /** @type {Host['_completeCardHtml']} */ _completeCardHtml,
+    /** @type {Host['_dibelsCardHtml']} */ _dibelsCardHtml,
+    /** @type {Host['_dibelsGridHtml']} */ _dibelsGridHtml,
+    /** @type {Host['_graderOverallCommentHtml']} */ _graderOverallCommentHtml,
+    /** @type {Host['_graderPickHtml']} */ _graderPickHtml,
+    /** @type {Host['_isAdvancedRubric']} */ _isAdvancedRubric,
+    /** @type {Host['_isChecklistOpen']} */ _isChecklistOpen,
+    /** @type {Host['_levelCardsHtml']} */ _levelCardsHtml,
+    /** @type {Host['_pointsCardHtml']} */ _pointsCardHtml,
+    /** @type {Host['_singlePointHtml']} */ _singlePointHtml,
+    /** @type {Host['_sixButtonsHtml']} */ _sixButtonsHtml,
+    /** @type {Host['_sixChecklistAdvice']} */ _sixChecklistAdvice,
+    /** @type {Host['_sixChecklistColsHtml']} */ _sixChecklistColsHtml,
+    /** @type {Host['renderCompletionGrid']} */ renderCompletionGrid,
+    /** @type {Host['renderPointsGrid']} */ renderPointsGrid,
+    /** @type {Host['renderRubricGradingView']} */ renderRubricGradingView,
+    /** @type {Host['renderTagGrid']} */ renderTagGrid;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('pageState' in h) pageState = h.pageState;
-    if ('_checklistAdvice' in h) _checklistAdvice = h._checklistAdvice;
-    if ('_checklistKey' in h) _checklistKey = h._checklistKey;
-    if ('_completeCardHtml' in h) _completeCardHtml = h._completeCardHtml;
-    if ('_dibelsCardHtml' in h) _dibelsCardHtml = h._dibelsCardHtml;
-    if ('_dibelsGridHtml' in h) _dibelsGridHtml = h._dibelsGridHtml;
-    if ('_graderOverallCommentHtml' in h) _graderOverallCommentHtml = h._graderOverallCommentHtml;
-    if ('_graderPickHtml' in h) _graderPickHtml = h._graderPickHtml;
-    if ('_isAdvancedRubric' in h) _isAdvancedRubric = h._isAdvancedRubric;
-    if ('_isChecklistOpen' in h) _isChecklistOpen = h._isChecklistOpen;
-    if ('_levelCardsHtml' in h) _levelCardsHtml = h._levelCardsHtml;
-    if ('_pointsCardHtml' in h) _pointsCardHtml = h._pointsCardHtml;
-    if ('_singlePointHtml' in h) _singlePointHtml = h._singlePointHtml;
-    if ('_sixButtonsHtml' in h) _sixButtonsHtml = h._sixButtonsHtml;
-    if ('_sixChecklistAdvice' in h) _sixChecklistAdvice = h._sixChecklistAdvice;
-    if ('_sixChecklistColsHtml' in h) _sixChecklistColsHtml = h._sixChecklistColsHtml;
-    if ('renderCompletionGrid' in h) renderCompletionGrid = h.renderCompletionGrid;
-    if ('renderPointsGrid' in h) renderPointsGrid = h.renderPointsGrid;
-    if ('renderRubricGradingView' in h) renderRubricGradingView = h.renderRubricGradingView;
-    if ('renderTagGrid' in h) renderTagGrid = h.renderTagGrid;
+    if ('pageState' in h) pageState = /** @type {Host['pageState']} */ (h.pageState);
+    if ('_checklistAdvice' in h) _checklistAdvice = /** @type {Host['_checklistAdvice']} */ (h._checklistAdvice);
+    if ('_checklistKey' in h) _checklistKey = /** @type {Host['_checklistKey']} */ (h._checklistKey);
+    if ('_completeCardHtml' in h) _completeCardHtml = /** @type {Host['_completeCardHtml']} */ (h._completeCardHtml);
+    if ('_dibelsCardHtml' in h) _dibelsCardHtml = /** @type {Host['_dibelsCardHtml']} */ (h._dibelsCardHtml);
+    if ('_dibelsGridHtml' in h) _dibelsGridHtml = /** @type {Host['_dibelsGridHtml']} */ (h._dibelsGridHtml);
+    if ('_graderOverallCommentHtml' in h)
+      _graderOverallCommentHtml = /** @type {Host['_graderOverallCommentHtml']} */ (h._graderOverallCommentHtml);
+    if ('_graderPickHtml' in h) _graderPickHtml = /** @type {Host['_graderPickHtml']} */ (h._graderPickHtml);
+    if ('_isAdvancedRubric' in h) _isAdvancedRubric = /** @type {Host['_isAdvancedRubric']} */ (h._isAdvancedRubric);
+    if ('_isChecklistOpen' in h) _isChecklistOpen = /** @type {Host['_isChecklistOpen']} */ (h._isChecklistOpen);
+    if ('_levelCardsHtml' in h) _levelCardsHtml = /** @type {Host['_levelCardsHtml']} */ (h._levelCardsHtml);
+    if ('_pointsCardHtml' in h) _pointsCardHtml = /** @type {Host['_pointsCardHtml']} */ (h._pointsCardHtml);
+    if ('_singlePointHtml' in h) _singlePointHtml = /** @type {Host['_singlePointHtml']} */ (h._singlePointHtml);
+    if ('_sixButtonsHtml' in h) _sixButtonsHtml = /** @type {Host['_sixButtonsHtml']} */ (h._sixButtonsHtml);
+    if ('_sixChecklistAdvice' in h)
+      _sixChecklistAdvice = /** @type {Host['_sixChecklistAdvice']} */ (h._sixChecklistAdvice);
+    if ('_sixChecklistColsHtml' in h)
+      _sixChecklistColsHtml = /** @type {Host['_sixChecklistColsHtml']} */ (h._sixChecklistColsHtml);
+    if ('renderCompletionGrid' in h)
+      renderCompletionGrid = /** @type {Host['renderCompletionGrid']} */ (h.renderCompletionGrid);
+    if ('renderPointsGrid' in h) renderPointsGrid = /** @type {Host['renderPointsGrid']} */ (h.renderPointsGrid);
+    if ('renderRubricGradingView' in h)
+      renderRubricGradingView = /** @type {Host['renderRubricGradingView']} */ (h.renderRubricGradingView);
+    if ('renderTagGrid' in h) renderTagGrid = /** @type {Host['renderTagGrid']} */ (h.renderTagGrid);
   }
 
   /* ── Assessment List ────────────────────────────────────── */
@@ -60,10 +88,11 @@ export const AssignCardList = (function () {
   // (_tagState, _setTagScore), then any criterion that feeds none. A
   // whole-rubric competency has no row: its level is worked out from the
   // criteria, so setting it would overwrite them.
+  /** @param {string} cid @param {FvAssessment} a */
   function _scoreTagObjs(cid, a) {
     var keys = rubricCompetencyRowKeys(cid, a);
     var tagObjs = keys
-      .map(function (key) {
+      .map(function (/** @type {string} */ key) {
         return scoreKeyInfo(cid, a, key);
       })
       .filter(Boolean);
@@ -74,6 +103,7 @@ export const AssignCardList = (function () {
      Complete/Incomplete grid, the points grid, the rubric or the
      competency grid, as the assessment is scored. */
   // html-safe: every grading builder it calls escapes names, labels and comments; levels and points are numbers
+  /** @param {string} cid @param {FvAssessment} a @param {FvTag[]} tagObjs @param {FvStudent[]} students @param {Record<string, FvScoreEntry[]>} scores @param {boolean} [oneStudent] */
   function _graderHtml(cid, a, tagObjs, students, scores, oneStudent) {
     var one = oneStudent && students.length === 1 ? students[0] : null;
     if (isDibelsScored(a)) return one ? _dibelsCardHtml(cid, a, one) : _dibelsGridHtml(cid, a, students);
@@ -112,17 +142,18 @@ export const AssignCardList = (function () {
      printed on the graded rubric) shows under the levels, a box while the
      Comment chip is open. Clicking a level, − | + or pressing 1–4 / + / −
      on a focused card goes through _handleClick / _graderKeydown. */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {FvCriterion} crit */
   function _criterionState(cid, sid, aid, crit) {
     var entries = getScores(cid)[sid] || [];
     // A criterion is saved under one key (rubricCriterionScoreKeys), so it is never mixed.
     var tid = rubricCriterionScoreKeys(crit)[0];
     var e =
       tid &&
-      entries.find(function (x) {
+      entries.find(function (/** @type {FvScoreEntry} */ x) {
         return x.assessmentId === aid && x.tagId === tid;
       });
     var level = e ? Number(e.score) || 0 : 0;
-    return { level: level, mod: level ? e.mod || 0 : 0, mixed: false };
+    return { level: level, mod: level ? /** @type {FvScoreEntry} */ (e).mod || 0 : 0, mixed: false };
   }
   // A criterion's comment box is open while the teacher writes in it.
   var _graderNotesOpen = new Set();
@@ -131,13 +162,14 @@ export const AssignCardList = (function () {
   var _COMMENT_ICON =
     '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>';
   // html-safe: names, words, check labels and comments through esc; ids are ours; levels are numbers
+  /** @param {string} cid @param {FvAssessment} a @param {FvRubric} rubric @param {FvStudent} st @param {boolean} advanced */
   function _rubricTilesHtml(cid, a, rubric, st, advanced) {
     var order = levelOrderFor(cid);
     // A Six-Point rubric's six scores take the four levels' place (no ± of their own).
     var six = !!window.RubricScale && RubricScale.has(rubric) ? rubric : null;
     var ticked = advanced ? getRubricCheckIds(cid, st.id, a.id) : [];
     var html = '';
-    (rubric.criteria || []).forEach(function (crit) {
+    (rubric.criteria || []).forEach(function (/** @type {FvCriterion} */ crit) {
       if (!crit) return;
       var state = _criterionState(cid, st.id, a.id, crit);
       var cur = six && state.level ? RubricScale.fromStored(six, state.level, state.mod) : state.level;
@@ -298,7 +330,7 @@ export const AssignCardList = (function () {
         (advice && advice.suggested && !pageState._grader
           ? // Not in the grader dialog (Colin, Nov 29 2026). A level picked by hand stays; the hover says so.
             '<span class="grdr-suggested l' +
-            (six ? advice.tone : advice.suggested) +
+            (six ? /** @type {AssignChecklistAdvice & { tone: number }} */ (advice).tone : advice.suggested) +
             '"' +
             (advice.hint ? ' title="' + esc(advice.hint) + '"' : '') +
             '>' +

@@ -16,7 +16,7 @@ export const ReportWcComment = (function () {
 
   var H = /** @type {any} */ (null);
   var ui = /** @type {any} */ (null);
-  function configure(host, state) {
+  function configure(/** @type {object} */ host, /** @type {object} */ state) {
     H = host;
     ui = state;
   }
@@ -28,19 +28,19 @@ export const ReportWcComment = (function () {
      read as the saved text (a comment typed a moment ago), the text is
      shown as it is. */
   // html-safe: every sentence esc()'d; keys are ids esc()'d
-  function readingHtml(rows, text) {
+  function readingHtml(/** @type {QnRow[]} */ rows, /** @type {string} */ text) {
     var joined = rows
       .map(function (r) {
         return r.text;
       })
       .join(' ');
-    var squash = function (t) {
+    var squash = function (/** @type {unknown} */ t) {
       return String(t || '')
         .replace(/\s+/g, ' ')
         .trim();
     };
     if (!rows.length || squash(joined) !== squash(text)) return esc(text);
-    var seen = {};
+    var /** @type {Record<string, number>} */ seen = {};
     return rows
       .map(function (r) {
         seen[r.id] = (seen[r.id] || 0) + 1;
@@ -58,7 +58,7 @@ export const ReportWcComment = (function () {
     var st = H.current();
     if (!st) return [];
     var rows = H.rows(st, H.facts(st));
-    var out = [];
+    var /** @type {import('../types/strict/L1-17').WcNote[]} */ out = [];
     var habit = H.habitNote(st, rows);
     if (habit) out.push(habit);
     return out;
@@ -89,7 +89,7 @@ export const ReportWcComment = (function () {
 
   /* Where Comment Bank puts a sentence (gap: how many sentences come
      before it), said at the top of the sheet. */
-  function goesText(rows, gap) {
+  function goesText(/** @type {{ text?: string }[]} */ rows, /** @type {number | undefined} */ gap) {
     if (!gap) return 'Goes at the start of the comment.';
     if (gap >= rows.length) return 'Goes at the end of the comment.';
     var ws = String(rows[gap - 1].text || '').split(/\s+/);
@@ -104,28 +104,28 @@ export const ReportWcComment = (function () {
     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path></svg>';
   var GEN_ICON = ICON + '<path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>';
 
-  function keepNote(kind) {
+  function keepNote(/** @type {string} */ kind) {
     if (kind === 'habit') H.keepHabitNote();
     syncNotes();
   }
 
   /* The Teacher Comment card's note for an approved comment that no longer
      matches (staleFor), from the card's own pieces. */
-  var CLASS_SENTENCE_NAMES = {
-    closing: 'the closing sentence',
-    support: 'the support line',
-    late_work: 'the late-work line',
-  };
+  var /** @type {Record<string, string>} */ CLASS_SENTENCE_NAMES = {
+      closing: 'the closing sentence',
+      support: 'the support line',
+      late_work: 'the late-work line',
+    };
   var CB = function () {
     return window.CommentBank;
   };
   var CR = function () {
     return /** @type {any} */ (window).CommentRealiser;
   };
-  function _cap(t) {
+  function _cap(/** @type {string | undefined} */ t) {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
   }
-  function _sentenceCount(n) {
+  function _sentenceCount(/** @type {number} */ n) {
     return n === 1 ? 'one sentence no longer matches' : CB().numberWords(n) + ' sentences no longer match';
   }
   /* What changed, as the card's note says it: the pieces marked since the
@@ -133,8 +133,8 @@ export const ReportWcComment = (function () {
      longer matches the gradebook."), and any class sentence edited since.
      The day a mark was entered is not kept, so the note says "after" the
      approval's day. */
-  function staleNote(stale, day) {
-    var out = [];
+  function staleNote(/** @type {import('../types/strict/L1-17').WcStaleNote} */ stale, /** @type {string} */ day) {
+    var /** @type {string[]} */ out = [];
     var marks = stale.changes.filter(function (c) {
       return c.kind === 'marks';
     }).length;
@@ -165,7 +165,7 @@ export const ReportWcComment = (function () {
     if (cls.length) {
       var names = CB().list(
         cls.map(function (c) {
-          return CLASS_SENTENCE_NAMES[c.key] || 'a class sentence';
+          return (c.key && CLASS_SENTENCE_NAMES[c.key]) || 'a class sentence';
         }),
       );
       out.push(_cap(names) + ' changed after ' + day + ', so ' + _sentenceCount(cls.length) + ' your class settings.');
@@ -186,15 +186,15 @@ export const ReportWcComment = (function () {
 
   /* ── The card ────────────────────────────────────────────── */
 
-  function _tabs(p) {
+  function _tabs(/** @type {import('../types/strict/L1-17').WcCommentParts} */ p) {
     if (!p.tabs.length) return '';
-    var btn = function (t) {
+    var btn = function (/** @type {{ on: boolean, key: string, tip: string, label: string }} */ t) {
       return `<button type="button" class="seg-btn${t.on ? ' active' : ''}" data-action="tqCommentTab" data-tab="${esc(t.key)}" aria-pressed="${t.on}" title="${esc(t.tip)}">${esc(t.label)}</button>`;
     };
     return `<div class="seg seg-sm qn-comment-tabs" role="group" aria-label="Report">${p.tabs.map(btn).join('')}</div>`;
   }
   // html-safe: the text, labels and every sub-card (stale, basis, warning, count) esc()'d by the host
-  function _body(p) {
+  function _body(/** @type {import('../types/strict/L1-17').WcCommentParts} */ p) {
     if (!p.thisTab)
       return `<div class="qn-hint">Went home in ${esc(p.earlierLabel)} · read only</div>
         <div class="qn-earlier">${p.earlierParas
@@ -220,7 +220,7 @@ export const ReportWcComment = (function () {
 
   /* The card. p: the parts the main file keeps (host.commentParts). */
   // html-safe: see _body; the title row's words esc()'d
-  function card(cid, student, f) {
+  function card(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {QnFacts} */ f) {
     var p = H.commentParts(cid, student, f);
     var again = p.thisTab
       ? `<button type="button" class="btn btn-ghost wc-act" data-action="tqGenerate" id="tq-generate" title="Writes the comment again from the gradebook, your ratings and Student Voice. Sentences you typed or edited and your order stay.">${GEN_ICON}<span>Generate Again</span></button>`

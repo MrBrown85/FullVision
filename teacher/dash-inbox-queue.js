@@ -103,12 +103,12 @@ export const DashInboxQueue = (function () {
     out.holds = _holds(cid);
     var seen = (opts && opts.seen) || null;
     var students = getStudents(cid) || [];
-    var ids = students.map(function (s) {
+    var ids = students.map(function (/** @type {{ id: string }} */ s) {
       return s.id;
     });
     /** @type {Record<string, any>} */
     var byId = {};
-    students.forEach(function (s) {
+    students.forEach(function (/** @type {{ id: string }} */ s) {
       byId[s.id] = s;
     });
     var cc = opts && opts.classCounts ? opts.classCounts(cid, ids) : GW.classWorkCounts(cid, ids);
@@ -229,12 +229,12 @@ export const DashInboxQueue = (function () {
     if (!piece) return out;
     out.title = String(piece.title || 'Untitled');
     var students = getStudents(cid) || [];
-    var ids = students.map(function (s) {
+    var ids = students.map(function (/** @type {{ id: string }} */ s) {
       return s.id;
     });
     /** @type {Record<string, any>} */
     var byId = {};
-    students.forEach(function (s) {
+    students.forEach(function (/** @type {{ id: string }} */ s) {
       byId[s.id] = s;
     });
     var counts = GW.workCounts(cid, aid, ids);
@@ -307,10 +307,10 @@ export const DashInboxQueue = (function () {
         ? DI.sortStudents(cid, students.slice(), 'last-asc', {})
         : sortStudents(students.slice(), 'lastName');
     out.notIn = sorted
-      .filter(function (s) {
+      .filter(function (/** @type {import('../types/strict/L0-02').L002NamedStudent & { id: string }} */ s) {
         return counts.ids.notin.indexOf(s.id) >= 0;
       })
-      .map(function (s) {
+      .map(function (/** @type {import('../types/strict/L0-02').L002NamedStudent & { id: string }} */ s) {
         return { sid: s.id, name: displayName(s) };
       });
     return out;

@@ -6,20 +6,37 @@ export const AssignModules = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var MODULE_COLORS, pageState, render, _saveClosedModules, sortAssessmentsForList;
+  var /** @type {import('../types/strict/L0-06').AssignModulesHandover['MODULE_COLORS']} */ MODULE_COLORS,
+    /** @type {import('../types/strict/L0-06').AssignModulesHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L0-06').AssignModulesHandover['render']} */ render,
+    /** @type {import('../types/strict/L0-06').AssignModulesHandover['_saveClosedModules']} */ _saveClosedModules,
+    /** @type {import('../types/strict/L0-06').AssignModulesHandover['sortAssessmentsForList']} */ sortAssessmentsForList;
+  /** @param {Partial<import('../types/strict/L0-06').AssignModulesHandover>} h */
   function configure(h) {
-    if ('MODULE_COLORS' in h) MODULE_COLORS = h.MODULE_COLORS;
-    if ('pageState' in h) pageState = h.pageState;
-    if ('render' in h) render = h.render;
-    if ('_saveClosedModules' in h) _saveClosedModules = h._saveClosedModules;
-    if ('sortAssessmentsForList' in h) sortAssessmentsForList = h.sortAssessmentsForList;
+    if ('MODULE_COLORS' in h)
+      MODULE_COLORS = /** @type {import('../types/strict/L0-06').AssignModulesHandover['MODULE_COLORS']} */ (
+        h.MODULE_COLORS
+      );
+    if ('pageState' in h)
+      pageState = /** @type {import('../types/strict/L0-06').AssignModulesHandover['pageState']} */ (h.pageState);
+    if ('render' in h)
+      render = /** @type {import('../types/strict/L0-06').AssignModulesHandover['render']} */ (h.render);
+    if ('_saveClosedModules' in h)
+      _saveClosedModules = /** @type {import('../types/strict/L0-06').AssignModulesHandover['_saveClosedModules']} */ (
+        h._saveClosedModules
+      );
+    if ('sortAssessmentsForList' in h)
+      sortAssessmentsForList =
+        /** @type {import('../types/strict/L0-06').AssignModulesHandover['sortAssessmentsForList']} */ (
+          h.sortAssessmentsForList
+        );
   }
 
   /* ── Module management ──────────────────────────────────── */
-  function updateModuleName(moduleId, name) {
+  function updateModuleName(/** @type {string} */ moduleId, /** @type {string} */ name) {
     var cid = pageState.activeCourse;
     var modules = getModules(cid);
-    var u = modules.find(function (x) {
+    var u = modules.find(function (/** @type {import('../types/strict/L0-06').ModuleRow} */ x) {
       return x.id === moduleId;
     });
     if (u && name.trim() && name.trim() !== u.name) {
@@ -28,22 +45,24 @@ export const AssignModules = (function () {
     }
     return u ? u.name : name;
   }
-  function _moduleNameSaved(input) {
-    var u = getModules(pageState.activeCourse).find(function (x) {
-      return x.id === input.dataset.moduleid;
-    });
+  function _moduleNameSaved(/** @type {HTMLInputElement} */ input) {
+    var u = getModules(pageState.activeCourse).find(
+      function (/** @type {import('../types/strict/L0-06').ModuleRow} */ x) {
+        return x.id === input.dataset.moduleid;
+      },
+    );
     return u ? u.name : input.value;
   }
   /* A folder moves only from its grip (AssignDragEvents._handlePointerDown), so editing its name never makes
      the folder draggable: turning it back on here made the whole folder draggable again after a rename. */
-  function _setModuleDraggable(input, on) {
-    var folder = input.closest('.mod-folder');
+  function _setModuleDraggable(/** @type {HTMLElement} */ input, /** @type {boolean} */ on) {
+    var folder = /** @type {HTMLElement | null} */ (input.closest('.mod-folder'));
     if (folder && !on) folder.draggable = false;
   }
-  function updateModuleColor(moduleId, color) {
+  function updateModuleColor(/** @type {string | undefined} */ moduleId, /** @type {string | undefined} */ color) {
     var cid = pageState.activeCourse;
     var modules = getModules(cid);
-    var u = modules.find(function (x) {
+    var u = modules.find(function (/** @type {import('../types/strict/L0-06').ModuleRow} */ x) {
       return x.id === moduleId;
     });
     if (u) {
@@ -53,11 +72,13 @@ export const AssignModules = (function () {
     }
   }
   /* Module colour: the swatch opens the shared colour popover (ui.js). */
-  function openModuleColorPop(swatch) {
+  function openModuleColorPop(/** @type {HTMLElement} */ swatch) {
     var moduleId = swatch.dataset.moduleid;
-    var u = getModules(pageState.activeCourse).find(function (x) {
-      return x.id === moduleId;
-    });
+    var u = getModules(pageState.activeCourse).find(
+      function (/** @type {import('../types/strict/L0-06').ModuleRow} */ x) {
+        return x.id === moduleId;
+      },
+    );
     if (!u) return;
     openColorPop(swatch, {
       key: 'module:' + moduleId,
@@ -72,7 +93,7 @@ export const AssignModules = (function () {
       },
     });
   }
-  function deleteModule(moduleId, assessCount) {
+  function deleteModule(/** @type {string} */ moduleId, /** @type {number} */ assessCount) {
     var msg =
       assessCount > 0
         ? assessCount + ' assessment(s) use this module. They will move to Ungrouped Assignments. Delete anyway?'
@@ -81,12 +102,12 @@ export const AssignModules = (function () {
       var cid = pageState.activeCourse;
       saveModules(
         cid,
-        getModules(cid).filter(function (u) {
+        getModules(cid).filter(function (/** @type {import('../types/strict/L0-06').ModuleRow} */ u) {
           return u.id !== moduleId;
         }),
       );
       var assessments = getAssessments(cid);
-      assessments.forEach(function (a) {
+      assessments.forEach(function (/** @type {FvAssessment} */ a) {
         if (a.moduleId === moduleId) delete a.moduleId;
       });
       saveAssessments(cid, assessments);
@@ -94,11 +115,11 @@ export const AssignModules = (function () {
     });
   }
   // A folder opened or closed by its header, with its motion (teacher/expand-motion.js).
-  function _showFolderOpen(folder, open) {
+  function _showFolderOpen(/** @type {Element} */ folder, /** @type {boolean} */ open) {
     if (window.ExpandMotion) ExpandMotion.toggle(folder, folder.querySelector('.mod-folder-body'), open, 'is-closing');
     else folder.classList.toggle('open', open);
   }
-  function toggleModuleFolder(moduleId) {
+  function toggleModuleFolder(/** @type {string} */ moduleId) {
     var folder = document.querySelector('.mod-folder[data-module-id="' + moduleId + '"]');
     // The header acts on what the teacher sees: a module shown open closes,
     // even one open only because it holds an open card or a search is on.
@@ -151,7 +172,10 @@ export const AssignModules = (function () {
   }
 
   /* ── Drag & Drop — modules and assessments ──────────────── */
-  function onModuleDragStart(event, moduleId) {
+  function onModuleDragStart(
+    /** @type {import('../types/strict/L0-06').DragEv} */ event,
+    /** @type {string} */ moduleId,
+  ) {
     pageState._dragModuleId = moduleId;
     pageState._dragAssessId = null;
     event.dataTransfer.effectAllowed = 'move';
@@ -170,7 +194,10 @@ export const AssignModules = (function () {
       el.classList.remove('drag-over');
     });
   }
-  function onModuleDropZoneDrop(event, targetIndex) {
+  function onModuleDropZoneDrop(
+    /** @type {import('../types/strict/L0-06').DragEv} */ event,
+    /** @type {number} */ targetIndex,
+  ) {
     event.preventDefault();
     // The drop listener is on the document, so the event's own target element is not the zone.
     document.querySelectorAll('.mod-drop-zone.drag-over').forEach(function (el) {
@@ -180,7 +207,7 @@ export const AssignModules = (function () {
     if (!moduleId) return;
     var cid = pageState.activeCourse;
     var modules = getModules(cid);
-    var fromIndex = modules.findIndex(function (u) {
+    var fromIndex = modules.findIndex(function (/** @type {import('../types/strict/L0-06').ModuleRow} */ u) {
       return u.id === moduleId;
     });
     if (fromIndex < 0) return;
@@ -189,14 +216,17 @@ export const AssignModules = (function () {
     modules.splice(insertAt, 0, moved);
     // The saved order is sortOrder, not the array position: renumber so the
     // move is written and the class reloads in this order.
-    modules.forEach(function (u, i) {
+    modules.forEach(function (/** @type {import('../types/strict/L0-06').ModuleRow} */ u, /** @type {number} */ i) {
       u.sortOrder = i;
     });
     saveModules(cid, modules);
     pageState._dragModuleId = null;
     render();
   }
-  function onAssessDragStart(event, assessId) {
+  function onAssessDragStart(
+    /** @type {import('../types/strict/L0-06').DragEv} */ event,
+    /** @type {string} */ assessId,
+  ) {
     event.stopPropagation();
     pageState._dragAssessId = assessId;
     pageState._dragModuleId = null;
@@ -218,14 +248,17 @@ export const AssignModules = (function () {
       el.classList.remove('drag-over');
     });
   }
-  function onFolderDrop(event, targetModuleId) {
+  function onFolderDrop(
+    /** @type {import('../types/strict/L0-06').DragEv} */ event,
+    /** @type {string} */ targetModuleId,
+  ) {
     if (pageState._dragModuleId) return;
     event.preventDefault();
     var assessId = event.dataTransfer.getData('text/plain') || pageState._dragAssessId;
     if (!assessId) return;
     var cid = pageState.activeCourse;
     var assessments = getAssessments(cid);
-    var a = assessments.find(function (x) {
+    var a = assessments.find(function (/** @type {FvAssessment} */ x) {
       return x.id === assessId;
     });
     if (!a) return;
@@ -247,7 +280,7 @@ export const AssignModules = (function () {
     pageState._mergeTargetId = null;
     pageState._mergeAnimating = false;
   }
-  function mergeToNewModule(draggedId, targetId) {
+  function mergeToNewModule(/** @type {string} */ draggedId, /** @type {string} */ targetId) {
     var cid = pageState.activeCourse;
     var modules = getModules(cid);
     var idx = modules.length;
@@ -263,7 +296,7 @@ export const AssignModules = (function () {
     saveModules(cid, modules);
     var assessments = getAssessments(cid);
     [draggedId, targetId].forEach(function (aid) {
-      var a = assessments.find(function (x) {
+      var a = assessments.find(function (/** @type {FvAssessment} */ x) {
         return x.id === aid;
       });
       if (a) a.moduleId = newModule.id;
@@ -287,12 +320,12 @@ export const AssignModules = (function () {
      card will land, before or after it. Held over the middle third of an
      unfiled card, the two stack into a new module instead. */
   // Stacking makes a new module, so it only joins two cards that are not in one.
-  function _canStack(dragId, targetId) {
+  function _canStack(/** @type {string} */ dragId, /** @type {string} */ targetId) {
     var assessments = getAssessments(pageState.activeCourse);
-    var a = assessments.find(function (x) {
+    var a = assessments.find(function (/** @type {FvAssessment} */ x) {
       return x.id === dragId;
     });
-    var b = assessments.find(function (x) {
+    var b = assessments.find(function (/** @type {FvAssessment} */ x) {
       return x.id === targetId;
     });
     return !!(a && b && !a.moduleId && !b.moduleId);
@@ -302,7 +335,7 @@ export const AssignModules = (function () {
       el.classList.remove('drop-before', 'drop-after');
     });
   }
-  function _setDropMarker(card, after) {
+  function _setDropMarker(/** @type {HTMLElement} */ card, /** @type {boolean} */ after) {
     var want = after ? 'drop-after' : 'drop-before';
     if (card.classList.contains(want)) return;
     _clearDropMarker();
@@ -310,14 +343,18 @@ export const AssignModules = (function () {
   }
   // Moves the dragged assessment before or after the target and numbers the
   // whole list 1..n. Dropped beside a card in another module, it joins that module.
-  function reorderAssessment(dragId, targetId, after) {
+  function reorderAssessment(
+    /** @type {string} */ dragId,
+    /** @type {string} */ targetId,
+    /** @type {boolean} */ after,
+  ) {
     var cid = pageState.activeCourse;
     var assessments = getAssessments(cid);
     var ordered = sortAssessmentsForList(assessments);
-    var dragged = ordered.find(function (x) {
+    var dragged = ordered.find(function (/** @type {FvAssessment} */ x) {
       return x.id === dragId;
     });
-    var target = ordered.find(function (x) {
+    var target = ordered.find(function (/** @type {FvAssessment} */ x) {
       return x.id === targetId;
     });
     if (!dragged || !target || dragged === target) return;

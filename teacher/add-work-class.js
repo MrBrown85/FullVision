@@ -1142,7 +1142,7 @@ export const AddWorkClass = (function () {
     }
     if (what === 'run') return _run();
     if (s.busy) return;
-    if (_two() && AddWorkTwoClasses.click(s, what, btn, _ctx)) return;
+    if (_two() && AddWorkTwoClasses.click(s, /** @type {string} */ (what), btn, _ctx)) return;
     if (what === 'choose') {
       var input = /** @type {HTMLElement | null} */ (btn.parentNode && btn.parentNode.querySelector('.awc-file'));
       if (input) input.click();

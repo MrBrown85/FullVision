@@ -390,7 +390,7 @@ export const AssignFormWork = (function () {
    * @returns {AssignFormRes}
    */
   function _formResFor(cid, assess) {
-    /** @type {AssignFormResItem[]} */
+    /** @type {import('../types/strict/L3-25').ResOut[]} */
     var saved = assess && typeof getAssessmentResources === 'function' ? getAssessmentResources(cid, assess.id) : [];
     if (assess && typeof refreshAssessmentResources === 'function') refreshAssessmentResources(cid);
     return {
@@ -798,7 +798,7 @@ export const AssignFormWork = (function () {
     res.items.forEach(function (it) {
       if (it.saved && it.removed) {
         steps.push(function () {
-          return removeAssessmentResource(cid, it.id);
+          return removeAssessmentResource(cid, /** @type {string} */ (it.id));
         });
       } else if (!it.saved && it.kind === 'link') {
         steps.push(function () {
@@ -806,11 +806,17 @@ export const AssignFormWork = (function () {
         });
       } else if (!it.saved && it.kind === 'pdf') {
         steps.push(function () {
-          return addAssessmentHandout(cid, aid, it.title, it.pages, it.original);
+          return addAssessmentHandout(
+            cid,
+            aid,
+            it.title,
+            /** @type {{ blob: Blob; mime: string }[]} */ (it.pages),
+            it.original,
+          );
         });
       } else if (!it.saved && RES_FILE_WORDS[it.kind] && typeof addAssessmentHandoutFile === 'function') {
         steps.push(function () {
-          return addAssessmentHandoutFile(cid, aid, it.title, it.kind, it.blob);
+          return addAssessmentHandoutFile(cid, aid, it.title, it.kind, /** @type {Blob} */ (it.blob));
         });
       }
     });

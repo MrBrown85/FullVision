@@ -6,7 +6,9 @@ export const WorkGlance = (function () {
   'use strict';
 
   /* Handed over by WorkWall (configure). */
+  /** @type {(sub: FvWorkSubmission | null | undefined) => FvWorkFile[]} */
   var _pages;
+  /** @param {{ _pages: (sub: FvWorkSubmission | null | undefined) => FvWorkFile[] }} h */
   function configure(h) {
     if ('_pages' in h) _pages = h._pages;
   }
@@ -30,6 +32,7 @@ export const WorkGlance = (function () {
        look fetches nothing. Nothing is written to the device. */
   var GLANCE_WAIT = 100; // ms the pointer rests before the card shows
   var GLANCE_WIDE = 340; // px, a page's width in the card
+  /** @type {Record<string, number>} */
   var GLANCE_MAX = { thumb: 240, page: 16 }; // pictures kept in memory, of each size
   var GLANCE_AGE = 10 * 60 * 1000; // ms a kept picture is used for
   /** @type {{ btn: Element, el: HTMLElement } | null} */ var _glance = null; // { btn, el, shown, cid }
@@ -37,25 +40,33 @@ export const WorkGlance = (function () {
   /** @type {Document | null} */ var _glanceDoc = null;
   var _glanceKept = new Map(); // which|path -> { which, at, page: { url, release } | null | undefined, wait: Promise }
   var _glanceWarmed = typeof WeakSet === 'function' ? new WeakSet() : null; // the buttons whose thumbnails are asked for
+  /** @param {Event} e */
   function _glanceBtn(e) {
-    return e.target && e.target.closest ? e.target.closest('.rsg-see-work') : null;
+    return e.target && /** @type {Element} */ (e.target).closest
+      ? /** @type {Element} */ (e.target).closest('.rsg-see-work')
+      : null;
   }
   // The pages a button's glance shows: the student's, or their group's, first two.
+  /** @param {Element} btn */
   function _glancePages(btn) {
-    var cid = btn.getAttribute('data-cid');
-    var aid = btn.getAttribute('data-aid');
-    var sid = btn.getAttribute('data-sid');
+    var cid = /** @type {string} */ (btn.getAttribute('data-cid'));
+    var aid = /** @type {string} */ (btn.getAttribute('data-aid'));
+    var sid = /** @type {string} */ (btn.getAttribute('data-sid'));
     var sub = getStudentSubmission(cid, sid, aid);
     if (!sub && typeof getGroupSubmissions === 'function') sub = getGroupSubmissions(cid, sid, aid)[0] || null;
     // Writing is the first page, a letter page's shape with no picture to fetch (shared/writing-work.js).
-    var pages = (WritingWork.has(sub) ? [{ writing: sub, width: 8.5, height: 11 }] : []).concat(_pages(sub));
+    var pages = /** @type {FvWorkFile[]} */ (
+      WritingWork.has(sub) ? [{ writing: sub, width: 8.5, height: 11 }] : []
+    ).concat(_pages(sub));
     return { cid: cid, all: pages, shown: pages.slice(0, 2) };
   }
+  /** @param {string} which @param {FvWorkFile} f */
   function _glanceKey(which, f) {
     var path = which === 'thumb' ? f.thumb_path : f.path;
     return path ? which + '|' + path : null;
   }
   // A kept picture, or one asked for now: { page, wait }. Its address is let go when it is pushed out.
+  /** @param {string} cid @param {FvWorkFile} f @param {string} which */
   function _glanceGet(cid, f, which) {
     var key = _glanceKey(which, f);
     if (!key) return null;
@@ -91,14 +102,16 @@ export const WorkGlance = (function () {
     _glanceTrim(which);
     return entry;
   }
+  /** @param {string} key @param {{ page?: { url: string, release(): void } | null | undefined }} entry */
   function _glanceDrop(key, entry) {
     _glanceKept.delete(key);
-    if (entry.page && entry.page.release) {
+    if (entry.page && /** @type {{ release?: () => void }} */ (entry.page).release) {
       var page = entry.page;
       // Not while the card shows it: it is let go when it is pushed out again.
       if (!(_glance && _glance.el.querySelector('img[src="' + page.url + '"]'))) page.release();
     }
   }
+  /** @param {string} which */
   function _glanceTrim(which) {
     var n = 0;
     _glanceKept.forEach(function (e) {
@@ -113,6 +126,7 @@ export const WorkGlance = (function () {
     });
   }
   // The thumbnails of every See the Work in an open card, the first time the pointer comes into it.
+  /** @param {Element} card */
   function _glanceWarm(card) {
     if (!card || !card.querySelectorAll) return;
     Array.prototype.forEach.call(card.querySelectorAll('.rsg-see-work'), function (btn) {
@@ -152,7 +166,8 @@ export const WorkGlance = (function () {
         });
         _glanceTimer = setTimeout(function () {
           // Still there and still under the pointer: the page may have scrolled meanwhile.
-          if (btn.isConnected && btn.matches(':hover')) _glanceShow(btn);
+          if (/** @type {Element} */ (btn).isConnected && /** @type {Element} */ (btn).matches(':hover'))
+            _glanceShow(/** @type {Element} */ (btn));
         }, GLANCE_WAIT);
       },
       true,
@@ -194,16 +209,17 @@ export const WorkGlance = (function () {
     _glance = null;
   }
   // The sharpest picture there is for page `i` of the card on screen: the full page, else its thumbnail.
+  /** @param {HTMLElement} el @param {number} i @param {FvWorkFile} f @param {string} cid */
   function _glancePaint(el, i, f, cid) {
     var img = el.querySelector('img[data-page="' + i + '"]');
     if (!img) return;
     var page = _glanceGet(cid, f, 'page');
     var thumb = _glanceGet(cid, f, 'thumb');
-    var put = function (entry, sharp) {
+    var put = function (/** @type {{ page?: { url: string } | null } | null} */ entry, /** @type {boolean} */ sharp) {
       if (!entry || !entry.page || !(_glance && _glance.el === el)) return;
-      if (!sharp && img.getAttribute('data-sharp') === '1') return;
-      img.setAttribute('src', entry.page.url);
-      if (sharp) img.setAttribute('data-sharp', '1');
+      if (!sharp && /** @type {Element} */ (img).getAttribute('data-sharp') === '1') return;
+      /** @type {Element} */ (img).setAttribute('src', entry.page.url);
+      if (sharp) /** @type {Element} */ (img).setAttribute('data-sharp', '1');
     };
     if (page && page.page) return put(page, true);
     if (thumb && thumb.page) put(thumb, false);
@@ -216,6 +232,7 @@ export const WorkGlance = (function () {
         put(page, true);
       });
   }
+  /** @param {Element} btn */
   function _glanceShow(btn) {
     _glanceHide();
     var p = _glancePages(btn);
@@ -223,11 +240,16 @@ export const WorkGlance = (function () {
     if (!p.all.length) return;
     var shown = p.shown;
     // A page keeps its shape, and the card fits the window.
+    /** @type {{ innerWidth?: number, innerHeight?: number }} */
     var win = typeof window !== 'undefined' ? window : {};
     var roomW = (win.innerWidth || 1280) - 24;
     var roomH = (win.innerHeight || 800) - 24;
-    var shape = function (f) {
-      return f.width > 0 && f.height > 0 ? f.height / f.width : 11 / 8.5;
+    var shape = function (/** @type {FvWorkFile} */ f) {
+      return /** @type {import('../types/strict/L0-04').SizedPage} */ (f).width > 0 &&
+        /** @type {import('../types/strict/L0-04').SizedPage} */ (f).height > 0
+        ? /** @type {import('../types/strict/L0-04').SizedPage} */ (f).height /
+            /** @type {import('../types/strict/L0-04').SizedPage} */ (f).width
+        : 11 / 8.5;
     };
     var tall = Math.max.apply(null, shown.map(shape));
     var wide = Math.floor(

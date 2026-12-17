@@ -20,6 +20,7 @@ export var QrSlips = (function () {
   var STYLE_ID = 'qr-slips-page';
   var PER_PAGE = 8;
 
+  /** @param {string} text */
   function qrSvg(text) {
     if (typeof qrcode !== 'function') return '';
     var qr = qrcode(0, 'M');
@@ -34,7 +35,9 @@ export var QrSlips = (function () {
      renderCell(item) returns the HTML that goes inside one cell; it must
      escape every value it prints. */
   // html-safe: fixed page and cell wrappers around renderCell's HTML, which the caller escapes (_slipHtml)
+  /** @template T @param {T[]} items @param {(item: T) => string} renderCell */
   function sheetPages(items, renderCell) {
+    /** @type {string[]} */
     var pages = [];
     for (var i = 0; i < items.length; i += PER_PAGE) {
       pages.push(
@@ -55,6 +58,7 @@ export var QrSlips = (function () {
      renderCell(item), and takes the sheet off the page when the print dialog
      closes. `titleParts` names the saved PDF (ui.js printFileName). The
      caller checks there is something to print. */
+  /** @template T @param {T[]} items @param {(item: T) => string} renderCell @param {unknown[] | null} [titleParts] */
   function printSheet(items, renderCell, titleParts) {
     // The QR maker (vendor/qrcode.js) loads the first time a sheet is printed (router.js _onDemand).
     window.Router.withScripts('qrcode', function () {
@@ -77,6 +81,7 @@ export var QrSlips = (function () {
 
   /* A sheet's file name: the plural for many ("Student Cards – Science 8"),
      the student's name with the singular for one. `extra` follows the noun. */
+  /** @param {string} noun @param {{ name?: string }[]} items @param {string} extra @param {string} className */
   function sheetTitle(noun, items, extra, className) {
     var one = items.length === 1;
     return [one ? noun : noun + 's', one ? items[0].name : '', extra, className];
@@ -84,6 +89,7 @@ export var QrSlips = (function () {
 
   /* ── The card's address ───────────────────────────────────── */
 
+  /** @param {string} code @param {string} [origin] */
   function slipUrl(code, origin) {
     var base = origin || (typeof location !== 'undefined' ? location.origin : 'https://fullvision.ca');
     return base.replace(/\/$/, '') + '/s/#' + encodeURIComponent(code);

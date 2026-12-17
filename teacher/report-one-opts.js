@@ -12,10 +12,16 @@ export const ReportOneOpts = (function () {
   /* One option's row. o: ReportOne.optionsFor's { key, label, kind, value,
      long?, min?, max? }; base: its data-part and data-opt attributes; lid:
      its label's id. '' for a kind it does not draw. */
+  /** @param {ROPanelOption} o @param {string} base @param {string} lid */
   function rowHtml(o, base, lid) {
-    var draw = { text: _text, date: _date, lines: _lines }[o.kind];
+    var draw = /** @type {Record<string, (o: ROPanelOption, base: string, lid: string) => string>} */ ({
+      text: _text,
+      date: _date,
+      lines: _lines,
+    })[o.kind];
     return draw ? draw(o, base, lid) : '';
   }
+  /** @param {ROPanelOption} o @param {string} base @param {string} lid */
   function _text(o, base, lid) {
     return (
       '<div class="one-o-row"><label class="one-o-lbl" for="' +
@@ -41,6 +47,7 @@ export const ReportOneOpts = (function () {
       '</div>'
     );
   }
+  /** @param {ROPanelOption} o @param {string} base @param {string} lid */
   function _date(o, base, lid) {
     return (
       '<div class="one-o-row"><label class="one-o-lbl" for="' +
@@ -56,6 +63,7 @@ export const ReportOneOpts = (function () {
       '"></div>'
     );
   }
+  /** @param {ROPanelOption & { min?: number, max?: number }} o @param {string} base @param {string} lid */
   function _lines(o, base, lid) {
     var v = Number(o.value) || 0;
     var lo = o.min != null ? o.min : 0;

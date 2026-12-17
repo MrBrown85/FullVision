@@ -9,37 +9,41 @@ export const AssignFormChecks = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _formResSnapshot,
-    _hideAfTip,
-    _refreshDueHint,
-    _refreshFormWorkCard,
-    _refreshWorkPeek,
-    pageState,
-    _compPickerOpen,
-    _syncCodes,
-    cancelAssessForm,
-    updateSectionBadge;
+  var /** @type {import('../types/strict/L2-21').L221ChecksHandover['_formResSnapshot']} */ _formResSnapshot,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_hideAfTip']} */ _hideAfTip,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_refreshDueHint']} */ _refreshDueHint,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_refreshFormWorkCard']} */ _refreshFormWorkCard,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_refreshWorkPeek']} */ _refreshWorkPeek,
+    /** @type {import('../types/strict/L2-21').L221PageState} */ pageState,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_compPickerOpen']} */ _compPickerOpen,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['_syncCodes']} */ _syncCodes,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['cancelAssessForm']} */ cancelAssessForm,
+    /** @type {import('../types/strict/L2-21').L221ChecksHandover['updateSectionBadge']} */ updateSectionBadge;
+  /** @param {import('../types/strict/L2-21').L221ChecksHandover} h */
   function configure(h) {
     if ('_formResSnapshot' in h) _formResSnapshot = h._formResSnapshot;
     if ('_hideAfTip' in h) _hideAfTip = h._hideAfTip;
     if ('_refreshDueHint' in h) _refreshDueHint = h._refreshDueHint;
     if ('_refreshFormWorkCard' in h) _refreshFormWorkCard = h._refreshFormWorkCard;
     if ('_refreshWorkPeek' in h) _refreshWorkPeek = h._refreshWorkPeek;
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('_compPickerOpen' in h) _compPickerOpen = h._compPickerOpen;
     if ('_syncCodes' in h) _syncCodes = h._syncCodes;
     if ('cancelAssessForm' in h) cancelAssessForm = h.cancelAssessForm;
     if ('updateSectionBadge' in h) updateSectionBadge = h.updateSectionBadge;
   }
 
+  /** @returns {Record<string, unknown>} */
   function _formSnapshot() {
+    /** @param {string} id */
     var val = function (id) {
       return (document.getElementById(id) || /** @type {any} */ ({})).value || '';
     };
+    /** @param {string} sel @param {(el: HTMLElement) => string | undefined} key */
     var on = function (sel, key) {
       return Array.from(document.querySelectorAll(sel))
         .map(function (el) {
-          return key(el);
+          return key(/** @type {HTMLElement} */ (el));
         })
         .sort();
     };
@@ -57,7 +61,7 @@ export const AssignFormChecks = (function () {
       evidence: val('af-evidence'),
       rubric: val('af-rubric'),
       tags: on('.af-tag-cb:checked', function (cb) {
-        return cb.value;
+        return /** @type {HTMLInputElement} */ (cb).value;
       }),
       cc: on('.af-cc-chip.active', function (el) {
         return el.dataset.cc;
@@ -106,6 +110,7 @@ export const AssignFormChecks = (function () {
     return false;
   }
   // Typing in Max Points: the quick picks follow the box, and an error clears.
+  /** @param {import('../types/strict/L2-21').L221FieldEvent} e */
   function _formInput(e) {
     var t = e.target;
     if (!t) return;
@@ -150,6 +155,7 @@ export const AssignFormChecks = (function () {
      it did nothing): a form with changes asks first. A tip showing on a
      field closes first; the rubric starts, the competency search and the
      dialogs over the form take their own Escape before this runs. */
+  /** @param {import('../types/strict/L1-14').KeyEv} e */
   function _formEscape(e) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
     var form = document.getElementById('new-assess-form');
@@ -177,6 +183,7 @@ export const AssignFormChecks = (function () {
     });
   }
 
+  /** @param {import('../types/strict/L1-14').KeyEv} e */
   function _formKeydown(e) {
     if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.altKey) return;
     var form = document.getElementById('new-assess-form');
@@ -200,6 +207,7 @@ export const AssignFormChecks = (function () {
   /* A proficiency score only counts through a competency: an assessment with
      none ticked never moves a student's proficiency, so the form says so.
      Letter classes count it in the course %, so they get no note. */
+  /** @param {string} cid @param {boolean} hasTags */
   function _untaggedNote(cid, hasTags) {
     if (courseGradeMode(cid) === 'letter' || getSections(cid).length === 0) return '';
     return (
@@ -218,6 +226,7 @@ export const AssignFormChecks = (function () {
      one ticks exactly the competencies its criteria feed, read only while
      it's chosen. Picking None leaves the ticks to edit by hand. */
   // The competencies a rubric scores, its criteria's and the whole rubric's, each once.
+  /** @param {FvRubric | null} rubric */
   function _rubricTagIds(rubric) {
     return rubricScoredTagIds(rubric);
   }
@@ -230,6 +239,7 @@ export const AssignFormChecks = (function () {
     return getRubricById(pageState.activeCourse, rid);
   }
 
+  /** @param {string} rubricId */
   function onRubricSelect(rubricId) {
     var rubric =
       pageState._pendingFormRubric && rubricId === pageState._pendingFormRubric.id

@@ -183,7 +183,7 @@ export const AppBadgeTeacher = (function () {
           'save_push_subscription',
           { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth },
           { key: 'app-badge-push' },
-        ).then(function (res) {
+        ).then(function (/** @type {{ data?: unknown, error?: unknown } | null | undefined} */ res) {
           var d = /** @type {any} */ (res && res.data);
           if (res && !res.error && d && d.ok === true) remember(SENT_KEY, mark);
         });

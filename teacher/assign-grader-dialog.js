@@ -10,43 +10,44 @@ export const AssignGraderDialog = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var AC,
-    _SHOW_LABELS,
-    _focusGraderPoints,
-    _graderKeydown,
-    _handleBlur,
-    _handleChange,
-    _handleFocus,
-    _handleInput,
-    _handleMouseOut,
-    _handleMouseOver,
-    _handlePointerDown,
-    _hideChipTip,
-    _loadDibelsOnce,
-    _queuePrintMarks,
-    pageState,
-    render,
-    stepFocusStudent,
-    _addDocListener,
-    _graderAddWorkFiles,
-    _graderAfterEvent,
-    _graderCaughtReturn,
-    _graderGroupAction,
-    _graderQueueOf,
-    _graderReflectAction,
-    _graderReturn,
-    _graderReturnAll,
-    _graderReturnNext,
-    _graderRevisionAction,
-    _graderSetShow,
-    _graderWorkAction,
-    _graderWorkEnlarge,
-    _handleClick,
-    _handleKeydown,
-    _refreshGraderChrome,
-    _reportNotePreview,
-    _saveReportNote,
-    closeGrader;
+  var /** @type {import('../types/strict/L2-22').GraderDialogHandover['AC']} */ AC,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_SHOW_LABELS']} */ _SHOW_LABELS,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_focusGraderPoints']} */ _focusGraderPoints,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderKeydown']} */ _graderKeydown,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleBlur']} */ _handleBlur,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleChange']} */ _handleChange,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleFocus']} */ _handleFocus,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleInput']} */ _handleInput,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleMouseOut']} */ _handleMouseOut,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleMouseOver']} */ _handleMouseOver,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handlePointerDown']} */ _handlePointerDown,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_hideChipTip']} */ _hideChipTip,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_loadDibelsOnce']} */ _loadDibelsOnce,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_queuePrintMarks']} */ _queuePrintMarks,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['render']} */ render,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['stepFocusStudent']} */ stepFocusStudent,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_addDocListener']} */ _addDocListener,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderAddWorkFiles']} */ _graderAddWorkFiles,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderAfterEvent']} */ _graderAfterEvent,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderCaughtReturn']} */ _graderCaughtReturn,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderGroupAction']} */ _graderGroupAction,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderQueueOf']} */ _graderQueueOf,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderReflectAction']} */ _graderReflectAction,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderReturn']} */ _graderReturn,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderReturnAll']} */ _graderReturnAll,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderReturnNext']} */ _graderReturnNext,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderRevisionAction']} */ _graderRevisionAction,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderSetShow']} */ _graderSetShow,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderWorkAction']} */ _graderWorkAction,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_graderWorkEnlarge']} */ _graderWorkEnlarge,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleClick']} */ _handleClick,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_handleKeydown']} */ _handleKeydown,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_refreshGraderChrome']} */ _refreshGraderChrome,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_reportNotePreview']} */ _reportNotePreview,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['_saveReportNote']} */ _saveReportNote,
+    /** @type {import('../types/strict/L2-22').GraderDialogHandover['closeGrader']} */ closeGrader;
+  /** @param {Omit<import('../types/strict/L2-22').GraderDialogHandover, 'AC' | '_SHOW_LABELS'> | Pick<import('../types/strict/L2-22').GraderDialogHandover, 'AC' | '_SHOW_LABELS'>} h */
   function configure(h) {
     if ('AC' in h) AC = h.AC;
     if ('_SHOW_LABELS' in h) _SHOW_LABELS = h._SHOW_LABELS;
@@ -87,6 +88,12 @@ export const AssignGraderDialog = (function () {
     if ('closeGrader' in h) closeGrader = h.closeGrader;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {import('../types/strict/L2-22').OpenGraderOpts} [opts]
+   */
   function openGrader(cid, aid, sid, opts) {
     if (pageState._grader) closeGrader();
     opts = opts || {};
@@ -130,7 +137,7 @@ export const AssignGraderDialog = (function () {
       studentIds:
         opts.studentIds && opts.studentIds.length
           ? opts.studentIds.slice()
-          : sortStudents(getStudents(cid), 'lastName').map(function (s) {
+          : sortStudents(getStudents(cid), 'lastName').map(function (/** @type {FvStudent} */ s) {
               return s.id;
             }),
       // The gradebook's rows, in their order: group work steps through these.
@@ -186,7 +193,8 @@ export const AssignGraderDialog = (function () {
     });
     // Add Work's Choose Files (S6-F2).
     overlay.addEventListener('change', function (e) {
-      if (/** @type {any} */ (e.target).classList.contains('grader-work-files')) _graderAddWorkFiles(e.target);
+      if (/** @type {any} */ (e.target).classList.contains('grader-work-files'))
+        _graderAddWorkFiles(/** @type {HTMLInputElement} */ (e.target));
     });
     // A click anywhere but the open ⋯ menu closes it.
     overlay.addEventListener('mousedown', function (e) {
@@ -202,13 +210,15 @@ export const AssignGraderDialog = (function () {
     // The Note for the Report: the preview follows each key, the note saves
     // on Enter or leaving the box (and so before Done, a step or closing).
     overlay.addEventListener('input', function (e) {
-      if (/** @type {any} */ (e.target).classList.contains('grader-report-note-input')) _reportNotePreview(e.target);
+      if (/** @type {any} */ (e.target).classList.contains('grader-report-note-input'))
+        _reportNotePreview(/** @type {AssignDataInput} */ (e.target));
       // An answer being written is kept while the dialog redraws (S10-F3).
       if (/** @type {any} */ (e.target).classList.contains('grader-reflect-input') && pageState._grader)
         pageState._grader.reflectDrafts[/** @type {any} */ (e.target).dataset.id] = /** @type {any} */ (e.target).value;
     });
     overlay.addEventListener('change', function (e) {
-      if (/** @type {any} */ (e.target).classList.contains('grader-report-note-input')) _saveReportNote(e.target);
+      if (/** @type {any} */ (e.target).classList.contains('grader-report-note-input'))
+        _saveReportNote(/** @type {AssignDataInput} */ (e.target));
     });
     overlay.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || !(/** @type {any} */ (e.target).classList.contains('grader-report-note-input'))) return;

@@ -60,7 +60,7 @@ export var QuizCardDraw = (function () {
 
     /** @param {any} q */
     function _kindLabel(q) {
-      var k = api.kinds().find(function (x) {
+      var k = api.kinds().find(function (/** @type {{ kind: string }} */ x) {
         return x.kind === q.kind;
       });
       var name = k ? k.label : 'Question';
@@ -70,7 +70,7 @@ export var QuizCardDraw = (function () {
     /** @param {any} q @param {string} field */
     function _err(q, field) {
       if (!_shows(q)) return '';
-      var p = api.problems(q).find(function (x) {
+      var p = api.problems(q).find(function (/** @type {{ field: string }} */ x) {
         return x.field === field;
       });
       return p ? '<p class="quiz-err" id="quiz-err-' + q.k + '-' + field + '">' + esc(p.text) + '</p>' : '';
@@ -78,7 +78,7 @@ export var QuizCardDraw = (function () {
     /** @param {any} q @param {string} field */
     function _bad(q, field) {
       if (!_shows(q)) return '';
-      var on = api.problems(q).some(function (x) {
+      var on = api.problems(q).some(function (/** @type {{ field: string }} */ x) {
         return x.field === field;
       });
       return on ? ' aria-invalid="true" aria-describedby="quiz-err-' + q.k + '-' + field + '"' : '';
@@ -96,7 +96,7 @@ export var QuizCardDraw = (function () {
         q.k +
         '">' +
         tags
-          .map(function (t) {
+          .map(function (/** @type {{ id: string, code?: string, name: string }} */ t) {
             return (
               '<option value="' +
               esc(t.id) +
@@ -333,7 +333,7 @@ export var QuizCardDraw = (function () {
     function _rowHtml(q, i) {
       var num = i + 1;
       var tag = api.tagOn(q.tag)
-        ? api.tags().find(function (t) {
+        ? api.tags().find(function (/** @type {{ id: string, code?: string, name: string }} */ t) {
             return t.id === q.tag;
           })
         : null;
@@ -376,7 +376,7 @@ export var QuizCardDraw = (function () {
       var comps = api.mode() === 'competencies';
       var rows = api
         .tags()
-        .map(function (t) {
+        .map(function (/** @type {{ id: string, code?: string, name: string }} */ t) {
           var qs = S.qs.filter(function (/** @type {any} */ q) {
             return q.tag === t.id;
           });

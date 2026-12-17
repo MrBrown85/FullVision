@@ -33,15 +33,17 @@ export const AddWorkSplitMove = (function () {
     '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"></circle><circle cx="12" cy="12" r="2.2"></circle><circle cx="19" cy="12" r="2.2"></circle></svg>';
   var TYPE = 'application/x-fv-scan-page';
 
+  /** @param {AwsState} s @param {number} no */
   function _pieceOf(s, no) {
     return (
-      s.m.pieces().find(function (p) {
+      s.m.pieces().find(function (/** @type {AwsPiece} */ p) {
         return p.nos.indexOf(no) >= 0;
       }) || null
     );
   }
 
   // "Mia’s Page 3", or "Page 3 of Piece 6" on a piece with no name.
+  /** @param {AwsState} s @param {AwsPiece} p @param {AwsCtx} ctx */
   function _target(s, p, ctx) {
     var n = p.nos.length + 1;
     var who = p.sid ? ctx.call(s, p.sid) : '';
@@ -49,6 +51,7 @@ export const AddWorkSplitMove = (function () {
   }
 
   // html-safe: numbers are ours (esc too); the icon is fixed
+  /** @param {AwsState} s @param {number} no */
   function tileHtml(s, no) {
     var open = s.pmenu === no;
     return (
@@ -67,6 +70,7 @@ export const AddWorkSplitMove = (function () {
   }
 
   // html-safe: names go through esc; numbers are ours (esc too)
+  /** @param {AwsState} s @param {AwsPiece} p @param {AwsCtx} ctx */
   function menuHtml(s, p, ctx) {
     var no = s.pmenu;
     if (!no || p.nos.indexOf(no) < 0) return '';
@@ -78,13 +82,13 @@ export const AddWorkSplitMove = (function () {
       '" data-no="' +
       num +
       '">See Full Size</button>';
-    var others = s.m.pieces().filter(function (q) {
+    var others = s.m.pieces().filter(function (/** @type {AwsPiece} */ q) {
       return q.at !== p.at;
     });
     if (others.length) items += '<span class="aws-pmenu-h" role="presentation">Move to</span>';
     // While Turn Every Page runs, nothing moves.
     var busy = !!(ctx.busy && ctx.busy());
-    others.forEach(function (q) {
+    others.forEach(function (/** @type {AwsPiece} */ q) {
       var full = q.nos.length >= max;
       items +=
         '<button type="button" class="aws-pmenu-item" role="menuitem" data-aws="moveTo" data-no="' +
@@ -109,6 +113,7 @@ export const AddWorkSplitMove = (function () {
   }
 
   /* ── The move ── */
+  /** @param {AwsState} s @param {number} no @param {number} to @param {AwsCtx} ctx */
   function move(s, no, to, ctx) {
     if (ctx.busy && ctx.busy()) return { ok: false, reason: 'busy' };
     var dst = s.m.pieces()[to];
@@ -135,6 +140,7 @@ export const AddWorkSplitMove = (function () {
     return res;
   }
 
+  /** @param {AwsState} s @param {number} at @param {number} no @param {AwsCtx} ctx */
   function view(s, at, no, ctx) {
     var p = s.m.pieces()[at];
     if (!p || !(/** @type {any} */ (window).AddWorkPageView)) return false;
@@ -143,25 +149,28 @@ export const AddWorkSplitMove = (function () {
     var key = back ? back.getAttribute('data-key') : null;
     return AddWorkPageView.open({
       title: 'Piece ' + (p.at + 1) + (p.sid ? ', ' + ctx.full(s, p.sid) : ''),
-      pages: p.nos.map(function (n) {
+      pages: p.nos.map(function (/** @type {number} */ n) {
         var pg = s.m.page(n);
         return { blob: pg && pg.page && pg.page.blob, label: 'Page ' + n };
       }),
       at: start,
       onClose: function () {
         if (!s.overlay.isConnected) return;
-        var el = /** @type {any} */ (key && s.overlay.querySelector('[data-key="' + key + '"]'));
+        var el = /** @type {HTMLElement | null} */ (key && s.overlay.querySelector('[data-key="' + key + '"]'));
         if (el) el.focus();
       },
     });
   }
 
+  /** @param {AwsState} s @param {string} what @param {Element} btn @param {AwsCtx} ctx */
   function click(s, what, btn, ctx) {
     var no = Number(btn.getAttribute('data-no'));
     if (what === 'pmenu') {
       s.pmenu = s.pmenu === no ? null : no;
       ctx.draw({ focus: 'pmenu:' + no });
-      var first = s.pmenu && s.overlay.querySelector('.aws-pmenu-list .aws-pmenu-item');
+      var first = /** @type {HTMLElement | null} */ (
+        s.pmenu && s.overlay.querySelector('.aws-pmenu-list .aws-pmenu-item')
+      );
       if (first) first.focus();
       return true;
     }
@@ -180,6 +189,7 @@ export const AddWorkSplitMove = (function () {
     return false;
   }
 
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function escape(s, ctx) {
     if (!s.pmenu) return false;
     var no = s.pmenu;
@@ -189,8 +199,12 @@ export const AddWorkSplitMove = (function () {
   }
 
   // Up and down move through an open menu.
+  /** @param {AwsState} s @param {KeyboardEvent} e */
   function key(s, e) {
-    var item = e.target && e.target.closest ? e.target.closest('.aws-pmenu-item') : null;
+    var item =
+      e.target && /** @type {Element} */ (e.target).closest
+        ? /** @type {Element} */ (e.target).closest('.aws-pmenu-item')
+        : null;
     if (!item || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return false;
     var items = Array.prototype.slice.call(s.overlay.querySelectorAll('.aws-pmenu-item:not(:disabled)'));
     var i = items.indexOf(item);
@@ -201,16 +215,19 @@ export const AddWorkSplitMove = (function () {
   }
 
   /* ── Drag and drop ── */
+  /** @param {DragEvent} e */
   function _hasFiles(e) {
     var types = e.dataTransfer && e.dataTransfer.types;
     return !!types && Array.prototype.indexOf.call(types, 'Files') >= 0;
   }
 
+  /** @param {DragEvent} e */
   function _hasPage(e) {
     var types = e.dataTransfer && e.dataTransfer.types;
     return !!types && Array.prototype.indexOf.call(types, TYPE) >= 0;
   }
 
+  /** @param {AwsState} s */
   function _off(s) {
     if (!s.over) return;
     s.over.classList.remove('is-drop');
@@ -228,12 +245,16 @@ export const AddWorkSplitMove = (function () {
   /** @type {any} */
   var _docEnd = null;
 
+  /** @param {HTMLElement} overlay @param {AwsCtx} ctx */
   function listen(overlay, ctx) {
     unlisten();
     overlay.addEventListener('dragstart', function (e) {
       var s = ctx.state();
       if (s) s.drag = null;
-      var tile = e.target && e.target.closest ? e.target.closest('.aws-tile[data-no]') : null;
+      var tile =
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('.aws-tile[data-no]')
+          : null;
       if (!s || !tile || tile.classList.contains('is-out') || s.phase !== 'split' || ctx.busy()) return;
       s.drag = { no: Number(tile.getAttribute('data-no')) };
       if (e.dataTransfer) {
@@ -250,7 +271,11 @@ export const AddWorkSplitMove = (function () {
         return _off(s);
       }
       if (!s.drag || !_hasPage(e)) return _off(s);
-      var card = e.target && e.target.closest ? e.target.closest('.aws-card[data-at]') : null;
+      var card = /** @type {HTMLElement} */ (
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('.aws-card[data-at]')
+          : null
+      );
       var to = card ? Number(card.getAttribute('data-at')) : -1;
       var p = to >= 0 ? s.m.pieces()[to] : null;
       var max = window.AddWorkSplitModel ? AddWorkSplitModel.maxPiece() : 30;
@@ -282,7 +307,10 @@ export const AddWorkSplitMove = (function () {
       if (no !== drag.no || !_pieceOf(s, no)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      var card = e.target && e.target.closest ? e.target.closest('.aws-card[data-at]') : null;
+      var card =
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('.aws-card[data-at]')
+          : null;
       if (!card || ctx.busy()) return;
       move(s, no, Number(card.getAttribute('data-at')), ctx);
     });

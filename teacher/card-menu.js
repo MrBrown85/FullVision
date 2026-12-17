@@ -24,7 +24,7 @@ export const CardMenu = (function () {
   var EDGE = 8; // kept clear of the window's edge
 
   // The window, less what sits outside the page's scroll area (the top bar).
-  function _bounds(el) {
+  function _bounds(/** @type {Element} */ el) {
     var b = { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
     var box = el.closest('.page-main');
     if (box) {
@@ -37,7 +37,7 @@ export const CardMenu = (function () {
     return b;
   }
 
-  function place(btn, menu) {
+  function place(/** @type {HTMLElement} */ btn, /** @type {HTMLElement} */ menu) {
     menu.classList.remove('is-up', 'is-left');
     menu.style.maxHeight = '';
     var room = _bounds(btn);
@@ -54,15 +54,17 @@ export const CardMenu = (function () {
     if (h > fit) menu.style.maxHeight = Math.max(fit, 120) + 'px';
   }
 
-  function _subBtn(sub) {
-    return sub.previousElementSibling;
+  function _subBtn(/** @type {Element} */ sub) {
+    return /** @type {HTMLElement} */ (sub.previousElementSibling);
   }
   // The button that opens a menu: its item's for a submenu, else the wrap's.
+  /** @param {HTMLElement} menu @returns {HTMLElement | null} */
   function _opener(menu) {
     if (menu.classList.contains('assess-submenu')) return _subBtn(menu);
-    return menu.parentNode.querySelector(TOGGLES);
+    return /** @type {HTMLElement | null} */ (/** @type {Element} */ (menu.parentNode).querySelector(TOGGLES));
   }
 
+  /** @param {Element} [except] */
   function close(except) {
     document.querySelectorAll('.assess-menu-wrap .assess-menu').forEach(function (el) {
       var menu = /** @type {HTMLElement} */ (el);
@@ -75,18 +77,20 @@ export const CardMenu = (function () {
 
   // A menu's items that show (a closed card's Set Everyone To doesn't), not
   // its submenu's.
-  function _buttons(menu) {
-    return Array.prototype.filter.call(menu.querySelectorAll('button'), function (b) {
+  function _buttons(/** @type {HTMLElement} */ menu) {
+    return Array.prototype.filter.call(menu.querySelectorAll('button'), function (/** @type {HTMLElement} */ b) {
       return b.closest('.assess-menu') === menu && b.getClientRects().length > 0;
     });
   }
-  function _focusFirst(menu) {
+  function _focusFirst(/** @type {HTMLElement} */ menu) {
     var first = _buttons(menu)[0];
     if (first) first.focus({ preventScroll: true });
   }
 
-  function toggle(btn) {
-    var menu = btn.parentNode.querySelector('.assess-menu');
+  function toggle(/** @type {HTMLElement} */ btn) {
+    var menu = /** @type {HTMLElement | null} */ (
+      /** @type {Element} */ (btn.parentNode).querySelector('.assess-menu')
+    );
     if (!menu) return;
     close(menu);
     menu.hidden = !menu.hidden;
@@ -97,18 +101,18 @@ export const CardMenu = (function () {
     }
   }
 
-  function _closeSubs(menu) {
+  function _closeSubs(/** @type {HTMLElement} */ menu) {
     menu.querySelectorAll('.assess-submenu:not([hidden])').forEach(function (sub) {
-      sub.hidden = true;
+      /** @type {HTMLElement} */ (sub).hidden = true;
       _subBtn(sub).setAttribute('aria-expanded', 'false');
     });
   }
 
   // Beside the menu, on the side with room, level with its item and inside
   // the window.
-  function _placeSub(btn, sub) {
+  function _placeSub(/** @type {HTMLElement} */ btn, /** @type {HTMLElement} */ sub) {
     var room = _bounds(btn);
-    var m = btn.closest('.assess-menu').getBoundingClientRect();
+    var m = /** @type {Element} */ (btn.closest('.assess-menu')).getBoundingClientRect();
     var b = btn.getBoundingClientRect();
     var w = sub.offsetWidth;
     var h = Math.min(sub.scrollHeight, room.bottom - room.top - 2 * EDGE);
@@ -121,11 +125,11 @@ export const CardMenu = (function () {
   }
 
   // focus: move to its first item (a click or a key; not a hover).
-  function openSub(btn, focus) {
-    var sub = btn.nextElementSibling;
+  function openSub(/** @type {HTMLElement} */ btn, /** @type {boolean} */ focus) {
+    var sub = /** @type {HTMLElement | null} */ (btn.nextElementSibling);
     if (!sub || !sub.classList.contains('assess-submenu')) return;
     if (sub.hidden) {
-      _closeSubs(btn.closest('.assess-menu'));
+      _closeSubs(/** @type {HTMLElement} */ (btn.closest('.assess-menu')));
       sub.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       _placeSub(btn, sub);
@@ -135,21 +139,25 @@ export const CardMenu = (function () {
 
   // ↑ ↓ move through an open menu; Esc closes it and goes back to its
   // button; → opens a submenu and ← closes it. True when it was the menu's.
-  function keydown(e) {
-    var menu = e.target.closest && e.target.closest('.assess-menu-wrap .assess-menu:not([hidden])');
+  function keydown(/** @type {KeyboardEvent} */ e) {
+    var menu = /** @type {HTMLElement | null} */ (
+      /** @type {Element} */ (e.target).closest &&
+        /** @type {Element} */ (e.target).closest('.assess-menu-wrap .assess-menu:not([hidden])')
+    );
     if (!menu) return false;
     var isSub = menu.classList.contains('assess-submenu');
     if (e.key === 'Escape' || (isSub && e.key === 'ArrowLeft')) {
       e.preventDefault();
-      if (isSub) _closeSubs(menu.parentNode.closest('.assess-menu'));
+      if (isSub)
+        _closeSubs(/** @type {HTMLElement} */ (/** @type {Element} */ (menu.parentNode).closest('.assess-menu')));
       else close();
       var btn = _opener(menu);
       if (btn) btn.focus({ preventScroll: true });
       return true;
     }
-    if (e.key === 'ArrowRight' && e.target.getAttribute('aria-haspopup') === 'menu') {
+    if (e.key === 'ArrowRight' && /** @type {HTMLElement} */ (e.target).getAttribute('aria-haspopup') === 'menu') {
       e.preventDefault();
-      openSub(e.target, true);
+      openSub(/** @type {HTMLElement} */ (e.target), true);
       return true;
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return false;
@@ -161,11 +169,11 @@ export const CardMenu = (function () {
   }
 
   // Hover: a submenu's item opens it; any other item in its menu closes it.
-  document.addEventListener('mouseover', function (e) {
+  document.addEventListener('mouseover', function (/** @type {MouseEvent} */ e) {
     var t = /** @type {Element} */ (e.target);
-    var item = t && t.closest && t.closest('.assess-menu-wrap .assess-menu-item');
+    var item = /** @type {HTMLElement | null} */ (t && t.closest && t.closest('.assess-menu-wrap .assess-menu-item'));
     if (!item) return;
-    var menu = item.closest('.assess-menu');
+    var menu = /** @type {HTMLElement | null} */ (item.closest('.assess-menu'));
     if (item.getAttribute('aria-haspopup') === 'menu') openSub(item, false);
     else if (menu && !menu.classList.contains('assess-submenu')) _closeSubs(menu);
   });
@@ -173,12 +181,12 @@ export const CardMenu = (function () {
   // the page scrolls or the window changes size.
   function _followSubs() {
     document.querySelectorAll('.assess-menu-wrap .assess-submenu:not([hidden])').forEach(function (sub) {
-      _placeSub(_subBtn(sub), sub);
+      _placeSub(_subBtn(sub), /** @type {HTMLElement} */ (sub));
     });
   }
   document.addEventListener(
     'scroll',
-    function (e) {
+    function (/** @type {Event} */ e) {
       var t = /** @type {Element} */ (e.target);
       if (!(t.closest && t.closest('.assess-submenu'))) _followSubs();
     },

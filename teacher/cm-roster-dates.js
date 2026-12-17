@@ -5,6 +5,7 @@
 export const CmRosterDates = (function () {
   'use strict';
 
+  /** @type {Record<string, number>} */
   var _ROSTER_MONTHS = {
     jan: 1,
     feb: 2,
@@ -21,13 +22,13 @@ export const CmRosterDates = (function () {
   };
   var NUM_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/;
 
-  function _rosterYmd(y, mo, d) {
+  function _rosterYmd(/** @type {number} */ y, /** @type {number} */ mo, /** @type {number} */ d) {
     var t = new Date(Date.UTC(y, mo - 1, d));
     if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return '';
     return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
   }
 
-  function _rosterYear(y) {
+  function _rosterYear(/** @type {string} */ y) {
     if (y.length === 4) return +y;
     var yy = +y;
     return yy <= new Date().getFullYear() % 100 ? 2000 + yy : 1900 + yy;
@@ -38,6 +39,7 @@ export const CmRosterDates = (function () {
      15 May 2012; Sept 30 2012) are read as they are. A number date with the
      year last is read in the column's order: 'mdy' or 'dmy'. Without one,
      it is read only when a part over 12 says which is the day. */
+  /** @param {string | null | undefined} v @param {string} [order] */
   function _rosterDate(v, order) {
     v = String(v || '').trim();
     var m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(v);
@@ -64,7 +66,7 @@ export const CmRosterDates = (function () {
      'mdy' when some second part is over 12 (5/22/2012 can only be May 22),
      'dmy' when some first part is, 'ask' when every one could go either
      way, '' when the column has no number dates with the year last. */
-  function rosterDateOrder(values) {
+  function rosterDateOrder(/** @type {unknown[]} */ values) {
     var mdy = false,
       dmy = false,
       any = false;
@@ -83,7 +85,7 @@ export const CmRosterDates = (function () {
 
   /* The order a header's format note gives, like MyEd's "(mm/dd/yyyy)":
      'mdy', 'dmy' or ''. It settles a column whose dates could run either way. */
-  function _rosterHeaderDateOrder(header) {
+  function _rosterHeaderDateOrder(/** @type {unknown} */ header) {
     var m = /\(\s*(mm|dd)\s*[/.-]\s*(mm|dd)\s*[/.-]\s*yy(?:yy)?\s*\)\s*$/i.exec(String(header || ''));
     if (!m || m[1].toLowerCase() === m[2].toLowerCase()) return '';
     return m[1].toLowerCase() === 'mm' ? 'mdy' : 'dmy';

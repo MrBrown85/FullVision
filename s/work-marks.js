@@ -7,8 +7,8 @@ import { esc } from '../shared/html.js';
 export const WorkMarks = (function () {
   'use strict';
 
-  const INKS = { red: 'red', green: 'green', blue: 'blue' };
-  const MARK_TYPES = { pen: 1, highlight: 1, note: 1, tick: 1, cross: 1 };
+  const /** @type {Record<string, string>} */ INKS = { red: 'red', green: 'green', blue: 'blue' };
+  const /** @type {Record<string, number>} */ MARK_TYPES = { pen: 1, highlight: 1, note: 1, tick: 1, cross: 1 };
 
   // A place on the page, 0 to 1 from its top left, as a percent; null when it is not one.
   /** @param {any} v */
@@ -28,7 +28,7 @@ export const WorkMarks = (function () {
   /** @param {any} m */
   function lineOf(m) {
     let pts = (Array.isArray(m.points) ? m.points : [])
-      .map(function (pt) {
+      .map(function (/** @type {unknown} */ pt) {
         let x = Array.isArray(pt) ? placeOf(pt[0]) : null;
         let y = Array.isArray(pt) ? placeOf(pt[1]) : null;
         return x == null || y == null ? null : x + ',' + y;
@@ -87,8 +87,8 @@ export const WorkMarks = (function () {
     var all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
     var lines = '';
     var over = '';
-    var notes = [];
-    all.forEach(function (m) {
+    var /** @type {string[]} */ notes = [];
+    all.forEach(function (/** @type {import('../types/strict/L1-09').WorkMark | null} */ m) {
       if (!m || typeof m !== 'object' || !MARK_TYPES[m.type]) return;
       if (m.type === 'pen' || m.type === 'highlight') return void (lines += lineOf(m));
       var x = placeOf(m.x);
@@ -119,7 +119,7 @@ export const WorkMarks = (function () {
     return (
       '<ol class="sp-work-notes" aria-label="Notes on This Page">' +
       notes
-        .map(function (t, k) {
+        .map(function (/** @type {string} */ t, /** @type {number} */ k) {
           return (
             '<li><button type="button" class="sp-work-note' +
             (open === k + 1 ? ' sp-work-note-open' : '') +

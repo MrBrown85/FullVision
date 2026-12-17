@@ -7,11 +7,19 @@ import { _listSaveHandedOver, _listSaveSettled, _runListSave } from './data-list
 import { _saveCategoriesParams } from './data-rpc-wrappers.js';
 import { _savedId } from './data-map-helpers.js';
 import { isDibelsScored } from './constants.js';
+/** @typedef {import('../types/strict/L5-29').CategoryLike} CategoryLike */
+/** @typedef {import('../types/strict/L5-29').CategoryDraft} CategoryDraft */
+/** @typedef {import('../types/strict/L5-29').CategoryGuard} CategoryGuard */
+/** @typedef {import('../types/strict/L5-29').CategorySendOptions} CategorySendOptions */
+/** @typedef {import('../types/strict/L5-29').CategorySaveParams} CategorySaveParams */
+/** @typedef {import('../types/strict/L5-29').CategoryGuardAnswer} CategoryGuardAnswer */
 
+/** @param {Partial<FvAssessment> | null | undefined} assessment */
 export function _getAssessmentCategoryId(assessment) {
   return (assessment && (assessment.categoryId || assessment.category_id)) || null;
 }
 
+/** @param {Partial<FvAssessment> | null | undefined} assessment */
 export function getAssessmentCategoryId(assessment) {
   return _getAssessmentCategoryId(assessment);
 }
@@ -19,10 +27,18 @@ export function getAssessmentCategoryId(assessment) {
 /* Whether an assessment's category badge shows: always when it has a
    category, and "No Category" only in a class that has categories, where
    it is something to fix. A class with none shows no badge at all. */
+/**
+ * @param {string} cid
+ * @param {FvAssessment | null | undefined} assessment
+ */
 export function showsCategoryBadge(cid, assessment) {
   return !!_getAssessmentCategoryId(assessment) || (getCategories(cid) || []).length > 0;
 }
 
+/**
+ * @param {string} cid
+ * @param {FvAssessment | null | undefined} assessment
+ */
 export function getAssessmentCategoryName(cid, assessment) {
   var categoryId = _getAssessmentCategoryId(assessment);
   if (!categoryId) return 'No Category';
@@ -33,19 +49,33 @@ export function getAssessmentCategoryName(cid, assessment) {
 /* A class with categories needs one on every scored assessment, as Teams
    does once categories are on (docs/DECISIONS.md, "A category on every
    assessment"). DIBELS work counts toward no grade, so it may have none. */
+/**
+ * @param {string} cid
+ * @param {import('./constants.js').AssessmentFields | null | undefined} assessment
+ */
 export function categoryRequired(cid, assessment) {
   return (getCategories(cid) || []).length > 0 && !isDibelsScored(assessment);
 }
 
 // Work that should have a category and has none, or one that's gone.
+/**
+ * @param {string} cid
+ * @param {FvAssessment | null | undefined} assessment
+ */
 export function assessmentNeedsCategory(cid, assessment) {
   return (
     !!assessment && categoryRequired(cid, assessment) && !getCategoryById(cid, _getAssessmentCategoryId(assessment))
   );
 }
 
+/** @type {Record<string, Promise<unknown>>} */
 export var _categorySaveQueue = {};
 
+/**
+ * @param {CategoryLike | null | undefined} a
+ * @param {CategoryLike} b
+ * @param {number} idx
+ */
 export function _categoryChanged(a, b, idx) {
   return (
     !a ||
@@ -58,12 +88,19 @@ export function _categoryChanged(a, b, idx) {
 
 /* Categories go up as one list (save_categories): weights must total 100,
    which a row-at-a-time save can't keep while weights change. */
+/**
+ * @param {string} cid
+ * @param {CategoryLike[] | null | undefined} prev
+ * @param {CategoryLike[]} arr
+ * @param {{ from?: string, rest?: boolean } | undefined} [copy]
+ */
 export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
   if (!window.v2 || !window.v2.saveCategories) return;
   // The list is in the outbox before this returns (shared/data-list-saves.js).
   var next = _runListSave(_categorySaveQueue, cid, function () {
     prev = _serverStateOr('categories', cid, prev);
     arr = (_cache.categories[cid] || arr || []).filter(Boolean);
+    /** @type {Record<string, CategoryLike>} */
     var prevById = {};
     (prev || []).forEach(function (category) {
       if (category && category.id) prevById[category.id] = category;
@@ -82,15 +119,20 @@ export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
     var changed =
       prevIds !== nextIds ||
       arr.some(function (category, idx) {
-        return _categoryChanged(prevById[category.id], category, idx);
+        return _categoryChanged(prevById[/** @type {string} */ (category.id)], category, idx);
       });
     if (!changed) return;
     var before = _cloneValue(prev);
     const turn = _listSaveHandedOver('categories', cid, arr);
     // One save creates every new row (ids come back in list order); a row whose create waits keeps its local id.
+    /** @type {string | null} */
     var entryId = null;
     arr.forEach(function (category, idx) {
-      if (_savedId('category', category.id) || _resolveKnownId('category', category.id) !== category.id) return;
+      if (
+        _savedId('category', category.id) ||
+        _resolveKnownId('category', /** @type {string} */ (category.id)) !== category.id
+      )
+        return;
       var rec = _registerPendingCreate(cid, 'category', category.id, 'save_categories', {
         entryId: entryId,
         index: idx,
@@ -99,8 +141,13 @@ export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
     });
     // Kept with the queued save: the list it was made over. If it has to
     // wait, it is sent only over that list (_guardCategorySave).
+    /** @type {CategoryGuard} */
     var guard = { expected: _categoryListKept(before) };
-    if (_plainObject(copy)) guard.copy = { from: String(copy.from || ''), rest: !!copy.rest };
+    if (_plainObject(copy))
+      guard.copy = {
+        from: String(/** @type {{ from?: string, rest?: boolean }} */ (copy).from || ''),
+        rest: !!(/** @type {{ from?: string, rest?: boolean }} */ (copy).rest),
+      };
     var version = _takeCategoriesVersion(cid);
     var options = { entryId: entryId || undefined, guard: guard, ifVersion: version };
     return window.v2.saveCategories(cid, arr, options).then(function (res) {
@@ -125,6 +172,9 @@ export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
   return _categorySaveQueue[cid];
 }
 
+/**
+ * @param {string} cid
+ */
 export function getCategories(cid) {
   if (_cache.categories[cid] !== undefined) return _cache.categories[cid];
   try {
@@ -138,11 +188,16 @@ export function getCategories(cid) {
    copied from the class named `from` (`rest`: other groups were copied
    too). If the save has to wait and is then not sent, the class says so
    when next opened (noteCategoriesNotCopied). */
+/**
+ * @param {string} cid
+ * @param {CategoryLike[] | null | undefined} arr
+ * @param {{ copy?: { from?: string, rest?: boolean } } | undefined} [options]
+ */
 export function saveCategories(cid, arr, options) {
   var prev = _loadPersistedCourseFieldSnapshot('categories', cid, (_cache.categories && _cache.categories[cid]) || []);
   // A row still named by the local id it was made with, after its create landed, takes its server id.
   var next = (arr || []).map(function (c) {
-    var known = c && _resolveKnownId('category', c.id);
+    var known = c && _resolveKnownId('category', /** @type {string} */ (c.id));
     return known && known !== c.id ? Object.assign({}, c, { id: known }) : c;
   });
   _saveCourseField('categories', cid, next);
@@ -157,10 +212,15 @@ export function saveCategories(cid, arr, options) {
    assessment's percent, 'points' (the default, and anything unset) pools
    points earned and possible. Takes a cache row (calcMode) or a server or
    Class Settings row (calc_mode). */
+/** @param {CategoryLike | null | undefined} category */
 export function categoryCalcMode(category) {
   var mode = category && (category.calcMode || category.calc_mode);
   return mode === 'percent' ? 'percent' : 'points';
 }
+/**
+ * @param {string} cid
+ * @param {unknown} rows
+ */
 export function adoptCategoriesFromServer(cid, rows) {
   _persistLoadedField(cid, 'categories', rows || []);
 }
@@ -169,6 +229,7 @@ export function adoptCategoriesFromServer(cid, rows) {
    tie there, by id, so the order does not hang on how the server breaks a
    tie). Takes cache rows (displayOrder, calcMode) or server and Class
    Settings rows (display_order, calc_mode). */
+/** @param {CategoryLike[] | null | undefined} rows */
 export function _categoryRowsInOrder(rows) {
   var list = (rows || []).filter(Boolean).map(function (r, i) {
     var order = r.displayOrder != null ? r.displayOrder : r.display_order;
@@ -190,6 +251,10 @@ export function _categoryRowsInOrder(rows) {
 }
 /* Is the server's list the one wanted? A wanted row with no server id yet
    (a new row in a list this device sent) matches whatever id it was given. */
+/**
+ * @param {CategoryLike[] | null | undefined} serverRows
+ * @param {CategoryLike[] | null | undefined} wanted
+ */
 export function _categoryListsMatch(serverRows, wanted) {
   var a = _categoryRowsInOrder(serverRows);
   var b = _categoryRowsInOrder(wanted);
@@ -201,6 +266,7 @@ export function _categoryListsMatch(serverRows, wanted) {
   });
 }
 // A list as kept with a queued save: the least that _categoryListsMatch reads.
+/** @param {CategoryLike[] | null | undefined} rows */
 export function _categoryListKept(rows) {
   return (rows || []).filter(Boolean).map(function (r, i) {
     var order = r.displayOrder != null ? r.displayOrder : r.display_order;
@@ -215,6 +281,7 @@ export function _categoryListKept(rows) {
 }
 /* The class's categories as the server holds them now, in cache shape and
    read order; null when they could not be read. Never throws. */
+/** @param {string} cid */
 export async function _readServerCategories(cid) {
   try {
     var res = await window.v2.listCategories(cid);
@@ -266,12 +333,17 @@ export var STALE_CATEGORY_SAVE_NOT_SENT = 'A category save was refused: the list
    - anything else: never sent. That is also every save an older build
      left waiting with no guard: it goes only when the server already
      holds its list. */
+/**
+ * @param {CategorySaveParams} params
+ * @param {CategorySendOptions} options
+ * @returns {Promise<CategoryGuardAnswer | null> | null}
+ */
 export function _guardCategorySave(params, options) {
   if (!options.viaOutbox || !params || !_isUuid(params.p_course_id)) return null;
   if (options.versionAsked) return null; // _sendVersionedCategories' own call
   if (params.p_if_version != null) return _sendVersionedCategories(params, options);
   var guard = options.guard;
-  var cid = params.p_course_id;
+  var cid = /** @type {string} */ (params.p_course_id);
   return (async function () {
     var rows = await _readServerCategories(cid);
     if (!rows) {
@@ -298,16 +370,31 @@ export function _guardCategorySave(params, options) {
 /* The save is not to be sent, or the server refused it: this device takes
    the server's list. Copy Grading Setup's list: its message said "copied",
    so the class says it was not, above its categories, when next opened. */
+/**
+ * @param {string} cid
+ * @param {CategoryLike[]} rows
+ * @param {CategoryGuard | undefined} guard
+ * @param {string} what
+ */
 function _categorySaveRefused(cid, rows, guard, what) {
   adoptCategoriesFromServer(cid, rows);
   _setCategoriesVersion(cid, null); // the class's next load brings it
   if (guard && _plainObject(guard.copy)) {
-    noteCategoriesNotCopied(cid, { why: 'changed', from: guard.copy.from, rest: guard.copy.rest });
+    noteCategoriesNotCopied(cid, {
+      why: 'changed',
+      from: /** @type {{ from: string, rest: boolean }} */ (guard.copy).from,
+      rest: /** @type {{ from: string, rest: boolean }} */ (guard.copy).rest,
+    });
   }
   return _discardWrite(cid, what);
 }
+/**
+ * @param {CategorySaveParams} params
+ * @param {CategorySendOptions} options
+ * @returns {Promise<CategoryGuardAnswer | null>}
+ */
 async function _sendVersionedCategories(params, options) {
-  var cid = params.p_course_id;
+  var cid = /** @type {string} */ (params.p_course_id);
   var asked = Object.assign({}, options, { versionAsked: true });
   var res = await _callRpcWithAuthGuard('save_categories', params, asked);
   var code = res && res.error && res.error.code;
@@ -342,22 +429,32 @@ async function _sendVersionedCategories(params, options) {
    Null when not known (the server has none, or a save of this device's was
    refused): the next list goes with no version. Kept with the draft, so
    every tab reads the one count. */
+/** @param {string} cid */
 export function _categoriesVersion(cid) {
   var draft = getCategoryDraft(cid);
   return draft && Number.isInteger(draft.version) && draft.version >= 0 ? draft.version : null;
 }
 /* The version a list is made over; the server refuses it if the class's list has changed since (PT409). This device then counts it. */
+/** @param {string} cid */
 function _takeCategoriesVersion(cid) {
   var version = _categoriesVersion(cid);
   if (version != null) _setCategoriesVersion(cid, version + 1);
   return version;
 }
+/**
+ * @param {string} cid
+ * @param {number | null} version
+ */
 export function _setCategoriesVersion(cid, version) {
   if (_categoriesVersion(cid) === version) return;
   saveCategoryDraft(cid, Object.assign({}, getCategoryDraft(cid), { version: version }));
 }
 /* A class load has put the server's categories in the cache (or left this
    device's, edited since the load began): the version follows the list. */
+/**
+ * @param {string} cid
+ * @param {{ categories_version?: number | null } | null | undefined} course
+ */
 export function _categoriesVersionLoaded(cid, course) {
   if (!cid || !course || _refreshMustSkip(cid, 'categories')) return;
   var version = Number(course.categories_version);
@@ -377,21 +474,32 @@ export function _categoriesVersionLoaded(cid, course) {
      rows, opened, tried   what a build from before 2026-12-16 kept for a
                     save that needed a connection: still read, never written
    Not class data: never sent, not in a backup, gone with the class. */
+/** @param {string} cid */
 export function getCategoryDraft(cid) {
   var draft = cid ? _safeParseLS('gb-category-draft-' + cid, null) : null;
   return _plainObject(draft) ? draft : null;
 }
+/**
+ * @param {string} cid
+ * @param {CategoryDraft | null | undefined} draft
+ */
 export function saveCategoryDraft(cid, draft) {
   if (!cid) return;
+  /** @type {CategoryDraft} */
   var keep = {};
   var held = getCategoryDraft(cid);
-  var version = _plainObject(draft) && 'version' in draft ? draft.version : held && held.version;
+  var version =
+    _plainObject(draft) && 'version' in /** @type {CategoryDraft} */ (draft)
+      ? /** @type {CategoryDraft} */ (draft).version
+      : held && held.version;
   if (Number.isInteger(version)) keep.version = version;
   if (_plainObject(draft)) {
-    ['rows', 'opened', 'typed', 'tried'].forEach(function (k) {
-      if (Array.isArray(draft[k])) keep[k] = draft[k];
-    });
-    if (_plainObject(draft.note)) keep.note = draft.note;
+    /** @type {('rows' | 'opened' | 'typed' | 'tried')[]} */ (['rows', 'opened', 'typed', 'tried']).forEach(
+      function (k) {
+        if (Array.isArray(/** @type {CategoryDraft} */ (draft)[k])) keep[k] = /** @type {CategoryDraft} */ (draft)[k];
+      },
+    );
+    if (_plainObject(/** @type {CategoryDraft} */ (draft).note)) keep.note = /** @type {CategoryDraft} */ (draft).note;
   }
   try {
     if (Object.keys(keep).length) _safeLSSet('gb-category-draft-' + cid, JSON.stringify(keep));
@@ -404,12 +512,17 @@ export function saveCategoryDraft(cid, draft) {
    class is next opened in Class Settings. */
 /* A list of categories reached the server for this class: the note above
    says nothing true any more. */
+/** @param {string} cid */
 export function _clearCategoriesNotCopied(cid) {
   var draft = getCategoryDraft(cid);
   if (!draft || !draft.note) return;
   delete draft.note;
   saveCategoryDraft(cid, draft);
 }
+/**
+ * @param {string} cid
+ * @param {{ why?: string, from?: string, rest?: boolean } | null | undefined} note
+ */
 export function noteCategoriesNotCopied(cid, note) {
   var draft = getCategoryDraft(cid) || {};
   draft.note = {
@@ -419,10 +532,14 @@ export function noteCategoriesNotCopied(cid, note) {
   };
   saveCategoryDraft(cid, draft);
 }
+/**
+ * @param {string} cid
+ * @param {string | null | undefined} categoryId
+ */
 export function getCategoryById(cid, categoryId) {
   if (!categoryId) return null;
   return (
-    getCategories(cid).find(function (c) {
+    getCategories(cid).find(function (/** @type {FvCategory} */ c) {
       return c.id === categoryId;
     }) || null
   );
@@ -436,24 +553,13 @@ Object.assign(window, {
   getAssessmentCategoryName,
   categoryRequired,
   assessmentNeedsCategory,
-  _categoryChanged,
-  _persistCategoriesToCanonical,
   saveCategories,
   adoptCategoriesFromServer,
-  _categoryRowsInOrder,
   _categoryListsMatch,
-  _categoryListKept,
-  _readServerCategories,
-  OLD_CATEGORY_SAVE_NOT_SENT,
-  WAITED_CATEGORY_SAVE_NOT_SENT,
-  STALE_CATEGORY_SAVE_NOT_SENT,
-  _categoriesVersion,
   _setCategoriesVersion,
   _categoriesVersionLoaded,
   _guardCategorySave,
   saveCategoryDraft,
-  _clearCategoriesNotCopied,
-  noteCategoriesNotCopied,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

@@ -285,10 +285,11 @@ export const MGradeReader = (function () {
     if (W.MGradePhotos) W.MGradePhotos.releaseUnused();
   }
 
+  /** @param {MouseEvent} e */
   function onClick(e) {
     if (!_s || !e.target || typeof (/** @type {any} */ (e.target).closest) !== 'function') return;
     var root = document.getElementById('m-reader');
-    var target = e.target.closest('[data-action]');
+    var target = /** @type {Element} */ (e.target).closest('[data-action]');
     if (!root || !target || !root.contains(target)) return;
     var s = _s;
     var action = target.getAttribute('data-action');

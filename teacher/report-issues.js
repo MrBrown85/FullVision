@@ -24,7 +24,9 @@ export const ReportIssues = (function () {
      out, so a report is not changed just because it is printed another day.
      Each text's hash is kept: the Print dialog and the class fit hash the
      same reports again and again. */
+  /** @type {Map<string, string>} */
   var _hashes = new Map();
+  /** @param {string | null | undefined} str */
   function hash(str) {
     str = String(str || '');
     var kept = _hashes.get(str);
@@ -34,9 +36,10 @@ export const ReportIssues = (function () {
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     if (_hashes.size > 500) _hashes.clear();
     _hashes.set(str, (h >>> 0).toString(16));
-    return _hashes.get(str);
+    return /** @type {string} */ (_hashes.get(str)); // just set
   }
 
+  /** @returns {Promise<IDBDatabase>} */
   function _db() {
     return new Promise(function (resolve, reject) {
       if (typeof indexedDB === 'undefined') return reject(new Error('no indexedDB'));
@@ -54,6 +57,7 @@ export const ReportIssues = (function () {
     });
   }
 
+  /** @param {IDBTransactionMode} mode @param {(store: IDBObjectStore) => IDBRequest | boolean} fn @returns {Promise<unknown>} */
   function _tx(mode, fn) {
     return _db().then(function (db) {
       return new Promise(function (resolve, reject) {
@@ -76,6 +80,7 @@ export const ReportIssues = (function () {
     });
   }
 
+  /** @param {string} cid @returns {import('../types/strict/L2-23').RiEntry[]} */
   function _readIndex(cid) {
     try {
       var raw = ClassCopies.get('report-issues', cid);
@@ -86,6 +91,7 @@ export const ReportIssues = (function () {
     }
   }
 
+  /** @param {string} cid @param {import('../types/strict/L2-23').RiEntry[]} list */
   function _writeIndex(cid, list) {
     try {
       ClassCopies.set('report-issues', cid, JSON.stringify(list));
@@ -94,23 +100,28 @@ export const ReportIssues = (function () {
     }
   }
 
+  /** @param {string} name */
   function _v2(name) {
     return typeof window !== 'undefined' && window.v2 && typeof window.v2[name] === 'function' ? window.v2[name] : null;
   }
+  /** @param {unknown} id */
   function _isUuid(id) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''));
   }
   /* 'term-2' ↔ 2. Report periods are "Report N" on the page, so the id is
      always term-N; anything else counts as the first term. */
+  /** @param {string | null | undefined} termId */
   function _termNumber(termId) {
     var m = /^term-(\d+)$/.exec(String(termId || ''));
     var n = m ? Number(m[1]) : 1;
     return n >= 1 && n <= 6 ? n : 1;
   }
+  /** @param {number} n */
   function _termId(n) {
     return 'term-' + n;
   }
   /* A server row (from list_report_issues) as an index entry. */
+  /** @param {import('../types/strict/L2-23').RiRow} row @returns {import('../types/strict/L2-23').RiEntry} */
   function _entryFromRow(row) {
     return {
       id: row.id,
@@ -124,6 +135,7 @@ export const ReportIssues = (function () {
       hashes: row.hashes || {},
     };
   }
+  /** @param {import('../types/strict/L2-23').RiEntry} a @param {import('../types/strict/L2-23').RiEntry} b */
   function _byNewest(a, b) {
     return String(b.issuedAt || '').localeCompare(String(a.issuedAt || ''));
   }
@@ -133,22 +145,25 @@ export const ReportIssues = (function () {
    *  An issue the server has (serverId) but no longer lists was deleted
    *  elsewhere, so its copy goes here too; one made here that the server
    *  never got (no serverId) is kept. */
+  /** @param {string} cid */
   function sync(cid) {
     var list = _v2('listReportIssues');
     if (!list || !_isUuid(cid)) return Promise.resolve(false);
     return list(cid).then(
-      function (res) {
+      function (/** @type {import('../types/strict/L2-23').RiListRes | undefined} */ res) {
         if (!res || !Array.isArray(res.data)) return false;
         var local = _readIndex(cid);
         var before = JSON.stringify(local);
+        /** @type {Record<string, boolean>} */
         var serverIds = {};
-        var merged = res.data.map(function (row) {
+        var merged = res.data.map(function (/** @type {import('../types/strict/L2-23').RiRow} */ row) {
           serverIds[row.id] = true;
           var mine = local.find(function (e) {
             return e.serverId === row.id;
           });
           return mine ? Object.assign({}, _entryFromRow(row), { id: mine.id }) : _entryFromRow(row);
         });
+        /** @type {string[]} */
         var gone = [];
         local.forEach(function (e) {
           if (!e.serverId) merged.push(e);
@@ -175,12 +190,14 @@ export const ReportIssues = (function () {
   }
 
   /** Issues for a class, newest first; for one term when termId is given. */
+  /** @param {string} cid @param {string} [termId] */
   function list(cid, termId) {
     return _readIndex(cid).filter(function (e) {
       return !termId || e.termId === termId;
     });
   }
 
+  /** @param {string} cid @param {string} [termId] */
   function latest(cid, termId) {
     return list(cid, termId)[0] || null;
   }
@@ -188,7 +205,9 @@ export const ReportIssues = (function () {
   /** Each student's hash in their own newest copy this term: { sid: hash }.
    *  A "Changed since the last print" copy holds only some students; the
    *  others are compared with the copy they were last printed in. */
+  /** @param {string} cid @param {string} [termId] */
   function printedHashes(cid, termId) {
+    /** @type {Record<string, string | undefined>} */
     var out = {};
     list(cid, termId).forEach(function (e) {
       Object.keys(e.hashes || {}).forEach(function (sid) {
@@ -200,6 +219,7 @@ export const ReportIssues = (function () {
 
   /** Students whose sheets differ from an issue: ids whose hash changed or
    *  who were not in it. `hashes` is { sid: hash } for the sheets now. */
+  /** @param {{ hashes: Record<string, string | undefined> } | null | undefined} entry @param {Record<string, string | undefined>} hashes */
   function changedSince(entry, hashes) {
     if (!entry || !entry.hashes) return Object.keys(hashes || {});
     return Object.keys(hashes || {}).filter(function (sid) {
@@ -213,13 +233,16 @@ export const ReportIssues = (function () {
    *  hashes) could be kept here; server is true once the server has the
    *  issue (entry.serverId is set), false with no server or when it could
    *  not be reached. The device copy is written first either way. */
+  /** @param {import('../types/strict/L2-23').RiIssueOpts} opts */
   function issue(opts) {
     var now = new Date();
     var id = 'issue-' + now.getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    /** @type {Record<string, string | undefined>} */
     var hashes = {};
     opts.students.forEach(function (s) {
       hashes[s.sid] = hash(s.html);
     });
+    /** @type {import('../types/strict/L2-23').RiEntry} */
     var entry = {
       id: id,
       cid: opts.cid,
@@ -271,7 +294,7 @@ export const ReportIssues = (function () {
               return { enrollmentId: s.sid, sheets: s.sheets, hash: hashes[s.sid], html: s.html };
             }),
           }).then(
-            function (res) {
+            function (/** @type {import('../types/strict/L2-23').RiGetRes | undefined} */ res) {
               var row = res && res.data && res.data.id ? res.data : null;
               if (!row) return false;
               entry.serverId = row.id;
@@ -279,7 +302,12 @@ export const ReportIssues = (function () {
               _writeIndex(
                 opts.cid,
                 _readIndex(opts.cid).map(function (e) {
-                  return e.id === id ? Object.assign({}, e, { serverId: row.id, issuedAt: entry.issuedAt }) : e;
+                  return e.id === id
+                    ? Object.assign({}, e, {
+                        serverId: /** @type {import('../types/strict/L2-23').RiRow} */ (row).id,
+                        issuedAt: entry.issuedAt,
+                      })
+                    : e;
                 }),
               );
               return true;
@@ -298,6 +326,7 @@ export const ReportIssues = (function () {
    *  answers first; an issue the server has (its index entry names the
    *  serverId, found through cid) is fetched when it is not here, and kept
    *  here for next time. A row from the server has no student names. */
+  /** @param {string} id @param {string} [cid] */
   function load(id, cid) {
     return _tx('readonly', function (store) {
       return store.get(id);
@@ -315,13 +344,15 @@ export const ReportIssues = (function () {
         var get = _v2('getReportIssue');
         if (!entry || !entry.serverId || !get) return null;
         return get(entry.serverId).then(
-          function (res) {
+          function (/** @type {import('../types/strict/L2-23').RiGetRes | undefined} */ res) {
             var row = res && res.data && res.data.id ? res.data : null;
             if (!row) return null;
             var full = Object.assign({}, entry, {
-              students: (row.students || []).map(function (s) {
-                return { sid: s.enrollment_id, name: '', sheets: s.sheets, html: s.html };
-              }),
+              students: (row.students || []).map(
+                function (/** @type {{ enrollment_id: string, sheets: number, html: string }} */ s) {
+                  return { sid: s.enrollment_id, name: '', sheets: s.sheets, html: s.html };
+                },
+              ),
             });
             _tx('readwrite', function (store) {
               store.put(full);
@@ -338,6 +369,7 @@ export const ReportIssues = (function () {
       });
   }
 
+  /** @param {string} cid @param {string} id */
   function remove(cid, id) {
     var entry = _readIndex(cid).find(function (e) {
       return e.id === id;
@@ -359,6 +391,7 @@ export const ReportIssues = (function () {
   }
 
   /** "Printed Oct 20, 3:40 p.m."; the year is added when it is not this year. */
+  /** @param {{ issuedAt?: string } | null | undefined} entry @param {string | number | Date} [now] */
   function label(entry, now) {
     if (!entry || !entry.issuedAt) return '';
     var d = new Date(entry.issuedAt);

@@ -59,7 +59,9 @@ export const AssignFormEachSave = (function () {
       !!(held && held._copiedFrom && held.id === next.rubricId);
     var piece = Object.assign(structuredClone(next), { id: before.id }, move ? { rubricId: before.rubricId } : {});
     var rows = groupRowIds(cid, piece) || [];
+    /** @type {string[]} */
     var said = [];
+    /** @type {string[]} */
     var named = [];
     E()
       .pending(s, next)
@@ -105,6 +107,7 @@ export const AssignFormEachSave = (function () {
     });
     var has = { mark: false, comment: false, beyond: false, boxes: false };
     takes.forEach(function (t) {
+      /** @type {FvScoreEntry} */
       var e =
         (getScores(cid)[t.from] || []).find(function (/** @type {any} */ x) {
           return x && x.assessmentId === a.id && x.tagId === row;

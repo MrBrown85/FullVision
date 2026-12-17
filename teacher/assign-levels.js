@@ -290,7 +290,14 @@ export const AssignLevels = (function () {
       var rows = /** @type {string[]} */ (scoreTagIds(assess, cid)).map(function (tid) {
         return { id: tid, keys: [tid] };
       });
-      selector = AssignGroupLines.fillRow(cid, assess, tagId, value, rows, '.rsg-criterion-row.is-tag');
+      selector = AssignGroupLines.fillRow(
+        cid,
+        assess,
+        tagId,
+        /** @type {number} */ (value),
+        rows,
+        '.rsg-criterion-row.is-tag',
+      );
       toastMsg = value ? 'Row filled' : 'Row cleared';
     } else {
       if (!assess) return;

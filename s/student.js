@@ -103,6 +103,7 @@ export var StudentPage = (function () {
   // the same alphabet. Only the server says which a code is.
   var CODE_RE = /^[ABCDEFGHJKMNPQRTUVWXYZ2346789]{6}(?:[ABCDEFGHJKMNPQRTUVWXYZ2346789]{2})?$/;
 
+  /** @type {Record<string, string>} */
   var MESSAGES = {
     not_found:
       "That code didn't work. Check the letters and numbers on your card. If you have a newer card, use that one. If not, ask your teacher for a new card.",
@@ -212,6 +213,7 @@ export var StudentPage = (function () {
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
+  /** @param {unknown} s */
   function cleanCode(s) {
     return String(s || '')
       .toUpperCase()
@@ -219,6 +221,7 @@ export var StudentPage = (function () {
   }
 
   /* "Science 8 · Block B", as the class list shows it. */
+  /** @param {{ name?: string, block?: unknown } | null | undefined} course */
   function className(course) {
     var name = (course && course.name) || '';
     var b = String((course && course.block) || '').trim();
@@ -229,11 +232,13 @@ export var StudentPage = (function () {
 
   /* As it is printed: a slip's K7M-4QX, a card's K7M4-QX2P. Anything
      else is shown as typed. */
+  /** @param {string} c */
   function prettyCode(c) {
     var half = c.length === 6 || c.length === 8 ? c.length / 2 : 0;
     return half ? c.slice(0, half) + '-' + c.slice(half) : c;
   }
 
+  /** @param {string | null | undefined} iso @param {Intl.DateTimeFormatOptions} [opts] */
   function fmtDate(iso, opts) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
@@ -242,6 +247,7 @@ export var StudentPage = (function () {
 
   /* ── Rendering ─────────────────────────────────────────────── */
 
+  /** @param {string} title @param {string} sub @param {string} [progress] */
   function header(title, sub, progress) {
     return (
       '<header class="sp-head"><div class="sp-head-row"><div class="sp-head-title">' +
@@ -256,6 +262,7 @@ export var StudentPage = (function () {
 
   /* `form` names the form for a screen file that opens the code itself
      (addScreens' submit); without it the shell opens the code as a slip. */
+  /** @param {StudentPageState} state @param {string} label @param {boolean} [top] @param {string} [form] */
   function codeBox(state, label, top, form) {
     return (
       '<form class="sp-code-box' +
@@ -276,6 +283,7 @@ export var StudentPage = (function () {
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderStart(state) {
     return (
       header('Student Questions', 'FullVision') +
@@ -292,6 +300,7 @@ export var StudentPage = (function () {
   // The page's name while it does not know whose page it is opening.
   var NEITHER = 'FullVision';
 
+  /** @param {StudentPageState | null | undefined} state */
   function renderLoading(state) {
     var heading = (state && state.heading) || '';
     var body = window.FVLoading
@@ -308,6 +317,7 @@ export var StudentPage = (function () {
   /* A scanned or typed code could not be looked up, so the page does not
      know yet whether it is a card's or a slip's, and speaks as neither: no
      "slip", no "card", no code box that names one. */
+  /** @param {StudentPageState} state */
   function renderUnreached(state) {
     return (
       header(NEITHER, '') +
@@ -324,6 +334,7 @@ export var StudentPage = (function () {
     );
   }
 
+  /** @param {{ questions?: Array<{ teacher_only?: boolean }> }} p */
   function partCount(p) {
     return (p.questions || []).filter(function (q) {
       return !q.teacher_only;
@@ -332,6 +343,7 @@ export var StudentPage = (function () {
 
   /* Before the check the slip shows only what the questions are called and
      how many there are (open's preview); after it, the questions. */
+  /** @param {import('../types/strict/L1-09').SlipData} d @returns {import('../types/strict/L1-09').SlipPart[]} */
   function slipParts(d) {
     if (d.parts) {
       return d.parts.map(function (p) {
@@ -342,12 +354,14 @@ export var StudentPage = (function () {
   }
 
   /* What the student is holding: a card (app.js) or a slip. */
+  /** @param {{ kind?: string } | null | undefined} data */
   function paperOf(data) {
     return data && data.kind === 'card' ? 'card' : 'slip';
   }
 
   /* Who are you? A birthday or student number, or the slip's or card's
      password. */
+  /** @param {StudentPageState} state */
   function identityFields(state) {
     var by = state.data.check;
     var paper = paperOf(state.data);
@@ -390,14 +404,18 @@ export var StudentPage = (function () {
   }
 
   // `told` is extra attributes for each picker (identityFields' pointer at its message).
+  /** @param {StudentPageState} state @param {string} [told] */
   function birthdayPickers(state, told) {
     var b = state.bday || {};
     var now = new Date().getFullYear();
+    /** @type {number[]} */
     var years = [];
     for (var y = now - 5; y >= now - 25; y--) years.push(y);
+    /** @param {string | number} v @param {string | number} label @param {unknown} cur */
     var opt = function (v, label, cur) {
       return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + label + '</option>';
     };
+    /** @param {string} id @param {string} label @param {string} opts */
     var sel = function (id, label, opts) {
       return (
         '<div class="sp-bday-f"><label class="sp-sub-label" for="' +
@@ -438,6 +456,7 @@ export var StudentPage = (function () {
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderNotMe(state) {
     return (
       header('Student Questions', (state.data && state.data.course.name) || 'FullVision') +
@@ -449,6 +468,7 @@ export var StudentPage = (function () {
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderMessage(state) {
     return (
       header('Student Questions', 'FullVision') +
@@ -473,9 +493,12 @@ export var StudentPage = (function () {
      and root, the same objects as the ones here: share(S, root) hands them
      over again each time either is replaced. test adds to
      StudentPage._test. */
+  /** @type {Record<string, (state: StudentPageState) => string>} */
   var SCREENS = { loading: renderLoading, notme: renderNotMe, message: renderMessage, unreached: renderUnreached };
+  /** @type {import('../types/strict/L1-09').StudentScreenFile[]} */
   var files = [];
 
+  /** @param {import('../types/strict/L1-09').StudentScreenFile} f */
   function addScreens(f) {
     files.push(f);
     Object.assign(SCREENS, f.render);
@@ -489,6 +512,7 @@ export var StudentPage = (function () {
     });
   }
 
+  /** @param {StudentPageState} state */
   function render(state) {
     return (SCREENS[state.screen] || renderStart)(state);
   }
@@ -512,6 +536,7 @@ export var StudentPage = (function () {
   function newTurn() {
     turn += 1;
   }
+  /** @param {unknown} promise */
   function whileCurrent(promise) {
     var mine = turn;
     return new Promise(function (resolve) {
@@ -521,10 +546,12 @@ export var StudentPage = (function () {
     });
   }
 
+  /** @param {unknown} body */
   function call(body) {
     return whileCurrent(send(body));
   }
 
+  /** @param {unknown} body */
   function send(body) {
     return fetch(endpoint(), {
       method: 'POST',
@@ -544,6 +571,7 @@ export var StudentPage = (function () {
       });
   }
 
+  /** @param {StudentRouteReply} res */
   function messageFor(res) {
     var e = (res && res.error) || 'network';
     if (e === 'not_open_yet' && res.opens_on) return 'These questions open on ' + fmtDate(res.opens_on) + '.';
@@ -558,6 +586,7 @@ export var StudentPage = (function () {
      key goes at every sign-out (app.js), as everything else of the
      student's does (ruling 138). */
   var CARD_DRAFTS = 'fv-s-card-drafts';
+  /** @returns {Record<string, { answers: StudentPageState['answers'], part: number }>} */
   function cardDrafts() {
     try {
       var all = JSON.parse(sessionStorage.getItem(CARD_DRAFTS) || 'null');
@@ -643,10 +672,13 @@ export var StudentPage = (function () {
 
   /* ── Demo Mode ─────────────────────────────────────────────── */
 
+  /** @param {string} which */
   function demoData(which) {
     // The teacher-built sample (s/questionnaire.js): no template behind it.
-    if (which === 'custom' && api.demoCustom) return api.demoCustom();
+    if (which === 'custom' && /** @type {typeof api & { demoCustom?: () => unknown }} */ (api).demoCustom)
+      return /** @type {typeof api & { demoCustom: () => unknown }} */ (api).demoCustom();
     var tpls = typeof QUESTIONNAIRE_TEMPLATES !== 'undefined' ? QUESTIONNAIRE_TEMPLATES : [];
+    /** @param {string} id @param {Record<string, unknown>} [extra] */
     function part(id, extra) {
       var t = tpls.find(function (x) {
         return x.id === id;
@@ -698,6 +730,7 @@ export var StudentPage = (function () {
   // Set by start() before any use.
   var root = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
 
+  /** @param {string | null} [focusSel] */
   function paint(focusSel) {
     if (!root) return;
     const y = StudentGrowBox.at();
@@ -710,7 +743,7 @@ export var StudentPage = (function () {
     files.forEach(function (f) {
       if (f.drawn) f.drawn(root, S);
     });
-    var f = focusSel ? root.querySelector(focusSel) : null;
+    var f = /** @type {HTMLElement | null} */ (focusSel ? root.querySelector(focusSel) : null);
     if (f && !(f.tagName === 'SELECT' && window.SendWordFrom && window.SendWordFrom.touch())) f.focus(); // a phone's picker opens on focus
   }
 
@@ -725,13 +758,16 @@ export var StudentPage = (function () {
   var PRESS_MS = 700;
   var pressAt = 0;
   var pressTimer = 0;
+  /** @type {Array<() => void>} */
   var waiting = [];
   // True while a press is under way: `run` is kept and goes when it ends.
+  /** @param {() => void} run */
   function later(run) {
     if (!pressAt || Date.now() - pressAt >= PRESS_MS) return false;
     if (waiting.indexOf(run) === -1) waiting.push(run);
     return true;
   }
+  /** @param {() => void} run */
   function whenFree(run) {
     if (!later(run)) run();
   }
@@ -741,6 +777,7 @@ export var StudentPage = (function () {
      one used to leave the page at its top, the row it was opened from out
      of sight (Nov 25 2026). s/app.js (showPart) calls before() ahead of a
      press's change and after() once the page is drawn. */
+  /** @param {import('../types/strict/L1-09').ListState} u */
   function overList(u) {
     return !!(u.feedback || u.work || u.handout || u.card || u.bulletinFile);
   }
@@ -749,6 +786,7 @@ export var StudentPage = (function () {
   }
   var listAt = /** @type {{ y: number, tab: string, segment: string } | null} */ (null); // { y, tab, segment }: the list's scroll when something opened over it
   var listScroll = {
+    /** @param {import('../types/strict/L1-09').ListState} u */
     before: function (u) {
       return { over: overList(u), y: pageY(), tab: u.tab, segment: u.segment };
     },
@@ -756,7 +794,9 @@ export var StudentPage = (function () {
        something opening), unless it is a close. Closed: the list where the
        student left it; where that is not known, where the focus put it,
        with the row in view. */
+    /** @param {import('../types/strict/L1-09').ListMark} was @param {import('../types/strict/L1-09').ListState} u @param {boolean} [top] */
     after: function (was, u, top) {
+      /** @param {{ tab: string, segment: string } | null} at */
       var same = function (at) {
         return !!at && at.tab === u.tab && at.segment === u.segment;
       };
@@ -779,6 +819,7 @@ export var StudentPage = (function () {
       })();
     },
   };
+  /** @param {number} after */
   function pressEnds(after) {
     pressAt = 0;
     if (pressTimer) clearTimeout(pressTimer);
@@ -837,6 +878,7 @@ export var StudentPage = (function () {
 
   /* Each set of choices is one Tab stop, as a radio group is: the chosen
      one, or the first; the arrow keys move inside it. */
+  /** @param {HTMLElement} el */
   function rovingRadios(el) {
     el.querySelectorAll('[role="radiogroup"]').forEach(function (g) {
       var radios = Array.prototype.slice.call(g.querySelectorAll('[role="radio"]'));
@@ -852,9 +894,11 @@ export var StudentPage = (function () {
 
   /* A slip that locked on this phone stays locked when the page is opened
      again (the server says so only after another try). */
+  /** @param {string} code */
   function lockKey(code) {
     return 'fv-s-locked-' + code;
   }
+  /** @param {string} code */
   function markSlipLocked(code) {
     try {
       localStorage.setItem(lockKey(code), '1');
@@ -864,6 +908,7 @@ export var StudentPage = (function () {
   }
 
   /* "2 tries left." and, before the last, what happens after it. */
+  /** @param {number | null | undefined} n @param {string} paper */
   function triesLeftText(n, paper) {
     if (n == null) return '';
     if (n === 1 && paper === 'card')
@@ -887,6 +932,7 @@ export var StudentPage = (function () {
      neither (`unreached`).
      `from` is 'card' when the code was typed on one of the card's screens:
      a code that opens nothing is then answered there (app.js's `refused`). */
+  /** @param {string} code @param {string} [from] */
   function openCode(code, from) {
     var c = cleanCode(code);
     S.typed = prettyCode(c);
@@ -906,9 +952,11 @@ export var StudentPage = (function () {
     if (!S.demo) S.heading = NEITHER;
     S.screen = 'loading';
     paint();
-    var cards = files.filter(function (f) {
-      return !!f.card;
-    })[0];
+    var cards = /** @type {import('../types/strict/L1-09').CardScreenFile | undefined} */ (
+      files.filter(function (f) {
+        return !!f.card;
+      })[0]
+    );
     var onCard = from === 'card' ? cards : null;
     return (cards ? cards.card(c) : Promise.resolve(false)).then(function (said) {
       if (said === true) return undefined;
@@ -921,6 +969,7 @@ export var StudentPage = (function () {
      typed anywhere else, the neutral screen does, with Try Again. `why` is
      'locked' or 'busy' when the function said so, else the code could not
      be looked up. */
+  /** @param {import('../types/strict/L1-09').CardScreenFile | null | undefined} cards @param {string} why */
   function unreached(cards, why) {
     var e = why === 'locked' || why === 'busy' ? why : 'network';
     if (cards && cards.refused({ ok: false, error: e })) return;
@@ -933,6 +982,7 @@ export var StudentPage = (function () {
      2026112414), so a code that is no card is a code that didn't work.
      `cardSaid` is false, 'locked' or 'unreached' (openCode); after the last
      two it is not known what the code is, so the page speaks as neither. */
+  /** @param {boolean | string} cardSaid @param {import('../types/strict/L1-09').CardScreenFile | null | undefined} cards */
   function notACard(cardSaid, cards) {
     if (cardSaid !== false) {
       unreached(cards, cardSaid === 'locked' ? 'locked' : 'network');
@@ -950,8 +1000,9 @@ export var StudentPage = (function () {
      Its text is selected, so typing the right one replaces it: typed after
      it, "0123456" on "999" would be a second wrong try, and five lock the
      card. A birthday picker needs nothing: choosing replaces its choice. */
+  /** @param {string | null | undefined} sel */
   function selectAnswer(sel) {
-    var el = sel && root ? root.querySelector(sel) : null;
+    var el = /** @type {HTMLInputElement | null} */ (sel && root ? root.querySelector(sel) : null);
     if (el && el.tagName === 'INPUT' && typeof el.select === 'function') el.select();
   }
 
@@ -965,6 +1016,7 @@ export var StudentPage = (function () {
                 messageScreen: the screen a refusal shows on,
                 message(reply) → the card's words for a refusal,
                 stops(reply) → whether that refusal ends the check }. */
+  /** @param {import('../types/strict/L1-09').CardCheck | null} [card] */
   function verifyIdentity(card) {
     var by = S.data.check;
     var paper = paperOf(S.data);
@@ -1009,6 +1061,7 @@ export var StudentPage = (function () {
       }
     }
     S.message = '';
+    /** @param {StudentRouteReply} res */
     var done = function (res) {
       S.sending = false;
       if (res && res.ok && card) return card.ok(res);
@@ -1061,8 +1114,9 @@ export var StudentPage = (function () {
     return S;
   }
 
+  /** @param {MouseEvent} e */
   function onClick(e) {
-    var el = e.target.closest('[data-act]');
+    var el = /** @type {import('../types/strict/L1-09').EvTarget} */ (e.target).closest('[data-act]');
     if (!el || !root.contains(el)) return;
     var act = el.dataset.act;
     if (act === 'notme') {
@@ -1080,13 +1134,14 @@ export var StudentPage = (function () {
       paint('#sp-code');
     } else {
       files.forEach(function (f) {
-        if (f.click) f.click(act, el);
+        if (f.click) f.click(act, /** @type {HTMLElement} */ (el));
       });
     }
   }
 
+  /** @param {Event} e */
   function onInput(e) {
-    var el = e.target;
+    var el = /** @type {HTMLInputElement} */ (e.target);
     if (el.id === 'sp-code') {
       S.typed = el.value;
       return;
@@ -1101,32 +1156,36 @@ export var StudentPage = (function () {
   }
 
   // A file chosen (s/send.js's camera and file buttons).
+  /** @param {Event} e */
   function onChange(e) {
-    var el = e.target;
+    var el = /** @type {HTMLInputElement} */ (e.target);
     files.forEach(function (f) {
       if (f.change) f.change(el);
     });
   }
 
+  /** @param {Event} e */
   function onSubmit(e) {
-    var form = e.target.closest('[data-form]');
+    var form = /** @type {import('../types/strict/L1-09').EvTarget} */ (e.target).closest('[data-form]');
     if (!form) return;
     e.preventDefault();
     var name = form.getAttribute('data-form');
     if (name !== 'code') {
       files.forEach(function (f) {
-        if (f.submit) f.submit(name, form);
+        if (f.submit) f.submit(name, /** @type {HTMLElement} */ (form));
       });
       return;
     }
-    var input = form.querySelector('#sp-code');
+    var input = /** @type {HTMLInputElement | null} */ (form.querySelector('#sp-code'));
     openCode(input ? input.value : '');
   }
 
+  /** @type {Record<string, number>} */
   var ARROWS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  /** @param {KeyboardEvent} e */
   function onKeydown(e) {
     // Arrow keys, Home and End choose within a set of choices.
-    var t = e.target;
+    var t = /** @type {import('../types/strict/L1-09').EvTarget | null} */ (e.target);
     var group = t && t.getAttribute && t.getAttribute('role') === 'radio' && t.closest('[role="radiogroup"]');
     if (group && (ARROWS[e.key] || e.key === 'Home' || e.key === 'End')) {
       var radios = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
@@ -1142,13 +1201,23 @@ export var StudentPage = (function () {
       return;
     }
     // Enter in "Another" adds it instead of submitting anything.
-    if (e.key === 'Enter' && e.target && /-other$/.test(e.target.id || '')) {
+    if (
+      e.key === 'Enter' &&
+      e.target &&
+      /-other$/.test(/** @type {import('../types/strict/L1-09').EvTarget} */ (e.target).id || '')
+    ) {
       e.preventDefault();
-      var add = e.target.parentNode.querySelector('[data-act="other-add"]');
+      var add = /** @type {import('../types/strict/L1-09').EvTarget} */ (e.target).parentNode.querySelector(
+        '[data-act="other-add"]',
+      );
       if (add) add.click();
     }
     // Enter in a card's Is This You? box answers it, as Yes, That's Me does.
-    if (e.key === 'Enter' && e.target && e.target.id === 'sp-ident') {
+    if (
+      e.key === 'Enter' &&
+      e.target &&
+      /** @type {import('../types/strict/L1-09').EvTarget} */ (e.target).id === 'sp-ident'
+    ) {
       var yes = /** @type {HTMLButtonElement | null} */ (root.querySelector('[data-act="card-yes"]'));
       if (yes && !yes.disabled) {
         e.preventDefault();
@@ -1157,6 +1226,7 @@ export var StudentPage = (function () {
     }
   }
 
+  /** @param {HTMLElement} el @param {string} [hash] */
   function start(el, hash) {
     newTurn();
     root = el;
@@ -1245,7 +1315,7 @@ export var StudentPage = (function () {
   var app = typeof document !== 'undefined' && document.getElementById ? document.getElementById('app') : null;
   if (app && typeof app.addEventListener === 'function' && typeof location !== 'undefined') {
     whenScreensAreIn(function () {
-      start(app, location.hash);
+      start(/** @type {HTMLElement} */ (app), location.hash);
       window.addEventListener('hashchange', function () {
         var h = location.hash.replace(/^#/, '');
         if (h && cleanCode(h) !== S.code) {
@@ -1266,6 +1336,7 @@ export var StudentPage = (function () {
     codeBox: codeBox,
     cleanCode: cleanCode,
     prettyCode: prettyCode,
+    /** @param {string} c */
     isCode: function (c) {
       return CODE_RE.test(c);
     },

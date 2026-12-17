@@ -100,7 +100,10 @@ export function seedDemoRecordings(cid) {
 export function _demoSeedSample(cid) {
   var data = /** @type {any} */ (window).RecordingData;
   if (!data || !cid || typeof getStudents !== 'function' || !COURSES[cid]) return false;
-  if (typeof getAssessments !== 'function' || !(getAssessments(cid) || []).some(a => a.id === DEMO_RECORDING_PIECE))
+  if (
+    typeof getAssessments !== 'function' ||
+    !(getAssessments(cid) || []).some((/** @type {CalcAssessment} */ a) => a.id === DEMO_RECORDING_PIECE)
+  )
     return false;
   _demoRecordingSettings(cid);
   if (data._has(cid)) return false;
@@ -212,7 +215,7 @@ export function _demoWaitingPiece(id, title, more) {
 export function _demoAddWaitingPieces(cid, byName) {
   var list = (getAssessments(cid) || []).slice();
   var has = function (/** @type {string} */ id) {
-    return list.some(a => a && a.id === id);
+    return list.some((/** @type {CalcAssessment} */ a) => a && a.id === id);
   };
   if (!has(DEMO_REC_SOLO))
     list.push(
@@ -315,7 +318,7 @@ export function _demoWaitingItems(byName) {
     return { aid: DEMO_REC_SOLO, sid: s.id, rec: rec, comments: [], transcript: null };
   });
   var spec = DEMO_REC_GROUP_PARTS.map(p => [(p[1].length % 2) + 1, p[2], p[0]]);
-  var who = DEMO_REC_GROUP_PARTS.map(p => p[1].map(n => byName[n].id));
+  var who = DEMO_REC_GROUP_PARTS.map(p => p[1].map((/** @type {string} */ n) => byName[n].id));
   var members = DEMO_REC_GROUP_FIRST.map(n => _demoMember(byName[n]));
   var sender = byName.Priya;
   var parts = _demoWaitingParts(DEMO_REC_GROUP, sender, spec, who).map(function (p, i) {
@@ -340,15 +343,14 @@ export function seedDemoWaitingRecordings(cid) {
   if (!DEMO_REC_GROUP_FIRST.concat(['Amara', 'Tyler']).every(n => byName[n])) return false;
   _demoAddWaitingPieces(cid, byName);
   _demoAddWaitingWork(cid, byName);
+  /** @type {{ aid?: string, sid?: string }[]} */
   var have = [];
   try {
     have = JSON.parse(localStorage.getItem('gb-student-recordings-' + cid) || '{}').items || [];
   } catch (e) {
     have = [];
   }
-  var fresh = _demoWaitingItems(byName).filter(
-    i => !have.some((/** @type {any} */ h) => h.aid === i.aid && h.sid === i.sid),
-  );
+  var fresh = _demoWaitingItems(byName).filter(i => !have.some(h => h.aid === i.aid && h.sid === i.sid));
   if (fresh.length) data._seed(cid, have.concat(fresh));
   return true;
 }

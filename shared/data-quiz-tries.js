@@ -235,7 +235,10 @@ export function reopenQuiz(cid, aid, sid) {
       var mine = one[sid] || (one[sid] = { tries: [] });
       if (mine.open) mine.open.reopened = true;
       else {
-        var top = (mine.tries || []).reduce((n, /** @type {any} */ t) => Math.max(n, t.try), 0);
+        var top = (mine.tries || []).reduce(
+          (/** @type {number} */ n, /** @type {{ try: number }} */ t) => Math.max(n, t.try),
+          0,
+        );
         mine.open = { try: top + 1, reopened: true, started: false };
       }
     });

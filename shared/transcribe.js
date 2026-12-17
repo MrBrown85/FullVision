@@ -114,6 +114,7 @@ import { RecordingModel } from './recording-model.js';
       return p && (p.url || p.blob);
     });
     var count = list.length;
+    /** @type {Array<{ part: unknown, from: number, to: number, offset: number, index: number, count: number }>} */
     var out = [];
     var offset = 0;
     list.forEach(function (part, i) {
@@ -165,6 +166,7 @@ import { RecordingModel } from './recording-model.js';
   /** @param {ArrayBuffer} bytes @returns {Promise<AudioBuffer>} */
   function decodeBytes(bytes) {
     var Ctx = w.OfflineAudioContext || w.webkitOfflineAudioContext;
+    /** @type {OfflineAudioContext} */
     var ctx;
     try {
       ctx = new Ctx(1, 1, RATE);
@@ -218,13 +220,13 @@ import { RecordingModel } from './recording-model.js';
     var est =
       navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
     if (!est || !est.quota) return;
-    var need = list.files.concat([list.wasm]).reduce(function (s, /** @type {any} */ f) {
+    var need = list.files.concat([list.wasm]).reduce(function (/** @type {number} */ s, /** @type {any} */ f) {
       return s + f.bytes;
     }, 0);
     if (est.quota - (est.usage || 0) < need * 1.1) throw fail('space');
   }
 
-  /** The run in progress talks to its worker through this. */
+  /** The run in progress talks to its worker through this. @param {import('../types/strict/L1-09').TranscribeRun} run @param {import('../types/strict/L1-09').TranscribeMsg} msg @param {Transferable[]} [move] */
   function talk(run, msg, move) {
     if (run.cancelled) return Promise.reject(fail('cancelled'));
     return new Promise(function (resolve, reject) {
@@ -251,7 +253,7 @@ import { RecordingModel } from './recording-model.js';
     else wait.resolve(msg);
   }
 
-  /** A worker, warm from the last run when there is one. */
+  /** A worker, warm from the last run when there is one. @param {import('../types/strict/L1-09').TranscribeRun} run */
   function takeWorker(run) {
     clearTimeout(idleTimer);
     var worker = warm || makeWorker();
@@ -289,6 +291,7 @@ import { RecordingModel } from './recording-model.js';
 
   /** Writes out each job in turn. @param {any} run @param {any[]} list @param {string} lang */
   async function writeOut(run, list, lang) {
+    /** @type {Array<{ at: number, part: unknown, text: string }>} */
     var lines = [];
     var samples = new Float32Array(0);
     /** @type {any} */
@@ -334,7 +337,7 @@ import { RecordingModel } from './recording-model.js';
       return { by: o.by === 'teacher' ? 'teacher' : 'students', lang: o.lang || 'en', lines: lines };
     } catch (err) {
       if (me.worker && current === me) me.worker.terminate();
-      throw err && err.code ? err : fail('failed', String(err));
+      throw err && /** @type {{ code?: string }} */ (err).code ? err : fail('failed', String(err));
     } finally {
       if (current === me) current = null;
     }

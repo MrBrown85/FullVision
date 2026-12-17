@@ -13,11 +13,28 @@ export const ReportWcLook = (function () {
   'use strict';
 
   var rq = /** @type {any} */ (null);
+  /** @type {Record<string, { key: string, v: string }>} */
   var _seen = {};
+  /** @type {FvStudent[]} */
   var _queue = [];
   var _timer = /** @type {any} */ (null);
+  /** @type {{ key: string, who: Record<string, string> }} */
   var _shared = { key: '', who: {} };
 
+  /**
+   * @param {{
+   *   cid: () => string,
+   *   termId: () => string,
+   *   students: () => FvStudent[],
+   *   plainComment: (stored: string | null | undefined) => string,
+   *   namesOf: (student: FvStudent) => string[],
+   *   firstName: (student: FvStudent) => string,
+   *   today: () => string,
+   *   flagged: (sid: string) => boolean,
+   *   scoreKey: () => string,
+   *   syncRoster: () => void,
+   * }} host
+   */
   function configure(host) {
     rq = host;
   }
@@ -30,25 +47,26 @@ export const ReportWcLook = (function () {
     var termId = rq.termId();
     var students = rq.students();
     var docs = students
-      .map(function (s) {
+      .map(function (/** @type {FvStudent} */ s) {
         var r = getStudentTermRating(cid, s.id, termId) || {};
         return { sid: s.id, text: rq.plainComment(r.narrative || ''), names: rq.namesOf(s) };
       })
-      .filter(function (d) {
+      .filter(function (/** @type {{ sid: string, text: string, names: string[] }} */ d) {
         return d.text.trim();
       });
     var key = docs
-      .map(function (d) {
+      .map(function (/** @type {{ sid: string, text: string, names: string[] }} */ d) {
         return d.sid + ':' + d.text.length + ':' + d.text.slice(-12);
       })
       .join('|');
     if (_shared.key === key) return _shared.who;
+    /** @type {Record<string, string>} */
     var who = {};
     CommentBank.nearIdentical(docs, { cid: cid, min: 4 }).forEach(function (p) {
-      var a = students.find(function (s) {
+      var a = students.find(function (/** @type {FvStudent} */ s) {
         return s.id === p.a;
       });
-      var b = students.find(function (s) {
+      var b = students.find(function (/** @type {FvStudent} */ s) {
         return s.id === p.b;
       });
       if (a && b) {
@@ -61,6 +79,7 @@ export const ReportWcLook = (function () {
   }
 
   /* The one reason a student needs a look, most pressing first; '' for none. */
+  /** @param {FvStudent} st */
   function work(st) {
     var cid = rq.cid();
     var termId = rq.termId();
@@ -78,7 +97,7 @@ export const ReportWcLook = (function () {
     if (twin) return 'Same as ' + twin;
     var meta = r.draftMeta;
     if (meta && Array.isArray(meta.sentences) && meta.sentences.length) {
-      var has = meta.sentences.some(function (x) {
+      var has = meta.sentences.some(function (/** @type {{ step?: string }} */ x) {
         return NEXT_STEPS.test(x.step || '');
       });
       // Approving a comment is the teacher's word that it is done without one (Colin, Dec 1).
@@ -87,6 +106,7 @@ export const ReportWcLook = (function () {
     return '';
   }
 
+  /** @param {FvStudent} st */
   function keyOf(st) {
     var cid = rq.cid();
     var r = getStudentTermRating(cid, st.id, rq.termId()) || {};
@@ -127,6 +147,7 @@ export const ReportWcLook = (function () {
   }
 
   /* What is known now for a student; an unknown one is worked out soon. */
+  /** @param {FvStudent} st */
   function reason(st) {
     var hit = _seen[st.id];
     var k = keyOf(st);
@@ -142,6 +163,7 @@ export const ReportWcLook = (function () {
   }
 
   /* The plain state under a name when there is no reason to look: no comment, or not yet approved. */
+  /** @param {string} sid */
   function basic(sid) {
     var r = getStudentTermRating(rq.cid(), sid, rq.termId()) || {};
     if (!rq.plainComment(r.narrative || '').trim()) return 'No Comment';

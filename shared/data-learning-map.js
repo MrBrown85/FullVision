@@ -768,7 +768,7 @@ export function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
       Object.keys(/** @type {Record<string, any>} */ (pair[1])).forEach(function (id) {
         if (/** @type {Record<string, any>} */ (pair[2])[id]) return;
         if (pair[0] === 'tag' && keptTags[id]) return;
-        var gone = _cancelPendingCreateOrResolve(cid, pair[0], id);
+        var gone = _cancelPendingCreateOrResolve(cid, /** @type {string} */ (pair[0]), id);
         if (!gone || /** @type {Record<string, any>} */ (pair[2])[gone]) return; // the map holds it under its server id
         if (pair[0] === 'section' && softRemoved[id]) {
           if (window.v2.removeSection) opsToDelete.push(window.v2.removeSection(gone));

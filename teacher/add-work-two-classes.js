@@ -44,9 +44,15 @@ import { esc } from '../shared/html.js';
 export const AddWorkTwoClasses = (function () {
   'use strict';
 
+  /** @typedef {{ cid: string, aid: string, name: string }} Cand */
+  /** @typedef {{ from?: string, pages: AwcPage[], m: unknown, chose: { forCid: string, forAid: string } | null }} Held */
+  /** @typedef {import('../types/strict/L1-10').AwcLate} AwcLate */
+  /** @typedef {import('../types/strict/L1-10').TwoClassesState} TwoState */
+
   var X_ICON =
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
 
+  /** @param {unknown} t */
   function _title(t) {
     return String(t || '')
       .toLowerCase()
@@ -57,14 +63,17 @@ export const AddWorkTwoClasses = (function () {
   function _signedIn() {
     return typeof isDemoMode === 'function' ? !isDemoMode() : true;
   }
+  /** @param {string} id */
   function _saved(id) {
     return !_signedIn() || (typeof _isUuid === 'function' ? _isUuid(id) : true);
   }
 
+  /** @param {AwcState} s */
   function _two(s) {
     return s.stage.classes().length > 1;
   }
 
+  /** @param {string} cid */
   function _name(cid) {
     var c = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
     return String(c.name || 'Another class');
@@ -72,13 +81,15 @@ export const AddWorkTwoClasses = (function () {
 
   /* The other classes with this assessment's title: [{ cid, aid, name }]. A
      class not loaded yet is checked again when it is turned on. */
+  /** @param {AwcState} s @param {AwcCtx} ctx */
   function candidates(s, ctx) {
     var want = _title(s.a && s.a.title);
     if (!want || typeof COURSES === 'undefined') return [];
+    /** @type {{ cid: string, aid: string, name: string }[]} */
     var out = [];
     Object.keys(COURSES).forEach(function (cid) {
       if (cid === s.cid || (typeof isCourseArchived === 'function' && isCourseArchived(cid)) || !_saved(cid)) return;
-      var a = (getAssessments(cid) || []).find(function (x) {
+      var a = (getAssessments(cid) || []).find(function (/** @type {FvAssessment} */ x) {
         return x && !x.isDraft && _title(x.title) === want;
       });
       if (!a) return;
@@ -89,11 +100,15 @@ export const AddWorkTwoClasses = (function () {
     return out;
   }
 
+  /** @param {AwcState} s @returns {TwoState} */
   function _st(s) {
-    return s.twoState || (s.twoState = { line: '', reading: '', pick: '' });
+    return /** @type {TwoState} */ (
+      s.twoState || (s.twoState = /** @type {TwoState} */ ({ line: '', reading: '', pick: '' }))
+    );
   }
 
   // html-safe: class names and words go through esc; ids are ours (esc too)
+  /** @param {AwcState} s @param {AwcCtx} ctx */
   function barHtml(s, ctx) {
     if (s.view !== 'stage') return '';
     var st = _st(s);
@@ -103,7 +118,7 @@ export const AddWorkTwoClasses = (function () {
     var other = on ? s.stage.classes()[1] : null;
     var pick =
       st.pick &&
-      list.some(function (c) {
+      list.some(function (/** @type {Cand} */ c) {
         return c.cid === st.pick;
       })
         ? st.pick
@@ -126,14 +141,14 @@ export const AddWorkTwoClasses = (function () {
       off +
       '><span class="awc-two-track" aria-hidden="true"><span class="awc-two-knob"></span></span>' +
       '<span>This Pile Has Two Classes</span></button>';
-    if (on) html += '<span class="awc-two-name">' + esc(other.name) + '</span>';
+    if (on) html += '<span class="awc-two-name">' + esc(/** @type {AwcTarget} */ (other).name) + '</span>';
     else if (list.length > 1)
       html +=
         '<label class="awc-two-pick"><span class="awc-sr">The other class</span><select data-awc-two-pick' +
         off +
         '>' +
         list
-          .map(function (c) {
+          .map(function (/** @type {Cand} */ c) {
             return (
               '<option value="' +
               esc(c.cid) +
@@ -149,16 +164,21 @@ export const AddWorkTwoClasses = (function () {
     return html + '<p class="awc-two-line" role="status">' + esc(line) + '</p></section>';
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {AwcCtx} ctx */
   function _list(cid, a, ctx) {
     return ctx.students(cid, a) || [];
   }
 
   /* The other class turned on: read, checked, added. → Promise. */
+  /** @param {AwcState} s @param {string} cid @param {AwcCtx} ctx */
   function turnOn(s, cid, ctx) {
     var st = _st(s);
-    var c = candidates(s, ctx).find(function (x) {
-      return x.cid === cid;
-    });
+    // undefined (not found) is checked next
+    var c = /** @type {Cand} */ (
+      candidates(s, ctx).find(function (/** @type {Cand} */ x) {
+        return x.cid === cid;
+      })
+    );
     if (!c || _two(s)) return Promise.resolve(false);
     st.reading = c.name;
     st.line = '';
@@ -203,11 +223,14 @@ export const AddWorkTwoClasses = (function () {
       });
   }
 
+  /** @param {number} n */
   function _twoFiles(n) {
     return n === 1 ? '1 file' : n + ' files';
   }
   // The line under the switch once it is on: what moved, or the usual line.
+  /** @param {{ back: number, placed: number }} n */
   function _againLine(n) {
+    /** @type {string[]} */
     var parts = [];
     if (n.back) parts.push(_twoFiles(n.back) + ' went back to Waiting for a Student');
     if (n.placed) parts.push(n.placed === 1 ? '1 waiting file was placed' : n.placed + ' waiting files were placed');
@@ -227,13 +250,15 @@ export const AddWorkTwoClasses = (function () {
      piece from Split the Scan (named by the teacher or by its sticker), is
      not matched by name and is left alone. A For choice the teacher made
      goes with the file to the tray (carryFor). → { back, placed }. */
+  /** @param {AwcState} s @param {AwcCtx} ctx */
   function _matchAgain(s, ctx) {
     var out = { back: 0, placed: 0 };
     if (!s.tray || typeof s.tray.again !== 'function' || !s.byName) return out;
     // Waiting files first, so a file sent back below is not placed again.
     out.placed = s.tray.again(true);
+    /** @type {Held[]} */
     var held = [];
-    Object.keys(s.byName).forEach(function (pid) {
+    Object.keys(s.byName).forEach(function (/** @type {string} */ pid) {
       var h = s.stage.holder(pid);
       if (!h) {
         delete s.byName[pid];
@@ -246,28 +271,30 @@ export const AddWorkTwoClasses = (function () {
       var chose = h.t.home ? null : { forCid: h.t.cid, forAid: h.t.aid };
       var gone = s.stage.takeOff(h.sid, pid);
       ctx.release(gone);
-      gone.forEach(function (p) {
+      gone.forEach(function (/** @type {AwcPiece} */ p) {
         held.push({ from: p.from, pages: p.pages, m: m, chose: chose });
       });
     });
     // In the order of their names, as a drop of them would be.
-    held.sort(function (a, b) {
+    held.sort(function (/** @type {Held} */ a, /** @type {Held} */ b) {
       return NameMatch.compare(a.from, b.from);
     });
-    held.forEach(function (x) {
+    held.forEach(function (/** @type {Held} */ x) {
       s.tray.hold(x.from, x.pages, x.m, Object.assign({ byName: true, noAuto: true }, x.chose));
     });
     out.back = held.length;
     return out;
   }
 
+  /** @param {string} cid @param {string} aid */
   function _twoAssessment(cid, aid) {
     return (
-      (getAssessments(cid) || []).find(function (x) {
+      (getAssessments(cid) || []).find(function (/** @type {FvAssessment} */ x) {
         return x && x.id === aid;
       }) || null
     );
   }
+  /** @param {string} cid @param {string} aid */
   function _twoTitle(cid, aid) {
     var a = _twoAssessment(cid, aid);
     return (a && a.title) || 'that assessment';
@@ -277,6 +304,7 @@ export const AddWorkTwoClasses = (function () {
      put on it again when it is placed: on a student of the same class it is
      for that assessment again; in the other class, which doesn't have it,
      it is for that class's own, and the row says so. → the placing. */
+  /** @param {AwcState} s @param {AwcGiven & { forCid: string }} given @param {AwcPlaced} placed */
   function carryFor(s, given, placed) {
     var home = s.stage.home(given.sid);
     if (!placed.ok || !given.forAid || !home) return placed;
@@ -296,7 +324,7 @@ export const AddWorkTwoClasses = (function () {
       return placed;
     }
     var res = s.stage.setFor(given.sid, placed.piece.id, given.forAid);
-    if (res.ok) return { ok: true, piece: res.piece };
+    if (res.ok && res.piece) return { ok: true, piece: res.piece, moved: placed.moved };
     var a = _twoAssessment(given.forCid, given.forAid);
     var st = s.byId[given.sid];
     var who = st && typeof displayNameWithLast === 'function' ? displayNameWithLast(st) : 'this student';
@@ -317,15 +345,16 @@ export const AddWorkTwoClasses = (function () {
 
   /* The second class off: its students leave the page, and every piece that
      was on them waits in the tray, matched again by nobody. */
+  /** @param {AwcState} s @param {AwcCtx} ctx */
   function turnOff(s, ctx) {
     var second = s.stage.classes()[1];
     if (!second) return 0;
     var pieces = s.stage.removeClass();
     ctx.release(pieces);
-    second.list.forEach(function (x) {
+    second.list.forEach(function (/** @type {FvStudent} */ x) {
       delete s.byId[x.id];
     });
-    s.scanOrder = s.scanOrder.filter(function (sid) {
+    s.scanOrder = s.scanOrder.filter(function (/** @type {string} */ sid) {
       return !!s.stage.home(sid);
     });
     s.subs = s.stage.subs();
@@ -340,7 +369,7 @@ export const AddWorkTwoClasses = (function () {
       : '';
     if (pieces.length)
       s.tray.placeOrHold(
-        pieces.map(function (p) {
+        pieces.map(function (/** @type {AwcPiece} */ p) {
           return { sid: '', from: p.from, pages: p.pages };
         }),
       );
@@ -348,9 +377,10 @@ export const AddWorkTwoClasses = (function () {
     return pieces.length;
   }
 
+  /** @param {AwcState} s @param {string} sid @param {string} kind */
   function heading(s, sid, kind) {
     if (!_two(s)) return '';
-    var t = s.stage.home(sid);
+    var t = /** @type {AwcTarget} */ (s.stage.home(sid)); // null: rows are empty, checked next
     var rows = t ? t.stage.rows() : [];
     if (!rows.length || rows[0].sid !== sid) return '';
     return kind === 'card'
@@ -358,32 +388,35 @@ export const AddWorkTwoClasses = (function () {
       : '<div class="awc-class-head" role="row"><span role="rowheader">' + esc(t.name) + '</span></div>';
   }
 
+  /** @param {AwcState} s @param {string} sid */
   function label(s, sid) {
     if (!_two(s)) return '';
     var t = s.stage.home(sid);
     return t ? ' · ' + t.name : '';
   }
 
+  /** @param {AwcState} s @param {string} sid */
   function classTag(s, sid) {
     var l = label(s, sid);
     return l ? '<span class="awc-class-tag">' + esc(l.slice(3)) + '</span>' : '';
   }
 
+  /** @param {AwcState} s */
   function splitOpts(s) {
     if (!_two(s)) return null;
     return {
-      list: s.stage.classes().reduce(function (all, t) {
+      list: s.stage.classes().reduce(function (/** @type {FvStudent[]} */ all, /** @type {AwcTarget} */ t) {
         return all.concat(t.list);
       }, []),
-      label: function (sid) {
+      label: function (/** @type {string} */ sid) {
         return label(s, sid);
       },
-      had: function (sid) {
+      had: function (/** @type {string} */ sid) {
         return !!s.subs[sid];
       },
       noListOrder: true,
       // Both classes, for their sticker codes (B4).
-      cids: s.stage.classes().map(function (t) {
+      cids: s.stage.classes().map(function (/** @type {AwcTarget} */ t) {
         return t.cid;
       }),
     };
@@ -391,16 +424,18 @@ export const AddWorkTwoClasses = (function () {
 
   /* ── A late paper ── */
   // The assessments a piece of this class can be for. Kept while the page is open.
+  /** @param {AwcState} s @param {string} cid @param {AwcCtx} ctx */
   function _choicesFor(s, cid, ctx) {
     s.forCache = s.forCache || {};
     if (!s.forCache[cid])
-      s.forCache[cid] = (getAssessments(cid) || []).filter(function (a) {
+      s.forCache[cid] = (getAssessments(cid) || []).filter(function (/** @type {FvAssessment} */ a) {
         return a && ctx.offered(cid, a);
       });
     return s.forCache[cid];
   }
 
   // html-safe: titles go through esc; ids are ours (esc too)
+  /** @param {AwcState} s @param {string} sid @param {AwcPiece} piece @param {AwcCtx} ctx */
   function forHtml(s, sid, piece, ctx) {
     var h = s.stage.holder(piece.id);
     var home = s.stage.home(sid);
@@ -420,12 +455,12 @@ export const AddWorkTwoClasses = (function () {
       (s.busy ? ' disabled' : '') +
       '>' +
       list
-        .map(function (a) {
+        .map(function (/** @type {FvAssessment} */ a) {
           return (
             '<option value="' +
             esc(a.id) +
             '"' +
-            (a.id === h.t.aid ? ' selected' : '') +
+            (a.id === /** @type {import('../types/strict/L1-10').AwcHeldBy} */ (h).t.aid ? ' selected' : '') +
             '>' +
             esc(a.title || 'Untitled') +
             '</option>'
@@ -437,13 +472,15 @@ export const AddWorkTwoClasses = (function () {
   }
 
   // html-safe: names, titles and file names go through esc; ids are ours (esc too); icons are fixed
+  /** @param {AwcState} s @param {string} sid @param {AwcCtx} ctx */
   function lateHtml(s, sid, ctx) {
     var late = s.stage.late(sid);
     if (!late.length) return '';
     var off = s.busy ? ' disabled' : '';
     var html = '';
+    /** @type {Record<string, boolean>} */
     var shown = {};
-    late.forEach(function (x) {
+    late.forEach(function (/** @type {AwcLate} */ x) {
       var url = s.urls[x.piece.id];
       html +=
         '<div class="awc-chip is-late" data-piece="' +
@@ -484,8 +521,8 @@ export const AddWorkTwoClasses = (function () {
         '">' +
         x.t.stage
           .choices(sid)
-          .map(function (choice) {
-            var on = r.choice === choice;
+          .map(function (/** @type {string} */ choice) {
+            var on = /** @type {AwcRow} */ (r).choice === choice;
             return (
               '<button type="button" class="awc-choice' +
               (on ? ' is-on' : '') +
@@ -511,11 +548,12 @@ export const AddWorkTwoClasses = (function () {
   }
 
   /* ── Events ── */
+  /** @param {AwcState} s @param {string} what @param {Element} btn @param {AwcCtx} ctx */
   function click(s, what, btn, ctx) {
     if (what === 'two') {
       if (_two(s)) turnOff(s, ctx);
       else {
-        var sel = /** @type {any} */ (s.overlay.querySelector('[data-awc-two-pick]'));
+        var sel = /** @type {HTMLSelectElement | null} */ (s.overlay.querySelector('[data-awc-two-pick]'));
         var list = candidates(s, ctx);
         var cid = (sel && sel.value) || (list[0] && list[0].cid);
         if (cid) turnOn(s, cid, ctx);
@@ -524,16 +562,21 @@ export const AddWorkTwoClasses = (function () {
     }
     if (what === 'lateChoice') {
       var key = btn.getAttribute('data-target');
-      var t = s.stage.targets().find(function (x) {
+      var t = s.stage.targets().find(function (/** @type {AwcTarget} */ x) {
         return x.key === key;
       });
-      if (t) t.stage.choose(btn.getAttribute('data-sid'), btn.getAttribute('data-choice'));
+      if (t)
+        t.stage.choose(
+          /** @type {string} */ (btn.getAttribute('data-sid')),
+          /** @type {string} */ (btn.getAttribute('data-choice')),
+        );
       ctx.draw();
       return true;
     }
     return false;
   }
 
+  /** @param {AwcState} s @param {HTMLSelectElement | HTMLInputElement} el @param {AwcCtx} ctx */
   function change(s, el, ctx) {
     if (el.hasAttribute && el.hasAttribute('data-awc-two-pick')) {
       _st(s).pick = el.value;
@@ -541,8 +584,8 @@ export const AddWorkTwoClasses = (function () {
       return true;
     }
     if (!el.hasAttribute || !el.hasAttribute('data-awc-for')) return false;
-    var sid = el.getAttribute('data-sid');
-    var pid = el.getAttribute('data-piece');
+    var sid = /** @type {string} */ (el.getAttribute('data-sid'));
+    var pid = /** @type {string} */ (el.getAttribute('data-piece'));
     var res = s.stage.setFor(sid, pid, el.value);
     if (!res.ok)
       s.headNote =

@@ -174,7 +174,7 @@ export async function _loadServerGradeReturns(cid, fresh) {
 /** @param {string} cid */
 export function _refreshGradeReturnsSoon(cid) {
   if (!_serverKeepsRows(cid)) return Promise.resolve();
-  var st = /** @type {AnyMap} */ (_gradeReturnsRefresh)[cid] || (_gradeReturnsRefresh[cid] = {}); // data.js declares the map as {}; its writer needs its type there
+  var st = /** @type {AnyMap} */ (_gradeReturnsRefresh)[cid] || /** @type {AnyMap} */ (_gradeReturnsRefresh[cid] = {}); // data.js declares the map as {}; its writer needs its type there
   st.again = true;
   if (!st.running) {
     st.running = (async function () {
@@ -568,7 +568,7 @@ export function _sendReturns(cid, aid, sids, was, now, withMarks) {
    it since. With no record of the Return (a reload came between) the row is
    left for the read of the server's rows to put right. */
 /**
- * @param {string | null} cid
+ * @param {string} cid
  * @param {string} aid
  * @param {string} sid
  * @returns {boolean | undefined}
@@ -794,24 +794,17 @@ export function _dropGradeReturnsOf(cid, sid) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _serverGradeRows,
   _gradeRowsLook,
-  _gradeWritesSeen,
-  _fetchGradeReturns,
   _loadServerGradeReturns,
   _gradeScoresLoaded,
   _gradeReturnsLoaded,
   _cellEntries,
-  _gradeCell,
   _savedScoresAreMine,
   _gradeCells,
   _gradeAfter,
-  _gradeRule,
-  _returnGrades,
   _sendReturns,
   _unreturn,
   _gradeCopyEntries,
-  _pointsScoreKeys,
   _rekeyGradeReturns,
   _repointGradeReturns,
   _dropGradeReturnsNotIn,

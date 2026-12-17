@@ -307,7 +307,7 @@ interface PrintMenuItem {
 interface RubricOpenOpts {
   rubricId?: string | null;
   mode?: string;
-  blankOnly?: boolean;
+  blankOnly?: boolean | '';
   studentId?: string;
 }
 

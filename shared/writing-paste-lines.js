@@ -41,6 +41,7 @@ export const WritingPasteLines = (function () {
 
   /** @param {string} x @param {any} marks */
   function runOf(x, marks) {
+    /** @type {import('../types/strict/L0-04').WritingRun} */
     var r = { x: x };
     if (marks.b) r.b = true;
     if (marks.i) r.i = true;
@@ -49,7 +50,7 @@ export const WritingPasteLines = (function () {
     return window.WritingMarkRule ? window.WritingMarkRule.copy(marks, r) : r;
   }
 
-  /** @constructor @param {boolean} cell everything goes on one line (a table cell) */
+  /** @this {import('../types/strict/L0-04').PasteBuilder} @param {boolean} cell everything goes on one line (a table cell) */
   function Builder(cell) {
     this.cell = !!cell;
     this.blocks = [];
@@ -176,7 +177,9 @@ export const WritingPasteLines = (function () {
     this.flush(false);
     var rows = rowsOf(el, []).map(function (tr) {
       return cellsOf(tr).map(function (td) {
-        var sub = new Builder(true);
+        var sub = new /** @type {import('../types/strict/L0-04').PasteBuilderCtor} */ (
+          /** @type {unknown} */ (Builder)
+        )(true);
         cellFn(td, sub);
         return { c: sub.cellRuns() };
       });
@@ -197,7 +200,7 @@ export const WritingPasteLines = (function () {
     this.flush(false);
     var b = this.blocks;
     if (!trim) return { v: 1, blocks: b };
-    var blank = function (x) {
+    var blank = function (/** @type {import('../types/strict/L0-04').WritingBlock} */ x) {
       return x && x.c && !x.c.length;
     };
     while (b.length && blank(b[0])) b.shift();
@@ -207,7 +210,9 @@ export const WritingPasteLines = (function () {
 
   return {
     builder: function () {
-      return new Builder(false);
+      return new /** @type {import('../types/strict/L0-04').PasteBuilderCtor} */ (/** @type {unknown} */ (Builder))(
+        false,
+      );
     },
     kids: kids,
     tagOf: tagOf,

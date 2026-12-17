@@ -545,7 +545,7 @@ export const RubricPrint = (function () {
     var entries = /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid)).filter(function (e) {
       return e && e.assessmentId === aid;
     });
-    var status = ReportScores.getAssignmentStatus(cid, sid, aid);
+    var status = ReportScores.getAssignmentStatus(cid, sid, /** @type {string} */ (aid));
     var rows = (rubric.criteria || []).map(function (criterion) {
       var lv = criterionLevel(entries, aid, criterion);
       return {
@@ -559,17 +559,17 @@ export const RubricPrint = (function () {
         // group's comment: their sheet is theirs.
         comment: !(/** @type {FvRubric} */ (rubric).kind)
           ? [
-              ReportScores.getRubricCriterionComment(cid, sid, aid, criterion),
-              ReportScores.getRubricCriterionOwn(cid, sid, aid, criterion),
+              ReportScores.getRubricCriterionComment(cid, sid, /** @type {string} */ (aid), criterion),
+              ReportScores.getRubricCriterionOwn(cid, sid, /** @type {string} */ (aid), criterion),
             ]
               .filter(Boolean)
               .join(' ')
           : /** @type {FvRubric} */ (rubric).kind === 'tags'
-            ? ReportScores.getTagComment(cid, sid, aid, criterion.id)
+            ? ReportScores.getTagComment(cid, sid, /** @type {string} */ (aid), criterion.id)
             : '',
         // A single-point rubric's Went Beyond; its Work On is the comment.
         beyond: !(/** @type {FvRubric} */ (rubric).kind)
-          ? ReportScores.getRubricCriterionBeyond(cid, sid, aid, criterion)
+          ? ReportScores.getRubricCriterionBeyond(cid, sid, /** @type {string} */ (aid), criterion)
           : '',
         codes: _criterionCodes(cid, criterion, /** @type {FvRubric} */ (rubric).kind === 'tags'),
       };
@@ -623,7 +623,7 @@ export const RubricPrint = (function () {
       description: _description(assessment),
       feedback: _feedbackText(cid, sid, aid, entries),
       // An Advanced Rubric's ticked checkboxes for this student.
-      ticked: ReportScores.getRubricCheckIds(cid, sid, aid),
+      ticked: ReportScores.getRubricCheckIds(cid, sid, /** @type {string} */ (aid)),
     };
   }
 
@@ -666,7 +666,7 @@ export const RubricPrint = (function () {
     var entries = /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid)).filter(function (e) {
       return e && e.assessmentId === aid;
     });
-    var status = ReportScores.getAssignmentStatus(cid, sid, aid);
+    var status = ReportScores.getAssignmentStatus(cid, sid, /** @type {string} */ (aid));
     var overall = _scoreOverall(cid, sid, assessment);
     return {
       cid: cid,

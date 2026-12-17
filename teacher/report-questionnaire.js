@@ -38,7 +38,7 @@ export const ReportQuestionnaire = (function () {
    * @property {boolean} _notReadyOnly
    * @property {string} _commentTab
    * @property {number | null} _saveTimer
-   * @property {{ key: string, f: QnFacts } | null} _factsCache
+   * @property {{ key: string, f: QnFacts & CbFacts } | null} _factsCache
    * @property {string | null} _tqSid
    * @property {Object<string, { sig: string, v: QnStale | null }>} _staleCache
    * @property {boolean} _hsWired
@@ -1371,7 +1371,8 @@ export const ReportQuestionnaire = (function () {
 
   /* Where each part of the class's report gets its content. */
   function _blockSource(/** @type {string} */ cid, /** @type {string} */ id) {
-    var phones = /** @type {string | string[]} */ ('');
+    /** @type {string[]} */
+    var phones = [];
     if (typeof Questionnaires !== 'undefined' && Questionnaires.list) {
       phones = /** @type {{ kind: string, title: string, archived_at?: string | null }[]} */ (Questionnaires.list(cid))
         .filter(function (q) {
@@ -5579,7 +5580,7 @@ export const ReportQuestionnaire = (function () {
     var ds = /** @type {Record<string, string>} */ ((el && el.dataset) || {});
     var key = _rowKey(st);
     var i = Number(ds.row);
-    if (/^wc/.test(what)) return ReportWc.act(what, el);
+    if (/^wc/.test(what)) return ReportWc.act(what, /** @type {HTMLElement} */ (el)); // the wc actions come from real buttons
     switch (what) {
       case 'pronounOk': {
         tqSaveCurrentIfNeeded();

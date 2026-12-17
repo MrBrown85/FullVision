@@ -5,9 +5,12 @@
 /* ══════════════════════════════════════════════════════════════════
    BC Curriculum Index Loader (unchanged — not persisted data)
    ══════════════════════════════════════════════════════════════════ */
-/** @typedef {{ id?: string, tag?: string, short_label?: string, raw?: string, i_can_statements?: unknown[] }} CurriculumCompetency */
+/** @typedef {{ id?: string, tag?: string, short_label?: string, raw?: string, i_can_statements?: string[] }} CurriculumCompetency */
 /** @typedef {{ name: string, folder?: boolean, competencies?: CurriculumCompetency[] }} CurriculumCategory */
 /** @typedef {{ course_name: string, subject: string, grade: unknown, categories?: CurriculumCategory[] }} CurriculumCourse */
+/** @typedef {{ courseTag: string, course: CurriculumCourse & { categories: CurriculumCategory[] } }} CurriculumPicked */
+/** @typedef {{ id: string, code: string | undefined, label?: string, text?: string, source_text?: string, i_can_statements: string[], bank_id: string | null | undefined, color: string, subject: string, name: string, shortName: string }} CurriculumMapTag */
+/** @typedef {{ id: string, subject: string, name: string, shortName: string, color: string, tags: CurriculumMapTag[], groupId?: string, sortOrder?: number, displayOrder?: number, _category?: boolean }} CurriculumMapSection */
 /** @type {Record<string, CurriculumCourse> | null} */
 export let CURRICULUM_INDEX = null;
 
@@ -43,6 +46,7 @@ export async function loadCurriculumIndex() {
   }
 }
 
+/** @param {unknown} grade */
 export function getCoursesByGrade(grade) {
   if (!CURRICULUM_INDEX) return [];
   const results = [];
@@ -65,8 +69,10 @@ export function getCoursesByGrade(grade) {
   return results.sort((a, b) => a.course_name.localeCompare(b.course_name));
 }
 
+/** @param {unknown} grade */
 export function getSubjectsByGrade(grade) {
   if (!CURRICULUM_INDEX) return [];
+  /** @type {Set<string>} */
   const subjects = new Set();
   for (const course of Object.values(CURRICULUM_INDEX)) {
     if (course.grade === grade) subjects.add(course.subject);
@@ -86,22 +92,32 @@ export function getSubjectsByGrade(grade) {
    course mark ("C" + "CP1"), so no two columns read the same.
    options.skip: competencies the teacher unticked in the wizard, by
    curriculumCompKey. */
+/**
+ * @param {string[]} shortTags
+ * @param {{ skip?: string[] }} [options]
+ */
 export function buildLearningMapFromTags(shortTags, options) {
   if (!CURRICULUM_INDEX)
     return { subjects: [], sections: [], competencyGroups: [], _customized: true, _version: 1, _flatVersion: 2 };
   const skip = new Set((options && options.skip) || []);
-  const courses = shortTags
-    .map(courseTag => ({
-      courseTag,
-      course: /** @type {Record<string, CurriculumCourse>} */ (CURRICULUM_INDEX)[courseTag],
-    }))
-    .filter(x => x.course && x.course.categories && x.course.categories.length);
+  const courses = /** @type {CurriculumPicked[]} */ (
+    shortTags
+      .map((/** @type {string} */ courseTag) => ({
+        courseTag,
+        course: /** @type {Record<string, CurriculumCourse>} */ (CURRICULUM_INDEX)[courseTag],
+      }))
+      .filter(x => x.course && x.course.categories && x.course.categories.length) // each has categories
+  );
   const isHybrid = courses.length > 1;
-  const kept = (courseTag, cat) =>
-    (cat.competencies || []).filter(comp => !skip.has(curriculumCompKey(courseTag, comp)));
+  const kept = (/** @type {string} */ courseTag, /** @type {CurriculumCategory} */ cat) =>
+    (cat.competencies || []).filter(
+      (/** @type {CurriculumCompetency} */ comp) => !skip.has(curriculumCompKey(courseTag, comp)),
+    );
 
   // Folder names and codes more than one course uses.
+  /** @type {Record<string, Set<string>>} */
   const folderCourses = {};
+  /** @type {Record<string, Set<string>>} */
   const codeCourses = {};
   courses.forEach(({ courseTag, course }) => {
     course.categories.forEach(cat => {
@@ -115,15 +131,21 @@ export function buildLearningMapFromTags(shortTags, options) {
   });
   const marks = _curriculumCourseMarks(courses.map(x => x.courseTag));
 
+  /** @type {{ id: string, name: string, color: string, family: string }[]} */
   const subjects = [];
+  /** @type {CurriculumMapSection[]} */
   const sections = [];
+  /** @type {{ id: string, name: string, color: string, sortOrder: number, displayOrder: number }[]} */
   const competencyGroups = [];
+  /** @type {Record<string, string>} */
   const seenCategoryNames = {};
+  /** @type {Record<string, boolean>} */
   const usedCodes = {};
 
   for (const { courseTag, course } of courses) {
-    const colour = SUBJECT_COLOURS[course.subject] || '#6366f1';
+    const colour = /** @type {Record<string, string>} */ (SUBJECT_COLOURS)[course.subject] || '#6366f1';
     let addedSections = false;
+    /** @type {Record<string, number>} */
     const usedTagIds = {};
 
     for (const category of course.categories) {
@@ -169,7 +191,7 @@ export function buildLearningMapFromTags(shortTags, options) {
         if (code && usedCodes[code]) console.warn('Curriculum import: code ' + code + ' repeats in this class.');
         if (code) usedCodes[code] = true;
 
-        let baseId = isHybrid ? courseTag + '_' + comp.tag : comp.tag;
+        let baseId = isHybrid ? courseTag + '_' + comp.tag : /** @type {string} */ (comp.tag); // every bank competency has a tag
         if (usedTagIds[baseId]) {
           usedTagIds[baseId]++;
           baseId = baseId + usedTagIds[baseId];
@@ -190,6 +212,7 @@ export function buildLearningMapFromTags(shortTags, options) {
           name: name,
           shortName: shortName,
         };
+        /** @type {CurriculumMapSection} */
         const sec = {
           id: baseId,
           subject: courseTag,
@@ -222,10 +245,16 @@ export function buildLearningMapFromTags(shortTags, options) {
 /* How the wizard names one competency of a course: its bank id, or, in the
    old bank, whose ids can repeat within a course, the course and the
    competency's place in it. */
+/**
+ * @param {string} courseTag
+ * @param {CurriculumCompetency} comp
+ */
 export function curriculumCompKey(courseTag, comp) {
   if (typeof comp.id === 'string' && comp.id.indexOf('bc.') === 0) return comp.id;
   const course = CURRICULUM_INDEX && CURRICULUM_INDEX[courseTag];
-  const all = course ? (course.categories || []).flatMap(cat => cat.competencies || []) : [];
+  const all = course
+    ? (course.categories || []).flatMap((/** @type {CurriculumCategory} */ cat) => cat.competencies || [])
+    : [];
   const at = all.indexOf(comp);
   return courseTag + ':' + (at >= 0 ? at : comp.id || comp.tag);
 }
@@ -233,17 +262,24 @@ export function curriculumCompKey(courseTag, comp) {
 /* What a folder name two courses share is prefixed with: the course name,
    or, when another course in the class has the same name (English First
    Peoples Literary Studies 10 and Literary Studies 10), the name and key. */
+/**
+ * @param {string} courseTag
+ * @param {CurriculumPicked[]} courses
+ */
 export function _curriculumFolderPrefix(courseTag, courses) {
   const name = /** @type {Record<string, CurriculumCourse>} */ (CURRICULUM_INDEX)[courseTag].course_name;
-  const twin = courses.some(x => x.courseTag !== courseTag && x.course.course_name === name);
+  const twin = courses.some(
+    (/** @type {CurriculumPicked} */ x) => x.courseTag !== courseTag && x.course.course_name === name,
+  );
   return twin ? name + ' (' + courseTag + ')' : name;
 }
 
 /* The grading switches a new curriculum class starts with: one course,
    Folders Count as One on; two or more, Each Course Counts Equally on and
    Folders Count as One off (curriculum bank decision 10). */
+/** @param {string[] | null | undefined} shortTags */
 export function curriculumGradingDefaults(shortTags) {
-  const n = (shortTags || []).filter(t => CURRICULUM_INDEX && CURRICULUM_INDEX[t]).length;
+  const n = (shortTags || []).filter((/** @type {string} */ t) => CURRICULUM_INDEX && CURRICULUM_INDEX[t]).length;
   return n > 1
     ? { foldersCountAsOne: false, coursesCountEqually: true }
     : { foldersCountAsOne: true, coursesCountEqually: false };
@@ -255,34 +291,38 @@ export function curriculumGradingDefaults(shortTags) {
    and the first character where their keys (less the grade) differ
    (COMP10 + LS10 → C, L; COMP10 + CW10 → CO, CW; ECOM12 + ECONBUS12 → EM,
    EN; SA2D10 + SA3D10 → S2, S3; WEX12A + WEX12B → WA, WB). */
+/** @param {string[]} courseTags */
 export function _curriculumCourseMarks(courseTags) {
-  const keys = courseTags.map(t =>
+  const keys = courseTags.map((/** @type {string} */ t) =>
     String(t)
       .toUpperCase()
       .replace(/\d{1,2}([A-Z]?)$/, '$1')
       .replace(/[^A-Z0-9]/g, ''),
   );
+  /** @type {Record<string, string>} */
   const marks = {};
-  courseTags.forEach((t, i) => {
+  courseTags.forEach((/** @type {string} */ t, /** @type {number} */ i) => {
     const own = keys[i] || String(t).toUpperCase();
-    const rivals = keys.filter((k, j) => j !== i && k[0] === own[0]);
+    const rivals = keys.filter((/** @type {string} */ k, /** @type {number} */ j) => j !== i && k[0] === own[0]);
     if (!rivals.length) return (marks[t] = own[0]);
     // The first position where every key sharing this letter differs.
     const group = [own].concat(rivals);
     let at = 1;
-    while (at < own.length && new Set(group.map(k => k[at] || '')).size < group.length) at++;
+    while (at < own.length && new Set(group.map((/** @type {string} */ k) => k[at] || '')).size < group.length) at++;
     marks[t] = own[0] + (own[at] || String(i));
   });
   return marks;
 }
 
 /* A competency's short name: its own name, kept whole up to 20 characters. */
+/** @param {string | null | undefined} name */
 export function _curriculumShortName(name) {
   name = String(name || '');
   return name.length > 20 ? name.slice(0, 18) + '\u2026' : name;
 }
 
 /* The old bank's short name for a category heading. */
+/** @param {string | null | undefined} name */
 export function _curriculumCategoryShortName(name) {
   const short = String(name || '')
     .replace(/\s*\(.*?\)\s*/g, '')

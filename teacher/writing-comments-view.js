@@ -218,9 +218,11 @@ export const WritingCommentsView = (function () {
     var rects = range.getClientRects();
     if (!rects.length) return;
     var pb = pages.getBoundingClientRect();
-    var right = Array.prototype.reduce.call(
+    var right = /** @type {(this: DOMRectList, cb: (r: number, x: DOMRect) => number, init: number) => number} */ (
+      Array.prototype.reduce
+    ).call(
       rects,
-      function (/** @type {number} */ r, /** @type {any} */ x) {
+      function (/** @type {number} */ r, /** @type {DOMRect} */ x) {
         return Math.abs(x.top - rects[0].top) < 4 ? Math.max(r, x.right) : r;
       },
       0,

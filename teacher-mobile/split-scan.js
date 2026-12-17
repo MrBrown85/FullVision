@@ -366,11 +366,15 @@ export const MSplitScan = (function () {
     if (_s !== s || s.cropping || !s.m) return;
     var want = s.m.pieces().find(function (p) {
       var c = s.crops[p.first];
-      return !(c && (c.page === s.m.page(p.first).page || c.failed === s.m.page(p.first).page));
+      return !(
+        c &&
+        (c.page === /** @type {AwsSlot} */ (/** @type {AwsModel} */ (s.m).page(p.first)).page ||
+          c.failed === /** @type {AwsSlot} */ (/** @type {AwsModel} */ (s.m).page(p.first)).page)
+      );
     });
     if (!want) return;
     var no = want.first;
-    var page = s.m.page(no).page;
+    var page = /** @type {AwsSlot} */ (s.m.page(no)).page;
     s.cropping = true;
     _makeCrop(page)
       .then(null, function () {
@@ -695,7 +699,7 @@ export const MSplitScan = (function () {
   function _cardHtml(s, p, twice, count) {
     var n = p.at + 1;
     var crop = s.crops[p.first];
-    var first = s.m.page(p.first);
+    var first = /** @type {AwsSlot} */ (s.m.page(p.first));
     var sharp = crop && crop.url && crop.page === first.page;
     var src = sharp ? crop.url : _thumbOf(s, p.first);
     var bad = p.sid && twice[p.sid];
@@ -785,7 +789,7 @@ export const MSplitScan = (function () {
    */
   // html-safe: numbers and urls are ours (esc too); words are fixed
   function _tileHtml(s, no) {
-    var p = s.m.page(no);
+    var p = /** @type {AwsSlot} */ (s.m.page(no));
     var url = _thumbOf(s, no);
     var img = url ? '<img src="' + esc(url) + '" alt="">' : '';
     var num = esc(String(no));

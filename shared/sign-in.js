@@ -19,6 +19,7 @@ export function resetPasswordRedirect() {
 }
 
 /* Portals live in user_metadata.portal; absent means teacher. */
+/** @param {SignInUser | null} [user] */
 export function getPortal(user) {
   return (user && user.user_metadata && user.user_metadata.portal) || 'teacher';
 }
@@ -37,6 +38,7 @@ export function _demoToken() {
 /* Wipe this device's gb-* state and turn Demo Mode on. With opts.confirm,
  * asks first when there is data to lose and returns false if the teacher
  * says no. The caller decides where to go next. */
+/** @param {{ confirm?: boolean }} [opts] */
 export function startDemoMode(opts) {
   var keys = Object.keys(localStorage).filter(function (k) {
     return k.indexOf('gb-') === 0;
@@ -65,6 +67,7 @@ export function startDemoMode(opts) {
   return true;
 }
 
+/** @param {string | null} [deletedAt] */
 export function formatDeletionDeadline(deletedAt) {
   var ts = Date.parse(deletedAt || '');
   if (!isFinite(ts)) return '30 days from now';
@@ -75,6 +78,7 @@ export function formatDeletionDeadline(deletedAt) {
   }).format(new Date(ts + 30 * 24 * 60 * 60 * 1000));
 }
 
+/** @param {string} deletionDate */
 export function showRestoreAccountPrompt(deletionDate) {
   return new Promise(function (resolve) {
     var overlay = document.createElement('div');
@@ -92,6 +96,7 @@ export function showRestoreAccountPrompt(deletionDate) {
     </div>`;
     document.body.appendChild(overlay);
 
+    /** @param {boolean} result */
     function close(result) {
       overlay.remove();
       resolve(result);
@@ -111,6 +116,7 @@ export function showRestoreAccountPrompt(deletionDate) {
  * sign-up form sets. Google fills full_name and name instead, so copy the
  * name across once after a Google sign-in. Returns the user, updated when the
  * copy worked; a failed copy only means the name shows as the email for now. */
+/** @param {SignInUser | null} [user] */
 export async function ensureDisplayName(user) {
   var meta = (user && user.user_metadata) || {};
   if (meta.display_name) return user;
@@ -132,6 +138,7 @@ export async function ensureDisplayName(user) {
 export var ACCOUNT_OPEN_FAILED =
   "You're signed in, but FullVision couldn't open your account. Try again in a minute. If it keeps happening, email colin.brown04@gmail.com.";
 
+/** @param {unknown} cause */
 export function accountOpenError(cause) {
   var err = /** @type {Error & { code?: string, cause?: unknown }} */ (new Error(ACCOUNT_OPEN_FAILED));
   err.code = 'account_open_failed';
@@ -143,6 +150,10 @@ export function accountOpenError(cause) {
  * to restore it. Returns true to go on into the app, false to stay on the
  * sign-in screen (the teacher chose Continue deletion and is signed out).
  * showSuccess(msg) is the screen's own success line. */
+/**
+ * @param {SignInUser | null | undefined} user
+ * @param {(msg: string) => void} showSuccess
+ */
 export async function promptRestoreAccount(user, showSuccess) {
   if (getPortal(user) !== 'teacher') return true;
   var sb = /** @type {SignInClient} */ (/** @type {unknown} */ (getSupabase()));
@@ -182,6 +193,7 @@ export async function promptRestoreAccount(user, showSuccess) {
  * the teacher goes straight in. An address that already has an account
  * comes back with no identities (Supabase sends no email then), so the
  * screen offers Sign In instead of waiting for a link that won't come. */
+/** @param {{ session?: unknown, user?: { identities?: unknown[] } | null } | null} [data] */
 export function signUpOutcome(data) {
   if (data && data.session) return 'signed-in';
   var user = data && data.user;
@@ -190,6 +202,7 @@ export function signUpOutcome(data) {
 }
 
 /* Sign-in refused because the address was never confirmed. */
+/** @param {{ code?: string, message?: string } | null} [err] */
 export function isEmailNotConfirmed(err) {
   return !!err && (err.code === 'email_not_confirmed' || /email not confirmed/i.test(err.message || ''));
 }
@@ -200,12 +213,25 @@ export function isEmailNotConfirmed(err) {
  * Returns a function that stops watching. */
 export var RESEND_WAIT_SECONDS = 60;
 
+/**
+ * @param {{
+ *   emailEl: HTMLElement,
+ *   email: string,
+ *   resendBtn: HTMLButtonElement,
+ *   clearMessages: () => void,
+ *   showSuccess: (msg: string) => void,
+ *   showError: (msg: string) => void,
+ *   onSignedIn: (user: object) => void,
+ *   justSent?: boolean,
+ * }} opts
+ */
 export function startCheckInbox(opts) {
   opts.emailEl.textContent = opts.email;
   var btn = opts.resendBtn;
   var label = btn.textContent;
   /** @type {number | null} */ var timer = null;
 
+  /** @param {number} seconds */
   function cooldown(seconds) {
     clearInterval(/** @type {number} */ (timer));
     btn.disabled = true;
@@ -231,12 +257,16 @@ export function startCheckInbox(opts) {
       opts.showSuccess('Sent. Check your inbox again, including the spam folder.');
       cooldown(RESEND_WAIT_SECONDS);
     } catch (err) {
-      var wait = /(\d+)\s*seconds?/.exec((err && err.message) || '');
+      var wait = /(\d+)\s*seconds?/.exec(/** @type {string} */ ((err && /** @type {Error} */ (err).message) || ''));
       if (wait) {
         opts.showError('Wait a moment before sending another email.');
         cooldown(Number(wait[1]) || RESEND_WAIT_SECONDS);
       } else {
-        opts.showError((err && err.message) || 'Could not send the email. Please try again.');
+        opts.showError(
+          /** @type {string} */ (
+            (err && /** @type {Error} */ (err).message) || 'Could not send the email. Please try again.'
+          ),
+        );
         btn.disabled = false;
         btn.textContent = label;
       }
@@ -274,6 +304,11 @@ Object.assign(window, {
   isEmailNotConfirmed,
   startCheckInbox,
 });
+
+/**
+ * The user fields sign-in.js reads.
+ * @typedef {{ id?: string, email?: string, user_metadata?: { portal?: string, display_name?: string, full_name?: string, name?: string } }} SignInUser
+ */
 
 /**
  * The Supabase client as sign-in.js uses it.

@@ -58,6 +58,7 @@ export const GraderAudioPlay = (function () {
   /** @param {string} cid @param {any} a @param {any} st @param {any} rec @param {string} key */
   function open(cid, a, st, rec, key) {
     var segs = RM.segments(rec.parts);
+    /** @type {import('../types/strict/L1-15').OpenRecording} */
     var s = {
       key: key,
       cid: cid,

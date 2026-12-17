@@ -26,7 +26,7 @@ import {
   startDemoMode,
 } from './sign-in.js';
 
-/** @param {unknown} user */
+/** @param {import('./sign-in.js').SignInUser | null | undefined} user */
 export function portalRedirect(user) {
   var portal = getPortal(user);
 
@@ -41,7 +41,7 @@ export function portalRedirect(user) {
   }
 }
 
-/** @param {unknown} user */
+/** @param {import('./sign-in.js').SignInUser | null | undefined} user */
 export function maybePromptRestoreAccount(user) {
   return promptRestoreAccount(user, showSuccess);
 }
@@ -183,12 +183,15 @@ export function showInbox(email, justSent) {
   setFormsHidden(true);
   var panel = /** @type {HTMLElement} */ (document.getElementById('panel-inbox'));
   panel.hidden = false;
+  const emailEl = document.getElementById('inbox-email');
+  const resendBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('inbox-resend'));
+  if (!emailEl || !resendBtn) return;
   if (stopInbox) stopInbox();
   stopInbox = startCheckInbox({
     email: email,
     justSent: justSent,
-    emailEl: document.getElementById('inbox-email'),
-    resendBtn: document.getElementById('inbox-resend'),
+    emailEl: emailEl,
+    resendBtn: resendBtn,
     showSuccess: showSuccess,
     showError: showError,
     clearMessages: hideMessages,
@@ -209,7 +212,7 @@ export function leaveInbox(tab) {
 }
 
 /* Into the app, after the Restore Account question if the account is set to be deleted. */
-/** @param {unknown} user */
+/** @param {import('./sign-in.js').SignInUser | null | undefined} user */
 export async function goIn(user) {
   if (await maybePromptRestoreAccount(user)) portalRedirect(user);
 }
@@ -350,7 +353,7 @@ export async function handleSignIn(e) {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = 'Sign In';
-    if (isEmailNotConfirmed(err)) {
+    if (isEmailNotConfirmed(/** @type {{ code?: string, message?: string }} */ (err))) {
       showInbox(email, false);
       showError("Your email isn't confirmed yet. Open the link we sent, or send a new one.");
       return;

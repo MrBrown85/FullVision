@@ -1,7 +1,7 @@
 {
-  "lines": 1161,
+  "lines": 1309,
   "functions": {
-    "barHtml": 75,
+    "barHtml": 80,
     "handleAction": 63,
     "panelHtml": 172
   }

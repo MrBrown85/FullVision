@@ -11,13 +11,14 @@ export const MStudents = (function () {
   var ListUI = window.MStudentsList;
   var DetailUI = window.MStudentDetail;
   var _sortMode = 'alpha'; // 'alpha' | 'proficiency' | 'missing' | 'lastObserved'
-  var _activeCid = null;
+  var /** @type {string | null} */ _activeCid = null;
 
   /* ── Shared helpers ──────────────────────────────────────────── */
+  /** @param {{ designations?: string[] }} st */
   function _renderBadges(st) {
     var badges = '';
     if (st.designations && st.designations.length) {
-      st.designations.forEach(function (code) {
+      st.designations.forEach(function (/** @type {string} */ code) {
         var des = BC_DESIGNATIONS[code];
         if (des && des.iep) badges += '<span class="m-badge m-badge-iep">IEP</span>';
         if (des && des.modified) badges += '<span class="m-badge m-badge-mod">MOD</span>';
@@ -28,6 +29,7 @@ export const MStudents = (function () {
   }
 
   /* ── Student List Screen ────────────────────────────────────── */
+  /** @param {string} cid */
   function renderList(cid) {
     _activeCid = cid;
     return ListUI.renderList({
@@ -41,6 +43,7 @@ export const MStudents = (function () {
   /** @type {{ goTo: Function, destroy: Function, refresh: Function, getCurrentIndex: Function } | null} */ var _stackInstance =
     null;
 
+  /** @param {string} cid */
   function initCardStack(cid) {
     destroyCardStack();
 
@@ -53,7 +56,7 @@ export const MStudents = (function () {
 
     _stackInstance = MCardStack.create(container, students, {
       counter: false, // no "6 of 30": Colin, Nov 25, "It's unnecessary"
-      renderCard: function (st) {
+      renderCard: function (/** @type {{ id: string }} */ st) {
         return MStudentCard.render(st, cid);
       },
       onTap: function () {
@@ -71,12 +74,14 @@ export const MStudents = (function () {
      and as a card's list scrolls. */
   /** @type {MutationObserver | null} */ var _moreObserver = null;
   var _moreScrollOn = false;
+  /** @param {Element} box */
   function _markMoreBelow(box) {
     var more = box.scrollHeight - box.scrollTop - box.clientHeight > 4;
     box.classList.toggle('m-more-below', more);
     // The cue is drawn by the box around the list, which doesn't scroll (students.css).
     if (box.parentElement) box.parentElement.classList.toggle('m-more-below', more);
   }
+  /** @param {Element} container */
   function _watchMoreBelow(container) {
     var check = function () {
       container.querySelectorAll('.m-sc-scroll').forEach(_markMoreBelow);
@@ -103,19 +108,25 @@ export const MStudents = (function () {
   }
 
   /* ── All Students sheet: the list, with search ─────────────── */
+  /** @param {string} cid */
   function renderAllStudents(cid) {
     return ListUI.renderAllStudentsSheet({ cid: cid, sortMode: _sortMode, renderBadges: _renderBadges });
   }
 
   function showAllStudents() {
-    MC.presentSheet(renderAllStudents(_activeCid));
+    MC.presentSheet(renderAllStudents(/** @type {string} */ (_activeCid)));
   }
 
   // Tapping a name in the sheet brings that student's card to the front.
+  /** @param {string} sid */
   function jumpToStudent(sid) {
     MC.dismissSheet();
     if (!_stackInstance) return;
-    var students = sortStudents(getStudents(_activeCid), _sortMode, _activeCid);
+    var students = sortStudents(
+      getStudents(/** @type {string} */ (_activeCid)),
+      _sortMode,
+      /** @type {string} */ (_activeCid),
+    );
     for (var i = 0; i < students.length; i++) {
       if (students[i].id === sid) {
         _stackInstance.goTo(i);
@@ -128,6 +139,7 @@ export const MStudents = (function () {
     return _stackInstance ? _stackInstance.getCurrentIndex() : 0;
   }
 
+  /** @param {number} idx */
   function goToCard(idx) {
     if (_stackInstance) _stackInstance.goTo(idx);
   }
@@ -144,14 +156,20 @@ export const MStudents = (function () {
     }
   }
 
+  /** @param {string} mode */
   function setSortMode(mode) {
     _sortMode = mode;
     MC.dismissSheet();
-    initCardStack(_activeCid);
+    initCardStack(/** @type {string} */ (_activeCid));
   }
 
   function showSortSheet() {
-    var labels = { alpha: 'Name', proficiency: 'Proficiency', missing: 'Missing Work', lastObserved: 'Last Observed' };
+    var /** @type {Record<string, string>} */ labels = {
+        alpha: 'Name',
+        proficiency: 'Proficiency',
+        missing: 'Missing Work',
+        lastObserved: 'Last Observed',
+      };
     var opts = ['alpha', 'proficiency', 'missing', 'lastObserved']
       .map(function (m) {
         var check = _sortMode === m ? ' <span style="color:var(--link)">✓</span>' : '';
@@ -175,6 +193,7 @@ export const MStudents = (function () {
 
   /* ── Student Detail Screen ──────────────────────────────────── */
   // html-safe: MStudentDetail.renderDetail escapes every name and text and passes colours through cssColor.
+  /** @param {string} cid @param {string} sid */
   function renderDetail(cid, sid) {
     return DetailUI.renderDetail({
       cid: cid,
@@ -184,6 +203,7 @@ export const MStudents = (function () {
   }
 
   /* ── Handle search filtering ────────────────────────────────── */
+  /** @param {string} query */
   function filterList(query) {
     var q = (query || '').toLowerCase().trim();
     var matches = 0;
@@ -201,6 +221,7 @@ export const MStudents = (function () {
   }
 
   // "No students match “zz”." under the list when a search finds no one.
+  /** @param {string} query */
   function _showNoMatch(query) {
     var list = document.getElementById('m-student-list');
     if (!list) return;

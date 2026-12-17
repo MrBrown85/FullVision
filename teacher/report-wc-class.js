@@ -10,21 +10,39 @@ import { esc } from '../shared/html.js';
 export const ReportWcClass = (function () {
   'use strict';
 
-  var KEYS = { grade: ['grade', 'ieProblem'], next: ['iePlan', 'ieDeadline', 'ieMeeting'] };
+  var KEYS = /** @type {Record<string, string[]>} */ ({
+    grade: ['grade', 'ieProblem'],
+    next: ['iePlan', 'ieDeadline', 'ieMeeting'],
+  });
 
+  /**
+   * @param {string} label
+   * @param {string} act
+   * @param {Record<string, unknown>} [data]
+   * @param {{ cls?: string, attr?: string }} [extra]
+   */
   function btn(label, act, data, extra) {
     var d = Object.keys(data || {})
       .map(function (k) {
-        return ` data-${k}="${esc(data[k])}"`;
+        return ` data-${k}="${esc(/** @type {Record<string, unknown>} */ (data)[k])}"`;
       })
       .join('');
     return `<button type="button" class="wc-btn${(extra && extra.cls) || ''}" data-action="${act}"${d}${(extra && extra.attr) || ''}>${esc(label)}</button>`;
   }
+  /** @param {string} kind */
   function say(kind) {
     return btn('Say This', 'tqSentences', { do: 'wcSayClass', kind: kind }, { cls: ' say' });
   }
 
   /* The save box of a line being edited for the class. */
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {string} which
+   * @param {string} label
+   * @param {string} text
+   * @param {string} tip
+   * @param {string} saveDo
+   */
   // html-safe: the course name and the text esc()'d; ids are fixed
   function editBox(rq, which, label, text, tip, saveDo) {
     var course = rq.courseName(rq.cid());
@@ -33,6 +51,12 @@ export const ReportWcClass = (function () {
       <button type="button" class="wc-btn wc-btn-main" data-action="tqLine" data-do="${saveDo}" title="Saves this for every comment in ${esc(course)}.">Save for Class</button></div>`;
   }
 
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {CbFacts} f
+   * @param {FvStudent} st
+   * @param {boolean} said
+   */
   function supportHtml(rq, f, st, said) {
     var habits = CommentBank.effectiveHabits(rq.habitsOf(rq.cid(), st, f));
     var any = ((f.classLines && f.classLines.support) || []).length > 0;
@@ -57,6 +81,10 @@ export const ReportWcClass = (function () {
     return `<span class="wc-fact-main"><span class="wc-fact-name">Support Line</span>${choice ? `<span class="wc-fact-quote">${esc(choice.line.text)}</span>` : ''}</span>${choice && !said ? say('support') : ''}${menuBtn}${menu}`;
   }
 
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {boolean} said
+   */
   function closingHtml(rq, said) {
     var closing = CommentBank.classSettings(rq.cid()).closing;
     if (rq.lineEdit() === 'closing')
@@ -71,6 +99,11 @@ export const ReportWcClass = (function () {
     return main + (closing && !said ? say('closing') : '') + edit;
   }
 
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {boolean} said
+   * @param {boolean} hasMissing
+   */
   function lateHtml(rq, said, hasMissing) {
     var late = String((COURSES[rq.cid()] && COURSES[rq.cid()].lateWorkPolicy) || '').trim();
     if (rq.lineEdit() === 'late')
@@ -85,6 +118,12 @@ export const ReportWcClass = (function () {
     return main + (late && hasMissing && !said ? say('late') : '') + edit;
   }
 
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {CbFacts} f
+   * @param {FvStudent} st
+   * @param {boolean} said
+   */
   function langHtml(rq, f, st, said) {
     var choice = CommentBank.languageGoalChoice(f);
     var open = rq.langMenu();
@@ -103,8 +142,16 @@ export const ReportWcClass = (function () {
 
   /* The facts of the For the Class box: each with the lines of the comment
      that are its sentence. */
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {FvStudent} st
+   * @param {CbFacts} f
+   * @param {import('../types/strict/L0-08').WcMine[]} mine
+   * @param {(x: import('../types/strict/L0-08').WcMine) => import('../types/strict/L0-08').WcLine} line
+   */
   function facts(rq, st, f, mine, line) {
     var path = CommentBank.reportPath(f);
+    /** @param {string} step */
     var rows = function (step) {
       return mine
         .filter(function (x) {
@@ -112,6 +159,11 @@ export const ReportWcClass = (function () {
         })
         .map(line);
     };
+    /**
+     * @param {string} id
+     * @param {string} step
+     * @param {(said: boolean) => string} html
+     */
     var make = function (id, step, html) {
       var lines = rows(step);
       return ReportWcBoxes.fact({ id: id, html: 'cls:' + id, lines: lines, look: html(!!lines.length) });
@@ -127,6 +179,14 @@ export const ReportWcClass = (function () {
   /* The Required rows of an IE or goals comment for a box: the sentence the
      comment has, or the one Generate would write, with Pick a Date on the
      deadline. */
+  /**
+   * @param {import('../types/strict/L2-24').WcClassRq} rq
+   * @param {FvStudent} st
+   * @param {CbFacts} f
+   * @param {QnRow[]} rows
+   * @param {string | null | undefined} path
+   * @param {string} boxKey
+   */
   function required(rq, st, f, rows, path, boxKey) {
     var keys = KEYS[boxKey];
     if (!path || !keys) return '';

@@ -39,6 +39,7 @@ export const DraftsBeforePrint = (function () {
   /** @type {(() => boolean) | null} */ var _closeOpen = null; // closes the question that is open, answering nothing
 
   // True when the class holds grades until the teacher returns them.
+  /** @param {string} cid */
   function holds(cid) {
     return typeof getReturnSettings === 'function' && GradeState.holds(getReturnSettings(cid));
   }
@@ -47,15 +48,17 @@ export const DraftsBeforePrint = (function () {
      what returning them returns: { cid, total, pieces: [{ aid, title, sids }] },
      the pieces in the order given. null when the class does not hold
      grades or nothing in the print is a draft. */
+  /** @param {string} cid @param {string[]} [aids] @param {string[]} [sids] @returns {import('../types/strict/L1-15').DraftsFound | null} */
   function find(cid, aids, sids) {
     if (!cid || !holds(cid)) return null;
     var assessments = getAssignedAssessments(cid) || [];
+    /** @type {import('../types/strict/L1-15').DraftsFound['pieces']} */
     var pieces = [];
     var total = 0;
     (aids || []).forEach(function (aid) {
       var drafts = GradeState.draftsReturned(cid, aid, sids || []);
       if (!drafts.length) return;
-      var a = assessments.find(function (x) {
+      var a = assessments.find(function (/** @type {FvAssessment} */ x) {
         return x && x.id === aid;
       });
       pieces.push({ aid: aid, title: (a && a.title) || 'Untitled', sids: drafts });
@@ -68,20 +71,27 @@ export const DraftsBeforePrint = (function () {
      whether it worked: { all, left }. `left` counts the named drafts that
      are still drafts afterwards (the rule failed, or the outbox had no room
      and the Return was put back): `all` is true only when it is 0. */
+  /** @param {import('../types/strict/L1-15').DraftsFound | null} found */
   function returnAll(found) {
     var left = 0;
     ((found && found.pieces) || []).forEach(function (p) {
-      Grader.returnGrades(found.cid, p.aid, p.sids);
-      left += GradeState.draftsIn(found.cid, p.aid, p.sids).length;
+      Grader.returnGrades(/** @type {import('../types/strict/L1-15').DraftsFound} */ (found).cid, p.aid, p.sids);
+      left += GradeState.draftsIn(
+        /** @type {import('../types/strict/L1-15').DraftsFound} */ (found).cid,
+        p.aid,
+        p.sids,
+      ).length;
     });
     return { all: !!found && left === 0, left: left };
   }
 
   // "4 Grades Aren't Returned Yet", "1 Grade Isn't Returned Yet".
+  /** @param {number} n */
   function title(n) {
     return n === 1 ? '1 Grade Isn’t Returned Yet' : n + ' Grades Aren’t Returned Yet';
   }
 
+  /** @type {{ reports: import('../types/strict/L1-15').DraftsWords, handout: import('../types/strict/L1-15').DraftsWords, failed: string }} */
   var WORDS = {
     reports: {
       why: 'A progress report shows grades to families, so it leaves drafts out unless you return them.',
@@ -98,6 +108,7 @@ export const DraftsBeforePrint = (function () {
   };
 
   // html-safe: every piece's title and the drafts line esc()'d; the count is a number; the rest is fixed markup
+  /** @param {import('../types/strict/L1-15').DraftsFound} found @param {import('../types/strict/L1-15').DraftsWords} words */
   function _html(found, words) {
     var html = '<div class="confirm-card drafts-print-card">';
     html += '<div class="confirm-title" id="drafts-print-title">' + esc(title(found.total)) + '</div>';
@@ -121,6 +132,7 @@ export const DraftsBeforePrint = (function () {
     return html;
   }
 
+  /** @param {import('../types/strict/L1-15').DraftsOwner | null | undefined} owner */
   function _ownerHere(owner) {
     if (!owner) return false;
     if (owner.el && !owner.el.isConnected) return false;
@@ -134,6 +146,7 @@ export const DraftsBeforePrint = (function () {
      Escape and a click outside the card are Cancel. If the owner goes first,
      the question closes and `choose` is never called. With nothing found it
      is 'without' at once: there is nothing to ask. */
+  /** @param {import('../types/strict/L1-15').DraftsFound | null} found @param {'reports' | 'handout'} kind @param {(choice: string) => void} choose @param {import('../types/strict/L1-15').DraftsOwner | null} [owner] */
   function ask(found, kind, choose, owner) {
     close();
     if (!found || !found.total) {
@@ -161,6 +174,7 @@ export const DraftsBeforePrint = (function () {
       overlay.remove();
       return true;
     };
+    /** @param {string} choice */
     var finish = function (choice) {
       if (!shut()) return;
       // The owner went while the question was open: nothing is done.
@@ -172,6 +186,7 @@ export const DraftsBeforePrint = (function () {
       }
       choose(choice);
     };
+    /** @param {KeyboardEvent} e */
     var onKey = function (e) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -201,15 +216,16 @@ export const DraftsBeforePrint = (function () {
       var b = /** @type {HTMLElement | null} */ (
         /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('[data-choice]') : null
       );
-      if (b) finish(b.dataset.choice);
+      if (b) finish(/** @type {string} */ (b.dataset.choice));
     });
     document.addEventListener('keydown', onKey, true);
     _closeOpen = shut;
     document.body.appendChild(overlay);
     // The owner's dialog taken off the page by any way at all closes the question with it.
     if (owner && owner.el && typeof MutationObserver === 'function') {
+      const ownerEl = owner.el;
       watch = new MutationObserver(function () {
-        if (!owner.el.isConnected) shut();
+        if (!ownerEl.isConnected) shut();
       });
       watch.observe(document.body, { childList: true, subtree: true });
     }
@@ -225,6 +241,7 @@ export const DraftsBeforePrint = (function () {
   /* Says in the owner's dialog that Return Them, Then Print could not
      return every draft, so nothing printed. The dialog stays open. */
   // html-safe: a fixed sentence, set as text
+  /** @param {HTMLElement | null} ownerEl */
   function showFailed(ownerEl) {
     var card = ownerEl && ownerEl.querySelector ? ownerEl.querySelector('.confirm-card') || ownerEl : null;
     if (!card) return;
@@ -234,7 +251,7 @@ export const DraftsBeforePrint = (function () {
       line.className = FAILED_CLASS;
       line.setAttribute('role', 'alert');
       var actions = card.querySelector('.confirm-actions');
-      if (actions) actions.parentNode.insertBefore(line, actions);
+      if (actions) /** @type {Node} */ (actions.parentNode).insertBefore(line, actions);
       else card.appendChild(line);
     }
     line.textContent = WORDS.failed;

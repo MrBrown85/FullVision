@@ -180,7 +180,7 @@ export const AssignShow = (function () {
       students.map(function (st) {
         return st.id;
       }),
-    ).forEach(function (sid) {
+    ).forEach(function (/** @type {string} */ sid) {
       keep[sid] = true;
     });
     return students.filter(function (st) {

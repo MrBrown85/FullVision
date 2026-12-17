@@ -113,7 +113,9 @@ export const RecStudent = (function () {
 
   /** The piece's own words. @param {string} id */
   function titleOf(id) {
-    var v = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
+    var v = /** @type {StudentPageFull} */ (StudentPage).viewOf
+      ? /** @type {StudentPageFull} */ (StudentPage).viewOf(S)
+      : null;
     var p = v && v.work.filter((/** @type {any} */ x) => x.id === id)[0];
     return (p && p.title) || (entry(id) && entry(id).title) || 'Your Recording';
   }
@@ -160,7 +162,7 @@ export const RecStudent = (function () {
     reload(R).then(function () {
       if (S.rec !== R || R.step === 'error') return;
       if (after) return after(R);
-      window.RecFlow.check(S, R).then(function (found) {
+      window.RecFlow.check(S, R).then(function (/** @type {boolean} */ found) {
         if (found || S.rec !== R) return;
         R.step = 'home';
         paint('#sp-rec-title');

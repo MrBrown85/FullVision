@@ -25,11 +25,15 @@ export const StudentComps = (function () {
      (both screens pass the class's competencies in one order). No level, as
      the class shows it, sits on both sides.
        items  [{ v: level, n: scores, enough, text: the level as shown }] */
+  /**
+   * @template {import('../types/strict/L1-17').RankedComp} T
+   * @param {T[] | null | undefined} items
+   */
   function rank(items) {
     var ok = (items || []).filter(function (x) {
       return x.enough && x.v > 0;
     });
-    var by = function (dir) {
+    var by = function (/** @type {number} */ dir) {
       return ok.slice().sort(function (a, b) {
         return dir * (a.v - b.v) || b.n - a.n;
       });
@@ -38,12 +42,12 @@ export const StudentComps = (function () {
     var down = by(1);
     var hi = up.slice(0, 1);
     // A level that reads the same as the strongest (3.04 beside 2.96) is not the next to work on.
-    var same = function (a, b) {
+    var same = function (/** @type {T} */ a, /** @type {T} */ b) {
       return a.v === b.v || (a.text != null && a.text === b.text);
     };
     var lo = down[0] && !same(down[0], up[0]) ? [down[0]] : [];
     var max = Math.max(1, Math.min(3, Math.floor(ok.length / 3)));
-    var fill = function (from, side, other) {
+    var fill = function (/** @type {T[]} */ from, /** @type {T[]} */ side, /** @type {T[]} */ other) {
       from.forEach(function (x) {
         var apart = other.every(function (y) {
           return !same(x, y);
@@ -57,7 +61,10 @@ export const StudentComps = (function () {
   }
 
   // One competency by name: its level as the class shows it, and which way it has moved.
-  function _barHtml(m, it) {
+  function _barHtml(
+    /** @type {import('../types/strict/L1-17').CompsModel} */ m,
+    /** @type {import('../types/strict/L1-17').CompBar} */ it,
+  ) {
     var on = m.compFilter === it.id;
     var grade = it.text + (it.word ? ' ' + it.word : '');
     var tip = it.trend ? ['<span>' + esc(it.trend) + '</span>'] : [];
@@ -97,7 +104,7 @@ export const StudentComps = (function () {
   }
 
   // How the levels split: a Proficiency or Both class names its levels (a Letter class does not).
-  function _splitHtml(counts) {
+  function _splitHtml(/** @type {import('../types/strict/L1-17').CompSplit[]} */ counts) {
     if (!counts.length) return '';
     var said = counts.map(function (k) {
       return k.n + ' ' + k.name;
@@ -125,7 +132,12 @@ export const StudentComps = (function () {
   }
 
   // A named group of bars; wide when nothing sits beside it.
-  function _groupHtml(m, label, list, wide) {
+  function _groupHtml(
+    /** @type {import('../types/strict/L1-17').CompsModel} */ m,
+    /** @type {string} */ label,
+    /** @type {import('../types/strict/L1-17').CompBar[]} */ list,
+    /** @type {boolean} */ wide,
+  ) {
     if (!list.length) return '';
     var bars = list.map(function (it) {
       return _barHtml(m, it);
@@ -141,7 +153,7 @@ export const StudentComps = (function () {
     );
   }
 
-  function html(m) {
+  function html(/** @type {import('../types/strict/L1-17').CompsModel} */ m) {
     var c = m.comps;
     if (!c.total) return '';
     var head =

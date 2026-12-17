@@ -8,32 +8,33 @@ export const AssignInputs = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _copyFromChanged,
-    _formResFiles,
-    _hideChipTip,
-    _setFormWorkUntil,
-    _setModuleDraggable,
-    _showChipTip,
-    _syncCodes,
-    _tickGroup,
-    autoSetDueDate,
-    onRubricSelect,
-    onTagChange,
-    pageState,
-    setAssessSearch,
-    updateModuleName,
-    _attachWorkFiles,
-    _commitDibelsField,
-    _graderAid,
-    _graderCommitPoints,
-    _graderCriterion,
-    _queueOverallComment,
-    _saveOverallComment,
-    collabToggleStudent,
-    commitPointsScore,
-    getRubricCriterion,
-    livePointsUpdate,
-    switchCourse;
+  var /** @type {import('../types/strict/L2-22').InputsHandover['_copyFromChanged']} */ _copyFromChanged,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_formResFiles']} */ _formResFiles,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_hideChipTip']} */ _hideChipTip,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_setFormWorkUntil']} */ _setFormWorkUntil,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_setModuleDraggable']} */ _setModuleDraggable,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_showChipTip']} */ _showChipTip,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_syncCodes']} */ _syncCodes,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_tickGroup']} */ _tickGroup,
+    /** @type {import('../types/strict/L2-22').InputsHandover['autoSetDueDate']} */ autoSetDueDate,
+    /** @type {import('../types/strict/L2-22').InputsHandover['onRubricSelect']} */ onRubricSelect,
+    /** @type {import('../types/strict/L2-22').InputsHandover['onTagChange']} */ onTagChange,
+    /** @type {import('../types/strict/L2-22').InputsHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L2-22').InputsHandover['setAssessSearch']} */ setAssessSearch,
+    /** @type {import('../types/strict/L2-22').InputsHandover['updateModuleName']} */ updateModuleName,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_attachWorkFiles']} */ _attachWorkFiles,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_commitDibelsField']} */ _commitDibelsField,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_graderAid']} */ _graderAid,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_graderCommitPoints']} */ _graderCommitPoints,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_graderCriterion']} */ _graderCriterion,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_queueOverallComment']} */ _queueOverallComment,
+    /** @type {import('../types/strict/L2-22').InputsHandover['_saveOverallComment']} */ _saveOverallComment,
+    /** @type {import('../types/strict/L2-22').InputsHandover['collabToggleStudent']} */ collabToggleStudent,
+    /** @type {import('../types/strict/L2-22').InputsHandover['commitPointsScore']} */ commitPointsScore,
+    /** @type {import('../types/strict/L2-22').InputsHandover['getRubricCriterion']} */ getRubricCriterion,
+    /** @type {import('../types/strict/L2-22').InputsHandover['livePointsUpdate']} */ livePointsUpdate,
+    /** @type {import('../types/strict/L2-22').InputsHandover['switchCourse']} */ switchCourse;
+  /** @param {import('../types/strict/L2-22').InputsHandover} h */
   function configure(h) {
     if ('_copyFromChanged' in h) _copyFromChanged = h._copyFromChanged;
     if ('_formResFiles' in h) _formResFiles = h._formResFiles;
@@ -67,7 +68,7 @@ export const AssignInputs = (function () {
      competency outside it draws two blocks a student, each with a box for the one comment: the student's other
      boxes on the card take what this one holds, so none is left with old text to save over the comment when it
      is left. Never the box the teacher is in. */
-  /** @param {HTMLTextAreaElement} box @param {(box: HTMLTextAreaElement) => void} save */
+  /** @param {AssignDataTextarea} box @param {(box: AssignDataTextarea) => void} save */
   function _overallCommentChanged(box, save) {
     save(box);
     const card = box.closest('.assess-card');
@@ -82,6 +83,7 @@ export const AssignInputs = (function () {
   }
 
   /* ── Input/change/blur handler ──────────────────────────── */
+  /** @param {FvDomEvent<Event> & { target: import('../types/strict/L2-22').InputsTarget }} e */
   function _handleInput(e) {
     var el = e.target;
     // The box grows with the name where field-sizing isn't supported.
@@ -110,6 +112,7 @@ export const AssignInputs = (function () {
     }
   }
 
+  /** @param {FvDomEvent<Event> & { target: import('../types/strict/L2-22').InputsTarget }} e */
   function _handleChange(e) {
     var el = e.target;
     if (el.dataset.action === 'assessSwitchCourse') {
@@ -159,6 +162,7 @@ export const AssignInputs = (function () {
     }
   }
 
+  /** @param {FvDomEvent<FocusEvent> & { target: import('../types/strict/L2-22').InputsTarget }} e */
   function _handleFocus(e) {
     var el = e.target;
     if (e.type === 'focus' && el && el.dataset && el.dataset.chipTip) _showChipTip(el);
@@ -173,15 +177,17 @@ export const AssignInputs = (function () {
      the page has moved on: the box's points went to the next student (Nov 26, 2026). A student who has
      since left the class list under that id (a new student given their server id) is the page's student.
      Kept off the markup, which stays as it was drawn. */
-  var _boxFor = new WeakMap();
+  var /** @type {WeakMap<HTMLElement, string | null>} */ _boxFor = new WeakMap();
+  /** @param {HTMLElement} el */
   function _boxStudent(el) {
     var sid = _boxFor.get(el);
-    var listed = getStudents(pageState.activeCourse).some(function (s) {
+    var listed = getStudents(pageState.activeCourse).some(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     return listed ? sid : pageState.focusStudentId;
   }
 
+  /** @param {FvDomEvent<FocusEvent> & { target: import('../types/strict/L2-22').InputsTarget }} e */
   function _handleBlur(e) {
     var el = e.target;
     if (el === pageState._chipTipSource) _hideChipTip();
@@ -196,7 +202,11 @@ export const AssignInputs = (function () {
       return;
     }
     if (el.dataset.actionBlur === 'graderPoints') {
-      _graderCommitPoints(el, e.relatedTarget, _boxStudent(el));
+      _graderCommitPoints(
+        el,
+        /** @type {HTMLElement | null} */ (e.relatedTarget),
+        /** @type {string} */ (_boxStudent(el)),
+      );
       return;
     }
     if (el.dataset.actionBlur === 'graderCritNote') {

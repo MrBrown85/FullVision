@@ -8,20 +8,21 @@ export const AssignCopyClass = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _blankState,
-    _focusRubricCard,
-    _renderRubricView,
-    _rubricCodes,
-    onRubricSelect,
-    openStart,
-    pageState,
-    _askBeforeScoredChange,
-    _formDialog,
-    _holdFormRubric,
-    _pastClassName,
-    _scoredStudentCount,
-    editRubricCopyForForm,
-    editRubricUI;
+  var /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_blankState']} */ _blankState,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_focusRubricCard']} */ _focusRubricCard,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_renderRubricView']} */ _renderRubricView,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_rubricCodes']} */ _rubricCodes,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['onRubricSelect']} */ onRubricSelect,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['openStart']} */ openStart,
+    /** @type {import('../types/strict/L1-11').L111CopyPageState} */ pageState,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_askBeforeScoredChange']} */ _askBeforeScoredChange,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_formDialog']} */ _formDialog,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_holdFormRubric']} */ _holdFormRubric,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_pastClassName']} */ _pastClassName,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['_scoredStudentCount']} */ _scoredStudentCount,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['editRubricCopyForForm']} */ editRubricCopyForForm,
+    /** @type {import('../types/strict/L1-11').L111CopyClassHandover['editRubricUI']} */ editRubricUI;
+  /** @param {import('../types/strict/L1-11').L111CopyClassHandover} h */
   function configure(h) {
     if ('_blankState' in h) _blankState = h._blankState;
     if ('_focusRubricCard' in h) _focusRubricCard = h._focusRubricCard;
@@ -29,7 +30,7 @@ export const AssignCopyClass = (function () {
     if ('_rubricCodes' in h) _rubricCodes = h._rubricCodes;
     if ('onRubricSelect' in h) onRubricSelect = h.onRubricSelect;
     if ('openStart' in h) openStart = h.openStart;
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('_askBeforeScoredChange' in h) _askBeforeScoredChange = h._askBeforeScoredChange;
     if ('_formDialog' in h) _formDialog = h._formDialog;
     if ('_holdFormRubric' in h) _holdFormRubric = h._holdFormRubric;
@@ -39,6 +40,7 @@ export const AssignCopyClass = (function () {
     if ('editRubricUI' in h) editRubricUI = h.editRubricUI;
   }
 
+  /** @param {string} cid */
   function _copySources(cid) {
     if (!window.AssessmentCopy) return [];
     var t = AssessmentCopy.copyTargets(cid);
@@ -46,6 +48,7 @@ export const AssignCopyClass = (function () {
   }
 
   // Linked to the same curriculum: the same set of BC course codes, not empty.
+  /** @param {string} a @param {string} b */
   function _sameCurriculum(a, b) {
     var x = ((COURSES[a] || {}).curriculumTags || []).slice().sort().join(' ');
     var y = ((COURSES[b] || {}).curriculumTags || []).slice().sort().join(' ');
@@ -59,9 +62,9 @@ export const AssignCopyClass = (function () {
     RubricLibrary.loadClass(from).then(function () {
       if (pageState._startOpen !== 'copy' || pageState._copy.from !== from) return;
       pageState._copy.loading = false;
-      var list = getRubrics(from) || [];
+      var list = getRubrics(/** @type {string} */ (from)) || [];
       if (
-        !list.some(function (r) {
+        !list.some(function (/** @type {FvRubric} */ r) {
           return r.id === pageState._copy.selected;
         })
       )
@@ -77,6 +80,7 @@ export const AssignCopyClass = (function () {
     });
   }
 
+  /** @param {string} cidFrom */
   function _copyFromChanged(cidFrom) {
     pageState._copy = { from: cidFrom, selected: null };
     _copyLoad();
@@ -87,16 +91,18 @@ export const AssignCopyClass = (function () {
 
   // The rubric as it would arrive: without the other class's competencies
   // when the curricula differ.
+  /** @param {string} from @param {FvRubric} r */
   function _copyPreviewRubric(from, r) {
     if (_sameCurriculum(pageState.activeCourse, from)) return r;
     var bare = structuredClone(r);
     bare.tagIds = [];
-    bare.criteria = (bare.criteria || []).map(function (c) {
+    bare.criteria = (bare.criteria || []).map(function (/** @type {FvCriterion} */ c) {
       return Object.assign({}, c, { tagIds: [] });
     });
     return bare;
   }
 
+  /** @param {string} cid */
   function _copyCardHtml(cid) {
     var from = pageState._copy.from;
     var sources = _copySources(cid);
@@ -120,8 +126,8 @@ export const AssignCopyClass = (function () {
           esc(list.length + (list.length === 1 ? ' rubric' : ' rubrics')) +
           '</div>' +
           list
-            .map(function (x) {
-              var codes = same ? _rubricCodes(from, x) : [];
+            .map(function (/** @type {FvRubric} */ x) {
+              var codes = same ? _rubricCodes(/** @type {string} */ (from), x) : [];
               return (
                 '<button type="button" class="af-start-row' +
                 (x.id === pageState._copy.selected ? ' is-on' : '') +
@@ -155,7 +161,9 @@ export const AssignCopyClass = (function () {
       '</div></div>' +
       '<div class="af-start-preview" tabindex="0" aria-label="Preview">' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      (r && window.RubricBank ? RubricBank.gridHtml(from, _copyPreviewRubric(from, r)) : '') +
+      (r && window.RubricBank
+        ? RubricBank.gridHtml(/** @type {string} */ (from), _copyPreviewRubric(/** @type {string} */ (from), r))
+        : '') +
       '</div></div>';
     var foot =
       '<div class="af-tag-rubric-note">' +
@@ -183,8 +191,8 @@ export const AssignCopyClass = (function () {
     if (!r || !window.RubricLibrary) return;
     var cid = pageState.activeCourse;
     var go = function () {
-      var held = RubricLibrary.cloneRubric(from, cid, r);
-      if (!_sameCurriculum(cid, from)) {
+      var held = RubricLibrary.cloneRubric(/** @type {string} */ (from), cid, r);
+      if (!_sameCurriculum(cid, /** @type {string} */ (from))) {
         held.tagIds = [];
         held.criteria = /** @type {any[]} */ (held.criteria).map(function (c) {
           return Object.assign({}, c, { tagIds: [] });
@@ -203,17 +211,19 @@ export const AssignCopyClass = (function () {
   }
 
   // The rubric on this class's most recent assessment (by date), for Use It Again.
+  /** @param {string} cid */
   function _lastUsedRubric(cid) {
     var editingId = pageState._editingAssessId;
     var latest = getAssessments(cid)
-      .filter(function (a) {
+      .filter(function (/** @type {FvAssessment} */ a) {
         return a && a.id !== editingId && a.rubricId && getRubricById(cid, a.rubricId);
       })
-      .sort(function (a, b) {
+      .sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
         return String(b.dateAssigned || b.date || '').localeCompare(String(a.dateAssigned || a.date || ''));
       })[0];
     return latest ? getRubricById(cid, latest.rubricId) : null;
   }
+  /** @param {string} cid */
   function rubricsListCount(cid) {
     return getRubrics(cid).length;
   }
@@ -231,12 +241,13 @@ export const AssignCopyClass = (function () {
     dd.innerHTML =
       '<option value="">None</option>' +
       getRubrics(pageState.activeCourse)
-        .map(function (r) {
+        .map(function (/** @type {AssignHeldRubric} */ r) {
           return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + r.criteria.length + ' criteria)</option>';
         })
         .join('');
     dd.value = keep;
   }
+  /** @param {string} rid @param {boolean} [confirmed] */
   function _useRubricInForm(rid, confirmed) {
     var dd = /** @type {any} */ (document.getElementById('af-rubric'));
     if (!dd) return;
@@ -286,7 +297,7 @@ export const AssignCopyClass = (function () {
     var rubric = getRubricById(cid, sel.value);
     if (!rubric) return;
     var editingId = pageState._editingAssessId;
-    var others = getAssessments(cid).filter(function (a) {
+    var others = getAssessments(cid).filter(function (/** @type {FvAssessment} */ a) {
       return a.rubricId === rubric.id && a.id !== editingId;
     }).length;
     if (!others) {

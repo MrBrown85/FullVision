@@ -5,6 +5,7 @@
 import { ClassCopies } from './class-copies.js';
 import { _DASHBOARD_PREF_MAPS, _dashboardPrefsChange } from './data-config-settings.js';
 
+/** @param {string} cid */
 export function getTermRatings(cid) {
   if (_cache.termRatings[cid] !== undefined) return _cache.termRatings[cid];
   try {
@@ -14,11 +15,14 @@ export function getTermRatings(cid) {
     return {};
   }
 }
+/** @param {string} cid @param {unknown} obj */
 export function saveTermRatings(cid, obj) {
   _saveCourseField('termRatings', cid, obj);
 }
 
+/** @param {string} cid @param {string} sid @param {string | number | null | undefined} termId */
 export function getStudentTermRating(cid, sid, termId) {
+  if (termId == null) return null;
   const all = getTermRatings(cid);
   return (all[sid] && all[sid][termId]) || null;
 }
@@ -26,6 +30,7 @@ export function getStudentTermRating(cid, sid, termId) {
 /* A changed comment needs a new approval: the server clears approved_at when
    narrative_html changes without an `approved` key, and this copy does the
    same. */
+/** @param {string} cid @param {string} sid @param {string | number} termId @param {import('../types/strict/L7-31').TermRatingPatch} data */
 export function upsertTermRating(cid, sid, termId, data) {
   const all = getTermRatings(cid);
   if (!all[sid]) all[sid] = {};
@@ -63,6 +68,7 @@ export function upsertTermRating(cid, sid, termId, data) {
    times late so far this year, copied from MyEd. Every report's numbers are
    totals to date; "this term" is worked out against the last report that
    has them, so no teacher subtracts (Colin, 2026-10-24). */
+/** @param {unknown} v */
 export function _attendanceCount(v) {
   if (v === '' || v == null) return null;
   // A whole number from 0 to 200 only: a decimal is never rounded, and a
@@ -72,6 +78,7 @@ export function _attendanceCount(v) {
 }
 
 /* Saves one report's totals to date; null (or '') clears a number. */
+/** @param {string} cid @param {string} sid @param {string | number} termId @param {unknown} absences @param {unknown} lates */
 export function saveTermAttendance(cid, sid, termId, absences, lates) {
   var a = _attendanceCount(absences);
   var l = _attendanceCount(lates);
@@ -90,12 +97,13 @@ export function saveTermAttendance(cid, sid, termId, absences, lates) {
    blank, this term's share is unknown: that ThisTerm is null and
    termUnknown is true, so the report states the year total (Colin,
    2026-11-03). Nulls where nothing is entered. */
+/** @param {string} cid @param {string} sid @param {string | number} termId */
 export function getTermAttendance(cid, sid, termId) {
   var mine = (getTermRatings(cid) || {})[sid] || {};
   var n = _termNumber(termId);
   var terms = getReportingTerms(cid);
   var hadReport = terms.length
-    ? terms.some(function (t) {
+    ? terms.some(function (/** @type {{ ordinal: number }} */ t) {
         return t.ordinal < n;
       })
     : n > 1;
@@ -107,8 +115,9 @@ export function getTermAttendance(cid, sid, termId) {
     .sort(function (x, y) {
       return _termNumber(y) - _termNumber(x);
     });
+  /** @type {import('../types/strict/L7-31').TermAttendance} */
   var out = { absences: _attendanceCount(cur.absences), lates: _attendanceCount(cur.lates), termUnknown: false };
-  ['absences', 'lates'].forEach(function (f) {
+  /** @type {('absences' | 'lates')[]} */ (['absences', 'lates']).forEach(function (f) {
     var prevKey = earlier.find(function (k) {
       return _attendanceCount(mine[k][f]) != null;
     });
@@ -125,6 +134,7 @@ export function getTermAttendance(cid, sid, termId) {
 /* The saved totals from the server, laid over this device's copy. Read
    when the Reports page opens, so a class still loads in one request.
    Resolves true when it changed anything on this device. */
+/** @param {string} cid */
 export async function loadTermAttendance(cid) {
   if (!_useSupabase || !window.v2 || !window.v2.listCourseTermAttendance) return false;
   try {
@@ -165,12 +175,14 @@ export async function loadTermAttendance(cid) {
 // The Reports page names terms 'term-1'…'term-6'; the server stores 1…6.
 // Number('term-1') is NaN, so until this mapping every questionnaire save
 // stayed in the browser.
+/** @param {unknown} termId */
 export function _termNumber(termId) {
   if (typeof termId === 'number') return termId;
   var m = String(termId || '').match(/(\d+)$/);
   return m ? Number(m[1]) : NaN;
 }
 
+/** @type {Record<string, string>} */
 export var _TERM_RATING_WIRE = {
   narrative: 'narrativeHtml',
   workHabits: 'workHabitsRating',
@@ -187,17 +199,20 @@ export var _TERM_RATING_WIRE = {
   ieDeadline: 'ieDeadline',
   draftMeta: 'draftMeta',
 };
+/** @param {import('../types/strict/L7-31').TermRatingPatch} data */
 export function _termRatingPatch(data) {
   /** @type {Record<string, unknown>} */
   var payload = {};
-  Object.keys(data || {}).forEach(function (key) {
-    var wireKey = _TERM_RATING_WIRE[key];
-    if (!wireKey) return;
-    var value = data[key];
-    if ((key === 'workHabits' || key === 'participation') && !value) value = null;
-    if (key === 'approvedAt') value = !!value;
-    payload[wireKey] = value;
-  });
+  /** @type {(keyof import('../types/strict/L7-31').TermRatingPatch)[]} */ (Object.keys(data || {})).forEach(
+    function (key) {
+      var wireKey = _TERM_RATING_WIRE[key];
+      if (!wireKey) return;
+      var value = data[key];
+      if ((key === 'workHabits' || key === 'participation') && !value) value = null;
+      if (key === 'approvedAt') value = !!value;
+      payload[wireKey] = value;
+    },
+  );
   return payload;
 }
 
@@ -205,7 +220,9 @@ export function _termRatingPatch(data) {
    (0, null, an unknown key) means not rated and is left out, as the server
    accepts only those keys and values. */
 export var HABIT_KEYS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
+/** @param {Record<string, unknown>} habits */
 export function _habitsWire(habits) {
+  /** @type {Record<string, number>} */
   var out = {};
   HABIT_KEYS.forEach(function (k) {
     var v = Number(habits[k]);
@@ -215,6 +232,7 @@ export function _habitsWire(habits) {
 }
 
 /* ── Report Config ─────────────────────────────────────────── */
+/** @param {string} cid */
 export function getReportConfig(cid) {
   if (_cache.reportConfig[cid] !== undefined) return _cache.reportConfig[cid];
   try {
@@ -224,6 +242,7 @@ export function getReportConfig(cid) {
     return null;
   }
 }
+/** @param {string} cid @param {Record<string, unknown> | null | undefined} config */
 export function saveReportConfig(cid, config) {
   _saveCourseField('reportConfig', cid, config);
   if (_writesEnabled() && _isUuid(cid)) {
@@ -243,7 +262,7 @@ export function saveReportConfig(cid, config) {
           p_course_id: cid,
           p_blocks_config: blocks,
           p_preset: preset,
-        }).then(function (res) {
+        }).then(function (/** @type {{ error?: unknown }} */ res) {
           if (res.error) console.warn('save_report_config RPC failed:', res.error);
         }),
       );
@@ -253,7 +272,9 @@ export function saveReportConfig(cid, config) {
 
 /* ── Card Widget Config ───────────────────────────────────── */
 export function _defaultWidgetConfig() {
+  /** @type {string[]} */
   var order = [];
+  /** @type {string[]} */
   var disabled = [];
   WIDGET_REGISTRY.forEach(function (w) {
     if (w.defaultOn) order.push(w.key);
@@ -262,6 +283,7 @@ export function _defaultWidgetConfig() {
   return { order: order, disabled: disabled };
 }
 
+/** @param {import('../types/strict/L7-31').WidgetConfig | null | undefined} raw */
 export function getCardWidgetConfigFromRaw(raw) {
   if (!raw || !Array.isArray(raw.order)) return _defaultWidgetConfig();
 
@@ -313,6 +335,7 @@ export function getCardWidgetConfig() {
   return getCardWidgetConfigFromRaw(raw);
 }
 
+/** @param {import('../types/strict/L7-31').WidgetConfig | null | undefined} config */
 export function saveCardWidgetConfig(config) {
   var normalized = getCardWidgetConfigFromRaw(config);
   _safeLSSet('m-card-widgets', JSON.stringify(normalized));
@@ -342,6 +365,7 @@ export function getDashboardPrefs() {
    ({ view: { entry: true } }) go whatever they were. The server merges what
    is sent into what it holds, so this tab's older copy of the other choices
    never reaches it. */
+/** @param {Record<string, unknown> | null | undefined} change @param {import('../types/strict/L6-30').PickedTree | null | undefined} [picked] */
 export function saveDashboardPrefs(change, picked) {
   var before = getDashboardPrefs();
   var prefs = Object.assign({}, before, change || {});
@@ -365,6 +389,7 @@ export function saveDashboardPrefs(change, picked) {
    this computer's storage (supabase.js, _clearDeviceData). Each is a string
    under its old localStorage key; a choice made before it moved here is
    still read from that key until it is next changed. */
+/** @param {string} key */
 export function getViewPref(key) {
   var view = getDashboardPrefs().view || {};
   if (Object.prototype.hasOwnProperty.call(view, key)) return view[key];
@@ -374,9 +399,12 @@ export function getViewPref(key) {
     return null;
   }
 }
+/** @param {string} key @param {unknown} value */
 export function saveViewPref(key, value) {
+  /** @type {Record<string, string | null>} */
   var view = Object.assign({}, getDashboardPrefs().view || {});
   view[key] = value == null ? null : String(value);
+  /** @type {import('../types/strict/L6-30').PickedTree} */
   var picked = {};
   picked[key] = true;
   saveDashboardPrefs({ view: view }, { view: picked });

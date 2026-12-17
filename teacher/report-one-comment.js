@@ -149,6 +149,7 @@ export const ReportOneComment = (function () {
      sentences the teacher wrote), so Generate keeps what was typed here. */
   /** @param {string} cid @param {string} sid @param {string | undefined} termId @param {string} text */
   function _write(cid, sid, termId, text) {
+    if (!termId) return;
     var RQ = window.ReportQuestionnaire;
     var r = /** @type {QnRating} */ (_rating(cid, sid, termId) || {});
     /** @type {{ narrative: string, draftMeta?: QnDraftMeta }} */ var data = { narrative: text };
@@ -508,12 +509,12 @@ export const ReportOneComment = (function () {
 
   /** @param {ROApi} api @param {string} sid */
   function save(api, sid) {
-    var termId = _ctx(api).termId;
+    const termId = _ctx(api).termId;
     var key = _key(api.cid, termId, sid);
     var draft = _drafts[key];
     var then = _ask && String(_ask.sid) === String(sid) ? _ask.then : null;
     closeAsk();
-    if (draft == null) return;
+    if (draft == null || !termId) return;
     var cid = api.cid;
     var before = /** @type {QnRating} */ (_rating(cid, sid, termId) || {});
     var prev = {

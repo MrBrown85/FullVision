@@ -25,8 +25,9 @@ export const GradingSetupCopyDialog = (function () {
   var G = /** @type {any} */ (window).GradingSetupCopy;
   var M = CmPtsModel;
 
-  // html-safe: fixed markup and numbers from the scale
   // A picture of a class's markers: the four bands, a tick for every step.
+  /** @param {ReturnType<typeof getGradingScale>} scale */
+  // html-safe: fixed markup and numbers from the scale
   function miniHtml(scale) {
     var at = M.starts(scale);
     var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];
@@ -45,10 +46,12 @@ export const GradingSetupCopyDialog = (function () {
     return '<span class="gsc-mini-bands">' + bands + '</span>' + ticks;
   }
   // A picture drawn at once, with its name.
+  /** @param {ReturnType<typeof getGradingScale>} scale @param {string} label */
   function mini(scale, label) {
     return '<span class="gsc-mini" role="img" aria-label="' + esc(label) + '">' + miniHtml(scale) + '</span>';
   }
   // Fills a slot a row reserved (a class not loaded yet has no markers to show).
+  /** @param {Element | null} slot @param {ReturnType<typeof getGradingScale>} scale @param {string} label */
   function fillMini(slot, scale, label) {
     if (!slot) return;
     slot.innerHTML = miniHtml(scale);
@@ -58,6 +61,7 @@ export const GradingSetupCopyDialog = (function () {
 
   /* One row: a label (and a line after it), a picture, a switch. */
   // html-safe: ids, names and descriptions through esc; the picture is built here
+  /** @param {import('../types/strict/L1-16').GscRowOpts} o */
   function row(o) {
     return (
       '<div class="cm-method gsc-row' +
@@ -81,9 +85,10 @@ export const GradingSetupCopyDialog = (function () {
   }
 
   // html-safe: group keys and labels are constants; class names and summaries through esc
+  /** @param {string} srcCid @param {string | null} only @param {Record<string, boolean> | null} kept */
   function groupsHtml(srcCid, only, kept) {
     var src = G.describeSource(srcCid);
-    return G.GROUPS.map(function (g) {
+    return G.GROUPS.map(function (/** @type {{ key: string, label: string, on?: boolean }} */ g) {
       var noCats = g.key === 'categories' && !src.categories;
       var on = !noCats && (kept ? !!kept[g.key] : only ? g.key === only : g.on);
       return row({
@@ -97,13 +102,17 @@ export const GradingSetupCopyDialog = (function () {
     }).join('');
   }
 
+  /** @param {HTMLElement} root */
   function readGroups(root) {
-    var groups = {};
-    root.querySelectorAll('[data-gsc-group][aria-checked="true"]').forEach(function (b) {
-      groups[b.dataset.gscGroup] = true;
-    });
+    var groups = /** @type {Record<string, boolean>} */ ({});
+    /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-gsc-group][aria-checked="true"]')).forEach(
+      function (b) {
+        groups[/** @type {string} */ (b.dataset.gscGroup)] = true;
+      },
+    );
     return groups;
   }
+  /** @param {HTMLElement} root */
   function readDsts(root) {
     return Array.prototype.map.call(root.querySelectorAll('[data-gsc-dst][aria-checked="true"]'), function (b) {
       return b.dataset.gscDst;
@@ -112,7 +121,9 @@ export const GradingSetupCopyDialog = (function () {
 
   // The classes to copy into, as rows with a switch: the same course first.
   // html-safe: class ids and names through esc
+  /** @param {{ sameCourse: AcRow[], other: AcRow[] }} targets */
   function classRows(targets) {
+    /** @param {AcRow} c */
     function one(c) {
       return row({
         name: c.name,
@@ -128,6 +139,7 @@ export const GradingSetupCopyDialog = (function () {
 
   // The class to import from, one round button at a time (the app's own radio rows).
   // html-safe: class ids and names through esc
+  /** @param {AcRow[]} all @param {string | undefined} chosen */
   function sourceRows(all, chosen) {
     return all
       .map(function (c) {
@@ -161,19 +173,22 @@ export const GradingSetupCopyDialog = (function () {
     '<div id="gsc-groups" class="cm-method-list"></div>';
 
   /* One open dialog: st = { cid, mode, only, from, targets, all }. */
+  /** @param {import('../types/strict/L1-16').GscDialogState} st */
   function srcOf(st) {
     return st.mode === 'to' ? st.cid : st.from;
   }
 
   // Review Changes waits for a class (or a source) and something to copy.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st */
   function updateOk(root, st) {
-    var ok = root.querySelector('[data-copy-ok]');
+    var ok = /** @type {HTMLButtonElement | null} */ (root.querySelector('[data-copy-ok]'));
     if (!ok) return;
     var n = st.mode === 'from' ? 1 : readDsts(root).length;
     ok.disabled = !n || !Object.keys(readGroups(root)).length;
   }
 
   // The picture on each class's row, once the classes are loaded.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st */
   function fillClassMinis(root, st) {
     st.all.forEach(function (c) {
       fillMini(
@@ -184,9 +199,10 @@ export const GradingSetupCopyDialog = (function () {
     });
   }
 
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st */
   function fillGroups(root, st) {
     var srcCid = srcOf(st);
-    var box = root.querySelector('#gsc-groups');
+    var box = /** @type {HTMLElement} */ (root.querySelector('#gsc-groups'));
     var kept = box.querySelector('[data-gsc-group]') ? readGroups(root) : null;
     box.textContent = 'Loading…';
     G.loadClass(srcCid).then(function () {
@@ -201,15 +217,16 @@ export const GradingSetupCopyDialog = (function () {
     });
   }
 
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st */
   function render(root, st) {
-    root.querySelectorAll('[data-gsc-mode]').forEach(function (b) {
+    /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-gsc-mode]')).forEach(function (b) {
       var on = b.dataset.gscMode === st.mode;
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', String(on));
     });
     var me = esc(G.className(st.cid));
     // html-safe: the class name through esc; the rows are built from escaped names
-    root.querySelector('#gsc-classes').innerHTML =
+    /** @type {HTMLElement} */ (root.querySelector('#gsc-classes')).innerHTML =
       '<span class="cm-label gsc-label">' +
       (st.mode === 'to' ? 'Copy ' + me + '’s Setup Into' : 'Import Into ' + me + ' From') +
       '</span><div class="cm-method-list"' +
@@ -230,8 +247,9 @@ export const GradingSetupCopyDialog = (function () {
   }
 
   // A press on a source picks it.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st @param {HTMLElement} src */
   function pickSource(root, st, src) {
-    st.from = src.dataset.gscFrom;
+    st.from = /** @type {string} */ (src.dataset.gscFrom);
     root.querySelectorAll('[data-gsc-from]').forEach(function (b) {
       var on = b === src;
       b.setAttribute('aria-checked', String(on));
@@ -242,6 +260,7 @@ export const GradingSetupCopyDialog = (function () {
   }
 
   // Round buttons move with the arrow keys, as radios do: the next one is picked and takes the focus.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st @param {import('../types/strict/L1-16').GscKeyEv} e */
   function arrowSource(root, st, e) {
     var cur = e.target.closest && e.target.closest('[data-gsc-from]');
     var by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -254,27 +273,29 @@ export const GradingSetupCopyDialog = (function () {
   }
 
   // A press on a row or its switch flips it; on a source, picks it; on a direction, turns the dialog round.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st @param {import('../types/strict/L1-16').GscMouseEv} e */
   function press(root, st, e) {
-    var dir = e.target.closest && e.target.closest('[data-gsc-mode]');
+    var dir = /** @type {HTMLElement | null} */ (e.target.closest && e.target.closest('[data-gsc-mode]'));
     if (dir) {
       if (dir.dataset.gscMode !== st.mode) {
-        st.mode = dir.dataset.gscMode;
+        st.mode = /** @type {string} */ (dir.dataset.gscMode);
         render(root, st);
       }
       return;
     }
-    var src = e.target.closest && e.target.closest('[data-gsc-from]');
+    var src = /** @type {HTMLElement | null} */ (e.target.closest && e.target.closest('[data-gsc-from]'));
     if (src) return pickSource(root, st, src);
-    var r = e.target.closest && e.target.closest('.gsc-row');
-    var sw = r && r.querySelector('.rb-switch');
+    var r = /** @type {HTMLElement | null} */ (e.target.closest && e.target.closest('.gsc-row'));
+    var sw = /** @type {HTMLButtonElement | null} */ (r && r.querySelector('.rb-switch'));
     if (!sw || sw.disabled) return;
     var on = sw.getAttribute('aria-checked') !== 'true';
     sw.setAttribute('aria-checked', String(on));
-    r.classList.toggle('active', on);
+    /** @type {HTMLElement} */ (r).classList.toggle('active', on);
     updateOk(root, st);
   }
 
   // Review Changes: plan each class's copy, then show the check step.
+  /** @param {HTMLElement} root @param {import('../types/strict/L1-16').GscDialogState} st @param {((dstCids: string[]) => void) | undefined} onDone */
   function reviewChanges(root, st, onDone) {
     var srcCid = srcOf(st);
     var dsts = st.mode === 'from' ? [st.cid] : readDsts(root);
@@ -292,6 +313,7 @@ export const GradingSetupCopyDialog = (function () {
   }
 
   /* opts: { mode: 'to' | 'from', only: group key, onDone(dstCids) }. */
+  /** @param {string} cid @param {{ mode?: string, only?: string, onDone?: (dstCids: string[]) => void } | undefined} [opts] */
   function openDialog(cid, opts) {
     opts = opts || {};
     var targets = AssessmentCopy.copyTargets(cid);
@@ -316,10 +338,10 @@ export const GradingSetupCopyDialog = (function () {
         root.classList.add('gsc-dialog');
         render(root, st);
         root.addEventListener('click', function (e) {
-          press(root, st, e);
+          press(root, st, /** @type {import('../types/strict/L1-16').GscMouseEv} */ (e));
         });
         root.addEventListener('keydown', function (e) {
-          arrowSource(root, st, e);
+          arrowSource(root, st, /** @type {import('../types/strict/L1-16').GscKeyEv} */ (e));
         });
       },
       onOk: function (root) {

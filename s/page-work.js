@@ -98,7 +98,7 @@ export const StudentPageWork = (function () {
   function readyPages(ui, p) {
     var got = ui.workPages && p && ui.workPages.id === p.id ? ui.workPages : null;
     if (!got || got.state !== 'ready') return null;
-    return (Array.isArray(got.pages) ? got.pages : []).filter(function (pg) {
+    return (Array.isArray(got.pages) ? got.pages : []).filter(function (/** @type {{ url: string }} */ pg) {
       return pg && typeof pg.url === 'string' && PAGE_URL.test(pg.url);
     });
   }
@@ -111,7 +111,12 @@ export const StudentPageWork = (function () {
   /** @param {any} i @param {any} n */
   function arrowsHtml(i, n) {
     if (n < 2) return '';
-    let arrow = function (to, cls, label, off) {
+    let arrow = function (
+      /** @type {number} */ to,
+      /** @type {string} */ cls,
+      /** @type {string} */ label,
+      /** @type {boolean} */ off,
+    ) {
       return (
         '<button type="button" class="sp-work-turn ' +
         cls +
@@ -140,7 +145,7 @@ export const StudentPageWork = (function () {
       esc('Page ' + (i + 1) + ' of ' + pages.length) +
       '">' +
       pages
-        .map(function (pg, k) {
+        .map(function (/** @type {{ url: string }} */ pg, /** @type {number} */ k) {
           return (
             '<button type="button" class="sp-work-th' +
             (k === i ? ' sp-work-th-on' : '') +

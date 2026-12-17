@@ -4,11 +4,21 @@
    over what this file uses through configure(). It loads before page-assignments.js. */
 import { esc } from '../shared/html.js';
 
+/** @typedef {import('../types/strict/L1-11').L111LevelRow} L111LevelRow */
+/** @typedef {import('../types/strict/L1-11').L111Cell} L111Cell */
+
 export const AssignRevisions = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _criterionState, _refreshGraderChrome, _scoreTagObjs, _tagState, _workStudent, pageState, render;
+  var /** @type {import('../types/strict/L1-11').L111RevisionsHandover['_criterionState']} */ _criterionState,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['_refreshGraderChrome']} */ _refreshGraderChrome,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['_scoreTagObjs']} */ _scoreTagObjs,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['_tagState']} */ _tagState,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['_workStudent']} */ _workStudent,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L1-11').L111RevisionsHandover['render']} */ render;
+  /** @param {import('../types/strict/L1-11').L111RevisionsHandover} h */
   function configure(h) {
     if ('_criterionState' in h) _criterionState = h._criterionState;
     if ('_refreshGraderChrome' in h) _refreshGraderChrome = h._refreshGraderChrome;
@@ -41,22 +51,26 @@ export const AssignRevisions = (function () {
      Every answer is drawn only while the dialog still shows the same class,
      piece and student; the sheet's Return for Revision acts only while the
      sheet is still open on them. */
+  /** @param {string} cid @param {FvAssessment | null} a @param {string} sid @returns {GraderRevision | null} */
   function _graderRevisionOf(cid, a, sid) {
     if (!a || isDibelsScored(a) || !GraderWork.revisionsOnInClass(cid)) return null;
     var r = typeof getRevisionRequest === 'function' ? getRevisionRequest(cid, sid, a.id) : null;
     return r && r.state !== 'cancelled' ? r : null;
   }
   // The revision is in (sent, being graded, or its grade returned).
+  /** @param {GraderRevision | null} r @returns {r is GraderRevision} */
   function _revisionIn(r) {
     return !!r && !!r.revision_submission_id && r.state !== 'open';
   }
   // "Tue, Nov 10" for a 'YYYY-MM-DD'.
+  /** @param {string | null | undefined} day */
   function _reviseByText(day) {
     var d = parseLocalDate(String(day || ''));
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   }
   // "Nov 9, 7:12 pm", on the teacher's own clock.
+  /** @param {string | null | undefined} ts */
   function _revisionWhen(ts) {
     if (!ts) return '';
     var d = new Date(ts);
@@ -66,10 +80,11 @@ export const AssignRevisions = (function () {
     );
   }
   // The first version's submission, or null.
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderRevision} r @returns {GraderWorkSub | null} */
   function _revisionFirstSub(cid, a, sid, r) {
     var all = typeof getSubmissionVersions === 'function' ? getSubmissionVersions(cid, sid, a.id) : [];
     return (
-      all.find(function (s) {
+      all.find(function (/** @type {GraderWorkSub} */ s) {
         return s.id === r.first_submission_id;
       }) ||
       all[0] ||
@@ -77,6 +92,7 @@ export const AssignRevisions = (function () {
     );
   }
   // "Oct 30": when the first version came in, or '' when it is not known.
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderRevision} r @returns {string} */
   function _revisionFirstDay(cid, a, sid, r) {
     var sub = _revisionFirstSub(cid, a, sid, r);
     var at = (sub && (sub.sent_at || sub.created_at)) || r.first_returned_at;
@@ -85,6 +101,7 @@ export const AssignRevisions = (function () {
 
   // Return for Revision, or the state of the request and Take Back, after the row's Return.
   // html-safe: fixed labels; the name and the dates go through esc
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {AssignReturnArea} area @param {boolean} buttons @returns {string} */
   function _graderRevisionReturnHtml(cid, a, sid, area, buttons) {
     var g = pageState._grader;
     var busy = !!(g && g.revisionBusy);
@@ -121,6 +138,7 @@ export const AssignRevisions = (function () {
     );
   }
 
+  /** @param {string} what @param {HTMLElement} btn */
   function _graderRevisionAction(what, btn) {
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
@@ -131,6 +149,7 @@ export const AssignRevisions = (function () {
     if (what === 'revision-takeback') return _graderTakeBack(cid, a, sid, btn.dataset.id);
   }
 
+  /** @param {string} prefix */
   function _revisionKey(prefix) {
     return window.crypto && crypto.randomUUID
       ? crypto.randomUUID()
@@ -138,6 +157,7 @@ export const AssignRevisions = (function () {
   }
 
   /* Take Back: the request is withdrawn. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string | undefined} requestId */
   function _graderTakeBack(cid, a, sid, requestId) {
     var r = _graderRevisionOf(cid, a, sid);
     if (!r || r.id !== requestId) return;
@@ -158,12 +178,13 @@ export const AssignRevisions = (function () {
       g.revisionMsg = ok ? null : 'This couldn’t be taken back. Try again.';
       render();
       var back = g.overlay.querySelector('[data-grader="revision-open"], [data-grader="revision-takeback"]');
-      (back || g.overlay.querySelector('.grader-dialog')).focus({ preventScroll: true });
+      /** @type {HTMLElement} */ (back || g.overlay.querySelector('.grader-dialog')).focus({ preventScroll: true });
     });
   }
 
   /* The Return for Revision sheet, over the grader. */
   // html-safe: names, titles and criterion names go through esc; ids are escaped; labels are fixed words
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st */
   function _revisionSheetHtml(cid, a, st) {
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
     var criteria = ((rubric && rubric.criteria) || []).filter(Boolean);
@@ -178,7 +199,7 @@ export const AssignRevisions = (function () {
         ? '<label class="grader-sheet-label" for="grader-sheet-crit">Revise</label>' +
           '<select id="grader-sheet-crit" class="grader-sheet-crit"><option value="">The Whole Assignment</option>' +
           criteria
-            .map(function (c) {
+            .map(function (/** @type {FvCriterion} */ c) {
               return '<option value="' + esc(c.id) + '">' + esc((c.name || 'Criterion') + ' only') + '</option>';
             })
             .join('') +
@@ -193,6 +214,7 @@ export const AssignRevisions = (function () {
     );
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _graderOpenRevisionSheet(cid, a, sid) {
     var g = pageState._grader;
     var st = _workStudent(cid, sid);
@@ -205,15 +227,19 @@ export const AssignRevisions = (function () {
     var sheet = /** @type {any} */ (back.querySelector('.grader-sheet'));
     var fix = /** @type {any} */ (sheet.querySelector('.grader-sheet-fix'));
     var busy = false;
+    /** @returns {HTMLInputElement[]} */
     var fields = function () {
       return Array.prototype.slice.call(sheet.querySelectorAll('button, textarea, input, select'));
     };
     var close = function () {
       back.remove();
       if (pageState._grader !== g) return;
-      var to = g.overlay.querySelector('[data-grader="revision-open"]') || g.overlay.querySelector('.grader-dialog');
+      var to = /** @type {HTMLElement | null} */ (
+        g.overlay.querySelector('[data-grader="revision-open"]') || g.overlay.querySelector('.grader-dialog')
+      );
       if (to) to.focus({ preventScroll: true });
     };
+    /** @param {string} text */
     var say = function (text) {
       sheet.querySelector('.grader-sheet-msg').textContent = text;
     };
@@ -249,7 +275,7 @@ export const AssignRevisions = (function () {
           back.remove();
           render();
           var tb = g.overlay.querySelector('[data-grader="revision-takeback"]');
-          (tb || g.overlay.querySelector('.grader-dialog')).focus({ preventScroll: true });
+          /** @type {HTMLElement} */ (tb || g.overlay.querySelector('.grader-dialog')).focus({ preventScroll: true });
           return;
         }
         busy = false;
@@ -283,7 +309,7 @@ export const AssignRevisions = (function () {
         return !el.disabled;
       });
       if (!all.length) return;
-      var at = all.indexOf(document.activeElement);
+      var at = all.indexOf(/** @type {HTMLInputElement} */ (document.activeElement));
       if (e.shiftKey && at <= 0) {
         e.preventDefault();
         all[all.length - 1].focus();
@@ -301,18 +327,21 @@ export const AssignRevisions = (function () {
   /* The Revision card above the scoring, once the revision is in: what was
      asked, the student's note, and Before and After once the new grade is
      in (the first version's result and the grade now, a draft marked so). */
+  /** @param {string} cid @param {L111Cell | null | undefined} cell */
   function _cellShown(cid, cell) {
     if (!cell) return '';
     if (cell.kind === 'level') return formatLevel(cid, cell.value);
     return cell.kind === 'none' ? '' : String(cell.text || '');
   }
   // The levels of the first version and now, per criterion (or competency): [{ id, name, before, after }].
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderRevision} r @returns {L111LevelRow[]} */
   function _revisionLevelRows(cid, a, sid, r) {
     var firstCopy = r.first_grade || {};
+    /** @type {L111LevelRow[]} */
     var rows = [];
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
     if (rubric) {
-      (rubric.criteria || []).filter(Boolean).forEach(function (crit) {
+      (rubric.criteria || []).filter(Boolean).forEach(function (/** @type {FvCriterion} */ crit) {
         /** @type {any} */ var was = null;
         rubricCriterionScoreKeys(crit).some(function (k) {
           var p = (firstCopy.criteria || {})[k];
@@ -344,6 +373,7 @@ export const AssignRevisions = (function () {
   }
 
   // "(a day early)", "(3 days late)": when the revision came in against Revise By.
+  /** @param {GraderRevision} r */
   function _revisionTiming(r) {
     if (!r.revise_by || !r.revision_sent_at) return '';
     var sent = new Date(r.revision_sent_at);
@@ -358,6 +388,7 @@ export const AssignRevisions = (function () {
   }
 
   // html-safe: the student's words, names, dates and levels go through esc; labels are fixed words
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st */
   function _graderRevisionCardHtml(cid, a, st) {
     var r = _graderRevisionOf(cid, a, st.id);
     if (!_revisionIn(r)) return '';
@@ -404,6 +435,7 @@ export const AssignRevisions = (function () {
     return html + '</section>';
   }
 
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {FvStudent} st */
   function _refreshGraderRevision(dialog, cid, a, st) {
     var html = _graderRevisionCardHtml(cid, a, st);
     var box = dialog.querySelector('.grader-revision-host');
@@ -430,10 +462,11 @@ export const AssignRevisions = (function () {
      competency) the first version had a level for, once the revision is
      in; and "Pick the level for the new version." while the revision is not
      graded yet, on the criteria the request named (all, when it named none). */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _refreshGraderWas(dialog, cid, a, sid) {
     var r = _graderRevisionOf(cid, a, sid);
     var rows = _revisionIn(r) ? _revisionLevelRows(cid, a, sid, r) : [];
-    var day = rows.length ? _revisionFirstDay(cid, a, sid, r) : '';
+    var day = rows.length ? _revisionFirstDay(cid, a, sid, /** @type {GraderRevision} */ (r)) : '';
     var named = (r && r.criterion_ids) || [];
     var cards = dialog.querySelectorAll('.grader-body .grdt-crit[data-critid], .grader-body .grdl-card[data-tag]');
     Array.prototype.forEach.call(cards, function (card) {
@@ -442,7 +475,8 @@ export const AssignRevisions = (function () {
         return String(x.id) === id;
       });
       var text = row && row.before ? 'Was ' + row.before + ' on the ' + (day ? day + ' version' : 'first version') : '';
-      var pick = !!text && r.state === 'sent' && (!named.length || named.indexOf(id) >= 0);
+      var pick =
+        !!text && /** @type {GraderRevision} */ (r).state === 'sent' && (!named.length || named.indexOf(id) >= 0);
       var key = text + (pick ? '|pick' : '');
       var was = card.querySelector('.grader-was');
       if ((was ? was._fvKey : '') === key) return;
