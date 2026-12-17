@@ -21,6 +21,7 @@ const ON_SCALE = [
   'teacher-mobile/group-rows.css',
   'teacher/assign-group-lines.css',
   'teacher/assign-views.css',
+  'teacher/recently-deleted.css',
 ];
 
 // Positioning geometry, not spacing: the column resize handle's line is

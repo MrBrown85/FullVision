@@ -14,9 +14,10 @@ export const PageGradebook = (function () {
      file that moves to its own file can be handed it once. */
   /**
    * @typedef {{ sid: string, status: string }} GradebookStatusMark
-   * @typedef {{ cid: string, aid: string, statuses: GradebookStatusMark[], still?: () => boolean, back?: () => void }} GradebookBulkUndo
-   * @typedef {{ cid: string, sid: string, aid: string, tagIds: string[], prevEntries: (FvScoreEntry | null)[], after?: string, checkIds?: string[], statuses?: undefined }} GradebookScoreUndo
-   * @typedef {GradebookScoreUndo | GradebookBulkUndo} GradebookUndo
+   * @typedef {{ cid: string, aid: string, statuses: GradebookStatusMark[], still?: () => boolean, back?: () => void, deleted?: undefined }} GradebookBulkUndo
+   * @typedef {{ cid: string, sid: string, aid: string, tagIds: string[], prevEntries: (FvScoreEntry | null)[], after?: string, checkIds?: string[], statuses?: undefined, deleted?: undefined }} GradebookScoreUndo
+   * @typedef {{ cid: string, aid: string, deleted: true, redraw: () => void, statuses?: undefined, sid?: undefined }} GradebookDeleteUndo
+   * @typedef {GradebookScoreUndo | GradebookBulkUndo | GradebookDeleteUndo} GradebookUndo
    * @typedef {{ byAid: Record<string, string[]>, bySid: Record<string, boolean>, total: number, returns: Record<string, string[]> }} GradebookDrafts
    * @typedef {{ total: number, byAid: Record<string, string[]>, bySid: Record<string, boolean>, n: Record<string, number> }} GradebookWork
    * @typedef {{ total: number, byAid: Record<string, boolean>, bySid: Record<string, boolean>, cells: Record<string, FvQuestionRow> }} GradebookQuestions
@@ -375,9 +376,7 @@ export const PageGradebook = (function () {
     if (typeof setActiveTerm === 'function') setActiveTerm(cid, null);
     var everyAssessment = getAssignedAssessments(cid);
     var allAssessments = everyAssessment
-      .filter(function (/** @type {FvAssessment} */ a) {
-        return !_pendingDeleteAids[a.id];
-      })
+      .slice()
       .sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
         return (a.date || '').localeCompare(b.date || '');
       });
@@ -2654,6 +2653,7 @@ export const PageGradebook = (function () {
     for (var i = _undoStack.length - 1; i >= 0; i--) {
       if (_undoStack[i].cid !== state.activeCourse) continue;
       var undo = _undoStack.splice(i, 1)[0];
+      if (undo.deleted) return RecentlyDeleted.canUndo(undo.cid, undo.aid) ? undo : null;
       if (undo.statuses) return _bulkStatusStillSet(undo) ? undo : null;
       return _undoCellState(undo.cid, undo.sid, undo.aid, undo.tagIds) === undo.after ? undo : null;
     }
@@ -3538,134 +3538,27 @@ export const PageGradebook = (function () {
         // destructive actions in the gradebook.
         // The dialog names the assignment so a click on the wrong column is
         // caught before anything happens.
-        var title = assess && assess.title ? assess.title : 'this assessment';
-        // A linked copy in another class stays; say so, as Assignments does.
-        var copyNote = window.AssessmentCopy && assess ? AssessmentCopy.deleteNote(state.activeCourse, assess) : '';
-        // Photos students sent for it go too (S8-F1, Colin's ruling 102). A class
-        // whose work this session has not read is read first; if that read fails
-        // the dialog says photos go rather than miss them.
-        var cid = state.activeCourse;
-        _photosBeforeDelete(cid, aid, function (/** @type {number} */ sentPhotos, /** @type {boolean} */ maybe) {
-          if (state.activeCourse !== cid) return;
-          var sent = sentPhotos
-            ? 'the photos ' + sentPhotos + (sentPhotos === 1 ? ' student' : ' students') + ' sent for it.'
-            : maybe
-              ? 'any photos students sent for it.'
-              : '';
-          showConfirm(
-            'Delete “' + title + '”?',
-            sent
-              ? 'All scores, statuses, and observations linked to this assessment will be removed, and ' +
-                  sent +
-                  copyNote +
-                  " You can undo this for a few seconds. After that, deleted photos can't come back."
-              : 'All scores, statuses, and observations linked to this assessment will be removed.' +
-                  copyNote +
-                  ' You can undo this for a few seconds.',
-            'Delete',
-            'danger',
-            function () {
-              _deleteAssessWithUndo(cid, aid, title);
-            },
-          );
-        });
+        // Asks, then moves it to Recently Deleted, with Undo and Cmd/Ctrl+Z (teacher/recently-deleted-ui.js).
+        _deleteAssess(state.activeCourse, aid);
       }
       _dismissContextMenu();
     });
   }
 
-  /* The same, read from the server first when this session has not read the
-     class's work (readStudentWorkForDelete: Send Work off reads nothing
-     else); then(count, maybe), maybe true when that read failed. At once
-     when nothing needs reading. */
-  function _photosBeforeDelete(
-    /** @type {string} */ cid,
-    /** @type {string} */ aid,
-    /** @type {(count: number, maybe: boolean) => void} */ then,
-  ) {
-    var read = typeof readStudentWorkForDelete === 'function' ? readStudentWorkForDelete(cid) : null;
-    if (!read) return then(_studentsWithSentPhotos(cid, aid), false);
-    return read.then(function (/** @type {{ known?: boolean } | null} */ res) {
-      return then(_studentsWithSentPhotos(cid, aid), !(res && res.known));
+  /* Delete Assignment: asked first, then moved to Recently Deleted at once (shared/data-recently-deleted.js). The
+     toast's Undo and Cmd/Ctrl+Z put it back while it is the newest step, after the toast too. */
+  function _deleteAssess(/** @type {string} */ cid, /** @type {string} */ aid) {
+    var redraw = function () {
+      if (state._mounted && state.activeCourse === cid) render();
+    };
+    RecentlyDeletedUi.ask(cid, aid, redraw, {
+      done: function () {
+        _undoStack.push(/** @type {GradebookDeleteUndo} */ ({ cid: cid, aid: aid, deleted: true, redraw: redraw }));
+        while (_undoStack.length > 50) _undoStack.shift();
+      },
     });
   }
-
-  /* S8-F1: how many students have photos sent for `aid`, which Delete
-     Assessment deletes with it: students not pages, whoever sent it
-     (CmStudentPage.studentsWithPhotos, the one question). 0, and the dialog
-     reads as it always has, while the class's build switch is off or nothing
-     has been sent. Send Work is not asked: photos sent before it was turned
-     off are still deleted. */
-  function _studentsWithSentPhotos(/** @type {string} */ cid, /** @type {string} */ aid) {
-    if (!aid || typeof CmStudentPage === 'undefined' || !CmStudentPage.studentsWithPhotos) return 0;
-    return Object.keys(CmStudentPage.studentsWithPhotos(cid, aid)).length;
-  }
-
-  /* Delete Assignment hides the column and offers Undo (the toast's button or
-     Cmd/Ctrl+Z). The delete reaches the data layer only when the toast closes
-     without Undo: it times out, another toast replaces it, or the page is left. */
-  var _pendingDeleteAids = /** @type {Record<string, string>} */ ({}); // aid → cid, hidden until the Undo window closes
-  var DELETE_UNDO_MS = 10000;
   state._mounted = false;
-
-  function _deleteAssessWithUndo(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ title) {
-    if (_pendingDeleteAids[aid]) return;
-    _pendingDeleteAids[aid] = cid;
-    render();
-    var settled = false;
-    showUndoToast(
-      'Deleted “' + title + '”',
-      function () {
-        if (settled) return;
-        settled = true;
-        delete _pendingDeleteAids[aid];
-        if (state._mounted && state.activeCourse === cid) render();
-      },
-      function () {
-        if (settled) return;
-        settled = true;
-        delete _pendingDeleteAids[aid];
-        _commitDeleteAssess(cid, aid);
-        if (state._mounted && state.activeCourse === cid) render();
-      },
-      DELETE_UNDO_MS,
-    );
-  }
-
-  // Closing the tab inside the undo window still deletes.
-  if (typeof window.addEventListener === 'function')
-    window.addEventListener('pagehide', function () {
-      if (Object.keys(_pendingDeleteAids).length && typeof dismissUndoToast === 'function') dismissUndoToast();
-    });
-
-  function _commitDeleteAssess(/** @type {string} */ cid, /** @type {string} */ aid) {
-    var assessments = getAssessments(cid).filter(function (/** @type {FvAssessment} */ a) {
-      return a.id !== aid;
-    });
-    saveAssessments(cid, assessments);
-    var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
-    Object.keys(scores).forEach(function (sid) {
-      scores[sid] = scores[sid].filter(function (e) {
-        return e.assessmentId !== aid;
-      });
-    });
-    Grader.deleteAssessmentScores(cid, aid, scores);
-    // P6.5: previously this branch only cleaned scores+assessments,
-    // leaving status pills + observations orphaned in LS and on the
-    // server. Mirror page-assignments.js's deleteAssess so the two
-    // delete entry points produce the same canonical end state.
-    var statuses = getAssignmentStatuses(cid);
-    var statusChanged = false;
-    Object.keys(statuses).forEach(function (k) {
-      if (k.endsWith(':' + aid)) {
-        delete statuses[k];
-        statusChanged = true;
-      }
-    });
-    if (statusChanged) Grader.deleteAssessmentStatuses(cid, aid, statuses);
-    deleteAssessmentObservations(cid, aid);
-    clearProfCache();
-  }
 
   /* ── Scores tab: column-focus score mode ────────────────── */
   function enterScoreMode(/** @type {string} */ assessmentId) {
@@ -3987,23 +3880,15 @@ export const PageGradebook = (function () {
     // the field's own undo.
     var inTextField =
       e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable === true;
-    // While a deleted assignment can still be brought back, Cmd+Z does that first.
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      e.key === 'z' &&
-      !e.shiftKey &&
-      !inTextField &&
-      Object.keys(_pendingDeleteAids).length &&
-      typeof executeUndo === 'function'
-    ) {
-      e.preventDefault();
-      executeUndo();
-      return;
-    }
     if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey && !inTextField && _undoStack.length > 0) {
       e.preventDefault();
       var undo = _takeUndo();
       if (!undo) return;
+      if (undo.deleted) {
+        if (typeof dismissUndoToast === 'function') dismissUndoToast();
+        RecentlyDeletedUi.undo(undo.cid, undo.aid, undo.redraw);
+        return;
+      }
       if (undo.statuses) {
         _undoBulkStatus(undo);
         return;

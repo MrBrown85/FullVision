@@ -239,8 +239,8 @@ export const v2Queue = (function () {
   }
 
   /* Writes that act on a whole assessment column. */
-  /** @type {Record<string, boolean>} */
-  var BARRIER_ENDPOINTS = { clear_column_scores: true, delete_assessment: true };
+  /** @type {RegExp} */
+  var BARRIER_ENDPOINTS = /^(clear_column_scores|delete_assessment|restore_assessment|delete_assessment_forever)$/;
 
   /* The assessment an entry touches, or null. Read from the payload each time
      (not stored) so a local id that rewrite() replaces is followed. */
@@ -250,7 +250,7 @@ export const v2Queue = (function () {
    */
   function _assessmentOf(entry) {
     var p = entry.payload || {};
-    if (entry.endpoint === 'delete_assessment') return p.p_id || p.p_assessment_id || null;
+    if (BARRIER_ENDPOINTS.test(entry.endpoint) && entry.endpoint !== 'clear_column_scores') return p.p_id || null;
     return p.p_assessment_id || null;
   }
 
@@ -258,7 +258,7 @@ export const v2Queue = (function () {
    * @param {QueueEntry} entry
    */
   function _isBarrier(entry) {
-    return !!BARRIER_ENDPOINTS[entry.endpoint];
+    return BARRIER_ENDPOINTS.test(entry.endpoint);
   }
 
   /* A class restore (import_json_restore) writes a whole class, with ids
