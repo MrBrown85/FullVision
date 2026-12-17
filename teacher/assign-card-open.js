@@ -8,16 +8,17 @@ export const AssignCardOpen = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _afterCardsDrawn,
-    _hideAfTip,
-    _hideChipTip,
-    _scrollIntoViewIfNeeded,
-    _toolbarState,
-    pageState,
-    render,
-    _cardBodyHtml,
-    _cardOpen,
-    _refreshCardCounts;
+  var /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_afterCardsDrawn']} */ _afterCardsDrawn,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_hideAfTip']} */ _hideAfTip,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_hideChipTip']} */ _hideChipTip,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_scrollIntoViewIfNeeded']} */ _scrollIntoViewIfNeeded,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_toolbarState']} */ _toolbarState,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['pageState']} */ pageState,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['render']} */ render,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_cardBodyHtml']} */ _cardBodyHtml,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_cardOpen']} */ _cardOpen,
+    /** @type {import('../types/strict/L1-10').AssignCardOpenHandover['_refreshCardCounts']} */ _refreshCardCounts;
+  /** @param {import('../types/strict/L1-10').AssignCardOpenHandover} h */
   function configure(h) {
     if ('_afterCardsDrawn' in h) _afterCardsDrawn = h._afterCardsDrawn;
     if ('_hideAfTip' in h) _hideAfTip = h._hideAfTip;
@@ -51,6 +52,7 @@ export const AssignCardOpen = (function () {
      redraw took 260 ms of script). False when the page must be drawn
      again instead: a card not on the page, or a folder the teacher closed
      that must now open or close. */
+  /** @param {string[]} aids */
   function _redrawCards(aids) {
     var cid = pageState.activeCourse;
     var main = document.getElementById('main');
@@ -59,16 +61,18 @@ export const AssignCardOpen = (function () {
     if (pageState.showUngraded || pageState._toReturnOnly) return false;
     var opensFolders = pageState.filterCategories.length > 0 || !!pageState.assessSearch;
     var all = getAssessments(cid);
+    /** @type {Record<string, FvAssessment>} */
     var byId = {};
-    all.forEach(function (a) {
+    all.forEach(function (/** @type {FvAssessment} */ a) {
       byId[a.id] = a;
     });
+    /** @type {{ card: HTMLElement, a: FvAssessment }[]} */
     var cards = [];
     for (var i = 0; i < aids.length; i++) {
-      var card = document.getElementById('ac-' + aids[i]);
+      var card = /** @type {HTMLElement | null} */ (document.getElementById('ac-' + aids[i]));
       var a = card && main.contains(card) && byId[aids[i]];
       if (!a) return false;
-      cards.push({ card: card, a: a });
+      cards.push({ card: /** @type {HTMLElement} */ (card), a: a }); // card is set when a is
     }
     // A folder the teacher closed is drawn open only while a card in it is
     // held open (renderAssessmentList): every folder is checked, since Expand
@@ -88,7 +92,7 @@ export const AssignCardOpen = (function () {
     var scores = getScores(cid);
     refreshCounts(byId, students);
     var focusSt = pageState.focusStudentId
-      ? students.find(function (st) {
+      ? students.find(function (/** @type {FvStudent} */ st) {
           return st.id === pageState.focusStudentId;
         })
       : null;
@@ -97,7 +101,7 @@ export const AssignCardOpen = (function () {
     var motion = cards.length === 1 ? window.ExpandMotion : null;
     cards.forEach(function (c) {
       var open = _cardOpen(c.a.id);
-      var body = c.card.querySelector('.assess-body');
+      var body = /** @type {HTMLElement} */ (c.card.querySelector('.assess-body'));
       var wasOpen = c.card.classList.contains('open');
       if (motion) motion.settle(c.card, body, 'is-closing');
       c.card.className = 'assess-card' + (open ? ' open active' : '');
@@ -134,6 +138,7 @@ export const AssignCardOpen = (function () {
     _refreshCardCounts(cid, pieces, list, ids);
   }
 
+  /** @param {string} aid */
   function toggleAssess(aid) {
     if (pageState.focusStudentId) {
       if (pageState._allExpanded) {
@@ -150,20 +155,24 @@ export const AssignCardOpen = (function () {
     if (!_redrawCards([aid])) render();
   }
   // Expand and Collapse draw or empty only the cards that change.
+  /** @param {() => void} change */
   function _setAllOpen(change) {
     var was = _cardsOnPage().filter(_cardOpen);
     change();
     var now = _cardsOnPage();
-    var changed = now.filter(function (aid) {
+    var changed = now.filter(function (/** @type {string} */ aid) {
       var wasOpen = was.indexOf(aid) >= 0;
       return _cardOpen(aid) !== wasOpen;
     });
     if (!_redrawCards(changed)) render();
   }
+  /** @returns {string[]} */
   function _cardsOnPage() {
-    return Array.prototype.map.call(document.querySelectorAll('#main .assess-card'), function (el) {
-      return el.id.slice(3);
-    });
+    return /** @type {string[]} */ (
+      Array.prototype.map.call(document.querySelectorAll('#main .assess-card'), function (/** @type {Element} */ el) {
+        return el.id.slice(3);
+      })
+    );
   }
   function expandAllAssess() {
     _setAllOpen(function () {
@@ -171,7 +180,7 @@ export const AssignCardOpen = (function () {
       pageState._collapsedIds.clear();
       pageState.openAssessIds.clear();
       if (!pageState.focusStudentId)
-        getAssessments(pageState.activeCourse).forEach(function (a) {
+        getAssessments(pageState.activeCourse).forEach(function (/** @type {FvAssessment} */ a) {
           pageState.openAssessIds.add(a.id);
         });
     });
@@ -185,6 +194,7 @@ export const AssignCardOpen = (function () {
   }
 
   /* ── Rubric view toggle ─────────────────────────────────── */
+  /** @param {string} aid @param {boolean} isRubric */
   function setRubricView(aid, isRubric) {
     pageState.rubricViewStates[aid] = isRubric;
     render();
@@ -194,6 +204,7 @@ export const AssignCardOpen = (function () {
   /* ── Keyboard Navigation ────────────────────────────────── */
   // A level click ran scrollIntoView straight after its writes (49 ms of
   // layout); the row is now scrolled to, when out of sight, after the frame's.
+  /** @param {HTMLElement | null} el */
   function kbFocusCell(el) {
     if (pageState._kbFocusEl) pageState._kbFocusEl.classList.remove('kb-focus');
     pageState._kbFocusEl = el;
@@ -202,15 +213,18 @@ export const AssignCardOpen = (function () {
       _scrollIntoViewIfNeeded(el, { block: 'nearest' }, true);
     }
   }
+  /** @param {string} direction */
   function navigateKb(direction) {
     if (!pageState._kbFocusEl) return;
     if (pageState._kbFocusEl.classList.contains('rsg-criterion-row')) {
       var grid = pageState._kbFocusEl.closest('.rsg-grid');
       if (!grid) return;
       // A member's own line while they are Missing or Excused is passed over (teacher/assign-group-lines.js).
-      var allCritRows = Array.from(grid.querySelectorAll('.rsg-criterion-row')).filter(function (r) {
-        return r === pageState._kbFocusEl || !r.closest('.gfl-line.is-away');
-      });
+      var allCritRows = /** @type {HTMLElement[]} */ (Array.from(grid.querySelectorAll('.rsg-criterion-row'))).filter(
+        function (r) {
+          return r === pageState._kbFocusEl || !r.closest('.gfl-line.is-away');
+        },
+      );
       var curIdx = allCritRows.indexOf(pageState._kbFocusEl);
       if (curIdx < 0) return;
       var newIdx = curIdx;

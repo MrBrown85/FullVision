@@ -9,15 +9,24 @@ export const CmRosterImport = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var _cmGuardians, state, _cmJoinWords, _cmPlural, _cmRenderAndFocus, _cmTabShown, renderClassManager;
+  /** @typedef {import('../types/strict/L2-23').RiHandover} Host */
+  var /** @type {Host['_cmGuardians']} */ _cmGuardians,
+    /** @type {import('../types/strict/L2-23').RiState} */ state,
+    /** @type {Host['_cmJoinWords']} */ _cmJoinWords,
+    /** @type {Host['_cmPlural']} */ _cmPlural,
+    /** @type {Host['_cmRenderAndFocus']} */ _cmRenderAndFocus,
+    /** @type {Host['_cmTabShown']} */ _cmTabShown,
+    /** @type {Host['renderClassManager']} */ renderClassManager;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('_cmGuardians' in h) _cmGuardians = h._cmGuardians;
-    if ('state' in h) state = h.state;
-    if ('_cmJoinWords' in h) _cmJoinWords = h._cmJoinWords;
-    if ('_cmPlural' in h) _cmPlural = h._cmPlural;
-    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = h._cmRenderAndFocus;
-    if ('_cmTabShown' in h) _cmTabShown = h._cmTabShown;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
+    if ('_cmGuardians' in h) _cmGuardians = /** @type {Host['_cmGuardians']} */ (h._cmGuardians);
+    if ('state' in h) state = /** @type {import('../types/strict/L2-23').RiState} */ (/** @type {unknown} */ (h.state));
+    if ('_cmJoinWords' in h) _cmJoinWords = /** @type {Host['_cmJoinWords']} */ (h._cmJoinWords);
+    if ('_cmPlural' in h) _cmPlural = /** @type {Host['_cmPlural']} */ (h._cmPlural);
+    if ('_cmRenderAndFocus' in h) _cmRenderAndFocus = /** @type {Host['_cmRenderAndFocus']} */ (h._cmRenderAndFocus);
+    if ('_cmTabShown' in h) _cmTabShown = /** @type {Host['_cmTabShown']} */ (h._cmTabShown);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {Host['renderClassManager']} */ (h.renderClassManager);
   }
 
   /* ── Import Roster ───────────────────────────────────────────
@@ -46,6 +55,7 @@ export const CmRosterImport = (function () {
     _cmFocus(choose);
   }
 
+  /** @param {(Element & { focus?: () => void }) | null} el */
   function _cmFocus(el) {
     if (el && typeof el.focus === 'function') el.focus();
   }
@@ -118,6 +128,7 @@ export const CmRosterImport = (function () {
   }
 
   /* An Excel file, or a file with nothing in it. */
+  /** @param {{ kind: string, fileName?: string }} err */
   function _cmImportErrorHtml(err) {
     var title, text, hint;
     if (err.kind === 'excel') {
@@ -171,12 +182,15 @@ export const CmRosterImport = (function () {
      is open, and only students with nothing recorded yet (no scores,
      observations, notes, goals, reflections or ratings). Renames and
      updated details stay as they are. */
+  /** @param {string} id */
   function _cmStudentIdNow(id) {
     return typeof _resolveKnownId === 'function' ? _resolveKnownId('student', id) || id : id;
   }
 
+  /** @param {string} cid */
   function _cmImportNewIds(cid) {
     var done = state.cmImportDone;
+    /** @type {Record<string, boolean>} */
     var ids = {};
     if (!done || done.cid !== cid || done.undone) return ids;
     done.added.forEach(function (id) {
@@ -188,6 +202,7 @@ export const CmRosterImport = (function () {
 
   function _cmRosterOnlyIds() {
     if (!state.cmRosterOnly) return null;
+    /** @type {Record<string, boolean>} */
     var ids = {};
     state.cmRosterOnly.forEach(function (id) {
       ids[id] = true;
@@ -209,9 +224,11 @@ export const CmRosterImport = (function () {
   ];
 
   /* Anything recorded for this student in this class yet. */
+  /** @param {string} cid @param {string} sid */
   function _cmStudentHasWork(cid, sid) {
     var has = _CM_RECORD_GETTERS.some(function (name) {
-      var get = typeof globalThis !== 'undefined' ? globalThis[name] : undefined;
+      var get =
+        typeof globalThis !== 'undefined' ? /** @type {Record<string, unknown>} */ (globalThis)[name] : undefined;
       if (typeof get !== 'function') return false;
       var v = (get(cid) || {})[sid];
       if (v === undefined || v === null || v === '') return false;
@@ -226,6 +243,7 @@ export const CmRosterImport = (function () {
     });
   }
 
+  /** @param {string} cid */
   function _cmImportDoneHtml(cid) {
     var done = state.cmImportDone;
     if (!done || done.cid !== cid) return '';
@@ -261,14 +279,16 @@ export const CmRosterImport = (function () {
         lines += '<p>' + esc(said.length ? said.join(', ') + '.' : 'Nothing changed.') + '</p>';
       }
       var roster = getStudents(cid);
+      /** @type {Record<string, boolean>} */
       var here = {};
-      roster.forEach(function (s) {
+      roster.forEach(function (/** @type {{ id: string }} */ s) {
         here[s.id] = true;
       });
       var blanks = done.blanks.filter(function (b) {
         return here[_cmStudentIdNow(b.sid)] || here[b.sid];
       });
       if (blanks.length) {
+        /** @type {Record<string, boolean>} */
         var who = {};
         blanks.forEach(function (b) {
           who[b.sid] = true;
@@ -341,13 +361,14 @@ export const CmRosterImport = (function () {
      been recorded for them. Renames and details stay. */
   function cmUndoImport() {
     var done = state.cmImportDone;
-    var cid = state.cmSelectedCourse;
+    var cid = /** @type {string} */ (state.cmSelectedCourse);
     if (!done || done.cid !== cid || done.undone) return;
     var removed = 0;
+    /** @type {string[]} */
     var kept = [];
     done.added.forEach(function (id) {
       var sid = _cmStudentIdNow(id);
-      var st = getStudents(cid).find(function (s) {
+      var st = getStudents(cid).find(function (/** @type {{ id: string }} */ s) {
         return s.id === sid || s.id === id;
       });
       if (!st) return;

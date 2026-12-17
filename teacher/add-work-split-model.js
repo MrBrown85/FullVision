@@ -26,6 +26,12 @@ export const AddWorkSplitModel = (function () {
   // stays on screen, dimmed, one click from kept.
   var BLANK_BELOW = 2.6;
 
+  /** @typedef {import('../types/strict/L0-05').ScanPageFile} WorkPage */
+  /** @typedef {import('../types/strict/L0-05').ScanSticker} ScanSticker */
+  /** @typedef {import('../types/strict/L0-05').ScanState} ScanState */
+  /** @typedef {import('../types/strict/L0-05').ScanRun} ScanRun */
+  /** @typedef {import('../types/strict/L0-05').ScanGiven} ScanGiven */
+
   function _maxPiece() {
     return typeof STUDENT_WORK_MAX_PAGES === 'number' ? STUDENT_WORK_MAX_PAGES : MAX_PIECE_PAGES;
   }
@@ -33,6 +39,7 @@ export const AddWorkSplitModel = (function () {
   /* ── Names ──────────────────────────────────────────────────── */
 
   // Capitals, accents and extra spaces ignored: "  Zoë " → "zoe".
+  /** @param {unknown} text */
   function fold(text) {
     return String(text || '')
       .normalize('NFD')
@@ -42,9 +49,11 @@ export const AddWorkSplitModel = (function () {
       .trim();
   }
 
+  /** @param {FvStudent | null | undefined} st */
   function _first(st) {
     return String((st && (st.preferred || st.firstName || st.lastName)) || '');
   }
+  /** @param {FvStudent | null | undefined} st */
   function _full(st) {
     return ((st && (st.preferred || st.firstName || '')) + ' ' + ((st && st.lastName) || '')).trim();
   }
@@ -53,10 +62,12 @@ export const AddWorkSplitModel = (function () {
      `text`, best first: those on no other piece before those already named
      (`used`: sid → true), then full-name starts, then first names, then last
      names, then the class list's order. [] for empty text. */
+  /** @param {FvStudent[] | undefined} list @param {unknown} text @param {Record<string, unknown>} used */
   function matches(list, text, used) {
     var t = fold(text);
     if (!t) return [];
     used = used || {};
+    /** @type {{ st: FvStudent, how: number, i: number, used: boolean }[]} */
     var out = [];
     (list || []).forEach(function (st, i) {
       var names = [_full(st), _first(st), st.firstName, st.lastName]
@@ -83,12 +94,14 @@ export const AddWorkSplitModel = (function () {
 
   /* Pages per Student to start with: the kept pages over the students
      listed, when that is a whole number from 1 to 30; otherwise 1. */
+  /** @param {number} kept @param {number} students */
   function startPer(kept, students) {
     if (!students || kept % students) return 1;
     var n = kept / students;
     return n >= 1 && n <= _maxPiece() ? n : 1;
   }
 
+  /** @param {unknown} sharpness */
   function isBlank(sharpness) {
     return typeof sharpness === 'number' && sharpness < BLANK_BELOW;
   }
@@ -110,6 +123,7 @@ export const AddWorkSplitModel = (function () {
      gets the listed student in its place, but only while there is one
      piece for each student listed: a pile one paper short would otherwise
      give every piece after the gap to the next student down. */
+  /** @param {ScanGiven[] | undefined} given @param {FvStudent[] | undefined} students */
   function model(given, students) {
     var pages = (given || []).map(function (g, i) {
       return { no: i + 1, page: g.page, blank: !!g.blank, kept: false, cut: false };
@@ -120,6 +134,7 @@ export const AddWorkSplitModel = (function () {
        them for the pieces' first pages). Kept against the page, as a typed
        name is. stickersOn: once stickers are being read, an emptied box is
        kept as "no one" so the piece's sticker does not name it again. */
+    /** @type {ScanState} */
     var st = {
       per: 1,
       leaveOut: true,
@@ -131,12 +146,14 @@ export const AddWorkSplitModel = (function () {
       stickersOn: false,
     };
 
+    /** @param {{ blank: boolean, kept: boolean }} p */
     function out(p) {
       return st.leaveOut && p.blank && !p.kept;
     }
 
     // Runs of pages from one cut to the next: [{ from, to, kept: [index] }].
     function _runs() {
+      /** @type {ScanRun[]} */
       var runs = [];
       pages.forEach(function (p, i) {
         if (i === 0 || p.cut) runs.push({ from: i, to: i, kept: [] });
@@ -167,6 +184,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     function _keptAll() {
+      /** @type {number[]} */
       var k = [];
       pages.forEach(function (p, i) {
         if (!out(p)) k.push(i);
@@ -176,6 +194,7 @@ export const AddWorkSplitModel = (function () {
 
     // From kept page `at` (a place in the kept pages) on, a new piece every
     // Pages per Student; every cut after page index `after` is cleared first.
+    /** @param {number} after @param {number} at */
     function _recut(after, at) {
       pages.forEach(function (p, i) {
         if (i > after) p.cut = false;
@@ -207,11 +226,13 @@ export const AddWorkSplitModel = (function () {
       var runs = _runs();
       var byList = st.order === 'list' && runs.length === list.length;
       var has = Object.prototype.hasOwnProperty;
+      /** @type {Record<string, number>} */
       var typedAt = {};
       runs.forEach(function (r, at) {
         var no = pages[r.kept[0]].no;
         if (has.call(st.pins, no) && st.pins[no]) typedAt[st.pins[no]] = at;
       });
+      /** @type {Record<string, number[]>} */
       var clashFrom = {};
       var out2 = runs.map(function (r, at) {
         var first = pages[r.kept[0]];
@@ -276,7 +297,7 @@ export const AddWorkSplitModel = (function () {
           sticker: sticker,
           bySticker: bySticker,
           clash: clash,
-          clashFrom: [],
+          clashFrom: /** @type {number[]} */ ([]),
           wrong: wrong,
           pending: pending,
         };
@@ -290,7 +311,9 @@ export const AddWorkSplitModel = (function () {
     /* A piece's kept pages as runs that sit together in the scan: [[3, 5]]
        for pages 3 to 5 (a blank page 4 left out between them), [[7, 8],
        [21, 21]] once page 21 was moved onto it. */
+    /** @param {ScanRun} r */
     function _spans(r) {
+      /** @type {{ a: number, b: number }[]} */
       var spans = [];
       /** @type {any} */
       var prev = null;
@@ -312,11 +335,13 @@ export const AddWorkSplitModel = (function () {
         });
     }
 
+    /** @param {number} no */
     function _index(no) {
       for (var i = 0; i < pages.length; i++) if (pages[i].no === no) return i;
       return -1;
     }
 
+    /** @param {number} n */
     function setPer(n) {
       n = Math.max(1, Math.min(_maxPiece(), Math.round(Number(n) || 1)));
       st.per = n;
@@ -325,6 +350,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     // Piece `at` takes the next piece's first page; every piece after is cut again.
+    /** @param {number} at */
     function more(at) {
       var ps = pieces();
       var p = ps[at];
@@ -335,6 +361,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     // Piece `at` gives its last page to the next piece; every piece after is cut again.
+    /** @param {number} at */
     function fewer(at) {
       var p = pieces()[at];
       if (!p || p.nos.length < 2) return false;
@@ -361,6 +388,7 @@ export const AddWorkSplitModel = (function () {
          (`gone`: { at, sid }).
        A piece holds 30 pages at most: a full piece takes none
        ('too_many_pages'). Only a page in a piece moves (not one left out). */
+    /** @param {number} no @param {number} toAt @param {number | null} [pos] */
     function move(no, toAt, pos) {
       var ps = pieces();
       var src = ps.find(function (p) {
@@ -395,6 +423,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     // A blank page kept, or left out again. Only a blank page is ever left out.
+    /** @param {number} no @param {unknown} on */
     function keep(no, on) {
       var i = _index(no);
       if (i < 0 || !pages[i].blank) return false;
@@ -403,16 +432,19 @@ export const AddWorkSplitModel = (function () {
       return true;
     }
 
+    /** @param {unknown} on */
     function setLeaveOut(on) {
       st.leaveOut = !!on;
       _tidy();
     }
 
+    /** @param {string} order */
     function setOrder(order) {
       st.order = order === 'list' ? 'list' : 'typed';
     }
 
     // The name on piece `at`, kept against its first page. '' is no one.
+    /** @param {number} at @param {string | null | undefined} sid */
     function name(at, sid) {
       var p = pieces()[at];
       if (!p) return false;
@@ -430,12 +462,14 @@ export const AddWorkSplitModel = (function () {
        whose picture has been read.
        useSticker(at): the teacher asks for the sticker's name on a piece
        they had typed or emptied: their name on it is let go. */
+    /** @param {Record<number, ScanSticker> | undefined} map @param {Record<number, string> | undefined} inside @param {Record<number, boolean> | undefined} read */
     function setStickers(map, inside, read) {
       st.stickers = map || {};
       st.inside = inside || {};
       st.read = read || {};
       st.stickersOn = true;
     }
+    /** @param {number} at */
     function useSticker(at) {
       var p = pieces()[at];
       if (!p || !p.sticker || !p.sticker.sid) return false;
@@ -443,12 +477,14 @@ export const AddWorkSplitModel = (function () {
       return true;
     }
 
+    /** @param {number} no */
     function page(no) {
       var i = _index(no);
       return i < 0 ? null : pages[i];
     }
 
     // A turned page put back in the same place.
+    /** @param {number} no @param {WorkPage} obj */
     function setPage(no, obj) {
       var p = page(no);
       if (!p || !obj) return false;
@@ -458,10 +494,12 @@ export const AddWorkSplitModel = (function () {
 
     // Students on more than one piece: sid → [piece at, …].
     function twice() {
+      /** @type {Record<string, number[]>} */
       var on = {};
       pieces().forEach(function (p) {
         if (p.sid) (on[p.sid] = on[p.sid] || []).push(p.at);
       });
+      /** @type {Record<string, number[]>} */
       var out2 = {};
       Object.keys(on).forEach(function (sid) {
         if (on[sid].length > 1) out2[sid] = on[sid];
@@ -500,7 +538,9 @@ export const AddWorkSplitModel = (function () {
     function take() {
       if (!canMatch()) return [];
       var ps = pieces();
+      /** @type {Record<number, boolean>} */
       var gone = {};
+      /** @type {{ sid: string, from: string, pages: WorkPage[] }[]} */
       var handed = [];
       ps.forEach(function (p) {
         if (!p.sid) return;
@@ -508,7 +548,7 @@ export const AddWorkSplitModel = (function () {
           sid: p.sid,
           from: 'Scan, ' + pagesText(p.spans, false),
           pages: p.nos.map(function (no, i) {
-            var copy = Object.assign({}, page(no).page);
+            var copy = Object.assign({}, /** @type {NonNullable<ReturnType<typeof page>>} */ (page(no)).page);
             copy.name = 'page-' + (i + 1) + '.jpg';
             copy.page = i + 1;
             copy.pages = p.nos.length;
@@ -535,6 +575,7 @@ export const AddWorkSplitModel = (function () {
       var ps = pieces();
       var c = counts();
       if (!ps.length) return c.pages ? 'Every page is left out.' : '';
+      /** @type {Record<number, number>} */
       var sizes = {};
       ps.forEach(function (p) {
         sizes[p.nos.length] = (sizes[p.nos.length] || 0) + 1;
@@ -545,7 +586,7 @@ export const AddWorkSplitModel = (function () {
           return sizes[b] - sizes[a] || a - b;
         });
       var pageWord = c.kept === 1 ? ' page makes ' : ' pages make ';
-      var pieceWord = function (n) {
+      var pieceWord = /** @param {number} n */ function (n) {
         return n === 1 ? ' piece' : ' pieces';
       };
       if (keys.length === 1) return c.kept + pageWord + ps.length + pieceWord(ps.length) + ' of ' + keys[0] + '.';
@@ -606,6 +647,7 @@ export const AddWorkSplitModel = (function () {
 
   /* "Pages 3–5", "Page 12", "Pages 7–8, 21" from a piece's spans; small
      letters when `cap` is false. */
+  /** @param {number[][] | null | undefined} spans @param {boolean} [cap] */
   function pagesText(spans, cap) {
     var list = spans || [];
     var one = list.length === 1 && list[0][0] === list[0][1];

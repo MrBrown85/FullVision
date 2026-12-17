@@ -24,23 +24,24 @@ export const ObsRoster = (function () {
 
   /* ctx: { cid, students, visible(list) → list without pending deletes,
      picked: [sid] } */
+  /** @param {{ cid: string, students: FvStudent[], visible: (list: FvObservation[]) => FvObservation[], picked: string[] }} ctx */
   function sync(ctx) {
     if (typeof W.setSidebarAnnotator !== 'function') return;
     var today = getTodayStr();
-    var lists = {};
+    var lists = /** @type {Record<string, FvObservation[]>} */ ({});
     var classObserved = false;
     ctx.students.forEach(function (st) {
       lists[st.id] = ctx.visible(getStudentQuickObs(ctx.cid, st.id) || []);
       if (lists[st.id].length) classObserved = true;
     });
-    var marks = {};
+    var marks = /** @type {Record<string, { text: string, overdue: boolean, title: string }>} */ ({});
     var overdue = 0;
     ctx.students.forEach(function (st) {
       marks[st.id] = W.DashObservations.rosterMark(lists[st.id], today, classObserved);
       if (marks[st.id].overdue) overdue++;
     });
     if (!overdue) _notObservedOnly = false;
-    var annotate = function (sid) {
+    var annotate = /** @param {string} sid */ function (sid) {
       var m = marks[sid];
       if (!m) return {};
       return {
@@ -84,10 +85,12 @@ export const ObsRoster = (function () {
 
   /* A click on a row: onPick(sid, shiftKey) picks the student and returns
      the picked ids (null to do nothing); the picked rows show selected. */
+  /** @param {Element} row */
   function _sidOf(row) {
     return new URLSearchParams((row.getAttribute('data-href') || '').split('?')[1] || '').get('id');
   }
   // The rows of the students picked show selected, whoever picked them.
+  /** @param {(string | null)[]} picked */
   function mark(picked) {
     document.querySelectorAll('.student-row').forEach(function (r) {
       r.classList.toggle('selected', picked.indexOf(_sidOf(r)) >= 0);

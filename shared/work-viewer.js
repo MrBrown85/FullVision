@@ -193,7 +193,8 @@ export const WorkViewer = (function () {
     if (window.MarkupPaint && file && file.id) MarkupPaint.paint(img, (getPageMarkup(cid, file.id) || {}).marks);
   }
 
-  /* Once a page is in, its own proportions. @param {Event} e */
+  /* Once a page is in, its own proportions. */
+  /** @param {Event} e */
   function _measured(e) {
     var img = /** @type {HTMLImageElement} */ (e.target);
     if (img.naturalWidth > 0 && img.naturalHeight > 0)
@@ -296,7 +297,8 @@ export const WorkViewer = (function () {
     if (to) to.focus();
   }
 
-  /* A swipe across the page turns it (an iPad). @param {PointerEvent} e */
+  /* A swipe across the page turns it (an iPad). */
+  /** @param {PointerEvent} e */
   function _down(e) {
     if (e.pointerType === 'mouse') return;
     _v.swipe = { x: e.clientX, y: e.clientY };

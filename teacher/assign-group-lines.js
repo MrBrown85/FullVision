@@ -19,6 +19,12 @@
 import { Grader } from '../shared/grader.js';
 import { _groupRowSplit, _groupRowsBlocked } from '../shared/data-group-rows.js';
 
+/** @typedef {import('../types/strict/L2-19').GroupSplit} GroupSplit */
+/** @typedef {import('../types/strict/L3-25').GroupBlockView} GroupBlockView */
+/** @typedef {import('../types/strict/L3-25').GroupLineRow} GroupLineRow */
+/** @typedef {import('../types/strict/L3-25').GroupLineSids} GroupLineSids */
+/** @typedef {import('../types/strict/L3-25').GroupLineDraw} GroupLineDraw */
+
 export const AssignGroupLines = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
@@ -28,22 +34,44 @@ export const AssignGroupLines = (function () {
     'student’s. Grading this group waits until it loads.';
 
   /* The piece's split ({ each, apart }), or null when nothing on it is anyone's own or its rows can't be read. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {GroupSplit | null}
+   */
   function _split(cid, a) {
     if (!a || !(a.eachStudent || a.apart)) return null;
-    /** @type {any} */
     var split = _groupRowSplit(cid, a);
     return split && !split.unknown ? split : null;
   }
   /* The group `sid` is drawn for on the list (the block's view), or null for a student drawn as themselves. */
+  /**
+   * @param {FvAssessment | null | undefined} a
+   * @param {string} sid
+   * @returns {GroupBlockView | null}
+   */
   function _view(a, sid) {
     var row = a ? W.AssignRubricGrading._groupRowFor(a.id, sid) : null;
     return row && row.view ? row.view : null;
   }
+  /**
+   * @param {GroupSplit} split
+   * @param {string} sid
+   * @param {string} rowId
+   */
   function _isApart(split, sid, rowId) {
     return !!(split.apart[sid] && split.apart[sid][rowId]);
   }
   /* Who the lines of row `rowId` write for, in order: each linked member on a row Graded Individually; else the
      member the group's line is drawn for (null when everyone is apart on it), then each member apart on it. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {GroupBlockView} view
+   * @param {GroupSplit} split
+   * @param {string} rowId
+   * @returns {GroupLineSids}
+   */
   function _lineSids(cid, a, view, split, rowId) {
     if (split.each[rowId]) return { group: undefined, own: view.linked.slice() };
     return {
@@ -57,10 +85,22 @@ export const AssignGroupLines = (function () {
   /* ── Drawing ──────────────────────────────────────────────── */
 
   // html-safe: the name through esc; the label is fixed words
+  /**
+   * @param {string} label
+   * @param {string} cls
+   * @param {string} inner
+   */
   function _wrapHtml(label, cls, inner) {
     return '<div class="gfl-rows' + cls + '" role="group" aria-label="' + esc(label) + '">' + inner + '</div>';
   }
   /* A member's own line: the row drawn for them, dimmed while they are Missing or Excused. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string[]} sids
+   * @param {GroupLineRow} row
+   * @param {GroupLineDraw} draw
+   */
   function _linesHtml(cid, a, sids, row, draw) {
     return sids
       .map(function (/** @type {string} */ m) {
@@ -72,6 +112,13 @@ export const AssignGroupLines = (function () {
   }
   /* Why a group's row has no line for the group: everyone is apart on it, or each member with the group on it is
      Missing or Excused (GraderGroupRows.rowFor draws the group's line for none of them). */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {GroupBlockView} view
+   * @param {GroupSplit} split
+   * @param {string} rowId
+   */
   function _noGroupWords(cid, a, view, split, rowId) {
     var away = view.linked.filter(function (/** @type {string} */ m) {
       return !_isApart(split, m, rowId);
@@ -87,6 +134,14 @@ export const AssignGroupLines = (function () {
   /* A row with lines of a member's own: its name above them, then (as the desktop grader names its grids) the lines
      Graded Individually, or the group's line, Graded for the Group, and the lines Graded Separately. */
   // html-safe: names and words through esc; lines are the list's own row builders'
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {GroupBlockView} view
+   * @param {GroupSplit} split
+   * @param {GroupLineRow} row
+   * @param {GroupLineDraw} draw
+   */
   function _rowHtml(cid, a, view, split, row, draw) {
     var name = W.GraderGroupRows.rowName(cid, a, row.id);
     var who = _lineSids(cid, a, view, split, row.id);
@@ -113,20 +168,28 @@ export const AssignGroupLines = (function () {
      the row's `id` (a criterion, or a competency). As before for a student drawn as themselves, and on a piece with
      no split. */
   // html-safe: the sentence is fixed words; rows are drawn by the list's own builders
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @param {GroupLineRow[]} rows
+   * @param {GroupLineDraw} draw
+   */
   function rowsHtml(cid, a, sid, rows, draw) {
     var view = _view(a, sid);
     if (view && (a.eachStudent || a.apart) && _groupRowsBlocked(cid, a))
       return '<p class="gfl-refused" role="status">' + esc(BLOCKED) + '</p>';
     var split = view ? _split(cid, a) : null;
     return rows
-      .map(function (/** @type {any} */ row) {
-        return split ? _rowHtml(cid, a, view, split, row, draw) : draw(sid, row);
+      .map(function (/** @type {GroupLineRow} */ row) {
+        return split ? _rowHtml(cid, a, /** @type {GroupBlockView} */ (view), split, row, draw) : draw(sid, row); // split is read only for a block
       })
       .join('');
   }
 
   /* A criterion's name at the left of its row, as the list draws it. */
   // html-safe: the name through esc
+  /** @param {string | undefined} name */
   function critLabelHtml(name) {
     return (
       '<div class="rsg-criterion-label" data-chip-tip-name="' +
@@ -139,6 +202,13 @@ export const AssignGroupLines = (function () {
   /* The name at the left of a criterion row: `html` as drawn, or on a member's own line (a linked member on a row
      Graded Individually or a row they are apart on) their face and name. */
   // html-safe: the name through esc; the colour and initials are ours
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} rowId
+   * @param {string} html
+   */
   function labelHtml(cid, aid, sid, rowId, html) {
     var a = _assessmentById(cid, aid);
     if (!a || !(a.eachStudent || a.apart) || !isLinkedGroupMember(cid, aid, sid)) return html;
@@ -161,13 +231,21 @@ export const AssignGroupLines = (function () {
   /* The group's line on a row with lines Graded Separately under it is named for the group, as the grader's is (its
      face hidden); elsewhere `html`. */
   // html-safe: the group's name through esc
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {GroupSplit} split
+   * @param {string} sid
+   * @param {string} rowId
+   * @param {string} html
+   */
   function _groupLabelHtml(cid, a, split, sid, rowId, html) {
     var view = _blockView(a.id, sid);
     var who = view ? _lineSids(cid, a, view, split, rowId) : null;
     if (!who || who.group !== sid || !who.own.length) return html;
     return (
       '<div class="rsg-criterion-label gfl-who is-group"><span class="rsg-criterion-name">' +
-      esc(view.label) +
+      esc(/** @type {GroupBlockView} */ (view).label) + // who is set only when view is
       '</span></div>'
     );
   }
@@ -178,6 +256,14 @@ export const AssignGroupLines = (function () {
      member with the group on the row, so the copy carries it to them; each member's own lines for that member), but
      a student with a status (Missing, Excused or Late, as before) is left out. `rows` are { id, keys } in order.
      Nothing is written while the rows can't be read. The selector of the rows written, under `base`. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @param {number} value
+   * @param {{ id: string, keys: string[] }[]} rows
+   * @param {string} base
+   */
   function fillRow(cid, a, sid, value, rows, base) {
     var statuses = getAssignmentStatuses(cid);
     var view = _view(a, sid);
@@ -185,14 +271,15 @@ export const AssignGroupLines = (function () {
     var blocked = fillRefused(cid, a, sid);
     /** @type {string[]} */
     var sids = split || blocked ? [] : [sid];
-    rows.forEach(function (/** @type {any} */ row) {
+    rows.forEach(function (/** @type {{ id: string, keys: string[] }} */ row) {
+      /** @type {string[]} */
       var lines = [sid];
       if (blocked) lines = [];
       else if (split) {
-        var who = _lineSids(cid, a, view, split, row.id);
+        var who = _lineSids(cid, a, /** @type {GroupBlockView} */ (view), split, row.id); // split is read only for a block
         lines = (who.group ? [who.group] : []).concat(who.own);
       }
-      lines.forEach(function (m) {
+      lines.forEach(function (/** @type {string} */ m) {
         if (sids.indexOf(m) < 0) sids.push(m);
         if (statuses[m + ':' + a.id]) return;
         row.keys.forEach(function (/** @type {string} */ k) {
@@ -201,13 +288,18 @@ export const AssignGroupLines = (function () {
       });
     });
     return (sids.length ? sids : ['']) // a selector that matches no row when nothing was written
-      .map(function (m) {
+      .map(function (/** @type {string} */ m) {
         return base + '[data-assess="' + a.id + '"][data-student="' + m + '"]';
       })
       .join(', ');
   }
   /* True when Fill Row on `sid`'s block writes nothing: a group whose rows split, while they can't be read. The
      callers then leave before writing, showing no "Row filled" and no Undo. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @param {string} sid
+   */
   function fillRefused(cid, a, sid) {
     return !!a && !!_view(a, sid) && !!(a.eachStudent || a.apart) && !_split(cid, a) && !!_groupRowsBlocked(cid, a);
   }
@@ -215,13 +307,18 @@ export const AssignGroupLines = (function () {
   /* ── For the criterion comment (teacher/crit-comment.js) ───── */
 
   /* The group's block on the list that `sid` is a linked member of (its view), or null. */
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {GroupBlockView | null}
+   */
   function _blockView(aid, sid) {
     var blocks = W.AssignRubricGrading._groupRows[aid] || {};
     var block = Object.keys(blocks)
-      .map(function (k) {
+      .map(function (/** @type {string} */ k) {
         return blocks[k];
       })
-      .find(function (b) {
+      .find(function (/** @type {{ view?: GroupBlockView } | null} */ b) {
         return b && b.view && b.view.linked.indexOf(sid) >= 0;
       });
     return (block && block.view) || null;
@@ -229,6 +326,12 @@ export const AssignGroupLines = (function () {
   /* True on `sid`'s own line on a row Graded Individually (not a Single-Point rubric's, whose comment is its Work
      On): there the Comment box is their line of their own (critOwn), as the graders write it (GraderRowNotes.
      eachHtml), so one box is one stored comment everywhere; a criterion comment they hold shows under it. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} rowId
+   */
   function mine(cid, aid, sid, rowId) {
     var a = _assessmentById(cid, aid);
     var split = a && isLinkedGroupMember(cid, aid, sid) ? _split(cid, a) : null;
@@ -239,6 +342,12 @@ export const AssignGroupLines = (function () {
   /* What `sid`'s row is, for the comment on row `rowId`: the group's block ({ view }) when `sid` draws the group's
      line there (its members, less any member apart on the row), or null on a member's own line. Without a row, or
      on a piece with no split, the block as before (AssignRubricGrading._groupRowFor). */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} rowId
+   */
   function groupRow(cid, aid, sid, rowId) {
     var row = W.AssignRubricGrading._groupRowFor(aid, sid);
     var a = rowId != null ? _assessmentById(cid, aid) : null;
@@ -247,12 +356,13 @@ export const AssignGroupLines = (function () {
     var view = _blockView(aid, sid);
     if (!view || _lineSids(cid, a, view, split, rowId).group !== sid) return null;
     var members = view.members.filter(function (/** @type {string} */ m) {
-      return !_isApart(split, m, rowId);
+      return !_isApart(/** @type {GroupSplit} */ (split), m, rowId); // checked above
     });
     return { view: Object.assign({}, view, { members: members }) };
   }
 
   /* What the criterion comment borrows from here (groupRow and mine), for the class `course()` returns. */
+  /** @param {() => string} course */
   function critDeps(course) {
     return {
       groupRow: function (/** @type {string} */ aid, /** @type {string} */ sid, /** @type {string} */ rowId) {
@@ -269,12 +379,23 @@ export const AssignGroupLines = (function () {
   /* Whether rubric work is drawn by its rubric (`states`: the page's choice per piece). A competency fed by several
      criteria writes them all, so on a piece whose rows split it could write a group's criterion and a member's own
      at once: there it is always drawn by its rubric, and the menu does not offer Grade by Competencies. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {Record<string, boolean | undefined>} states
+   */
   function showRubric(cid, a, states) {
     if (a && a.rubricId && _split(cid, a)) return true;
     return states[a.id] !== undefined ? states[a.id] : true;
   }
   /* The card menu's Grade by Competencies (or Grade by Rubric), after a line; '' on a piece whose rows split. */
   // html-safe: ids are ours; the words are fixed
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {boolean | undefined} shown
+   * @param {(attrs: string, icon: null, label: string) => string} item
+   */
   function viewMenuHtml(cid, a, shown, item) {
     if (_split(cid, a)) return '';
     return (

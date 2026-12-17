@@ -13,12 +13,14 @@
 export const DashObservations = (function () {
   'use strict';
 
-  /** The day an observation belongs to: its date, else the day it was created. */
+  /** The day an observation belongs to: its date, else the day it was created.
+   * @param {{ date?: string, created?: string } | null | undefined} o */
   function obDay(o) {
     var d = (o && (o.date || (o.created || '').slice(0, 10))) || '';
     return _isDateStr(d) ? d.slice(0, 10) : '';
   }
 
+  /** @param {FvStudent} st */
   function rowName(st) {
     var first = displayNameFirst(st);
     var last = String((st && st.lastName) || '').trim();
@@ -28,15 +30,17 @@ export const DashObservations = (function () {
   }
 
   /* ── The Observations page's date filter ──────────────────── */
+  /** @param {number} n */
   function _pad2(n) {
     return String(n).padStart(2, '0');
   }
-  /** A local Date as 'YYYY-MM-DD'. */
+  /** A local Date as 'YYYY-MM-DD'. @param {Date} d */
   function ymd(d) {
     return d.getFullYear() + '-' + _pad2(d.getMonth() + 1) + '-' + _pad2(d.getDate());
   }
 
   /* Monday of the week holding todayStr (YYYY-MM-DD), through todayStr. */
+  /** @param {string} todayStr */
   function weekRange(todayStr) {
     var d = new Date(todayStr + 'T12:00:00');
     var back = (d.getDay() + 6) % 7;
@@ -46,6 +50,7 @@ export const DashObservations = (function () {
 
   /* The reporting term holding todayStr, else the latest one that has
      started, else null. */
+  /** @param {{ starts_on: string, ends_on?: string | null }[] | null} terms @param {string} todayStr */
   function termRange(terms, todayStr) {
     var started = (terms || []).filter(function (t) {
       return t.starts_on && t.starts_on <= todayStr;
@@ -64,6 +69,7 @@ export const DashObservations = (function () {
      observation, and whether that is 3 weeks or more. A class with no
      observations at all has nobody overdue yet (classObserved false).
      → { text, overdue, title } */
+  /** @param {{ date?: string, created?: string }[] | null} obs @param {string} todayStr @param {boolean} classObserved */
   function rosterMark(obs, todayStr, classObserved) {
     var dated = (obs || []).map(function (o) {
       return { date: obDay(o) };

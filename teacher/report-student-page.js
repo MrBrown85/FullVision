@@ -89,7 +89,7 @@ export const ReportStudentPage = (function () {
      code at the right with what it opens beside it. title and name are
      escaped text; meta is the letterhead's own key and value spans. */
   // html-safe: title and name escaped here; meta is renderBlockHeader's spans, each value escaped there
-  function header(title, name, meta) {
+  function header(/** @type {string} */ title, /** @type {string} */ name, /** @type {string | undefined} */ meta) {
     return (
       '<div class="report-header report-header-code"><div class="report-header-main">' +
       '<div class="report-course-title">' +
@@ -108,7 +108,7 @@ export const ReportStudentPage = (function () {
   }
 
   /* "Jun 30, 2027" from 'YYYY-MM-DD', in any time zone. */
-  function _day(iso) {
+  function _day(/** @type {unknown} */ iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
     if (!m) return '';
     var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
@@ -120,9 +120,9 @@ export const ReportStudentPage = (function () {
      signs in with the password on their card, so their third step says
      so. */
   // html-safe: fixed words; the date is built from digits; no student text is printed
-  function box(cid, student) {
+  function box(/** @type {string} */ cid, /** @type {FvStudent | null | undefined} */ student) {
     if (!on(cid)) return '';
-    var st = student || {};
+    var /** @type {Partial<FvStudent>} */ st = student || {};
     var check =
       st.dateOfBirth || st.studentNumber
         ? 'Enter your birthday or your student number.'

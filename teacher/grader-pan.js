@@ -39,6 +39,9 @@
 export const GraderPan = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L0-07').L007PanScroll} PanScroll */
+  /** @typedef {import('../types/strict/L0-07').L007PanTwo} PanTwo */
+
   var SLOP = 4; // px a press moves before it is a drag, not a click
   var PINCH = 1.25; // the fingers' spread, grown or shrunk by this, is one step of + or −
   var STEP_WAIT = 260; // a step's glide (GraderView's 240) before the fingers move the work again
@@ -48,20 +51,23 @@ export const GraderPan = (function () {
   /** @type {any} */ var _two = null; // two fingers down: { scroll, mid, dist, left, top, wait }
   /** @type {any} */ var _touches = {}; // the fingers on the work while the tools are down: id → { x, y }
 
+  /** @param {HTMLElement | null} t @returns {PanScroll | null} */
   function _scrollOf(t) {
     return t && t.closest ? t.closest('#grader-overlay .grader-dialog.has-work .grader-work-scroll') : null;
   }
 
   // The Hand is the tool for this press: chosen, held on Space, a finger once a Pencil has
   // marked, or Mark Up away with a mouse (a finger or a Pencil scrolls the pane itself then).
+  /** @param {PanScroll} scroll @param {PointerEvent} e */
   function _hands(scroll, e) {
     var tool = scroll.dataset.tool || '';
     if (!tool) return e.pointerType === 'mouse';
     return _space || tool === 'hand' || (_pencil && e.pointerType === 'touch');
   }
 
+  /** @param {PointerEvent} e */
   function _onDown(e) {
-    var t = e.target;
+    var t = /** @type {HTMLElement} */ (e.target);
     var scroll = _scrollOf(t);
     if (!scroll || (e.button != null && e.button !== 0)) return;
     // On the pages, or on the empty room around them while they are zoomed in.
@@ -89,6 +95,7 @@ export const GraderPan = (function () {
 
   /* A finger on the work while the tools are down. The second one starts the two-finger move
      and pinch: the first finger's stroke, or its move, is dropped. True when it was taken. */
+  /** @param {PanScroll} scroll @param {PointerEvent} e */
   function _finger(scroll, e) {
     _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ids = Object.keys(_touches);
@@ -115,6 +122,7 @@ export const GraderPan = (function () {
   }
 
   // The two-finger move starts again from here: the fingers' place and the pane's scroll.
+  /** @param {PanTwo} two */
   function _base(two) {
     var s = _spread();
     two.mid = s;
@@ -125,6 +133,7 @@ export const GraderPan = (function () {
 
   // Each finger's move is kept, and both are read once a frame: one finger's move landing before
   // the other's would otherwise look, for that moment, like a pinch.
+  /** @param {PointerEvent} e */
   function _onTwoMove(e) {
     var two = _two;
     _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -137,6 +146,7 @@ export const GraderPan = (function () {
     });
   }
 
+  /** @param {PanTwo} two */
   function _twoFrame(two) {
     if (Date.now() < two.wait) return _base(two);
     var s = _spread();
@@ -150,8 +160,10 @@ export const GraderPan = (function () {
   }
 
   // One step of + or −, held about the point between the fingers for its glide.
+  /** @param {PanScroll} scroll @param {number} dir @param {{ x: number, y: number }} at */
   function _step(scroll, dir, at) {
     var dialog = scroll.closest('.grader-dialog');
+    /** @type {HTMLButtonElement | null} */
     var btn = dialog && dialog.querySelector('[data-grader="work-zoom"][data-step="' + dir + '"]');
     if (!btn || btn.disabled) return;
     scroll._zoomAt = { x: at.x, y: at.y };
@@ -166,9 +178,10 @@ export const GraderPan = (function () {
 
   var WHEEL_STEP = 50; // px of wheel, gathered, for a step: a mouse notch is about 100, a pinch comes in 2 to 10
   var _wheel = { sum: 0, at: 0 };
+  /** @param {WheelEvent} e */
   function _onWheel(e) {
     if (!(e.ctrlKey || e.metaKey)) return;
-    var scroll = _scrollOf(e.target);
+    var scroll = _scrollOf(/** @type {HTMLElement} */ (e.target));
     if (!scroll) return;
     // The browser's own page zoom stays as it is.
     e.preventDefault();
@@ -188,8 +201,9 @@ export const GraderPan = (function () {
   // Safari on a Mac: a trackpad pinch is a gesture, its scale from where it began. (An iPad's
   // fingers are pointers, handled above; its pinch with Mark Up away is Safari's own.)
   /** @type {any} */ var _gesture = null;
+  /** @param {Event & { scale?: number, clientX?: number, clientY?: number }} e */
   function _onGesture(e) {
-    var scroll = _scrollOf(e.target);
+    var scroll = _scrollOf(/** @type {HTMLElement} */ (e.target));
     if (!scroll || (navigator.maxTouchPoints || 0) > 0) return;
     e.preventDefault();
     var scale = typeof e.scale === 'number' && e.scale > 0 ? e.scale : 1;
@@ -202,6 +216,7 @@ export const GraderPan = (function () {
     scroll._stepWait = Date.now() + STEP_WAIT;
   }
 
+  /** @param {PointerEvent} e */
   function _onMove(e) {
     if (_touches[e.pointerId] && _two) return _onTwoMove(e);
     if (_touches[e.pointerId]) _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -231,6 +246,7 @@ export const GraderPan = (function () {
     return d;
   }
 
+  /** @param {PointerEvent} e */
   function _onUp(e) {
     if (_touches[e.pointerId]) {
       // A finger lifting: the frame still waiting is taken first, while both are down.
@@ -255,12 +271,14 @@ export const GraderPan = (function () {
     }, 0);
   }
 
+  /** @param {Event} e */
   function _swallow(e) {
     document.removeEventListener('click', _swallow, true);
     e.stopPropagation();
     e.preventDefault();
   }
 
+  /** @param {HTMLElement | null} t */
   function _typing(t) {
     return (
       !!t &&
@@ -271,6 +289,7 @@ export const GraderPan = (function () {
     );
   }
 
+  /** @param {boolean} on */
   function _setSpace(on) {
     _space = on;
     document.querySelectorAll('#grader-overlay .grader-work-scroll').forEach(function (s) {
@@ -278,11 +297,12 @@ export const GraderPan = (function () {
     });
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKeyDown(e) {
     var scroll = /** @type {HTMLElement | null} */ (
       document.querySelector('#grader-overlay .grader-dialog.has-work .grader-work-scroll')
     );
-    if (!scroll || e.metaKey || e.ctrlKey || e.altKey || _typing(e.target)) return;
+    if (!scroll || e.metaKey || e.ctrlKey || e.altKey || _typing(/** @type {HTMLElement} */ (e.target))) return;
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
       if (!_space) _setSpace(true);
@@ -305,6 +325,7 @@ export const GraderPan = (function () {
     btn.click();
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKeyUp(e) {
     if ((e.key === ' ' || e.code === 'Space') && _space) _setSpace(false);
   }

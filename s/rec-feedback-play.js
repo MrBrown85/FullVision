@@ -35,7 +35,7 @@ export const RecHear = (function () {
       play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     }
     var now = window.RecCardModel.activeAt(H.comments, ms);
-    d.root.querySelectorAll('.sp-rcl-comment').forEach(function (el) {
+    d.root.querySelectorAll('.sp-rcl-comment').forEach(function (/** @type {Element} */ el) {
       var lit = !!now && el.getAttribute('data-id') === now.id;
       el.classList.toggle('is-on', lit);
       if (lit) el.setAttribute('aria-current', 'true');
@@ -141,7 +141,9 @@ export const RecHear = (function () {
   function open(aid, at) {
     var rec = window.RecCard.store.recs[aid];
     if (!S || !rec || !on()) return;
-    var view = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
+    var view = /** @type {StudentPageFull} */ (StudentPage).viewOf
+      ? /** @type {StudentPageFull} */ (StudentPage).viewOf(S)
+      : null;
     var piece = view && view.work.filter((/** @type {any} */ x) => x.id === aid)[0];
     Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (/** @type {any[]} */ got) {
       var s = window.RecCardModel.split(got[1].comments);
@@ -183,7 +185,9 @@ export const RecHear = (function () {
 
   /** Does the page offer Reflect on Feedback on this piece? @param {any} H */
   function canReflect(H) {
-    var view = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
+    var view = /** @type {StudentPageFull} */ (StudentPage).viewOf
+      ? /** @type {StudentPageFull} */ (StudentPage).viewOf(S)
+      : null;
     var p = H.piece;
     return !!(view && view.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }

@@ -22,12 +22,14 @@ export const StudentOverview = (function () {
 
   var PLOT = { top: 6, bottom: 6, right: 4 }; // % of the plot kept clear at its edges
 
+  /** @param {string | null | undefined} d */
   function _day(d) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null;
   }
 
   // Where a value sits, 0 (bottom) to 100 (top), on the scale.
+  /** @param {import('../types/strict/L1-18').OverviewScale} scale @param {number} value */
   function _at(scale, value) {
     var f = (value - scale.lo) / (scale.hi - scale.lo);
     f = Math.max(0, Math.min(1, f));
@@ -37,6 +39,7 @@ export const StudentOverview = (function () {
   /* The y scale and its lines: the four levels in a Proficiency class; the
      letter bands' lower edges in a Letter or Both class, from C− (or lower
      when the grade has been lower) to 100. */
+  /** @param {import('../types/strict/L1-18').OverviewPicture} m @returns {import('../types/strict/L1-18').OverviewScale} */
   function _scale(m) {
     if (m.mode === 'proficiency') {
       return {
@@ -51,7 +54,7 @@ export const StudentOverview = (function () {
     m.points.forEach(function (p) {
       lowest = Math.min(lowest, p.value);
     });
-    if (m.proj) lowest = Math.min(lowest, m.proj.value);
+    if (m.proj) lowest = Math.min(lowest, /** @type {number} */ (m.proj.value));
     var lo = [50, 30, 0].filter(function (t) {
       return t <= lowest - 2;
     })[0];
@@ -69,6 +72,7 @@ export const StudentOverview = (function () {
     };
   }
 
+  /** @param {number} first @param {number} last */
   function _monthTicks(first, last) {
     var out = [];
     var d = new Date(first * 864e5);
@@ -86,6 +90,7 @@ export const StudentOverview = (function () {
     return out;
   }
 
+  /** @param {string[]} lines */
   function _tipHtml(lines) {
     return '<span class="stu-gp-tip" role="tooltip">' + lines.join('') + '</span>';
   }
@@ -96,9 +101,11 @@ export const StudentOverview = (function () {
      comment on it, as the student's Your Feedback shows it (DECISIONS, "The
      student page from the student's side" 8). A Single-Point Rubric's two
      notes are Went Beyond and Work On. '' with nothing to show. */
+  /** @param {string} cid @param {string} studentId @param {FvAssessment} a @param {string} st */
   function feedbackHtml(cid, studentId, a, st) {
     if (st === 'NS' || st === 'EXC') return '';
     var note = getScoreComment(cid, studentId, a.id);
+    /** @type {import('../types/strict/L1-18').FeedbackRow[]} */
     var rows = [];
     var single = false;
     var rid = a.rubricId || a.rubric_id;
@@ -108,7 +115,7 @@ export const StudentOverview = (function () {
       // A Six-Point criterion reads as its score, then what it counts as.
       var RS = window.RubricScale;
       var six = !!RS && RS.has(rubric);
-      (rubric.criteria || []).forEach(function (crit) {
+      (rubric.criteria || []).forEach(function (/** @type {FvCriterion} */ crit) {
         var v = rubricCriterionLevel(cid, studentId, a, crit);
         rows.push({
           name: crit.name || '',
@@ -129,7 +136,7 @@ export const StudentOverview = (function () {
       var mine = getScores(cid)[studentId] || [];
       var tids = a.tagIds || [];
       tids.forEach(function (tid) {
-        var e = mine.find(function (x) {
+        var e = mine.find(function (/** @type {{ assessmentId?: string, tagId?: string }} */ x) {
           return x.assessmentId === a.id && x.tagId === tid;
         });
         var tag = getTagById(cid, tid);
@@ -179,6 +186,7 @@ export const StudentOverview = (function () {
   }
 
   /* ── Over the Year ────────────────────────────────────────── */
+  /** @param {import('../types/strict/L1-18').OverviewPicture} m */
   function lineHtml(m) {
     var head = '<div class="stu-ov-label stu-gp-line-head">Over the Year</div>';
     if (!m.points.length)
@@ -187,6 +195,7 @@ export const StudentOverview = (function () {
     var first = _day(m.points[0].day) || 0;
     var last = _day(m.today) || _day(m.points[m.points.length - 1].day) || first;
     if (last <= first) first = last - 1;
+    /** @param {string} day */
     var xOf = function (day) {
       return (((_day(day) || last) - first) / (last - first)) * (100 - PLOT.right);
     };
@@ -224,7 +233,7 @@ export const StudentOverview = (function () {
     var end = pts[pts.length - 1];
     var projHtml = '';
     if (m.proj) {
-      var py = 100 - _at(scale, m.proj.value);
+      var py = 100 - _at(scale, /** @type {number} */ (m.proj.value));
       svg +=
         '<line class="stu-gp-proj" x1="' +
         end.x +
@@ -263,6 +272,7 @@ export const StudentOverview = (function () {
         var ids = p.pieces.map(function (w) {
           return w.id;
         });
+        /** @type {string[]} */
         var secs = [];
         p.pieces.forEach(function (w) {
           (w.secs || []).forEach(function (s) {
@@ -351,13 +361,15 @@ export const StudentOverview = (function () {
   }
 
   // Light what the element points at, on the other card.
+  /** @param {Element | null} root @param {Element | null} el */
   function _link(root, el) {
     if (!root) return;
+    /** @type {Element[]} */
     var on = [];
     if (el && el.classList.contains('stu-gp-pt')) {
       var secs = (el.getAttribute('data-secs') || '').split(' ').filter(Boolean);
       root.querySelectorAll('.stu-gp-tile').forEach(function (t) {
-        if (secs.indexOf(t.getAttribute('data-sec')) >= 0) on.push(t);
+        if (secs.indexOf(/** @type {string} */ (t.getAttribute('data-sec'))) >= 0) on.push(t);
       });
       on.push(el);
     } else if (el && el.classList.contains('stu-gp-tile')) {
@@ -390,6 +402,7 @@ export const StudentOverview = (function () {
     root.classList.toggle('linking', on.length > 0);
   }
 
+  /** @param {import('../types/strict/L1-18').ClosestEvent} e */
   function _target(e) {
     return e.target && e.target.closest
       ? e.target.closest('.stu-gp-pt, .stu-gp-tile, .stu-gp-seg-part, .stu-gp-key span')
@@ -397,13 +410,16 @@ export const StudentOverview = (function () {
   }
 
   // The picture is drawn again with the page, so its listeners go with it.
+  /** @param {Element | null} root */
   function mount(root) {
     var gp = root && root.querySelector('.stu-gp');
     if (!gp) return;
     _armed = null;
+    /** @param {import('../types/strict/L1-18').ClosestEvent} e */
     var over = function (e) {
       _link(gp, _target(e));
     };
+    /** @param {import('../types/strict/L1-18').ClosestEvent} e */
     var out = function (e) {
       var to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.stu-gp') : null;
       if (to !== gp || !_target({ target: e.relatedTarget })) _link(gp, _armed);

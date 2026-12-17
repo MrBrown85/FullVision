@@ -42,6 +42,7 @@ export const ReportWcParts = (function () {
   var ORDER = BOXES.map(function (b) {
     return b.key;
   });
+  /** @param {string} key */
   function box(key) {
     return (
       BOXES.find(function (b) {
@@ -49,12 +50,14 @@ export const ReportWcParts = (function () {
       }) || BOXES[BOXES.length - 1]
     );
   }
+  /** @param {string} key */
   function rank(key) {
     var i = ORDER.indexOf(key);
     return i < 0 ? ORDER.length : i;
   }
 
   /* The draft steps each box holds (CommentBank.DRAFT_STEPS). */
+  /** @type {Record<string, string>} */
   var STEP_BOX = {
     grade: 'grade',
     ieProblem: 'grade',
@@ -94,6 +97,10 @@ export const ReportWcParts = (function () {
   /* The box a row of the comment sits in. isBest: whether its sentence is
      the best-piece one; voiceQuote: whether it quotes the student's words
      (the bank's In the Student's Words group, or a row from their answers). */
+  /**
+   * @param {QnRow | null | undefined} row
+   * @param {boolean} [isBest]
+   */
   function boxOf(row, isBest) {
     if (!row) return 'yours';
     if (row.words) return 'voice';
@@ -108,33 +115,41 @@ export const ReportWcParts = (function () {
   /* The facts a row rests on: from the slots the sentence was filled with
      when the record has them (a sentence about a skill the teacher chose),
      else from its provenance. */
+  /** @param {QnRow | null | undefined} row */
   function factKeys(row) {
     var p = row && row.prov;
     if (!p) return [];
+    /** @type {string[]} */
     var out = [];
-    var add = function (k) {
+    var add = function (/** @type {string} */ k) {
       if (k && out.indexOf(k) < 0) out.push(k);
     };
     var src = p.sources || {};
     Object.keys(src).forEach(function (slot) {
-      (src[slot] || []).forEach(add);
+      /** @type {string[]} */ (src[slot] || []).forEach(add);
     });
-    (p.factKeys || []).forEach(function (k) {
+    (p.factKeys || []).forEach(function (/** @type {string} */ k) {
       // The sentence's own record names its skill; today's context does not.
       if (/^comp:/.test(k) && out.some(isComp)) return;
       add(k);
     });
     return out;
   }
+  /** @param {string} k */
   function isComp(k) {
     return /^comp:/.test(k);
   }
+  /**
+   * @param {QnRow | null | undefined} row
+   * @param {string} key
+   */
   function has(row, key) {
     return factKeys(row).indexOf(key) >= 0;
   }
 
   /* ── The comment read back from what was typed ─────────────── */
 
+  /** @param {string} t */
   function words(t) {
     return String(t || '')
       .toLowerCase()
@@ -143,6 +158,10 @@ export const ReportWcParts = (function () {
       .filter(Boolean);
   }
   /* The share of words two sentences have in common, 0 to 1. */
+  /**
+   * @param {string} a
+   * @param {string} b
+   */
   function overlap(a, b) {
     var x = words(a);
     var y = words(b);
@@ -154,6 +173,10 @@ export const ReportWcParts = (function () {
   }
   /* A sentence typed in place of an old one stays that sentence's (marked
      Yours) when half or more of its words are the old one's. */
+  /**
+   * @param {string} next
+   * @param {string} old
+   */
   function isReword(next, old) {
     return overlap(next, old) >= 0.5;
   }
@@ -162,6 +185,11 @@ export const ReportWcParts = (function () {
 
   /* One sentence of the comment in place of another; with none, the old one
      and a space beside it taken out. */
+  /**
+   * @param {string} text
+   * @param {string} before
+   * @param {string | null} after Empty takes the sentence out.
+   */
   function swapSentence(text, before, after) {
     if (after) return text.replace(before, after);
     if (text.indexOf(before + ' ') >= 0) return text.replace(before + ' ', '');
@@ -174,6 +202,10 @@ export const ReportWcParts = (function () {
   /* The place in the comment for a new sentence of a box: after the last
      sentence of its box or an earlier one, so it never takes another's
      place (decision 5). boxes: each row's box key, in order. */
+  /**
+   * @param {string[]} boxes
+   * @param {string} key
+   */
   function insertAt(boxes, key) {
     var at = -1;
     var r = rank(key);

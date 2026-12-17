@@ -47,22 +47,26 @@ export const ObsFollowUps = (function () {
   function _trash() {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>';
   }
+  /** @type {Record<string, boolean>} */
   var _open = {}; // obId → true while its card shows the timeline
   /** @type {any} */
   var _ed = null; // the open editor: { cid, obId, fuId, kind, from, phone }
 
   /* ── Pure helpers (exported for tests) ──────────────────── */
 
+  /** @param {string | null | undefined} kind */
   function kindLabel(kind) {
-    var k = kind && OBS_FOLLOW_UP_KINDS[kind];
+    var k = kind && /** @type {Record<string, { label: string }>} */ (OBS_FOLLOW_UP_KINDS)[kind];
     return k ? k.label : '';
   }
 
+  /** @param {FvFollowUp} f */
   function _day(f) {
     return f.date || (f.created || '').slice(0, 10);
   }
 
   /* "Nov 15", or "Nov 15, 2025" in another year. */
+  /** @param {FvFollowUp} f @param {Date} [now] */
   function shortDate(f, now) {
     var ymd = _day(f);
     if (!ymd) return '';
@@ -75,6 +79,7 @@ export const ObsFollowUps = (function () {
   }
 
   /* "1 follow-up · last Nov 15", "2 follow-ups · last Nov 15"; '' for none. */
+  /** @param {FvFollowUp[] | null | undefined} list @param {Date} [now] */
   function summaryText(list, now) {
     list = list || [];
     if (!list.length) return '';
@@ -87,11 +92,13 @@ export const ObsFollowUps = (function () {
   var CHEVRON =
     '<svg class="obs-fu-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  /** @param {FvObservation} ob */
   function _ids(ob) {
     return ' data-fu-parent="' + esc(ob.id) + '"';
   }
 
   // html-safe: dates, kind labels (constants) and the teacher's words go through esc; ids are escaped.
+  /** @param {FvObservation} ob @param {FvFollowUp[]} list */
   function timelineHtml(ob, list) {
     var out = '<ol class="obs-fu-list" aria-label="Follow-ups">';
     list.forEach(function (f) {
@@ -114,6 +121,7 @@ export const ObsFollowUps = (function () {
     return out + '</ol>';
   }
 
+  /** @param {FvObservation} ob @param {string} [cls] */
   function _addBtn(ob, cls) {
     return (
       '<button type="button" class="obs-add obs-fu-add' +
@@ -124,6 +132,7 @@ export const ObsFollowUps = (function () {
     );
   }
 
+  /** @param {FvObservation} ob */
   function _closedHtml(ob) {
     return isObservationResolved(ob) && ob.sentiment === 'concern'
       ? '<span class="obs-fu-closed" title="This concern has a Resolved follow-up">Resolved</span>'
@@ -131,6 +140,7 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: summaryText is numbers and a date; timelineHtml escapes; the rest is fixed markup.
+  /** @param {string} cid @param {FvObservation} ob */
   function _cardInner(cid, ob) {
     var list = getObservationFollowUps(cid, ob.id);
     var open = !!(list.length && _open[ob.id]);
@@ -154,6 +164,7 @@ export const ObsFollowUps = (function () {
 
   /* The strip at the foot of a log card. ob: a card's observation (with
      studentId). */
+  /** @param {string} cid @param {FvObservation} ob */
   function cardHtml(cid, ob) {
     if (!ob || !ob.id) return '';
     return (
@@ -168,6 +179,7 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: timelineHtml escapes; the rest is fixed markup.
+  /** @param {string} cid @param {FvObservation} ob */
   function _panelInner(cid, ob) {
     var list = getObservationFollowUps(cid, ob.id);
     return (
@@ -180,6 +192,7 @@ export const ObsFollowUps = (function () {
   }
 
   /* The timeline in the edit window (desktop) or edit sheet (phone). */
+  /** @param {string} cid @param {FvObservation} ob */
   function panelHtml(cid, ob) {
     if (!ob || !ob.id) return '';
     return (
@@ -195,10 +208,12 @@ export const ObsFollowUps = (function () {
 
   /* ── Drawing in place ───────────────────────────────────── */
 
+  /** @param {string} s */
   function _cssEsc(s) {
     return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : String(s).replace(/"/g, '\\"');
   }
 
+  /** @param {string} cid @param {string | null} obId @param {string | null | undefined} sid */
   function _obOf(cid, obId, sid) {
     var all = getQuickObs(cid) || {};
     var lists =
@@ -220,6 +235,7 @@ export const ObsFollowUps = (function () {
   }
 
   /* Height from `from` to `to` px, about 200 ms, then done(). */
+  /** @param {HTMLElement | null} el @param {number} from @param {number} to @param {() => void} [done] */
   function _glide(el, from, to, done) {
     if (!el || from === to || _reduced() || typeof el.animate !== 'function') {
       if (done) done();
@@ -237,6 +253,7 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: _cardInner and _panelInner escape what they draw.
+  /** @param {HTMLElement} block @param {string} cid */
   function _redraw(block, cid) {
     var obId = block.getAttribute('data-fu-parent');
     var ob = _obOf(cid, obId, block.getAttribute('data-fu-sid'));
@@ -246,6 +263,7 @@ export const ObsFollowUps = (function () {
 
   /* Every strip and panel of one observation, drawn again from the data;
      each glides from its old height to its new one. */
+  /** @param {string} cid @param {string} obId */
   function refresh(cid, obId) {
     if (typeof document === 'undefined') return;
     _qa('[data-fu-block][data-fu-parent="' + _cssEsc(obId) + '"]').forEach(function (b) {
@@ -257,9 +275,10 @@ export const ObsFollowUps = (function () {
     document.dispatchEvent(new CustomEvent('fv:follow-ups-changed', { detail: { cid: cid, obId: obId } }));
   }
 
+  /** @param {string} cid @param {HTMLElement} block @param {boolean} open */
   function _setOpen(cid, block, open) {
-    var obId = block.getAttribute('data-fu-parent');
-    var tl = block.querySelector('.obs-fu-tl');
+    var obId = /** @type {string} */ (block.getAttribute('data-fu-parent'));
+    var tl = /** @type {HTMLElement | null} */ (block.querySelector('.obs-fu-tl'));
     if (!open) {
       delete _open[obId];
       if (!tl) return _redraw(block, cid);
@@ -270,12 +289,13 @@ export const ObsFollowUps = (function () {
     }
     _open[obId] = true;
     _redraw(block, cid);
-    var fresh = block.querySelector('.obs-fu-tl');
+    var fresh = /** @type {HTMLElement | null} */ (block.querySelector('.obs-fu-tl'));
     if (fresh) _glide(fresh, 0, fresh.scrollHeight);
   }
 
   /* The card for obId opens with its timeline, and is brought into view
      once the page has drawn it. */
+  /** @param {string} obId */
   function reveal(obId) {
     if (!obId) return;
     _open[obId] = true;
@@ -298,6 +318,7 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: kind labels are constants; the teacher's words go through esc.
+  /** @param {FvFollowUp | null} f */
   function _formHtml(f) {
     var kind = f ? f.kind : null;
     var chips = '<div class="obs-fu-chips" role="group" aria-label="What happened">';
@@ -310,7 +331,7 @@ export const ObsFollowUps = (function () {
         '" aria-pressed="' +
         (kind === k) +
         '">' +
-        esc(OBS_FOLLOW_UP_KINDS[k].label) +
+        esc(/** @type {Record<string, { label: string }>} */ (OBS_FOLLOW_UP_KINDS)[k].label) +
         '</button>';
     });
     return (
@@ -322,11 +343,15 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: name and type labels and the observation's words go through esc.
+  /** @param {string} cid @param {FvObservation} ob */
   function _contextHtml(cid, ob) {
-    var st = (getStudents(cid) || []).find(function (s) {
+    var st = (getStudents(cid) || []).find(function (/** @type {FvStudent} */ s) {
       return s.id === ob.studentId;
     });
-    var type = ob.sentiment && OBS_SENTIMENTS[ob.sentiment] ? OBS_SENTIMENTS[ob.sentiment].label : 'Observation';
+    var type =
+      ob.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment]
+        ? /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment].label
+        : 'Observation';
     var line = String(ob.text || '').split('\n')[0];
     if (line.length > 140) line = line.slice(0, 139) + '…';
     return (
@@ -353,6 +378,7 @@ export const ObsFollowUps = (function () {
   }
 
   // html-safe: _contextHtml and _formHtml escape; the rest is fixed markup.
+  /** @param {string} cid @param {string} obId @param {string | null | undefined} sid @param {string | null | undefined} fuId @param {HTMLElement | null} [from] */
   function open(cid, obId, sid, fuId, from) {
     var ob = _obOf(cid, obId, sid);
     if (!ob) return;
@@ -414,6 +440,7 @@ export const ObsFollowUps = (function () {
   }
 
   /* Closes without saving. quiet: another editor opens next. */
+  /** @param {boolean} [quiet] */
   function close(quiet) {
     if (!_ed) return;
     var ed = _ed;
@@ -455,6 +482,7 @@ export const ObsFollowUps = (function () {
     close();
   }
 
+  /** @param {string} title @param {string} message @param {() => void} onOk */
   function _ask(title, message, onOk) {
     if (W.MComponents && W.MComponents.confirmSheet) W.MComponents.confirmSheet(title, message, 'Delete', onOk);
     else if (typeof W.showConfirm === 'function') W.showConfirm(title, message, 'Delete', 'danger', onOk);
@@ -481,6 +509,7 @@ export const ObsFollowUps = (function () {
 
   /* Before an observation is deleted: proceed() at once when it has no
      follow-ups, else after "Delete this observation and its 2 follow-ups?". */
+  /** @param {string} cid @param {string} obId @param {() => void} proceed */
   function confirmDelete(cid, obId, proceed) {
     var n = getObservationFollowUps(cid, obId).length;
     if (!n) return proceed();
@@ -497,22 +526,24 @@ export const ObsFollowUps = (function () {
     return typeof getActiveCourse === 'function' ? getActiveCourse() : null;
   }
 
+  /** @param {Event} e */
   function _onClick(e) {
-    var t = e.target;
+    var t = /** @type {HTMLElement | null} */ (e.target);
     if (!t || !t.closest) return;
     var inBlock = t.closest('[data-fu-block]');
-    var el = t.closest('[data-fu-action]');
+    var el = /** @type {HTMLElement | null} */ (t.closest('[data-fu-action]'));
     if (!el && !inBlock) return;
     // Nothing in the strip opens the card under it.
     e.stopPropagation();
     if (!el) return;
     e.preventDefault();
     var a = el.getAttribute('data-fu-action');
-    var block = el.closest('[data-fu-block]');
+    var block = /** @type {HTMLElement | null} */ (el.closest('[data-fu-block]'));
     var cid = (_ed && _ed.cid) || _cid();
-    if (a === 'toggle' && block) _setOpen(cid, block, !_open[block.getAttribute('data-fu-parent')]);
+    if (a === 'toggle' && block)
+      _setOpen(cid, block, !_open[/** @type {string} */ (block.getAttribute('data-fu-parent'))]);
     else if (a === 'add' || a === 'edit') {
-      var obId = el.getAttribute('data-fu-parent');
+      var obId = /** @type {string} */ (el.getAttribute('data-fu-parent'));
       var sid = block ? block.getAttribute('data-fu-sid') : null;
       // On the phone a card's + Follow Up opens the observation's sheet
       // first; the follow-up is its second page, as its pickers are.
@@ -534,6 +565,7 @@ export const ObsFollowUps = (function () {
     else if (a === 'delete') _deleteFollowUp();
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKey(e) {
     if (!_ed || _ed.phone) return;
     var bd = _el('obs-fu-backdrop');
@@ -543,7 +575,12 @@ export const ObsFollowUps = (function () {
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
-    } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'obs-fu-text') {
+    } else if (
+      e.key === 'Enter' &&
+      !e.shiftKey &&
+      !e.isComposing &&
+      /** @type {HTMLElement} */ (e.target).id === 'obs-fu-text'
+    ) {
       e.preventDefault();
       save();
     } else if (e.key === 'Tab') {
@@ -555,12 +592,14 @@ export const ObsFollowUps = (function () {
     }
   }
 
+  /** @param {Event} e */
   function _onInput(e) {
-    if (_ed && e.target && e.target.id === 'obs-fu-text') _syncSave();
+    if (_ed && e.target && /** @type {HTMLElement} */ (e.target).id === 'obs-fu-text') _syncSave();
   }
 
+  /** @param {Event} e */
   function _onBackdrop(e) {
-    if (_ed && !_ed.phone && e.target && e.target.id === 'obs-fu-backdrop') {
+    if (_ed && !_ed.phone && e.target && /** @type {HTMLElement} */ (e.target).id === 'obs-fu-backdrop') {
       e.stopPropagation();
       close();
     }
@@ -585,6 +624,7 @@ export const ObsFollowUps = (function () {
     kindLabel: kindLabel,
     shortDate: shortDate,
     summaryText: summaryText,
+    /** @param {string} obId */
     isOpen: function (obId) {
       return !!_open[obId];
     },

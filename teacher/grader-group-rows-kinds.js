@@ -15,11 +15,13 @@ export const GraderRowKinds = (function () {
   var W = /** @type {any} */ (window);
 
   /* The rubric of `a` when it has columns of its own, else null. */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a */
   function scaled(cid, a) {
     var rubric = a && a.rubricId ? getRubricById(cid, a.rubricId) : null;
     return W.RubricScale && W.RubricScale.has(rubric) ? rubric : null;
   }
   /* True on a Single-Point rubric. */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a */
   function single(cid, a) {
     var rubric = a && a.rubricId ? getRubricById(cid, a.rubricId) : null;
     return !!rubric && rubricStyle(rubric) === 'single_point';
@@ -27,6 +29,7 @@ export const GraderRowKinds = (function () {
 
   /* The grid's columns in the class's order: { k, head, sub, word, tone, steps }. `k` is what a cell picks and a key
      types; `sub` is a rubric column's name under its number; `steps` is whether the chosen cell holds − | +. */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a @returns {import('../types/strict/L1-16').GrCol[]} */
   function cols(cid, a) {
     var rubric = scaled(cid, a);
     if (!rubric) {
@@ -47,6 +50,7 @@ export const GraderRowKinds = (function () {
     });
   }
   /* What `sid` holds on row `rowId`, as a column: { k, mod } (k 0 for nothing). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @returns {import('../types/strict/L1-16').GrNow} */
   function now(cid, a, sid, rowId) {
     var held = W.GraderGroupRows.held(cid, sid, a.id, rowId);
     var rubric = scaled(cid, a);
@@ -54,6 +58,7 @@ export const GraderRowKinds = (function () {
     return { k: held.level ? W.RubricScale.fromStored(rubric, held.level, held.mod) : 0, mod: 0 };
   }
   /* Column `k` (0 clears) for `sid` on row `rowId`. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @param {number} k */
   function write(cid, a, sid, rowId, k) {
     var rubric = scaled(cid, a);
     var stored = k && rubric ? W.RubricScale.toStored(rubric, k) : null;
@@ -61,6 +66,7 @@ export const GraderRowKinds = (function () {
     else Grader.setLevel(cid, sid, a.id, rowId, k, 0);
   }
   /* The column a number key names: on a rubric with its own columns, any of them; else 1 to 4. 0 for none. */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a @param {unknown} key */
   function keyOf(cid, a, key) {
     var n = Number(key);
     if (!(n >= 1 && n <= 6)) return 0;
@@ -73,11 +79,12 @@ export const GraderRowKinds = (function () {
 
   /* Row `rowId`'s checklist with `sid`'s ticks: a column a level, each box their own. */
   // html-safe: check labels through esc; ids are ours; levels are numbers
+  /** @param {string} cid @param {FvAssessment} a @param {import('../types/strict/L1-16').GrCrit} crit @param {string} sid */
   function checklistHtml(cid, a, crit, sid) {
     var ticked = getRubricCheckIds(cid, sid, a.id);
     var at = now(cid, a, sid, crit.id).k;
     return cols(cid, a)
-      .map(function (/** @type {any} */ col) {
+      .map(function (/** @type {import('../types/strict/L1-16').GrCol} */ col) {
         return (
           '<div class="rsg-checklist-col l' +
           col.tone +
@@ -88,7 +95,7 @@ export const GraderRowKinds = (function () {
           esc(col.word) +
           '">' +
           RubricChecks.checksAt(crit, col.k)
-            .map(function (/** @type {any} */ check) {
+            .map(function (/** @type {import('../shared/rubric-checks.js').RubricCheck} */ check) {
               return (
                 '<label class="rsg-check grdt-check"><input type="checkbox" data-gr-tick="' +
                 esc(check.id) +
@@ -110,11 +117,13 @@ export const GraderRowKinds = (function () {
       .join('');
   }
   /* The chip's words for `sid`'s ticks on `crit`: their count, or Checklist. */
+  /** @param {string} cid @param {FvAssessment} a @param {import('../types/strict/L1-16').GrCrit} crit @param {string} sid */
   function checksChip(cid, a, crit, sid) {
     return RubricChecks.tickedCount(crit, getRubricCheckIds(cid, sid, a.id)).ticked;
   }
   /* A box ticked or not for `sid`: saved, then their level moves to the one the boxes suggest unless they hold
      another picked by hand (as the grader's checklist does). False when their work takes no score. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @param {string} checkId @param {boolean} on */
   function tick(cid, a, sid, rowId, checkId, on) {
     var crit = _rubricCriterionById(cid, a, rowId);
     if (!crit || (on && isScoreLocked(cid, sid, a.id))) return false;

@@ -11,36 +11,37 @@ export const AssignForm = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var AC,
-    COMPETENCIES_NEED_TAG_HINT,
-    DUE_BEFORE_ASSIGNED_HINT,
-    SCORE_MODE_CARDS,
-    _afGroupBox,
-    pageState,
-    _compPickerHtml,
-    _compView,
-    _dueBeforeAssigned,
-    _formModeOf,
-    _formResFor,
-    _formResHtml,
-    _formResOffered,
-    _formWorkCardHtml,
-    _formWorkFor,
-    _formWorkOffered,
-    _getAssessmentCategoryId,
-    _getSortedCategories,
-    _lastScoreMode,
-    _scoredStudentCount,
-    _storedScoreMode,
-    _studentPageOn,
-    _untaggedNote;
+  var /** @type {import('../types/strict/L2-21').L221FormHandoverB['AC']} */ AC,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverB['COMPETENCIES_NEED_TAG_HINT']} */ COMPETENCIES_NEED_TAG_HINT,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverB['DUE_BEFORE_ASSIGNED_HINT']} */ DUE_BEFORE_ASSIGNED_HINT,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverB['SCORE_MODE_CARDS']} */ SCORE_MODE_CARDS,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_afGroupBox']} */ _afGroupBox,
+    /** @type {import('../types/strict/L2-21').L221PageState} */ pageState,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_compPickerHtml']} */ _compPickerHtml,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_compView']} */ _compView,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_dueBeforeAssigned']} */ _dueBeforeAssigned,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formModeOf']} */ _formModeOf,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formResFor']} */ _formResFor,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formResHtml']} */ _formResHtml,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formResOffered']} */ _formResOffered,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formWorkCardHtml']} */ _formWorkCardHtml,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formWorkFor']} */ _formWorkFor,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_formWorkOffered']} */ _formWorkOffered,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_getAssessmentCategoryId']} */ _getAssessmentCategoryId,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_getSortedCategories']} */ _getSortedCategories,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_lastScoreMode']} */ _lastScoreMode,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_scoredStudentCount']} */ _scoredStudentCount,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_storedScoreMode']} */ _storedScoreMode,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_studentPageOn']} */ _studentPageOn,
+    /** @type {import('../types/strict/L2-21').L221FormHandoverA['_untaggedNote']} */ _untaggedNote;
+  /** @param {import('../types/strict/L2-21').L221FormHandoverA | import('../types/strict/L2-21').L221FormHandoverB} h */
   function configure(h) {
     if ('AC' in h) AC = h.AC;
     if ('COMPETENCIES_NEED_TAG_HINT' in h) COMPETENCIES_NEED_TAG_HINT = h.COMPETENCIES_NEED_TAG_HINT;
     if ('DUE_BEFORE_ASSIGNED_HINT' in h) DUE_BEFORE_ASSIGNED_HINT = h.DUE_BEFORE_ASSIGNED_HINT;
     if ('SCORE_MODE_CARDS' in h) SCORE_MODE_CARDS = h.SCORE_MODE_CARDS;
     if ('_afGroupBox' in h) _afGroupBox = h._afGroupBox;
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('_compPickerHtml' in h) _compPickerHtml = h._compPickerHtml;
     if ('_compView' in h) _compView = h._compView;
     if ('_dueBeforeAssigned' in h) _dueBeforeAssigned = h._dueBeforeAssigned;
@@ -60,6 +61,7 @@ export const AssignForm = (function () {
     if ('_untaggedNote' in h) _untaggedNote = h._untaggedNote;
   }
 
+  /** @param {FvSection} sec @param {string[]} selTags */
   function _afTagRow(sec, selTags) {
     var tag = sec.tags[0];
     if (!tag) return '';
@@ -67,7 +69,7 @@ export const AssignForm = (function () {
     var wording = tag.text || tag.source_text || sec.name;
     // The competency's I Can statements, behind a toggle beside the row
     // (Nov 2 mockup, batch 2): outside the label, so it never ticks the box.
-    var icans = (tag.i_can_statements || []).filter(function (x) {
+    var icans = (tag.i_can_statements || []).filter(function (/** @type {string} */ x) {
       return String(x || '').trim();
     });
     // Unique per drawing, so two open forms never share a list.
@@ -111,7 +113,7 @@ export const AssignForm = (function () {
           esc(listId) +
           '" hidden>' +
           icans
-            .map(function (x) {
+            .map(function (/** @type {string} */ x) {
               return '<li>' + esc(x) + '</li>';
             })
             .join('') +
@@ -121,6 +123,7 @@ export const AssignForm = (function () {
   }
 
   // html-safe: titles, descriptions, names and dates through esc; colours through cssColor or constants; ids are ours
+  /** @param {string} cid @param {FvAssessment | null} [assess] */
   function renderAssessForm(cid, assess) {
     // Blank Rubric is open on a new assessment (Colin, Nov 2).
     pageState._startOpen = assess ? null : 'blank';
@@ -155,7 +158,7 @@ export const AssignForm = (function () {
 
     // Students with a score or feedback here: editing the scoring or rubric
     // of scored work asks first (redesign PR 9).
-    var scoredCount = isEdit ? _scoredStudentCount(cid, assess.id) : 0;
+    var scoredCount = isEdit ? _scoredStudentCount(cid, /** @type {FvAssessment} */ (assess).id) : 0;
     var html = '';
 
     // A heading only when editing, where it carries the scored note; a new
@@ -266,7 +269,7 @@ export const AssignForm = (function () {
       '<select class="af-input" id="af-module">' +
       '<option value="">No Module</option>' +
       allModules
-        .map(function (u) {
+        .map(function (/** @type {AssignModule} */ u) {
           return (
             '<option value="' + u.id + '"' + (u.id === moduleId ? ' selected' : '') + '>' + esc(u.name) + '</option>'
           );
@@ -302,6 +305,7 @@ export const AssignForm = (function () {
     // to score tags them, and the field stays small and in one place
     // whichever scoring is chosen (Colin, Nov 4).
     var lm = getLearningMap(cid);
+    /** @type {(FvCompetencyGroup & { name: string })[]} */
     var compGroups = (lm && lm.competencyGroups) || [];
     html +=
       '<section class="af-card af-card-competencies" data-view="' +
@@ -338,12 +342,14 @@ export const AssignForm = (function () {
       '<div class="af-tags-container">';
     if (compGroups.length > 0) {
       // Build grouped + ungrouped lists
+      /** @type {Record<string, { group: FvCompetencyGroup, secs: FvSection[] }>} */
       var _afGroupMap = {};
       compGroups.forEach(function (g) {
         _afGroupMap[g.id] = { group: g, secs: [] };
       });
+      /** @type {FvSection[]} */
       var _afUngrouped = [];
-      sections.forEach(function (sec) {
+      sections.forEach(function (/** @type {FvSection} */ sec) {
         if (sec.groupId && _afGroupMap[sec.groupId]) _afGroupMap[sec.groupId].secs.push(sec);
         else _afUngrouped.push(sec);
       });
@@ -366,7 +372,7 @@ export const AssignForm = (function () {
       });
     } else {
       // No groups — flat list
-      sections.forEach(function (sec) {
+      sections.forEach(function (/** @type {FvSection} */ sec) {
         html += _afTagRow(sec, selTags);
       });
     }
@@ -477,7 +483,7 @@ export const AssignForm = (function () {
       '<select class="af-rubric-select af-input" id="af-rubric" data-action-change="onRubricSelect" aria-labelledby="af-rubric-label">' +
       '<option value="">None</option>' +
       rubricsList
-        .map(function (r) {
+        .map(function (/** @type {FvRubric & { criteria: FvCriterion[] }} */ r) {
           return (
             '<option value="' +
             r.id +
@@ -569,7 +575,9 @@ export const AssignForm = (function () {
      opens Choose Students, and Individual, Pair or Group. Pairs and groups
      open their builder under it (teacher/assign-collab.js). */
   // html-safe: fixed labels; the summary is filled by AssignCollab
+  /** @param {string} collaboration */
   function _studentsRowHtml(collaboration) {
+    /** @param {string} mode @param {string} label */
     var btn = function (mode, label) {
       return (
         '<button type="button" class="seg-btn af-type-btn af-collab-btn' +

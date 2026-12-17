@@ -8,41 +8,48 @@ export const CmCompetencyCards = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var CM_GROUP_COLORS,
-    _UUID_RE_CM,
-    _cmCloseStdMenus,
-    _cmLevelsHtml,
-    _cmRenderStdSelectRow,
-    _cmRenderWithScroll,
-    _cmWordingEdit,
-    cmHandleCSV,
-    cmIcanMove,
-    renderClassManager,
-    state,
-    _addDocListener,
-    _currentId;
+  /** @typedef {import('../types/strict/L1-12').CmCompCardsHandover} Host */
+  var /** @type {Host['CM_GROUP_COLORS']} */ CM_GROUP_COLORS,
+    /** @type {Host['_UUID_RE_CM']} */ _UUID_RE_CM,
+    /** @type {Host['_cmCloseStdMenus']} */ _cmCloseStdMenus,
+    /** @type {Host['_cmLevelsHtml']} */ _cmLevelsHtml,
+    /** @type {Host['_cmRenderStdSelectRow']} */ _cmRenderStdSelectRow,
+    /** @type {Host['_cmRenderWithScroll']} */ _cmRenderWithScroll,
+    /** @type {Host['_cmWordingEdit']} */ _cmWordingEdit,
+    /** @type {Host['cmHandleCSV']} */ cmHandleCSV,
+    /** @type {Host['cmIcanMove']} */ cmIcanMove,
+    /** @type {Host['renderClassManager']} */ renderClassManager,
+    /** @type {Host['state']} */ state,
+    /** @type {Host['_addDocListener']} */ _addDocListener,
+    /** @type {Host['_currentId']} */ _currentId;
+  /** @param {Partial<Host>} h */
   function configure(h) {
-    if ('CM_GROUP_COLORS' in h) CM_GROUP_COLORS = h.CM_GROUP_COLORS;
-    if ('_UUID_RE_CM' in h) _UUID_RE_CM = h._UUID_RE_CM;
-    if ('_cmCloseStdMenus' in h) _cmCloseStdMenus = h._cmCloseStdMenus;
-    if ('_cmLevelsHtml' in h) _cmLevelsHtml = h._cmLevelsHtml;
-    if ('_cmRenderStdSelectRow' in h) _cmRenderStdSelectRow = h._cmRenderStdSelectRow;
-    if ('_cmRenderWithScroll' in h) _cmRenderWithScroll = h._cmRenderWithScroll;
-    if ('_cmWordingEdit' in h) _cmWordingEdit = h._cmWordingEdit;
-    if ('cmHandleCSV' in h) cmHandleCSV = h.cmHandleCSV;
-    if ('cmIcanMove' in h) cmIcanMove = h.cmIcanMove;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_addDocListener' in h) _addDocListener = h._addDocListener;
-    if ('_currentId' in h) _currentId = h._currentId;
+    if ('CM_GROUP_COLORS' in h) CM_GROUP_COLORS = /** @type {Host['CM_GROUP_COLORS']} */ (h.CM_GROUP_COLORS);
+    if ('_UUID_RE_CM' in h) _UUID_RE_CM = /** @type {Host['_UUID_RE_CM']} */ (h._UUID_RE_CM);
+    if ('_cmCloseStdMenus' in h) _cmCloseStdMenus = /** @type {Host['_cmCloseStdMenus']} */ (h._cmCloseStdMenus);
+    if ('_cmLevelsHtml' in h) _cmLevelsHtml = /** @type {Host['_cmLevelsHtml']} */ (h._cmLevelsHtml);
+    if ('_cmRenderStdSelectRow' in h)
+      _cmRenderStdSelectRow = /** @type {Host['_cmRenderStdSelectRow']} */ (h._cmRenderStdSelectRow);
+    if ('_cmRenderWithScroll' in h)
+      _cmRenderWithScroll = /** @type {Host['_cmRenderWithScroll']} */ (h._cmRenderWithScroll);
+    if ('_cmWordingEdit' in h) _cmWordingEdit = /** @type {Host['_cmWordingEdit']} */ (h._cmWordingEdit);
+    if ('cmHandleCSV' in h) cmHandleCSV = /** @type {Host['cmHandleCSV']} */ (h.cmHandleCSV);
+    if ('cmIcanMove' in h) cmIcanMove = /** @type {Host['cmIcanMove']} */ (h.cmIcanMove);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {Host['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {Host['state']} */ (h.state);
+    if ('_addDocListener' in h) _addDocListener = /** @type {Host['_addDocListener']} */ (h._addDocListener);
+    if ('_currentId' in h) _currentId = /** @type {Host['_currentId']} */ (h._currentId);
   }
 
   // The same code the gradebook heads the column with.
+  /** @param {{ code?: string, id?: string, shortName?: string } | null | undefined} tag */
   function _cmStdCode(tag) {
     if (!tag) return '';
     return tag.code || (tag.id && !_UUID_RE_CM.test(tag.id) ? tag.id : '') || tag.shortName || '';
   }
 
+  /** @param {FvTag | null | undefined} tag */
   function _cmStdIsEdited(tag) {
     return !!(tag && tag.source_text && (tag.text || '').trim() !== tag.source_text.trim());
   }
@@ -52,6 +59,7 @@ export const CmCompetencyCards = (function () {
      looked up by its bank id ("BC Curriculum · Drafting 10 · Applied
      Design › Prototyping"); the bank loads the first time it's needed. From
      the old bank, its heading; hand-made, its category. */
+  /** @param {FvSection} sec @param {FvTag} tag @param {string | undefined} subName */
   function _cmStdSource(sec, tag, subName) {
     if (tag.bank_id) {
       var place = _cmBankPlace(tag.bank_id);
@@ -64,6 +72,7 @@ export const CmCompetencyCards = (function () {
     return (tag.source_text ? 'BC Curriculum' : 'Category') + (sec.name ? ' · ' + sec.name : '');
   }
 
+  /** @param {string} bankId @returns {import('../types/strict/L1-12').CmBankPlaces[string] | null} */
   function _cmBankPlace(bankId) {
     if (!CURRICULUM_INDEX) {
       if (!state._cmBankLoading && typeof loadCurriculumIndex === 'function') {
@@ -80,17 +89,29 @@ export const CmCompetencyCards = (function () {
       state._cmBankPlacesOf = CURRICULUM_INDEX;
       Object.keys(CURRICULUM_INDEX).forEach(function (key) {
         var course = /** @type {any} */ (CURRICULUM_INDEX)[key];
-        (course.categories || []).forEach(function (cat) {
-          var path = Array.isArray(cat.path) ? cat.path : cat.folder ? [cat.name] : [];
-          (cat.competencies || []).forEach(function (comp) {
-            if (comp.id) state._cmBankPlaces[comp.id] = { course: course.course_name, path: path };
-          });
-        });
+        (course.categories || []).forEach(
+          function (
+            /** @type {import('../shared/data-curriculum-index.js').CurriculumCategory & { path?: string[] }} */ cat,
+          ) {
+            var path = Array.isArray(cat.path) ? cat.path : cat.folder ? [cat.name] : [];
+            (cat.competencies || []).forEach(function (comp) {
+              if (comp.id)
+                /** @type {import('../types/strict/L1-12').CmBankPlaces} */ (
+                  /** @type {unknown} */ (state._cmBankPlaces)
+                )[comp.id] = { course: course.course_name, path: path };
+            });
+          },
+        );
       });
     }
-    return state._cmBankPlaces[bankId] || null;
+    return (
+      /** @type {import('../types/strict/L1-12').CmBankPlaces} */ (/** @type {unknown} */ (state._cmBankPlaces))[
+        bankId
+      ] || null
+    );
   }
 
+  /** @param {FvSection} sec @param {FvLearningMap} lm @param {FvCompetencyGroup[]} compGroups */
   function _cmRenderStdCard(sec, lm, compGroups) {
     if (state.cmCompSelect) return _cmRenderStdSelectRow(sec);
     var tag = sec.tags[0] || {};
@@ -341,6 +362,7 @@ export const CmCompetencyCards = (function () {
     return html;
   }
 
+  /** @param {string} secId */
   function _cmStdCardOpen(secId) {
     return (
       !!state._cmOpenStdCards[secId] ||
@@ -350,6 +372,7 @@ export const CmCompetencyCards = (function () {
     );
   }
 
+  /** @param {string} secId */
   function cmToggleStdCard(secId) {
     var open = !_cmStdCardOpen(secId);
     // Forget the key it was opened under before its id was re-keyed.
@@ -361,6 +384,7 @@ export const CmCompetencyCards = (function () {
     if (card) card.classList.toggle('open', open);
   }
 
+  /** @param {string} uid */
   function cmToggleStdFolder(uid) {
     state._cmCollapsedStdFolders[uid] = !state._cmCollapsedStdFolders[uid];
     var folder = document.querySelector('.mod-folder[data-module-id="' + uid + '"]');
@@ -380,6 +404,7 @@ export const CmCompetencyCards = (function () {
     state._cmMergeAnimating = false;
   }
 
+  /** @param {string} draggedId @param {string} targetId */
   function _cmMergeToNewGroup(draggedId, targetId) {
     draggedId = _currentId('section', draggedId);
     targetId = _currentId('section', targetId);
@@ -396,7 +421,7 @@ export const CmCompetencyCards = (function () {
     };
     map.competencyGroups.push(grp);
     [draggedId, targetId].forEach(function (sid) {
-      var sec = (map.sections || []).find(function (s) {
+      var sec = (map.sections || []).find(function (/** @type {FvSection} */ s) {
         return s.id === sid;
       });
       if (sec) sec.groupId = grp.id;
@@ -418,7 +443,7 @@ export const CmCompetencyCards = (function () {
     });
     // A class list dropped on Import Roster's drop place reads like Choose
     // File. Files dropped anywhere else are left to the browser.
-    var dropZone = function (e) {
+    var dropZone = function (/** @type {DragEvent & { target: HTMLElement }} */ e) {
       var files = e.dataTransfer && e.dataTransfer.types;
       if (!files || Array.prototype.indexOf.call(files, 'Files') < 0) return null;
       return e.target.closest ? e.target.closest('.cm-import-drop') : null;
@@ -505,7 +530,7 @@ export const CmCompetencyCards = (function () {
           var map = state.cmSelectedCourse ? getLearningMap(state.cmSelectedCourse) : null;
           var targetSec =
             map &&
-            (map.sections || []).find(function (s) {
+            (map.sections || []).find(function (/** @type {FvSection} */ s) {
               return s.id === targetId;
             });
           if (targetSec && !targetSec.groupId) {
@@ -577,7 +602,7 @@ export const CmCompetencyCards = (function () {
         var map = ensureCustomLearningMap(state.cmSelectedCourse);
         var dragId = _currentId('section', state._cmDragStdId);
         if (targetGroupId) targetGroupId = _currentId('group', targetGroupId);
-        var sec = (map.sections || []).find(function (s) {
+        var sec = (map.sections || []).find(function (/** @type {FvSection} */ s) {
           return s.id === dragId;
         });
         if (sec) {

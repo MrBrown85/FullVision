@@ -38,8 +38,9 @@ export const CmGradingBars = (function () {
      Developing student with one Emerging still passes (half of Developing's
      start when that is 50 or lower). Moved here from dash-class-manager.js
      (move only). */
+  /** @param {import('../types/strict/L1-14').PtsBoundary[]} boundaries */
   function matchedPercents(boundaries) {
-    var at = {};
+    var /** @type {Record<number, number>} */ at = {};
     boundaries.forEach(function (row) {
       at[row.proficiency] = row.min;
     });
@@ -52,14 +53,17 @@ export const CmGradingBars = (function () {
   }
 
   // 86, 91.7.
+  /** @param {number | string} v */
   function _pct(v) {
     return String(Math.round(Number(v) * 10) / 10) + '%';
   }
   // 80% (B): the letter a % that size gets, from calc.js.
+  /** @param {number | string} v */
   function _pctLetter(v) {
     return _pct(v) + ' (' + percentageToLetter(Number(v)) + ')';
   }
   // "Extending counts as 100% (A), Proficient 80% (B)" and so on.
+  /** @param {[string, number][]} pairs */
   function _countsList(pairs) {
     var parts = pairs.map(function (p, i) {
       return (i === 0 ? p[0] + ' counts as ' : p[0] + ' ') + _pctLetter(p[1]);
@@ -69,6 +73,7 @@ export const CmGradingBars = (function () {
 
   /* The sentence beside each preset, with the numbers it would save for
      this class's scale. */
+  /** @param {import('../types/strict/L1-14').PtsScale | null | undefined} scale */
   function presetTexts(scale) {
     var L = PROF_LABELS;
     var bc = BC_LETTER_BAND_PERCENTS;
@@ -132,11 +137,13 @@ export const CmGradingBars = (function () {
     'The markers on top are what each score counts as in the course %. The coloured bands are the proficiency a points score shows as.';
   var SCALE_HINT_EDIT = ' Drag a marker or a % tab, or pick one and type.';
 
+  /** @param {boolean} [editing] */
   function renderScaleHint(editing) {
     return '<div class="cm-hint cm-pts-hint">' + esc(SCALE_HINT + (editing ? SCALE_HINT_EDIT : '')) + '</div>';
   }
 
   // The three preset buttons, each with its sentence beside it.
+  /** @param {import('../types/strict/L1-14').PtsScale | null | undefined} scale */
   function renderPresets(scale) {
     var t = presetTexts(scale);
     var rows = [
@@ -177,31 +184,38 @@ export const CmGradingBars = (function () {
     ['#1d4f8f', '#ffffff'],
   ];
 
+  /** @param {CmCatRow | undefined} row */
   function _w(row) {
     var v = Number(row && row.weight);
     return isFinite(v) && v > 0 ? v : 0;
   }
+  /** @param {CmCatRow | undefined} row */
   function _name(row) {
     return (row && (row.name || '').trim()) || 'Unnamed';
   }
+  /** @param {CmCatRow[]} rows */
   function _sum(rows) {
     return rows.reduce(function (s, r) {
       return s + _w(r);
     }, 0);
   }
+  /** @param {string | null | undefined} cid */
   function _rows(cid) {
     return (_host && cid ? _host.catRows(cid) : null) || [];
   }
   // Where line i (between category i and i + 1) sits, in % of the bar.
+  /** @param {CmCatRow[]} rows @param {number} i @param {number} total */
   function _lineAt(rows, i, total) {
     var cum = 0;
     for (var k = 0; k <= i; k++) cum += _w(rows[k]);
     return (cum / total) * 100;
   }
+  /** @param {CmCatRow[]} rows @param {number} i */
   function _gripText(rows, i) {
     return _name(rows[i]) + ' ' + _w(rows[i]) + '%, ' + _name(rows[i + 1]) + ' ' + _w(rows[i + 1]) + '%';
   }
 
+  /** @param {CmCatRow[]} rows @param {number} total */
   function _gripsHtml(rows, total) {
     return rows
       .slice(0, -1)
@@ -226,6 +240,7 @@ export const CmGradingBars = (function () {
   }
 
   // `editing` false: a picture of the weights, no line to drag (locked until Edit: Colin, Nov 29 2026).
+  /** @param {string | null | undefined} cid @param {boolean} [editing] */
   function renderWeightBar(cid, editing) {
     var locked = editing === false;
     var rows = _rows(cid);
@@ -270,6 +285,7 @@ export const CmGradingBars = (function () {
   /* The bar follows the boxes without a redraw, so a drag or typing keeps
      its place and focus. A bar drawn for a different list waits for the
      next draw. */
+  /** @param {string | null | undefined} cid */
   function syncWeightBar(cid) {
     var bar = typeof document !== 'undefined' && document.getElementById('cm-weight-bar');
     if (!bar || !bar.querySelectorAll) return;
@@ -299,6 +315,7 @@ export const CmGradingBars = (function () {
   /* Line i moved so category i has v: whole percents, between 0 and the
      two categories' total, which stays as it was. Returns the two new
      weights, or null when nothing moves. */
+  /** @param {CmCatRow[]} rows @param {number} i @param {number | string} v */
   function splitAt(rows, i, v) {
     if (!rows[i] || !rows[i + 1]) return null;
     var pair = _w(rows[i]) + _w(rows[i + 1]);
@@ -309,6 +326,7 @@ export const CmGradingBars = (function () {
 
   /* Moves line i so category i has v, by typing both numbers into their
      boxes, then puts them in the boxes on screen. */
+  /** @param {number} i @param {number | string} v */
   function moveLine(i, v) {
     var cid = _host && _host.selectedCourse();
     if (!cid) return false;
@@ -331,13 +349,14 @@ export const CmGradingBars = (function () {
 
   /* Left and Down take 1% from the category before the line (Shift: 5),
      Right and Up give it 1%. */
+  /** @param {import('../types/strict/L1-14').KeyEv} e */
   function keydown(e) {
-    var g = e.target && e.target.closest && e.target.closest('.cm-weight-grip');
+    var g = e.target && e.target.closest && /** @type {HTMLElement | null} */ (e.target.closest('.cm-weight-grip'));
     if (!g || e.altKey || e.metaKey || e.ctrlKey) return false;
     var by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
     if (!by) return false;
     e.preventDefault();
-    var i = parseInt(g.dataset.idx, 10);
+    var i = parseInt(/** @type {string} */ (g.dataset.idx), 10);
     var rows = _rows(_host && _host.selectedCourse());
     if (rows[i]) moveLine(i, _w(rows[i]) + by * (e.shiftKey ? 5 : 1));
     return true;
@@ -347,14 +366,15 @@ export const CmGradingBars = (function () {
      percents. */
   /** @type {{ pointer: number, i: number, before: number, total: number, rect: DOMRect } | null} */
   var _drag = null;
+  /** @param {(type: string, handler: (e: import('../types/strict/L1-14').PointerEv) => void) => void} addDocListener */
   function initDrag(addDocListener) {
     addDocListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      var g = e.target && e.target.closest && e.target.closest('.cm-weight-grip');
+      var g = e.target && e.target.closest && /** @type {HTMLElement} */ (e.target.closest('.cm-weight-grip'));
       var bar = g && g.closest('.cm-weight-bar');
       var cid = _host && _host.selectedCourse();
       if (!bar || !cid) return;
-      var i = parseInt(g.dataset.idx, 10);
+      var i = parseInt(/** @type {string} */ (g.dataset.idx), 10);
       var rows = _rows(cid);
       if (!rows[i + 1]) return;
       var before = 0;
@@ -374,6 +394,7 @@ export const CmGradingBars = (function () {
       e.preventDefault();
       moveLine(d.i, ((e.clientX - d.rect.left) / d.rect.width) * d.total - d.before);
     });
+    /** @param {import('../types/strict/L1-14').PointerEv} e */
     function end(e) {
       if (!_drag || e.pointerId !== _drag.pointer) return;
       _drag = null;

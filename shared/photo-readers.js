@@ -35,6 +35,14 @@
  * Everything here is a window.PhotoReaders.* public surface; no other
  * globals.
  */
+/**
+ * @typedef {{ width: number, height: number }} PdfViewport
+ * @typedef {{ getViewport: (o: { scale: number }) => PdfViewport, render: (o: object) => { promise: Promise<unknown> }, cleanup: () => void }} PdfPage
+ * @typedef {{ numPages: number, getPage: (n: number) => Promise<PdfPage> }} PdfDoc
+ * @typedef {{ promise: Promise<PdfDoc>, destroy: () => unknown }} PdfTask
+ * @typedef {{ getDocument: (o: object) => PdfTask, GlobalWorkerOptions: { workerSrc?: string }, VerbosityLevel?: { ERRORS: number }, AnnotationMode?: { ENABLE_STORAGE: number } }} PdfLib
+ * @typedef {{ reason?: string, name?: string, message?: string }} PdfFailure
+ */
 export const PhotoReaders = (function () {
   'use strict';
 
@@ -46,6 +54,7 @@ export const PhotoReaders = (function () {
 
   var REASONS = { NO_DECODER: 'no_decoder', UNREADABLE: 'unreadable' };
 
+  /** @param {string} reason @param {string} [message] @param {object} [extra] */
   function _fail(reason, message, extra) {
     var err = /** @type {Error & { reason?: string, extra?: object }} */ (new Error(message || reason));
     err.reason = reason;
@@ -60,7 +69,7 @@ export const PhotoReaders = (function () {
   }
 
   /** @type {(url: string) => Promise<any>} */ var _load = _importLibrary;
-  var _canvas = function (w, h) {
+  /** @type {(w: number, h: number) => HTMLCanvasElement} */ var _canvas = function (w, h) {
     var el = document.createElement('canvas');
     el.width = w;
     el.height = h;
@@ -69,6 +78,7 @@ export const PhotoReaders = (function () {
   /** @type {Promise<any> | null} */ var _lib = null; // Promise of the library, once asked for
 
   /* Swap how the library is fetched or how a canvas is made (tests). */
+  /** @param {{ load?: typeof _load | null, canvas?: typeof _canvas }} [opts] */
   function configure(opts) {
     opts = opts || {};
     if ('load' in opts) {
@@ -107,6 +117,7 @@ export const PhotoReaders = (function () {
     return !!_lib;
   }
 
+  /** @param {{ arrayBuffer?: () => Promise<ArrayBuffer> }} blob @returns {Promise<Uint8Array>} */
   function _bytes(blob) {
     if (blob && typeof blob.arrayBuffer === 'function') {
       return blob.arrayBuffer().then(function (buf) {
@@ -118,6 +129,7 @@ export const PhotoReaders = (function () {
   }
 
   /* pdf.js's refusal, as one of ours. */
+  /** @param {PdfFailure | null | undefined} err */
   function _why(err) {
     if (err && err.reason) return err;
     var name = (err && err.name) || '';
@@ -126,6 +138,7 @@ export const PhotoReaders = (function () {
     return _fail(REASONS.UNREADABLE, 'The PDF could not be read: ' + message);
   }
 
+  /** @param {PdfLib} lib @param {Uint8Array} bytes */
   function _options(lib, bytes) {
     return {
       data: bytes,
@@ -146,6 +159,7 @@ export const PhotoReaders = (function () {
   }
 
   /* Page n drawn on a white canvas with its long side at longSide. */
+  /** @param {PdfLib} lib @param {PdfDoc} doc @param {number} n @param {number} longSide */
   function _draw(lib, doc, n, longSide) {
     /** @type {HTMLCanvasElement | null} */ var canvas = null;
     return doc
@@ -195,22 +209,23 @@ export const PhotoReaders = (function () {
   }
 
   /* The seam photo-shrink.js asks for. */
+  /** @param {{ arrayBuffer?: () => Promise<ArrayBuffer> }} blob @param {{ longSide?: number } | null} [opts] */
   function openPdf(blob, opts) {
     var longSide = (opts && opts.longSide) || LONG_SIDE;
     return library().then(function (lib) {
       return _bytes(blob).then(function (bytes) {
-        var task;
+        /** @type {PdfTask} */ var task;
         try {
           task = lib.getDocument(_options(lib, bytes));
         } catch (err) {
-          throw _why(err);
+          throw _why(/** @type {PdfFailure} */ (err));
         }
         return task.promise.then(
           function (doc) {
             var closed = false;
             return {
               pages: doc.numPages,
-              page: function (n) {
+              page: /** @param {number} n */ function (n) {
                 if (closed) return Promise.reject(_fail(REASONS.UNREADABLE, 'The PDF was closed'));
                 return _draw(lib, doc, n, longSide);
               },

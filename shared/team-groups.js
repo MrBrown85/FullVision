@@ -38,7 +38,7 @@
     return -1;
   }
 
-  /** The others in `sid`'s group of two or more, sorted, as one key. */
+  /** The others in `sid`'s group of two or more, sorted, as one key. @param {string[][]} lists @param {string} sid */
   function mates(lists, sid) {
     var i = indexIn(lists, sid);
     if (i < 0 || lists[i].length < 2) return '';
@@ -50,7 +50,7 @@
       .join(',');
   }
 
-  /** Puts a graded student back with the students they were with. */
+  /** Puts a graded student back with the students they were with. @param {string[][]} before @param {string[][]} after @param {string} sid */
   function keepGraded(before, after, sid) {
     after.forEach(function (g) {
       var at = g.indexOf(sid);
@@ -77,6 +77,7 @@
     var after = clean(asked);
     /** @type {{ id: string }[]} */
     var stayed = [];
+    /** @type {string[]} */
     var everyone = [];
     was.concat(after).forEach(function (g) {
       g.forEach(function (sid) {

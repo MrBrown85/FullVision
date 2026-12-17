@@ -20,44 +20,54 @@
    with Points and Proficiency"): its share of the draft is CmPctEdit's. */
 import { CmPtsRuler } from './cm-pts-ruler.js';
 
+/** @typedef {import('../types/strict/L3-25').CmPtsEditHost} CmPtsEditHost */
+/** @typedef {import('../types/strict/L2-22').ModelScale} ModelScale */
+/** @typedef {import('../types/strict/L2-23').PtsPick} PtsPick */
+
 export const CmPtsEdit = (function () {
   'use strict';
 
   var M = CmPtsModel;
-  /** @type {any} */
-  var _host = null;
-  /** @type {{ cid: string, scale: any, opened: any } | null} */
+  /** @type {CmPtsEditHost} */
+  var _host = /** @type {CmPtsEditHost} */ (/** @type {unknown} */ (null)); // configure() sets it before any use
+  /** @type {{ cid: string, scale: ModelScale, opened: ModelScale } | null} */
   var _draft = null;
   // What the teacher typed over a scale that changed on another device first: { cid, typed: [lines] }.
   /** @type {{ cid: string, typed: string[] } | null} */
   var _notice = null;
-  /** @type {{ name: string, scale: any } | null} */
+  /** @type {{ name: string, scale: ModelScale } | null} */
   var _preview = null;
   // The scale on the ruler while a drag, a typed value or a preset pointed at is not yet in the draft.
+  /** @type {ModelScale | null} */
   var _live = null;
   // A notice has just appeared: bring it into view once it is drawn.
   var _reveal = false;
-  /** @type {{ pick: any, typed: string | null, error: string | null, dragEnd: number }} */
+  /** @type {{ pick: PtsPick | null, typed: string | null, error: string | null, dragEnd: number }} */
   var _ui = { pick: null, typed: null, error: null, dragEnd: 0 };
 
+  /** @param {CmPtsEditHost} h */
   function configure(h) {
     _host = h;
   }
   function selected() {
     return _host.state.cmSelectedCourse;
   }
+  /** @param {string | null} cid */
   function editing(cid) {
     return !!_draft && _draft.cid === cid;
   }
+  /** @param {string | null} cid */
   function draftOf(cid) {
     return editing(cid) && _draft ? _draft.scale : null;
   }
   // Whether the draft differs from what is saved, as a teacher would see it.
+  /** @param {string} cid */
   function dirty(cid) {
     var d = draftOf(cid);
     return !!d && M.differs(getGradingScale(cid), d);
   }
   // The scale Check With a Student reads: the preset in view, else the draft; null at rest.
+  /** @param {string} cid */
   function shownScale(cid) {
     return editing(cid) ? _live || draftOf(cid) : null;
   }
@@ -72,11 +82,13 @@ export const CmPtsEdit = (function () {
     _ui.typed = null;
     _ui.error = null;
   }
+  /** @param {string} sel */
   function focusOn(sel) {
     _host.state._cmKeepFocusSel = sel;
   }
 
   /* The Points and Proficiency section, for the Grading tab. */
+  /** @param {string} cid */
   function render(cid) {
     reconcile(cid);
     if (_reveal) setTimeout(CmPtsRuler.revealNotice, 0);
@@ -125,6 +137,7 @@ export const CmPtsEdit = (function () {
      markers and the line says what was typed, until Dismiss; with Course
      Percentage changed too the edit stays open for it. True when what was
      typed was let go. */
+  /** @param {string} cid */
   function reconcile(cid) {
     var d = draftOf(cid) && _draft;
     if (!d || M.stored(getGradingScale(cid)) === M.stored(d.opened)) return false;
@@ -147,6 +160,7 @@ export const CmPtsEdit = (function () {
     clearUi();
   }
   // The class whose Grading tab is on screen, or null: a draft for any other is dropped.
+  /** @param {string | null} cid */
   function keep(cid) {
     CmPtsSave.checkUndo();
     if (_draft && _draft.cid !== cid) drop();
@@ -159,37 +173,63 @@ export const CmPtsEdit = (function () {
   }
 
   /* ── Picking and moving ──────────────────────────────────── */
+  /** @param {string} cid */
   function pickedOf(cid) {
     return _ui.pick && _ui.pick.cid === cid ? _ui.pick : null;
   }
+  /**
+   * @param {PtsPick | null | undefined} a
+   * @param {PtsPick | null | undefined} b
+   */
   function samePick(a, b) {
     return !!a && !!b && a.kind === b.kind && (a.kind === 'step' ? a.key === b.key : a.level === b.level);
   }
+  /** @param {PtsPick} p */
   function pickId(p) {
     return p.kind === 'step' ? 'cm-pts-step-' + M.stepId(p.key) : 'cm-pts-edge-' + p.level;
   }
   // The marker or handle a button stands for, or null.
+  /**
+   * @param {string} cid
+   * @param {HTMLElement | null | undefined} el
+   */
   function fromEl(cid, el) {
     var d = (el && el.dataset) || {};
     if (d.kind === 'step') {
       var ok = COUNTS_AS_STEPS.some(function (s) {
         return s.key === d.key;
       });
-      return ok ? { cid: cid, kind: 'step', key: d.key } : null;
+      // PtsPick lists key and level as both required; a step has no level and an edge has no key
+      return ok ? /** @type {PtsPick} */ ({ cid: cid, kind: 'step', key: d.key }) : null;
     }
-    var level = parseInt(d.level, 10);
-    return d.kind === 'edge' && level >= 2 && level <= 4 ? { cid: cid, kind: 'edge', level: level } : null;
+    var level = parseInt(/** @type {string} */ (d.level), 10); // an edge button carries its level
+    return d.kind === 'edge' && level >= 2 && level <= 4
+      ? /** @type {PtsPick} */ ({ cid: cid, kind: 'edge', level: level })
+      : null;
   }
+  /**
+   * @param {string} cid
+   * @param {PtsPick} p
+   */
   function valueOf(cid, p) {
     var d = draftOf(cid);
     if (!d) return NaN;
     return p.kind === 'step' ? /** @type {any} */ (M.stepValues(d))[p.key] : /** @type {any} */ (M.starts(d))[p.level];
   }
+  /**
+   * @param {string} cid
+   * @param {PtsPick} p
+   */
   function rangeOf(cid, p) {
-    return M.range(draftOf(cid), p);
+    return M.range(/** @type {ModelScale} */ (draftOf(cid)), p); // asked while a draft is open
   }
 
   /* A marker's or handle's percent, typed, nudged or dragged, into the draft. */
+  /**
+   * @param {string} cid
+   * @param {PtsPick} p
+   * @param {string | number | null | undefined} raw
+   */
   function apply(cid, p, raw) {
     var d = draftOf(cid);
     if (!d || !_draft) return;
@@ -201,12 +241,18 @@ export const CmPtsEdit = (function () {
     _host.render();
   }
   // The draft as a drag would leave it, to show before it lands.
+  /**
+   * @param {string} cid
+   * @param {PtsPick} p
+   * @param {number} v
+   */
   function trial(cid, p, v) {
     var d = draftOf(cid);
     var res = d && M.edit(d, p, String(v));
     return res && res.scale ? res.scale : d;
   }
 
+  /** @param {HTMLElement | null | undefined} el */
   function pick(el) {
     var cid = selected();
     if (!cid || !editing(cid) || justDragged()) return;
@@ -220,6 +266,7 @@ export const CmPtsEdit = (function () {
   }
 
   // Clicking a ghost puts that marker, or that band start, back where it was saved.
+  /** @param {HTMLElement | null | undefined} el */
   function ghost(el) {
     var cid = selected();
     var d = draftOf(cid);
@@ -247,6 +294,7 @@ export const CmPtsEdit = (function () {
   }
 
   // The box under the scale changed (typed, then Enter or leaving it).
+  /** @param {{ value: string } | null | undefined} el */
   function savePointsScale(el) {
     var cid = selected();
     var p = cid && pickedOf(cid);
@@ -256,6 +304,7 @@ export const CmPtsEdit = (function () {
   /* Keys on the scale: Left and Right nudge a marker by 0.1 (Shift: 1) and
      a handle by 1 (Shift: 5); Enter in the box takes the typed value; Escape
      lets go and puts the focus back on what was picked. */
+  /** @param {KeyboardEvent & { target: HTMLInputElement }} e */
   function keydown(e) {
     var el = e.target;
     var cid = selected();
@@ -275,6 +324,7 @@ export const CmPtsEdit = (function () {
       apply(cid, picked, el.value);
       return true;
     }
+    /** @type {HTMLElement | null} */
     var btn = el.closest('[data-action="cmPtsPick"]');
     if (!btn || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey) return false;
     var p = fromEl(cid, btn);
@@ -288,16 +338,18 @@ export const CmPtsEdit = (function () {
   }
 
   // While typing, the marker or handle moves before the box is taken.
+  /** @param {{ value: string }} el */
   function live(el) {
     var cid = selected();
     var p = cid && editing(cid) && pickedOf(cid);
     var v = parseFloat(el.value);
     if (!cid || !p || !isFinite(v)) return;
-    show(cid, trial(cid, p, Math.max(0, Math.min(100, v))), false, false);
+    show(cid, /** @type {ModelScale} */ (trial(cid, p, Math.max(0, Math.min(100, v)))), false, false); // the draft is open
   }
 
   /* ── What is on the ruler, without a redraw ──────────────── */
   var _checkTimer = 0;
+  /** @param {string} cid */
   function refreshSoon(cid) {
     if (_checkTimer) return;
     _checkTimer = setTimeout(function () {
@@ -309,14 +361,30 @@ export const CmPtsEdit = (function () {
       if (line) line.innerHTML = CmPtsSave.previewHtml(cid);
     }, 90);
   }
+  /**
+   * @param {string} cid
+   * @param {ModelScale} scale
+   * @param {boolean} glide
+   * @param {boolean} previewing
+   */
   function show(cid, scale, glide, previewing) {
     _live = scale === draftOf(cid) ? null : scale;
-    CmPtsRuler.sync(document, { shown: scale, saved: getGradingScale(cid), previewing: previewing }, glide);
+    CmPtsRuler.sync(
+      document,
+      {
+        shown: /** @type {import('../types/strict/L2-23').PtsScaleIn} */ (scale),
+        saved: getGradingScale(cid),
+        previewing: previewing,
+      },
+      glide,
+    );
     refreshSoon(cid);
   }
 
   /* ── Presets ─────────────────────────────────────────────── */
+  /** @type {Record<string, string>} */
   var PRESET_OF = { cmPointsScaleBc: 'bc', cmPointsScaleMatch: 'match', cmPointsScaleReset: 'reset' };
+  /** @param {string} name */
   function takePreset(name) {
     var cid = selected();
     var d = draftOf(cid);
@@ -327,6 +395,7 @@ export const CmPtsEdit = (function () {
     _host.render();
   }
   // Pointing at a preset shows where the markers would land; leaving puts them back.
+  /** @param {string | null | undefined} name Empty puts the markers back. */
   function previewPreset(name) {
     var cid = selected();
     var d = cid && draftOf(cid);
@@ -341,6 +410,10 @@ export const CmPtsEdit = (function () {
   }
 
   /* Every cmPts* press from the dispatcher; true when it was one of these. */
+  /**
+   * @param {string} action
+   * @param {HTMLElement | null} el
+   */
   function handleAction(action, el) {
     if (/^cmPts(Edit|Cancel|Save)$/.test(action)) CmPctEdit.from(el);
     if (action === 'cmPtsEdit') start();
@@ -361,7 +434,7 @@ export const CmPtsEdit = (function () {
     draft: draftOf,
     dirty: dirty,
     // Either card changed: the markers, or Course Percentage.
-    changed: function (cid) {
+    changed: function (/** @type {string} */ cid) {
       return dirty(cid) || CmPctEdit.changed(cid);
     },
     shownScale: shownScale,
@@ -378,7 +451,7 @@ export const CmPtsEdit = (function () {
     savePointsScale: savePointsScale,
     takePreset: takePreset,
     previewPreset: previewPreset,
-    presetOf: function (action) {
+    presetOf: function (/** @type {string} */ action) {
       return PRESET_OF[action] || null;
     },
     // For CmPtsPointer

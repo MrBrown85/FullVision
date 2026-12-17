@@ -18,10 +18,16 @@
    (migrations/2026112702_student_writing.sql). Demo Mode keeps them in localStorage under
    gb-student-writing-<cid>, by submission id, kept out of class backups as the photos and marks are. */
 
+/** @typedef {{ id?: string | number, assessment_id?: string, enrollment_id?: string, [key: string]: unknown }} WritingCommentSub */
+/** @typedef {{ comments?: unknown[], rev?: number, given?: unknown[] | null, given_rev?: number | null, waiting?: boolean, saved_at?: string }} WritingKept */
+/** @typedef {{ comments: unknown[], rev: number, waiting: boolean }} WritingLiveRow */
 export var _WRITING_SAVE_WAIT_MS = 1500; // a signed-in save answered as queued after this long
+/** @type {Record<string, { raw: string | null, value: Record<string, WritingKept> }>} */
 export var _writingStore = {}; // cid → { raw, value }: Demo Mode's stored comments as last read
+/** @type {Record<string, WritingLiveRow>} */
 export var _writingLive = {}; // submission id → { comments, rev, waiting } as the server last gave them
 
+/** @param {string} cid */
 export function _writingStored(cid) {
   if (!cid || !_isDemoSession()) return {};
   /** @type {string | null} */
@@ -33,17 +39,25 @@ export function _writingStored(cid) {
   }
   var held = _writingStore[cid];
   if (!held || held.raw !== raw) {
+    /** @type {Record<string, WritingKept> | null} */
     var value = null;
     try {
       value = raw == null ? null : JSON.parse(raw);
     } catch (e) {
       value = null;
     }
-    held = _writingStore[cid] = { raw: raw, value: _plainObject(value) ? value : {} };
+    held = _writingStore[cid] = {
+      raw: raw,
+      value: _plainObject(value) ? /** @type {Record<string, WritingKept>} */ (value) : {},
+    };
   }
   return held.value;
 }
 
+/**
+ * @param {string} cid
+ * @param {Record<string, WritingKept>} value
+ */
 export function _writingWrite(cid, value) {
   var raw = JSON.stringify(value);
   _safeLSSet('gb-student-writing-' + cid, raw);
@@ -51,6 +65,7 @@ export function _writingWrite(cid, value) {
 }
 
 /* One submission's comments as the screens read them: { comments, rev, given, given_rev, waiting }. */
+/** @param {WritingKept | null | undefined} kept */
 export function _writingRow(kept) {
   var k = kept || {};
   var rev = k.rev || 0;
@@ -69,6 +84,10 @@ export function _writingRow(kept) {
 
 /* The working comments on a submission's writing: a Promise of the row above, or null when the writing cannot be
    read. Signed in, from get_submission_writing (WritingWork.load). */
+/**
+ * @param {string} cid
+ * @param {WritingCommentSub} sub
+ */
 export function getWritingComments(cid, sub) {
   if (!sub || !sub.id) return Promise.resolve(null);
   if (_isDemoSession()) return Promise.resolve(_writingRow(_writingStored(cid)[String(sub.id)]));
@@ -80,6 +99,10 @@ export function getWritingComments(cid, sub) {
 }
 
 /* The comments the screen holds now, without waiting: Demo Mode's, or the server's last answer. */
+/**
+ * @param {string} cid
+ * @param {string | number | null | undefined} subId
+ */
 export function peekWritingComments(cid, subId) {
   if (_isDemoSession()) return _writingRow(_writingStored(cid)[String(subId)]);
   var held = _writingLive[String(subId)];
@@ -93,6 +116,14 @@ export function peekWritingComments(cid, subId) {
      { result: 'changed', rev, comments } another save came first; nothing written;
      { result: 'invalid' }                a list the rule refuses, or no key;
      { result: 'failed' }                 signed in: the save could not be queued, or the server refused it. */
+/**
+ * @param {string} cid
+ * @param {WritingCommentSub} sub
+ * @param {unknown[]} list
+ * @param {number | null | undefined} baseRev
+ * @param {string} key
+ * @param {number} chars
+ */
 export function saveWritingComments(cid, sub, list, baseRev, key, chars) {
   var checked = WritingRule.checkComments(list, chars);
   if (!cid || !sub || !sub.id || checked.error || !_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
@@ -120,6 +151,13 @@ export function saveWritingComments(cid, sub, list, baseRev, key, chars) {
   return Promise.resolve(answer);
 }
 
+/**
+ * @param {string} cid
+ * @param {WritingCommentSub} sub
+ * @param {unknown[] | undefined} list
+ * @param {number | null | undefined} baseRev
+ * @param {string} key
+ */
 export function _saveWritingCommentsLive(cid, sub, list, baseRev, key) {
   var id = String(sub.id);
   if (!_isUuid(id) || !_isUuid(sub.assessment_id) || !_isUuid(sub.enrollment_id)) {
@@ -162,8 +200,13 @@ export function _saveWritingCommentsLive(cid, sub, list, baseRev, key) {
 
 /* Whether one of the student's submissions of `aid` has comments not yet given: what To Return counts beside
    drafts and marks (studentMarkupWaiting). Signed in, the lists the grader has read. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ */
 export function writingCommentsWaiting(cid, sid, aid) {
-  return _workSentIn(cid, 'pair', aid, sid).some(function (s) {
+  return _workSentIn(cid, 'pair', aid, sid).some(function (/** @type {WritingCommentSub} */ s) {
     var row = _isDemoSession() ? _writingRow(_writingStored(cid)[String(s.id)]) : _writingLive[String(s.id)];
     return !!(row && row.waiting);
   });
@@ -171,8 +214,14 @@ export function writingCommentsWaiting(cid, sid, aid) {
 
 /* Whether the student's own work on `aid` (one submission, when named) has a comment pinned to its writing: the
    server's _grading_started counts it as a mark (no Unsend or Replace after it). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} [submissionId]
+ */
 export function writingCommented(cid, sid, aid, submissionId) {
-  return _workSentIn(cid, 'pair', aid, sid).some(function (s) {
+  return _workSentIn(cid, 'pair', aid, sid).some(function (/** @type {WritingCommentSub} */ s) {
     if (submissionId && s.id !== submissionId) return false;
     var row = peekWritingComments(cid, s.id);
     return !!(row && row.comments.length);
@@ -181,12 +230,18 @@ export function writingCommented(cid, sid, aid, submissionId) {
 
 /* Return in Demo Mode (returnWork): each listed student's waiting comments on `aid` are given. Answers `out` with
    comments_given (submissions). Signed in, return_work gives them on the server. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string[]} ids
+ * @param {{ comments_given?: number, [key: string]: unknown }} out
+ */
 export function giveWritingComments(cid, aid, ids, out) {
   if (!_isDemoSession()) return out;
   var store = _studentWorkCopy(_writingStored(cid));
   var given = 0;
-  ids.forEach(function (sid) {
-    _workSentIn(cid, 'pair', aid, sid).forEach(function (s) {
+  ids.forEach(function (/** @type {string} */ sid) {
+    _workSentIn(cid, 'pair', aid, sid).forEach(function (/** @type {WritingCommentSub} */ s) {
       var k = store[String(s.id)];
       if (!k || !_writingRow(k).waiting) return;
       k.given = _studentWorkCopy(k.comments || []);

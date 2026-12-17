@@ -34,8 +34,8 @@ export const RecordingModel = (function () {
   function ranges(part) {
     var ms = Math.max(0, num(part && part.ms));
     var raw = part && Array.isArray(part.keep) && part.keep.length ? part.keep : [[0, ms]];
-    var out = [];
-    raw.forEach(function (r) {
+    var /** @type {number[][]} */ out = [];
+    raw.forEach(function (/** @type {number[] | null | undefined} */ r) {
       var a = Math.max(0, Math.min(ms, num(r && r[0])));
       var b = Math.max(0, Math.min(ms, num(r && r[1])));
       if (b > a) out.push([a, b]);
@@ -80,7 +80,7 @@ export const RecordingModel = (function () {
 
   /** Every kept range in play order: { part, from, to, offset } (from, to in the file; offset in the recording). @param {any[]} parts */
   function segments(parts) {
-    var out = [];
+    var /** @type {{ part: RecPart, from: number, to: number, offset: number }[]} */ out = [];
     var at = 0;
     (parts || []).forEach(function (p) {
       ranges(p).forEach(function (r) {
@@ -170,7 +170,7 @@ export const RecordingModel = (function () {
     });
     (parts || []).forEach(function (p) {
       var who = p.speakers && p.speakers.length ? p.speakers : p.by ? [p.by] : [];
-      who.forEach(function (id) {
+      who.forEach(function (/** @type {string} */ id) {
         if (!by[id]) return;
         by[id].ms += partMs(p) / who.length;
         by[id].parts += 1;
@@ -207,7 +207,7 @@ export const RecordingModel = (function () {
   function cut(part, a, b) {
     var lo = Math.min(a, b);
     var hi = Math.max(a, b);
-    var out = [];
+    var /** @type {number[][]} */ out = [];
     ranges(part).forEach(function (r) {
       if (hi <= r[0] || lo >= r[1]) out.push([r[0], r[1]]);
       else {
@@ -222,7 +222,7 @@ export const RecordingModel = (function () {
   function trim(part, a, b) {
     var lo = Math.min(a, b);
     var hi = Math.max(a, b);
-    var out = [];
+    var /** @type {number[][]} */ out = [];
     ranges(part).forEach(function (r) {
       var from = Math.max(r[0], lo);
       var to = Math.min(r[1], hi);
@@ -250,7 +250,7 @@ export const RecordingModel = (function () {
 
   /** Bars for a made-up part: n numbers 0-100, the same for the same seed. @param {number} seed @param {number} n */
   function samplePeaks(seed, n) {
-    var out = [];
+    var /** @type {number[]} */ out = [];
     var x = (Math.floor(num(seed)) * 2654435761) % 4294967296 || 12345;
     for (var i = 0; i < Math.min(400, Math.max(0, n)); i++) {
       x = (x * 1664525 + 1013904223) % 4294967296;

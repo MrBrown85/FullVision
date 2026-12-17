@@ -13,30 +13,31 @@ export const CmOtherClasses = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var _cmFloatOverScroll,
-    _cmImportDoneHtml,
-    _cmImportErrorHtml,
-    _cmLoadGuardians,
-    _cmRenderImportReview,
-    _cmRenderReportingTermsField,
-    _cmRosterHtml,
-    _cmRosterSummary,
-    _cmTermSchool,
-    cmImportEmptyHtml,
-    cmImportFormatHtml,
-    state,
-    _cmCatPrepare,
-    _cmCatState,
-    _cmRenderCompReview,
-    _cmRenderCompToolbar,
-    _cmRenderFoldersCountAsOne,
-    _cmRenderGradingTab,
-    _cmRenderStdCard,
-    _cmRestoreKeptFocus,
-    cmStartCreate,
-    renderCmCreateForm,
-    renderCmRelinkPanel,
-    renderWithdrawnList;
+  var /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmFloatOverScroll']} */ _cmFloatOverScroll,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmImportDoneHtml']} */ _cmImportDoneHtml,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmImportErrorHtml']} */ _cmImportErrorHtml,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmLoadGuardians']} */ _cmLoadGuardians,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderImportReview']} */ _cmRenderImportReview,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverTerms['_cmRenderReportingTermsField']} */ _cmRenderReportingTermsField,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRosterHtml']} */ _cmRosterHtml,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRosterSummary']} */ _cmRosterSummary,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverTerms['_cmTermSchool']} */ _cmTermSchool,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['cmImportEmptyHtml']} */ cmImportEmptyHtml,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['cmImportFormatHtml']} */ cmImportFormatHtml,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['state']} */ state,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmCatPrepare']} */ _cmCatPrepare,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmCatState']} */ _cmCatState,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderCompReview']} */ _cmRenderCompReview,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderCompToolbar']} */ _cmRenderCompToolbar,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderFoldersCountAsOne']} */ _cmRenderFoldersCountAsOne,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderGradingTab']} */ _cmRenderGradingTab,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRenderStdCard']} */ _cmRenderStdCard,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['_cmRestoreKeptFocus']} */ _cmRestoreKeptFocus,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['cmStartCreate']} */ cmStartCreate,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['renderCmCreateForm']} */ renderCmCreateForm,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['renderCmRelinkPanel']} */ renderCmRelinkPanel,
+    /** @type {import('../types/strict/L4-28').CmOtherHandoverMain['renderWithdrawnList']} */ renderWithdrawnList;
+  /** @param {import('../types/strict/L4-28').CmOtherHandover} h */
   function configure(h) {
     if ('_cmFloatOverScroll' in h) _cmFloatOverScroll = h._cmFloatOverScroll;
     if ('_cmImportDoneHtml' in h) _cmImportDoneHtml = h._cmImportDoneHtml;
@@ -69,6 +70,7 @@ export const CmOtherClasses = (function () {
      picked here before its turn is loaded first; until its data is in, it
      shows "Loading", so nothing is edited against an empty copy. The
      sidebar's counts fill in as each class arrives. */
+  /** @param {string | null | undefined} cid */
   function _cmClassReady(cid) {
     return !cid || cid === state._activeCourse || typeof isClassLoaded !== 'function' || isClassLoaded(cid);
   }
@@ -81,6 +83,7 @@ export const CmOtherClasses = (function () {
     if (mount && state.classManagerOpen) CmKeepDraw.draw(mount, renderCmSidebar(Object.keys(COURSES)));
   }
 
+  /** @param {string} cid */
   function _cmAfterLoad(cid) {
     if (!state.classManagerOpen) return;
     if (cid === state.cmSelectedCourse && state.cmMode === 'edit') renderClassManager();
@@ -92,6 +95,7 @@ export const CmOtherClasses = (function () {
      device). Never the classes loading in the background (_cmFollowLoads).
      A load under way is waited for, so it never waits on the stamp; nothing
      is loaded for it. */
+  /** @param {string | null | undefined} cid */
   function _cmNoteOpened(cid) {
     if (!cid || typeof noteClassOpenedSoon !== 'function') return;
     var loading = typeof _classLoads !== 'undefined' && _classLoads[cid] !== true ? _classLoads[cid] : null;
@@ -101,6 +105,7 @@ export const CmOtherClasses = (function () {
   }
 
   // Load the picked class, then show it if it is still the one picked.
+  /** @param {string} cid */
   function _cmShowWhenLoaded(cid) {
     if (_cmClassReady(cid)) return;
     loadClass(cid).then(function () {
@@ -126,11 +131,12 @@ export const CmOtherClasses = (function () {
   /* `tab` opens the manager on that tab (a link from another page). */
   // tab: a Class Settings tab, or 'new' for the New Class wizard. cid: a
   // class to show other than the open one (from the address's &class=).
+  /** @param {string | null} [tab] @param {string | null} [cid] */
   function openClassManager(tab, cid) {
     state.classManagerOpen = true;
     state.cmSelectedCourse = cid && COURSES[cid] ? cid : state._activeCourse;
     state.cmMode = 'edit';
-    if (_cmTabShown(tab, state.cmSelectedCourse)) state.cmTab = tab;
+    if (_cmTabShown(tab, state.cmSelectedCourse)) state.cmTab = /** @type {string} */ (tab);
     if (tab === 'new') {
       cmStartCreate();
       return;
@@ -176,7 +182,7 @@ export const CmOtherClasses = (function () {
     // opened — and re-injects that stale id on the next configure().
     if (state._activeCourseChanged && state._onCourseChange) {
       state._activeCourseChanged = false;
-      (0, state._onCourseChange)(state._activeCourse);
+      (0, state._onCourseChange)(/** @type {string} */ (state._activeCourse));
       return;
     }
     if (state._onRender) (0, state._onRender)();
@@ -194,6 +200,7 @@ export const CmOtherClasses = (function () {
   var cmOpenDemoMode = CmBlockPicker.cmOpenDemoMode;
 
   // A class for dashboard.css on el (the body, or #main).
+  /** @param {Element | null} el @param {string} name @param {boolean} on */
   function _cmMark(el, name, on) {
     if (el && el.classList) el.classList.toggle(name, on);
   }
@@ -308,6 +315,7 @@ export const CmOtherClasses = (function () {
 
   /* The badge on a class row: its block ("A"), or the name's initials
      when the block is a longer label or there is none. */
+  /** @param {FvCourse | undefined} c */
   function _cmClassBadge(c) {
     var b = normalizeCourseBlock(c && c.block);
     if (/^[A-Z0-9]{1,2}$/.test(b)) return b;
@@ -318,6 +326,7 @@ export const CmOtherClasses = (function () {
   }
 
   // html-safe: badge and name are escaped; meta is built by renderCmSidebar from esc(label) and counts.
+  /** @param {string} cid @param {string} meta @param {string} [extraClass] */
   function _cmClassItemHtml(cid, meta, extraClass) {
     var c = COURSES[cid];
     var sel = cid === state.cmSelectedCourse && state.cmMode === 'edit' ? ' selected' : '';
@@ -345,11 +354,13 @@ export const CmOtherClasses = (function () {
     );
   }
 
+  /** @param {number} n */
   function _cmStudentCount(n) {
     return n + ' Student' + (n !== 1 ? 's' : '');
   }
 
   // html-safe: counts and fixed markup; block labels are escaped; rows come from _cmClassItemHtml.
+  /** @param {string[]} courseIds */
   function renderCmSidebar(courseIds) {
     var html =
       '<aside class="cm-sidebar" aria-label="Classes">' +
@@ -408,6 +419,7 @@ export const CmOtherClasses = (function () {
   /* The header, the tabs and the open tab's panel, the only panel built.
      What a closed tab did besides drawing still happens: questionnaires and
      categories are asked for, and an open student preview follows the class. */
+  /** @param {string} cid */
   function renderCmDetail(cid) {
     var studentCount = getStudents(cid).length;
     var assessCount = getAssessments(cid).length;
@@ -415,6 +427,7 @@ export const CmOtherClasses = (function () {
     _cmLoadGuardians(cid);
     var qn = typeof CmQuestionnaires !== 'undefined';
     var sp = _cmTabShown('student-page', cid);
+    /** @type {Record<string, ((cid: string) => string) | false>} */
     var build = {
       details: _cmDetailsPanel,
       students: _cmStudentsPanel,
@@ -428,7 +441,7 @@ export const CmOtherClasses = (function () {
     if (qn && tab !== 'questionnaires') CmQuestionnaires.prepare(cid);
     if (sp && tab !== 'student-page') CmStudentPage.followPreview(cid);
     if (tab !== 'grading') _cmCatPrepare(cid, _cmCatState(cid));
-    var panel = build[tab](cid);
+    var panel = /** @type {(cid: string) => string} */ (build[tab])(cid);
     return (
       '<div class="cm-detail-inner cm-tabbed' +
       (tab === 'students' ? ' cm-tabbed-wide' : '') +
@@ -446,6 +459,7 @@ export const CmOtherClasses = (function () {
     );
   }
 
+  /** @param {string} cid */
   function _cmDetailsPanel(cid) {
     var course = COURSES[cid];
     return (
@@ -490,6 +504,7 @@ export const CmOtherClasses = (function () {
 
   // Students tab: a toolbar (for an empty class, where the class list goes:
   // cmImportEmptyHtml), the roster edited in place, then Withdrawn.
+  /** @param {string} cid */
   function _cmStudentsPanel(cid) {
     var students = getStudents(cid);
     var html =
@@ -605,8 +620,10 @@ export const CmOtherClasses = (function () {
   }
 
   // Competencies tab: a toolbar and the list, beside the curriculum and subjects.
+  /** @param {string} cid */
   function _cmCompetenciesPanel(cid) {
     var course = COURSES[cid];
+    /** @type {FvLearningMap} */
     var lm = getLearningMap(cid);
     var html = '<div class="cm-section cm-comp-side-card">' + '<h2 class="cm-grade-title">Subjects</h2>';
     (lm.subjects || []).forEach(function (sub) {
@@ -640,8 +657,9 @@ export const CmOtherClasses = (function () {
 
     // Learning Standards — folder-based UI (mirrors assignments page)
     var compGroups = lm.competencyGroups || [];
-    /** @type {any} */
+    /** @type {{ groups: { group: FvCompetencyGroup, sections: FvSection[] }[], ungrouped: FvSection[] }} */
     var _cmGrouped = { groups: [], ungrouped: [] };
+    /** @type {Record<string, { group: FvCompetencyGroup, sections: FvSection[] }>} */
     var _cmGroupMap = {};
     compGroups.forEach(function (g) {
       _cmGroupMap[g.id] = { group: g, sections: [] };
@@ -674,14 +692,17 @@ export const CmOtherClasses = (function () {
     // Competencies outside folders sit where their order puts them among
     // the folders (Ministry order for an imported class: Understanding
     // Context before Defining), each run a drop target for "no folder".
+    /** @type {Record<string, number>} */
     var _cmSecIndex = {};
     (lm.sections || []).forEach(function (sec, i) {
       _cmSecIndex[sec.id] = i;
     });
     var _cmLoose = _cmGrouped.ungrouped.slice();
+    /** @param {number | null} before */
     function _cmLooseRun(before) {
       var run = [];
-      while (_cmLoose.length && (before == null || _cmSecIndex[_cmLoose[0].id] < before)) run.push(_cmLoose.shift());
+      while (_cmLoose.length && (before == null || _cmSecIndex[_cmLoose[0].id] < before))
+        run.push(/** @type {FvSection} */ (_cmLoose.shift()));
       if (!run.length) return '';
       return (
         '<div class="mod-folder no-module open cm-loose-run" data-folder-drop="__none__"><div class="mod-folder-body">' +
@@ -702,7 +723,7 @@ export const CmOtherClasses = (function () {
         html += _cmLooseRun(
           Math.min.apply(
             null,
-            secs.map(function (s) {
+            secs.map(function (/** @type {FvSection} */ s) {
               return _cmSecIndex[s.id];
             }),
           ),
@@ -761,7 +782,7 @@ export const CmOtherClasses = (function () {
         html +=
           '<div class="mod-folder-empty">Drag competencies here, or choose this folder on a competency\u2019s card.</div>';
       }
-      secs.forEach(function (sec) {
+      secs.forEach(function (/** @type {FvSection} */ sec) {
         html += _cmRenderStdCard(sec, lm, compGroups);
       });
       html += '</div></div>';
@@ -809,7 +830,7 @@ export const CmOtherClasses = (function () {
     var linkedTags = course.curriculumTags || [];
     html += '<div class="cm-section cm-comp-side-card">' + '<h2 class="cm-grade-title">BC Curriculum Link</h2>';
     if (linkedTags.length > 0) {
-      linkedTags.forEach(function (tag) {
+      linkedTags.forEach(function (/** @type {string} */ tag) {
         var courseData = CURRICULUM_INDEX ? CURRICULUM_INDEX[tag] : null;
         var tagSubject = (lm.subjects || []).find(function (sub) {
           return sub.id === tag;
@@ -852,6 +873,7 @@ export const CmOtherClasses = (function () {
 
   /* \u2500\u2500 Class header and tabs \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
      The class's name and counts, Open Gradebook, and the ⋯ Class Actions menu. */
+  /** @param {string} cid @param {number} studentCount @param {number} assessCount @param {number} tagCount */
   function _cmRenderHeader(cid, studentCount, assessCount, tagCount) {
     var course = COURSES[cid];
     var isArchived = isCourseArchived(cid);
@@ -919,6 +941,8 @@ export const CmOtherClasses = (function () {
      classes show. Student Page (teacher/cm-student-page.js) decides its own
      and is hidden for every class until S1-F4
      (docs/plans/student-page-build-plan.md). */
+  /** @typedef {{ id: string, label: string, hidden?: (cid: string | null) => boolean }} CmTab */
+  /** @type {CmTab[]} */
   var CM_TABS = [
     { id: 'details', label: 'Details' },
     { id: 'students', label: 'Students' },
@@ -926,7 +950,7 @@ export const CmOtherClasses = (function () {
     {
       id: 'student-page',
       label: 'Student Page',
-      hidden: function (cid) {
+      hidden: function (/** @type {string | null} */ cid) {
         return typeof CmStudentPage === 'undefined' || CmStudentPage.isShown(cid) !== true;
       },
     },
@@ -935,23 +959,27 @@ export const CmOtherClasses = (function () {
     { id: 'competencies', label: 'Competencies' },
   ];
 
+  /** @param {CmTab} t @param {string | null} cid */
   function _cmTabHidden(t, cid) {
     return !!(typeof t.hidden === 'function' ? t.hidden(cid) : t.hidden);
   }
 
   // The tabs a class shows, in order.
+  /** @param {string | null} cid */
   function _cmShownTabs(cid) {
     return CM_TABS.filter(function (t) {
       return !_cmTabHidden(t, cid);
     });
   }
 
+  /** @param {string | null | undefined} tab @param {string | null} cid */
   function _cmTabShown(tab, cid) {
     return _cmShownTabs(cid).some(function (t) {
       return t.id === tab;
     });
   }
 
+  /** @param {string} active */
   function _cmRenderTabs(active) {
     return (
       '<div class="cm-tabs" role="tablist" aria-label="Class settings">' +
@@ -978,6 +1006,7 @@ export const CmOtherClasses = (function () {
     );
   }
 
+  /** @param {string} tab */
   function cmSetTab(tab) {
     if (!_cmTabShown(tab, state.cmSelectedCourse)) return;
     state.cmTab = tab;
@@ -990,6 +1019,7 @@ export const CmOtherClasses = (function () {
     if (btn && typeof btn.focus === 'function') btn.focus({ preventScroll: true });
   }
 
+  /** @param {string} cid */
   function cmOpenGradebook(cid) {
     if (!cid || !COURSES[cid]) return;
     state.classManagerOpen = false;

@@ -39,33 +39,33 @@ export const ReportScores = (function () {
   /* Which grades each surface uses (plan 1.3, "Which grades each screen
      uses"; DECISIONS, "Student page build answers" 6). To put a surface on
      returned grades, change its row to 'returned'. */
-  var SURFACES = {
-    // Progress Reports (One Report) with its Feedback Pages (S2-F1).
-    progress: 'returned',
-    /* The rubric handout (teacher/rubric-print.js), from each door that
+  var /** @type {Record<string, string>} */ SURFACES = {
+      // Progress Reports (One Report) with its Feedback Pages (S2-F1).
+      progress: 'returned',
+      /* The rubric handout (teacher/rubric-print.js), from each door that
        prints it: the grader, Class Results and the gradebook's column menu.
        It is handed to students (DECISIONS, "Student page build rulings
        (2026-11-10)" 6; S2-F1). Drawn inside a Feedback Page it takes that
        report's set, as any report drawn inside another does. */
-    handout: 'returned',
-    // The Term Questionnaire's facts, At a Glance, its checks and Generate (S2-F2; Colin's answer 6).
-    questionnaire: 'returned',
-    /* The grader's own use of a report's reading: the Note for the Report's
+      handout: 'returned',
+      // The Term Questionnaire's facts, At a Glance, its checks and Generate (S2-F2; Colin's answer 6).
+      questionnaire: 'returned',
+      /* The grader's own use of a report's reading: the Note for the Report's
        preview under the grader (teacher/page-assignments.js), which asks
        the questionnaire's facts. The grader is the teacher's screen, so all
        work: run inside this, the facts take this set (the outermost
        surface decides). */
-    grader: 'all',
-    // Print Grades: the teacher's own class sheet. All work, by the artboard; it stays.
-    printGrades: 'all',
-    // Export (Download All My Data): the teacher's own records. All work, by the artboard; it stays.
-    exportData: 'all',
-  };
+      grader: 'all',
+      // Print Grades: the teacher's own class sheet. All work, by the artboard; it stays.
+      printGrades: 'all',
+      // Export (Download All My Data): the teacher's own records. All work, by the artboard; it stays.
+      exportData: 'all',
+    };
 
   // The surface whose function is running now, or null. The outermost one decides.
   /** @type {string | null} */ var _running = null;
 
-  function _row(surface) {
+  function _row(/** @type {string} */ surface) {
     if (!Object.prototype.hasOwnProperty.call(SURFACES, surface)) {
       throw new Error('"' + surface + '" is not a report surface (teacher/report-scores.js). No report was drawn.');
     }
@@ -84,7 +84,7 @@ export const ReportScores = (function () {
      now. A report drawn inside another surface's (a block inside a phone
      copy, a rubric sheet inside a Feedback Page) takes that one's set, and
      nothing run inside returned grades is ever given all work. */
-  function reportScoreSet(surface) {
+  function reportScoreSet(/** @type {string} */ surface) {
     var own = _row(surface);
     if (setInUse() === 'returned') return 'returned';
     return _running ? SURFACES[_running] : own;
@@ -95,6 +95,11 @@ export const ReportScores = (function () {
      (a promise, a timer) would run with every score, so calc.js refuses a
      promise. Wrap the function that does the work, inside the timer or the
      promise's callback, never the code that schedules it. */
+  /**
+   * @template T
+   * @param {string} surface
+   * @param {() => T} fn
+   */
   function withReportScores(surface, fn) {
     var set = reportScoreSet(surface);
     if (_running) return fn();
@@ -108,9 +113,14 @@ export const ReportScores = (function () {
 
   /* `fn` as a function that always runs in the surface's set: same
      arguments, same `this`, same result. */
+  /**
+   * @template R
+   * @param {string} surface
+   * @param {{ apply(thisArg: unknown, args: IArguments): R }} fn
+   */
   function scoped(surface, fn) {
     _row(surface);
-    return function () {
+    return /** @this {unknown} */ function () {
       var self = this;
       var args = arguments;
       // Through the name on window, so the one table above is the only thing a test or a later PR changes.
@@ -132,7 +142,7 @@ export const ReportScores = (function () {
      getReturnedScores, as calc.js does), and stops with an error when it
      cannot: it never falls back to every score. */
 
-  function _returned(cid) {
+  function _returned(/** @type {string} */ cid) {
     if (typeof getReturnedScores !== 'function') {
       throw new Error(
         'Returned grades were asked for, but nothing loaded here can give them. No report was drawn, so no draft is shown.',
@@ -156,7 +166,7 @@ export const ReportScores = (function () {
   }
 
   // Every student's score entries in the class: { [studentId]: [entry] }.
-  function scores(cid) {
+  function scores(/** @type {string} */ cid) {
     var set = setInUse();
     if (set === 'all') return getScores(cid);
     if (set !== 'returned') throw new Error('There is no set of scores called "' + set + '". No report was drawn.');
@@ -164,27 +174,27 @@ export const ReportScores = (function () {
   }
 
   // One student's score entries, or [].
-  function entries(cid, sid) {
+  function entries(/** @type {string} */ cid, /** @type {string} */ sid) {
     return scores(cid)[sid] || [];
   }
 
-  function _own(cid, sid, aid) {
-    return entries(cid, sid).filter(function (e) {
+  function _own(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
+    return entries(cid, sid).filter(function (/** @type {FvScoreEntry} */ e) {
       return e && e.assessmentId === aid;
     });
   }
 
   // A points score, or null when none is entered; 0 is a score.
-  function pointsScore(cid, sid, aid) {
+  function pointsScore(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (setInUse() === 'all') return getPointsScore(cid, sid, aid);
-    var entry = _own(cid, sid, aid).find(function (e) {
+    var entry = _own(cid, sid, aid).find(function (/** @type {{ score?: number | string | null }} */ e) {
       return e.score != null && e.score !== '';
     });
     return entry ? Number(entry.score) : null;
   }
 
   // A Complete/Incomplete mark: 'complete', 'incomplete', or null when unmarked.
-  function completionMark(cid, sid, aid) {
+  function completionMark(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (setInUse() === 'all') return getCompletionMark(cid, sid, aid);
     var entry = _own(cid, sid, aid)[0];
     if (!entry || entry.score == null) return null;
@@ -192,19 +202,25 @@ export const ReportScores = (function () {
   }
 
   // The Overall Comment on one piece of work, or ''.
-  function comment(cid, sid, aid) {
+  function comment(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (setInUse() === 'all') return getScoreComment(cid, sid, aid);
-    var entry = _own(cid, sid, aid).find(function (e) {
+    var entry = _own(cid, sid, aid).find(function (/** @type {FvScoreEntry} */ e) {
       return e.note;
     });
     return entry ? String(entry.note) : '';
   }
 
-  function _criterionNote(cid, sid, aid, criterion, field) {
+  function _criterionNote(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {{ id?: string }} */ criterion,
+    /** @type {'critNote' | 'critBeyond' | 'critOwn'} */ field,
+  ) {
     var keys = rubricCriterionScoreKeys(criterion);
     var own = _own(cid, sid, aid);
     for (var i = 0; i < keys.length; i++) {
-      var entry = own.find(function (e) {
+      var entry = own.find(function (/** @type {FvScoreEntry} */ e) {
         return e.tagId === keys[i];
       });
       if (entry && entry[field]) return entry[field];
@@ -213,25 +229,45 @@ export const ReportScores = (function () {
   }
 
   // A rubric criterion's comment (Work On, on a single-point rubric), or ''.
-  function criterionComment(cid, sid, aid, criterion) {
+  function criterionComment(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {{ id?: string }} */ criterion,
+  ) {
     if (setInUse() === 'all') return getRubricCriterionComment(cid, sid, aid, criterion);
     return _criterionNote(cid, sid, aid, criterion, 'critNote');
   }
 
   // A single-point rubric criterion's Went Beyond, or ''.
-  function criterionBeyond(cid, sid, aid, criterion) {
+  function criterionBeyond(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {{ id?: string }} */ criterion,
+  ) {
     if (setInUse() === 'all') return getRubricCriterionBeyond(cid, sid, aid, criterion);
     return _criterionNote(cid, sid, aid, criterion, 'critBeyond');
   }
 
   // On pair or group work, the line for this student alone under a criterion, or ''.
-  function criterionOwn(cid, sid, aid, criterion) {
+  function criterionOwn(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {{ id?: string }} */ criterion,
+  ) {
     if (setInUse() === 'all') return getRubricCriterionOwn(cid, sid, aid, criterion);
     return _criterionNote(cid, sid, aid, criterion, 'critOwn');
   }
 
   // The comment on one competency of work scored by competency levels, or ''.
-  function tagComment(cid, sid, aid, tagId) {
+  function tagComment(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ tagId,
+  ) {
     if (setInUse() === 'all') return getTagComment(cid, sid, aid, tagId);
     return _criterionNote(cid, sid, aid, { id: tagId }, 'critNote');
   }
@@ -244,7 +280,7 @@ export const ReportScores = (function () {
      of 2026-11-10, night, 2; Batch E, E3): while a regrade of the returned
      grade is open, the note that grade went out with prints, and the new
      one once the regrade is returned. */
-  function reportNote(cid, sid, aid) {
+  function reportNote(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (setInUse() === 'all') return getScoreReportNote(cid, sid, aid);
     if (!_own(cid, sid, aid).length) return '';
     var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
@@ -257,7 +293,7 @@ export const ReportScores = (function () {
      no returned reader for them yet, so on returned grades this stops with
      an error until it has one (getReturnedRubricCheckIds): a draft tick is
      never printed, and a returned one is never silently dropped. */
-  function checkIds(cid, sid, aid) {
+  function checkIds(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (setInUse() === 'all') return getRubricCheckIds(cid, sid, aid);
     if (typeof getReturnedRubricCheckIds !== 'function') {
       throw new Error(
@@ -270,12 +306,12 @@ export const ReportScores = (function () {
   /* Every status in the class: { 'studentId:assessmentId': 'NS' | 'EXC' | 'LATE' }.
      The same in both sets: Missing, Excused and Late are never drafts
      (plan 1.2; DECISIONS, "Student page build answers" 4). */
-  function statuses(cid) {
+  function statuses(/** @type {string} */ cid) {
     return getAssignmentStatuses(cid);
   }
 
   // One student's status on one piece of work, or null.
-  function status(cid, sid, aid) {
+  function status(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return statuses(cid)[sid + ':' + aid] || null;
   }
 
@@ -293,7 +329,7 @@ export const ReportScores = (function () {
      grades does nothing. Once the rows load, the data layer redraws the
      page on screen (_invalidateAndRerender, which calls the page's
      render()). */
-  function ready(cid) {
+  function ready(/** @type {string} */ cid) {
     if (typeof getReturnedScores !== 'function') return false;
     // The seam's own read, not a report's: it draws nothing (running() says 'ready' meanwhile).
     var was = _running;
@@ -303,7 +339,7 @@ export const ReportScores = (function () {
       return true;
     } catch (e) {
       // Only the data layer's not-loaded refusal is waited out; any other error is a fault and surfaces.
-      if (e && e.code === 'RETURNED_NOT_LOADED') return false;
+      if (e && /** @type {{ code?: string }} */ (e).code === 'RETURNED_NOT_LOADED') return false;
       throw e;
     } finally {
       _running = was;

@@ -9,7 +9,7 @@ export const MCardStack = (function () {
   /**
    * Create a card stack inside a container element.
    * @param {HTMLElement} containerEl - Mount point (should have .m-card-stack class)
-   * @param {Array} cards - Array of data objects, one per card
+   * @param {unknown[]} cards - Array of data objects, one per card
    * @param {{ renderCard: Function, onSwipe?: Function, onTap?: Function, counter?: boolean, counterEl?: HTMLElement }} opts
    * opts.renderCard(data, idx) - Returns HTML string for a card
    * opts.onSwipe(dir, data, idx) - Called after swipe completes ('left'|'right')
@@ -40,12 +40,15 @@ export const MCardStack = (function () {
     var VELOCITY_THRESHOLD = 0.4; // px/ms
 
     // DOM
+    /** @type {HTMLElement[]} */
     var _els = []; // currently rendered card elements (up to 3)
 
+    /** @param {number} n */
     function _mod(n) {
       return ((n % _cards.length) + _cards.length) % _cards.length;
     }
 
+    /** @param {number} idx @param {number} depth */
     function _buildCard(idx, depth) {
       var el = document.createElement('div');
       el.className = 'm-card-stack-item';
@@ -70,6 +73,7 @@ export const MCardStack = (function () {
 
     // Swap depth-1 card to show the destination for the given drag direction.
     // Called once per gesture when direction is first locked in.
+    /** @param {string} dir */
     function _updateBehindCard(dir) {
       var behindEl = _els[1];
       if (!behindEl) return;
@@ -98,10 +102,14 @@ export const MCardStack = (function () {
     // --- Touch handlers ---
     // A mouse drags the cards the same way (Step 4 sweep): mouse events are
     // read as a single touch.
+    /** @param {TouchEvent | MouseEvent} e @returns {Touch | MouseEvent} */
     function _touchOf(e) {
-      return e.touches ? e.touches[0] : e;
+      return /** @type {TouchEvent} */ (e).touches
+        ? /** @type {TouchEvent} */ (e).touches[0]
+        : /** @type {MouseEvent} */ (e);
     }
 
+    /** @param {TouchEvent | MouseEvent} e */
     function _onTouchStart(e) {
       if (_destroyed || _animating) return;
       var touch = _touchOf(e);
@@ -114,6 +122,7 @@ export const MCardStack = (function () {
       _dragDir = null;
     }
 
+    /** @param {TouchEvent | MouseEvent} e */
     function _onTouchMove(e) {
       if (_destroyed || _committed) return;
       var touch = _touchOf(e);
@@ -151,6 +160,7 @@ export const MCardStack = (function () {
       }
     }
 
+    /** @param {TouchEvent | MouseEvent} e */
     function _onTouchEnd(e) {
       if (_destroyed) return;
       var active = _els[0];
@@ -189,6 +199,7 @@ export const MCardStack = (function () {
       }, 240);
     }
 
+    /** @param {string} dir */
     function _animateExit(dir) {
       var active = _els[0];
       if (!active) return;
@@ -231,6 +242,7 @@ export const MCardStack = (function () {
       }, 300);
     }
 
+    /** @param {HTMLElement} el @param {number} depth */
     function _setDepth(el, depth) {
       el.setAttribute('data-depth', String(depth));
     }
@@ -257,9 +269,14 @@ export const MCardStack = (function () {
 
     // The arrow keys move between cards, as a swipe does: → the next
     // student, ← the one before.
+    /** @param {KeyboardEvent} e */
     function _onKey(e) {
       if (_destroyed || _animating || _cards.length < 2) return;
-      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (
+        /** @type {Element} */ (e.target).closest &&
+        /** @type {Element} */ (e.target).closest('input, textarea, select, [contenteditable]')
+      )
+        return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         _animateExit('left');
@@ -274,8 +291,10 @@ export const MCardStack = (function () {
 
     var _mouseDown = false;
     var _mouseDragged = false;
+    /** @param {MouseEvent} e */
     function _onMouseDown(e) {
-      if (e.button !== 0 || (e.target.closest && e.target.closest('button, input, textarea, select, a'))) return;
+      // prettier-ignore
+      if (e.button !== 0 || (/** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('button, input, textarea, select, a'))) return;
       _mouseDown = true;
       _mouseDragged = false;
       e.preventDefault(); // no text selection while dragging
@@ -283,11 +302,13 @@ export const MCardStack = (function () {
       document.addEventListener('mousemove', _onMouseMove);
       document.addEventListener('mouseup', _onMouseUp);
     }
+    /** @param {TouchEvent | MouseEvent} e */
     function _onMouseMove(e) {
       if (!_mouseDown) return;
       _onTouchMove(e);
       if (_isDragging) _mouseDragged = true;
     }
+    /** @param {TouchEvent | MouseEvent} e */
     function _onMouseUp(e) {
       _mouseDown = false;
       document.removeEventListener('mousemove', _onMouseMove);
@@ -295,6 +316,7 @@ export const MCardStack = (function () {
       _onTouchEnd(e);
     }
     // A drag doesn't also click what it started on.
+    /** @param {Event} e */
     function _onClickCapture(e) {
       if (!_mouseDragged) return;
       _mouseDragged = false;
@@ -302,12 +324,14 @@ export const MCardStack = (function () {
       e.preventDefault();
     }
 
+    /** @param {number} idx */
     function goTo(idx) {
       if (idx < 0 || idx >= _cards.length) return;
       _idx = idx;
       _render();
     }
 
+    /** @param {unknown[]} newCards */
     function refresh(newCards) {
       _cards = newCards;
       if (_idx >= _cards.length) _idx = Math.max(0, _cards.length - 1);

@@ -208,7 +208,7 @@ interface RevisionRequest {
   enrollment_id: string;
   what_to_fix: string;
   revise_by?: string | null;
-  criterion_ids?: string[];
+  criterion_ids?: string[] | null;
   keep_grade?: boolean;
   hidden?: boolean;
   hidden_row?: RevisionGradeRow | null;

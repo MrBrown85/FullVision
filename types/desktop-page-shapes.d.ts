@@ -26,7 +26,7 @@ interface AssignPageState {
   showUngraded: boolean;
   _toReturnOnly: boolean;
   _toReturnTotal: number;
-  rubricViewStates: Record<string, unknown>;
+  rubricViewStates: Record<string, boolean | undefined>;
   _showingNewForm: boolean;
   _editingAssessId: string | null;
   collapsedModules: Record<string, boolean>;
@@ -44,11 +44,11 @@ interface AssignPageState {
   collabPairs: string[][];
   collabGroups: string[][];
   collabGroupCount: number;
-  _editingRubric: unknown;
+  _editingRubric: import('./strict/L1-12.js').RubricEditorDraft | null;
   _pendingFormRubric: unknown;
   _scoreMoveAfterSave: unknown;
   _rubricDirty: boolean;
-  _rubricBefore: unknown;
+  _rubricBefore: FvRubric | null;
   _rubricScored: Record<string, number>;
   _rubricAutoTags: string[];
   _commentPopoverState: { cid: string; sid: string; aid: string } | null;
@@ -69,12 +69,12 @@ interface AssignPageState {
   _startOpen: string | null;
   _choose: { query: string; selected: string | null; focusSearch?: boolean };
   _copy: { from: string | null; selected: string | null; focusFrom?: boolean };
-  _blank: unknown;
-  _formBlank: unknown;
+  _blank: import('./strict/L2-20.js').BlankCard | null;
+  _formBlank: import('./strict/L1-12.js').RubricEditorBlank | null;
   _crRefreshQueued: boolean;
   _fillUndoOpen: boolean;
   _groupStripOff: boolean;
-  _commentCapture: { destroy: () => void } | null;
+  _commentCapture: ReturnType<typeof ObsCapture.create> | null;
   _commentEditId: string | null;
   _lastTouch: number;
   _grader: unknown;

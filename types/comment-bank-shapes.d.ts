@@ -4,7 +4,7 @@
 // so their results are cast at the call site. No running code reads this.
 
 /** The pronouns of a student (ReportBlocks.getPronouns). */
-interface CbPronouns {
+type CbPronouns = {
   subj: string;
   obj: string;
   poss: string;
@@ -12,7 +12,7 @@ interface CbPronouns {
   verb?: string;
   capSubj?: string;
   onFile?: boolean;
-}
+};
 
 /** Who a comment is about, for the realiser (whoOf). */
 interface CbWho {

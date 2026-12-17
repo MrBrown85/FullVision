@@ -8,9 +8,13 @@ export const AssignFormHelpers = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState, _blankWritten, _formAssessWeight, _syncCodes;
+  var /** @type {import('../types/strict/L2-21').L221PageState} */ pageState,
+    /** @type {import('../types/strict/L2-21').L221HelpersHandover['_blankWritten']} */ _blankWritten,
+    /** @type {import('../types/strict/L2-21').L221HelpersHandover['_formAssessWeight']} */ _formAssessWeight,
+    /** @type {import('../types/strict/L2-21').L221HelpersHandover['_syncCodes']} */ _syncCodes;
+  /** @param {import('../types/strict/L2-21').L221HelpersHandover} h */
   function configure(h) {
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('_blankWritten' in h) _blankWritten = h._blankWritten;
     if ('_formAssessWeight' in h) _formAssessWeight = h._formAssessWeight;
     if ('_syncCodes' in h) _syncCodes = h._syncCodes;
@@ -24,6 +28,7 @@ export const AssignFormHelpers = (function () {
      picked; the card read "Nov 3, 2026 → Nov 2, 2026" with no word (Nov 3
      sweep). Information only: Save still saves. */
   var DUE_BEFORE_ASSIGNED_HINT = 'The due date is before the date assigned.';
+  /** @param {string} assigned @param {string} due */
   function _dueBeforeAssigned(assigned, due) {
     return !!(assigned && due && due < assigned);
   }
@@ -35,6 +40,7 @@ export const AssignFormHelpers = (function () {
       /** @type {any} */ (document.getElementById('af-due') || {}).value,
     );
   }
+  /** @param {string} day */
   function _weekAfter(day) {
     var d = new Date(day + 'T12:00:00');
     d.setDate(d.getDate() + 7);
@@ -51,6 +57,7 @@ export const AssignFormHelpers = (function () {
     _refreshDueHint();
   }
 
+  /** @param {string} mode */
   function setScoreMode(mode) {
     // "The same as your last assessment" is true only until another is picked.
     var last = document.getElementById('af-score-last');
@@ -62,6 +69,7 @@ export const AssignFormHelpers = (function () {
     if (el) el.value = mode;
     // Each mode shows only what it needs; what's hidden keeps its value
     // until save, so switching back finds it as it was.
+    /** @type {Record<string, boolean>} */
     var show = { 'af-maxpoints-wrap': mode === 'points', 'af-rubric-wrap': mode === 'proficiency' };
     show['af-dibels-note'] = mode === 'dibels';
     show['af-comp-note'] = mode === 'competencies';
@@ -79,11 +87,13 @@ export const AssignFormHelpers = (function () {
      tells it from Rubric; what is saved and the grade math are the same. */
   var COMPETENCIES_NEED_TAG_HINT =
     'Tag at least one competency above. Each one you tag is what students are scored on.';
+  /** @param {string} mode */
   function _storedScoreMode(mode) {
     return mode === 'competencies' ? 'proficiency' : mode || 'proficiency';
   }
   // Work whose saved rubric is gone scores its competencies, as its card says.
   // cid: the class the work is in (Start From Past can bring it from another).
+  /** @param {FvAssessment} a @param {string} [cid] */
   function _formModeOf(a, cid) {
     var m = (a && a.scoreMode) || 'proficiency';
     var held = !!a.rubricId && pageState._pendingFormRubric && pageState._pendingFormRubric.id === a.rubricId;
@@ -92,12 +102,13 @@ export const AssignFormHelpers = (function () {
   }
   /* The scoring of the class's most recently made assessment, when it can be
      offered on a new one; null with none. */
+  /** @param {string} cid */
   function _lastScoreMode(cid) {
-    var list = (getAssessments(cid) || []).filter(function (a) {
+    var list = (getAssessments(cid) || []).filter(function (/** @type {FvAssessment} */ a) {
       return a && !a.deletedAt;
     });
     if (!list.length) return null;
-    var last = list.reduce(function (best, a) {
+    var last = list.reduce(function (/** @type {FvAssessment} */ best, /** @type {FvAssessment} */ a) {
       return String(a.created || '') >= String(best.created || '') ? a : best;
     }, list[0]);
     var m = _formModeOf(last, cid);
@@ -163,6 +174,7 @@ export const AssignFormHelpers = (function () {
      line under the grader's title (the form shows the share bar):
      "Counts as 20 points in Current Events (5 criteria)." Empty when the
      class shows no % or the work counts toward no grade. */
+  /** @param {string} cid @param {FvAssessment} a */
   function _countsAsText(cid, a) {
     var w = assessmentCourseWorth(cid, a);
     if (!w) return '';
@@ -191,6 +203,7 @@ export const AssignFormHelpers = (function () {
   /* The rubric the form is building, for the Counts As line: the Blank
      Rubric while it is open or written in, else a rubric made on the form
      and held unsaved. Null: a saved rubric, looked up by its id. */
+  /** @param {string} rid */
   function _formDraftRubric(rid) {
     if (pageState._blank && (pageState._startOpen === 'blank' || _blankWritten())) return pageState._blank.draft;
     if (pageState._pendingFormRubric && pageState._pendingFormRubric.id === rid) return pageState._pendingFormRubric;
@@ -260,6 +273,7 @@ export const AssignFormHelpers = (function () {
   /* The footer's line: what the work counts toward, from the form as it
      stands: the category and its weight, the competencies ticked, and the
      reporting term its date falls in. DIBELS counts toward no grade. */
+  /** @param {string} cid */
   function _countsTowardText(cid) {
     var mode = /** @type {any} */ (document.getElementById('af-scoremode') || {}).value || 'proficiency';
     if (mode === 'dibels') return { strong: 'Counts toward no grade.', rest: '' };
@@ -276,7 +290,7 @@ export const AssignFormHelpers = (function () {
     var date = /** @type {any} */ (document.getElementById('af-date-assigned') || {}).value || '';
     var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
     if (terms.length && date) {
-      var term = terms.find(function (t) {
+      var term = terms.find(function (/** @type {FvReportingTerm} */ t) {
         return date >= t.starts_on && date <= t.ends_on;
       });
       parts.push(term ? term.label : 'In no reporting term');

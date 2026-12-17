@@ -6,6 +6,7 @@ import { ClassCopies } from './class-copies.js';
 /* get_class_bundle doesn't compute grades, including the "calculated" level
    shown beside a teacher override. Work it out here, as setting an override
    does (calc.js). */
+/** @param {string} cid */
 export function _fillOverrideCalculated(cid) {
   var overrides = _cache.overrides[cid];
   if (!overrides || typeof getSectionProficiencyRaw !== 'function' || !COURSES[cid]) return;
@@ -27,6 +28,7 @@ export function _fillOverrideCalculated(cid) {
   if (changed) _persistLoadedField(cid, 'overrides', overrides);
 }
 
+/** @param {string} cid */
 export function getOverrides(cid) {
   if (_cache.overrides[cid] !== undefined) return _cache.overrides[cid];
   try {
@@ -36,6 +38,10 @@ export function getOverrides(cid) {
     return {};
   }
 }
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} obj
+ */
 export function saveOverrides(cid, obj) {
   _saveCourseField('overrides', cid, obj);
 }

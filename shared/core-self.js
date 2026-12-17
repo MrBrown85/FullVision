@@ -12,7 +12,9 @@
    (activeTerm), else the term today falls in, else the last one.
    → { terms, pick, key } with key 'T' + the term's ordinal; a class without
    terms gives { terms: [], key: '' } and no pick. */
+/** @param {string} cid @param {number | null} [chosenOrdinal] @param {{ ordinal: number } | null} [activeTerm] */
 export function coreSelfTerm(cid, chosenOrdinal, activeTerm) {
+  /** @type {FvReportingTerm[]} */
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
   if (!terms.length) return { terms: [], key: '' };
   var pick = terms.find(function (t) {
@@ -37,8 +39,10 @@ export function coreSelfTerm(cid, chosenOrdinal, activeTerm) {
    gave in that term's questionnaire (once StudentVoice has the answers).
    → { key, pick, any, byCore: { coreId: { sid: level 1–4 } } }; a student
    with no step is left out. */
+/** @param {string} cid @param {string[] | null} [studentIds] */
 export function coreSelfRatings(cid, studentIds) {
   var tk = coreSelfTerm(cid);
+  /** @type {Record<string, Record<string, Record<string, { level?: unknown }>>>} */
   var all = typeof getCoreSelf === 'function' ? getCoreSelf(cid) || {} : {};
   var voice =
     tk.pick &&
@@ -47,6 +51,7 @@ export function coreSelfRatings(cid, studentIds) {
     StudentVoice.loaded(cid)
       ? StudentVoice
       : null;
+  /** @type {Record<string, Record<string, number>>} */
   var byCore = {};
   var any = false;
   (typeof CORE_COMPETENCIES !== 'undefined' ? CORE_COMPETENCIES : []).forEach(function (cc) {
@@ -54,7 +59,8 @@ export function coreSelfRatings(cid, studentIds) {
   });
   (studentIds || []).forEach(function (sid) {
     var mine = (all[sid] || {})[tk.key] || {};
-    var theirs = voice ? voice.coreSelf(voice.entries(cid, sid), tk.pick.ordinal) : {};
+    /** @type {Record<string, { level?: unknown }>} */
+    var theirs = voice ? voice.coreSelf(voice.entries(cid, sid), /** @type {FvReportingTerm} */ (tk.pick).ordinal) : {};
     Object.keys(byCore).forEach(function (id) {
       var e = mine[id] || theirs[id];
       var level = e ? Number(e.level) : 0;

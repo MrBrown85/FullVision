@@ -29,11 +29,12 @@ import { esc } from '../shared/html.js';
 export const AddWorkSplitTurn = (function () {
   'use strict';
 
-  /** @type {Array<(page: any) => Promise<boolean | null>>} */
+  /** @type {Array<(page: AwsPage) => Promise<boolean | null>>} */
   var finders = [];
 
   /* A page turned half a turn, redrawn on a canvas and shrunk again
      through PhotoShrink, so it keeps every guarantee a page has. */
+  /** @param {AwsPage} page */
   function half(page) {
     return createImageBitmap(page.blob)
       .then(function (bmp) {
@@ -67,16 +68,18 @@ export const AddWorkSplitTurn = (function () {
         var p = res.pages[0];
         p.name = page.name;
         p.blurry = false;
-        p.sharpness = page.sharpness;
+        p.sharpness = /** @type {number | null} */ (page.sharpness);
         return p;
       });
   }
 
+  /** @param {AwsState | null} s */
   function busy(s) {
     return !!(s && s.turnAll);
   }
 
   // html-safe: fixed words and numbers, through esc
+  /** @param {AwsState} s */
   function html(s) {
     var t = s.turnAll;
     var on = !!s.allTurned;
@@ -101,15 +104,17 @@ export const AddWorkSplitTurn = (function () {
     );
   }
 
+  /** @param {AwsState} s */
   function _line(s) {
     var el = s.overlay.querySelector('.aws-turn-line');
     if (el && s.turnAll) el.textContent = 'Turning page ' + s.turnAll.done + ' of ' + s.turnAll.total + '…';
   }
 
   // Every page, one after another; the page closing stops it.
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function _all(s, ctx) {
     var back = !!s.allTurned;
-    var nos = s.m.pages().map(function (p) {
+    var nos = s.m.pages().map(function (/** @type {AwsSlot} */ p) {
       return p.no;
     });
     s.flips = s.flips || {};
@@ -118,10 +123,10 @@ export const AddWorkSplitTurn = (function () {
     var failed = 0;
     ctx.draw({ focus: 'turnAll', fallback: '.aws-cancel' });
     return nos
-      .reduce(function (chain, no) {
+      .reduce(function (/** @type {Promise<unknown>} */ chain, /** @type {number} */ no) {
         return chain.then(function () {
           if (ctx.state() !== s || !s.m) return;
-          s.turnAll.done++;
+          /** @type {{ done: number, total: number }} */ (s.turnAll).done++;
           _line(s);
           var p = s.m.page(no);
           if (!p) return;
@@ -159,6 +164,7 @@ export const AddWorkSplitTurn = (function () {
       });
   }
 
+  /** @param {AwsState} s @param {string} what @param {Element} btn @param {AwsCtx} ctx */
   function click(s, what, btn, ctx) {
     if (what !== 'turnAll') return false;
     if (!s.turnAll) _all(s, ctx);
@@ -166,17 +172,18 @@ export const AddWorkSplitTurn = (function () {
   }
 
   // Each finder asked about each page; only a sure "upside down" marks one.
+  /** @param {AwsState} s @param {AwsCtx} ctx */
   function find(s, ctx) {
     if (!finders.length) return Promise.resolve(0);
     s.upside = {};
-    var nos = s.m.pages().map(function (p) {
+    var nos = s.m.pages().map(function (/** @type {AwsSlot} */ p) {
       return p.no;
     });
     return nos
-      .reduce(function (chain, no) {
+      .reduce(function (/** @type {Promise<unknown>} */ chain, /** @type {number} */ no) {
         return chain.then(function () {
           if (ctx.state() !== s || !s.m) return;
-          var p = s.m.page(no);
+          var p = /** @type {AwsSlot} */ (s.m.page(no));
           return finders
             .reduce(
               function (c, f) {
@@ -211,6 +218,7 @@ export const AddWorkSplitTurn = (function () {
   }
 
   // Whether page `no` was found upside down and is still the same picture.
+  /** @param {AwsState} s @param {number} no */
   function marked(s, no) {
     var p = s.upside && s.upside[no];
     var now = s.m && s.m.page(no);

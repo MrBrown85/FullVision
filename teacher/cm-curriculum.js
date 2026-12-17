@@ -7,30 +7,37 @@ import { esc } from '../shared/html.js';
 export const CmCurriculum = (function () {
   'use strict';
 
+  /** @typedef {import('../types/strict/L1-13').CmCand} CmCand */
+  /** @typedef {import('../types/strict/L1-13').CmReviewOpts} CmReviewOpts */
+  /** @typedef {{ state: import('./dash-class-manager.js').CmState, CM_COLORS: string[], CM_GROUP_COLORS: string[], renderClassManager: () => void, _cmOpenCompReview: (cid: string, cands: CmCand[], opts: CmReviewOpts) => void, _cmRemoveMessage: (cid: string, secIds: string[], lead: string) => string, _cmStdCode: (tag: FvTag | undefined) => string, _currentId: (kind: string, id: string) => string }} CuHost */
+
   /* Handed over by DashClassManager (configure). */
-  var CM_COLORS,
-    CM_GROUP_COLORS,
-    renderClassManager,
-    state,
-    _cmOpenCompReview,
-    _cmRemoveMessage,
-    _cmStdCode,
-    _currentId;
+  var /** @type {CuHost['CM_COLORS']} */ CM_COLORS,
+    /** @type {CuHost['CM_GROUP_COLORS']} */ CM_GROUP_COLORS,
+    /** @type {CuHost['renderClassManager']} */ renderClassManager,
+    /** @type {CuHost['state']} */ state,
+    /** @type {CuHost['_cmOpenCompReview']} */ _cmOpenCompReview,
+    /** @type {CuHost['_cmRemoveMessage']} */ _cmRemoveMessage,
+    /** @type {CuHost['_cmStdCode']} */ _cmStdCode,
+    /** @type {CuHost['_currentId']} */ _currentId;
+  /** @param {Partial<CuHost>} h */
   function configure(h) {
-    if ('CM_COLORS' in h) CM_COLORS = h.CM_COLORS;
-    if ('CM_GROUP_COLORS' in h) CM_GROUP_COLORS = h.CM_GROUP_COLORS;
-    if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
-    if ('state' in h) state = h.state;
-    if ('_cmOpenCompReview' in h) _cmOpenCompReview = h._cmOpenCompReview;
-    if ('_cmRemoveMessage' in h) _cmRemoveMessage = h._cmRemoveMessage;
-    if ('_cmStdCode' in h) _cmStdCode = h._cmStdCode;
-    if ('_currentId' in h) _currentId = h._currentId;
+    if ('CM_COLORS' in h) CM_COLORS = /** @type {CuHost['CM_COLORS']} */ (h.CM_COLORS);
+    if ('CM_GROUP_COLORS' in h) CM_GROUP_COLORS = /** @type {CuHost['CM_GROUP_COLORS']} */ (h.CM_GROUP_COLORS);
+    if ('renderClassManager' in h)
+      renderClassManager = /** @type {CuHost['renderClassManager']} */ (h.renderClassManager);
+    if ('state' in h) state = /** @type {CuHost['state']} */ (h.state);
+    if ('_cmOpenCompReview' in h) _cmOpenCompReview = /** @type {CuHost['_cmOpenCompReview']} */ (h._cmOpenCompReview);
+    if ('_cmRemoveMessage' in h) _cmRemoveMessage = /** @type {CuHost['_cmRemoveMessage']} */ (h._cmRemoveMessage);
+    if ('_cmStdCode' in h) _cmStdCode = /** @type {CuHost['_cmStdCode']} */ (h._cmStdCode);
+    if ('_currentId' in h) _currentId = /** @type {CuHost['_currentId']} */ (h._currentId);
   }
 
   /* ── CM Curriculum Editing ──────────────────────────────── */
   function cmAddSubject() {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var id = 'subj' + Date.now().toString(36);
     map.subjects.push({ id: id, name: 'New Subject', color: '#6366f1' });
@@ -38,10 +45,12 @@ export const CmCurriculum = (function () {
     renderClassManager();
   }
 
+  /** @param {string} subId @param {string} val */
   function cmUpdateSubjectName(subId, val) {
     subId = _currentId('subject', subId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sub = map.subjects.find(function (s) {
       return s.id === subId;
@@ -52,10 +61,12 @@ export const CmCurriculum = (function () {
     }
   }
 
+  /** @param {string} subId @param {string} color */
   function cmUpdateSubjectColor(subId, color) {
     subId = _currentId('subject', subId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sub = map.subjects.find(function (s) {
       return s.id === subId;
@@ -67,6 +78,7 @@ export const CmCurriculum = (function () {
     }
   }
 
+  /** @param {HTMLElement} el */
   function cmToggleColorPalette(el) {
     var target = el.dataset.target;
     var id = target === 'subject' ? el.dataset.subid : el.dataset.secid;
@@ -101,11 +113,13 @@ export const CmCurriculum = (function () {
     palette.classList.add('open');
   }
 
+  /** @param {HTMLElement} el */
   function cmPickColor(el) {
     var target = el.dataset.target;
-    var id = _currentId(el.dataset.target === 'subject' ? 'subject' : 'section', el.dataset.id);
-    var color = el.dataset.color;
+    var id = _currentId(el.dataset.target === 'subject' ? 'subject' : 'section', /** @type {string} */ (el.dataset.id));
+    var color = /** @type {string} */ (el.dataset.color);
     if (!state.cmSelectedCourse) return;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(state.cmSelectedCourse);
     if (target === 'subject') {
       var sub = map.subjects.find(function (s) {
@@ -126,10 +140,12 @@ export const CmCurriculum = (function () {
     renderClassManager();
   }
 
+  /** @param {string} subId */
   function cmDeleteSubject(subId) {
     subId = _currentId('subject', subId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sectionCount = map.sections.filter(function (s) {
       return s.subject === subId;
@@ -164,6 +180,7 @@ export const CmCurriculum = (function () {
   function cmAddCompGroup() {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     if (!map.competencyGroups) map.competencyGroups = [];
     var idx = map.competencyGroups.length;
@@ -187,10 +204,12 @@ export const CmCurriculum = (function () {
     renderClassManager();
   }
 
+  /** @param {string} grpId @param {string} val */
   function cmUpdateCompGroupName(grpId, val) {
     grpId = _currentId('group', grpId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var g = (map.competencyGroups || []).find(function (x) {
       return x.id === grpId;
@@ -202,10 +221,11 @@ export const CmCurriculum = (function () {
   }
 
   /* Competency group colour: the swatch opens the shared colour popover (ui.js). */
+  /** @param {HTMLElement} swatch */
   function cmOpenGroupColorPop(swatch) {
-    var grpId = swatch.dataset.grpid;
+    var grpId = /** @type {string} */ (swatch.dataset.grpid);
     var map = state.cmSelectedCourse && getLearningMap(state.cmSelectedCourse);
-    var g = ((map && map.competencyGroups) || []).find(function (x) {
+    var g = ((map && map.competencyGroups) || []).find(function (/** @type {FvCompetencyGroup} */ x) {
       return x.id === _currentId('group', grpId);
     });
     if (!g) return;
@@ -222,10 +242,12 @@ export const CmCurriculum = (function () {
       },
     });
   }
+  /** @param {string} grpId @param {string} color */
   function cmUpdateCompGroupColor(grpId, color) {
     grpId = _currentId('group', grpId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var g = (map.competencyGroups || []).find(function (x) {
       return x.id === grpId;
@@ -237,10 +259,12 @@ export const CmCurriculum = (function () {
     }
   }
 
+  /** @param {string} grpId */
   function cmDeleteCompGroup(grpId) {
     grpId = _currentId('group', grpId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var count = (map.sections || []).filter(function (s) {
       return s.groupId === grpId;
@@ -268,11 +292,13 @@ export const CmCurriculum = (function () {
     }
   }
 
+  /** @param {string} secId @param {string} groupId */
   function cmUpdateStdGroup(secId, groupId) {
     secId = _currentId('section', secId);
     groupId = _currentId('group', groupId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sec = (map.sections || []).find(function (s) {
       return s.id === secId;
@@ -287,12 +313,14 @@ export const CmCurriculum = (function () {
   // Redraw, then put keyboard focus back on the control that caused it: a
   // checkbox or radio is a new element after the redraw, and focus would
   // otherwise fall back to the page.
+  /** @param {unknown} v */
   function _cmAttr(v) {
     return '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   }
+  /** @param {string} sel */
   function _cmRenderAndFocus(sel) {
     renderClassManager();
-    var el = sel && document.querySelector(sel);
+    var el = /** @type {HTMLElement | null} */ (sel && document.querySelector(sel));
     if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
@@ -312,6 +340,7 @@ export const CmCurriculum = (function () {
   function cmAddStd() {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     if (map.subjects.length === 0) {
       map.subjects.push({ id: 'subj1', name: 'General', color: '#6366f1' });
@@ -357,10 +386,12 @@ export const CmCurriculum = (function () {
     });
   }
 
+  /** @param {string} secId @param {string} val */
   function cmUpdateStdName(secId, val) {
     secId = _currentId('section', secId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sec = map.sections.find(function (s) {
       return s.id === secId;
@@ -376,11 +407,13 @@ export const CmCurriculum = (function () {
     saveLearningMap(cid, map);
   }
 
+  /** @param {string} secId @param {string} subId */
   function cmUpdateStdSubject(secId, subId) {
     secId = _currentId('section', secId);
     subId = _currentId('subject', subId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sec = map.sections.find(function (s) {
       return s.id === secId;
@@ -391,10 +424,12 @@ export const CmCurriculum = (function () {
     saveLearningMap(cid, map);
   }
 
+  /** @param {string} secId @param {string} color */
   function cmUpdateStdColor(secId, color) {
     secId = _currentId('section', secId);
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     var sec = map.sections.find(function (s) {
       return s.id === secId;
@@ -408,6 +443,7 @@ export const CmCurriculum = (function () {
 
   var CM_COMP_CSV_HEADER = ['Code', 'Title', 'Curricular Competency', 'I Can Statements', 'Folder'];
 
+  /** @param {string} cid @param {FvLearningMap} lm @param {FvCompetencyGroup[]} compGroups */
   function _cmRenderCompToolbar(cid, lm, compGroups) {
     var secs = lm.sections || [];
     if (state.cmCompSelect) {
@@ -485,6 +521,7 @@ export const CmCurriculum = (function () {
     );
   }
 
+  /** @param {FvSection} sec */
   function _cmRenderStdSelectRow(sec) {
     var tag = sec.tags[0] || {};
     var title = tag.label || sec.shortName || sec.name || '';
@@ -511,12 +548,14 @@ export const CmCurriculum = (function () {
     );
   }
 
+  /** @param {FvSection} sec */
   function _cmCompTitle(sec) {
     var tag = (sec && sec.tags && sec.tags[0]) || {};
     return tag.label || sec.shortName || sec.name || '';
   }
 
   // "A", "A and B", "A, B and C"; past three, a count.
+  /** @param {string[]} names @param {string} noun */
   function _cmJoinNames(names, noun) {
     if (names.length > 3) return names.length + ' ' + noun;
     if (names.length <= 1) return names[0] || '';
@@ -536,32 +575,41 @@ export const CmCurriculum = (function () {
   }
 
   function cmCompSelectAll() {
-    (getLearningMap(state.cmSelectedCourse).sections || []).forEach(function (s) {
-      state.cmCompSelected[s.id] = true;
-    });
+    (getLearningMap(/** @type {string} */ (state.cmSelectedCourse)).sections || []).forEach(
+      function (/** @type {FvSection} */ s) {
+        state.cmCompSelected[s.id] = true;
+      },
+    );
     _cmRenderAndFocus('[data-action="cmCompSelectAll"]');
   }
 
+  /** @param {string} secId @param {unknown} on */
   function cmCompToggle(secId, on) {
     if (on) state.cmCompSelected[secId] = true;
     else delete state.cmCompSelected[secId];
     _cmRenderAndFocus('[data-action-change="cmCompToggle"][data-secid=' + _cmAttr(secId) + ']');
   }
 
+  /** @returns {FvSection[]} */
   function _cmCompSelectedSections() {
-    return (getLearningMap(state.cmSelectedCourse).sections || []).filter(function (s) {
-      return state.cmCompSelected[s.id];
-    });
+    return (getLearningMap(/** @type {string} */ (state.cmSelectedCourse)).sections || []).filter(
+      function (/** @type {FvSection} */ s) {
+        return state.cmCompSelected[s.id];
+      },
+    );
   }
 
+  /** @param {string} groupId */
   function cmCompMove(groupId) {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
     groupId = groupId ? _currentId('group', groupId) : '';
+    /** @type {Record<string, boolean>} */
     var ids = {};
     _cmCompSelectedSections().forEach(function (s) {
       ids[s.id] = true;
     });
+    /** @type {FvLearningMap} */
     var map = ensureCustomLearningMap(cid);
     (map.sections || []).forEach(function (sec) {
       if (!ids[sec.id]) return;
@@ -579,7 +627,7 @@ export const CmCurriculum = (function () {
     showConfirm(
       secs.length === 1 ? 'Remove 1 Competency' : 'Remove ' + secs.length + ' Competencies',
       _cmRemoveMessage(
-        state.cmSelectedCourse,
+        /** @type {string} */ (state.cmSelectedCourse),
         secs.map(function (s) {
           return s.id;
         }),
@@ -589,24 +637,27 @@ export const CmCurriculum = (function () {
       'danger',
       function () {
         removeCompetencies(
-          state.cmSelectedCourse,
+          /** @type {string} */ (state.cmSelectedCourse),
           secs.map(function (s) {
             return _currentId('section', s.id);
           }),
         );
         state.cmCompSelected = {};
-        if (!(getLearningMap(state.cmSelectedCourse).sections || []).length) state.cmCompSelect = false;
+        if (!(getLearningMap(/** @type {string} */ (state.cmSelectedCourse)).sections || []).length)
+          state.cmCompSelect = false;
         renderClassManager();
       },
     );
   }
 
+  /** @param {unknown} v */
   function _cmCsvCell(v) {
     return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   }
 
   /* Rows of a CSV file. Quoted cells may hold commas, quotes ("") and line
      breaks. */
+  /** @param {string} text */
   function _cmParseCsv(text) {
     var rows = [];
     var row = [];
@@ -644,6 +695,7 @@ export const CmCurriculum = (function () {
     });
   }
 
+  /** @param {unknown} v */
   function _cmSplitIcans(v) {
     return String(v || '')
       .split(/\r?\n/)
@@ -656,7 +708,9 @@ export const CmCurriculum = (function () {
   function cmCompExport() {
     var cid = state.cmSelectedCourse;
     if (!cid) return;
+    /** @type {FvLearningMap} */
     var lm = getLearningMap(cid);
+    /** @type {Record<string, string | undefined>} */
     var groups = {};
     (lm.competencyGroups || []).forEach(function (g) {
       groups[g.id] = g.name;
@@ -695,15 +749,18 @@ export const CmCurriculum = (function () {
   /* A CSV's rows as competencies to review. Columns are found by their
      headers (the export's); a file without them is read in the export's
      order. */
+  /** @param {string} text @returns {CmCand[]} */
   function cmCompRowsFromCsv(text) {
     var rows = _cmParseCsv(text);
     if (!rows.length) return [];
     var head = rows[0].map(function (h) {
       return String(h).trim().toLowerCase();
     });
+    /** @param {(h: string) => boolean} test */
     function col(test) {
       return head.findIndex(test);
     }
+    /** @type {Record<string, number>} */
     var at = {
       code: col(function (h) {
         return h === 'code';
@@ -726,6 +783,7 @@ export const CmCurriculum = (function () {
     return rows
       .slice(hasHeader ? 1 : 0)
       .map(function (r) {
+        /** @param {string} k */
         function get(k) {
           return at[k] >= 0 ? String(r[at[k]] == null ? '' : r[at[k]]).trim() : '';
         }
@@ -742,6 +800,7 @@ export const CmCurriculum = (function () {
       });
   }
 
+  /** @param {HTMLInputElement} input */
   function cmCompCSV(input) {
     var file = input.files && input.files[0];
     if (!file || !state.cmSelectedCourse) return;
@@ -749,18 +808,20 @@ export const CmCurriculum = (function () {
     var reader = new FileReader();
     reader.onload = function (e) {
       input.value = '';
-      var cands = cmCompRowsFromCsv(/** @type {any} */ (e.target).result);
+      var cands = cmCompRowsFromCsv(/** @type {string} */ (/** @type {FileReader} */ (e.target).result));
       if (!cands.length) {
         showConfirm(
           'Nothing to Import',
-          'No competencies were found in ' + file.name + '. The file needs a Title or Curricular Competency column.',
+          'No competencies were found in ' +
+            /** @type {File} */ (file).name +
+            '. The file needs a Title or Curricular Competency column.',
           'OK',
           'primary',
           function () {},
         );
         return;
       }
-      _cmOpenCompReview(cid, cands, { kind: 'file', fileName: file.name });
+      _cmOpenCompReview(cid, cands, { kind: 'file', fileName: /** @type {File} */ (file).name });
     };
     reader.readAsText(file);
   }

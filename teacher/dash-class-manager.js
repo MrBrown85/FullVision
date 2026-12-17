@@ -58,7 +58,7 @@ import { loadCurriculumIndex } from '../shared/data-curriculum-index.js';
  * @property {Record<string, boolean>} _cmOpenStdCards
  * @property {boolean} _cmLevelsBankAsked
  * @property {{secId: string, idx: number} | null} _cmIcanDrag
- * @property {Record<string, {course: string, path: string}> | null} _cmBankPlaces
+ * @property {Record<string, {course: string, path: string[]}> | null} _cmBankPlaces
  * @property {object | null} _cmBankPlacesOf
  * @property {boolean} _cmBankLoading
  * @property {string | null} _cmDragStdId
@@ -670,11 +670,12 @@ export const DashClassManager = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(
-    /** @type {string} */ type,
-    /** @type {(e: any) => void} */ handler,
-    /** @type {boolean | AddEventListenerOptions | undefined} */ options,
-  ) {
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
+  function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     state._listeners.push({ type: type, handler: handler, options: options });
   }

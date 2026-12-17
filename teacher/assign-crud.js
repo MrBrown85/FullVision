@@ -11,18 +11,19 @@ export const AssignCrud = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _blankWritten,
-    _formChanges,
-    _hideAfTip,
-    _markFormStart,
-    _refreshCountsToward,
-    _refreshUntaggedNote,
-    _syncCodes,
-    pageState,
-    renderAssessForm,
-    _resetCollabState,
-    _studentPageOn,
-    renderCollabPanel;
+  var /** @type {import('../types/strict/L2-21').L221CrudHandover['_blankWritten']} */ _blankWritten,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_formChanges']} */ _formChanges,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_hideAfTip']} */ _hideAfTip,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_markFormStart']} */ _markFormStart,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_refreshCountsToward']} */ _refreshCountsToward,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_refreshUntaggedNote']} */ _refreshUntaggedNote,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_syncCodes']} */ _syncCodes,
+    /** @type {import('../types/strict/L2-21').L221PageState} */ pageState,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['renderAssessForm']} */ renderAssessForm,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_resetCollabState']} */ _resetCollabState,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['_studentPageOn']} */ _studentPageOn,
+    /** @type {import('../types/strict/L2-21').L221CrudHandover['renderCollabPanel']} */ renderCollabPanel;
+  /** @param {import('../types/strict/L2-21').L221CrudHandover} h */
   function configure(h) {
     if ('_blankWritten' in h) _blankWritten = h._blankWritten;
     if ('_formChanges' in h) _formChanges = h._formChanges;
@@ -31,7 +32,7 @@ export const AssignCrud = (function () {
     if ('_refreshCountsToward' in h) _refreshCountsToward = h._refreshCountsToward;
     if ('_refreshUntaggedNote' in h) _refreshUntaggedNote = h._refreshUntaggedNote;
     if ('_syncCodes' in h) _syncCodes = h._syncCodes;
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {typeof pageState} */ (h.pageState);
     if ('renderAssessForm' in h) renderAssessForm = h.renderAssessForm;
     if ('_resetCollabState' in h) _resetCollabState = h._resetCollabState;
     if ('_studentPageOn' in h) _studentPageOn = h._studentPageOn;
@@ -57,6 +58,7 @@ export const AssignCrud = (function () {
     }
   }
   // What a card would stay for under Show's options: point to preview dims the rest.
+  /** @param {import('../types/strict/L2-21').L221CardCounts} n */
   function _cardHas(n) {
     var words = [
       n.submitted > 0 ? 'submitted' : '',
@@ -69,9 +71,11 @@ export const AssignCrud = (function () {
     return words ? ' data-has="' + words + '"' : '';
   }
   // New Quiz (Colin, Nov 24): offered with quizzes on, the builder loaded and the Student Page on.
+  /** @param {string} cid */
   function _quizOn(cid) {
     return !!(window.QuizBuilder && BuildFlags.on('quizzes') && _studentPageOn(cid));
   }
+  /** @param {string} cid */
   function _newQuizBtn(cid) {
     return _quizOn(cid)
       ? '<button class="tb-action-btn tb-action-secondary" data-action="newQuiz">+ New Quiz</button>'
@@ -93,6 +97,7 @@ export const AssignCrud = (function () {
      follow it: Choose Students, pairs and groups kept the last class's
      students (a teacher's report, Dec 3). An open New form starts again for
      the new class; an Edit form closes, as its assessment is in the last one. */
+  /** @param {string} cid @param {() => void} draw */
   function followClass(cid, draw) {
     var reopen = pageState._showingNewForm && !pageState._editingAssessId;
     AssignCollab.configure(cid);
@@ -105,6 +110,7 @@ export const AssignCrud = (function () {
   /* Saves the rubric made for this assessment, if it's the one chosen, then
      calls `then` again; true while that's under way. The teacher's own
      wording in it starts their next drafts, as a saved rubric's does. */
+  /** @param {() => void} then */
   function _persistPendingFormRubric(then) {
     var held = pageState._pendingFormRubric;
     var dd = /** @type {any} */ (document.getElementById('af-rubric'));
@@ -135,7 +141,10 @@ export const AssignCrud = (function () {
       );
     }
     Promise.resolve(saveRubrics(cid, list)).then(function (result) {
-      var finalId = result && result.idMap && result.idMap[sent.id] ? result.idMap[sent.id] : held.id;
+      var finalId =
+        result && result.idMap && result.idMap[sent.id]
+          ? result.idMap[sent.id]
+          : /** @type {import('../types/strict/L2-21').L221HeldRubric} */ (held).id;
       if (copiedFrom && editing)
         pageState._scoreMoveAfterSave = _scoreMoveMaps(cid, editing, finalId, copiedFrom, sent, result);
       var box = /** @type {any} */ (document.getElementById('af-rubric'));
@@ -157,6 +166,7 @@ export const AssignCrud = (function () {
      no earlier checkbox took, so two with the same wording keep two ids.
      Nothing moves unless the copy reached the server with server ids: a
      failed save leaves the scores where the server has them. */
+  /** @param {string} cid @param {string} aid @param {string} rid @param {import('../types/strict/L2-21').L221CopiedFrom} copiedFrom @param {FvRubric} held @param {import('../types/strict/L2-21').L221SaveRubricsResult | undefined} result @returns {import('../types/strict/L2-21').L221ScoreMove | null} */
   function _scoreMoveMaps(cid, aid, rid, copiedFrom, held, result) {
     var saved =
       ((result && result.rubrics) || []).find(function (r) {
@@ -169,22 +179,24 @@ export const AssignCrud = (function () {
       online &&
       !(
         _isUuid(rid) &&
-        saved.criteria.every(function (c) {
+        saved.criteria.every(function (/** @type {FvCriterion} */ c) {
           return _isUuid(c.id);
         })
       )
     )
       return null;
+    /** @type {import('../types/strict/L2-21').L221ScoreMove} */
     var maps = { aid: aid, rubricId: rid, criteria: {}, checks: {} };
     sent.forEach(function (c, i) {
       var to = saved.criteria[i];
       var orig = copiedFrom.criteria[c.id];
       if (!to || !orig) return;
       maps.criteria[orig] = to.id;
+      /** @type {Record<string, boolean>} */
       var taken = {};
       (c.checks || []).forEach(function (k) {
         var origCheck = copiedFrom.checks[k.id];
-        var match = (to.checks || []).find(function (tk) {
+        var match = (to.checks || []).find(function (/** @type {FvRubricCheck} */ tk) {
           return !taken[tk.id] && tk.level === k.level && tk.label === k.label;
         });
         if (match) taken[match.id] = true;
@@ -199,6 +211,7 @@ export const AssignCrud = (function () {
      rubric made for it is kept only when the assessment is saved. */
   /* Cancel, or leaving the form for another page (`then`, after it
      closes): a form with changes asks first. */
+  /** @param {() => void} [then] */
   function cancelAssessForm(then) {
     var title = ((document.getElementById('af-title') || /** @type {any} */ ({})).value || '').trim();
     var editing = !!pageState._editingAssessId;
@@ -226,6 +239,7 @@ export const AssignCrud = (function () {
   }
 
   /* A small dialog: a title, a message and buttons, the last the default. */
+  /** @param {string} title @param {string} message @param {import('../types/strict/L1-11').L111DialogButton[]} buttons */
   function _formDialog(title, message, buttons) {
     var trigger = /** @type {any} */ (document.activeElement);
     var overlay = document.createElement('div');
@@ -285,6 +299,7 @@ export const AssignCrud = (function () {
     if (first) /** @type {any} */ (first).focus();
   }
 
+  /** @param {string} secId */
   function toggleSectionTags(secId) {
     var cbs = document.querySelectorAll('.af-tag-cb[data-section="' + secId + '"]');
     var allChecked = Array.from(cbs).every(function (cb) {
@@ -296,12 +311,14 @@ export const AssignCrud = (function () {
     });
     updateSectionBadge(secId);
   }
+  /** @param {HTMLInputElement} cb @param {string | undefined} secId */
   function onTagChange(cb, secId) {
-    cb.parentElement.classList.toggle('checked', cb.checked);
+    /** @type {HTMLElement} */ (cb.parentElement).classList.toggle('checked', cb.checked);
     var tc = /** @type {any} */ (document.querySelector('.af-tags-container'));
     if (tc) tc.style.border = '';
     updateSectionBadge(secId);
   }
+  /** @param {string | undefined} secId */
   function updateSectionBadge(secId) {
     _refreshUntaggedNote();
     var cbs = document.querySelectorAll('.af-tag-cb[data-section="' + secId + '"]');
@@ -317,7 +334,7 @@ export const AssignCrud = (function () {
       } else {
         var header = /** @type {any} */ (group.querySelector('.af-section-header'));
         var selectAll = header.querySelector('.af-select-all');
-        var sec = getSections(pageState.activeCourse).find(function (s) {
+        var sec = getSections(pageState.activeCourse).find(function (/** @type {FvSection} */ s) {
           return s.id === secId;
         });
         var b = document.createElement('span');

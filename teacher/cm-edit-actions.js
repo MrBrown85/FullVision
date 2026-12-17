@@ -332,8 +332,8 @@ export const CmEditActions = (function () {
     }
     if (!Array.isArray(draft.rows)) return;
     /**
-     * @param {unknown} a
-     * @param {unknown} b
+     * @param {import("../types/strict/L5-29.js").CategoryLike[] | null | undefined} a
+     * @param {import("../types/strict/L5-29.js").CategoryLike[] | null | undefined} b
      */
     var same = function (a, b) {
       return typeof _categoryListsMatch === 'function' && _categoryListsMatch(a, b);

@@ -60,12 +60,14 @@
     return /** @type {any} */ (window).TeamDataDemo;
   }
 
+  /** @param {string} code */
   function refuse(code) {
     var err = /** @type {Error & { code: string }} */ (new Error(code));
     err.code = code;
     return Promise.reject(err);
   }
 
+  /** @param {string} name @param {unknown[]} args */
   function call(name, args) {
     if (!flagOn()) return refuse('off');
     if (!isDemo()) {
@@ -75,7 +77,7 @@
     return D()[name].apply(null, args);
   }
 
-  /** Two letters for a name: the first and last words' first letters. */
+  /** Two letters for a name: the first and last words' first letters. @param {unknown} name */
   function initials(name) {
     var words = String(name || '')
       .trim()
@@ -99,7 +101,7 @@
     };
   }
 
-  /** What a student typed, as a code: capitals, the code's letters only, four at most. */
+  /** What a student typed, as a code: capitals, the code's letters only, four at most. @param {unknown} text */
   function cleanCode(text) {
     var out = '';
     String(text || '')

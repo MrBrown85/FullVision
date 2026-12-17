@@ -439,9 +439,9 @@ export const GraderView = (function () {
     /**
      * @param {GvWork} w
      * @param {number} n
-     * @param {unknown} versions
-     * @param {unknown} markUp
-     * @param {unknown} marking
+     * @param {string} versions
+     * @param {boolean} markUp
+     * @param {boolean} marking
      * @returns {string}
      */
     toolsHtml: function (w, n, versions, markUp, marking) {

@@ -38,7 +38,7 @@ interface GraderWorkChip {
 
 /** What a group's row asks the work pane to show in place of the student's own (GraderGroupRows). */
 interface GraderWorkFor {
-  label?: string;
+  label: string;
   noPaper?: boolean;
   [field: string]: any;
 }
@@ -50,8 +50,8 @@ interface GraderWorkView {
   zoom: number;
   turns: Record<string, number>;
   focus: boolean;
-  widths: unknown;
-  place: unknown;
+  widths: Record<string, number | null>;
+  place: 'beside' | 'over';
   /** The dialog's pictures (teacher/grader-pages.js). */
   pages?: import('../teacher/grader-pages.js').GraderPagesState | null;
   version?: string | null;
@@ -69,17 +69,17 @@ interface GraderState {
   studentIds: string[];
   work: GraderWorkView;
   workShell?: boolean;
-  menuSid: string | null;
-  revisionMsg: string | null;
+  menuSid?: string | null;
+  revisionMsg?: string | null;
   revisionBusy?: boolean;
   rowOrder: string[] | null;
   /** The pieces that follow in the Inbox's order; null with no queue, and the queue code runs only with one. */
-  queue: GraderQueueItem[];
+  queue: GraderQueueItem[] | null;
   qi: number;
   queueShow: string;
   caughtUp: boolean;
   show: string;
-  source: string | null;
+  source?: string | null;
   statusHtml?: string | null;
   markHtml?: string | null;
   membersHtml?: string | null;

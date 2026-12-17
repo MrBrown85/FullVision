@@ -26,6 +26,7 @@ export const BulletinShare = (function () {
     );
   }
 
+  /** @param {HTMLElement} btn */
   function _copied(btn) {
     btn.textContent = 'Copied';
     setTimeout(function () {
@@ -33,6 +34,7 @@ export const BulletinShare = (function () {
     }, 1500);
   }
 
+  /** @param {HTMLElement} btn */
   function share(btn) {
     var t = btn.getAttribute('data-bulletin-share') || '';
     if (navigator.share) {

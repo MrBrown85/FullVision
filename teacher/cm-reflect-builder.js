@@ -481,7 +481,7 @@ export var CmReflectBuilder = (function () {
 
   /* The ⋯ menu's moving items for card i (QuestionCards opts.more). */
   /**
-   * @param {RfCard} d
+   * @param {{ kind: string }} d
    * @param {number} i
    * @returns {RfMoreItem[]}
    */

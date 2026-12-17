@@ -19,6 +19,7 @@ export const AssignFormCard = (function () {
     '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
   var TICK =
     '<span class="af-sw-box" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.4 4.6-5"></path></svg></span>';
+  /** @type {Record<string, string>} */
   var ICON = {
     send: '<path d="M14.5 1.5L7 9"></path><path d="M14.5 1.5l-4.5 13-3-5.5-5.5-3z"></path>',
     photos:
@@ -55,7 +56,7 @@ export const AssignFormCard = (function () {
   }
 
   /** What the piece takes, as the form stands. Recording and Link only where the recording rows are on.
-      @param {any} w */
+      @param {any} w @returns {Record<string, boolean>} */
   function kinds(w) {
     var rec = 'takes_recording' in w;
     var live = kindsLive();
@@ -366,7 +367,7 @@ export const AssignFormCard = (function () {
     return true;
   }
 
-  /* A close date before the due date: one typed (the answer keeps what it held, the box shows the day and says why),
+  /** A close date before the due date: one typed (the answer keeps what it held, the box shows the day and says why),
      or a set one the due date has since moved past. The server would quietly make either "stays open"; the form says
      so first and will not save until it is changed; a refused day is taken as typed once the due date allows it.
      '' when there is none. @param {any} w @param {string} due */
@@ -377,7 +378,7 @@ export const AssignFormCard = (function () {
     return w.after_due === 'until' && w.accept_until && w.accept_until < due ? w.accept_until : '';
   }
 
-  /* Before a save: true (and the keyboard on the box) while the close date is before the due date. @param {any} w */
+  /** Before a save: true (and the keyboard on the box) while the close date is before the due date. @param {any} w */
   function holdSave(w) {
     var due = /** @type {any} */ (document.getElementById('af-due') || {}).value || '';
     if (!w || !document.getElementById('af-accept-until') || !earlyDay(w, due)) return false;

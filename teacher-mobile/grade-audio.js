@@ -77,6 +77,7 @@ export const MGradeAudio = (function () {
   }
 
   // html-safe: names, times and ids go through esc; colours are checked hex from the model's palette
+  /** @param {NonNullable<ReturnType<typeof describe>>} s @param {number} playing */
   function partsHtml(s, playing) {
     return M.partRows(s.rec, playing)
       .map(function (/** @type {any} */ r) {
@@ -99,6 +100,7 @@ export const MGradeAudio = (function () {
   }
 
   // html-safe: described above; the wave and its pins are MGradeAudioWave's
+  /** @param {NonNullable<ReturnType<typeof describe>>} s */
   function cardHtml(s) {
     var total = window.RecordingOver.words(s.total, window.RecordingOver.limit(s.cid, s.aid, s.rec));
     return (

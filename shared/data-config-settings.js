@@ -12,6 +12,7 @@ import { ClassCopies } from './class-copies.js';
 import { _keepReturnSettings, _returnSettingsBefore, _returnSettingsSaved } from './data-draft-returned.js';
 import { _saveClassMeta } from './data-class-bundle.js';
 
+/** @param {string | null | undefined} cid */
 export function _resolveCanonicalCourseId(cid) {
   if (!cid) return null;
   if (_isUuid(cid)) return cid;
@@ -24,7 +25,9 @@ export function _resolveCanonicalCourseId(cid) {
   return null;
 }
 
+/** @param {import('../types/strict/L6-30').TeacherPrefs | null | undefined} obj */
 export function _teacherPrefsPatchFromConfig(obj) {
+  /** @type {import('../types/strict/L6-30').CoursePatch} */
   var patch = {};
   if (!obj) return patch;
   if (Object.prototype.hasOwnProperty.call(obj, 'activeCourse')) {
@@ -65,7 +68,7 @@ export var _TEACHER_PREF_FIELDS = ['activeCourse', 'viewMode', 'mobileViewMode',
 /* dashboardPrefs keys that hold many separate choices (getViewPref's view,
    the Assignments page's closedModules per class): a change to one entry
    sends that entry alone. */
-export var _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
+export var /** @type {Record<string, boolean>} */ _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
 
 /* What changed in dashboardPrefs from `before` to `after`, as the server
    merges it (patch_teacher_preferences): only the keys that differ, and
@@ -76,15 +79,24 @@ export var _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
    key, { view: { entry: true } } for an entry of a map. It is sent even
    when it equals this tab's copy: another computer may have changed it
    since, and the teacher's choice is what this tab now shows. */
+/**
+ * @param {import('../types/strict/L6-30').PrefsTree | null | undefined} before
+ * @param {import('../types/strict/L6-30').PrefsTree | null | undefined} after
+ * @param {import('../types/strict/L6-30').PickedTree | null | undefined} [picked]
+ */
 export function _dashboardPrefsChange(before, after, picked) {
-  var was = _plainObject(before) ? before : {};
-  var now = _plainObject(after) ? after : {};
-  var chose = _plainObject(picked) ? picked : {};
+  var was = _plainObject(before) ? /** @type {import('../types/strict/L6-30').PrefsTree} */ (before) : {};
+  var now = _plainObject(after) ? /** @type {import('../types/strict/L6-30').PrefsTree} */ (after) : {};
+  var chose = _plainObject(picked) ? /** @type {import('../types/strict/L6-30').PickedTree} */ (picked) : {};
+  /** @type {{ [key: string]: import('../types/strict/L6-30').SettingValue }} */
   var change = {};
   Object.keys(now).forEach(function (k) {
     if (_DASHBOARD_PREF_MAPS[k] && _plainObject(now[k])) {
       var old = _plainObject(was[k]) ? was[k] : {};
-      var choseHere = _plainObject(chose[k]) ? chose[k] : {};
+      var choseHere = _plainObject(chose[k])
+        ? /** @type {import('../types/strict/L6-30').PickedTree} */ (chose[k])
+        : {};
+      /** @type {{ [key: string]: import('../types/strict/L6-30').SettingValue }} */
       var entries = {};
       Object.keys(now[k]).forEach(function (e) {
         if (choseHere[e] || !Object.prototype.hasOwnProperty.call(old, e) || !_sameSetting(now[k][e], old[e])) {
@@ -112,9 +124,11 @@ export function _dashboardPrefsChange(before, after, picked) {
    tab's copy `before` to `after`: only the preferences that differ. A tab
    open since before a change on another computer still holds the old value
    of everything it has not changed itself, and none of that is sent. */
+/** @param {import('../types/strict/L6-30').TeacherPrefs | null | undefined} before @param {import('../types/strict/L6-30').TeacherPrefs | null | undefined} after */
 export function _teacherPrefsChange(before, after) {
   var was = before || {};
   var now = after || {};
+  /** @type {import('../types/strict/L6-30').TeacherPrefs} */
   var changed = {};
   _TEACHER_PREF_FIELDS.forEach(function (f) {
     if (!Object.prototype.hasOwnProperty.call(now, f)) return;
@@ -142,6 +156,7 @@ export function _teacherPrefsChange(before, after) {
    Callers pass a new object ({ ...getConfig(), activeCourse }); one that
    changed the cached copy in place is compared with this device's stored
    copy instead, which is all that is left of the old values. */
+/** @param {import('../types/strict/L6-30').TeacherPrefs} obj */
 export function saveConfig(obj) {
   var before = getConfig();
   if (before === obj) before = _safeParseLS('gb-config', {});
@@ -152,6 +167,7 @@ export function saveConfig(obj) {
     if (Object.keys(patch).length) window.v2.saveTeacherPreferences(patch);
   }
 }
+/** @param {string} cid */
 export function getCourseConfig(cid) {
   if (_cache.courseConfigs[cid] !== undefined) return _cache.courseConfigs[cid];
   try {
@@ -164,7 +180,9 @@ export function getCourseConfig(cid) {
 /* A class's settings as update_course takes them: the patch a copy of the
    settings would send. Never the student page's switch or Return Grades
    (saveReturnSettings is their one writer). */
+/** @param {import('../types/strict/L6-30').CourseSettings | null | undefined} obj */
 export function _courseSettingsPatch(obj) {
+  /** @type {import('../types/strict/L6-30').CoursePatch} */
   const patch = {};
   if (!obj || typeof obj !== 'object') return patch;
   if (obj.gradingSystem != null) patch.grading_system = obj.gradingSystem;
@@ -184,21 +202,21 @@ export function _courseSettingsPatch(obj) {
   return patch;
 }
 /* Which setting each of those columns is in the settings copy. */
-export var _COURSE_SETTING_FIELDS = {
-  grading_system: 'gradingSystem',
-  calc_method: 'calcMethod',
-  decay_weight: 'decayWeight',
-  timezone: 'timezone',
-  late_work_policy: 'lateWorkPolicy',
-  grading_scale: 'gradingScale',
-  category_weights: 'categoryWeights',
-  round_percent: 'roundPercent',
-  recent_score_limit: 'recentScoreLimit',
-  level_order: 'levelOrder',
-  folders_count_as_one: 'foldersCountAsOne',
-  courses_count_equally: 'coursesCountEqually',
-  reporting_terms: 'reportingTerms',
-};
+export var /** @type {Record<string, string>} */ _COURSE_SETTING_FIELDS = {
+    grading_system: 'gradingSystem',
+    calc_method: 'calcMethod',
+    decay_weight: 'decayWeight',
+    timezone: 'timezone',
+    late_work_policy: 'lateWorkPolicy',
+    grading_scale: 'gradingScale',
+    category_weights: 'categoryWeights',
+    round_percent: 'roundPercent',
+    recent_score_limit: 'recentScoreLimit',
+    level_order: 'levelOrder',
+    folders_count_as_one: 'foldersCountAsOne',
+    courses_count_equally: 'coursesCountEqually',
+    reporting_terms: 'reportingTerms',
+  };
 /* The columns only a whole copy of the settings ever carried: updateCourse
    never sends them. An update_course naming one of them without
    FV_SETTINGS_CHANGED_ONLY was queued by a build from before a save sent
@@ -219,6 +237,7 @@ export var _WHOLE_COPY_ONLY_COLUMNS = [
    write is sent (_sendableCoursePatch). The server reads only the columns
    it knows, so one that slipped through would change nothing. */
 export var FV_SETTINGS_CHANGED_ONLY = '_changed_only';
+/** @param {import('../types/strict/L6-30').CoursePatch} patch */
 export function _changedOnly(patch) {
   patch[FV_SETTINGS_CHANGED_ONLY] = true;
   return patch;
@@ -228,15 +247,16 @@ export function _changedOnly(patch) {
    reads it then (getFoldersCountAsOne and the rest), and what a class load
    leaves out of the copy when the server holds it. A save that sets one of
    these to the same thing has changed nothing. */
-export var _SETTING_WHEN_ABSENT = {
-  folders_count_as_one: true,
-  courses_count_equally: false,
-  recent_score_limit: null,
-  level_order: 'desc',
-};
+export var /** @type {import('../types/strict/L6-30').CoursePatch} */ _SETTING_WHEN_ABSENT = {
+    folders_count_as_one: true,
+    courses_count_equally: false,
+    recent_score_limit: null,
+    level_order: 'desc',
+  };
 
 // The same value, whatever order an object's keys are in (jsonb reorders
 // them), and whether a number came as a number or as text.
+/** @param {import('../types/strict/L6-30').SettingValue} a @param {import('../types/strict/L6-30').SettingValue} b */
 export function _sameSetting(a, b) {
   var numberAndText =
     (typeof a === 'number' && typeof b === 'string') || (typeof a === 'string' && typeof b === 'number');
@@ -245,6 +265,7 @@ export function _sameSetting(a, b) {
   }
   return _settingText(a) === _settingText(b);
 }
+/** @param {import('../types/strict/L6-30').SettingValue} v @returns {string} */
 export function _settingText(v) {
   if (v === undefined) return 'undefined';
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -275,6 +296,7 @@ export function _settingText(v) {
    It used to send the device's whole copy, and a device that had loaded the
    class before a change made elsewhere put the old values back. A save that
    changes nothing sends nothing. */
+/** @param {string} cid @param {import('../types/strict/L6-30').CourseSettings} obj */
 export function saveCourseConfig(cid, obj) {
   // Draft and Returned: the student page's switch and Return Grades are not
   // this function's to change or send for a signed-in teacher
@@ -302,6 +324,7 @@ export function saveCourseConfig(cid, obj) {
           if (!(col in was)) was[col] = _SETTING_WHEN_ABSENT[col];
         });
       }
+      /** @type {import('../types/strict/L6-30').CoursePatch} */
       const patch = {};
       Object.keys(all).forEach(function (col) {
         if (!(col in was) || !_sameSetting(all[col], was[col])) patch[col] = all[col];
@@ -313,17 +336,19 @@ export function saveCourseConfig(cid, obj) {
       if (sent.length > 0) {
         patch[FV_SETTINGS_CHANGED_ONLY] = true;
         _trackPendingSync(
-          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(function (res) {
-            if (!res.error) return;
-            console.warn('update_course (saveCourseConfig) failed:', res.error);
-            // Never queued (the outbox had no room): the server does not
-            // have these, so the next save of the class's settings sends
-            // them again. A write the server itself rejects is not sent
-            // again with every later save: the outbox tries it once more on
-            // the next page load, and the next class load shows what the
-            // server holds.
-            if (res.error.refused) _settingsNotSent(cid, sent, before);
-          }),
+          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(
+            function (/** @type {{ error?: { refused?: boolean } | null }} */ res) {
+              if (!res.error) return;
+              console.warn('update_course (saveCourseConfig) failed:', res.error);
+              // Never queued (the outbox had no room): the server does not
+              // have these, so the next save of the class's settings sends
+              // them again. A write the server itself rejects is not sent
+              // again with every later save: the outbox tries it once more on
+              // the next page load, and the next class load shows what the
+              // server holds.
+              if (res.error.refused) _settingsNotSent(cid, sent, before);
+            },
+          ),
         );
       }
     }
@@ -340,8 +365,9 @@ export function saveCourseConfig(cid, obj) {
    build that sent a device's whole copy of the settings with every save.
    Which of its keys the teacher meant to change was never recorded, so it
    is compared with the class's row on the server now (_oldSettingsWrite). */
+/** @param {{ p_patch?: import('../types/strict/L6-30').CoursePatch, [key: string]: unknown } | null | undefined} params @param {unknown} [options] */
 export function _sendableCoursePatch(params, options) {
-  var patch = params && params.p_patch;
+  var patch = /** @type {import('../types/strict/L6-30').CoursePatch} */ (params && params.p_patch);
   if (!_plainObject(patch)) return { params: params };
   if (patch[FV_SETTINGS_CHANGED_ONLY]) {
     var clean = Object.assign({}, patch);
@@ -355,6 +381,7 @@ export function _sendableCoursePatch(params, options) {
       )
     : { params: params };
 }
+/** @param {import('../types/strict/L6-30').CoursePatch} patch */
 export function _isOldSettingsPatch(patch) {
   return (
     _plainObject(patch) &&
@@ -384,6 +411,7 @@ export function _isOldSettingsPatch(patch) {
      may still show the change that was not saved. A class that is gone,
      or archived, is ended by the class list (_releaseDiscardsByClassList). */
 export var _WRITE_DISCARDED = 'FV409';
+/** @param {string} cid @param {string} what */
 export function _discardWrite(cid, what) {
   console.warn(what);
   try {
@@ -412,6 +440,7 @@ export function _discardWrite(cid, what) {
 /* The class has been read from the server and what it sent is on screen:
    the saves discarded for it may leave the failed list with the next page
    load (the outbox's markReloaded). */
+/** @param {string | null | undefined} cid */
 export function _classReadFromServer(cid) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!cid || !q || typeof q.markReloaded !== 'function') return;
@@ -423,14 +452,14 @@ export function _classReadFromServer(cid) {
 }
 
 // update_course leaves these columns alone when the patch gives them null.
-export var _NULL_CHANGES_NOTHING = {
-  name: true,
-  grade_level: true,
-  grading_system: true,
-  calc_method: true,
-  timezone: true,
-  level_order: true,
-};
+export var /** @type {Record<string, boolean>} */ _NULL_CHANGES_NOTHING = {
+    name: true,
+    grade_level: true,
+    grading_system: true,
+    calc_method: true,
+    timezone: true,
+    level_order: true,
+  };
 export var OLD_SETTINGS_NOT_SENT = 'An older settings save that could not be checked was not sent';
 /* A whole-copy settings write from an earlier build, weighed before it
    goes (Colin, 2026-11-10: discard on any difference). Every key it names
@@ -445,6 +474,7 @@ export var OLD_SETTINGS_NOT_SENT = 'An older settings save that could not be che
      again.
    If the class cannot be read (offline), the write waits and is weighed
    when it can be. */
+/** @param {{ p_course_id: string, p_patch: import('../types/strict/L6-30').CoursePatch }} params */
 export async function _oldSettingsWrite(params) {
   var cid = params.p_course_id;
   var patch = params.p_patch;
@@ -475,6 +505,7 @@ export async function _oldSettingsWrite(params) {
 
 /* These columns of a settings save never left this device: the baseline
    says again what it said before the save, so they still count as changed. */
+/** @param {string} cid @param {string[]} columns @param {import('../types/strict/L6-30').CourseSettings} before */
 export function _settingsNotSent(cid, columns, before) {
   if (!_hasServerState('courseConfigs', cid)) return;
   var base = _serverState.courseConfigs[cid];

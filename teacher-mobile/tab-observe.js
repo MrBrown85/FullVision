@@ -487,7 +487,7 @@ export const MObserve = (function () {
       '<div class="m-edit-tags" id="m-obs-edit-tags" role="group" aria-labelledby="m-obs-tags-label">' +
       _tagChipsHtml() +
       '</div>' +
-      (isNew ? '' : ObsFollowUps.panelHtml(cid, ob)) +
+      (isNew ? '' : ObsFollowUps.panelHtml(cid, /** @type {FvObservation} */ (ob))) +
       (isNew
         ? '<label class="m-edit-switch m-form-row"><span class="m-edit-row-k">Also Save as Starter</span>' +
           '<input type="checkbox" role="switch" id="m-obs-save-starter"></label>' +

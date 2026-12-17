@@ -13,12 +13,17 @@ export const GraderRowBack = (function () {
   var W = /** @type {any} */ (window);
 
   // The two text fields the group's mark brings, with the words the question uses for them.
+  /** @typedef {import('../types/strict/L0-07').L007RowCtx} RowCtx */
+  /** @typedef {import('../types/strict/L0-07').L007RowHeld} RowHeld */
+
+  /** @type {string[][]} */
   var TEXTS = [
     ['critNote', 'comment'],
     ['critBeyond', 'Went Beyond note'],
   ];
 
   /* What `sid` holds on row `rowId`: a copy of the entry and the row's ticked boxes, sorted. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @returns {RowHeld} */
   function _held(cid, a, sid, rowId) {
     var e = (getScores(cid)[sid] || []).find(function (/** @type {any} */ x) {
       return x && x.assessmentId === a.id && x.tagId === rowId;
@@ -29,6 +34,7 @@ export const GraderRowBack = (function () {
     return { entry: e ? structuredClone(e) : null, ticks: ticks.sort() };
   }
   /* A held mark's level in words: "Developing +", or a rubric's own column ("5 Proficient"); '' for none. */
+  /** @param {string} cid @param {FvAssessment} a @param {RowHeld} h */
   function _level(cid, a, h) {
     var e = h.entry;
     if (!e || !isScoreEntered(a, e)) return '';
@@ -40,6 +46,7 @@ export const GraderRowBack = (function () {
 
   /* The member the group's mark comes from when it would change what `sid` holds on the row; null when putting them
      back moves nothing (then it is not asked). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId */
   function source(cid, a, sid, rowId) {
     var from = backToGroupOnRowSource(cid, a.id, sid, rowId);
     if (!from || _groupRowValue(cid, a, sid, rowId) === _groupRowValue(cid, a, from, rowId)) return null;
@@ -48,6 +55,7 @@ export const GraderRowBack = (function () {
 
   /* The question's sentence, a clause for each thing that moves: "Jordan’s Developing on Simulation becomes Group
      2’s Proficient. Jordan takes Group 2’s comment there." '' when nothing moves. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId */
   function sentence(cid, a, sid, rowId) {
     var from = source(cid, a, sid, rowId);
     var st = W.GraderGroupRows.student(cid, sid);
@@ -62,6 +70,7 @@ export const GraderRowBack = (function () {
       named = true;
       return ' on ' + W.GraderGroupRows.rowName(cid, a, rowId);
     };
+    /** @type {string[]} */
     var out = [];
     var was = _level(cid, a, mine);
     var now = _level(cid, a, theirs);
@@ -85,6 +94,7 @@ export const GraderRowBack = (function () {
     return out.join(' ') || first + '’s mark' + at() + ' becomes ' + group + '’s.';
   }
   /* The question, naming the row and the piece (the phone asks the same). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId */
   function title(cid, a, rowId) {
     return (
       'Back to Group Grade on ' +
@@ -98,6 +108,7 @@ export const GraderRowBack = (function () {
   /* Undo: `sid` apart on the row again, holding `mine` (_held before they went back): comment and Went Beyond
      written first, '' when they had none, so the server is told; then the row's ticks. The level is put back by the
      caller's Grader.undo. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string} rowId @param {RowHeld} mine */
   function _restore(cid, a, sid, rowId, mine) {
     Grader.apartOnRow(cid, a.id, sid, rowId, true);
     var crit = !!_rubricCriterionById(cid, a, rowId);
@@ -115,6 +126,7 @@ export const GraderRowBack = (function () {
 
   /* Back to Group Grade on one row, from the line's ⋯ (`c` is GraderRowActs' grader context): asked first when it
      moves anything; Undo puts them apart again as they were. */
+  /** @param {RowCtx} c @param {string} sid @param {string} rowId */
   function back(c, sid, rowId) {
     var A = W.GraderRowActs;
     c.g.rowsMenu = null;
@@ -141,6 +153,7 @@ export const GraderRowBack = (function () {
   }
 
   /* The rows `sid` is apart on, by name, in the rubric's order. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _apartRows(cid, a, sid) {
     /** @type {any} */
     var split = _groupRowSplit(cid, a);
@@ -155,6 +168,7 @@ export const GraderRowBack = (function () {
   }
   /* The whole-student Back to Group Grade's sentence (AssignGraderParts): on a piece whose rows split, the rows
      Graded Individually and the rows `sid` is apart on stay their own. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} first @param {string} label @param {string} [sid] */
   function backWords(cid, a, first, label, sid) {
     var today = first + '’s own levels, comments and Overall Comment will be replaced by ' + label + '’s.';
     if (!W.GraderGroupRows.on(cid, a)) return today;

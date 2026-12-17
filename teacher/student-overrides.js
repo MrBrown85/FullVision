@@ -5,7 +5,9 @@ import { esc } from '../shared/html.js';
 export const StudentOverrides = (function () {
   'use strict';
 
-  function toggleOverridePanel(opts) {
+  function toggleOverridePanel(
+    /** @type {{ activeCourse: string, studentId: string, secId: string, setSelectedLevel: (level: number) => void, getSelectedLevel: () => number }} */ opts,
+  ) {
     var activeCourse = opts.activeCourse;
     var studentId = opts.studentId;
     var secId = opts.secId;
@@ -25,13 +27,13 @@ export const StudentOverrides = (function () {
     setSelectedLevel(override ? override.level : 0);
     // Each level's one-line descriptor beside its button, and the calculated
     // level marked (Nov 2 mockup, batch 2).
-    var sec = (getSections(activeCourse) || []).find(function (x) {
+    var sec = (getSections(activeCourse) || []).find(function (/** @type {{ id: string, tags?: string[] }} */ x) {
       return x.id === secId;
     });
     var tag = sec && sec.tags ? sec.tags[0] : null;
     var calcLevel = rawProf > 0 ? Math.max(1, Math.min(4, roundLevel(rawProf))) : 0;
     var calcText = [formatLevel(activeCourse, rawProf), levelWord(activeCourse, rawProf)].filter(Boolean).join(' ');
-    var wording = function (l) {
+    var wording = function (/** @type {number} */ l) {
       var w = window.CompetencyWording && tag ? CompetencyWording.lines(tag, l) : null;
       return w ? w.descriptor : '';
     };
@@ -109,14 +111,25 @@ export const StudentOverrides = (function () {
       });
   }
 
-  function selectOverrideLevel(level, currentLevel, setSelectedLevel, getSelectedLevel) {
+  function selectOverrideLevel(
+    /** @type {number} */ level,
+    /** @type {number} */ currentLevel,
+    /** @type {(level: number) => void} */ setSelectedLevel,
+    /** @type {() => number} */ getSelectedLevel,
+  ) {
     setSelectedLevel(currentLevel === level ? 0 : level);
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.override-level-btn')).forEach(function (btn) {
       btn.classList.toggle('selected', parseInt(/** @type {string} */ (btn.dataset.level), 10) === getSelectedLevel());
     });
   }
 
-  function saveOverride(activeCourse, studentId, secId, selectedLevel, onSaved) {
+  function saveOverride(
+    /** @type {string} */ activeCourse,
+    /** @type {string} */ studentId,
+    /** @type {string} */ secId,
+    /** @type {number} */ selectedLevel,
+    /** @type {(() => void) | undefined} */ onSaved,
+  ) {
     var reasonEl = /** @type {HTMLInputElement | null} */ (document.getElementById('override-reason-' + secId));
     var reason = (reasonEl ? reasonEl.value : '').trim();
     if (selectedLevel === 0) {
@@ -136,12 +149,17 @@ export const StudentOverrides = (function () {
     return true;
   }
 
-  function clearOverride(activeCourse, studentId, secId, onSaved) {
+  function clearOverride(
+    /** @type {string} */ activeCourse,
+    /** @type {string} */ studentId,
+    /** @type {string} */ secId,
+    /** @type {(() => void) | undefined} */ onSaved,
+  ) {
     setSectionOverride(activeCourse, studentId, secId, 0, '');
     if (typeof onSaved === 'function') onSaved();
   }
 
-  function closeOverridePanel(secId) {
+  function closeOverridePanel(/** @type {string} */ secId) {
     var panel = document.getElementById('override-panel-' + secId);
     if (panel) panel.style.display = 'none';
   }

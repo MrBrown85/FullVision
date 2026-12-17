@@ -273,7 +273,7 @@ interface SvCacheResource {
   id: string;
   kind: string;
   title?: string;
-  url?: string;
+  url?: string | null;
   pageCount?: number;
 }
 

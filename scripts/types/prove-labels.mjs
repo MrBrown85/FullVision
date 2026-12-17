@@ -58,5 +58,7 @@ for (const file of files) {
     console.log(`NOT PROVED ${file}: ${why.join('; ')}`);
   }
 }
-console.log(failed ? `${failed} of ${files.length} files failed` : `PROVED: ${files.length} files changed only in labels`);
+console.log(
+  failed ? `${failed} of ${files.length} files failed` : `PROVED: ${files.length} files changed only in labels`,
+);
 process.exit(failed ? 1 : 0);

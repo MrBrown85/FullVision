@@ -3,11 +3,13 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
+/** @param {unknown} v */
 export function _dibelsCount(v) {
   if (v === '' || v == null) return null;
   var n = Math.floor(Number(v));
   return isFinite(n) && n >= 0 ? n : null;
 }
+/** @param {string} cid */
 export function getDibelsScores(cid) {
   if (_cache.dibels[cid] !== undefined) return _cache.dibels[cid];
   var stored = _readCopy('dibels', cid, {});
@@ -15,14 +17,27 @@ export function getDibelsScores(cid) {
   return _cache.dibels[cid];
 }
 /* One window's four numbers (nulls where not entered), or null when none. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} period
+ */
 export function getDibelsScore(cid, sid, aid, period) {
   var row = (getDibelsScores(cid)[sid + ':' + aid] || {})[period];
   return row ? Object.assign({}, row) : null;
 }
 /* Saves one window's numbers; blanks are null, all blank clears the window. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string} period
+ * @param {Record<string, unknown> | null | undefined} [values]
+ */
 export function saveDibelsScore(cid, sid, aid, period, values) {
   if (!cid || !sid || !aid || DIBELS_PERIODS.indexOf(period) < 0) return false;
-  var row = {};
+  var /** @type {Record<string, number | null>} */ row = {};
   var any = false;
   _DIBELS_FIELDS.forEach(function (f) {
     row[f[0]] = _dibelsCount(values && values[f[0]]);
@@ -43,12 +58,16 @@ export function saveDibelsScore(cid, sid, aid, period, values) {
   if (!Object.keys(all[key]).length) delete all[key];
   var lsOk = _saveCourseField('dibels', cid, all);
   if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
-    var params = { p_enrollment_id: sid, p_assessment_id: aid, p_period: period };
+    var /** @type {Record<string, unknown>} */ params = {
+        p_enrollment_id: sid,
+        p_assessment_id: aid,
+        p_period: period,
+      };
     _DIBELS_FIELDS.forEach(function (f) {
       params['p_' + f[1]] = row[f[0]];
     });
     _trackPendingSync(
-      _writeRpc('upsert_dibels_score', params).then(function (res) {
+      _writeRpc('upsert_dibels_score', params).then(function (/** @type B20WriteResult} */ res) {
         if (res && res.error) _reportScoreWriteFailure('upsert_dibels_score', res.error);
       }),
     );
@@ -58,6 +77,7 @@ export function saveDibelsScore(cid, sid, aid, period, values) {
 /* The class's saved DIBELS scores from the server, laid over this device's
    copy. Read when a page that shows them opens, so a class still loads in
    one request. Resolves true when it changed anything here. */
+/** @param {string} cid */
 export async function loadDibelsScores(cid) {
   if (!_useSupabase || !_isUuid(cid)) return false;
   var sb = getSupabase();
@@ -67,12 +87,12 @@ export async function loadDibelsScores(cid) {
     var res = await sb.rpc('list_course_dibels', { p_course_id: cid });
     if (!res || res.error) return false;
     var rows = Array.isArray(res.data) ? res.data : [];
-    var next = {};
+    var /** @type {Record<string, Record<string, Record<string, number | null>>>} */ next = {};
     rows.forEach(function (r) {
       if (!r || DIBELS_PERIODS.indexOf(r.period) < 0) return;
       var key = r.enrollment_id + ':' + r.assessment_id;
       if (!next[key]) next[key] = {};
-      var row = {};
+      var /** @type {Record<string, number | null>} */ row = {};
       _DIBELS_FIELDS.forEach(function (f) {
         row[f[0]] = _dibelsCount(r[f[1]]);
       });

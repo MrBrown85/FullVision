@@ -71,13 +71,15 @@ export const GradebookToolbar = (function () {
   }
 
   /* ── What the class has to filter by ───────────────────────── */
-  /** @param {State} s */
+  /** @param {State} s
+   * @returns {{ id: string, name: string, color: string }[]} */
   function _modules(s) {
     return (G.getModules(s.cid) || []).map(function (/** @type {any} */ u) {
       return { id: String(u.id), name: String(u.name || ''), color: G.cssColor(u.color) };
     });
   }
-  /** The class's competencies as folders and the ones in none. @param {State} s */
+  /** The class's competencies as folders and the ones in none. @param {State} s
+   * @returns {{ folders: { id: string, name: string, secs: { id: string, name: string }[] }[], loose: { id: string, name: string }[] }} */
   function _competencies(s) {
     var grouped = G.getGroupedSections(s.cid) || { groups: [], ungrouped: [] };
     /** @param {any} sec */
@@ -651,11 +653,10 @@ export const GradebookToolbar = (function () {
               : '';
       key = '.gbf-panel ' + (attr || '.assess-filter-item');
     } else if (el.closest('.atb-chips')) key = '.gb-toolbar .atb-filter-btn';
-    var tops = Array.prototype.map.call(
-      document.querySelectorAll('.gbf-list'),
-      function (/** @type {HTMLElement} */ l) {
+    var tops = /** @type {number[]} */ (
+      Array.prototype.map.call(document.querySelectorAll('.gbf-list'), function (/** @type {HTMLElement} */ l) {
         return l.scrollTop;
-      },
+      })
     );
     return function () {
       document.querySelectorAll('.gbf-list').forEach(function (l, i) {

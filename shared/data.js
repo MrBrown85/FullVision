@@ -245,6 +245,7 @@ export function _saveProblemChanged() {
    bootstrap_teacher periodically; on success it flips back to live mode and
    the outbox sends everything saved in the meantime. */
 export let _supabaseDegraded = false;
+/** @type {unknown} */
 export let _degradedReason = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 export let _recoveryProbeTimer = null;
@@ -4465,6 +4466,7 @@ if (typeof window !== 'undefined' && 'addEventListener' in window) ClassCopies.o
    read that fails is a class load that failed: the rows are marked to be
    read again, the sync dot says the class could not be loaded, and the
    load is retried until it works (_courseLoadFailed). */
+/** @type {Record<string, { again?: boolean, running?: boolean }>} */
 export var _gradeReturnsRefresh = {}; // cid → { again, running }
 
 // The server's rows (S0-W1) (part) is in shared/data-server-rows.js.

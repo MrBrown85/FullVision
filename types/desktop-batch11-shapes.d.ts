@@ -149,7 +149,7 @@ interface AwcTarget extends AwcClassRead {
 /** What a run answers (AddWorkTargets.run). */
 interface AwcRunOut {
   closed?: boolean;
-  stopped?: boolean;
+  stopped?: string | null;
   paper: number;
   said?: string;
 }
@@ -194,16 +194,15 @@ interface AwcTray {
   items(): unknown[];
 }
 
-/** A piece handed to the page to place (Split the Scan, the tray). */
-interface AwcGiven {
+/** A piece handed to the page to place (Split the Scan, the tray). A For choice names its class and its assessment together, or neither. */
+type AwcGiven = {
   sid: string;
   from?: string;
   pages: AwcPage[];
-  forAid?: string;
   scan?: boolean;
   byName?: boolean;
   url?: string;
-}
+} & ({ forAid?: undefined; forCid?: undefined } | { forAid: string; forCid: string });
 
 /** What drawing the page again may keep or move. */
 interface AwcDrawOpts {

@@ -37,16 +37,16 @@ export const MGroupMoves = (function () {
   function _replaced(/** @type {string} */ cid, /** @type {any} */ a, /** @type {any} */ st, /** @type {any} */ group) {
     var who = collabGroupLabel(group);
     var rows = groupRowIds(cid, a);
-    var mine = (rows || []).filter(function (r) {
+    var mine = (rows || []).filter(function (/** @type {string} */ r) {
       return isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, st.id, r);
     });
     if (!mine.length)
       return R._first(st) + '’s own levels, comments and Overall Comment will be replaced by ' + who + '’s.';
     var theirs = /** @type {string[]} */ (rows)
-      .filter(function (r) {
+      .filter(function (/** @type {string} */ r) {
         return mine.indexOf(r) < 0;
       })
-      .map(function (r) {
+      .map(function (/** @type {string} */ r) {
         return R.rowName(cid, a, r);
       });
     return theirs.length
@@ -233,10 +233,10 @@ export const MGroupMoves = (function () {
     if (!_ownGroupRowsHeld(cid, a.id, sid)) return '';
     var first = R._first(R._st(cid, sid));
     var names = (groupRowIds(cid, a) || [])
-      .filter(function (r) {
+      .filter(function (/** @type {string} */ r) {
         return (isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, sid, r)) && _rowHeld(cid, a, sid, r);
       })
-      .map(function (r) {
+      .map(function (/** @type {string} */ r) {
         return R.rowName(cid, a, r);
       });
     if (!names.length) return say('Clear ' + first + '’s own rows to mark Missing or Excused.');

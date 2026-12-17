@@ -30,18 +30,21 @@ export const GraderGroupRows = (function () {
 
   /* The piece's split ({ each, apart }: row id sets, apart by student), or null when nothing on it is anyone's own,
      or when its rows cannot be worked out (then nothing is drawn differently, and draw says why). */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a @returns {import('../types/strict/L1-16').GrSplit | null} */
   function _splitOf(cid, a) {
     /** @type {any} */
     var split = a ? _groupRowSplit(cid, a) : null;
     return split && !split.unknown ? split : null;
   }
   /* True when the piece has rows of a member's own: a row Graded Individually, or a member apart on a row. */
+  /** @param {string} cid @param {FvAssessment | null | undefined} a */
   function on(cid, a) {
     return !!_splitOf(cid, a);
   }
 
   /* The member the group's grade is drawn from and saved for: a linked member with the group on every row (not apart
      on any), not Missing or Excused; else the group's source, as before. With no split, the source. */
+  /** @param {string} cid @param {FvAssessment} a @param {GraderGroupView | null} view */
   function lead(cid, a, view) {
     if (!view) return null;
     var split = _splitOf(cid, a);
@@ -54,9 +57,10 @@ export const GraderGroupRows = (function () {
     );
   }
 
+  /** @param {string} cid @param {string | null | undefined} sid */
   function student(cid, sid) {
     return (
-      getStudents(cid).find(function (s) {
+      getStudents(cid).find(function (/** @type {FvStudent} */ s) {
         return s.id === sid;
       }) || null
     );
@@ -75,6 +79,7 @@ export const GraderGroupRows = (function () {
 
   /* The member whose work the pane shows: on a split piece the member chosen (a line's name), else the lead; with
      no split, the student the grader is on, as before. */
+  /** @param {GraderPageState | null | undefined} ps */
   function workSid(ps) {
     _ps = ps || _ps;
     var focus = _ps && _ps.focusStudentId;
@@ -84,6 +89,7 @@ export const GraderGroupRows = (function () {
   }
   /* What the work pane is drawn for: { st, view }. On a split piece, the member chosen, named in full ("Add Work
      for Liam Chen"), and no Grade From Paper (it would set the group's rows too). Otherwise as given. */
+  /** @param {GraderPageState} ps @param {string} cid @param {FvAssessment} a @param {FvStudent | null} st @param {GraderGroupView | GraderWorkFor | null} view @returns {import('../types/strict/L1-16').GrWorkView} */
   function workView(ps, cid, a, st, view) {
     _ps = ps;
     if (!view || !on(cid, a)) return { st: st, view: view };
@@ -92,24 +98,28 @@ export const GraderGroupRows = (function () {
   }
   /* The work shown for one member of a One per Group piece in the grader (ownSub): with the grader on a split
      piece, the member's own send, as sent by them ("Sent by Priya K. Nov 28"); otherwise `own` as before. */
+  /** @param {string} cid @param {string} aid */
   function ownWork(cid, aid) {
     var g = _ps && _ps._grader;
     return !!g && g.aid === aid && on(cid, _assessmentById(cid, aid));
   }
+  /** @param {GraderWorkSub | null} own @param {boolean} group @param {string} sid @returns {GraderWorkSub | null} */
   function asSent(own, group, sid) {
     if (!group || !own) return own;
     return Object.assign({}, own, { group: true, sender: sid, noteBy: own.note ? sid : null, own: own });
   }
   /* The grader's work for `sid` (its pane and chip, never the Assignments page's lines): `sub` as before, or on a
      split piece the member's own send. */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {GraderWorkSub | null} sub @returns {GraderWorkSub | null} */
   function ownSub(cid, sid, aid, sub) {
     if (!sub || !sub.group || !ownWork(cid, aid)) return sub;
-    return asSent(getStudentSubmission(cid, sid, aid), true, sid);
+    return asSent(/** @type {GraderWorkSub | null} */ (getStudentSubmission(cid, sid, aid)), true, sid);
   }
 
   /* The work chip for the member chosen (`chip`, AssignGraderWork._workChip's for `own`, their own send): with none
      of their own while someone in the group has sent, "Not In" and no Late, since any member can send group work and
      Late is each student's own (their own send, or their status). Otherwise as given. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {FvWorkSubmission | null | undefined} own @param {GraderWorkChip} chip */
   function ownChip(cid, a, sid, own, chip) {
     if (own || !ownWork(cid, a.id)) return chip;
     var group = getCollabGroupOf(a, sid);
@@ -124,6 +134,7 @@ export const GraderGroupRows = (function () {
   /* Where "Same as group" was: on a split piece, the member's own grade, as the footer shows a grade (_graderGrade:
      calc.js's cell, in the class's grading style). */
   // html-safe: the grade's text through esc; the tone is a fixed word
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid */
   function sameHtml(cid, a, sid) {
     if (!on(cid, a)) return '<p class="grader-member-same">Same as group</p>';
     var grade = W.AssignGraderNotes._graderGrade(cid, a, sid);
@@ -137,6 +148,7 @@ export const GraderGroupRows = (function () {
   }
   /* The card's line under its title: "One grade for all three. …", not true on a split piece, so not drawn there. */
   // html-safe: fixed words and a count, through esc
+  /** @param {string} cid @param {FvAssessment} a @param {number} n */
   function hintHtml(cid, a, n) {
     if (on(cid, a)) return '';
     return (
@@ -152,26 +164,29 @@ export const GraderGroupRows = (function () {
   /* ── The rows ─────────────────────────────────────────────── */
 
   /* What `sid` holds on row `rowId`: { level, mod }. A row's score is kept under its own id. */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {string} rowId */
   function held(cid, sid, aid, rowId) {
-    var e = (getScores(cid)[sid] || []).find(function (x) {
+    var e = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ x) {
       return x && x.assessmentId === aid && x.tagId === rowId;
     });
     var level = e ? Number(e.score) || 0 : 0;
     return { level: level, mod: level ? e.mod || 0 : 0 };
   }
   /* The row's name: its criterion's, or its competency's. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId */
   function rowName(cid, a, rowId) {
     var info = scoreKeyInfo(cid, a, rowId);
     return (info && info.label) || 'Criterion';
   }
   /* The member a group row is drawn and saved for: the lead when with the group on it, else the first linked member
      who is (not Missing or Excused), else none (everyone is apart on it). */
+  /** @param {string} cid @param {FvAssessment} a @param {GraderGroupView} view @param {import('../types/strict/L1-16').GrSplit} split @param {string} rowId */
   function rowFor(cid, a, view, split, rowId) {
     var withGroup = function (/** @type {string} */ m) {
       return !(split.apart[m] && split.apart[m][rowId]);
     };
     var first = lead(cid, a, view);
-    if (withGroup(first)) return first;
+    if (withGroup(/** @type {string} */ (first))) return first;
     return (
       view.linked.find(function (/** @type {string} */ m) {
         return withGroup(m) && !isGroupWithheld(cid, m, a.id);
@@ -181,6 +196,7 @@ export const GraderGroupRows = (function () {
 
   /* One cell of a member's line. The chosen cell holds the level's − | +; picking it again clears it. */
   // html-safe: the name through esc; ids are ours; levels are numbers
+  /** @param {import('../types/strict/L1-16').GrCol} col @param {import('../types/strict/L1-16').GrNow} now @param {string} name @param {boolean} locked */
   function _cellHtml(col, now, name, locked) {
     var label = esc(name + ', ' + col.word);
     var on = now.k === col.k;
@@ -225,6 +241,7 @@ export const GraderGroupRows = (function () {
 
   /* ⋯ on a line apart: Back to Group Grade on <Row>. */
   // html-safe: the name through esc; the icons are fixed
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string} name @param {boolean} open */
   function _lineMoreHtml(cid, a, rowId, name, open) {
     return (
       '<span class="gf-more-wrap" role="cell"><button type="button" class="grader-member-more" data-gr="apart-menu" aria-label="' +
@@ -250,6 +267,7 @@ export const GraderGroupRows = (function () {
   /* A member's line: who (choosing them shows their pages), the cells, and ⋯ on a line apart. `opts.label` draws a
      group's line instead (the group's grade saved for `sid`), with no choosing and no ⋯. */
   // html-safe: names through esc; ids are ours; levels are numbers; icons are fixed
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string} sid @param {import('../types/strict/L1-16').GrLineOpts} opts */
   function lineHtml(cid, a, rowId, sid, opts) {
     var st = student(cid, sid);
     var name = opts.label || (st ? displayNameWithLast(st) : '');
@@ -273,7 +291,7 @@ export const GraderGroupRows = (function () {
         '</button>';
     var more = opts.apart ? _lineMoreHtml(cid, a, rowId, name, !!opts.menu) : '<span aria-hidden="true"></span>';
     var cells = W.GraderRowKinds.cols(cid, a)
-      .map(function (/** @type {any} */ col) {
+      .map(function (/** @type {import('../types/strict/L1-16').GrCol} */ col) {
         return _cellHtml(col, W.GraderRowKinds.now(cid, a, sid, rowId), name, locked);
       })
       .join('');
@@ -295,6 +313,7 @@ export const GraderGroupRows = (function () {
      ARIA grid: Tab goes through its buttons, ↓ and ↑ through its lines, and ← and → stay the grader's (the next or
      previous student), as on every other row of the grader. */
   // html-safe: the row's name through esc; level names are fixed; lines are lineHtml's
+  /** @param {string} cid @param {FvAssessment} a @param {string} rowId @param {string} kind @param {string} lines @param {string} [extra] */
   function gridHtml(cid, a, rowId, kind, lines, extra) {
     var cols = W.GraderRowKinds.cols(cid, a);
     return (
@@ -306,7 +325,7 @@ export const GraderGroupRows = (function () {
       esc(rowName(cid, a, rowId) + ', ' + kind) +
       '"><div class="gf-line gf-head" role="row"><span aria-hidden="true"></span>' +
       cols
-        .map(function (/** @type {any} */ col) {
+        .map(function (/** @type {import('../types/strict/L1-16').GrCol} */ col) {
           return (
             '<span class="gf-grid-head" role="columnheader" title="' +
             esc(col.word) +
@@ -324,6 +343,7 @@ export const GraderGroupRows = (function () {
   }
 
   /* The grader's rows after each draw (AssignGraderKeys._renderGrader), changed in place: GraderRowDraw. */
+  /** @param {HTMLElement} dialog @param {GraderPageState} ps @param {string} cid @param {FvAssessment} a @param {GraderGroupView | null} view */
   function draw(dialog, ps, cid, a, view) {
     _ps = ps;
     W.GraderRowDraw.draw(dialog, ps, cid, a, view, _splitOf(cid, a));

@@ -1284,7 +1284,7 @@ export const CmGuardians = (function () {
         }, ms);
       });
     plan.missing.forEach(function (m) {
-      if (m.on) withdrawStudent(cid, m.sid);
+      if (m.on) withdrawStudent(/** @type {string} */ (cid), m.sid);
     });
     state.cmPendingImport = null;
     state.cmImportDone = { cid: cid, added: addedIds, blanks: blankIds, counts: counts, undone: null };

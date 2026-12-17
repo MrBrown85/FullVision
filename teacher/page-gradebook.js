@@ -3629,7 +3629,7 @@ export const PageGradebook = (function () {
     PageAssignments.openGrader(state.activeCourse, aid, sid, {
       studentIds: ids,
       // Closing selects the cell of the student the grader ended on.
-      onClose: function (/** @type {string} */ lastSid) {
+      onClose: function (/** @type {string | null} */ lastSid) {
         _redraw();
         var at = key ? Object.assign({}, key) : { scores: state.viewMode === 'scores', aid: aid, sid: sid, tid: '' };
         if (lastSid) at.sid = lastSid;

@@ -39,6 +39,7 @@ export const WritingRule = (function () {
   var MR = function () {
     return window.WritingMarkRule || OFF;
   };
+  /** @type {Record<string, string[]>} */
   var LINE_KEYS = {
     p: ['t', 'c'],
     h1: ['t', 'c'],
@@ -135,7 +136,7 @@ export const WritingRule = (function () {
       });
   }
 
-  /** @param {any} r */
+  /** @param {Record<string, string | boolean>} r @param {Record<string, string | boolean>} s */
   function sameMarks(r, s) {
     return !!r.b === !!s.b && !!r.i === !!s.i && !!r.u === !!s.u && (r.a || '') === (s.a || '') && MR().same(r, s);
   }
@@ -146,6 +147,7 @@ export const WritingRule = (function () {
     var out = [];
     (Array.isArray(runs) ? runs : []).forEach(function (r) {
       if (!r || typeof r.x !== 'string') return;
+      /** @type {Record<string, string | boolean>} */
       var run = { x: cleanText(r.x) };
       if (!run.x) return;
       M.MARKS.forEach(function (k) {
@@ -167,20 +169,21 @@ export const WritingRule = (function () {
     return out;
   }
 
-  /** A list's items: levels 0 to 3, never more than one step below the item before. @param {any[]} items */
+  /** A list's items: levels 0 to 3, never more than one step below the item before. @param {import('../types/strict/L0-04').WritingItem[] | undefined} items */
   function normalizeItems(items) {
     var prev = -1;
     return (Array.isArray(items) ? items : []).map(function (it) {
       var asked = Number(it && it.lvl);
       var lvl = Math.max(0, Math.min(L.level, Number.isInteger(asked) ? asked : 0, prev + 1));
       prev = lvl;
+      /** @type {import('../types/strict/L0-04').WritingItem} */
       var out = { c: normalizeRuns(it && it.c) };
       if (lvl) out.lvl = lvl;
       return out;
     });
   }
 
-  /** A table's rows: at most 20 cells (the rest joined into the last), all as long as the longest. @param {any[]} rows */
+  /** A table's rows: at most 20 cells (the rest joined into the last), all as long as the longest. @param {{ c: import('../types/strict/L0-04').WritingRun[] }[][] | undefined} rows */
   function normalizeRows(rows) {
     var list = (Array.isArray(rows) ? rows : []).filter(Array.isArray).map(function (row) {
       var cells = row.map(function (cell) {
@@ -213,19 +216,22 @@ export const WritingRule = (function () {
 
   /** Any document as the rule wants it (the 5,000-block and 60,000-character limits aside). @param {any} doc */
   function normalize(doc) {
+    /** @type {import('../types/strict/L0-04').WritingBlock[]} */
     var blocks = [];
-    (doc && Array.isArray(doc.blocks) ? doc.blocks : []).forEach(function (b) {
-      var t = b && b.t;
-      if (t === 'p' || t === 'h1' || t === 'h2') blocks.push({ t: t, c: normalizeRuns(b.c) });
-      else if (t === 'ul' || t === 'ol')
-        chunks(normalizeItems(b.items), L.items).forEach(function (items) {
-          blocks.push({ t: t, items: items });
-        });
-      else if (t === 'table')
-        chunks(normalizeRows(b.rows), L.rows).forEach(function (rows) {
-          blocks.push({ t: 'table', rows: rows });
-        });
-    });
+    (doc && Array.isArray(doc.blocks) ? doc.blocks : []).forEach(
+      function (/** @type {import('../types/strict/L0-04').WritingBlock} */ b) {
+        var t = b && b.t;
+        if (t === 'p' || t === 'h1' || t === 'h2') blocks.push({ t: t, c: normalizeRuns(b.c) });
+        else if (t === 'ul' || t === 'ol')
+          chunks(normalizeItems(b.items), L.items).forEach(function (items) {
+            blocks.push({ t: t, items: items });
+          });
+        else if (t === 'table')
+          chunks(normalizeRows(b.rows), L.rows).forEach(function (rows) {
+            blocks.push({ t: 'table', rows: rows });
+          });
+      },
+    );
     return { v: 1, blocks: blocks };
   }
 
@@ -238,6 +244,7 @@ export const WritingRule = (function () {
    * end, id, each text trimmed; or {error} for what the database would refuse. @param {any} list @param {number} chars */
   function checkComments(list, chars) {
     if (!Array.isArray(list) || list.length > 300) return { error: 'comments must be a list of at most 300' };
+    /** @type {Record<string, boolean>} */
     var ids = {};
     var out = [];
     for (var i = 0; i < list.length; i++) {

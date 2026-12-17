@@ -33,6 +33,13 @@ export const CommentRealiser = (function () {
 
   var MAX_WORDS = 20;
 
+  /** @typedef {{ subj: string, obj: string, poss: string, [field: string]: string | boolean | undefined }} Pronouns - subj, obj, poss and refl (as ReportBlocks.getPronouns gives them) */
+  /** @typedef {{ name?: string, p?: Pronouns | null, onFile?: boolean }} Who - who a sentence is about */
+  /** @typedef {{ verb?: string[], ref?: string, name?: boolean, value?: string, title?: boolean }} Piece */
+  /** @typedef {string | Piece} Token - a literal string, or one piece of a template */
+  /** @typedef {{ named: boolean }} NameState */
+  /** @typedef {{ id?: string | null, text?: string, toks?: Token[] | null, who?: Who, words?: number }} Sentence */
+
   /* ── Numbers ───────────────────────────────────────────────────────── */
 
   var ONES = [
@@ -61,6 +68,7 @@ export const CommentRealiser = (function () {
 
   /* A whole number in words, up to 999 ("fifteen", "twenty-one", "one
      hundred twelve"); numerals past that. */
+  /** @param {number | string} n @returns {string} */
   function numberWords(n) {
     n = Math.floor(Number(n));
     if (!(n >= 0)) return '';
@@ -70,22 +78,26 @@ export const CommentRealiser = (function () {
     return String(n);
   }
   /* A number inside a sentence: words from one to ten, numerals from 11. */
+  /** @param {number | string} n */
   function numberIn(n) {
     n = Math.floor(Number(n));
     if (!(n >= 0)) return '';
     return n <= 10 ? ONES[n] : String(n);
   }
   /* A number that starts a sentence: always words, with a capital. */
+  /** @param {number | string} n */
   function numberStart(n) {
     return cap(numberWords(n));
   }
   /* How many times: "once", "twice", then "three times", "12 times". */
+  /** @param {number | string} n */
   function times(n) {
     n = Math.floor(Number(n));
     if (!(n > 0)) return '';
     return n === 1 ? 'once' : n === 2 ? 'twice' : numberIn(n) + ' times';
   }
 
+  /** @param {string | number | null | undefined} w @returns {string} */
   function cap(w) {
     w = String(w || '');
     return w ? w.charAt(0).toUpperCase() + w.slice(1) : '';
@@ -95,6 +107,7 @@ export const CommentRealiser = (function () {
 
   /* "a", "a and b", "a, b and c" (no serial comma); a value given twice
      once. */
+  /** @param {(string | null | undefined)[] | null} [xs] */
   function list(xs) {
     xs = (xs || []).filter(function (x, i, all) {
       return x && all.indexOf(x) === i;
@@ -116,6 +129,7 @@ export const CommentRealiser = (function () {
      IE"), a number as it is said ("an 8", "an 11", "a 12"), a word by its
      first sound ("an Extending", "a unit", "an hour"). An opening quote is
      skipped: "an “Energy Lab”". */
+  /** @param {unknown} w */
   function article(w) {
     var t = String(w || '')
       .trim()
@@ -132,6 +146,7 @@ export const CommentRealiser = (function () {
     return /^[aeiou]/i.test(first) ? 'an' : 'a';
   }
   /* The word with its article: "an A", "a B". */
+  /** @param {unknown} w */
   function aOrAn(w) {
     return article(w) + ' ' + String(w || '');
   }
@@ -140,6 +155,7 @@ export const CommentRealiser = (function () {
 
   /* A title as a comment quotes it: the lesson number ("4.3 ", "Lesson 2:")
      dropped. A title that is only a number keeps it. */
+  /** @param {unknown} title */
   function workTitle(title) {
     var t = String(title || '')
       .replace(/\s+/g, ' ')
@@ -153,6 +169,7 @@ export const CommentRealiser = (function () {
   /* A title in quotes, inside a sentence: “What Does the Poster Show?”.
      Its own closing period is dropped (finish() puts the sentence's period
      inside the quote when the title ends the sentence). '' with none. */
+  /** @param {unknown} title */
   function quoteTitle(title) {
     var t = workTitle(title).replace(/\.+$/, '');
     return t ? '“' + t + '”' : '';
@@ -162,6 +179,7 @@ export const CommentRealiser = (function () {
 
   /* Words in a sentence, a quotation counting as one: “What Does the
      Poster Show, and What Does It Hide?” is one word. */
+  /** @param {unknown} text */
   function wordCount(text) {
     return String(text || '')
       .replace(/“[^”]*”?/g, ' Q ')
@@ -170,14 +188,17 @@ export const CommentRealiser = (function () {
         return /[A-Za-z0-9]/.test(w);
       }).length;
   }
+  /** @param {unknown} text */
   function tooLong(text) {
     return wordCount(text) > MAX_WORDS;
   }
 
   /* ── Templates ─────────────────────────────────────────────────────── */
 
+  /** @type {Record<string, string>} */
   var ROLES = { He: 'subj', he: 'subj', him: 'obj', His: 'poss', his: 'poss', himself: 'refl' };
   // The slots that hold one assignment title, quoted by the realiser.
+  /** @type {Record<string, number>} */
   var TITLE_SLOTS = { assignment: 1, assignment2: 1, seeWork: 1, aboutWork: 1 };
 
   /* A template as tokens: literal strings; { ref: 'subj' | 'obj' | 'poss'
@@ -185,7 +206,9 @@ export const CommentRealiser = (function () {
      verb: [one, many] }; { value, title } for a slot's value. get(slot)
      gives the value: a string, or an array of tokens to put in its place
      (a sentence built whole, like the best piece). */
+  /** @param {unknown} text @param {((slot: string) => unknown) | null} [get] @returns {Token[]} */
   function tokens(text, get) {
+    /** @type {Token[]} */
     var out = [];
     var re = /\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g;
     var src = String(text == null ? '' : text);
@@ -208,15 +231,18 @@ export const CommentRealiser = (function () {
     return out;
   }
 
+  /** @type {Pronouns} */
   var THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 
   /* Who a sentence is about: { name, p: pronouns { subj, obj, poss, refl
      } }. With no pronouns (none given, or none on file) the student is
      they/them/their, the same as they/them on file. */
+  /** @param {{ name?: string, p?: Pronouns | null } | null} [who] */
   function _who(who) {
     who = who || {};
     return { name: String(who.name || ''), p: who.p || THEY };
   }
+  /** @param {string} name */
   function possessive(name) {
     return name + '’s';
   }
@@ -224,17 +250,18 @@ export const CommentRealiser = (function () {
   /* One sentence's tokens as text. state.named: whether the comment has
      named the student yet; the first mention in the comment takes the name
      and sets it. */
+  /** @param {Token[] | null} toks @param {Who | null} [who] @param {NameState} [state] */
   function render(toks, who, state) {
     who = _who(who);
     state = state || { named: true };
-    var p = who.p;
+    var p = /** @type {Pronouns} */ (who.p);
     var out = '';
     var mentioned = false; // the student is mentioned earlier in this sentence
     var one = p.subj !== 'they'; // the last subject mention takes a singular verb
     var atStart = function () {
       return !/[A-Za-z0-9]/.test(out);
     };
-    (toks || []).forEach(function (tok) {
+    (toks || []).forEach(function (/** @type {Token} */ tok) {
       if (typeof tok === 'string') {
         out += tok;
         return;
@@ -244,7 +271,7 @@ export const CommentRealiser = (function () {
         return;
       }
       if (tok.name || tok.ref) {
-        var role = tok.name ? 'subj' : tok.ref;
+        var role = tok.name ? 'subj' : /** @type {string} */ (tok.ref);
         // The name: the first mention in the comment and an explicit
         // {name}; every other mention is a pronoun. The bank writes no
         // reflexive, so no "Ava sees Ava".
@@ -279,18 +306,23 @@ export const CommentRealiser = (function () {
   /* A sentence's last touches: one space between words, a capital first
      (after an opening quote), and a sentence-ending period inside a closing
      quote, or dropped when the quotation already ends with . ? ! or …. */
+  /** @param {unknown} text */
   function finish(text) {
     var t = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
-    t = t.replace(/^([“‘"(]*)([a-z])/, function (m, q, c) {
-      return q + c.toUpperCase();
-    });
+    t = t.replace(
+      /^([“‘"(]*)([a-z])/,
+      function (/** @type {string} */ m, /** @type {string} */ q, /** @type {string} */ c) {
+        return q + c.toUpperCase();
+      },
+    );
     t = t.replace(/([.?!…])”\.$/, '$1”').replace(/([^.?!…])”\.$/, '$1.”');
     return t;
   }
 
   /* Whether teacher text names the student: the name as a whole word. */
+  /** @param {unknown} text @param {string} [name] */
   function _names(text, name) {
     if (!name) return false;
     var esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -305,11 +337,13 @@ export const CommentRealiser = (function () {
      the student). order: the new order, as positions or sentence ids;
      sentences it leaves out follow in their own order. Returns { text,
      sentences }, each sentence a copy with its new text and word count. */
+  /** @template {Sentence} S @param {S[] | null} sentences @param {(number | string)[] | null} [order] */
   function realise(sentences, order) {
     var xs = (sentences || []).slice();
     if (order && order.length) {
+      /** @type {number[]} */
       var picked = [];
-      order.forEach(function (k) {
+      order.forEach(function (/** @type {number | string} */ k) {
         var at =
           typeof k === 'number'
             ? k
@@ -325,7 +359,7 @@ export const CommentRealiser = (function () {
         return xs[i];
       });
     }
-    /** @type {{ name: string } | null} */ var who = null;
+    /** @type {Who | null} */ var who = null;
     xs.forEach(function (x) {
       if (!who && x && x.who) who = x.who;
     });
@@ -359,16 +393,20 @@ export const CommentRealiser = (function () {
   var TITLE_WORD = /^(?:mr|ms|mrs|dr|st)$/i;
   var INSIDE_WORD = /^(?:e\.g|i\.e)$/i;
   var INITIAL = /^[A-Z]$/;
+  /** @param {unknown} s */
   function _lastWord(s) {
     return (String(s).match(/(\S+)$/) || ['', ''])[1].replace(/^[(“"‘']+/, '');
   }
+  /** @param {unknown} s @param {string} ch */
   function _count(s, ch) {
     return String(s).split(ch).length - 1;
   }
+  /** @param {string} before @param {string} after */
   function _inQuote(before, after) {
     if (_count(before, '“') > _count(before, '”') && after.indexOf('”') >= 0) return true;
     return _count(before, '"') % 2 === 1 && after.indexOf('"') >= 0;
   }
+  /** @param {string} sentence @param {string} mark @param {string} rest */
   function _endsHere(sentence, mark, rest) {
     if (_inQuote(sentence + mark, rest)) return false;
     if (mark !== '.') return true;
@@ -384,10 +422,12 @@ export const CommentRealiser = (function () {
     if (/^[A-Z]\.$/.test(prev) || TITLE_WORD.test(prev.replace(/\.$/, ''))) return false;
     return !/^[A-Z]\.(?:\s|$)/.test(rest);
   }
+  /** @param {unknown} text */
   function sentences(text) {
     var t = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
+    /** @type {string[]} */
     var out = [];
     var re = /([.!?…]+["”]?)\s+(?=["“]?[A-Z0-9])/g;
     var from = 0;

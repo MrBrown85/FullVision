@@ -20,14 +20,16 @@ import { esc } from '../shared/html.js';
 export const GraderFoot = (function () {
   'use strict';
 
+  /** @type {Record<string, string>} */
   var SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
   var CARET =
     '<svg class="grader-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 
   /* Each level button holds its whole name and its short one; a screen
      reader and the hover have the whole name. */
+  /** @param {import('../types/strict/L2-23').QEl} b */
   function _wrap(b) {
-    var short = SHORT[b.dataset.level];
+    var short = SHORT[/** @type {string} */ (b.dataset.level)];
     var name = b.textContent.trim();
     if (!short || !name || b.children.length) return;
     b.setAttribute('aria-label', name);
@@ -46,16 +48,17 @@ export const GraderFoot = (function () {
      allow the user to see that a minus or plus is highlighted"). Only when the button is too
      narrow for the name does it read its code, "DEV" (scoreLevelCode), taking a little more of
      the row if even that is cut. Its name for a screen reader and its hover are the whole level. */
+  /** @param {import('../types/strict/L2-23').QEl} dialog */
   function _codes(dialog) {
     dialog.querySelectorAll('.grader-panel-col .grdl-pick').forEach(function (pick) {
-      var b = pick.querySelector('button[data-level]');
+      var b = /** @type {import('../types/strict/L2-23').QEl} */ (pick.querySelector('button[data-level]'));
       var on = pick.querySelector('.grdl-stepper [data-mod][aria-pressed="true"], .grdl-stepper [data-mod].is-on');
       var label = b && b.querySelector('.lvl-code');
       if (!label) return;
       var level = Number(b.dataset.level);
       var mod = on ? Number(on.getAttribute('data-mod')) : 0;
       var code = scoreLevelCode(level, 0);
-      var name = b.querySelector('.lvl-full').textContent;
+      var name = /** @type {HTMLElement} */ (b.querySelector('.lvl-full')).textContent;
       var whole = scoreLevelText(level, mod) || name;
       label.textContent = name;
       label.dataset.form = 'word';
@@ -75,6 +78,7 @@ export const GraderFoot = (function () {
   }
 
   /* Short names while narrowed; at full width only when a whole one is cut. */
+  /** @param {import('../types/strict/L2-23').QEl} dialog */
   function shortLevels(dialog) {
     var levels = dialog.querySelectorAll('.grader-panel-col button[data-level]');
     levels.forEach(_wrap);
@@ -89,7 +93,9 @@ export const GraderFoot = (function () {
   }
 
   /* The column and the fonts: the names measured again as they change. */
+  /** @param {import('../types/strict/L2-23').QEl} dialog */
   function watch(dialog) {
+    /** @type {(import('../types/strict/L2-23').QEl & { _footWatched?: boolean }) | null} */
     var col = dialog.querySelector('.grader-panel-col');
     if (!col || col._footWatched) return;
     col._footWatched = true;
@@ -107,8 +113,11 @@ export const GraderFoot = (function () {
      column that rewraps it set it at once, so a new line never jumps the
      text; a change of focus, or a comment set from the Bank, glides (CSS:
      180 ms, nothing under reduced motion). */
+  /** @param {import('../types/strict/L2-23').QEl | null | undefined} dialog @param {boolean} [instant] */
   function fitComment(dialog, instant) {
-    var ta = dialog && dialog.querySelector('.grader-foot-comment textarea');
+    var ta = /** @type {HTMLTextAreaElement | null} */ (
+      dialog && dialog.querySelector('.grader-foot-comment textarea')
+    );
     if (!ta || !ta.offsetWidth) return;
     _bindComment(ta.closest('.grader-foot-comment'), dialog);
     var cs = getComputedStyle(ta);
@@ -125,6 +134,7 @@ export const GraderFoot = (function () {
   }
   var _measure = /** @type {HTMLTextAreaElement | null} */ (null);
   // Its text's height, from a copy off the page with the same width, font and padding.
+  /** @param {HTMLTextAreaElement} ta @param {CSSStyleDeclaration} cs */
   function _textHeight(ta, cs) {
     var m = (_measure = _measure || document.createElement('textarea'));
     if (!m.isConnected) {
@@ -136,17 +146,20 @@ export const GraderFoot = (function () {
     ['boxSizing', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
       .concat(['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'overflowWrap', 'whiteSpace'])
       .forEach(function (k) {
-        m.style[k] = cs[k];
+        /** @type {CSSStyleDeclaration & Record<string, string>} */ (m.style)[k] =
+          /** @type {CSSStyleDeclaration & Record<string, string>} */ (cs)[k];
       });
     m.style.width = ta.offsetWidth + 'px';
     m.value = ta.value;
     return m.scrollHeight + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
   }
   // The Overall Comment in the foot, at its height.
+  /** @param {import('../types/strict/L2-23').QEl} slot @param {HTMLElement | null | undefined} overall */
   function placeComment(slot, overall) {
     if (overall) slot.appendChild(overall);
     fitComment(slot.closest('.grader-dialog'), true);
   }
+  /** @param {(Element & { _fitBound?: boolean }) | null} slot @param {import('../types/strict/L2-23').QEl | null | undefined} dialog */
   function _bindComment(slot, dialog) {
     if (!slot || slot._fitBound) return;
     slot._fitBound = true;
@@ -161,6 +174,7 @@ export const GraderFoot = (function () {
   }
 
   /* The rubric's name: its whole name, and "Rubric" for the narrowed column. */
+  /** @param {HTMLElement | null} el @param {string} name */
   function setRubricName(el, name) {
     if (!el) return;
     el.title = name;
@@ -172,6 +186,7 @@ export const GraderFoot = (function () {
 
   /* The handle's name is what it does; pressed while the rubric is small.
      Its width and Rubric Over the Work are GraderDivider's. */
+  /** @param {import('../types/strict/L2-23').QEl} dialog @param {import('../types/strict/L0-07').L007DivWork} w */
   function syncHandle(dialog, w) {
     GraderDivider.apply(dialog, w);
     watch(dialog);
@@ -180,13 +195,14 @@ export const GraderFoot = (function () {
   /* The foot's one row. Return & Next leads; its ▾ holds the plain Return,
      Return for Revision and Take Back, as menu items with their own actions. Drawn
      again only when the Return row was (its buttons are new then). */
+  /** @param {import('../types/strict/L2-23').QEl} dialog */
   function arrange(dialog) {
     var box = dialog.querySelector('.grader-foot .grader-return');
     var next = box && box.querySelector('.grader-return-next');
     if (!box || !next || box.querySelector('.grader-return-menu')) return;
     var split = document.createElement('span');
     split.className = 'grader-split-btn';
-    next.parentNode.insertBefore(split, next);
+    /** @type {Node} */ (next.parentNode).insertBefore(split, next);
     split.appendChild(next);
     var more = document.createElement('button');
     more.type = 'button';

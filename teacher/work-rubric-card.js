@@ -33,6 +33,7 @@ export const WorkRubricCard = (function () {
   /** @type {Document | null} */
   var _rubDoc = null;
   var _rubBankAsked = false;
+  /** @param {import('../types/strict/L1-18').ClosestEvent} e */
   function _rubCard(e) {
     var el = e.target && e.target.closest ? e.target.closest('.sw-card[data-sid], .ww-card[data-aid]') : null;
     return el && el.getAttribute('data-cid') ? el : null;
@@ -50,7 +51,8 @@ export const WorkRubricCard = (function () {
         if (!card) return;
         if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
         _rubTimer = setTimeout(function () {
-          if (card.isConnected && card.matches(':hover')) _rubShow(card);
+          if (/** @type {Element} */ (card).isConnected && /** @type {Element} */ (card).matches(':hover'))
+            _rubShow(/** @type {Element} */ (card));
         }, RUB_WAIT);
       },
       true,
@@ -60,7 +62,7 @@ export const WorkRubricCard = (function () {
       function (e) {
         var card = _rubCard(e);
         // Moving between a card's own parts keeps the rubric up.
-        if (card && !(e.relatedTarget && card.contains(e.relatedTarget))) hide();
+        if (card && !(e.relatedTarget && card.contains(/** @type {Node} */ (e.relatedTarget)))) hide();
       },
       true,
     );
@@ -90,6 +92,7 @@ export const WorkRubricCard = (function () {
     _rub = null;
   }
 
+  /** @param {FvCriterion} criterion @param {number} level @param {string[] | null | undefined} ticked */
   function _rubChecksHtml(criterion, level, ticked) {
     if (!G.RubricChecks) return '';
     var boxes = G.RubricChecks.checksAt(criterion, level);
@@ -97,7 +100,7 @@ export const WorkRubricCard = (function () {
     return (
       '<span class="wr-checks">' +
       boxes
-        .map(function (check) {
+        .map(function (/** @type {FvRubricCheck} */ check) {
           var on = (ticked || []).indexOf(check.id) >= 0;
           return (
             '<span class="wr-check' +
@@ -114,6 +117,7 @@ export const WorkRubricCard = (function () {
     );
   }
 
+  /** @param {string} label @param {string | null | undefined} text @param {number} cols */
   function _rubCommentHtml(label, text, cols) {
     if (!text) return '';
     return (
@@ -128,6 +132,7 @@ export const WorkRubricCard = (function () {
   }
 
   // A rubric of four level columns: the descriptors, the student's level filled in.
+  /** @param {RubricGradedSheet} data */
   function _rubGridHtml(data) {
     var levels = levelOrderFor(data.cid);
     var cols = levels.length + 1;
@@ -168,6 +173,7 @@ export const WorkRubricCard = (function () {
   }
 
   // A single-point rubric: the Proficient standard, with Work On and Went Beyond beside it.
+  /** @param {RubricGradedSheet} data */
   function _rubSinglePointHtml(data) {
     var work = data.rows.some(function (r) {
       return r.comment;
@@ -204,6 +210,7 @@ export const WorkRubricCard = (function () {
   }
 
   // html-safe: every title, name, descriptor, comment and label goes through esc; the rest is fixed markup
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function _rubHtml(cid, sid, aid) {
     var got = G.WorkWall.cardMark(cid, sid, aid);
     if (!got) return '';
@@ -252,6 +259,7 @@ export const WorkRubricCard = (function () {
      every checkbox stay (Colin, Nov 17 2026: "The rubric should show in
      this view completely"); emptying the levels not given left blank cells
      beside the student's. The feedback keeps its size. */
+  /** @param {HTMLElement} el */
   function _fit(el) {
     var body = el.querySelector('.wr-body');
     var table = /** @type {HTMLElement | null} */ (body && body.querySelector('.wr-table'));
@@ -269,15 +277,17 @@ export const WorkRubricCard = (function () {
     }
     table.style.setProperty('zoom', String(lo));
   }
+  /** @param {Element} body @param {HTMLElement} table */
   function _fits(body, table) {
     return table.getBoundingClientRect().height <= body.clientHeight + 1;
   }
 
+  /** @param {Element} card */
   function _rubShow(card) {
     hide();
-    var cid = card.getAttribute('data-cid');
-    var sid = card.getAttribute('data-sid');
-    var aid = card.getAttribute('data-aid');
+    var cid = /** @type {string} */ (card.getAttribute('data-cid'));
+    var sid = /** @type {string} */ (card.getAttribute('data-sid'));
+    var aid = /** @type {string} */ (card.getAttribute('data-aid'));
     var html = _rubHtml(cid, sid, aid);
     if (!html) return;
     // A competency rubric's wording from the curriculum bank loads the first time; the card is drawn again then.

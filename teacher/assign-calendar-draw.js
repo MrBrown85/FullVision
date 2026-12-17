@@ -198,7 +198,7 @@ export const AssignCalendarDraw = (function () {
     var bars =
       ghost +
       lay.placed
-        .map(function (at) {
+        .map(function (/** @type {{ piece: Record<string, unknown>, lane: number, p: number, q: number }} */ at) {
           return G.AssignCalendarBars.html(at, ws, v.grid.end, { sel: v.sel, lift: drag && drag.id });
         })
         .join('') +
@@ -264,9 +264,11 @@ export const AssignCalendarDraw = (function () {
     var memo = Object.assign({}, v.drag ? v.drag.memo : {});
     var at = _L()
       .weekRows(pieces, ws, { lift: v.drag && v.drag.id, memo: memo })
-      .placed.filter(function (x) {
-        return x.piece.id === p.id;
-      })[0];
+      .placed.filter(
+        function (/** @type {{ piece: Record<string, unknown>, lane: number, p: number, q: number }} */ x) {
+          return x.piece.id === p.id;
+        },
+      )[0];
     return at ? at.lane : 0;
   }
 

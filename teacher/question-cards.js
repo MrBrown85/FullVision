@@ -64,6 +64,7 @@ export var QuestionCards = (function () {
      under it, or { label, action, data, off, danger } for an item (data:
      the item's data-* attributes; off: drawn but not usable; danger: red). With more, a
      heading's card has a ⋯ too. */
+  /** @param {import('../types/strict/L1-16').QcOpts | null | undefined} opts */
   function _o(opts) {
     var o = opts || {};
     return {
@@ -75,10 +76,12 @@ export var QuestionCards = (function () {
     };
   }
 
+  /** @param {unknown} s */
   function _clean(s) {
     return String(s == null ? '' : s).trim();
   }
 
+  /** @type {Record<string, string>} */
   var ICONS = {
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -86,6 +89,7 @@ export var QuestionCards = (function () {
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
   };
+  /** @param {string} name */
   function icon(name) {
     return (
       '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -96,6 +100,7 @@ export var QuestionCards = (function () {
   var GRIP =
     '<svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="8" cy="6" r="2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>';
 
+  /** @param {string} kind @param {{ kind: string, label: string }[]} kinds */
   function _label(kind, kinds) {
     var k = kinds.find(function (x) {
       return x.kind === kind;
@@ -103,6 +108,7 @@ export var QuestionCards = (function () {
     return k ? k.label : 'Question';
   }
 
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function kindText(d, opts) {
     if (d.kind === 'text') return 'Text · ' + (d.long ? 'Long Answer' : 'One Line');
     if (d.kind === 'rating') return 'Rating · ' + (Number(d.levels) || 5) + ' Levels';
@@ -110,12 +116,14 @@ export var QuestionCards = (function () {
     return _label(d.kind, _o(opts).kinds);
   }
 
+  /** @param {unknown} text @param {string} fallback */
   function _ph(text, fallback) {
     var t = _clean(text);
     return t ? esc(t) : '<span class="rb-v-empty">' + esc(fallback) + '</span>';
   }
 
   /* What a student sees for one question, drawn inert. */
+  /** @param {import('../types/strict/L1-16').QcDraft} d */
   function viewBody(d) {
     if (d.kind === 'text') return '<div class="rb-v-box' + (d.long ? ' rb-v-long' : '') + '">Students type here</div>';
     if (d.kind === 'date') return '<div class="rb-v-box rb-v-date">Pick a date</div>';
@@ -183,6 +191,7 @@ export var QuestionCards = (function () {
 
   /* The question as students see it. editable: a click opens it. */
   // html-safe: prompts, subtitles and options pass through esc (_ph, viewBody); i and num are numbers
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {number} num @param {boolean} editable @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function viewHtml(d, i, num, editable, opts) {
     var a = _o(opts).actions;
     var attrs = editable ? ' data-action="' + a.edit + '" data-i="' + i + '"' : '';
@@ -215,6 +224,7 @@ export var QuestionCards = (function () {
     );
   }
 
+  /** @param {{ k?: string }} d @param {number} i @param {string} path @param {string | undefined} value @param {string} label @param {number} max @param {string} extra @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function input(d, i, path, value, label, max, extra, opts) {
     var id = 'rb-' + d.k + '-' + path.replace('.', '-');
     return (
@@ -240,6 +250,7 @@ export var QuestionCards = (function () {
     );
   }
 
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {string} opt @param {string} label @param {boolean | undefined} on @param {Record<string, string>} a */
   function _switch(d, i, opt, label, on, a) {
     return (
       '<span class="rb-sw">' +
@@ -259,6 +270,7 @@ export var QuestionCards = (function () {
   }
 
   /* An editable list: options, ranking items, statements or columns. */
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {'choices' | 'statements' | 'columns'} list @param {string} noun @param {number} max @param {number} len @param {string} mark @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function listEditor(d, i, list, noun, max, len, mark, opts) {
     var a = _o(opts).actions;
     var items = d[list];
@@ -320,6 +332,7 @@ export var QuestionCards = (function () {
 
   /* What an open card shows for its kind: the list to edit, the rating's
      controls, or a preview of the answer box. */
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function kindEditor(d, i, opts) {
     var o = _o(opts);
     var a = o.actions;
@@ -380,31 +393,38 @@ export var QuestionCards = (function () {
 
   /* The "more options" menu: the subtitle, a Choice's two extra switches,
      then the builder's own items (opts.more). */
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function menuHtml(d, i, opts) {
     var o = _o(opts);
     var a = o.actions;
-    var item = function (label, action, opt, on) {
-      return (
-        '<button type="button" class="rb-qmenu-item" role="' +
-        (opt ? 'menuitemcheckbox' : 'menuitem') +
-        '"' +
-        (opt ? ' aria-checked="' + !!on + '" data-opt="' + opt + '"' : '') +
-        ' data-action="' +
-        action +
-        '" data-i="' +
-        i +
-        '">' +
-        esc(label) +
-        '</button>'
-      );
-    };
+    var item =
+      /** @param {string} label @param {string} action @param {string} [opt] @param {boolean} [on] */ function (
+        label,
+        action,
+        opt,
+        on,
+      ) {
+        return (
+          '<button type="button" class="rb-qmenu-item" role="' +
+          (opt ? 'menuitemcheckbox' : 'menuitem') +
+          '"' +
+          (opt ? ' aria-checked="' + !!on + '" data-opt="' + opt + '"' : '') +
+          ' data-action="' +
+          action +
+          '" data-i="' +
+          i +
+          '">' +
+          esc(label) +
+          '</button>'
+        );
+      };
     var more = (o.more ? o.more(d, i) : [])
-      .map(function (/** @type {any} */ x) {
+      .map(function (/** @type {import('../types/strict/L1-16').QcMore | null} */ x) {
         if (!x) return '<hr class="rb-qmenu-line">';
         if (x.sub) return '<div class="rb-qmenu-sub">' + esc(x.sub) + '</div>';
         var data = Object.keys(x.data || {})
           .map(function (k) {
-            return ' data-' + k + '="' + esc(String(x.data[k])) + '"';
+            return ' data-' + k + '="' + esc(String(/** @type {Record<string, unknown>} */ (x.data)[k])) + '"';
           })
           .join('');
         return (
@@ -440,25 +460,32 @@ export var QuestionCards = (function () {
   /* Copy, Move Up, Move Down and Remove (Move Up and Move Down only while
      opts.arrows is not false). last: this is the last card. noun: what the
      card is, for the buttons' names ('question' unless said). */
+  /** @param {number} i @param {boolean} last @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] @param {string} [noun] */
   function toolbar(i, last, opts, noun) {
     var what = noun || 'question';
     var o = _o(opts);
     var a = o.actions;
-    var tool = function (action, name, label, off) {
-      return (
-        '<button type="button" class="rb-tool" data-action="' +
-        action +
-        '" data-i="' +
-        i +
-        '" aria-label="' +
-        label +
-        '"' +
-        (off ? ' disabled' : '') +
-        '>' +
-        icon(name) +
-        '</button>'
-      );
-    };
+    var tool =
+      /** @param {string} action @param {string} name @param {string} label @param {boolean} [off] */ function (
+        action,
+        name,
+        label,
+        off,
+      ) {
+        return (
+          '<button type="button" class="rb-tool" data-action="' +
+          action +
+          '" data-i="' +
+          i +
+          '" aria-label="' +
+          label +
+          '"' +
+          (off ? ' disabled' : '') +
+          '>' +
+          icon(name) +
+          '</button>'
+        );
+      };
     return (
       '<span class="rb-tools">' +
       tool(a.copy, 'copy', 'Copy ' + what) +
@@ -471,6 +498,7 @@ export var QuestionCards = (function () {
   }
 
   /* The question-type picker on an open card. */
+  /** @param {{ kind: string }} d @param {number} i @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function kindPicker(d, i, opts) {
     var o = _o(opts);
     return (
@@ -492,6 +520,7 @@ export var QuestionCards = (function () {
 
   /* An open card. menuOpen: its "more options" menu is showing. */
   // html-safe: every typed word goes through esc (input, listEditor, viewBody); i and num are numbers
+  /** @param {import('../types/strict/L1-16').QcDraft} d @param {number} i @param {number} num @param {boolean} last @param {boolean} menuOpen @param {import('../types/strict/L1-16').QcOpts | null | undefined} [opts] */
   function editHtml(d, i, num, last, menuOpen, opts) {
     var o = _o(opts);
     var a = o.actions;

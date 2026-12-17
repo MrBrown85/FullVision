@@ -17,6 +17,7 @@ export const CmTermsStart = (function () {
 
   // The school year a class is in: September of this year from August on,
   // else September of last year.
+  /** @param {string | null} cid */
   function _schoolYearStart(cid) {
     var today = typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
     var y = parseInt(today.slice(0, 4), 10);
@@ -24,6 +25,7 @@ export const CmTermsStart = (function () {
     return m >= 8 ? y : y - 1;
   }
 
+  /** @type {Record<string, [string, string, string, number, number][]>} */
   var LAYOUTS = {
     quarters: [
       ['Term 1', '09-01', '11-15', 0, 0],
@@ -42,6 +44,7 @@ export const CmTermsStart = (function () {
     ],
   };
 
+  /** @param {string | null} cid @param {string} name */
   function layoutRows(cid, name) {
     var y = _schoolYearStart(cid);
     return (LAYOUTS[name] || []).map(function (p, i) {
@@ -52,6 +55,7 @@ export const CmTermsStart = (function () {
   /* A new class starts with the default Surrey secondary school's terms
      for the current school year, when the presets cover it: all four for a
      full-year class, or one semester's two, keeping their numbers. */
+  /** @param {string} [span] */
   function defaultTerms(span) {
     if (typeof reportingTermPreset !== 'function') return [];
     var full = reportingTermPreset(null, courseToday(null));
@@ -103,7 +107,7 @@ export const CmTermsStart = (function () {
     return _snap ? normalizeTermOrdinals(_snap.st.rows) : defaultTerms(_span());
   }
 
-  function _opening(isNew) {
+  function _opening(/** @type {boolean} */ isNew) {
     var cm = _cm();
     var st = cm._cmTermRows(KEY);
     if (isNew) _held = st.rows.map(_copy);
@@ -137,14 +141,14 @@ export const CmTermsStart = (function () {
     return match ? /** @type {any} */ (match.school).name + '’s Dates' : 'Current Dates';
   }
 
-  function _copy(r) {
+  function _copy(/** @type {FvReportingTerm} */ r) {
     return Object.assign({}, r);
   }
 
   /* The whole-year terms rows were cut from, unchanged: a school's or a
      Start With layout's, names and dates alike. Null for typed or edited
      terms, which This Class Runs leaves as they are. */
-  function _wholeYear(rows) {
+  function _wholeYear(/** @type {FvReportingTerm[]} */ rows) {
     var n = normalizeTermOrdinals(rows);
     if (!n.length) return null;
     var schools = typeof reportingTermSchools === 'function' ? reportingTermSchools() : [];
@@ -170,6 +174,7 @@ export const CmTermsStart = (function () {
     );
   }
 
+  /** @param {{ rows: FvReportingTerm[], span: string }} st @param {string} span */
   function _recut(st, span) {
     var full = _wholeYear(st.rows);
     var next = full ? termsInSpan(full, span, semesterTwoStart(full)) : [];
@@ -192,7 +197,7 @@ export const CmTermsStart = (function () {
   }
 
   // Another class whose own dates these are, by name.
-  function _sameAs(rows) {
+  function _sameAs(/** @type {FvReportingTerm[]} */ rows) {
     var sig = JSON.stringify(rows);
     var found = Object.keys(typeof COURSES !== 'undefined' && COURSES ? COURSES : {}).find(function (c) {
       if (typeof isCourseArchived === 'function' && isCourseArchived(c)) return false;
@@ -222,7 +227,7 @@ export const CmTermsStart = (function () {
   /* The row's words and, when it is open, its section, drawn again in
      place, so This Class Runs and a typed date keep their focus. Then
      Create Class follows. */
-  function _refresh(redrawPanel) {
+  function _refresh(/** @type {unknown} */ redrawPanel) {
     var btn = document.querySelector('[data-action="cwOpenRow"][data-row="terms"]');
     var head = btn && btn.parentElement;
     var value = head && head.querySelector('.cw-set-value');

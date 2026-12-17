@@ -76,7 +76,7 @@ import { BuildFlags } from '../shared/build-flags.js';
 
   /** The draft from the server (or Demo Mode's), into the editor. @param {any} w */
   function load(w) {
-    return D.fetch(S, w).then(function (got) {
+    return D.fetch(S, w).then(function (/** @type {import('../types/strict/L1-09').WritingFetched | null} */ got) {
       if (!current(w)) return;
       if (!got) {
         w.status = 'unsaved';
@@ -317,7 +317,7 @@ import { BuildFlags } from '../shared/build-flags.js';
         if (w.dirty) save(w);
       } else if (w.real && !w.dirty && !w.saving && !w.other) {
         // Back to this tab: a draft saved on another device meanwhile is taken.
-        D.fetch(S, w).then(function (got) {
+        D.fetch(S, w).then(function (/** @type {import('../types/strict/L1-09').WritingFetched | null} */ got) {
           if (got && current(w) && got.rev > w.rev && !w.dirty && !w.saving) useOther(w, got);
         });
       }

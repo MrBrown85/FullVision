@@ -97,7 +97,7 @@ export const WritingPaste = (function () {
     if (SKIP.test(tag) || /display\s*:\s*none|mso-list\s*:\s*ignore/.test(st)) return;
     if (tag === 'br') return b.br();
     if (tag === 'table')
-      return b.table(el, function (cell, cb) {
+      return b.table(el, function (/** @type {Element} */ cell, /** @type {unknown} */ cb) {
         walk(cell, marks, cb);
       });
     if (tag === 'ul' || tag === 'ol')

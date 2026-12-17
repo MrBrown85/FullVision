@@ -134,11 +134,12 @@ export const AssignFormGroups = (function () {
     return true;
   }
 
-  /* Before a save: a piece made a pair on this form keeps no size; a pair stored with one keeps it. @param {any} w */
+  /** Before a save: a piece made a pair on this form keeps no size; a pair stored with one keeps it. @param {any} w */
   function forSave(w) {
     if (w && 'self_groups' in w && collab() === 'pair' && w._collabWas !== 'pair') setMax(w, null);
   }
 
+  /** @type {Record<string, string>} */
   var FOCUS = { on: '#af-own-on', perm: '#af-own-perm', max: '#af-own-max' };
   document.addEventListener('change', function (e) {
     var el = /** @type {any} */ (e.target);

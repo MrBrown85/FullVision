@@ -85,6 +85,7 @@ export const GraderTop = (function () {
   /* The rubric column: its name and Missing | Excused | Late on the grey,
      the scoring, which scrolls, and the foot, which does not. */
   // html-safe: the panel's fixed markup (AssignGraderParts._graderPanelHtml) and fixed markup
+  /** @param {string} panelHtml @param {boolean} work */
   function _columnHtml(panelHtml, work) {
     return (
       '<div class="grader-panel-col">' +
@@ -109,6 +110,7 @@ export const GraderTop = (function () {
 
   /* The whole dialog: with the work pane (`work`) or without. */
   // html-safe: built from the fixed parts above
+  /** @param {boolean} work @param {string} panelHtml */
   function shellHtml(work, panelHtml) {
     return (
       _topHtml() + '<div class="grader-split">' + (work ? _workHtml() : '') + _columnHtml(panelHtml, work) + '</div>'
@@ -123,6 +125,7 @@ export const GraderTop = (function () {
      the students with one), which asks first as it always has (Colin, Nov 29
      2026). */
   // html-safe: labels are fixed words, counts are numbers, keys are fixed; the names in the title go through esc
+  /** @param {string[]} keys @param {Record<string, string>} labels @param {Record<string, number>} counts @param {string} cid @param {FvAssessment} a @param {string[]} waiting @param {GraderPageState} pageState */
   function showMenuHtml(keys, labels, counts, cid, a, waiting, pageState) {
     var g = pageState._grader;
     var show = g.show || 'all';
@@ -141,7 +144,7 @@ export const GraderTop = (function () {
       '</button>' +
       '<div class="grader-menu grader-show-menu" role="menu" aria-label="Show" hidden>' +
       keys
-        .map(function (key) {
+        .map(function (/** @type {string} */ key) {
           return (
             '<button type="button" class="grader-menu-item" role="menuitemradio" aria-checked="' +
             (show === key) +
@@ -168,21 +171,22 @@ export const GraderTop = (function () {
   /* Under the choices, the students (or groups) whose work waits, by name:
      a click opens one (the strip of initials this replaced did). */
   // html-safe: names go through esc; ids are ours
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderState} g */
   function _waitingHtml(cid, a, sid, g) {
     var waiting = GraderWork.workCounts(cid, a.id, g.studentIds).ids.tograde;
     if (!waiting.length) return '';
-    var byId = {};
-    getStudents(cid).forEach(function (s) {
+    var byId = /** @type {Record<string, FvStudent>} */ ({});
+    getStudents(cid).forEach(function (/** @type {FvStudent} */ s) {
       byId[s.id] = s;
     });
-    var order = sortStudents(getStudents(cid), 'lastName').map(function (s) {
+    var order = sortStudents(getStudents(cid), 'lastName').map(function (/** @type {FvStudent} */ s) {
       return s.id;
     });
     var units = groupGradingUnits(cid, a, order);
     var items = units
       ? units
           .filter(function (u) {
-            return (u.linked || [u.sid]).some(function (id) {
+            return (u.linked || [u.sid]).some(function (/** @type {string | undefined} */ id) {
               return waiting.indexOf(id) >= 0;
             });
           })
@@ -191,7 +195,7 @@ export const GraderTop = (function () {
             var name = u.linked ? collabGroupLabel(u.group) : displayNameWithLast(byId[u.sid] || {});
             return { to: u.source || u.sid, name: name, here: ids.indexOf(sid) >= 0 };
           })
-      : waiting.map(function (id) {
+      : waiting.map(function (/** @type {string} */ id) {
           return { to: id, name: displayNameWithLast(byId[id] || {}), here: id === sid };
         });
     return (
@@ -199,7 +203,7 @@ export const GraderTop = (function () {
       (units ? 'Groups to Grade' : 'Students to Grade') +
       '</span>' +
       items
-        .map(function (it) {
+        .map(function (/** @type {{ to: string, name: string, here: boolean }} */ it) {
           return (
             '<button type="button" class="grader-menu-item grader-work-who" role="menuitem" data-grader="work-open" data-sid="' +
             esc(it.to) +
@@ -220,11 +224,13 @@ export const GraderTop = (function () {
   // The work with a panel over its right side, in the app's line-icon style.
   var PANEL_ICON =
     '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><rect x="8.5" y="4.5" width="4" height="7" rx="1"/></svg>';
+  /** @param {keyof typeof LINE_ICONS} name */
   function _ic(name) {
     return '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' + LINE_ICONS[name] + '</span>';
   }
 
   // html-safe: the line of names and the label go through esc
+  /** @param {string} cid @param {string[]} waiting */
   function _returnAllHtml(cid, waiting) {
     return (
       '<button type="button" class="grader-menu-item grader-return-all" role="menuitem" data-grader="returnAll" title="' +
@@ -241,6 +247,7 @@ export const GraderTop = (function () {
      Scores), and Unsubmit on one student's own work. Return N Graded is the
      Show menu's last item (Colin, Nov 29 2026). */
   // html-safe: ids are ours; labels are fixed words or go through esc
+  /** @param {string} cid @param {FvAssessment} a @param {GraderState} g */
   function _moreItemsHtml(cid, a, g) {
     var html = '';
     if (!isDibelsScored(a)) {
@@ -281,14 +288,15 @@ export const GraderTop = (function () {
   }
 
   /* ⋯ after each click, redrawn only when it changes. */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {GraderState} g */
   function refreshMore(dialog, cid, a, g) {
-    var wrap = dialog.querySelector('.grader-more');
+    var wrap = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-more'));
     if (!wrap) return;
     var html = _moreItemsHtml(cid, a, g);
     if (g.moreHtml !== html) {
       g.moreHtml = html;
       // html-safe: built by _moreItemsHtml
-      wrap.querySelector('.grader-menu').innerHTML = html;
+      /** @type {HTMLElement} */ (wrap.querySelector('.grader-menu')).innerHTML = html;
     }
     wrap.hidden = !html;
     GraderFoot.arrange(dialog);
@@ -300,11 +308,13 @@ export const GraderTop = (function () {
   /** @type {HTMLElement | null} */
   var _open = null;
 
+  /** @param {HTMLElement} menu @returns {HTMLElement[]} */
   function _items(menu) {
     return Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]:not(:disabled)'));
   }
 
   /* The open menu shut. `refocus` gives its button the keys back. True when one was open. */
+  /** @param {boolean} [refocus] */
   function closeMenu(refocus) {
     var menu = _open;
     _open = null;
@@ -318,6 +328,7 @@ export const GraderTop = (function () {
     return true;
   }
 
+  /** @param {HTMLElement} btn */
   function _openMenu(btn) {
     var menu = /** @type {HTMLElement | null} */ (btn.parentElement && btn.parentElement.querySelector('.grader-menu'));
     if (!menu) return;
@@ -335,6 +346,7 @@ export const GraderTop = (function () {
   /* A click in the dialog: a menu's button opens or shuts it; a click on
      an item shuts the menu and goes on to the dialog's own handling; a
      click anywhere else shuts it. True when the click was only a menu's. */
+  /** @param {MouseEvent} e */
   function onClick(e) {
     var t = /** @type {any} */ (e.target);
     var btn = t && t.closest ? t.closest('[data-grader-menu]') : null;
@@ -351,6 +363,7 @@ export const GraderTop = (function () {
 
   /* Keys while a menu is open: ↑ ↓ Home End move, Escape shuts it and
      gives its button the keys, Tab shuts it. True when the key was used. */
+  /** @param {KeyboardEvent} e */
   function onKey(e) {
     if (!_open) return GraderTools.toolbarKey(e);
     if (e.key === 'Escape') {
@@ -363,7 +376,7 @@ export const GraderTop = (function () {
       return false;
     }
     var items = _items(_open);
-    var i = items.indexOf(document.activeElement);
+    var i = items.indexOf(/** @type {HTMLElement} */ (document.activeElement));
     /** @type {any} */ var next = null;
     if (e.key === 'ArrowDown') next = items[i < 0 ? 0 : (i + 1) % items.length];
     else if (e.key === 'ArrowUp') next = items[i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length];
@@ -377,6 +390,7 @@ export const GraderTop = (function () {
 
   /* The rubric's name over the column: the rubric's own, or what the
      piece is graded by. */
+  /** @param {string} cid @param {FvAssessment} a */
   function rubricName(cid, a) {
     var rubric = a.rubricId && getRubricById(cid, a.rubricId);
     if (rubric) return rubric.name || 'Rubric';

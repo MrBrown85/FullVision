@@ -247,6 +247,7 @@ export const WritingSymbols = (function () {
 
   /** @returns {string[][]} */
   function recent() {
+    /** @type {Record<string, string>} */
     var names = {};
     Object.keys(KEYS).forEach(function (t) {
       KEYS[t].forEach(function (k) {

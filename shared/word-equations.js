@@ -23,10 +23,10 @@ export const WordEquations = (function () {
 
   /** @param {string} s */
   function decode(s) {
-    return s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi, function (_m, e) {
+    return s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi, function (_m, /** @type {string} */ e) {
       var k = e.toLowerCase();
       if (k[0] === '#') return String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
-      return { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }[k];
+      return /** @type {Record<string, string>} */ ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[k];
     });
   }
 
@@ -79,6 +79,7 @@ export const WordEquations = (function () {
   /** @param {any[]} runs @param {string} mode '' | 'sup' | 'sub' */
   function as(runs, mode) {
     return runs.map(function (r) {
+      /** @type {Record<string, string | boolean>} */
       var o = { x: r.x };
       if (mode) o[mode] = true;
       return o;
@@ -87,6 +88,7 @@ export const WordEquations = (function () {
 
   /** The children of el, in order, as runs. @param {any} el @param {string} mode */
   function kids(el, mode) {
+    /** @type {Record<string, string | boolean>[]} */
     var out = [];
     (el ? el.k : []).forEach(function (/** @type {any} */ c) {
       out = out.concat(lin(c, mode));

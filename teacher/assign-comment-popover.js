@@ -10,17 +10,20 @@ export const AssignCommentPopover = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState;
+  /** @typedef {Omit<AssignPageState, '_commentCapture'> & { _commentCapture: ReturnType<typeof ObsCapture.create> | null }} Host_pageState */
+  var /** @type {Host_pageState} */ pageState;
+  /** @param {{ pageState?: Host_pageState }} h */
   function configure(h) {
-    if ('pageState' in h) pageState = h.pageState;
+    if ('pageState' in h) pageState = /** @type {Host_pageState} */ (h.pageState);
   }
 
   /* ── Comment Popover ────────────────────────────────────── */
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function openCommentPopover(cid, sid, aid) {
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
-    var student = getStudents(cid).find(function (s) {
+    var student = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!assess || !student) return;
@@ -29,10 +32,12 @@ export const AssignCommentPopover = (function () {
   }
   /* The Comment button counts the comments left on the work and its
      overall comment (the note on its score). */
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function _assignmentCommentCount(cid, sid, aid) {
     return getAssignmentObs(cid, sid, aid).length + (getScoreComment(cid, sid, aid) ? 1 : 0);
   }
   var OVERALL_COMMENT_ID = 'overall';
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function _overallCommentHtml(cid, sid, aid) {
     var text = getScoreComment(cid, sid, aid);
     if (!text) return '';
@@ -57,6 +62,7 @@ export const AssignCommentPopover = (function () {
     );
   }
   // html-safe: comment text and pill labels through esc; dates are formatted Dates; ids are ours
+  /** @param {string} cid @param {string} sid @param {string} aid */
   function _commentEntriesHtml(cid, sid, aid) {
     var obs = getAssignmentObs(cid, sid, aid);
     var overall = _overallCommentHtml(cid, sid, aid);
@@ -68,7 +74,7 @@ export const AssignCommentPopover = (function () {
         .map(function (o) {
           var d = new Date(o.created);
           var ds = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-          var sent = o.sentiment && OBS_SENTIMENTS[o.sentiment];
+          var sent = o.sentiment && OBS_SENTIMENTS[/** @type {keyof typeof OBS_SENTIMENTS} */ (o.sentiment)];
           var pills =
             (sent
               ? '<span class="obs-pill obs-pill-type" data-sentiment="' +
@@ -79,7 +85,7 @@ export const AssignCommentPopover = (function () {
               : '') +
             obsPrivateLabelHtml(o) +
             (o.dims || [])
-              .map(function (t) {
+              .map(function (/** @type {string} */ t) {
                 return '<span class="obs-pill">' + esc(resolveTag(t).label) + '</span>';
               })
               .join('') +
@@ -117,10 +123,10 @@ export const AssignCommentPopover = (function () {
     var cid = pageState._commentPopoverState.cid,
       sid = pageState._commentPopoverState.sid,
       aid = pageState._commentPopoverState.aid;
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
-    var student = getStudents(cid).find(function (s) {
+    var student = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
       return s.id === sid;
     });
     if (!assess || !student) return;
@@ -129,11 +135,11 @@ export const AssignCommentPopover = (function () {
       overlay = document.createElement('div');
       overlay.id = 'comment-popover-overlay';
       overlay.className = 'comment-popover-overlay';
-      overlay.onclick = function (e) {
+      overlay.onclick = function (/** @type {MouseEvent} */ e) {
         if (e.target === this) closeCommentPopover();
       };
       // A modal: keys typed in it are not scoring shortcuts. Escape closes it.
-      overlay.addEventListener('keydown', function (e) {
+      overlay.addEventListener('keydown', function (/** @type {KeyboardEvent} */ e) {
         e.stopPropagation();
         if (e.key === 'Escape' && !e.defaultPrevented) closeCommentPopover();
       });
@@ -174,7 +180,7 @@ export const AssignCommentPopover = (function () {
     if (input) {
       // Enter saves, Shift+Enter starts a new line, Escape cancels the edit
       // without closing the dialog.
-      input.addEventListener('keydown', function (e) {
+      input.addEventListener('keydown', function (/** @type {KeyboardEvent} */ e) {
         if (/** @type {any} */ (e).key === 'Enter' && !(/** @type {any} */ (e).shiftKey)) {
           e.preventDefault();
           saveCommentEdit();
@@ -188,6 +194,7 @@ export const AssignCommentPopover = (function () {
     }
   }
 
+  /** @param {string} obId */
   function editComment(obId) {
     pageState._commentEditId = obId;
     renderCommentPopover();
@@ -215,6 +222,7 @@ export const AssignCommentPopover = (function () {
     }
     cancelCommentEdit();
   }
+  /** @param {string} obId */
   function deleteComment(obId) {
     if (!pageState._commentPopoverState) return;
     var cid = pageState._commentPopoverState.cid,
@@ -244,6 +252,7 @@ export const AssignCommentPopover = (function () {
       delete overlay.dataset.key;
     }
   }
+  /** @param {string} sid @param {string} aid */
   function updateCommentBadge(sid, aid) {
     var cid = pageState.activeCourse;
     var count = _assignmentCommentCount(cid, sid, aid);

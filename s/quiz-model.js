@@ -273,6 +273,7 @@ export var StudentQuizModel = (function () {
     var flying = {};
     /** @type {Record<string, any>} */
     var timers = {};
+    /** @type {ReturnType<typeof setTimeout> | null} */
     var retryTimer = null;
     var backoff = 0;
     var stopped = false;
@@ -295,7 +296,10 @@ export var StudentQuizModel = (function () {
     function keep() {
       if (env.persist) env.persist(JSON.parse(JSON.stringify(pending)));
     }
-    /** @param {string} qid */
+    /**
+     * @param {string} qid
+     * @param {string} snap
+     */
     function same(qid, snap) {
       return !!pending[qid] && JSON.stringify(pending[qid].value) === snap;
     }

@@ -11,6 +11,9 @@
    HandoutPdf.jpegInfo(bytes) → { width, height, components } or null
    HandoutPdf.build([{ bytes, width, height, components }]) → Uint8Array
 */
+/**
+ * @typedef {{ bytes?: Uint8Array | null, width?: number, height?: number, components?: number }} HandoutPdfPage
+ */
 export const HandoutPdf = (function () {
   'use strict';
 
@@ -19,6 +22,7 @@ export const HandoutPdf = (function () {
   /* The size of a JPEG, read from its start-of-frame marker; null when
      these bytes are not a JPEG this writer can hold as it is (1 or 3
      colour parts). */
+  /** @param {Uint8Array | null | undefined} bytes */
   function jpegInfo(bytes) {
     if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
     var i = 2;
@@ -53,6 +57,7 @@ export const HandoutPdf = (function () {
     return null;
   }
 
+  /** @param {string} text */
   function ascii(text) {
     var out = new Uint8Array(text.length);
     for (var i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
@@ -60,6 +65,7 @@ export const HandoutPdf = (function () {
   }
 
   // The page's size in points: the picture's shape, its long side 792.
+  /** @param {number} width @param {number} height */
   function pageSize(width, height) {
     var long = Math.max(width, height);
     var w = Math.max(1, Math.round((width * LONG_SIDE) / long));
@@ -67,16 +73,19 @@ export const HandoutPdf = (function () {
     return { w: w, h: h };
   }
 
+  /** @param {HandoutPdfPage[]} pages @returns {Uint8Array} */
   function build(pages) {
     if (!Array.isArray(pages) || !pages.length) throw new Error('no pages');
-    var chunks = [];
+    var /** @type {Uint8Array[]} */ chunks = [];
     var size = 0;
-    var offsets = [];
+    var /** @type {number[]} */ offsets = [];
+    /** @param {string | Uint8Array} part */
     function put(part) {
       var b = typeof part === 'string' ? ascii(part) : part;
       chunks.push(b);
       size += b.length;
     }
+    /** @param {number} num */
     function begin(num) {
       offsets[num] = size;
     }
