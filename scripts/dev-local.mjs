@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 /**
- * Local dev server — mirrors netlify/edge-functions/inject-env.js so the app
- * can run signed-in against gradebook-prod without a Netlify deploy.
+ * Local dev server (npm run dev and npm run dev:local) — mirrors
+ * netlify/edge-functions/inject-env.js so the app can run signed-in against
+ * gradebook-prod without a Netlify deploy, and runs Demo Mode without keys.
+ *
+ * The source is served through Vite's dev server, so a .ts file runs as it
+ * will in the build (docs/plans/ts-rename-plan.md, step 0). Classic scripts,
+ * workers and the service worker are sent as they are on disk, as the build
+ * copies them. Pages get the keys and the per-request CSP nonce after Vite has
+ * added its own client script, so that script carries the nonce too; its
+ * live-reload socket is same-origin, which connect-src 'self' allows.
  *
  * Reads SUPABASE_URL + SUPABASE_KEY from `.env` at the repo root (or from real
  * env vars if already set), substitutes the `__SUPABASE_URL__` /
@@ -16,6 +24,7 @@
  */
 
 import { createServer } from 'node:http';
+import { createServer as createViteServer } from 'vite';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -24,8 +33,11 @@ import { existsSync, readFileSync } from 'node:fs';
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const PORT = Number(process.env.PORT) || 8347;
 
+// npm run dev: Demo Mode only, no keys, as `serve` on the source was.
+const DEMO_ONLY = process.argv.includes('--demo');
+
 const envPath = join(ROOT, '.env');
-if (existsSync(envPath)) {
+if (!DEMO_ONLY && existsSync(envPath)) {
   for (const line of readFileSync(envPath, 'utf-8').split('\n')) {
     const match = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
     if (match && !process.env[match[1]]) {
@@ -34,10 +46,10 @@ if (existsSync(envPath)) {
   }
 }
 
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_KEY = process.env.SUPABASE_KEY || '';
+const SUPABASE_URL = (!DEMO_ONLY && process.env.SUPABASE_URL) || '';
+const SUPABASE_KEY = (!DEMO_ONLY && process.env.SUPABASE_KEY) || '';
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
+if (!DEMO_ONLY && (!SUPABASE_URL || !SUPABASE_KEY)) {
   console.error('SUPABASE_URL and/or SUPABASE_KEY not set. Signed-in mode will fail.');
   console.error('Create .env at repo root or export them before running.');
   console.error('Demo Mode will still work.');
@@ -117,9 +129,49 @@ function cspHeader(nonce) {
   ].join('; ');
 }
 
-const server = createServer(async (req, res) => {
+/* A classic <script>, a worker or the service worker: the browser asks for it with no-cors or as a worker, and it
+   runs as the file on disk (the build copies these unchanged). Vite would add an import to one, which a classic
+   script cannot run. */
+function isRawScript(req, path) {
+  const dest = req.headers['sec-fetch-dest'];
+  const mode = req.headers['sec-fetch-mode'];
+  return (
+    /\.m?js$/.test(path) &&
+    ((dest === 'script' && mode === 'no-cors') ||
+      dest === 'worker' ||
+      dest === 'sharedworker' ||
+      dest === 'serviceworker')
+  );
+}
+
+const server = createServer();
+const vite = await createViteServer({
+  configFile: false,
+  root: ROOT,
+  appType: 'custom',
+  logLevel: 'warn',
+  server: { middlewareMode: true, hmr: { server } },
+});
+
+async function sendFile(res, diskPath, resolved) {
+  let body;
   try {
-    const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    body = await readFile(diskPath);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found: ' + resolved);
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': MIME[extname(diskPath).toLowerCase()] || 'application/octet-stream',
+    'Cache-Control': 'no-cache',
+  });
+  res.end(body);
+}
+
+server.on('request', async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const urlPath = decodeURIComponent(url.pathname);
     const resolved = resolvePath(urlPath);
     const diskPath = join(ROOT, resolved);
 
@@ -128,21 +180,17 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    let body;
-    try {
-      body = await readFile(diskPath);
-    } catch {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found: ' + resolved);
-      return;
-    }
-
-    const ext = extname(diskPath).toLowerCase();
-    const mime = MIME[ext] || 'application/octet-stream';
-
     // The sealed handout frame keeps its own policy, as inject-env.js gives it.
     if (resolved === '/shared/handout-frame.html') {
+      let body;
+      try {
+        body = await readFile(diskPath);
+      } catch {
+        res.writeHead(404).end('Not found: ' + resolved);
+        return;
+      }
       res.writeHead(200, {
-        'Content-Type': mime,
+        'Content-Type': MIME['.html'],
         'Cache-Control': 'no-cache',
         'Content-Security-Policy': [
           "default-src 'none'",
@@ -162,10 +210,17 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    if (ext === '.html') {
-      const { html, nonce } = processHtml(body.toString('utf-8'));
+    if (extname(diskPath).toLowerCase() === '.html') {
+      let source;
+      try {
+        source = await readFile(diskPath, 'utf-8');
+      } catch {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found: ' + resolved);
+        return;
+      }
+      const { html, nonce } = processHtml(await vite.transformIndexHtml(resolved, source, req.originalUrl));
       res.writeHead(200, {
-        'Content-Type': mime,
+        'Content-Type': MIME['.html'],
         'Cache-Control': 'no-cache',
         'Content-Security-Policy': cspHeader(nonce),
       });
@@ -173,11 +228,13 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    res.writeHead(200, {
-      'Content-Type': mime,
-      'Cache-Control': 'public, max-age=3600',
-    });
-    res.end(body);
+    if (isRawScript(req, resolved)) {
+      await sendFile(res, diskPath, resolved);
+      return;
+    }
+
+    req.url = resolved + url.search;
+    vite.middlewares(req, res, () => sendFile(res, diskPath, resolved));
   } catch (error) {
     console.error('500:', error);
     res.writeHead(500).end('Internal server error');
@@ -186,6 +243,8 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`FullVision dev server listening on http://localhost:${PORT}`);
-  console.log(`SUPABASE_URL=${SUPABASE_URL || '(not set — Demo Mode only)'}`);
-  console.log(`SUPABASE_KEY=${SUPABASE_KEY ? SUPABASE_KEY.slice(0, 20) + '…' : '(not set)'}`);
+  if (!DEMO_ONLY) {
+    console.log(`SUPABASE_URL=${SUPABASE_URL || '(not set — Demo Mode only)'}`);
+    console.log(`SUPABASE_KEY=${SUPABASE_KEY ? SUPABASE_KEY.slice(0, 20) + '…' : '(not set)'}`);
+  } else console.log('Demo Mode: open /login.html?demo=1');
 });

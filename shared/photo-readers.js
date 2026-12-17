@@ -56,7 +56,7 @@ export const PhotoReaders = (function () {
   /* How the library is fetched. A dynamic import of a same-origin file;
      tests swap it through configure({ load }). */
   function _importLibrary() {
-    return import(LIBRARY_URL);
+    return import(/* @vite-ignore */ LIBRARY_URL);
   }
 
   /** @type {(url: string) => Promise<any>} */ var _load = _importLibrary;

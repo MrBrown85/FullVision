@@ -7,7 +7,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Read `docs/R
 ## Stack
 
 - **Database:** Supabase project `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). Every write goes through a `public` RPC; RLS is on every table through `fv_owns_course` / `fv_owns_enrollment` / `fv_owns_assessment` / `fv_owns_term_rating`. The anon role can run no functions (`migrations/20261013_revoke_anon_function_execute.sql`). Student data must stay in Canada.
-- **Front end:** plain JavaScript, built by Vite for the deploy (`scripts/build.sh`, `vite.config.mjs`; `docs/plans/vite-plan.md`): each page's code ships as a few hashed files in `bundle/`. `npm run dev` still serves the source files as written. Browser-global IIFE modules loaded by `<script>` tags, being converted to ES modules (`docs/plans/es-modules-plan.md`). Deployed as a static site on Netlify from the `production` branch (merging to `main` deploys nothing); `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and sets a per-request CSP nonce.
+- **Front end:** plain JavaScript, built by Vite for the deploy (`scripts/build.sh`, `vite.config.mjs`; `docs/plans/vite-plan.md`): each page's code ships as a few hashed files in `bundle/`. `npm run dev` serves the source through Vite's dev server (`scripts/dev-local.mjs`). Browser-global IIFE modules loaded by `<script>` tags, being converted to ES modules (`docs/plans/es-modules-plan.md`). Deployed as a static site on Netlify from the `production` branch (merging to `main` deploys nothing); `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and sets a per-request CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
 - **Where the stack is going:** strict TypeScript in ES modules, built by Vite, screens on the house template with lit-html underneath, the database and hosting as they are. The order and the reasons: `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md`.
 
@@ -42,7 +42,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Read `docs/R
 ```bash
 npm test                 # vitest
 npm run test:e2e         # playwright, static build
-npm run dev              # serve on :8347; Demo Mode from login.html
+npm run dev              # Vite dev server on :8347, no keys; Demo Mode from login.html
 npm run dev:local        # same, with Supabase env injected like Netlify
 npm run format:check     # prettier; CI enforces it
 ```
