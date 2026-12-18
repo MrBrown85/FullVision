@@ -9,7 +9,7 @@
 /**
  * A score's own total: a number over 0, or null for the piece's.
  **/
-export function _ownTotal(v: string | number | null | undefined): number | null {
+export function _ownTotal(v: string | number | false | null | undefined): number | null {
   var n = v == null || v === '' ? NaN : Number(v);
   return n > 0 ? n : null;
 }
@@ -137,7 +137,11 @@ export function _quizWant(row: QuizConfirmRow) {
 
 /** Whether the suggestion a cell was confirmed from (`rec`) has moved from `sugg` (a score or level) and its own
    total `suggOutOf`.*/
-export function _quizSuggMoved(rec: QuizWant, sugg: number | null | undefined, suggOutOf: number | undefined) {
+export function _quizSuggMoved(
+  rec: QuizWant,
+  sugg: number | null | undefined,
+  suggOutOf: number | false | null | undefined,
+) {
   return Number(rec.sugg) !== Number(sugg) || _ownTotal(rec.suggOutOf) !== _ownTotal(suggOutOf);
 }
 

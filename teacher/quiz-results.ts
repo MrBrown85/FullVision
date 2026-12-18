@@ -1212,7 +1212,7 @@ export var QuizResults = (function () {
    **/
   function _markPlain(q: any, tries: any[]) {
     return quizSuggestions([Object.assign({}, q, { for_everyone: null })], null, tries, { tries: 1, scoring: 'points' })
-      .counted.questions[q.id];
+      .counted!.questions[q.id];
   }
 
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */

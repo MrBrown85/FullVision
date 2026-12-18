@@ -59,24 +59,59 @@ export type GridRow = {
   name?: string;
 };
 // One student whose grade a setting change moves
-export type ChangeExample = { name: string; before: any; after: any };
+export type ChangeExample = { name: string; before: unknown; after: unknown };
 
 /* ── Memoization caches ─────────────────────────────────────── */
 import { quizAnswerText } from './quiz-try-rules.ts';
+import type { AssessmentFields } from './constants.ts';
 
-export var _tagScoresCache: Record<string, any> = {};
-export var _criterionIndexCache: Record<string, any> = {};
+// What a rubric criterion rolls up to (_criterionIndex).
+export interface CriterionInfo {
+  tagIds: string[];
+  name: string;
+  rubricId?: string;
+}
+// What one piece of work measures now (_pieceIndex).
+export interface PieceIndexEntry {
+  keys: string[];
+  fed: Record<string, boolean> | null;
+}
+// getCountedTagScores with what it was made from (_countedScoresCache).
+export interface CountedScoresHit {
+  scores: CalcEntry[];
+  categories: FvCategory[];
+  counted: Score[];
+}
+// The thirteen caches in the order _swapProfCaches puts them in and gives them back.
+export type ProfCaches = [
+  Record<string, CalcEntry[]>,
+  Record<string, Record<string, CriterionInfo> | Record<string, string[]>>,
+  Record<string, number>,
+  Record<string, Record<string, number>>,
+  Record<string, Map<string, CalcAssessment>>,
+  Record<string, Map<string, CalcSection>>,
+  Record<string, null | number | (number | null)>,
+  Record<string, number | null>,
+  Record<string, { Q: number | null; R: number | null; S: string | null }>,
+  Record<string, Map<string, PieceIndexEntry>>,
+  Record<string, Map<string, number>>,
+  Record<string, CalcEntry[]>,
+  Record<string, CountedScoresHit>,
+];
+
+export var _tagScoresCache: ProfCaches[0] = {};
+export var _criterionIndexCache: ProfCaches[1] = {};
 export var _tagProfCache: Record<string, number> = {};
-export var _awCache: Record<string, any> = {};
-export var _assessMapCache: Record<string, any> = {}; // cid → Map<assessmentId, assessment> — avoids O(n) find per score
-export var _sectionByIdCache: Record<string, any> = {}; // cid → Map<sectionId, section>      — avoids repeated getSections().find()
+export var _awCache: ProfCaches[3] = {};
+export var _assessMapCache: ProfCaches[4] = {}; // cid → Map<assessmentId, assessment> — avoids O(n) find per score
+export var _sectionByIdCache: ProfCaches[5] = {}; // cid → Map<sectionId, section>      — avoids repeated getSections().find()
 export var _assessmentOverallCache: Record<string, null | number | (number | null)> = {};
 export var _categoryAvgCache: Record<string, number | null> = {};
 export var _courseLetterCache: Record<string, { Q: number | null; R: number | null; S: string | null }> = {};
-export var _pieceIndexCache: Record<string, any> = {}; // cid → Map<assessmentId, { keys, fed }>: what each piece of work measures now
-export var _pieceRankCache: Record<string, any> = {}; // cid → Map<assessmentId, n>: the order same-date pieces count in
-export var _orderedEntriesCache: Record<string, any> = {}; // class, term, set and student → the student's score entries in counting order
-export var _countedScoresCache: Record<string, any> = {}; // class, term, set, student and competency → getCountedTagScores, with what it was made from
+export var _pieceIndexCache: ProfCaches[9] = {}; // cid → Map<assessmentId, { keys, fed }>: what each piece of work measures now
+export var _pieceRankCache: ProfCaches[10] = {}; // cid → Map<assessmentId, n>: the order same-date pieces count in
+export var _orderedEntriesCache: ProfCaches[11] = {}; // class, term, set and student → the student's score entries in counting order
+export var _countedScoresCache: ProfCaches[12] = {}; // class, term, set, student and competency → getCountedTagScores, with what it was made from
 
 /* ── The score set and its reader ──────────────────────────────
    Every score, status, points score, Complete/Incomplete mark, Overall
@@ -104,16 +139,16 @@ export var _scoreSet = 'all';
  * once: one that returns a promise would do the rest of its work with every
  * score, drafts included, so that is refused.
  **/
-export function withReturnedOnly(fn: () => any) {
+export function withReturnedOnly<T>(fn: () => T): T {
   var was = _scoreSet;
-  var result;
+  var result: T;
   _scoreSet = 'returned';
   try {
     result = fn();
   } finally {
     _scoreSet = was;
   }
-  if (result && typeof result.then === 'function') {
+  if (result && typeof (result as { then?: unknown }).then === 'function') {
     throw new Error(
       'withReturnedOnly was given work that does not finish at once (it returned a promise). ' +
         'The rest of that work would count drafts. Work the grades out first, then wait.',
@@ -279,7 +314,14 @@ export var _scoreRead = {
    what describes this term only: Start of Term, Generate's trend, the This
    Term lists. Cache keys carry the term, so switching terms never needs a
    cache clear. */
-export var _activeTerm: Record<string, any> = {}; // cid → { ordinal, label, startsOn, endsOn } | undefined
+export interface ActiveTerm {
+  ordinal: number; // a single day (_readAsOfDate) has none: null is held there
+  label?: string;
+  startsOn: string;
+  endsOn: string;
+  asOf?: string | null;
+}
+export var _activeTerm: Record<string, ActiveTerm> = {}; // cid → { ordinal, label, startsOn, endsOn } | undefined
 
 /**
  * Make one reporting term (by ordinal) the report in view for a class, or null for the year so far.
@@ -300,8 +342,8 @@ export function setActiveTerm(cid: string, ordinal: number | string | null | und
   _activeTerm[cid] = {
     ordinal: Number(term.ordinal),
     label: term.label,
-    startsOn: term.startsOn || term.starts_on,
-    endsOn: term.endsOn || term.ends_on,
+    startsOn: (term.startsOn || term.starts_on) as string,
+    endsOn: (term.endsOn || term.ends_on) as string,
   };
   return _activeTerm[cid];
 }
@@ -326,7 +368,7 @@ export function _ck(cid: string) {
   return cid + _termKey(cid) + '#' + _scoreSet + (_leftOut ? '!' + _leftOut.key : '');
 }
 
-export function _assessmentDate(a: CalcAssessment) {
+export function _assessmentDate(a: CalcAssessment | null | undefined) {
   return (a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '';
 }
 
@@ -396,7 +438,7 @@ export function previousReportTerm(cid: string): ReportTerm | null {
 
 /* Read something with the class's grades as of another report (an ordinal,
    or null for the year so far), and put the report in view back after. */
-export function readAsOfTerm(cid: string, ordinal: number | string | null | undefined, read: () => any) {
+export function readAsOfTerm<T>(cid: string, ordinal: number | string | null | undefined, read: () => T): T {
   var was = _activeTerm[cid] ? _activeTerm[cid].ordinal : null;
   try {
     setActiveTerm(cid, ordinal);
@@ -411,8 +453,8 @@ export function readAsOfTerm(cid: string, ordinal: number | string | null | unde
  * thirteen empty caches go in: that is clearProfCache. teacher/calc-scale.js swaps a draft scale's empty caches in
  * with it and the saved ones back after, so no file but this one sets a cache.
  **/
-export function _swapProfCaches(caches?: Array<Record<string, any>>): Array<Record<string, any>> {
-  const was = [
+export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
+  const was: ProfCaches = [
     _tagScoresCache,
     _criterionIndexCache,
     _tagProfCache,
@@ -427,7 +469,7 @@ export function _swapProfCaches(caches?: Array<Record<string, any>>): Array<Reco
     _orderedEntriesCache,
     _countedScoresCache,
   ];
-  const next = caches || was.map(() => ({}));
+  const next = caches || (was.map(() => ({})) as ProfCaches);
   // A set goes back in at the version it was filled at, so one filled before a change is thrown away at its next read.
   _filledAt.set(was, _cachesAtVersion);
   _cachesAtVersion = caches ? (_filledAt.get(caches) ?? -1) : _gradeDataVersion;
@@ -491,8 +533,8 @@ export function _getAW(cid: string) {
 export function _getAssessMap(cid: string) {
   var key = _ck(cid);
   if (_assessMapCache[key]) return _assessMapCache[key];
-  var m = new Map(
-    _scopedAssessments(cid).map(function (a: CalcAssessment) {
+  var m = new Map<string, CalcAssessment>(
+    _scopedAssessments(cid).map(function (a: CalcAssessment): [string, CalcAssessment] {
       return [a.id, a];
     }),
   );
@@ -506,8 +548,8 @@ export function _getAssessMap(cid: string) {
 export function _getSectionById(cid: string, sectionId: string) {
   _freshCaches();
   if (!_sectionByIdCache[cid]) {
-    _sectionByIdCache[cid] = new Map(
-      getSections(cid).map(function (s: CalcSection) {
+    _sectionByIdCache[cid] = new Map<string, CalcSection>(
+      getSections(cid).map(function (s: CalcSection): [string, CalcSection] {
         return [s.id, s];
       }),
     );
@@ -527,7 +569,7 @@ export function _getSectionById(cid: string, sectionId: string) {
 export function _pieceIndex(cid: string) {
   _freshCaches();
   if (_pieceIndexCache[cid]) return _pieceIndexCache[cid];
-  var pieces = new Map();
+  var pieces = new Map<string, PieceIndexEntry>();
   (getAssessments(cid) || []).filter(Boolean).forEach(function (a: CalcAssessment) {
     var rubric = _assessmentRubric(cid, a);
     var fed: Record<string, boolean> | null = null;
@@ -654,7 +696,7 @@ export function _pieceOrderFacts(cid: string) {
 export function _pieceRank(cid: string) {
   _freshCaches();
   if (_pieceRankCache[cid]) return _pieceRankCache[cid];
-  var rank = new Map();
+  var rank = new Map<string, number>();
   _pieceOrderFacts(cid)
     .sort(_sameDatePieceOrder)
     .forEach(function (x, n) {
@@ -827,7 +869,7 @@ export function pointsPossibleFor(cid: string, sid: string, assessment: CalcAsse
 
 /* A points piece's total for everyone, 12 for a 13-point quiz with a 1-point question dropped (decision 8 of
    docs/decisions/2026-12-05-quiz-grading-math.md); maxPoints never changes. quizDroppedPoints: shared/quiz-piece.js. */
-export function pieceTotal(a: any) {
+export function pieceTotal(a: AssessmentFields | null | undefined) {
   const max = isCompletionScored(a) ? COMPLETE_MAX_POINTS : Number(a && a.maxPoints) || 0;
   const off = isCompletionScored(a) ? 0 : Number(a && a.quizDroppedPoints) || 0;
   return off > 0 && off < max ? _onPaper(max - off) : max;
@@ -858,7 +900,7 @@ export function pointsToProf(
 }
 
 /* A quiz's sums, on paper, and a question's points as a number. */
-export const _quizSum = (l: any[], f: (x: any) => number) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
+export const _quizSum = <T>(l: T[], f: (x: T) => number) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
 export const _quizWorth = (q: CalcQuizQuestion) =>
   quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0;
 
@@ -910,11 +952,17 @@ export function _quizMarkLevel(a: CalcQuizAnswer | null | undefined) {
    while any of its questions waits. Sets c.state, c.level, c.levels (each given level) and c.fromPoints (whether the
    points questions are a piece), which quizCompetencyEvidence reads.
   @param mine its points questions */
-export function _quizCompetencyByLevel(c: CalcQuizCompetency, mine: any[], lv: any[], s: any, scale: CalcScale) {
+export function _quizCompetencyByLevel(
+  c: CalcQuizCompetency,
+  mine: CalcQuizQuestion[],
+  lv: CalcQuizQuestion[],
+  s: CalcQuizCounted,
+  scale: CalcScale,
+) {
   const counted = s.counted;
   const marks = counted ? mine.concat(lv).map(q => counted.questions[q.id]) : [];
   c.questions = mine.length + lv.length;
-  c.levels = marks.filter(m => m.result === 'level').map(m => m.level);
+  c.levels = marks.filter(m => m.result === 'level').map(m => m.level as number);
   const pieces = c.levels.slice();
   const fromPoints = mine.length >= QUIZ_LEVEL_RULES.pointsFloor && c.possible > 0;
   c.fromPoints = fromPoints;
@@ -937,8 +985,8 @@ export function quizCompetencyEvidence(c: CalcQuizCompetency): {
   return { points: c.fromPoints ? { earned: c.earned, possible: c.possible } : null, levels: c.levels.slice() };
 }
 /** What a quiz's questions dropped for everyone are worth: get_class_bundle's quiz_dropped_points.*/
-export function quizDroppedPoints(qs: any[]) {
-  const out = (qs || []).filter(q => q && !q.archived_at && q.for_everyone === 'dropped');
+export function quizDroppedPoints(qs: (CalcQuizQuestion | null | undefined)[] | null | undefined) {
+  const out = (qs || []).filter(q => q && !q.archived_at && q.for_everyone === 'dropped') as CalcQuizQuestion[];
   return _quizSum(out, _quizWorth);
 }
 /** An answer's mark from its points: right at what the question is worth, partly above 0, wrong at 0, none waits. */
@@ -966,16 +1014,18 @@ export function quizSpelled(s: string, rules: CalcQuizRules) {
    empty blank as empty.*/
 export function quizBlanksRight(
   q: CalcQuizQuestion,
-  ans: any,
+  ans: CalcQuizValue | undefined,
   k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
-  const parts = ((q.body && q.body.parts) || []) as any[];
+  const parts = ((q.body && q.body.parts) || []) as { id?: string }[];
   const ids = parts.filter(p => p && p.id).map(p => String(p.id));
-  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
+  const said = (ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {}) as Record<string, string | string[]>;
   const sp = (w: unknown) => (typeof w === 'string' ? quizSpelled(w, k.rules || {}) : '');
-  const want = (id: string) => ([] as unknown[]).concat((k.answer || {})[id] || []);
+  const keyed = (k.answer || {}) as Record<string, string | string[]>;
+  const want = (id: string) => ([] as unknown[]).concat(keyed[id] || []);
   const fits = (id: string) => !!sp(said[id]) && want(id).some(w => sp(w) === sp(said[id]));
-  const all = (x: any) => ids.every(id => sp(said[id]) === sp((x || {})[id]));
+  const all = (x: CalcQuizValue | undefined) =>
+    ids.every(id => sp(said[id]) === sp(((x || {}) as Record<string, string | string[]>)[id]));
   const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(fits);
   return { right: got.length, of: ids.length, ids: got };
 }
@@ -985,13 +1035,15 @@ export function quizBlanksRight(
    key's accepted answers) matches every item when it is that answer exactly.*/
 export function quizMatchRight(
   q: CalcQuizQuestion,
-  ans: any,
+  ans: CalcQuizValue | undefined,
   k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
-  const ids = ((q.body && q.body.items) || []).map((x: any) => String(x.id)) as string[];
-  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
-  const same = (x: any, id: string) => !!said[id] && said[id] === (x || {})[id];
-  const all = (x: any) => ids.every(id => same(x, id) || (!said[id] && !(x || {})[id]));
+  const ids = ((q.body && q.body.items) || []).map(x => String(x.id));
+  const said = (ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {}) as Record<string, string>;
+  const same = (x: CalcQuizValue | undefined, id: string) =>
+    !!said[id] && said[id] === ((x || {}) as Record<string, string>)[id];
+  const all = (x: CalcQuizValue | undefined) =>
+    ids.every(id => same(x, id) || (!said[id] && !((x || {}) as Record<string, string>)[id]));
   const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(id => same(k.answer, id));
   return { right: got.length, of: ids.length, ids: got };
 }
@@ -1003,13 +1055,14 @@ export function quizMatchRight(
   */
 export function quizOrderRight(
   q: CalcQuizQuestion,
-  ans: string[],
+  ans: CalcQuizValue | undefined,
   k: CalcQuizKey,
 ): { right: number; of: number; ids: string[] } {
   const key = (Array.isArray(k.answer) ? k.answer.map(String) : []) as string[];
   const said = (Array.isArray(ans) ? ans : []) as unknown[];
   const firsts = key.slice(0, -1);
-  const same = (x: any) => Array.isArray(x) && x.length === said.length && x.every((id, i) => id === said[i]);
+  const same = (x: CalcQuizValue | undefined) =>
+    Array.isArray(x) && x.length === said.length && x.every((id, i) => id === said[i]);
   const next = (id: string, i: number) => said.indexOf(id) >= 0 && said[said.indexOf(id) + 1] === key[i + 1];
   const got = said.length && (Array.isArray(k.accepted) ? k.accepted : []).some(same) ? firsts : firsts.filter(next);
   return { right: got.length, of: firsts.length, ids: got };
@@ -1021,15 +1074,15 @@ export function quizOrderRight(
    Required, a right number must be typed with the key's unit (capitals, spaces and a closing full stop ignored); one
    with no unit or another unit is Wrong or waits To Assess, as Missing Unit says. Without it the unit is not marked.
    An answer that is not a number the question takes is wrong.*/
-export function quizNumberResult(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
-  const read = (x: any) =>
+export function quizNumberResult(q: CalcQuizQuestion, ans: CalcQuizValue | undefined, k: CalcQuizKey) {
+  const read = (x: CalcQuizValue | undefined) =>
     typeof x === 'number' ? (isFinite(x) ? { value: x, unit: '' } : null) : quizNumberRead(x, q.body);
   const said = read(ans);
   const rules = k.rules || {};
   const unit = rules.unit_required === true && !!q.body!.unit;
   const sameUnit = (u: string | undefined) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
   const near = (want: number, within: number) => !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
-  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((x: any) => {
+  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((x: CalcQuizValue) => {
     const w = read(x);
     return !!w && near(w.value, 0) && sameUnit(w.unit);
   });
@@ -1042,19 +1095,19 @@ export function quizNumberResult(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) 
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
   */
-export function _quizRightAnswer(q: CalcQuizQuestion, ans: any, k: CalcQuizKey) {
-  const sorted = (x: any) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
-  const same = (want: any, within: number) => {
+export function _quizRightAnswer(q: CalcQuizQuestion, ans: CalcQuizValue | undefined, k: CalcQuizKey) {
+  const sorted = (x: CalcQuizValue | undefined) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
+  const same = (want: CalcQuizValue | undefined, within: number) => {
     if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
     if (q.kind === 'short') {
       const typed = typeof ans === 'string' ? quizSpelled(ans, k.rules || {}) : null;
-      return (Array.isArray(want) ? want : [want]).some(w => quizSpelled(w, k.rules || {}) === typed);
+      return (Array.isArray(want) ? want : [want]).some(w => quizSpelled(w as string, k.rules || {}) === typed);
     }
     if (q.kind === 'true_false') return typeof ans === 'boolean' && ans === want;
     if (q.kind !== 'number' || typeof ans !== 'number' || typeof want !== 'number') return false;
     return _onPaper(Math.abs(ans - want)) <= _onPaper(within);
   };
-  const accepted = (Array.isArray(k.accepted) ? k.accepted : []) as any[];
+  const accepted = Array.isArray(k.accepted) ? k.accepted : [];
   return same(k.answer, Number(k.tolerance) || 0) || accepted.some(x => same(x, 0));
 }
 
@@ -1110,7 +1163,7 @@ export function _quizMarkAnswer(
 /**
  * Test an Answer: right, waiting or wrong, as a Short Answer's key marks it.
  **/
-export function quizShortResult(key: any, a: string) {
+export function quizShortResult(key: CalcQuizKey, a: string) {
   return _quizMarkAnswer({ kind: 'short', points: 1 } as CalcQuizQuestion, { answer: a } as CalcQuizAnswer, null, key)
     .result;
 }
@@ -1136,9 +1189,9 @@ export function _quizFixed(
   a: CalcQuizAnswer | null | undefined,
   v: CalcQuizReview | null | undefined,
   k: CalcQuizKey,
-  back: any,
+  back: string | null | undefined,
 ) {
-  const share = QUIZ_POINTS_BACK[back];
+  const share = QUIZ_POINTS_BACK[back as string];
   const why = v ? v.reason : null;
   const worth = _quizWorth(q);
   if (!fix || share === undefined || q.kind === 'text' || why === 'changed' || why === 'right') return null;
@@ -1161,21 +1214,21 @@ export function _quizBlank(a: CalcQuizAnswer | null | undefined) {
    Corrections on (back), a fix the student sent moves its answer's mark (_quizFixed), and `fixed` says how each went.
   @param [levels] whether a level-assessed answer waits (not on Points scoring) */
 export function _quizMarkTry(
-  qs: any[],
-  key: string,
+  qs: CalcQuizQuestion[],
+  key: Record<string, CalcQuizKey> | null | undefined,
   t: CalcQuizTry,
   complete: boolean,
   back: string | null | undefined,
   levels: boolean,
 ) {
-  const by = {} as Record<string, any>;
-  const said = {} as Record<string, any>;
-  const got = {} as Record<string, any>;
-  const fixes = {} as Record<string, any>;
+  const by = {} as Record<string, CalcQuizAnswer>;
+  const said = {} as Record<string, CalcQuizReview>;
+  const got = {} as Record<string, CalcQuizMark>;
+  const fixes = {} as Record<string, CalcQuizFix>;
   const fixed = {} as Record<string, string>;
   (t.answers || []).forEach((a: CalcQuizAnswer) => (by[a.question_id] = a));
   (t.reviews || []).forEach((v: CalcQuizReview) => (said[v.question_id] = v));
-  (t.fixes || []).forEach((f: any) => (fixes[f.question_id] = f));
+  (t.fixes || []).forEach((f: CalcQuizFix) => (fixes[f.question_id] = f));
   qs.forEach(q => {
     const k = (key && key[q.id]) || q.key || {};
     got[q.id] = _quizMarkAnswer(q, by[q.id], said[q.id], k);
@@ -1192,7 +1245,7 @@ export function _quizMarkTry(
     possible: _quizSum(live, _quizWorth),
     questions: got,
     fixed: fixed,
-  } as any;
+  } as CalcQuizTryMark;
   m.earned = _quizSum(live, q => got[q.id].earned);
   // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
   const waits = (q: CalcQuizQuestion) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
@@ -1208,7 +1261,7 @@ export function _quizMarkTry(
 export function _quizCompetencies(
   qs: CalcQuizQuestion[],
   set: CalcQuizSettings,
-  s: any,
+  s: CalcQuizCounted,
   scale: CalcScale,
 ): CalcQuizCompetency[] {
   const counted = s.counted;
@@ -1233,7 +1286,7 @@ export function _quizCompetencies(
    total (null for the piece's): the piece's total less the points that don't count for them, so 8 of their 9 is
    8 / 9 (Colin, Dec 5), never scaled back to the piece's. `of` is the total the suggested level reads against.
   @param full what every question that is not dropped is worth*/
-export function _quizScore(counted: any, complete: boolean, full: number, piece: number) {
+export function _quizScore(counted: CalcQuizTryMark, complete: boolean, full: number, piece: number) {
   if (complete) return { score: counted.blank ? 0 : COMPLETE_MAX_POINTS, outOf: null, of: COMPLETE_MAX_POINTS };
   const own = counted.possible === full ? null : _onPaper(piece - (full - counted.possible));
   const outOf = own === null || own > 0 ? own : counted.possible;
@@ -1253,7 +1306,13 @@ export function _quizScore(counted: any, complete: boolean, full: number, piece:
    10-point quiz, never scaled back to 10 (Colin, Dec 5: docs/decisions/2026-12-05-quiz-grading-math.md). complete
    is Complete/Incomplete scoring's: Complete when the try that counts left no answer blank (Best: any sent try).
    */
-export function quizSuggestions(questions: any[], key: any, tries: any[], settings: any, scale?: any) {
+export function quizSuggestions(
+  questions: CalcQuizQuestion[] | null | undefined,
+  key: Record<string, CalcQuizKey> | null | undefined,
+  tries: CalcQuizTry[] | null | undefined,
+  settings: CalcQuizSettings | null | undefined,
+  scale?: CalcScale,
+) {
   const qs = (questions || []).filter(q => q && q.id && !q.archived_at);
   const set = settings || {};
   // What every question but the dropped ones is worth.
@@ -1277,7 +1336,7 @@ export function quizSuggestions(questions: any[], key: any, tries: any[], settin
         );
   const counted = held || !last ? null : mode === 'latest' ? last : best();
   let state = !last ? 'not_sent' : !counted || counted.waiting ? 'waiting' : 'level';
-  if (state === 'level' && !complete && !(counted.possible > 0)) state = 'none';
+  if (state === 'level' && !complete && !(counted!.possible > 0)) state = 'none';
   const total = {
     earned: counted ? counted.earned : 0,
     possible: counted ? counted.possible : possible,
@@ -1285,10 +1344,10 @@ export function quizSuggestions(questions: any[], key: any, tries: any[], settin
     level: 0,
   };
   // The piece's total for everyone, a dropped question off (calc.js pieceTotal), is +set.maxPoints.
-  const own = state === 'level' ? _quizScore(counted, complete, possible, +set.maxPoints || possible) : null;
+  const own = state === 'level' ? _quizScore(counted!, complete, possible, +set.maxPoints! || possible) : null;
   const score = own ? own.score : null;
-  if (own) total.level = pointsToProf(own.score, own.of, scale);
-  const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale);
+  if (own) total.level = pointsToProf(own.score, own.of, scale as CalcScale);
+  const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale as CalcScale);
   const waiting = held ? _quizSum(marks, m => m.waiting) : counted ? counted.waiting : 0;
   // marked: what confirm_quiz stores for the try that counts, and what a returned student is shown.
   const marked = counted ? { earned: counted.earned, possible: counted.possible, questions: counted.questions } : null;
@@ -1610,7 +1669,7 @@ export function getAssessmentOverallScore(cid: string, studentId: string, assess
         : (entry.score as number) > 0
           ? scoreModValue(entry)
           : entry.score;
-      return _normalizeAssessmentEntryValue(cid, assessment, raw, points ? _ownOutOf(entry) : null);
+      return _normalizeAssessmentEntryValue(cid, assessment as CalcAssessment, raw, points ? _ownOutOf(entry) : null);
     })
     .filter(function (value: number | null) {
       return value != null;
@@ -2937,7 +2996,7 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   const scale = _scaleOf(cid);
   var result = filtered.map(s => {
     const assess = assessMap.get(s.assessmentId);
-    if (isPointsScored(assess) && assess.maxPoints > 0) {
+    if (isPointsScored(assess) && (assess as CalcAssessment).maxPoints! > 0) {
       // A points 0 is a score (0% is the lowest level, like Incomplete); an
       // entry with no score, which only carries a comment, is no score.
       if (!isScoreEntered(assess, s)) return null;
@@ -3016,7 +3075,7 @@ export function getCountedTagScores(cid: string, studentId: string, tagId: strin
     if (c && !Object.prototype.hasOwnProperty.call(byId, c.id)) byId[c.id] = c;
   });
   var assessMap = _getAssessMap(cid);
-  var counted = scores.filter(function (s: CalcEntry) {
+  var counted = (scores as Score[]).filter(function (s: Score) {
     var assessment = assessMap.get(s.assessmentId);
     var categoryId = assessment && (assessment.categoryId || assessment.category_id);
     if (!categoryId) return true;
@@ -4171,10 +4230,10 @@ export function monthAgoDate(today: string) {
    of a term ending that day (assessmentInYearToDate, getTagScores,
    sectionOverrideInView read it as they read a term). What was in view is
    put back after, also when `read` throws. */
-export function _readAsOfDate(cid: string, day: string | null, read: () => any) {
+export function _readAsOfDate<T>(cid: string, day: string | null, read: () => T): T {
   var had = Object.prototype.hasOwnProperty.call(_activeTerm, cid);
   var was = _activeTerm[cid];
-  _activeTerm[cid] = { ordinal: null, label: '', startsOn: '', endsOn: day, asOf: day };
+  _activeTerm[cid] = { ordinal: null as never, label: '', startsOn: '', endsOn: day as string, asOf: day };
   try {
     return read();
   } finally {

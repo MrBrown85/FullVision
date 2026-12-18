@@ -148,9 +148,9 @@ export const StudentOutlook = (function () {
       up = h.last.level > h.then.level;
       text = 'From ' + h.then.word;
     } else {
-      var points = wholePercent(Math.abs(h.last.value - h.then.value));
+      var points = wholePercent(Math.abs(h.last.value! - h.then.value!));
       if (!points) return '';
-      up = h.last.value > h.then.value;
+      up = h.last.value! > h.then.value!;
       text = points + '%';
     }
     return (
@@ -175,8 +175,8 @@ export const StudentOutlook = (function () {
     var lo = Infinity;
     var hi = -Infinity;
     points.forEach(function (p) {
-      lo = Math.min(lo, p.value);
-      hi = Math.max(hi, p.value);
+      lo = Math.min(lo, p.value!);
+      hi = Math.max(hi, p.value!);
     });
     if (hi - lo < least) {
       var mid = (hi + lo) / 2;
@@ -188,7 +188,7 @@ export const StudentOutlook = (function () {
     };
     var xy = points.map(function (p) {
       var across = (_dayNumber(p.day) - first) / span;
-      var up = (p.value - lo) / (hi - lo);
+      var up = (p.value! - lo) / (hi - lo);
       return [
         tenth(LINE.pad + across * (LINE.w - 2 * LINE.pad)),
         tenth(LINE.h - LINE.pad - up * (LINE.h - 2 * LINE.pad)),

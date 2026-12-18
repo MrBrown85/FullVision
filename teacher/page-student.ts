@@ -722,7 +722,7 @@ export const PageStudent = (function () {
       .map(function (h) {
         return {
           day: h.day,
-          value: h.value,
+          value: h.value!,
           text: h.text,
           word: h.word,
           lv: h.level > 0 ? roundLevel(h.level) : 0,

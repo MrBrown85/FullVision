@@ -345,8 +345,9 @@ interface QuizTryRow {
   try: number;
   sent_at?: string;
   marked?: { earned: number; possible: number; questions?: Record<string, { earned: number; result: string }> } | null;
-  answers?: { question_id: string; answer?: unknown; given_points?: number | null; note?: string }[];
+  answers?: (CalcQuizAnswer & { note?: string })[];
   reviews?: { question_id: string }[];
+  fixes?: CalcQuizFix[];
 }
 
 /** What the results screen draws (teacher/quiz-results.ts model). */
