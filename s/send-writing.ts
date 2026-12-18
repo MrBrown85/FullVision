@@ -196,7 +196,7 @@ export const SendWriting = (function () {
   }
 
   /** Write It Here or Edit, pressed: the editor, for the send Check and Send drew last.*/
-  function open(send: any) {
+  function open(send: StudentSendJob) {
     if (shown && shown.send === send && !send.busy) W.open(send, shown.piece);
   }
 

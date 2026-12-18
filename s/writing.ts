@@ -23,6 +23,7 @@
    with the caret where it was; the status, the count and the toolbar's
    pressed marks change in place, without a paint. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { StudentWriting } from './student.ts';
 
 (function () {
   'use strict';
@@ -101,7 +102,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
     });
   }
 
-  function current(w: any) {
+  function current(w: StudentWriting | undefined | null) {
     return !!S && S.writing === w && S.screen === 'writing';
   }
 
@@ -120,7 +121,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /* ── Saving ──────────────────────────────────────────────────── */
 
   /** The page read into the writing, if it is on screen.*/
-  function takeFromPage(w: any) {
+  function takeFromPage(w: StudentWriting) {
     if (sheet && current(w)) w.doc = E.read(sheet);
   }
 
@@ -135,7 +136,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   }
 
   /** The draft to the server against the revision it last answered.*/
-  function save(w: any) {
+  function save(w: StudentWriting) {
     clearTimeout(timer);
     firstUnsaved = 0;
     takeFromPage(w);
@@ -266,7 +267,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   /* ── Typing, pasting, the toolbar ────────────────────────────── */
 
   /** Something changed on the page.*/
-  function changed(w: any) {
+  function changed(w: StudentWriting) {
     w.dirty = true;
     w.message = '';
     var msg = root && root.querySelector('.sp-wr-msg');
