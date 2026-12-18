@@ -10,7 +10,7 @@ export const DashInboxModel = (function () {
   // The time of the teacher's last look, kept per class on this device.
   var SEEN_KEY = 'fv-dash-inbox-seen:';
 
-  function _at(s: any) {
+  function _at(s: FvWorkSubmission | undefined | null) {
     return String((s && (s.sent_at || s.created_at)) || '');
   }
 
@@ -26,16 +26,16 @@ export const DashInboxModel = (function () {
       return s.id;
     });
     var counts = GW.workCounts(cid, aid, ids);
-    var newest: Record<string, any> = {};
-    getCourseSubmissions(cid).submissions.forEach(function (s: any) {
+    var newest: Record<string, FvWorkSubmission> = {};
+    getCourseSubmissions(cid).submissions.forEach(function (s: FvWorkSubmission) {
       if (!s || s.assessment_id !== aid) return;
-      var key = s.enrollment_id;
+      var key = s.enrollment_id!;
       if (!newest[key] || (s.version || 1) > (newest[key].version || 1)) newest[key] = s;
     });
     var group = window.getGroupSubmissions;
     // A send with no time (or one that does not read as a time) goes after
     // every timed one; two of them keep the class list's order.
-    function time(s: any) {
+    function time(s: FvWorkSubmission) {
       var t = Date.parse(_at(s));
       return isNaN(t) ? Infinity : t;
     }
@@ -44,7 +44,7 @@ export const DashInboxModel = (function () {
       if (s) return time(s);
       var best = Infinity;
       if (typeof group === 'function')
-        group(cid, sid, aid).forEach(function (m: any) {
+        group(cid, sid, aid).forEach(function (m: FvWorkSubmission) {
           best = Math.min(best, time(m));
         });
       return best;

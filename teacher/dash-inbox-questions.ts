@@ -18,13 +18,13 @@ export const DashInboxQuestions = (function () {
 
   /** The class's questions not answered yet: none where its student page or
    * Reflect on Feedback is off.*/
-  function questionsIn(cid: string): any[] {
+  function questionsIn(cid: string): FvQuestionRow[] {
     if (typeof getReflectOnFeedback !== 'function' || !getReflectOnFeedback(cid)) return [];
     return getQuestionsWaiting(cid);
   }
 
   /** The question waiting: a follow-up after an answer, or the first one.*/
-  function waitingWords(r: any) {
+  function waitingWords(r: FvQuestionRow) {
     var follow = !!(r.follow_up && !r.follow_up_answer);
     return {
       text: follow ? r.follow_up : r.question,
@@ -35,16 +35,16 @@ export const DashInboxQuestions = (function () {
   /** This class's questions waiting, oldest first: { st, a, text, at }.
    **/
   function rows(cid: string) {
-    var students: Record<string, any> = {};
-    (getStudents(cid) || []).forEach(function (s: any) {
+    var students: Record<string, FvStudent> = {};
+    (getStudents(cid) || []).forEach(function (s: FvStudent) {
       students[s.id] = s;
     });
-    var pieces: Record<string, any> = {};
-    (getAssignedAssessments(cid) || []).forEach(function (a: any) {
+    var pieces: Record<string, FvAssessment> = {};
+    (getAssignedAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (a && a.id) pieces[a.id] = a;
     });
-    var out: any[] = [];
-    questionsIn(cid).forEach(function (r: any) {
+    var out: Omit<DashQuestionRow, 'cid'>[] = [];
+    questionsIn(cid).forEach(function (r: FvQuestionRow) {
       var w = waitingWords(r);
       var st = students[r.enrollment_id];
       var a = pieces[r.assessment_id];
@@ -57,7 +57,7 @@ export const DashInboxQuestions = (function () {
 
   /** One button that opens the grader on a question's student.
    **/
-  function _btn(cid: string, row: any, label: string, cls: string, extra: string) {
+  function _btn(cid: string, row: Omit<DashQuestionRow, 'cid'>, label: string, cls: string, extra: string) {
     return (
       '<button type="button" class="' +
       cls +
@@ -78,7 +78,7 @@ export const DashInboxQuestions = (function () {
   /** One question's line, numbered so the row's fit can hide it.
    **/
   // html-safe: names, titles and the student's words esc()'d; ids esc()'d
-  function _line(cid: string, row: any, n: number) {
+  function _line(cid: string, row: Omit<DashQuestionRow, 'cid'>, n: number) {
     return (
       '<div class="dash-inbox-q" data-q-line="' +
       n +

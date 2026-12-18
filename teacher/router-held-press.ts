@@ -16,7 +16,7 @@ export const RouterHeldPress = (function () {
 
   function onPress(e: MouseEvent) {
     if (!armed || !armed.current() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     var row = t && t.closest ? t.closest('#sidebar-mount .student-row[data-sid]') : null;
     if (!row) return;
     e.preventDefault();

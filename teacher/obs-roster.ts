@@ -108,7 +108,7 @@ export const ObsRoster = (function () {
   var _onPick: ((sid: string, shift: boolean) => string[] | null) | null = null;
   function _onRowClick(e: MouseEvent) {
     var onPick = _onPick;
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     var row = onPick && t && t.closest ? t.closest('#gb-roster-list .student-row') : null;
     if (!onPick || !row) return;
     e.preventDefault();

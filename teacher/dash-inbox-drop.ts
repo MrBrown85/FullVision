@@ -28,7 +28,16 @@
    DashInbox calls emptyHtml (its hook), mount after each draw and unmount
    before the next draw and when the Dashboard is left. */
 import { esc } from '../shared/html.ts';
-import type { InboxQueue } from './dash-inbox-queue.ts';
+import type { InboxClassCounts, InboxPieceCount, InboxQueue } from './dash-inbox-queue.ts';
+
+/** A piece the tile can add work for. */
+export interface InboxChoice {
+  aid: string;
+  title: string;
+  label: string;
+  due: string;
+  closes: string;
+}
 
 export const DashInboxDrop = (function () {
   'use strict';
@@ -64,7 +73,7 @@ export const DashInboxDrop = (function () {
   var _watch: MutationObserver | null = null;
 
   /* ── Which pieces ──────────────────────────────────────── */
-  function _window(cid: string, a: any) {
+  function _window(cid: string, a: FvAssessment) {
     var win = (window as any)._studentWorkWindow;
     if (typeof win !== 'function' || typeof getAssessmentStudentWork !== 'function') return null;
     return win(cid, a, getAssessmentStudentWork(cid, a.id));
@@ -81,9 +90,9 @@ export const DashInboxDrop = (function () {
    * another piece of the class has the same title (as the gradebook's
    * column headers date a piece).
    **/
-  function label(cid: string, a: any) {
+  function label(cid: string, a: FvAssessment | undefined) {
     var title = String((a && a.title) || 'Untitled');
-    var same = (getAssessments(cid) || []).filter(function (x: any) {
+    var same = (getAssessments(cid) || []).filter(function (x: FvAssessment) {
       return x && !x.isDraft && _norm(x.title || 'Untitled') === _norm(title);
     }).length;
     var day = a && (a.dateAssigned || a.date);
@@ -96,27 +105,27 @@ export const DashInboxDrop = (function () {
    * assigned first, three at most.
    *@param [limit] how many at most (three, as the tile's own box takes)
    **/
-  function choices(cid: string, limit?: number): any[] {
+  function choices(cid: string, limit?: number): InboxChoice[] {
     var GW = (window as any).GraderWork;
     var AW = window.AddWorkClass;
     if (!cid || !GW || !AW) return [];
     var list = (getAssessments(cid) || [])
-      .map(function (a: any, i: number) {
+      .map(function (a: FvAssessment, i: number) {
         return { a: a, i: i };
       })
-      .filter(function (x: any) {
+      .filter(function (x: { a: FvAssessment; i: number }) {
         var a = x.a;
         if (!a || !a.id || !AW.offered(cid, a) || !GW.workOn(cid, a)) return false;
         var w = _window(cid, a);
         return !!w && w.open && w.listed;
       });
-    list.sort(function (x: any, y: any) {
+    list.sort(function (x: { a: FvAssessment; i: number }, y: { a: FvAssessment; i: number }) {
       var p = String(x.a.dateAssigned || x.a.date || '');
       var q = String(y.a.dateAssigned || y.a.date || '');
       if (p !== q) return p < q ? 1 : -1;
       return y.i - x.i;
     });
-    return list.slice(0, limit && limit > 0 ? limit : MAX_CHOICES).map(function (x: any) {
+    return list.slice(0, limit && limit > 0 ? limit : MAX_CHOICES).map(function (x: { a: FvAssessment; i: number }) {
       var w = _window(cid, x.a) || {};
       return {
         aid: x.a.id,
@@ -132,7 +141,7 @@ export const DashInboxDrop = (function () {
    **/
   function notInBy(cid: string): Record<string, number> {
     var out: Record<string, number> = {};
-    ((_counts(cid) || {}).pieces || []).forEach(function (p: any) {
+    ((_counts(cid) || {}).pieces || []).forEach(function (p: InboxPieceCount) {
       out[p.aid] = p.notin || 0;
     });
     return out;
@@ -140,7 +149,7 @@ export const DashInboxDrop = (function () {
 
   /** The next one due: the soonest due date from today on, else the newest.
    **/
-  function nextDue(cid: string, list: any[]) {
+  function nextDue(cid: string, list: InboxChoice[]) {
     var today = typeof courseToday === 'function' ? courseToday(cid) : '';
     var due = list
       .filter(function (c) {
@@ -155,7 +164,7 @@ export const DashInboxDrop = (function () {
   /** The piece to show chosen in "Add Work For" when the tile is drawn: the
    * teacher's pick this visit, else the next one due.
    * */
-  function chosen(cid: string, list: any[]) {
+  function chosen(cid: string, list: InboxChoice[]) {
     list = list || choices(cid);
     var picked = list.filter(function (c) {
       return c.aid === _chosen[cid];
@@ -166,7 +175,7 @@ export const DashInboxDrop = (function () {
   /** Where a drop on the tile goes when it is drawn: with nothing to grade
    * the piece chosen there, otherwise the newest piece taking work.
    **/
-  function target(cid: string, model: any) {
+  function target(cid: string, model: InboxQueue | null) {
     var list = choices(cid);
     if (model && model.caughtUp) return chosen(cid, list);
     return list[0] || null;
@@ -185,7 +194,7 @@ export const DashInboxDrop = (function () {
    * the top bar) when there is one, else GraderWork's.
    **/
   function _counts(cid: string) {
-    var ids = (getStudents(cid) || []).map(function (s: any) {
+    var ids = (getStudents(cid) || []).map(function (s: FvStudent) {
       return s.id;
     });
     var DO = window.DashOverview;
@@ -198,14 +207,14 @@ export const DashInboxDrop = (function () {
   function notReturned(cid: string) {
     var GW = window.GraderWork;
     if (!cid || !GW) return null;
-    var list = (_counts(cid).pieces || []).filter(function (p: any) {
+    var list = (_counts(cid).pieces || []).filter(function (p: InboxPieceCount) {
       return p.toreturn > 0;
     });
     if (!list.length) return null;
-    list.sort(function (x: any, y: any) {
+    list.sort(function (x: InboxPieceCount, y: InboxPieceCount) {
       return y.toreturn - x.toreturn;
     });
-    var a = (getAssessments(cid) || []).filter(function (x: any) {
+    var a = (getAssessments(cid) || []).filter(function (x: FvAssessment) {
       return x && x.id === list[0].aid;
     })[0];
     return { aid: list[0].aid, title: label(cid, a), n: list[0].toreturn, more: list.length - 1 };
@@ -224,7 +233,7 @@ export const DashInboxDrop = (function () {
   function nextTaking(cid: string) {
     var c = nextDue(cid, choices(cid));
     if (!c) return null;
-    var p = (_counts(cid).pieces || []).filter(function (x: any) {
+    var p = (_counts(cid).pieces || []).filter(function (x: InboxPieceCount) {
       return x.aid === c.aid;
     })[0];
     return { aid: c.aid, title: c.label, until: untilText(c.closes), notin: p ? p.notin : null };
@@ -241,7 +250,7 @@ export const DashInboxDrop = (function () {
     );
   }
 
-  function _forHtml(list: any[], c: any) {
+  function _forHtml(list: InboxChoice[], c: InboxChoice | null) {
     if (list.length === 1) {
       return (
         '<span class="dash-inbox-drop-for"><span class="dash-inbox-drop-for-label">Add Work For</span> <span class="dash-inbox-drop-for-one" data-dash-inbox-for-aid="' +
@@ -278,7 +287,7 @@ export const DashInboxDrop = (function () {
   /** The space when nothing is to grade (DashInbox's hook): one list item.
    **/
   // html-safe: every title goes through esc; the rest is fixed markup and numbers
-  function emptyHtml(cid: string, model: any): string {
+  function emptyHtml(cid: string, model: InboxQueue): string {
     var list = choices(cid);
     var c = chosen(cid, list);
     var split = window.AddWorkSplit;
@@ -654,7 +663,7 @@ export const DashInboxDrop = (function () {
    * `own`, the redrawn Inbox's targets take the tile's drag and clicks: only
    * the page-wide listeners (a file let go elsewhere is refused) are set.
    * */
-  function mount(tile: HTMLElement, cid: string, model: any, opts: { own?: boolean }) {
+  function mount(tile: HTMLElement, cid: string, model: InboxQueue, opts: { own?: boolean }) {
     unmount();
     if (!tile) return;
     _tile = tile;
