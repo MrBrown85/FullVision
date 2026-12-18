@@ -27,7 +27,7 @@ import { initSidebarToggle, renderBreadcrumb, renderStudentHeader } from './ui.t
 import { resolveObservationId } from '../shared/data-observations.ts';
 
 export type PageStudentTabSum = { badge?: string; tone?: string; stat?: string };
-export type PageStudentLetter = { S?: string; R?: number | null };
+export type PageStudentLetter = { S?: string | null; R?: number | null };
 export type PageStudentMonth = { name: string; list: FvAssessment[] };
 export type PageStudentCompItem = { sec: CalcSection; v: number; n: number; enough: boolean; text: string };
 export type PageStudentGroup = {
@@ -539,11 +539,11 @@ export const PageStudent = (function () {
     var hasPct = !!(lg && lg.R != null);
     var now = {
       hasPct: hasPct,
-      lg: lg,
+      lg: lg as PageStudentLetter,
       level: overall,
       showLevel: !letterOnly && overall > 0,
     } as PageStudentOverview['now'];
-    now.text = hasPct ? _ovPctText(lg) : overall > 0 ? formatLevel(cid, overall) : 'No Grade Yet';
+    now.text = hasPct ? _ovPctText(lg!) : overall > 0 ? formatLevel(cid, overall) : 'No Grade Yet';
 
     return (ctx.ov = {
       cid: cid,

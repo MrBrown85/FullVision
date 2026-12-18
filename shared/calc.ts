@@ -65,6 +65,12 @@ export type ChangeExample = { name: string; before: unknown; after: unknown };
 import { quizAnswerText } from './quiz-try-rules.ts';
 import type { AssessmentFields } from './constants.ts';
 
+// A course's grade as getCourseLetterData gives it: the mean level, the % shown and its letter.
+export interface CourseLetter {
+  Q: number | null;
+  R: number | null;
+  S: string | null;
+}
 // What a rubric criterion rolls up to (_criterionIndex).
 export interface CriterionInfo {
   tagIds: string[];
@@ -92,7 +98,7 @@ export type ProfCaches = [
   Record<string, Map<string, CalcSection>>,
   Record<string, null | number | (number | null)>,
   Record<string, number | null>,
-  Record<string, { Q: number | null; R: number | null; S: string | null }>,
+  Record<string, CourseLetter>,
   Record<string, Map<string, PieceIndexEntry>>,
   Record<string, Map<string, number>>,
   Record<string, CalcEntry[]>,
@@ -1605,7 +1611,7 @@ export function _isRemovedCompetency(cid: string, tagId: string) {
 /**
  *@returns The level (0-4), 0 with no scores, or null for work that does not count. Typed loosely because callers outside this file compare it (`v > 0`) before checking for null.
  */
-export function getAssessmentOverallScore(cid: string, studentId: string, assessmentId: string): any {
+export function getAssessmentOverallScore(cid: string, studentId: string, assessmentId: string): number | null {
   var cacheKey = _ck(cid) + ':' + studentId + ':' + assessmentId;
   if (_assessmentOverallCache[cacheKey] !== undefined) return _assessmentOverallCache[cacheKey];
 
@@ -2539,7 +2545,7 @@ export function _figureText(v: number) {
 /**
  *@returns `{ Q, R, S }`: the mean level, the % shown and its letter, the first two null with no evidence. Typed loosely: a caller outside this file reads `.R` inside a callback, where a narrowing it made is lost.
  */
-export function getCourseLetterData(cid: string, studentId: string): any {
+export function getCourseLetterData(cid: string, studentId: string): CourseLetter {
   var cacheKey = _ck(cid) + ':' + studentId;
   if (_courseLetterCache[cacheKey]) return _courseLetterCache[cacheKey];
 
@@ -2643,7 +2649,7 @@ export function _calcGroup(
       // Counted by whole level, so a 3+ and a 3 are both a 3. The result is
       // the most recent score at the most common level, keeping its + or −.
       const levelOf = (s: CalcEntry) => (s.level != null ? Number(s.level) : Math.round(s.score as number));
-      const freq: Record<string, any> = {};
+      const freq: Record<string, number> = {};
       valid.forEach(s => {
         const w = (assessmentWeights && assessmentWeights[s.assessmentId]) || 1;
         freq[levelOf(s)] = (freq[levelOf(s)] || 0) + w;

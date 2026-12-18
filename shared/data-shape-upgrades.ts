@@ -75,7 +75,7 @@ export function sortStudents(arr: FvStudent[], mode: string, cid?: string) {
     var gradeMap: Record<string, number | null> = {};
     c.forEach(function (st: FvStudent) {
       var v = letter ? getCourseLetterData(cid, st.id).R : getOverallProficiency(cid, st.id);
-      gradeMap[st.id] = v > 0 ? v : null;
+      gradeMap[st.id] = v! > 0 ? v : null;
     });
     return c.sort(function (a: FvStudent, b: FvStudent) {
       var va = gradeMap[a.id];

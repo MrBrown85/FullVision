@@ -76,7 +76,7 @@ export const StudentOutlook = (function () {
           var one = withMissingLeftOut(sid, [a.id], function () {
             return getCourseLetterData(cid, sid);
           });
-          gains[a.id] = one && one.R != null ? Math.max(0, Math.round(one.R - lg.R)) : 0;
+          gains[a.id] = one && one.R != null ? Math.max(0, Math.round(one.R - lg!.R!)) : 0;
         });
       }
     }

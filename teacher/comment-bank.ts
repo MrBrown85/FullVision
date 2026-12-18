@@ -2571,7 +2571,7 @@ export const CommentBank = (function () {
           var cell = assessmentCellValue(cid, sid, a);
           if (cell.kind === 'level' && cell.percent != null) pct = cell.percent;
         }
-        return v > 0 ? { id: a.id, title: a.title || '', d: dateOf(a), v: v, pct: pct, note: note } : null;
+        return v! > 0 ? { id: a.id, title: a.title || '', d: dateOf(a), v: v!, pct: pct, note: note } : null;
       })
       .filter(Boolean);
 

@@ -509,7 +509,7 @@ export const GradesPrint = (function () {
     if (cell.kind === 'points' && as === 'percent') {
       out.text = formatPointsPercent(cell.value, cell.outOf || col.outOf);
     } else if (cell.kind === 'points' && as === 'proficiency') {
-      out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id), 'proficiency');
+      out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id)!, 'proficiency');
     } else if (cell.kind === 'level' && as !== 'points') {
       out.text = as === 'percent' ? cell.percentText : formatLevelAs(cid, cell.value, as);
     }

@@ -483,7 +483,7 @@ export const RubricPrint = (function () {
     var sixKey =
       rows.length === 1 && _isSixPoint(rubric) ? RubricScale.fromStored(rubric, rows[0].level, rows[0].mod) : 0;
     if (scored && typeof getAssessmentOverallScore === 'function') {
-      var value = getAssessmentOverallScore(cid, sid, aid as string);
+      var value = getAssessmentOverallScore(cid, sid, aid as string)!;
       if (value > 0) {
         // As the gradebook cell shows it: in a Letter or Both class, the %
         // the piece counts as in its category (Colin, 2026-11-03).
