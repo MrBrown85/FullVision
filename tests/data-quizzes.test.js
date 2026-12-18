@@ -485,6 +485,29 @@ describe('signed in', () => {
     expect(QuizData.unsent(CID, AID)).toMatchObject({ payload: mine, stale: true });
   });
 
+  it('after a reload, a stale refusal is still recognised from what the outbox kept', async () => {
+    session.fake.on('list_quiz', () => ({ data: null, error: { code: 'P0002', message: 'not found' } }));
+    session.fake.on('save_quiz', () => ({
+      data: null,
+      error: { code: '22023', message: 'stale', details: 'This quiz was changed somewhere else.' },
+    }));
+    await probeQuizzes(CID);
+    QuizData.save(CID, AID, payload({ updated_at: '2026-11-18 17:00:00+00' }), [T1, T2]);
+    for (let i = 0; i < 4; i++) {
+      await window.v2Queue.flush();
+      await settle();
+    }
+    // A fresh page has only the kept save, not the words this page worked out from the answer.
+    const key = 'gb-quiz-unsent-' + CID;
+    const all = JSON.parse(localStorage.getItem(key));
+    Object.values(all).forEach(e => {
+      delete e.message;
+      delete e.stale;
+    });
+    localStorage.setItem(key, JSON.stringify(all));
+    expect(QuizData.unsent(CID, AID)).toMatchObject({ stale: true });
+  });
+
   it('a refused save keeps the questions and says why, in the teacher’s words', async () => {
     session.fake.on('list_quiz', () => ({ data: null, error: { code: 'P0002', message: 'not found' } }));
     session.fake.on('save_quiz', () => ({

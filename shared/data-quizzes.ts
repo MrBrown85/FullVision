@@ -520,6 +520,10 @@ export function _quizDeadFor(id: string) {
     }) || null
   );
 }
+/* A dead-letter entry's refusal as the server said it: the outbox keeps only the text (last_error) and the code (last_code). */
+export function _quizDeadError(dead: any) {
+  return { code: dead && dead.last_code, message: dead && dead.last_error };
+}
 /* Whether the outbox still holds a save: null when there is no outbox to ask. */
 export function _quizQueued(id: string) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
@@ -554,8 +558,9 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
         delete all[keys[i]];
         continue;
       }
-      e.message = quizRefusalText(dead.last_error || dead.error || {});
-      e.stale = _quizIsStale(dead.last_error || dead.error || {});
+      var why = _quizDeadError(dead);
+      e.message = quizRefusalText(why);
+      e.stale = _quizIsStale(why);
     }
     if (!best || String(e.at) > String(best.at)) {
       best = e;
@@ -635,7 +640,8 @@ export function _quizListen() {
       return;
     }
     if (kind === 'flush:success') _quizLanded(info.id, info.payload, info.data);
-    else if (kind === 'flush:dead-letter') _quizRefused(info.id, info.error);
+    else if (kind === 'flush:dead-letter')
+      _quizRefused(info.id, (info.result && info.result.error) || { message: info.error });
   });
 }
 
