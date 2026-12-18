@@ -12,7 +12,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    *@returns who spoke in it: the tagged speakers, else whoever recorded it
    */
-  function speakersOf(part: any): string[] {
+  function speakersOf(part: RecPart): string[] {
     if (part && part.speakers && part.speakers.length) return part.speakers;
     return part && part.by ? [part.by] : [];
   }
@@ -103,8 +103,8 @@ export const GraderAudioGroupModel = (function () {
     members: { id: string; name: string }[],
     index: number,
     fmt: (ms: number) => string,
-    lenOf: (p: any) => number,
-    labelOf: (p: any, n: number) => string,
+    lenOf: (p: RecPart) => number,
+    labelOf: (p: RecPart, n: number) => string,
   ) {
     return parts.map((p, i) => ({
       id: p.id,

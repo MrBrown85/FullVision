@@ -44,7 +44,7 @@ export type State = {
 export const GradebookToolbar = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   var X_ICON =
     '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';

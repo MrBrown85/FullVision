@@ -39,7 +39,7 @@ export const AssignShow = (function () {
   'use strict';
 
   // The other modules this reads, loaded before it in app.html.
-  var G = window as any;
+  var G = window;
 
   var MODES = ['submitted', 'tograde', 'notin'];
   // 'all' or one of MODES.
