@@ -569,14 +569,14 @@ export function _migrateCourseDataLocalToCanonical(localId: string, canonicalId:
 }
 export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: string) {
   // 1. Snapshot the user's edits from LS (preferred) or cache for each field.
-  var userEdits: Record<string, any> = {};
+  var userEdits: { [F in Exclude<keyof DataCache, 'courses' | 'config'>]?: DataCache[F][string] } = {};
   Object.keys(_DATA_KEYS).forEach(function (field) {
     var dataKey = _DATA_KEYS[field];
     if (!dataKey) return;
     var raw = ClassCopies.get(dataKey, localId);
     if (raw != null) {
       try {
-        userEdits[field] = JSON.parse(raw);
+        (userEdits as Record<string, unknown>)[field] = JSON.parse(raw);
       } catch (e) {
         /* skip un-parseable */
       }
@@ -589,7 +589,7 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       (_cache as CacheByField)[field] &&
       Object.prototype.hasOwnProperty.call((_cache as CacheByField)[field], localId)
     ) {
-      userEdits[field] = (_cache as CacheByField)[field][localId];
+      (userEdits as Record<string, unknown>)[field] = (_cache as CacheByField)[field][localId];
     }
   });
   // 2. Clear cache for BOTH the local id (no longer valid) and the canonical
@@ -675,7 +675,10 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       // time the choice is sent that is not a click on it. Never the
       // switch: a new class's student page is off.
       if (Object.prototype.hasOwnProperty.call(userEdits.courseConfigs, 'return_grades') && _writesEnabled()) {
-        saveReturnSettings(canonicalId, { return_grades: userEdits.courseConfigs.return_grades });
+        saveReturnSettings(canonicalId, {
+          return_grades: userEdits.courseConfigs.return_grades as
+            import('../types/strict/L2-19').ReturnChoice | undefined,
+        });
       }
     } catch (e) {
       console.warn('Pending-cid replay saveCourseConfig failed', e);
@@ -710,10 +713,10 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
     'withdrawn',
     'gradeReturns',
   ].forEach(function (field) {
-    if (userEdits[field] !== undefined && (_cache as CacheByField)[field]) {
-      (_cache as CacheByField)[field][canonicalId] = userEdits[field];
+    if ((userEdits as CacheByField)[field] !== undefined && (_cache as CacheByField)[field]) {
+      (_cache as CacheByField)[field][canonicalId] = (userEdits as CacheByField)[field];
       var dataKey = _DATA_KEYS[field];
-      if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify(userEdits[field]));
+      if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify((userEdits as CacheByField)[field]));
     }
   });
   StudentRecordsSync.replay(canonicalId, userEdits);
@@ -4294,15 +4297,15 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
     var seen = _studentsTodayScope;
     if (seen && seen.cid === cid) {
       _studentsTodayScope = null;
-      var all: any;
+      var all: Record<string, import('./calc.ts').Score[]> | null;
       try {
         all = readReturnedScores(cid);
       } finally {
         _studentsTodayScope = seen;
       }
-      var shown: Record<string, any> = {};
-      Object.keys(all).forEach(function (sid) {
-        shown[sid] = (all[sid] || []).filter(function (e: any) {
+      var shown: Record<string, import('./calc.ts').Score[]> = {};
+      Object.keys(all!).forEach(function (sid) {
+        shown[sid] = (all![sid] || []).filter(function (e) {
           return !(e && (seen as NonNullable<typeof seen>).later[e.assessmentId]);
         });
       });
@@ -4320,7 +4323,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
       } finally {
         _firstVersionScope = first;
       }
-      var scoped: Record<string, any> = Object.assign({}, base!);
+      var scoped: Record<string, import('./calc.ts').Score[]> = Object.assign({}, base!);
       scoped[first.sid] = (base![first.sid] || [])
         .filter(function (e) {
           return !(e && e.assessmentId === (first as NonNullable<typeof first>).aid);
@@ -4345,7 +4348,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
       }
       // A DIBELS benchmark has no returned grade: any row for one is passed
       // over, so its entries are the working copy's.
-      var rows: Record<string, any> = {};
+      var rows: B20GradeRows = {};
       var every = getGradeReturns(cid);
       Object.keys(every).forEach(function (aid) {
         if (!isDibelsScored(_assessmentById(cid, aid))) rows[aid] = every[aid];
@@ -4370,7 +4373,7 @@ export const getReturnedScores: (cid: string) => Record<string, import('./calc.t
         return Array.isArray(set[sid]);
       });
     if (!lists) {
-      var tidy: Record<string, any> = {};
+      var tidy: Record<string, import('./calc.ts').Score[]> = {};
       Object.keys(_plainObject(set) ? set : {}).forEach(function (sid) {
         tidy[sid] = Array.isArray(set[sid]) ? set[sid] : [];
       });
