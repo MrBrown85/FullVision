@@ -314,7 +314,7 @@ export const RecStudent = (function () {
     );
   }
 
-  function render(state: any) {
+  function render(state: StudentPageState) {
     var R = state.rec;
     if (!R)
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';

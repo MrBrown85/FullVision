@@ -160,7 +160,7 @@ export const RecCard = (function () {
         var M = window.RecordingModel;
         if (key.indexOf('all:') === 0)
           return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: RecPart) => urls[p.id] };
-        var part = rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
+        var part = rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });
     });

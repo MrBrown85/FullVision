@@ -31,8 +31,8 @@ export const RecReviseView = (function () {
   /**
    * One comment on a part.
    **/
-  function comment(H: RecReviseState, c: any) {
-    var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
+  function comment(H: RecReviseState, c: RecComment) {
+    var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
     return (
       '<div class="sp-rcr-comment"><span class="sp-rcl-head"><span class="sp-rcl-t">' +
       esc(M().fmt(c.at)) +
@@ -95,7 +95,7 @@ export const RecReviseView = (function () {
       '">' +
       esc(X().countWords(mine.length)) +
       '</span></div>' +
-      mine.map((c: any) => comment(H, c)).join('') +
+      mine.map((c: RecComment) => comment(H, c)).join('') +
       (mine.length ? actions(H, p) : '') +
       '</li>'
     );

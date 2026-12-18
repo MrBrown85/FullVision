@@ -94,8 +94,8 @@ export const RecHearView = (function () {
   /**
    * One comment: its time, its criterion, the teacher's words.
    **/
-  function comment(H: RecHearState, c: any) {
-    var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
+  function comment(H: RecHearState, c: RecComment) {
+    var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
     return (
       '<button type="button" class="sp-rcl-comment" data-act="rcl-comment" data-id="' +
       esc(c.id) +
@@ -127,7 +127,7 @@ export const RecHearView = (function () {
       controls(H) +
       '</section>' +
       (H.comments.length
-        ? '<div class="sp-rcl-list" role="list">' + H.comments.map((c: any) => comment(H, c)).join('') + '</div>'
+        ? '<div class="sp-rcl-list" role="list">' + H.comments.map((c: RecComment) => comment(H, c)).join('') + '</div>'
         : '') +
       (reflect
         ? '<button type="button" class="sp-btn sp-btn-tint sp-rcl-reflect" data-act="rcl-reflect">' +

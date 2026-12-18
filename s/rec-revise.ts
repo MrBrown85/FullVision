@@ -137,7 +137,7 @@ export const RecRevise = (function () {
 
   StudentPage.addScreens({
     file: 'rec-revise',
-    render: { 'rec-revise': (state: any) => (state.rcr ? window.RecReviseView.html(state.rcr) : '') },
+    render: { 'rec-revise': (state: StudentPageState) => (state.rcr ? window.RecReviseView.html(state.rcr) : '') },
     click: click,
     drawn: function (root: Element, state) {
       if (state.screen === 'rec-revise') window.RecPlay.apply(root);

@@ -15,7 +15,7 @@ export const RecGroupModel = (function () {
   }
 
   function member(rec: any, id: string) {
-    return (rec.members || []).filter((m: any) => m.id === id)[0] || null;
+    return (rec.members || []).filter((m: RecMember) => m.id === id)[0] || null;
   }
 
   /**
@@ -113,7 +113,7 @@ export const RecGroupModel = (function () {
    * The first people for the header: the student, then the others as listed.
    **/
   function headFaces(rec: any, n: number) {
-    var ids = (rec.members || []).map((m: any) => m.id);
+    var ids = (rec.members || []).map((m: RecMember) => m.id);
     ids.sort((a: string, b: string) => (b === rec.me ? 1 : 0) - (a === rec.me ? 1 : 0));
     return ids.slice(0, n);
   }
@@ -122,7 +122,7 @@ export const RecGroupModel = (function () {
    * The order in Who's Speaking: the recorder, then the people already ticked, then the rest, each as the group lists them.
    **/
   function whoOrder(rec: Recording, p: RecPart) {
-    var ids = (rec.members || []).map((m: any) => m.id);
+    var ids = (rec.members || []).map((m: RecMember) => m.id);
     var on = speakersOf(p);
     var rest = ids.filter((id: string) => id !== p.by);
     var ticked = rest.filter((id: string) => on.indexOf(id) >= 0);
