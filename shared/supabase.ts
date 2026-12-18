@@ -275,7 +275,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   function _isPassingAuthError(error: B20AuthError) {
     if (_isNetworkAuthError(error)) return true;
     if (error.name === 'AuthUnknownError') return true;
-    return error.status === 429 || error.status >= 500;
+    return error.status === 429 || (error.status as number) >= 500;
   }
 
   /* requireAuth's waits between session checks that could not tell (another

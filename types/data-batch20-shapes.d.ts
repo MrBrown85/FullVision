@@ -37,7 +37,7 @@ interface B20CourseUpdates {
   calcMethod?: string;
   decayWeight?: number | string;
   timezone?: string;
-  lateWorkPolicy?: any;
+  lateWorkPolicy?: string | null;
   block?: string | null;
   curriculumTags?: string[] | null;
   archived?: boolean;
@@ -406,7 +406,7 @@ interface B20Bundle {
   gradebook?: B20BundleGradebook;
   rubrics?: B20ServerRow;
   learning_map?: B20ServerRow;
-  withdrawn_students?: any;
+  withdrawn_students?: unknown;
   observations?: B20ServerRow;
   profiles?: any[];
   term_ratings?: B20BundleTermRating[];
@@ -419,7 +419,7 @@ interface B20Bundle {
 
 /** A queued update_course write, as the outbox copy gives it. */
 interface B20QueuedEntry {
-  payload?: { p_course_id?: string; p_patch?: any }; // the patch is an open map of columns
+  payload?: { p_course_id?: string; p_patch?: import('./strict/L6-30').CoursePatch }; // the patch is an open map of columns
 }
 
 // ── data-server-rows ──
@@ -555,7 +555,7 @@ interface B20SpoRow {
 
 /** A queued write as _workQueued gives it. */
 interface B20WorkQueued {
-  payload: Record<string, any>;
+  payload: QueuePayload;
   created_at?: string;
 }
 
@@ -564,6 +564,6 @@ interface B20WorkQueued {
 /** An error from the auth client (shared/supabase.ts reads its name, status and message). */
 interface B20AuthError {
   name?: string;
-  status?: any; // a number, or absent for a network error
+  status?: number; // absent for a network error
   message?: string;
 }

@@ -546,10 +546,10 @@ export function _unsentCourseChangesByClass() {
     var p = (entry && entry.payload) || {};
     if (!p.p_course_id || !_plainObject(p.p_patch) || !p.p_patch[FV_SETTINGS_CHANGED_ONLY]) return;
     var out = byClass[p.p_course_id] || (byClass[p.p_course_id] = {});
-    Object.keys(p.p_patch).forEach(function (col) {
+    Object.keys(p.p_patch!).forEach(function (col) {
       // Only the server's word turns the student page on or sets Return Grades.
       if (col === FV_SETTINGS_CHANGED_ONLY || col === 'student_page_enabled' || col === 'return_grades') return;
-      out[col] = p.p_patch[col];
+      out[col] = p.p_patch![col as keyof typeof p.p_patch];
     });
   });
   return byClass;
@@ -574,7 +574,7 @@ export function _oldSettingsSaveWaits(cid: string) {
   try {
     return (q.queued('update_course') || []).some(function (entry: B20QueuedEntry | null) {
       var p = (entry && entry.payload) || {};
-      return p.p_course_id === cid && _isOldSettingsPatch(p.p_patch);
+      return p.p_course_id === cid && _isOldSettingsPatch(p.p_patch!);
     });
   } catch (e) {
     return false;
