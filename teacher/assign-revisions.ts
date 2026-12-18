@@ -329,7 +329,7 @@ export const AssignRevisions = (function () {
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
     if (rubric) {
       (rubric.criteria || []).filter(Boolean).forEach(function (crit: FvCriterion) {
-        var was: any = null;
+        var was = null as { value: number; modifier?: string | number } | null;
         rubricCriterionScoreKeys(crit).some(function (k) {
           var p = (firstCopy.criteria || {})[k];
           if (p && p.value > 0) was = p;

@@ -26,7 +26,7 @@ export const GraderGroupRows = (function () {
   var COUNT_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 
   /** The Assignments page's state, handed over by each draw (the grader lives there).*/
-  var _ps: any = null;
+  var _ps: GraderPageState | null = null;
 
   /* The piece's split ({ each, apart }: row id sets, apart by student), or null when nothing on it is anyone's own,
      or when its rows cannot be worked out (then nothing is drawn differently, and draw says why). */
@@ -65,9 +65,9 @@ export const GraderGroupRows = (function () {
   function _now() {
     var g = _ps && _ps._grader;
     if (!g) return null;
-    var cid = _ps.activeCourse;
+    var cid = _ps!.activeCourse;
     var a = _assessmentById(cid, g.aid);
-    var view = a && _ps.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps.focusStudentId) : null;
+    var view = a && _ps!.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps!.focusStudentId) : null;
     var split = view && _splitOf(cid, a);
     return split ? { g: g, cid: cid, a: a, view: view!, split: split } : null;
   }
@@ -79,7 +79,7 @@ export const GraderGroupRows = (function () {
     var focus = _ps && _ps.focusStudentId;
     var now = _now();
     var chosen = now && now.g.rowsMember;
-    return now && chosen && now.view.linked.indexOf(chosen) >= 0 ? chosen : focus;
+    return (now && chosen && now.view.linked.indexOf(chosen) >= 0 ? chosen : focus) as string;
   }
   /* What the work pane is drawn for: { st, view }. On a split piece, the member chosen, named in full ("Add Work
      for Liam Chen"), and no Grade From Paper (it would set the group's rows too). Otherwise as given. */

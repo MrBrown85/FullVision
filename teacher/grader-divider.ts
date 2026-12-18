@@ -163,7 +163,7 @@ export const GraderDivider = (function () {
      limit). A press that hardly moves (8 px for a finger) is the handle's
      click. Escape puts the width back. */
   function _bindDrag(dialog: DivDialog, handle: DivHandle, work: () => DivWork) {
-    var drag: any = null;
+    var drag: DivDrag | null = null;
     var stop = function (keep: boolean) {
       var d = drag;
       drag = null;

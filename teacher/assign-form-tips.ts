@@ -379,11 +379,11 @@ export const AssignFormTips = (function () {
       };
     }
     if (kind === 'core') {
-      var cc = getCoreCompetency(el.dataset.cc as string) as any;
+      var cc = getCoreCompetency(el.dataset.cc as string);
       if (!cc) return null;
       var bank = window.BANK_CORE_COMPETENCIES && window.BANK_CORE_COMPETENCIES[cc.id];
       var tagged = all.filter(function (a) {
-        return (a.coreCompetencyIds || []).indexOf(cc.id) >= 0;
+        return (a.coreCompetencyIds || []).indexOf(cc!.id) >= 0;
       });
       return {
         dark: true,

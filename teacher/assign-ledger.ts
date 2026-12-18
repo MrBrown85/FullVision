@@ -656,7 +656,7 @@ export const AssignLedger = (function () {
   function toggleStudentStatus(aid: string, sid: string, status: string) {
     var debounceKey = sid + ':' + aid + ':' + status;
     if (pageState._statusDebounce[debounceKey]) return;
-    (pageState._statusDebounce as any)[debounceKey] = true;
+    pageState._statusDebounce[debounceKey] = true;
     setTimeout(function () {
       delete pageState._statusDebounce[debounceKey];
     }, 300);

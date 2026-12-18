@@ -73,6 +73,8 @@ interface GraderWorkView {
 interface GraderState {
   overlay: HTMLElement;
   aid: string;
+  /** The member whose rows a split group piece shows (grader-group-rows-act.ts). */
+  rowsMember?: string | null;
   studentIds: string[];
   work: GraderWorkView;
   workShell?: boolean;

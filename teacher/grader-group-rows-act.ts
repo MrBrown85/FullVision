@@ -13,7 +13,7 @@ export const GraderRowActs = (function () {
   'use strict';
   var W = window;
   /** The Assignments page's state, handed over by each draw.*/
-  var _ps: any = null;
+  var _ps: GraderPageState | null = null;
   /** The dialogs listened to: kept off the markup, which stays as it was. */
   var _bound = new WeakSet();
 
@@ -21,9 +21,9 @@ export const GraderRowActs = (function () {
   function _ctx() {
     var g = _ps && _ps._grader;
     if (!g) return null;
-    var cid = _ps.activeCourse;
+    var cid = _ps!.activeCourse;
     var a = _assessmentById(cid, g.aid);
-    var view = a && _ps.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps.focusStudentId) : null;
+    var view = a && _ps!.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps!.focusStudentId) : null;
     return view && W.GraderGroupRows.on(cid, a) ? { g: g, cid: cid, a: a, view: view } : null;
   }
   function _name(cid: string, sid: string, full: boolean) {
@@ -37,7 +37,7 @@ export const GraderRowActs = (function () {
   function _redraw(sel: string | null) {
     W.PageAssignments.render();
     var g = _ps && _ps._grader;
-    var to = sel && g && g.overlay.querySelector(sel);
+    var to = sel && g && g.overlay.querySelector<HTMLButtonElement>(sel);
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
   function _lineSel(sid: string, rowId: string, inner: string) {
@@ -55,17 +55,17 @@ export const GraderRowActs = (function () {
     showUndoToast(
       message,
       function () {
-        _ps._fillUndoOpen = false;
+        _ps!._fillUndoOpen = false;
         if (first) first();
         Grader.undo(cid, before, after);
         refreshSidebarGrades();
         _redraw(null);
       },
       function () {
-        _ps._fillUndoOpen = false;
+        _ps!._fillUndoOpen = false;
       },
     );
-    _ps._fillUndoOpen = true;
+    _ps!._fillUndoOpen = true;
   }
 
   /* A level in a member's line: picking the one they hold clears it (with Undo), as the grader's levels do. */
@@ -289,7 +289,7 @@ export const GraderRowActs = (function () {
   }
 
   /* Once for each grader dialog; `ps` is kept fresh by every draw. */
-  function bind(dialog: HTMLElement, ps: unknown) {
+  function bind(dialog: HTMLElement, ps: GraderPageState) {
     _ps = ps;
     if (_bound.has(dialog)) return;
     _bound.add(dialog);

@@ -62,7 +62,7 @@ interface AssignPageState {
   _rubricAutoTags: string[];
   _commentPopoverState: { cid: string; sid: string; aid: string } | null;
   _kbFocusEl: HTMLElement | null;
-  _statusDebounce: Record<string, ReturnType<typeof setTimeout>>;
+  _statusDebounce: Record<string, boolean>;
   _chipTipSource: HTMLElement | null;
   _nameTipTimer: ReturnType<typeof setTimeout> | null;
   _afTipSource: HTMLElement | null;

@@ -18,7 +18,7 @@ import { esc } from '../shared/html.ts';
 export const MarkUp = (function () {
   'use strict';
 
-  var D = (window as any).MarkupDraw;
+  var D = (window as any).MarkupDraw; // any: this file's marks type (MuMarks) and MarkupDraw's (MarkupSet) differ, and D.hitTest takes a radius it defaults; one marks type is its own change
   var _s: MuState | null = null; // the tools, while they are down
   var _ctx: MuCtx | null = null; // the piece and student the pane shows: { cid, aid, sid, version }
   var _dialog: HTMLElement | null = null;

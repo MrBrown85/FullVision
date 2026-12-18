@@ -13,7 +13,9 @@ export const GraderTranscriptRun = (function () {
 
   function problem(code: string) {
     var T = window.Transcriber;
-    var e = new Error(T && T.message ? T.message(code) : "We can't make a transcript on this device.") as any;
+    var e = new Error(T && T.message ? T.message(code) : "We can't make a transcript on this device.") as Error & {
+      code?: string;
+    };
     e.code = code;
     return e;
   }
