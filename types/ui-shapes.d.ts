@@ -102,12 +102,12 @@ interface QuizConfirmLevel {
 /** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
 interface QuizConfirmRow {
   sid: string;
-  attemptId?: string;
+  attemptId?: string | null;
   marked?: any;
   prior?: { attempt_id?: string; marked?: any } | null;
   levels?: QuizConfirmLevel[];
   points?: number | null;
-  outOf?: number;
+  outOf?: number | null;
   waiting?: number;
 }
 
@@ -162,4 +162,8 @@ interface QuizDone {
   after: Record<string, FvScoreEntry[]> | null;
   record: Record<string, QuizWant>;
   undoMarks: QuizPlanMark['undo'][];
+  /** What the quiz's card adds after a Confirm or an Update (teacher/quiz-card-undo.ts, quiz-card-update.ts). */
+  drafts?: string[];
+  word?: string;
+  said?: string;
 }

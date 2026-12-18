@@ -7,18 +7,34 @@
 export const QuizCardOverride = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   /** The reasons that belong to one student alone, which a row's points never replace. */
   const OWN = ['changed', 'right', 'out'];
-  const all = (list: any[], f: (x: any) => Promise<any>) => Promise.all(list.map(f));
+  const all = <T>(list: T[], f: (x: T) => Promise<unknown>) => Promise.all(list.map(f));
   const _at = (m: QzResultsModel) => [m.cid, m.aid];
 
-  const _last: Record<string, any> = {}; // aid → the last group points change on that card, so Undo can put it back
+  /** The last group points change on a card: what it was and what to put back. */
+  interface Last {
+    cid: string;
+    qid: string;
+    isText: boolean;
+    max: number;
+    to: number | null;
+    n: number;
+    text: string;
+    prior: { attempt: string; reason: string | null; points: number | null }[];
+  }
+  /** An answer to change: its attempt and the review it has. */
+  interface Target {
+    attempt: string;
+    v?: QzReview | null;
+  }
+  const _last: Record<string, Last> = {}; // aid → the last group points change on that card, so Undo can put it back
 
   /** A Text or Short Answer question's answers are given points by hand (mark_quiz_answer), as By Student gives
    * them and as calc.js reads them first; so are a Number With a Unit's To Assess (a row that waits, or was given
    * points so).*/
-  const byHand = (q: any, who: any[]) =>
+  const byHand = (q: QuizQuestion, who: QzEntry[]) =>
     q.kind === 'text' ||
     q.kind === 'short' ||
     (q.kind === 'number' && who.some(x => x.a && (x.r.result === 'waiting' || x.a.given_points != null)));
@@ -27,10 +43,10 @@ export const QuizCardOverride = (function () {
    * Text or Short Answer is given by hand. A student with a Change Points, Count As Right or Doesn't Count of their
    * own keeps it. null takes the points away. What it replaces is kept for the Undo under the answers (undoBar).
    **/
-  function points(m: QzResultsModel, q: any, who: any[], pts: number | null) {
+  function points(m: QzResultsModel, q: QuizQuestion, who: QzEntry[], pts: number | null) {
     const [cid, aid] = _at(m);
     const text = byHand(q, who);
-    const mine = text ? who : who.filter(x => !(x.v && OWN.indexOf(x.v.reason) >= 0));
+    const mine = text ? who : who.filter(x => !(x.v && OWN.indexOf(x.v.reason as string) >= 0));
     const first = who[0] && who[0].a ? G.QuizResults.parts.answerText(q, who[0].a) : '';
     _last[aid] = {
       cid: cid,
@@ -43,7 +59,13 @@ export const QuizCardOverride = (function () {
       prior: mine.map(x => ({
         attempt: x.attempt,
         reason: text ? null : (x.v && x.v.reason) || null,
-        points: text ? (x.a && x.a.given_points != null ? x.a.given_points : null) : x.v ? x.v.points : null,
+        points: text
+          ? x.a && x.a.given_points != null
+            ? x.a.given_points
+            : null
+          : x.v
+            ? (x.v.points as number | null)
+            : null,
       })),
     };
     if (text) return all(who, x => G.QuizTries.mark(cid, aid, x.attempt, q.id, pts, null));
@@ -56,7 +78,7 @@ export const QuizCardOverride = (function () {
     const l = _last[aid];
     delete _last[aid];
     if (!l) return null;
-    return all(l.prior, (p: any) =>
+    return all(l.prior, p =>
       l.isText
         ? G.QuizTries.mark(l.cid, aid, p.attempt, l.qid, p.points, null)
         : G.QuizOverrides.review(l.cid, aid, p.attempt, l.qid, p.reason, p.points),
@@ -81,13 +103,20 @@ export const QuizCardOverride = (function () {
 
   /** Change Points for one student's answer (a number), Count As Right, Doesn't Count, or Back to the Key (null).
    * */
-  function review(m: QzResultsModel, q: any, x: any, reason: string | null, pts?: number | null) {
-    return G.QuizOverrides.review(m.cid, m.aid, x.attempt, q.id, reason, reason === 'changed' ? pts : null);
+  function review(m: QzResultsModel, q: QuizQuestion, x: Target, reason: string | null, pts?: number | null) {
+    return G.QuizOverrides.review(
+      m.cid,
+      m.aid,
+      x.attempt,
+      q.id,
+      reason,
+      reason === 'changed' ? (pts as number | null) : null,
+    );
   }
 
   /** Back to the Key for the points set on an answer: everyone in the row who has some, given by hand or changed.
    **/
-  function back(m: QzResultsModel, q: any, who: any[]) {
+  function back(m: QzResultsModel, q: QuizQuestion, who: QzEntry[]) {
     const mine = who.filter(x => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'));
     const given = byHand(q, who) ? who.filter(x => x.a && x.a.given_points != null) : [];
     return Promise.all([
@@ -98,21 +127,21 @@ export const QuizCardOverride = (function () {
 
   /** One comment for everyone in the row: it goes into each student's own comment where that is empty or still the
    * row's last words, and keeps the For the Student / Only Me switch.*/
-  function note(m: QzResultsModel, q: any, who: any[], was: string, text: string, onlyMe: boolean) {
+  function note(m: QzResultsModel, q: QuizQuestion, who: QzEntry[], was: string, text: string, onlyMe: boolean) {
     const mine = who.filter(x => !(x.v && x.v.note) || x.v.note === was);
     return all(mine, x => G.QuizOverrides.note(m.cid, m.aid, x.attempt, q.id, text, onlyMe));
   }
 
   /** What the row's comments say when they are all the same, else nothing.*/
-  function common(who: any[]) {
+  function common(who: QzEntry[]) {
     const first = who[0] && who[0].v ? who[0].v.note || '' : '';
     return who.every(x => ((x.v && x.v.note) || '') === first) ? first : '';
   }
 
   /** Give Everyone Full Points, Drop This Question, or null to put it back. A dropped question lowers the piece's
    * total for everyone (calc.js pieceTotal), on this page at once.*/
-  function everyone(m: QzResultsModel, q: any, value: string | null) {
-    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value).then((r: any) => {
+  function everyone(m: QzResultsModel, q: QuizQuestion, value: string | null) {
+    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value).then(r => {
       G.QuizPiece.keepDropped(m.cid, m.aid, G.QuizData.get(m.cid, m.aid));
       return r;
     });
@@ -121,7 +150,7 @@ export const QuizCardOverride = (function () {
   /**
    * Count As Right (true) or Stop Counting (false) for one answer to the question's key.
    **/
-  function accept(m: QzResultsModel, q: any, form: any, on: boolean) {
+  function accept(m: QzResultsModel, q: QuizQuestion, form: QzAcceptedForm | null, on: boolean) {
     return G.QuizOverrides.accept(m.cid, m.aid, q.id, form, on);
   }
 

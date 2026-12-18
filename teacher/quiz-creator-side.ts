@@ -37,7 +37,7 @@ export var QuizCreatorSide = (function () {
     const n = api.pts(q);
     return isFinite(n) ? n : 0;
   }
-  function _sum(qs: any[]) {
+  function _sum(qs: QzQuestion[]) {
     return qs.reduce((a, q) => a + _worth(q), 0);
   }
   function _matches(v: string) {
@@ -48,7 +48,7 @@ export var QuizCreatorSide = (function () {
   /* ── Evidence by Competency ──────────────────────────────────────────── */
 
   // html-safe: competency names through esc
-  function _evRow(S: QzForm, U: QzUi, v: string, name: string, qs: any[], need: number) {
+  function _evRow(S: QzForm, U: QzUi, v: string, name: string, qs: QzQuestion[], need: number) {
     const on = U.ev === v;
     const n = qs.length;
     const p = _sum(qs);
@@ -137,7 +137,7 @@ export var QuizCreatorSide = (function () {
     );
   }
 
-  function _tries(s: any) {
+  function _tries(s: QzSettings) {
     const many = s.tries !== 1;
     return (
       _seg(
@@ -165,7 +165,7 @@ export var QuizCreatorSide = (function () {
         : '')
     );
   }
-  function _shownOnReturn(s: any) {
+  function _shownOnReturn(s: QzSettings) {
     return (
       '<div class="qz-line"><span class="qz-line-name">Grade</span><span class="qz-line-fixed">Always</span></div>' +
       _switchLine('addTotal', 'Total Points', s.add_total, 'data-quiz-act="toggle" data-quiz-set="add_total"') +
@@ -179,7 +179,7 @@ export var QuizCreatorSide = (function () {
   /** Corrections: the switch, and while it is on, Points Back; once the teacher pressed Show Answers to Everyone on the
    * card, the day they did (it is never undone: a student may have seen the answers).*/
   // html-safe: fixed labels, the day through esc
-  function _corrections(s: any, shown: string) {
+  function _corrections(s: QzSettings, shown: string) {
     const back = BACKS[s.corrections!] ? s.corrections : '';
     const opts = [
       ['none', 'None'],
@@ -240,7 +240,7 @@ export var QuizCreatorSide = (function () {
         : '')
     );
   }
-  function _afterValue(s: any) {
+  function _afterValue(s: QzSettings) {
     if (!api.due()) return 'Open, No Due Date';
     if (s.after_due === 'until') return s.accept_until ? 'Open Until ' + formatShortDate(s.accept_until) : 'Open Until';
     if (s.after_due === 'term') return 'Open Until the Term Ends';
@@ -268,7 +268,7 @@ export var QuizCreatorSide = (function () {
             ? 'Choices Shuffled'
             : 'Not Shuffled';
     const tries = TRIES[s.tries === 0 ? 0 : s.tries === 2 ? 2 : 1];
-    const sees = (SEES as any)[s.shows] || SEES.grade;
+    const sees = (SEES as Record<string, string>)[s.shows] || SEES.grade;
     return (
       '<section class="qz-panel" aria-labelledby="qz-set-h"><h4 class="qz-panel-h" id="qz-set-h">Quiz Settings</h4><div class="qz-sets">' +
       _row(
@@ -317,7 +317,7 @@ export var QuizCreatorSide = (function () {
    * @param s the settings
    * @param qc fixes (the switch), back (Points Back) or sees
    **/
-  function correct(s: any, qc: string, v: string) {
+  function correct(s: QzSettings, qc: string, v: string) {
     if (qc === 'fixes') s.corrections = s.corrections ? null : 'half';
     if (qc === 'back' && BACKS[v]) s.corrections = v;
     if (qc === 'sees' && s.shows === 'grade') s.corrections = null;
@@ -325,7 +325,7 @@ export var QuizCreatorSide = (function () {
   }
 
   return {
-    bind: function (readers: QzReaders, icons: any) {
+    bind: function (readers: QzReaders, icons: QzIcons) {
       api = readers;
       I = icons;
     },

@@ -8,7 +8,7 @@ export const QuizResultsSame = (function () {
   'use strict';
 
   /* The same marking two ways round: the stored one (jsonb, keys in its own order) and calc.js's. */
-  function sameMarked(a: any, b: any) {
+  function sameMarked(a: QzMarked | null | undefined, b: QzMarked | null | undefined) {
     if (!a || !b) return !a && !b;
     if (Number(a.earned) !== Number(b.earned) || Number(a.possible) !== Number(b.possible)) return false;
     const qa = a.questions || {};
@@ -20,7 +20,7 @@ export const QuizResultsSame = (function () {
 
   /** True when the try that counts was not the one confirmed, or marks differently now.
    * @param confirmed the try that carries a marking @param sug calc.js's suggestion for the student */
-  function changed(confirmed: any, sug: any) {
+  function changed(confirmed: QuizTryRow, sug: QzSug) {
     if (!sug.counted || confirmed.attempt_id !== sug.counted.attempt_id) return true;
     return !sameMarked(confirmed.marked, sug.marked);
   }

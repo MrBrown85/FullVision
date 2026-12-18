@@ -54,7 +54,7 @@ export var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 
 /** A key's right answer, by kind: True or False a boolean, Number a number, Short Answer its words, Matching each item's
    match, Ordering the choice ids in order, Fill in the Blanks each blank's words; none for Text. */
-export type QuizKeyAnswer = boolean | number | string | string[] | Record<string, string | string[]> | null;
+export type QuizKeyAnswer = QzAnswer;
 /** The marking switches on a key, as save_quiz takes them. */
 export type QuizRules = CalcQuizRules;
 /** A question's body, by kind: the blanks' sentence and Word Bank, a matching's items, a number's unit, a text's

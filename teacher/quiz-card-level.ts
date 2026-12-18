@@ -13,7 +13,8 @@ export const QuizCardLevel = (function () {
   const G = window;
 
   /** The level an answer was given, 1 to 4, or 0.*/
-  const given = (a: any) => (a && a.given_level >= 1 && a.given_level <= 4 ? Number(a.given_level) : 0);
+  const given = (a: QzTryAnswer | null | undefined) =>
+    a && (a.given_level as number) >= 1 && (a.given_level as number) <= 4 ? Number(a.given_level) : 0;
 
   /** A level's name as a coloured chip, or '' with none.*/
   const chip = (n: number) =>
@@ -21,18 +22,18 @@ export const QuizCardLevel = (function () {
 
   /** The mark beside a level-assessed answer: a dot in its level's colour, named by it, or the mark for waiting or
    * blank.*/
-  const mark = (r: any) =>
+  const mark = (r: CalcQuizMark) =>
     r.result === 'level'
       ? '<span class="quiz-mk is-level l' +
         r.level +
         '" role="img" aria-label="' +
-        esc(scoreLevelText(r.level, 0)) +
+        esc(scoreLevelText(r.level!, 0)) +
         '"></span>'
       : G.QuizResults.parts.mark(r.result);
 
   /** What a competency's suggestion is made of (calc.js quizCompetencyEvidence): "3 / 4", "3 / 4 · Developing", or
    * "Developing" alone where levels are its only evidence.*/
-  function evidence(c: any) {
+  function evidence(c: CalcQuizCompetency) {
     const e = G.quizCompetencyEvidence(c);
     const words = e.levels.map((n: number) => G.scoreLevelText(n, 0));
     const points = e.points ? [G.QuizCardGradeDraw.kit.outOf(e.points.earned, e.points.possible)] : [];
@@ -41,7 +42,7 @@ export const QuizCardLevel = (function () {
 
   /** The four levels for one answer, the one given pressed, and that level's descriptor under them. `label` names the
    * group: "Level for Question 3, Ava Lee".*/
-  function pick(attempt: string, q: any, a: any, label: string) {
+  function pick(attempt: string, q: QuizQuestion, a: QzTryAnswer, label: string) {
     const now = given(a);
     const at = ' data-attempt="' + esc(attempt) + '" data-q="' + esc(q.id) + '"';
     const desc = now ? ((q.body && q.body.levels) || [])[now - 1] : '';

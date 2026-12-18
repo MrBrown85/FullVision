@@ -18,17 +18,17 @@ import { esc } from '../shared/html.ts';
 export const QuizCardUpdate = (function () {
   'use strict';
 
-  const G = window as any;
+  const G = window;
   const F: Record<string, { only: boolean; said: string }> = {}; // aid → what this page has on that card: the Changed filter, and the words after an Update and Return
   const _f = (aid: string) => F[aid] || (F[aid] = { only: false, said: '' });
   const plural = G.QuizCardGradeDraw.kit.plural;
   /** @param c a plan cell */
-  const _key = (c: any) => c.sid + '|' + c.key;
+  const _key = (c: QuizPlanCell) => c.sid + '|' + c.key;
 
   /* A confirm row with some of its cells left out: `drop` holds "sid|tag" and "sid|points". */
-  const _cut = (r: any, drop: Set<string>) =>
+  const _cut = (r: QuizConfirmRow, drop: Set<string>): QuizConfirmRow =>
     Object.assign({}, r, {
-      levels: (r.levels || []).filter((l: any) => !drop.has(r.sid + '|' + l.tagId)),
+      levels: (r.levels || []).filter(l => !drop.has(r.sid + '|' + l.tagId)),
       points: drop.has(r.sid + '|points') ? null : r.points,
     });
 
@@ -39,14 +39,14 @@ export const QuizCardUpdate = (function () {
    * try is not the one that counts (a later identical try under Latest) is changed too, until it is confirmed.
    * @param m QuizResults.model
    */
-  function quizPlan(m: QzResultsModel) {
+  function quizPlan(m: QzResultsModel): QzPlanSplit {
     const rows = G.QuizResults.confirmRows(m);
-    const full = G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows);
+    const full = G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows) as QuizPlan;
     const stale = new Set<string>(),
       fresh = new Set<string>(),
       staleSids = new Set<string>(),
       freshSids = new Set<string>();
-    full.cells.forEach((c: any) => {
+    full.cells.forEach(c => {
       (c.replaces ? stale : fresh).add(_key(c));
       (c.replaces ? staleSids : freshSids).add(c.sid);
     });
@@ -59,15 +59,13 @@ export const QuizCardUpdate = (function () {
     const confirm = G.GraderWork.quizConfirmPlan(
       m.cid,
       m.aid,
-      rows
-        .filter((r: any) => !((r.prior || staleSids.has(r.sid)) && !freshSids.has(r.sid)))
-        .map((r: any) => _cut(r, stale)),
-    );
+      rows.filter(r => !((r.prior || staleSids.has(r.sid)) && !freshSids.has(r.sid))).map(r => _cut(r, stale)),
+    ) as QuizPlan;
     const update = G.GraderWork.quizConfirmPlan(
       m.cid,
       m.aid,
-      rows.filter((r: any) => staleSids.has(r.sid) || changed.indexOf(r.sid) >= 0).map((r: any) => _cut(r, fresh)),
-    );
+      rows.filter(r => staleSids.has(r.sid) || changed.indexOf(r.sid) >= 0).map(r => _cut(r, fresh)),
+    ) as QuizPlan;
     return { confirm: confirm, update: update, changed: changed };
   }
 
@@ -88,13 +86,13 @@ export const QuizCardUpdate = (function () {
   /** Who an Update and Return would return: the drafts waiting, and the returned students whose grade the update
    * makes a draft: a level or score it moves, or the marks it writes (the quiz is in the grade's copy, so a fix's
    * half point back on a level that stays is a change to return too; Corrections, H3).*/
-  function _returning(m: QzResultsModel, sp: any) {
+  function _returning(m: QzResultsModel, sp: QzPlanSplit) {
     if (!_holds(m.cid)) return [];
     const out = _drafts(m).slice();
     const returned = (sid: string) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.RETURNED;
     sp.update.cells
-      .map((c: any) => c.sid)
-      .concat(sp.update.marks.map((mk: any) => mk.sid).filter(returned))
+      .map(c => c.sid)
+      .concat(sp.update.marks.map(mk => mk.sid).filter(returned))
       .forEach((sid: string) => {
         if (out.indexOf(sid) < 0) out.push(sid);
       });
@@ -104,26 +102,28 @@ export const QuizCardUpdate = (function () {
   /**
    * What a level reads as.
    **/
-  const _word = (level: number, mod: number) => String(G.scoreLevelText(level, mod || 0));
+  const _word = (level: number, mod?: number) => String(G.scoreLevelText(level, mod || 0));
 
   /**
    * One move of an update, in words: "Sam, Data Patterns: Developing to Proficient".
    **/
-  function _move(m: QzResultsModel, c: any) {
+  function _move(m: QzResultsModel, c: QuizPlanCell) {
     const who = m.students.find(x => x.sid === c.sid)!.first;
     if (!m.points) {
       const tag = m.tags.find(t => t.id === c.key)!;
-      return who + ', ' + tag.name + ': ' + _word(c.replaces.score, c.replaces.mod) + ' to ' + _word(c.level, c.mod);
+      return (
+        who + ', ' + tag.name + ': ' + _word(c.replaces!.score!, c.replaces!.mod) + ' to ' + _word(c.level!, c.mod)
+      );
     }
     if (G.isCompletionScored(m.a))
       return (
         who +
         ': ' +
-        (c.replaces.score > 0 ? 'Complete' : 'Incomplete') +
+        (c.replaces!.score! > 0 ? 'Complete' : 'Incomplete') +
         ' to ' +
-        (c.points > 0 ? 'Complete' : 'Incomplete')
+        (c.points! > 0 ? 'Complete' : 'Incomplete')
       );
-    return who + ': ' + G.formatPoints(c.replaces.score) + ' to ' + G.formatPoints(c.points);
+    return who + ': ' + G.formatPoints(c.replaces!.score!) + ' to ' + G.formatPoints(c.points!);
   }
 
   /** The unit a card's words use.*/
@@ -133,7 +133,7 @@ export const QuizCardUpdate = (function () {
 
   /** The Update button of the card's bar: Update and Return N where the class holds grades, else Update N Levels.
    **/
-  function bar(v: any) {
+  function bar(v: QzCardView) {
     const m = v.m;
     const sp = v.split;
     const f = _f(m.aid);
@@ -153,7 +153,7 @@ export const QuizCardUpdate = (function () {
   }
 
   /** The list's "N Changed Students" line with Show All, while the filter is on.*/
-  function only(v: any) {
+  function only(v: QzCardView) {
     const f = _f(v.m.aid);
     const list = G.QuizCardFix.listed(v.m, v.split.changed); // the changed grades and who sent fixes
     const n = list.length;
@@ -168,7 +168,7 @@ export const QuizCardUpdate = (function () {
   }
 
   /** The students the list shows: the card's (QuizCardKit.listed), or the changed ones among them.*/
-  function shown(v: any) {
+  function shown(v: QzCardView) {
     const f = _f(v.m.aid);
     const ch = G.QuizCardFix.listed(v.m, v.split.changed);
     return f.only && ch.length ? v.list.filter((s: QzResultsStudent) => ch.indexOf(s.sid) >= 0) : v.list;
@@ -178,13 +178,13 @@ export const QuizCardUpdate = (function () {
    * A level whose confirmed score has moved: what it is now, and Use It.
    *@param c a cell of the student
    */
-  function cell(v: any, c: any) {
+  function cell(v: QzCardView, c: QzCell) {
     const sp = v.split;
-    const x = sp.update.cells.find((y: any) => y.sid === v.s.sid && y.key === c.tagId);
+    const x = sp.update.cells.find(y => y.sid === v.s.sid && y.key === c.tagId);
     if (!x) return '';
     return (
       '<span class="quiz-grade-nowrow"><span class="quiz-grade-now">Now ' +
-      esc(_word(x.level, x.mod)) +
+      esc(_word(x.level!, x.mod)) +
       '</span>' +
       G.QuizCardGradeDraw.kit.btn(
         'quiz-grade-link',
@@ -197,17 +197,17 @@ export const QuizCardUpdate = (function () {
   }
 
   /** On one student: Update N Levels when two or more have moved, or Update to 8 / 10 on a score.*/
-  function student(v: any) {
+  function student(v: QzCardView) {
     const sp = v.split;
-    const mine = sp.update.cells.filter((c: any) => c.sid === v.s.sid);
+    const mine = sp.update.cells.filter(c => c.sid === v.s.sid);
     if (!mine.length || v.m.a.isDraft) return '';
     const m = v.m;
     if (!m.points && mine.length < 2) return '';
     const word = !m.points
       ? 'Update ' + plural(mine.length, 'Level', 'Levels')
       : G.isCompletionScored(m.a)
-        ? 'Update to ' + (mine[0].points > 0 ? 'Complete' : 'Incomplete')
-        : 'Update to ' + G.studentPointsReading(m.cid, v.s.sid, m.a, mine[0].points, mine[0].want.outOf || null).text;
+        ? 'Update to ' + (mine[0].points! > 0 ? 'Complete' : 'Incomplete')
+        : 'Update to ' + G.studentPointsReading(m.cid, v.s.sid, m.a, mine[0].points!, mine[0].want.outOf || null).text;
     return (
       '<div class="quiz-grade-update">' +
       G.QuizCardGradeDraw.kit.btn('quiz-grade-btn', 'data-qu="mine" data-sid="' + esc(v.s.sid) + '"', 'check', word) +
@@ -221,11 +221,11 @@ export const QuizCardUpdate = (function () {
    * Write some of the update's cells now, and say how many in the bar, with Undo.
    *
    */
-  function _write(v: any, plan: any, sid: string, focus: string) {
+  function _write(v: QzCardView, plan: QuizPlan, sid: string, focus: string) {
     const done = G.Grader.confirmQuiz(
       v.m.cid,
       v.m.aid,
-      Object.assign({}, plan, { marks: plan.marks.filter((mk: any) => mk.sid === sid) }),
+      Object.assign({}, plan, { marks: plan.marks.filter(mk => mk.sid === sid) }),
     );
     done.word = 'updated';
     G.QuizCardUndo.keep(v.m, done);
@@ -234,9 +234,9 @@ export const QuizCardUpdate = (function () {
 
   /** The students an Update and Return would return that need no ask, and the words that list the moves.
    **/
-  function _askText(v: any, sp: any, back: number) {
+  function _askText(v: QzCardView, sp: QzPlanSplit, back: number) {
     const m = v.m;
-    const moves = sp.update.cells.map((c: any) => _move(m, c));
+    const moves = sp.update.cells.map(c => _move(m, c));
     if (!moves.length)
       return (
         _unit(m)[1] +
@@ -262,7 +262,7 @@ export const QuizCardUpdate = (function () {
   /**
    * Update, or Update and Return, asking first with every move.
    **/
-  function _ask(v: any, e: MouseEvent) {
+  function _ask(v: QzCardView, e: MouseEvent) {
     const m = v.m;
     const sp = v.split;
     const back = _returning(m, sp);
@@ -287,7 +287,7 @@ export const QuizCardUpdate = (function () {
         const said =
           (n ? _unit(m)[1] : 'Marks') +
           ' updated for ' +
-          plural(new Set(plan.cells.map((c: any) => c.sid)).size || sp.changed.length, 'student', 'students') +
+          plural(new Set(plan.cells.map(c => c.sid)).size || sp.changed.length, 'student', 'students') +
           (waiting.length && n ? ', and ' + plural(waiting.length, 'student', 'students') + ' returned.' : '.');
         // One bar: the words alone after an update that moved a grade, else with the Undo of the marks.
         if (n) _f(m.aid).said = said;
@@ -309,12 +309,12 @@ export const QuizCardUpdate = (function () {
 
   /** Record an Observation for These N: the students who gave a row's answer, on the question's competency.
    **/
-  function _observe(v: any, el: HTMLElement) {
+  function _observe(v: QzCardView, el: HTMLElement) {
     const z = G.QuizCardQuestion.read(v);
     const row = G.QuizCardQuestion.find(z, el.dataset.row || '');
     if (!row) return;
     const text = 'Question ' + (z.at + 1) + ' of ' + v.m.a.title + ': answered “' + row.text + '”.';
-    const sids = row.who.map((x: any) => x.s.sid);
+    const sids = row.who.map(x => x.s.sid);
     const done = (n: number) => {
       _f(v.m.aid).said = 'Observation recorded for ' + plural(n, 'student', 'students') + '.';
       G.QuizCardGrade.redraw(v.m.aid, '[data-qu="observe"][data-row="' + CSS.escape(row.id) + '"]');
@@ -346,7 +346,7 @@ export const QuizCardUpdate = (function () {
     if (d.qu === 'update') return _ask(v, e as MouseEvent);
     if (d.qu === 'mine') return _write(v, sp.update, d.sid || '', '.quiz-grade-title');
     if (d.qu === 'use') {
-      const keep = (c: any) => c.sid === d.sid && c.key === d.key;
+      const keep = (c: QuizPlanCell) => c.sid === d.sid && c.key === d.key;
       return _write(
         v,
         Object.assign({}, sp.update, { cells: sp.update.cells.filter(keep) }),

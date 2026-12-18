@@ -46,13 +46,13 @@ export var QuizCardDraw = (function () {
       if (s.after_due === 'keep' || term) return 'It stays open after the due date.'; // no term holds it: as keep
       return 'It closes on the due date unless you keep it open.';
     }
-    function _shows(q: any) {
+    function _shows(q: QzQuestion) {
       return S.tried || q.left;
     }
 
     /* ── Drawing ───────────────────────────────────────────────────────────── */
 
-    function _kindLabel(q: any) {
+    function _kindLabel(q: QzQuestion) {
       var k = api.kinds().find(function (x: { kind: string }) {
         return x.kind === q.kind;
       });
@@ -60,14 +60,14 @@ export var QuizCardDraw = (function () {
       return q.kind === 'choice' && q.multiple ? name + ' · Multiple Answers' : name;
     }
 
-    function _err(q: any, field: string) {
+    function _err(q: QzQuestion, field: string) {
       if (!_shows(q)) return '';
       var p = api.problems(q).find(function (x: { field: string }) {
         return x.field === field;
       });
       return p ? '<p class="quiz-err" id="quiz-err-' + q.k + '-' + field + '">' + esc(p.text) + '</p>' : '';
     }
-    function _bad(q: any, field: string) {
+    function _bad(q: QzQuestion, field: string) {
       if (!_shows(q)) return '';
       var on = api.problems(q).some(function (x: { field: string }) {
         return x.field === field;
@@ -77,7 +77,7 @@ export var QuizCardDraw = (function () {
 
     // The piece's competencies, and Counts Toward No Competency.
     // html-safe: competency names and codes through esc
-    function _tagSelect(q: any) {
+    function _tagSelect(q: QzQuestion) {
       var tags = api.tags();
       var on = api.tagOn(q.tag) ? q.tag : '';
       return (
@@ -105,13 +105,13 @@ export var QuizCardDraw = (function () {
     }
 
     // html-safe: choice words through esc; ids are this device's UUIDs
-    function _choiceEditor(q: any) {
+    function _choiceEditor(q: QzQuestion) {
       var L = api.limits();
       var type = q.multiple ? 'checkbox' : 'radio';
       var rows = q.choices
-        .map(function (c: any, j: number) {
+        .map(function (c, j: number) {
           var letter = String.fromCharCode(65 + j);
-          var right = q.answer.indexOf(c.id) >= 0;
+          var right = (q.answer as string[]).indexOf(c.id) >= 0;
           return (
             '<div class="quiz-choice">' +
             '<input type="' +
@@ -180,7 +180,7 @@ export var QuizCardDraw = (function () {
     }
 
     // html-safe: the typed numbers are esc'd; the range line is built from them
-    function _numberEditor(q: any) {
+    function _numberEditor(q: QzQuestion) {
       var a = String(q.answer).trim();
       var w = String(q.within).trim();
       var r = range(a, w);
@@ -215,7 +215,7 @@ export var QuizCardDraw = (function () {
     }
 
     // html-safe: fixed words
-    function _tfEditor(q: any) {
+    function _tfEditor(q: QzQuestion) {
       return (
         '<div class="quiz-tf" role="radiogroup" aria-label="Right answer">' +
         ['True', 'False']
@@ -244,7 +244,7 @@ export var QuizCardDraw = (function () {
 
     /* An open question. */
     // html-safe: every typed word goes through esc; the shared pieces escape their own
-    function _editHtml(q: any, i: number) {
+    function _editHtml(q: QzQuestion, i: number) {
       var L = api.limits();
       var num = i + 1;
       var last = i === S.qs.length - 1;
@@ -315,7 +315,7 @@ export var QuizCardDraw = (function () {
 
     /* A closed question: one button that opens it. */
     // html-safe: prompt and competency through esc
-    function _rowHtml(q: any, i: number) {
+    function _rowHtml(q: QzQuestion, i: number) {
       var num = i + 1;
       var tag = api.tagOn(q.tag)
         ? api.tags().find(function (t: { id: string; code?: string; name: string }) {
@@ -522,7 +522,7 @@ export var QuizCardDraw = (function () {
     // html-safe: QuestionCards.viewHtml escapes every word
     function _previewHtml() {
       var parts = S.qs.map(function (q, i: number) {
-        var d: any = {
+        var d: Omit<import('../types/strict/L1-16').QcDraft, 'statements' | 'columns'> = {
           kind: q.kind,
           prompt: q.prompt,
           subtitle: null,
@@ -540,7 +540,9 @@ export var QuizCardDraw = (function () {
           d.kind = 'choice';
           d.choices = ['True', 'False'];
         }
-        var view = QuestionCards.viewHtml(d, i, i + 1, false, { kinds: api.kinds() });
+        var view = QuestionCards.viewHtml(d as import('../types/strict/L1-16').QcDraft, i, i + 1, false, {
+          kinds: api.kinds(),
+        });
         if (q.kind === 'number') {
           view = view.replace(/<\/div>$/, '<div class="rb-v-box">Students type a number</div></div>');
         }
