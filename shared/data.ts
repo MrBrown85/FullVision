@@ -1084,7 +1084,28 @@ export function _broadcastChange(cid: string, field: string) {
 /* A create landed here and its local id became a server id. The outbox is
    shared, so the tab that queued the create is often not the one that sent
    it; every tab holding the local id in memory needs the new one. */
-export function _broadcastRekey(cid: string, kind: string, localId: string, serverId: string, extra?: any) {
+// What a re-key may carry beside the ids: the student's person and place, and that another tab already did the rest.
+export interface RekeyExtra {
+  personId?: string | null;
+  rosterPosition?: number;
+  remote?: boolean;
+}
+// What a tab tells the others when a create lands (BroadcastChannel 'rekey').
+export interface RekeyMessage {
+  type?: string;
+  cid?: string;
+  kind?: string;
+  localId?: string;
+  serverId?: string;
+  extra?: RekeyExtra | null;
+}
+export function _broadcastRekey(
+  cid: string,
+  kind: string,
+  localId: string,
+  serverId: string,
+  extra?: RekeyExtra | null,
+) {
   if (!_crossTabChannel) return;
   try {
     _crossTabChannel.postMessage({
@@ -1105,7 +1126,7 @@ export function _broadcastRekey(cid: string, kind: string, localId: string, serv
    keeps _rekeyField off localStorage). A course moves in COURSES only: the
    wizard's replay (_migrateCourseDataLocalToCanonical) ran in the other tab. */
 export var _applyingRemoteRekey = false;
-export function _applyRemoteRekey(msg: any) {
+export function _applyRemoteRekey(msg: RekeyMessage | null | undefined) {
   if (!msg || !msg.cid || !msg.kind || !msg.localId || !msg.serverId) return;
   if (msg.kind === 'course') {
     var saved = _readCopy('courses', null, null);
@@ -1978,9 +1999,34 @@ export function _applyIdRekeysToStatuses(cid: string, statuses: Record<string, a
    outbox; the second caller finds nothing left to do. */
 export var _IDMAP_KEY = 'fv-idmap-v1';
 export var _idmapRaw: string | null = null;
-export var _idmapCache: Record<string, Record<string, any>> | null = null;
+// What the idmap (fv-idmap-v1) keeps of a create that waits in the outbox, by class then 'kind:localId'.
+export interface PendingCreate {
+  entryId: string;
+  cid: string;
+  kind: string;
+  localId: string;
+  endpoint: string | null;
+  queued: boolean;
+  at: number;
+  /** A row inside save_categories or upsert_rubric: its place in the list. */
+  index?: number;
+  /** A criterion inside upsert_rubric: the rubric it belongs to. */
+  parent?: string;
+  /** A student: the place in the roster. */
+  rosterPosition?: number;
+  /** A course: a copy, so the class can be put back after a reload. */
+  row?: FvCourse;
+  /** A check inside upsert_rubric: its criterion's place, its level. */
+  critIndex?: number;
+  level?: number;
+  /** What the rubric's save sent, for the read-back of its new rows (shared/rubric-rows-as-sent.ts). */
+  sent?: import('./rubric-rows-as-sent.ts').SentCriterion[] | null;
+  _serverRubricId?: string;
+}
+export type PendingCreateMap = Record<string, Record<string, PendingCreate>>;
+export var _idmapCache: PendingCreateMap | null = null;
 
-export function _idmap(): Record<string, Record<string, any>> {
+export function _idmap(): PendingCreateMap {
   var raw: string | null = null;
   try {
     raw = localStorage.getItem(_IDMAP_KEY);
@@ -1999,7 +2045,7 @@ export function _idmap(): Record<string, Record<string, any>> {
   return _idmapCache;
 }
 
-export function _writeIdmap(map: any) {
+export function _writeIdmap(map: PendingCreateMap) {
   var raw = JSON.stringify(map);
   _idmapCache = map;
   _idmapRaw = raw;
@@ -2039,15 +2085,15 @@ export function _registerPendingCreate(
   cid: string,
   kind: string,
   localId: string | undefined | null,
-  endpoint: string,
-  extra?: any,
+  endpoint: string | null,
+  extra?: (Partial<Omit<PendingCreate, 'entryId'>> & { entryId?: string | null }) | null,
 ) {
   if (!cid || !kind || !localId || _isUuid(localId)) return null;
   var map = _idmap();
   var course = map[cid] || (map[cid] = {});
   var key = _pendingKey(kind, localId);
   if (course[key]) return course[key];
-  var rec: Record<string, any> = {
+  var rec: PendingCreate = {
     entryId: (extra && extra.entryId) || _newEntryId(),
     cid: cid,
     kind: kind,
@@ -2058,7 +2104,8 @@ export function _registerPendingCreate(
   };
   if (extra) {
     Object.keys(extra).forEach(function (k) {
-      if (k !== 'entryId' && extra[k] !== undefined) rec[k] = extra[k];
+      if (k !== 'entryId' && (extra as Loose<PendingCreate>)[k] !== undefined)
+        (rec as Loose<PendingCreate>)[k] = (extra as Loose<PendingCreate>)[k];
     });
   }
   course[key] = rec;
@@ -2066,7 +2113,7 @@ export function _registerPendingCreate(
   return rec;
 }
 
-export function _unregisterPendingCreate(rec: Record<string, any>) {
+export function _unregisterPendingCreate(rec: Pick<PendingCreate, 'cid' | 'kind' | 'localId'> | null | undefined) {
   if (!rec) return;
   var map = _idmap();
   var course = map[rec.cid];
@@ -2103,8 +2150,8 @@ export function _pendingCreateFor(kind: string, localId: string) {
   return null;
 }
 
-export function _pendingCreatesByEntry(entryId: string) {
-  var out: any[] = [];
+export function _pendingCreatesByEntry(entryId: string | null | undefined) {
+  var out: PendingCreate[] = [];
   if (!entryId) return out;
   var map = _idmap();
   Object.keys(map).forEach(function (cid) {
@@ -2117,7 +2164,7 @@ export function _pendingCreatesByEntry(entryId: string) {
 
 /* Pending local ids of every kind but course: a write under a local course
    id is replayed by _migrateCourseDataLocalToCanonical, not re-keyed. */
-export function _isPendingLocalId(id: string) {
+export function _isPendingLocalId(id: unknown) {
   if (!id || typeof id !== 'string' || _isUuid(id)) return false;
   var map = _idmap();
   var cids = Object.keys(map);
@@ -2133,7 +2180,7 @@ export function _isPendingLocalId(id: string) {
 
 /* An id a write may carry: the server's, or a local one whose create is
    queued (the write waits behind it and is re-keyed when it lands). */
-export function _isSendableId(id: any) {
+export function _isSendableId(id: unknown) {
   return _isUuid(id) || _isPendingLocalId(id);
 }
 
@@ -2193,8 +2240,8 @@ export function _paramKind(endpoint: string, name: string) {
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
 /* Local ids in this payload whose create is still pending. */
-export function _blockedLocalIds(endpoint: string, params: Record<string, any>) {
-  var ids: any[] = [];
+export function _blockedLocalIds(endpoint: string, params: Record<string, unknown> | null | undefined) {
+  var ids: string[] = [];
   _mapIdParams(endpoint, params, function (kind: string, value) {
     if (!_isUuid(value) && _pendingCreateFor(kind, value) && ids.indexOf(value) < 0) ids.push(value);
     return value;
@@ -2223,8 +2270,8 @@ export function _resolveKnownId(kind: string, id: string) {
   return id;
 }
 
-export function _applyKnownRekeys(endpoint: string, params: Record<string, any>) {
-  var mapped: Record<string, any> = _mapIdParams(endpoint, params, _resolveKnownId);
+export function _applyKnownRekeys(endpoint: string, params: Record<string, unknown>) {
+  var mapped = _mapIdParams(endpoint, params, _resolveKnownId);
   if (mapped.changed) {
     Object.keys(mapped.payload).forEach(function (name) {
       params[name] = mapped.payload[name];
@@ -2246,7 +2293,7 @@ export function _rewriteQueuedIds(kind: string, localId: string, serverId: strin
     // A key given at push (a quiz save's 'id:' + its assessment) follows the id too.
     var keyed = entry.key === 'id:' + localId;
     if (!mapped.changed && !waiting && !keyed) return null;
-    var next: Record<string, any> = {
+    var next: QueueRewrite = {
       payload: mapped.payload,
       blockedOn: _blockedLocalIds(entry.endpoint, mapped.payload),
     };
@@ -2269,8 +2316,16 @@ export function _readFieldForRekey(field: string, cid: string) {
 /* Apply transform(value) → changed to a field's cache + gb-* copy and to its
    server baseline. Nothing is diffed or sent: writes that mention the row
    are already in the outbox and are re-keyed there. */
-export function _rekeyField(field: string, cid: string, transform: (...args: any[]) => any) {
-  var value = _readFieldForRekey(field, cid);
+// A class's value of any field the re-key reaches: what a transform is handed.
+type RekeyValue = DataCache[ServerBaselineField][string] & Record<string, unknown>;
+export function _rekeyField<F extends ServerBaselineField>(
+  field: F,
+  cid: string,
+  transform: (value: DataCache[F][string]) => boolean,
+): void;
+export function _rekeyField(field: string, cid: string, transform: (value: Record<string, unknown>) => boolean): void;
+export function _rekeyField(field: string, cid: string, transform: (value: RekeyValue) => boolean): void {
+  var value = _readFieldForRekey(field, cid) as RekeyValue;
   var dataKey = _DATA_KEYS[field];
   var wrote = false;
   if (value !== undefined && transform(value)) {
@@ -2285,12 +2340,12 @@ export function _rekeyField(field: string, cid: string, transform: (...args: any
       _broadcastChange(cid, field);
     }
   }
-  if (_hasServerState(field, cid)) transform((_serverState as ServerStateByName)[field][cid]);
+  if (_hasServerState(field, cid)) transform((_serverState as ServerStateByName)[field][cid] as RekeyValue);
   // This tab's own copy gets the change the baseline gets, unless the
   // write above just kept the new text.
   var kept = dataKey && !wrote && _keptValue(_keptText['gb-' + dataKey + '-' + cid], null);
   // Set directly: this text is the kept one re-keyed, not memory just read or saved (_scoresApart stays).
-  if (kept && transform(kept)) _keptText['gb-' + dataKey + '-' + cid] = JSON.stringify(kept);
+  if (kept && transform(kept as RekeyValue)) _keptText['gb-' + dataKey + '-' + cid] = JSON.stringify(kept);
   if (field === 'statuses' || (_withdrawnRecordFields() as Record<string, any>)[field])
     _rekeyWithdrawnRecords(field, cid, transform);
 }
@@ -2298,27 +2353,36 @@ export function _rekeyField(field: string, cid: string, transform: (...args: any
 /* A withdrawn student's records (getWithdrawnStudents) hold the same values
    as the class's maps, for one student. Each is re-keyed by the transform
    the map got, as a one-student map; statuses are keyed 'sid:aid' already. */
-export function _rekeyWithdrawnRecords(field: string, cid: string, transform: (...args: any[]) => any) {
+export function _rekeyWithdrawnRecords(
+  field: string,
+  cid: string,
+  transform: (value: Record<string, unknown>) => boolean,
+) {
   _rekeyField('withdrawn', cid, function (list) {
     var changed = false;
     (Array.isArray(list) ? list : []).forEach(function (w) {
       var records = w && w.records;
-      if (!records || records[field] === undefined) return;
+      if (!records || (records as Record<string, unknown>)[field] === undefined) return;
       if (field === 'statuses') {
-        if (transform(records.statuses)) changed = true;
+        if (transform(records.statuses as Record<string, unknown>)) changed = true;
         return;
       }
-      var one: Record<string, any> = {};
-      one[w.student && w.student.id] = records[field];
+      var one: Record<string, unknown> = {};
+      one[w.student && w.student.id] = (records as Record<string, unknown>)[field];
       if (!transform(one)) return;
-      records[field] = one[Object.keys(one)[0]];
+      (records as Record<string, unknown>)[field] = one[Object.keys(one)[0]];
       changed = true;
     });
     return changed;
   });
 }
 
-export function _rekeyRowId(rows: any[], localId: string, serverId: string, patch?: any) {
+export function _rekeyRowId(
+  rows: { id?: string | null }[] | null | undefined,
+  localId: string,
+  serverId: string,
+  patch?: Record<string, unknown> | null,
+) {
   var changed = false;
   (Array.isArray(rows) ? rows : []).forEach(function (row) {
     if (row && row.id === localId) {
@@ -2332,7 +2396,7 @@ export function _rekeyRowId(rows: any[], localId: string, serverId: string, patc
 
 /* Move obj[localId] to obj[serverId]. Two lists are joined; otherwise the
    server-keyed value wins. */
-export function _rekeyObjectKey(obj: Record<string, any>, localId: string, serverId: string) {
+export function _rekeyObjectKey(obj: Record<string, unknown> | null | undefined, localId: string, serverId: string) {
   if (!obj || typeof obj !== 'object' || obj[localId] === undefined) return false;
   var moving = obj[localId];
   delete obj[localId];
@@ -2341,7 +2405,11 @@ export function _rekeyObjectKey(obj: Record<string, any>, localId: string, serve
   return true;
 }
 
-export function _rekeyStatusKeys(statuses: Record<string, any>, localId: string, serverId: string) {
+export function _rekeyStatusKeys(
+  statuses: Record<string, unknown> | null | undefined,
+  localId: string,
+  serverId: string,
+) {
   if (!statuses) return false;
   var changed = false;
   Object.keys(statuses).forEach(function (key) {
@@ -2377,10 +2445,10 @@ export function _rekeyScoreEntries(
 }
 
 /* goals / reflections / overrides are { sid: { sectionId: … } }. */
-export function _rekeyInnerKeys(obj: Record<string, any>, localId: string, serverId: string) {
+export function _rekeyInnerKeys(obj: Record<string, unknown> | null | undefined, localId: string, serverId: string) {
   var changed = false;
   Object.keys(obj || {}).forEach(function (sid) {
-    if (_rekeyObjectKey(obj[sid], localId, serverId)) changed = true;
+    if (_rekeyObjectKey((obj as Record<string, Record<string, unknown>>)[sid], localId, serverId)) changed = true;
   });
   return changed;
 }
@@ -2388,11 +2456,11 @@ export function _rekeyInnerKeys(obj: Record<string, any>, localId: string, serve
 export function _rekeyStudentRefs(cid: string, localId: string, serverId: string) {
   const fields = 'scores observations notes flags termRatings goals goalDates coreSelf reflections overrides';
   fields.split(' ').forEach(function (field) {
-    _rekeyField(field, cid, function (obj: Record<string, any>) {
+    _rekeyField(field, cid, function (obj: Record<string, unknown>) {
       return _rekeyObjectKey(obj, localId, serverId);
     });
   });
-  _rekeyField('studentProfileSummaries', cid, function (obj: Record<string, any>) {
+  _rekeyField('studentProfileSummaries', cid, function (obj) {
     if (!_rekeyObjectKey(obj, localId, serverId)) return false;
     var row = obj[serverId];
     if (row && typeof row === 'object') {
@@ -2483,7 +2551,7 @@ export function _rekeyAssessmentReference(cid: string, kind: string, localId: st
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
-export function _rekey(cid: string, kind: string, localId: string, serverId: string, extra?: any) {
+export function _rekey(cid: string, kind: string, localId: string, serverId: string, extra?: RekeyExtra | null) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
   if (_LEARNING_MAP_KINDS[kind]) {
@@ -2524,7 +2592,7 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
     delete _tagToSectionCache[cid];
     if (kind === 'section') {
       ['goals', 'goalDates', 'reflections', 'overrides'].forEach(function (field) {
-        _rekeyField(field, cid, function (obj: Record<string, any>) {
+        _rekeyField(field, cid, function (obj: Record<string, unknown>) {
           return _rekeyInnerKeys(obj, localId, serverId);
         });
       });
@@ -2534,9 +2602,9 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
         return _rekeyScoreEntries(scores, 'tagId', localId, serverId);
       });
       var rubricLinksMoved = false;
-      _rekeyField('rubrics', cid, function (rubrics: Record<string, any>) {
+      _rekeyField('rubrics', cid, function (rubrics) {
         var changed = false;
-        (rubrics || []).forEach(function (r: any) {
+        (rubrics || []).forEach(function (r) {
           // The whole rubric's competencies, then each criterion's.
           if (r && Array.isArray(r.tagIds) && r.tagIds.indexOf(localId) >= 0) {
             r.tagIds = r.tagIds.map(function (id: string) {
@@ -2576,14 +2644,14 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
       });
     }
   } else if (kind === 'rubric') {
-    _rekeyField('rubrics', cid, function (rows: any[]) {
+    _rekeyField('rubrics', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'rubric', localId, serverId);
   } else if (kind === 'criterion') {
-    _rekeyField('rubrics', cid, function (rubrics: Record<string, any>) {
+    _rekeyField('rubrics', cid, function (rubrics) {
       var changed = false;
-      (rubrics || []).forEach(function (r: any) {
+      (rubrics || []).forEach(function (r) {
         if (_rekeyRowId(r && r.criteria, localId, serverId)) changed = true;
       });
       return changed;
@@ -2593,16 +2661,16 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
     });
   } else if (kind === 'check') {
     // An Advanced Rubric checkbox: in its criterion's list and in the ticks.
-    _rekeyField('rubrics', cid, function (rubrics: Record<string, any>) {
+    _rekeyField('rubrics', cid, function (rubrics) {
       var changed = false;
-      (rubrics || []).forEach(function (r: any) {
-        (r && r.criteria ? r.criteria : []).forEach(function (c: any) {
+      (rubrics || []).forEach(function (r) {
+        (r && r.criteria ? r.criteria : []).forEach(function (c) {
           if (_rekeyRowId(c && c.checks, localId, serverId)) changed = true;
         });
       });
       return changed;
     });
-    _rekeyField('rubricChecks', cid, function (checks: any) {
+    _rekeyField('rubricChecks', cid, function (checks) {
       var changed = false;
       Object.keys(checks || {}).forEach(function (key) {
         var list = checks[key];
@@ -2621,7 +2689,7 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
     });
     _rekeyAssessmentReference(cid, 'module', localId, serverId);
   } else if (kind === 'category') {
-    _rekeyField('categories', cid, function (rows: any[]) {
+    _rekeyField('categories', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'category', localId, serverId);
@@ -2631,14 +2699,14 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
       Object.keys(obs || {}).forEach(function (sid) {
         if (_rekeyRowId(obs[sid], localId, serverId)) changed = true;
         // A follow-up is an observation on the server, kept under its own.
-        (obs[sid] || []).forEach(function (ob: any) {
+        (obs[sid] || []).forEach(function (ob) {
           if (ob && _rekeyRowId(ob.followUps, localId, serverId)) changed = true;
         });
       });
       return changed;
     });
   } else if (kind === 'observationTemplate') {
-    _rekeyField('observationTemplates', cid, function (rows: any[]) {
+    _rekeyField('observationTemplates', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
   } else if (kind === 'resource') {
@@ -2676,9 +2744,9 @@ export function _serverIdFrom(rec: Record<string, any>, data: Record<string, any
 
 /* The outbox entry `entryId` succeeded with `data`, having sent `sent`: re-key every local id
    it created. Safe to call twice; the second call finds no record. */
-export function _onCreateLanded(entryId: string, data: any, sent?: any) {
-  sent = sent || _sentDirect[entryId];
-  delete _sentDirect[entryId];
+export function _onCreateLanded(entryId: string | null | undefined, data: any, sent?: any) {
+  sent = sent || _sentDirect[entryId as string];
+  delete _sentDirect[entryId as string];
   var recs = _pendingCreatesByEntry(entryId);
   if (!recs.length) return;
   var rubricIds: Record<string, any> = {};
@@ -2700,14 +2768,14 @@ export function _onCreateLanded(entryId: string, data: any, sent?: any) {
       return;
     }
     _unregisterPendingCreate(rec);
-    var extra: { personId: any; rosterPosition: any } | null = null;
+    var extra: RekeyExtra | null = null;
     if (rec.kind === 'student') extra = { personId: data && data.student_id, rosterPosition: rec.rosterPosition };
     _rekey(rec.cid, rec.kind, rec.localId, serverId, extra);
     if (rec.kind === 'rubric') rubricIds[rec.localId] = serverId;
   });
   recs.forEach(function (rec) {
     if (rec.kind !== 'criterion' && rec.kind !== 'check') return;
-    var serverRubricId = rubricIds[rec.parent] || _resolveKnownId('rubric', rec.parent);
+    var serverRubricId = rubricIds[rec.parent as string] || _resolveKnownId('rubric', rec.parent as string);
     // A row added to a rubric whose own create landed in an earlier page: upsert_rubric answers with the rubric's id.
     if (!_isUuid(serverRubricId) && rec.endpoint === 'upsert_rubric' && _isUuid(data)) serverRubricId = data;
     if (!_isUuid(serverRubricId)) {
@@ -2719,7 +2787,7 @@ export function _onCreateLanded(entryId: string, data: any, sent?: any) {
   var criteria = recs.filter(function (rec) {
     return (rec.kind === 'criterion' || rec.kind === 'check') && rec._serverRubricId;
   });
-  return criteria.length ? _resolveRubricCriteria(entryId, criteria, sent) : undefined;
+  return criteria.length ? _resolveRubricCriteria(entryId as string, criteria, sent) : undefined;
 }
 /* What an upsert_rubric sent straight to the server (no outbox) sent, for the read-back of its new rows. */
 export var _sentDirect: Record<string, any> = {};
@@ -2729,7 +2797,7 @@ export var _sentDirect: Record<string, any> = {};
 /* create_course landed: the class moves to its server id and everything the
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
    no longer holds the local row, so the record keeps a copy. */
-export function _onCourseCreated(rec: Record<string, any>, canonicalId: string) {
+export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
   var localId = rec.localId;
   var course = Object.assign({}, COURSES[localId] || rec.row || { name: 'Untitled Class' }, { id: canonicalId });
   if (!course.__pendingLocalId) course.__pendingLocalId = localId;
@@ -2745,7 +2813,7 @@ export function _onCourseCreated(rec: Record<string, any>, canonicalId: string) 
 
 /* A create that will never land: forget it, and drop the writes waiting on
    it. `failed` dead-letters them so the loss is visible. */
-export function _onCreateAbandoned(entryId: string, failed: boolean, error?: any) {
+export function _onCreateAbandoned(entryId: string | null | undefined, failed: boolean, error?: any) {
   var q = window.v2Queue;
   _pendingCreatesByEntry(entryId).forEach(function (rec) {
     _unregisterPendingCreate(rec);
@@ -2815,8 +2883,8 @@ export function _onRestoreLanded(payload: Record<string, any>, data: Record<stri
   _rekeyField('students', cid, function (rows) {
     var changed = false;
     (Array.isArray(rows) ? rows : []).forEach(function (s) {
-      if (s && map[s.personId]) {
-        s.personId = map[s.personId];
+      if (s && map[s.personId as string]) {
+        s.personId = map[s.personId as string];
         changed = true;
       }
     });

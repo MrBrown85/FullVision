@@ -3,7 +3,7 @@
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 import { ClassCopies } from './class-copies.ts';
 
-export type PendingCreates = Record<string, Record<string, { kind?: string; queued?: boolean; localId?: string }>>;
+export type PendingCreates = import('./data.ts').PendingCreateMap;
 
 /* ── Loading: the server's rows in the per-student shape (moved from shared/data.js, Nov 17) ── */
 
@@ -930,7 +930,7 @@ export function _persistObservationTemplatesToCanonical(cid: string, prev: FvObs
         payload.id = null;
         ops.push(
           window.upsertObservationTemplate(cid, payload, { entryId: rec.entryId }).then(function (res) {
-            if (res && !res.error) _onCreateLanded(rec.entryId, res.data);
+            if (res && !res.error) _onCreateLanded(rec!.entryId, res.data);
           }),
         );
       } else {
