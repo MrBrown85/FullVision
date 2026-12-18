@@ -30,7 +30,6 @@ interface ReportsTab {
 /** The class fit the Reports page keeps (what ReportOne's layout measured): one entry per student, by id. */
 interface ReportsFitSummary {
   perStudent: Record<string, { sheets: number; used: number; html?: string; name?: string; [field: string]: any }>;
-  [field: string]: any;
 }
 
 /** An issued copy of the progress reports (ReportIssues.load), as the page paints it. */
@@ -38,7 +37,6 @@ interface ReportsIssueRec {
   students: { sid: string; name?: string; html?: string }[];
   paper?: string;
   cid?: string;
-  [field: string]: any;
 }
 
 /** A reporting term as the Reports page reads it: calc.js ReportTerm with its two dates, which the page always has. */
@@ -55,7 +53,10 @@ interface PhoneScreenDesc {
   sid?: string | null;
   aid?: string | null;
   ids?: string[];
-  [field: string]: any;
+  only?: string;
+  student?: string;
+  aids?: string[];
+  kinds?: string[];
 }
 
 /** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
@@ -78,7 +79,6 @@ interface QuizConfirmLevel {
   level: number;
   mod?: number;
   suggested?: number | null;
-  [field: string]: any;
 }
 
 /** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
@@ -91,7 +91,6 @@ interface QuizConfirmRow {
   points?: number | null;
   outOf?: number;
   waiting?: number;
-  [field: string]: any;
 }
 
 /** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
@@ -101,7 +100,6 @@ interface QuizWant {
   sugg?: number;
   suggOutOf?: number;
   outOf?: number | null;
-  [field: string]: any;
 }
 
 /** One cell a Confirm writes. */

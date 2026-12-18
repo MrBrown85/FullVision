@@ -338,9 +338,9 @@ export const ReportOne = (function () {
       p.off = swap(p.off);
     });
     ['removed', 'titles', 'lines'].forEach(function (bag) {
-      if (raw[bag] && typeof raw[bag] === 'object') {
-        delete raw[bag]['grade-table'];
-        delete raw[bag]['missing-work'];
+      if ((raw as Loose<RORaw>)[bag] && typeof (raw as Loose<RORaw>)[bag] === 'object') {
+        delete ((raw as Loose<RORaw>)[bag] as Record<string, unknown>)['grade-table'];
+        delete ((raw as Loose<RORaw>)[bag] as Record<string, unknown>)['missing-work'];
       }
     });
     return raw;

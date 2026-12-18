@@ -27,7 +27,12 @@ interface GraderRevision {
   revision_sent_at?: string | null;
   first_submission_id?: string | null;
   first_returned_at?: string | null;
-  [field: string]: any;
+  revise_by?: string | null;
+  id?: string;
+  first_grade?: Record<string, any> | null;
+  what_to_fix?: string | null;
+  revision_note?: string | null;
+  criterion_ids?: string[];
 }
 
 /** The chips on the grader's top bar: what came in, and a second for lateness. */
@@ -40,7 +45,6 @@ interface GraderWorkChip {
 interface GraderWorkFor {
   label: string;
   noPaper?: boolean;
-  [field: string]: any;
 }
 
 /** The work pane's view: what GraderView.fresh() makes, and what the work actions add to it. */
@@ -87,7 +91,25 @@ interface GraderState {
   workHtml?: string | null;
   workLineHtml?: string | null;
   workToolsHtml?: string | null;
-  [field: string]: any;
+  reflectDrafts: Record<string, string>;
+  reflectBusy: string | null;
+  reflectMsg: { id: string; text: string } | null;
+  reflectHtml?: string | null;
+  returnHtml?: string | null;
+  showHtml?: string | null;
+  revisionHtml?: string | null;
+  moreHtml?: string | null;
+  pageListeners: AssignPageListener[] | null;
+  page: {
+    open: AssignPageState['openAssessIds'];
+    focus: string | null;
+    expanded: AssignPageState['_allExpanded'];
+    collapsed: AssignPageState['_collapsedIds'];
+    rubricViews: AssignPageState['rubricViewStates'];
+  } | null;
+  onClose: ((lastSid: string | null) => void) | null;
+  rowsNotice?: string;
+  rowsMenu?: { row: string; sid: string | null } | null;
 }
 
 /** The Assignments page's state with the grader open on it: a student is in focus and the dialog's state is set. */

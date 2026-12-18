@@ -123,7 +123,7 @@ interface BackupStudent {
   enrolledDate?: string | null;
 }
 
-interface BackupAssessment {
+interface BackupAssessment extends B20CollabSource {
   id: string;
   title?: string;
   description?: string | null;

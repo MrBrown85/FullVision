@@ -5,5 +5,4 @@ export interface L002NamedStudent {
   preferred?: string | null;
   firstName?: string | null;
   lastName?: string | null;
-  [key: string]: unknown; // any student record fits, so a record without these names is not refused
 }

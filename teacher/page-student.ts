@@ -382,7 +382,7 @@ export const PageStudent = (function () {
       return formatPoints(entry.rawPoints) + '/' + formatPoints(entry.outOf || pieceTotal(assess) || 100);
     }
     var level = entry.level != null ? entry.level : entry.score;
-    return formatScoreLevel(level, entry.mod) || String(level);
+    return formatScoreLevel(level as number, entry.mod) || String(level);
   }
 
   /* A competency's scored entries in the current term, oldest first. */
@@ -1227,7 +1227,7 @@ export const PageStudent = (function () {
      (levelWord: none in a Letter class). A bank competency's wording loads
      the first time, and the page draws again once it is here. */
   state._bankAsked = false;
-  function _compNowHtml(cid: string, tag: CalcSection, sp: number) {
+  function _compNowHtml(cid: string, tag: FvTag, sp: number) {
     if (!(sp > 0) || !window.CompetencyWording) return '';
     var l = CompetencyWording.lines(tag, Math.max(1, Math.min(4, roundLevel(sp))));
     if (!l || (!l.descriptor && !l.next)) return '';

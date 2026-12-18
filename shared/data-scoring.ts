@@ -399,7 +399,7 @@ export function _syncGroupFrom(cid: string, aid: string, sid: string, prior: any
         if (!e || e.assessmentId !== aid || (skip && skip[e.tagId as string])) return;
         var src = bySourceTag[e.tagId as string] || {};
         ['critNote', 'critBeyond'].forEach(function (field) {
-          if (!e[field] || src[field]) return;
+          if (!(e as Loose<FvScoreEntry>)[field] || (src as Loose<FvScoreEntry>)[field]) return;
           if (_rubricCriterionById(cid, a, e.tagId as string))
             _saveRubricCriterionNote(cid, m, aid, e.tagId as string, '', field);
           else if (field === 'critNote') saveTagComment(cid, m, aid, e.tagId as string, '');
@@ -470,7 +470,7 @@ export function _restoreGroupGradeAside(cid: string, aid: string, sid: string) {
   var a = _assessmentById(cid, aid);
   if (!at || !at.stored.groupGradeAside || isGroupWithheld(cid, sid, aid) || _groupRowsBlocked(cid, a)) return false;
   var holder = at.members.find(function (m) {
-    return (at as NonNullable<typeof at>).stored.groupGradeAside[m];
+    return ((at as NonNullable<typeof at>).stored.groupGradeAside as GroupGradeAside)[m];
   });
   var scores = getScores(cid) as import('../types/strict/L2-19').GroupScores;
   var own = _groupRowSkip(_groupRowSplit(cid, a), sid, sid); // the rows that are sid's own stay as they are

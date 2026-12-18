@@ -190,7 +190,7 @@ export function _clearCourseLocalState(id: string) {
 
   // Clear cache
   for (const field of Object.keys(_DATA_KEYS)) {
-    delete _cache[field][id];
+    delete (_cache as CacheByField)[field][id];
   }
 
   delete COURSES[id];

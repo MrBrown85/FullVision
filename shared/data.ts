@@ -577,8 +577,11 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       } catch (e) {
         /* ignore */
       }
-    } else if (_cache[field] && Object.prototype.hasOwnProperty.call(_cache[field], localId)) {
-      userEdits[field] = _cache[field][localId];
+    } else if (
+      (_cache as CacheByField)[field] &&
+      Object.prototype.hasOwnProperty.call((_cache as CacheByField)[field], localId)
+    ) {
+      userEdits[field] = (_cache as CacheByField)[field][localId];
     }
   });
   // 2. Clear cache for BOTH the local id (no longer valid) and the canonical
@@ -587,7 +590,7 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
   //    COURSES itself, so clearing it here deleted the class just created.
   Object.keys(_cache).forEach(function (field) {
     if (field === 'courses' || field === 'config') return;
-    var bucket = _cache[field];
+    var bucket = (_cache as CacheByField)[field];
     if (!bucket || typeof bucket !== 'object' || Array.isArray(bucket)) return;
     delete bucket[localId];
     delete bucket[canonicalId];
@@ -699,8 +702,8 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
     'withdrawn',
     'gradeReturns',
   ].forEach(function (field) {
-    if (userEdits[field] !== undefined && _cache[field]) {
-      _cache[field][canonicalId] = userEdits[field];
+    if (userEdits[field] !== undefined && (_cache as CacheByField)[field]) {
+      (_cache as CacheByField)[field][canonicalId] = userEdits[field];
       var dataKey = _DATA_KEYS[field];
       if (dataKey) _saveCopy(dataKey, canonicalId, JSON.stringify(userEdits[field]));
     }
@@ -1475,9 +1478,9 @@ export function courseToday(cid: any) {
 /* Fill a course field from this device's saved copy, or a default, without
    writing localStorage or the server baseline. */
 export function _keepOrDefaultField(cid: string, field: string, fallback: any) {
-  if (_cache[field][cid] !== undefined) return;
+  if ((_cache as CacheByField)[field][cid] !== undefined) return;
   var key = _DATA_KEYS[field];
-  _cache[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
+  (_cache as CacheByField)[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
   if (field === 'courseConfigs') _noteSettingsRead(cid);
 }
 
@@ -1498,7 +1501,7 @@ export function _noteSettingsRead(cid: string) {
 export function _persistLoadedField(cid: string, field: string, value: any) {
   if (_refreshMustSkip(cid, field)) return;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
-  _cache[field][cid] = value;
+  (_cache as CacheByField)[field][cid] = value;
   if (field === 'scores') _gradeScoresLoaded(cid); // Draft and Returned: the rows are from before this load
   if (field === 'rubrics') _noteRubricsSet(cid);
   var key = _DATA_KEYS[field];
@@ -2154,7 +2157,7 @@ export function _applyKnownRekeys(endpoint: string, params: Record<string, any>)
 export function _rewriteQueuedIds(kind: string, localId: string, serverId: string) {
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry: FvScoreEntry) {
+  q.rewrite(function (entry: QueueEntry) {
     var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k, value) {
       return k === kind && value === localId ? serverId : value;
     });
@@ -2174,7 +2177,8 @@ export function _rewriteQueuedIds(kind: string, localId: string, serverId: strin
 /* ── Rewriting the local copies ─────────────────────────────────────────── */
 
 export function _readFieldForRekey(field: string, cid: string) {
-  if (_cache[field] && _cache[field][cid] !== undefined) return _cache[field][cid];
+  if ((_cache as CacheByField)[field] && (_cache as CacheByField)[field][cid] !== undefined)
+    return (_cache as CacheByField)[field][cid];
   var dataKey = _DATA_KEYS[field];
   if (!dataKey) return undefined;
   var raw = _readCopy(dataKey, cid, undefined);
@@ -2190,7 +2194,7 @@ export function _rekeyField(field: string, cid: string, transform: (...args: any
   var wrote = false;
   if (value !== undefined && transform(value)) {
     if (_GRADE_FIELDS.has(field)) bumpGradeData();
-    _cache[field][cid] = value;
+    (_cache as CacheByField)[field][cid] = value;
     if (field === 'rubrics') _noteRubricsSet(cid);
     if (field === 'assessments') _assessmentsRekeyed++; // an id changed in place: _assessmentInClass
     // A re-key from another tab: it wrote the shared copy already.
@@ -2282,8 +2286,8 @@ export function _rekeyScoreEntries(
   var changed = false;
   Object.keys(scores || {}).forEach(function (sid) {
     (Array.isArray(scores[sid]) ? scores[sid] : []).forEach(function (e) {
-      if (e && e[prop] === localId) {
-        e[prop] = serverId;
+      if (e && (e as Loose<FvScoreEntry>)[prop] === localId) {
+        (e as Loose<FvScoreEntry>)[prop] = serverId;
         changed = true;
       }
     });
@@ -2349,7 +2353,7 @@ export function _rekeyAssessmentRefs(cid: string, localId: string, serverId: str
   _rekeyField('dibels', cid, function (dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
-  _rekeyField('observations', cid, function (obs: FvObservation) {
+  _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
     var changed = false;
     Object.keys(obs || {}).forEach(function (sid) {
       (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2477,7 +2481,7 @@ export function _rekey(cid: any, kind: any, localId: any, serverId: string, extr
       // without them. Send the rubric again now the link has an id.
       if (rubricLinksMoved && !(extra && extra.remote)) _resendRubricLinks(cid);
       _rekeyAssessmentReference(cid, 'tag', localId, serverId);
-      _rekeyField('observations', cid, function (obs: FvObservation) {
+      _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
         var changed = false;
         Object.keys(obs || {}).forEach(function (sid) {
           (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2541,7 +2545,7 @@ export function _rekey(cid: any, kind: any, localId: any, serverId: string, extr
     });
     _rekeyAssessmentReference(cid, 'category', localId, serverId);
   } else if (kind === 'observation') {
-    _rekeyField('observations', cid, function (obs: FvObservation) {
+    _rekeyField('observations', cid, function (obs: Record<string, FvObservation[]>) {
       var changed = false;
       Object.keys(obs || {}).forEach(function (sid) {
         if (_rekeyRowId(obs[sid], localId, serverId)) changed = true;
@@ -2739,7 +2743,7 @@ export function _onRestoreLanded(payload: Record<string, any>, data: Record<stri
   });
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry: FvScoreEntry) {
+  q.rewrite(function (entry: QueueEntry) {
     var changed = false;
     var next = Object.assign({}, entry.payload);
     Object.keys(next).forEach(function (name) {
@@ -2783,7 +2787,7 @@ export function _prunePendingCreates(q: any) {
   });
   if (changed) _writeIdmap(map);
   if (typeof q.rewrite === 'function') {
-    q.rewrite(function (entry: FvScoreEntry) {
+    q.rewrite(function (entry: QueueEntry) {
       if (!Array.isArray(entry.blocked_on) || !entry.blocked_on.length) return null;
       return { payload: entry.payload, blockedOn: _blockedLocalIds(entry.endpoint, entry.payload) };
     });
@@ -2945,7 +2949,7 @@ export function _scoreEntryFromCanonical(
   reportNote?: any,
   criterionOwn?: any,
 ) {
-  var entry: Record<string, any> = {
+  var entry: FvScoreEntry = {
     // Deterministic, so loading the same server data twice writes the same
     // localStorage string: a changing value here made every load look like an
     // edit to other tabs, which then reloaded too.
@@ -3603,7 +3607,7 @@ export function _loadCourseFromLS(cid: string) {
   if (_noCopyToOpen(cid)) return; // kept in the cache with no usable copy: not drawn (data-class-bundle.js)
   _cache.students[cid] = _readCopy('students', cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
-  _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, []));
+  _cache.assessments[cid] = _assessmentFieldsAgree(_readCopy('assessments', cid, [])) as FvAssessment[];
   _cache.scores[cid] = _readCopy('scores', cid, {}, true);
   _cache.overrides[cid] = _readCopy('overrides', cid, {});
   _cache.notes[cid] = _readCopy('notes', cid, {});
@@ -3748,7 +3752,7 @@ export const _PROF_FIELDS = [
 
 /* Helper: write to cache + sync */
 export function _saveCourseField(field: string, cid: string, value: any) {
-  _cache[field][cid] = value;
+  (_cache as CacheByField)[field][cid] = value;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
   if (field === 'rubrics') _noteRubricsSet(cid);
   delete _returnedSets[cid]; // Draft and Returned: the returned set is built again

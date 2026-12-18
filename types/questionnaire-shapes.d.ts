@@ -39,7 +39,10 @@ interface QnSentence {
   setCase?: string;
   setComp?: string;
   general?: boolean;
-  [field: string]: any;
+  subjects?: string[];
+  standing?: string;
+  story?: string;
+  skill?: string;
 }
 
 /** A sentence of a draft (CommentBank.draft's sentences), also kept on its row as `raw`. */
@@ -164,7 +167,6 @@ interface QnFacts {
   overall: number;
   family: Record<string, unknown>;
   classLines: Record<string, unknown>;
-  [field: string]: any;
 }
 
 /** The bank's reading of the facts for one student (CommentBank.context). */
@@ -176,7 +178,18 @@ interface QnCtx {
   _extra?: QnSentence[];
   name?: string;
   picture?: unknown;
-  [field: string]: any;
+  _family?: string;
+  _bestNote?: boolean;
+  _picks?: QnPicks;
+  _topSkill?: string;
+  _evenWord?: string;
+  _highestWord?: string;
+  _habits?: Record<string, number>;
+  habitsExcellent?: string;
+  habitsGood?: string;
+  habitToBuild?: string;
+  habitsToBuild?: string;
+  _nextSkill?: string;
 }
 
 /** A draft (CommentBank.draft, redrawHabits). */
@@ -214,7 +227,6 @@ interface QnDraftMeta {
   habit_choice?: unknown;
   approved_at?: string;
   facts_hash?: string;
-  [field: string]: any;
 }
 
 /** One change an approved comment or a draft row shows (staleness, pronounChanges, nameChanges, claimChanges). */
@@ -269,7 +281,7 @@ interface QnAttendance {
   lates: number | null;
   prevAbsences?: number | null;
   prevLates?: number | null;
-  [field: string]: any;
+  [field: string]: number | string | boolean | null | undefined; // also each field's PrevTerm and ThisTerm (shared/data-term-ratings.ts getTermAttendance)
 }
 
 /** What page-reports.js hands configure(). */

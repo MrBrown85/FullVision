@@ -282,7 +282,7 @@ export const GraderRowDraw = (function () {
     rowId: string,
   ) {
     var R = W.GraderGroupRows;
-    var menu = ps._grader.rowsMenu || {};
+    var menu = (ps._grader.rowsMenu || {}) as { row?: string; sid?: string | null };
     var head =
       sec.querySelector('.grdr-head') || sec.querySelector('.grdl-name-row') || sec.querySelector('.grsp-standard');
     var more = _rowMoreHtml(cid, a, view, split, rowId, menu.row === rowId && !menu.sid);

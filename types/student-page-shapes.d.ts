@@ -19,7 +19,40 @@ interface StudentRouteReply {
   also_present?: any;
   retry_after?: number;
   /** What a route adds that this page reads by name (a page reply's assessments, a `seen` list, the lock, …). */
-  [field: string]: any;
+  questionnaires?: any[];
+  submitted_at?: string;
+  retry_after_s?: number;
+  parts?: any[];
+  context?: Record<string, any>;
+  session_token?: string | null;
+  expires_at?: string | null;
+  enrollment_id?: string;
+  assessments?: any[];
+  files?: any[];
+  reflection?: any;
+  url?: string;
+  pages?: any[];
+  original?: boolean;
+  closed_on?: string;
+  finish_by?: string;
+  late?: boolean;
+  missing?: any[];
+  opens_on?: string;
+  reflect_on_feedback?: boolean;
+  replayed?: boolean;
+  room?: number;
+  send_work?: boolean;
+  sent_at?: string;
+  state?: string;
+  submission_id?: string;
+  tries_left?: number;
+  version?: number;
+  classes?: Array<{
+    enrollment_id: string;
+    student: { first_name: string };
+    course: { name: string; block: string };
+    to_do: number;
+  }>;
 }
 
 /** A class a signed-in student has opened on this device: the Switch Class list. */
@@ -28,7 +61,6 @@ interface StudentClassEntry {
   name: string;
   block: string;
   news?: number;
-  [field: string]: any;
 }
 
 /** One level in a sample grade: a competency's, or a rubric criterion's (then with Went Beyond and the line for one student). */
@@ -101,7 +133,6 @@ interface StudentFormRow {
   id: string;
   state?: string;
   sent_at?: string;
-  [field: string]: any;
 }
 
 /** One sample score row of a demo grade, as the teacher holds it. */
@@ -355,7 +386,6 @@ interface SvView {
     line: string;
     minutes: number | null;
     state: string;
-    [field: string]: any;
   }>;
   learning: SvLearning | null;
   reflectOn: boolean;

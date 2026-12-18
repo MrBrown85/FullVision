@@ -370,7 +370,8 @@ export function _loadSavedCopy(cid: string) {
   _cache.categories[cid] = _readCopy('categories', cid, []);
   if (meta.dirty || meta.settings !== _SAVED_SETTINGS) return;
   Object.keys(_SERVER_STATE_FIELDS).forEach(function (field) {
-    if (_cache[field][cid] !== undefined) _rememberServerState(field, cid, _cache[field][cid]);
+    if ((_cache as CacheByField)[field][cid] !== undefined)
+      _rememberServerState(field, cid, (_cache as CacheByField)[field][cid]);
   });
   const version = meta.store ? meta.store.version : meta.version;
   if (version != null) _classVersion[cid] = Number(version);

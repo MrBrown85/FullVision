@@ -160,7 +160,7 @@ export const AssignRevisions = (function () {
     g.revisionBusy = true;
     g.revisionMsg = null;
     _refreshGraderChrome();
-    Grader.cancelRevision(cid, sid, a.id, r.id, _revisionKey('rc')).then(function (res) {
+    Grader.cancelRevision(cid, sid, a.id, r.id as string, _revisionKey('rc')).then(function (res) {
       g.revisionBusy = false;
       if (
         pageState._grader !== g ||

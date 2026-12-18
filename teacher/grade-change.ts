@@ -211,8 +211,8 @@ export const GradeChange = (function () {
     if (!a) return false;
     fields.forEach(function (f) {
       KEYS[f as 'factor'].forEach(function (k) {
-        if (k in before) a[k] = before[k];
-        else delete a[k];
+        if (k in before) (a as Loose<FvAssessment>)[k] = (before as Loose<FvAssessment>)[k];
+        else delete (a as Loose<FvAssessment>)[k];
       });
     });
     G.saveAssessments(cid, list);

@@ -210,7 +210,7 @@ export const ReportQnBrowseCases = (function () {
 
   /* The cases a bank sentence is for, within a part: one, or every case a
      frame with a slot can serve. */
-  function browseCase(part: string, s: QnBrowseSentence) {
+  function browseCase(part: string, s: QnBrowseSentence): string[] {
     if (s.setCase) return [s.setCase];
     var when = s.when || {};
     var needs = s.needs || [];
@@ -235,7 +235,7 @@ export const ReportQnBrowseCases = (function () {
         return PROFICIENCY_WORDS.map(function (w) {
           return 'p:' + w;
         });
-      return /^(ie|languageGoals|iepGoals)$/.test(g || '') ? [g] : ['other'];
+      return /^(ie|languageGoals|iepGoals)$/.test(g || '') ? [g as string] : ['other'];
     }
     if (part === 'bestPiece') return has('bestNote') ? ['note'] : has('assignment') ? ['noNote'] : ['note', 'noNote'];
     if (part === 'strengths') {
@@ -297,7 +297,7 @@ export const ReportQnBrowseCases = (function () {
       return MISSING_CASES.slice();
     }
     if (part === 'nextStep') {
-      var key = s.skill || when.nextSkill || '';
+      var key = (s.skill || when.nextSkill || '') as string;
       if (step === 'home' || s.group === 'For the Family') {
         var hf = fam || (key && _familyOfSkill(key)) || '';
         return ['home:' + (hf || 'any') + (key && hf ? ':' + key : '')];

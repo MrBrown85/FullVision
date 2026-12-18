@@ -83,7 +83,7 @@ export const CmEditActions = (function () {
   // proficiency (grades 8–9), Extending First otherwise.
   // Grades 10–12 report a %, so their Counts As starts on the BC Letter
   // Bands (Colin, 2026-10-29); other grades keep the default scale (null).
-  function _cmDefaultGradingScale(gradeLevel: unknown) {
+  function _cmDefaultGradingScale(gradeLevel: string) {
     if (_cmDefaultGradingSystem({ gradeLevel: gradeLevel }) !== 'letter') return null;
     return {
       boundaries: structuredClone(DEFAULT_GRADING_SCALE.boundaries),
@@ -92,7 +92,7 @@ export const CmEditActions = (function () {
     };
   }
 
-  function _cmDefaultLevelOrder(gradeLevel: unknown) {
+  function _cmDefaultLevelOrder(gradeLevel: string) {
     return _cmDefaultGradingSystem({ gradeLevel: gradeLevel }) === 'proficiency' ? 'asc' : 'desc';
   }
 

@@ -203,7 +203,7 @@ export const CommentBankHabits = (function () {
     var f: Partial<CbFacts> = ctx._f || {};
     var toks = d.tokens(keys, def.form, f.family || '');
     var out = Object.assign({}, ctx);
-    out[slot] = d.text(toks, f);
+    (out as Slots<CbCtx>)[slot] = d.text(toks, f);
     out._toks = Object.assign({}, ctx._toks);
     out._toks[slot] = toks;
     out._facts = Object.assign({}, ctx._facts);
@@ -212,7 +212,7 @@ export const CommentBankHabits = (function () {
     });
     if (slot === 'habitsUsually' || slot === 'habitsUsuallyMore') {
       var short = keys.length <= 2 ? 'yes' : '';
-      out[slot + 'Short'] = short;
+      (out as Slots<CbCtx>)[slot + 'Short'] = short;
       out._facts[slot + 'Short'] = out._facts[slot];
     }
     return out;

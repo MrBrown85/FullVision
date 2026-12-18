@@ -80,14 +80,12 @@ interface AssignCategory {
   name?: string;
   weight?: number | string;
   displayOrder?: number;
-  [field: string]: any;
 }
 
 /** A module as the Assignments List reads it. */
 interface AssignModule {
   id: string;
   name?: string;
-  [field: string]: any;
 }
 
 /** A page of staged work: the thumbnail is what the screen draws. */
@@ -390,7 +388,12 @@ interface RORaw {
   parts?: unknown;
   perStudent?: unknown;
   options?: unknown;
-  [field: string]: any;
+  feedback?: unknown;
+  lines?: unknown;
+  removed?: unknown;
+  setup?: unknown;
+  titles?: unknown;
+  wording?: unknown;
 }
 
 /** A class's saved report settings. */
@@ -399,7 +402,6 @@ interface RORc {
   form?: unknown;
   one?: unknown;
   gradeReport?: unknown;
-  [field: string]: any;
 }
 
 /** A built form (ReportSheets, v6) as One Report reads it. */

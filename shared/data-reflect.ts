@@ -469,7 +469,7 @@ export function sendStudentReflection(
   if (
     kept &&
     ['makes_sense', 'question', 'plan', 'went_well'].every(function (k) {
-      return (kept[k] || null) === words[k];
+      return ((kept as Loose<B20Reflection>)[k] || null) === words[k];
     })
   ) {
     return { ok: true, reflection: _studentReflection(kept) };

@@ -41,7 +41,6 @@ interface B20CourseUpdates {
   block?: string | null;
   curriculumTags?: string[] | null;
   archived?: boolean;
-  [field: string]: any;
 }
 
 /** A reporting term as it is kept: the server's spelling of the keys. */
@@ -276,18 +275,21 @@ interface B20ObservationOpts {
 interface B20CollabConfig {
   pairs?: string[][];
   groups?: string[][];
-  excludedStudents?: any; // student ids; the panel's own shape
+  excludedStudents?: string[];
   groupCount?: number;
   gradedSeparately?: string[];
-  groupGradeAside?: Record<string, any>;
-  [field: string]: any; // the rows graded for each student (shared/data-group-rows.ts) add their own keys
+  groupGradeAside?: GroupGradeAside;
+  eachStudent?: string[]; // the rows graded for each student (shared/data-group-rows.ts)
+  apart?: Record<string, string[]>; // student id → the rows graded apart from the group
 }
 
+/** The group's grade set aside, under the student who holds it. */
+type GroupGradeAside = Record<string, { entries?: FvScoreEntry[]; checks?: string[] }>;
+
 /** What the collaboration helpers read of a piece of work: a cache row, a backup row or `{ collaboration }`. */
-interface B20CollabSource {
+interface B20CollabSource extends B20CollabConfig {
   collaboration?: string;
   collabMode?: string;
-  [field: string]: any;
 }
 
 /** The arguments of create_assessment: the last four go only when set. */
@@ -348,12 +350,17 @@ interface B20BundleAssessment {
   id: string;
   score_mode?: string;
   tag_ids?: string[];
-  [field: string]: any;
+  quiz_assessing?: number[];
+  quiz_dropped_points?: number | string;
+  quiz_later?: Array<[number, string]>;
+  quiz_assessing?: number[];
+  quiz_dropped_points?: number | string;
+  quiz_later?: Array<[number, string]>;
 }
 
 /** The gradebook part of get_class_bundle: lists, and compact rows that point into them by position. */
 interface B20BundleGradebook {
-  students?: { enrollment_id?: string }[];
+  students?: { enrollment_id: string }[];
   assessments?: B20BundleAssessment[];
   tag_index?: string[];
   criterion_index?: string[];
@@ -364,7 +371,6 @@ interface B20BundleGradebook {
   check_rows?: number[][];
   print_rows?: any[][];
   course?: B20ServerRow;
-  [field: string]: any;
 }
 
 /** One cell of get_gradebook's shape, rebuilt from the compact rows. */
@@ -378,7 +384,21 @@ interface B20BundleCell {
 interface B20BundleTermRating {
   enrollment_id?: string;
   term?: number;
-  [field: string]: any;
+  narrative_html?: string | null;
+  habits?: Record<string, unknown> | null;
+  approved_at?: string | null;
+  reporting_basis?: string;
+  ie_deadline?: string | null;
+  draft_meta?: Record<string, unknown> | null;
+  work_habits_rating?: number | null;
+  participation_rating?: number | null;
+  social_traits?: string[];
+  strength_tags?: string[];
+  growth_tags?: string[];
+  mention_assessments?: string[];
+  mention_observations?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 /** What get_class_bundle returns; each section keeps the shape of the call it replaces. */
@@ -395,7 +415,6 @@ interface B20Bundle {
   observation_templates?: any[];
   course_config?: B20ServerRow | null;
   version?: number | string | null;
-  [field: string]: any;
 }
 
 /** A queued update_course write, as the outbox copy gives it. */
@@ -416,7 +435,6 @@ interface B20GradeRow {
   held_note_at?: string;
   held_note?: string;
   taken_back_at?: string;
-  [field: string]: any;
 }
 
 /** The rows of a class: assessment id → student id → row. */
@@ -440,7 +458,6 @@ interface B20GradeCopy {
   tags: Record<string, any>;
   criteria: Record<string, any>;
   checks: any[];
-  [field: string]: any;
 }
 
 /** One student's score entries and ticks on one piece of work (_gradeCells). */
@@ -482,7 +499,6 @@ interface B20Reflection {
   follow_up_answer?: string | null;
   follow_up_answered_at?: string | null;
   waiting?: boolean;
-  [field: string]: any;
 }
 
 /** A reflection as the teacher's screens read it (_reflectionRow), with `next` where the Learner Profile asks. */
@@ -550,5 +566,4 @@ interface B20AuthError {
   name?: string;
   status?: any; // a number, or absent for a network error
   message?: string;
-  [field: string]: any;
 }

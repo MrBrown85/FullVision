@@ -73,9 +73,9 @@ export const CmImportPronouns = (function () {
   function changes(st: FvStudent, p: import('../types/strict/L0-06').RosterImportRow, knownEmails: string[]) {
     var out = [];
     Object.keys(LABELS).forEach(function (k) {
-      if (!takes(st, p, k) || String(p[k]) === String(st[k] || '')) return;
+      if (!takes(st, p, k) || String(p[k]) === String((st as Loose<FvStudent>)[k] || '')) return;
       var label = k === 'pronouns' && p.pronounsFromGender ? 'Pronouns From Gender' : LABELS[k];
-      out.push({ label: label, from: st[k] || '', to: String(p[k]) });
+      out.push({ label: label, from: (st as Loose<FvStudent>)[k] || '', to: String(p[k]) });
     });
     var have = st.designations || [];
     var newCodes = (p.designations || []).filter(function (c: string) {
