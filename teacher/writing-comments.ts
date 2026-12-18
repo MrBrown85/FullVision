@@ -15,7 +15,32 @@
      (saveWritingComments, shared/data-writing-comments.js), and Return gives them with the marks.
    Every word typed or read is escaped. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { WritingDoc } from '../types/strict/L0-04';
+import type { WritingCommentSub } from '../shared/data-writing-comments.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
+
+export interface WritingNote {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+}
+/** One submission's comments as the screen holds them. */
+export interface WritingNoteState {
+  comments: WritingNote[];
+  rev: number;
+  lit: string | null;
+  editing: WritingNote | null;
+  loaded: boolean;
+}
+/** The one mounted writing sheet. */
+export interface WritingMounted {
+  box: HTMLElement & { _writingBody?: WritingDoc };
+  cid: string;
+  sub: WritingCommentSub;
+  s: WritingNoteState;
+  picking?: boolean;
+}
 
 export const WritingComments = (function () {
   'use strict';
@@ -24,13 +49,13 @@ export const WritingComments = (function () {
   var COL = 248;
   var GAP = 16;
   var NEW = 'new'; // the id of a comment being written, until it is saved
-  var subs: Record<string, any> = {}; // submission id → { comments, rev, lit, editing, ... }
-  var on: any = null; // the one mounted: { box, cid, sub, s }
+  var subs: Record<string, WritingNoteState> = {}; // submission id → { comments, rev, lit, editing, ... }
+  var on: WritingMounted | null = null; // the one mounted: { box, cid, sub, s }
 
   function flagOn() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
   }
-  function stateOf(cid: string, sub: any) {
+  function stateOf(cid: string, sub: WritingCommentSub) {
     var id = String(sub.id);
     if (!subs[id]) subs[id] = { comments: [], rev: 0, lit: null, editing: null, loaded: false };
     return subs[id];
@@ -38,7 +63,12 @@ export const WritingComments = (function () {
 
   /* ── Mounting: WritingWork.fill draws the writing, then hands it here ─────── */
 
-  function mount(box: any, cid: string, sub: any, body: any) {
+  function mount(
+    box: WritingMounted['box'],
+    cid: string,
+    sub: WritingCommentSub,
+    body: WritingMounted['box']['_writingBody'],
+  ) {
     if (!flagOn() || !box) return;
     box._writingBody = body;
     var s = stateOf(cid, sub);
@@ -56,7 +86,9 @@ export const WritingComments = (function () {
 
   /** The writing's length, as the comments' offsets count it. */
   function chars() {
-    return on ? window.WritingModel.charCount(on.box._writingBody) : 0;
+    return on
+      ? window.WritingModel.charCount(on.box._writingBody as Parameters<typeof window.WritingModel.charCount>[0])
+      : 0;
   }
 
   function redraw() {
@@ -64,7 +96,7 @@ export const WritingComments = (function () {
     var s = on.s;
     var shown = s.editing && s.editing.id === NEW ? s.comments.concat([s.editing]) : s.comments;
     Marks.draw(on.box, sorted(shown), s.editing ? s.editing.id : s.lit);
-    var sheet = on.box.closest('.grader-work-sheet');
+    var sheet = on.box.closest<HTMLElement>('.grader-work-sheet');
     var want = s.comments.length || s.editing ? String(COL + GAP) : '';
     if (sheet && (sheet.dataset.col || '') !== want) {
       if (want) sheet.dataset.col = want;
@@ -77,7 +109,7 @@ export const WritingComments = (function () {
     });
   }
 
-  function sorted(list: any[]) {
+  function sorted(list: WritingNote[]) {
     return list.slice().sort(function (a, b) {
       return a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : 1);
     });
@@ -104,7 +136,7 @@ export const WritingComments = (function () {
         return x.id === id;
       });
     if (!c) return;
-    on.s.editing = { id: c.id, start: c.start, end: c.end, text: c.text };
+    on!.s.editing = { id: c.id, start: c.start, end: c.end, text: c.text };
     redraw();
     V.focusField(on);
   }
@@ -124,10 +156,10 @@ export const WritingComments = (function () {
     s.editing = null;
     if (!text) return redraw();
     var list = s.comments.filter(function (c: { id: string }) {
-      return c.id !== e.id;
+      return c.id !== e!.id;
     });
-    var id = e.id !== NEW ? e.id : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    list.push({ id: id, start: e.start, end: e.end, text: text.slice(0, 1000) });
+    var id = e!.id !== NEW ? e!.id : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    list.push({ id: id, start: e!.start, end: e!.end, text: text.slice(0, 1000) });
     s.lit = id;
     save(sorted(list));
   }
@@ -142,7 +174,7 @@ export const WritingComments = (function () {
   }
 
   /** The whole list saved against the rev last read; shown at once, as Mark Up's marks are.*/
-  function save(list: any[]) {
+  function save(list: WritingNote[]) {
     if (!on) return;
     var mine = on;
     var s = on.s;
@@ -150,7 +182,7 @@ export const WritingComments = (function () {
     s.comments = list;
     redraw();
     var key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36);
-    saveWritingComments(mine.cid, mine.sub, list, base, key, chars()).then(function (res: any) {
+    saveWritingComments(mine.cid, mine.sub, list, base, key, chars()).then(function (res) {
       if (res.result === 'saved') s.rev = res.rev;
       else if (res.result === 'changed') {
         // Another device saved first: its list is the one shown, and nothing of this one is kept.
@@ -166,16 +198,16 @@ export const WritingComments = (function () {
   /** The piece's rubric's comments for this student, most used first: [{ text, label }]. Empty with no rubric. */
   function bank() {
     if (!on || !window.RubricComments) return [];
-    var a = _assessmentById(on.cid, on.sub.assessment_id);
+    var a = _assessmentById(on.cid, on.sub.assessment_id!);
     var rubric = a && a.rubricId ? getRubricById(on.cid, a.rubricId) : null;
     if (!rubric) return [];
     var st = (getStudents(on.cid) || []).find(function (x: { id: string }) {
-      return x.id === on.sub.enrollment_id;
+      return x.id === on!.sub.enrollment_id;
     });
     var first = st ? displayNameFirst(st) : '';
     var out: { text: string; raw: string; label: string; n: number }[] = [];
-    (rubric.criteria || []).forEach(function (c: any) {
-      var used = RubricComments.uses(on.cid, rubric.id, c) || {};
+    (rubric.criteria || []).forEach(function (c: FvCriterion) {
+      var used = RubricComments.uses(on!.cid, rubric.id, c) || {};
       RubricComments.all(c).forEach(function (x: { text: string; level: number }) {
         out.push({
           text: RubricComments.fill(x.text, first),
@@ -206,10 +238,10 @@ export const WritingComments = (function () {
     var c = on.s.comments.find(function (x: { id: string }) {
       return x.id === id;
     });
-    var a = _assessmentById(on.cid, on.sub.assessment_id);
+    var a = _assessmentById(on.cid, on.sub.assessment_id!);
     if (!c || !a || !a.rubricId) return;
     var st = (getStudents(on.cid) || []).find(function (x: { id: string }) {
-      return x.id === on.sub.enrollment_id;
+      return x.id === on!.sub.enrollment_id;
     });
     RubricComments.addOverallComment(on.cid, a.rubricId, RubricComments.slot(c.text, st ? displayNameFirst(st) : ''));
     redraw();
@@ -244,26 +276,26 @@ export const WritingComments = (function () {
 
   /* ── Presses ───────────────────────────────────────────────────── */
 
-  function onClick(e: any) {
+  function onClick(e: MouseEvent) {
     if (!on || !flagOn()) return;
-    var t = e.target;
+    var t = e.target as HTMLElement;
     var act = t.closest && t.closest('[data-wc]');
     var w = act ? act.getAttribute('data-wc') : '';
     if (w === 'pick') {
       var at = selected();
       return at ? begin(at) : pick(!on.picking);
     }
-    if (w === 'float') return begin(selected() as any);
+    if (w === 'float') return begin(selected()!);
     if (w === 'save') return commit();
     if (w === 'close') return close();
     if (w === 'bank') return V.toggleBank(on);
-    if (w === 'bank-item') return V.fillFromBank(on, act.getAttribute('data-text') || '');
-    if (w === 'edit') return edit(act.getAttribute('data-id') || '');
-    if (w === 'delete') return remove(act.getAttribute('data-id') || '');
-    if (w === 'addbank') return addToBank(act.getAttribute('data-id') || '');
+    if (w === 'bank-item') return V.fillFromBank(on, act!.getAttribute('data-text') || '');
+    if (w === 'edit') return edit(act!.getAttribute('data-id') || '');
+    if (w === 'delete') return remove(act!.getAttribute('data-id') || '');
+    if (w === 'addbank') return addToBank(act!.getAttribute('data-id') || '');
     if (on.picking && on.box.contains(t)) {
       e.preventDefault();
-      return begin(Marks.sentenceAt(on.box, e.clientX, e.clientY) as any);
+      return begin(Marks.sentenceAt(on.box, e.clientX, e.clientY)!);
     }
     // A card or its words: both light up (again: neither).
     var card = t.closest && t.closest('.wc-card[data-id]');
@@ -280,9 +312,10 @@ export const WritingComments = (function () {
     }
   }
 
-  function onKey(e: any) {
+  function onKey(e: KeyboardEvent) {
     if (!on) return;
-    var field = e.target && e.target.classList && e.target.classList.contains('wc-field');
+    var field =
+      e.target && (e.target as HTMLElement).classList && (e.target as HTMLElement).classList.contains('wc-field');
     if (field && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       return commit();
@@ -303,8 +336,8 @@ export const WritingComments = (function () {
     V.floatAt(on, r && selected() ? r : null);
   }
 
-  function onMove(e: any) {
-    if (!on || !on.picking || !on.box.contains(e.target)) return V.hover(on, null);
+  function onMove(e: MouseEvent) {
+    if (!on || !on.picking || !on.box.contains(e.target as Node)) return V.hover(on, null);
     V.hover(on, Marks.sentenceAt(on.box, e.clientX, e.clientY));
   }
 
@@ -312,7 +345,7 @@ export const WritingComments = (function () {
     document.addEventListener('click', onClick);
     // A press on Comment keeps the words selected for it.
     document.addEventListener('mousedown', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement | null;
       if (t && t.closest && t.closest('[data-wc="pick"], [data-wc="float"]')) e.preventDefault();
     });
     document.addEventListener('keydown', onKey, true);

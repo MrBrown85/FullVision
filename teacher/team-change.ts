@@ -16,8 +16,8 @@ import { esc } from '../shared/html.ts';
 export type ChangeState = {
   cid: string;
   aid: string;
-  a: any;
-  students: any[];
+  a: FvAssessment;
+  students: FvStudent[];
   before: string[][];
   cols: string[][];
   base: string[][];
@@ -56,12 +56,12 @@ export const TeamChangeDialog = (function () {
     return ids.slice().sort().join(',');
   }
 
-  function build(cid: string, aid: string, a: any): ChangeState | null {
+  function build(cid: string, aid: string, a: FvAssessment): ChangeState | null {
     var out = [] as string[];
     var students = sortStudents(getStudents(cid) || [], 'lastName').filter(function (s) {
       return (a.excludedStudents || []).indexOf(s.id) < 0;
     });
-    students.forEach(function (s: any) {
+    students.forEach(function (s) {
       out.push(s.id);
     });
     var lists = a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : [];
@@ -88,7 +88,7 @@ export const TeamChangeDialog = (function () {
       focus: '',
       saving: false,
     };
-    students.forEach(function (s: any) {
+    students.forEach(function (s) {
       S.sent[s.id] = TeamTeacherModel.sentOf(cid, aid, s.id);
       if (S.sent[s.id].graded) S.locked[s.id] = true;
     });
@@ -102,7 +102,7 @@ export const TeamChangeDialog = (function () {
     return g.slice();
   }
 
-  function modeOf(a: any) {
+  function modeOf(a: FvAssessment) {
     return a.collaboration === 'pair' ? 'pair' : a.collaboration === 'group' ? 'group' : 'individual';
   }
 
@@ -259,7 +259,7 @@ export const TeamChangeDialog = (function () {
     // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
     if (TeamTeacherModel.isQuiz(cid, aid)) return false;
     var made = TeamRequests.madeByStudents(cid, aid);
-    var a = (getAssessments(cid) || []).find(function (x: any) {
+    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     var S = a ? build(cid, aid, a) : null;

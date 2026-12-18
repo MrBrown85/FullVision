@@ -83,6 +83,7 @@ interface AssignCategory {
 interface AssignModule {
   id: string;
   name?: string;
+  color?: string;
 }
 
 /** A page of staged work: the thumbnail is what the screen draws. */

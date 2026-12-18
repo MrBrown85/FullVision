@@ -31,7 +31,7 @@ export const GraderGroupRows = (function () {
   /* The piece's split ({ each, apart }: row id sets, apart by student), or null when nothing on it is anyone's own,
      or when its rows cannot be worked out (then nothing is drawn differently, and draw says why). */
   function _splitOf(cid: string, a: FvAssessment | null | undefined): import('../types/strict/L1-16').GrSplit | null {
-    var split: any = a ? _groupRowSplit(cid, a) : null;
+    var split = a ? _groupRowSplit(cid, a) : null;
     return split && !split.unknown ? split : null;
   }
   /* True when the piece has rows of a member's own: a row Graded Individually, or a member apart on a row. */

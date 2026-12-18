@@ -108,13 +108,13 @@ export const GraderAudioLink = (function () {
 
   function paintList() {
     var box = L.root.querySelector('[data-gra-list]');
-    var ids = L.comments.map((c: any) => c.id).join('|');
+    var ids = L.comments.map((c: RecComment) => c.id).join('|');
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
     // html-safe: GraderAudioHtml.graCommentHtml escapes every word
     box.innerHTML = L.comments
-      .map((c: any) => {
-        var crit = L.crits.find((x: any) => x.id === c.crit);
+      .map((c: RecComment) => {
+        var crit = L.crits.find((x: FvCriterion) => x.id === c.crit);
         return H.graCommentHtml({
           id: c.id,
           time: RM.fmt(c.at),
@@ -127,13 +127,13 @@ export const GraderAudioLink = (function () {
   }
 
   function onClick(e: Event) {
-    var t = e.target as any;
-    var b = t && t.closest && t.closest('[data-gra-link], [data-gra="delete"]');
+    var t = e.target as HTMLElement;
+    var b = t && t.closest && t.closest<HTMLElement>('[data-gra-link], [data-gra="delete"]');
     if (!L || !L.root.isConnected || !b) return;
     if (b.dataset.graLink === 'add') add();
     else if (b.dataset.graLink === 'ask') ask();
     else if (b.dataset.gra === 'delete') {
-      L.comments = M.remove(L.comments, b.dataset.comment);
+      L.comments = M.remove(L.comments, b.dataset.comment!);
       window.GraderAudioComments.schedule(L);
       paintList();
     }
@@ -153,7 +153,7 @@ export const GraderAudioLink = (function () {
   }
 
   function onInput(e: Event) {
-    var t = e.target as any;
+    var t = e.target as HTMLInputElement;
     if (!L || !L.root.isConnected || !t.dataset || !t.dataset.graText) return;
     L.comments = M.edit(L.comments, t.dataset.graText, { text: t.value });
     window.GraderAudioComments.schedule(L);

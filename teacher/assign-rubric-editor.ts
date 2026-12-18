@@ -182,7 +182,7 @@ export const AssignRubricEditor = (function () {
   function _saveModalRubric() {
     var d = (pageState._blank as Blank).draft;
     var name = String(d.name || '').trim();
-    var input = document.querySelector('#rubric-modal #af-ge-name') as any;
+    var input = document.querySelector('#rubric-modal #af-ge-name') as HTMLInputElement;
     if (!name) {
       if (input) {
         input.classList.add('is-invalid');

@@ -94,7 +94,7 @@ export const AssignAudio = (function () {
   }
 
   /** The chips of the parts, as buttons that go to the part.*/
-  function chipsHtml(rec: any) {
+  function chipsHtml(rec: Recording) {
     return M.partChips(rec)
       .map(function (c, i: number) {
         return (
@@ -129,7 +129,12 @@ export const AssignAudio = (function () {
   }
 
   /** The player's controls and waveform for one recording.@param limit the piece's Maximum Length */
-  function playerHtml(rec: any, ids: string, s: { playing: boolean; at: number; rate: number }, limit: number | null) {
+  function playerHtml(
+    rec: Recording,
+    ids: string,
+    s: { playing: boolean; at: number; rate: number },
+    limit: number | null,
+  ) {
     var total = window.RecordingModel.total(rec.parts);
     var wave = window.AssignAudioWave.html(rec, {
       height: 38,
@@ -177,7 +182,7 @@ export const AssignAudio = (function () {
      @param st the student, or the member a group's row is drawn from */
   function rowHtml(cid: string, aid: string, st: FvStudent) {
     var w = window;
-    var a = w.getAssessments(cid).filter(function (x: any) {
+    var a = w.getAssessments(cid).filter(function (x: FvAssessment) {
       return x.id === aid;
     })[0];
     if (!st || !takes(cid, a)) return '';

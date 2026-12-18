@@ -74,14 +74,15 @@ export const AssignCopyClassView = (function () {
   function _askBeforeScoredChange(what: string, go: () => void, nextMode?: string) {
     var aid = pageState._editingAssessId;
     var scored = aid ? _scoredStudentCount(pageState.activeCourse, aid) : 0;
-    var current = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var current = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     var keepsScores =
       what === 'scoring' &&
       (nextMode === current ||
         (_storedScoreMode(nextMode as string) === _storedScoreMode(current) &&
-          !(current === 'proficiency' && (document.getElementById('af-rubric') || ({} as any)).value)));
+          !(current === 'proficiency' && ((document.getElementById('af-rubric') || {}) as HTMLInputElement).value)));
     if (!scored || keepsScores) return go();
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim() || 'This assessment';
+    var title =
+      (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim() || 'This assessment';
     var who = scored + (scored === 1 ? ' student' : ' students');
     _formDialog(
       what === 'scoring' ? 'Change the Scoring?' : 'Change the Rubric?',
@@ -147,7 +148,7 @@ export const AssignCopyClassView = (function () {
     if (pageState._editingAssessId && _scoredStudentCount(cid, pageState._editingAssessId)) copy._copiedFrom = from;
     // Grade Individually's ticks follow the copy's criteria, scored work or not (teacher/assign-form-each.js).
     AssignFormEach.copied(pageState, from.criteria);
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     copy.name = src.name + (title ? ' · ' + title : ' (Copy)');
     copy.title = copy.name;
     copy._heldCopy = true; // keeps the defaults it was copied with (G6)
@@ -176,11 +177,11 @@ export const AssignCopyClassView = (function () {
     var cid = pageState.activeCourse;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     if (!tags.length || !window.CompetencyWording) return;
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     CompetencyWording.loadBank().then(function () {
       // A rubric made from the competencies is Rubric scoring.
       if (_formMode() === 'competencies') setScoreMode('proficiency');
@@ -214,11 +215,11 @@ export const AssignCopyClassView = (function () {
     var slot = document.getElementById('af-tag-rubric');
     if (!slot) return;
     var cid = pageState.activeCourse;
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
-    var hasRubric = !!(document.getElementById('af-rubric') || ({} as any)).value;
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
+    var hasRubric = !!((document.getElementById('af-rubric') || {}) as HTMLInputElement).value;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     var onCompetencies = mode === 'competencies' || (mode === 'proficiency' && !hasRubric);
@@ -261,7 +262,7 @@ export const AssignCopyClassView = (function () {
     var cid = pageState.activeCourse;
     var tags = Array.from(document.querySelectorAll('.af-tag-cb:checked'))
       .map(function (cb) {
-        return getTagById(cid, (cb as any).value);
+        return getTagById(cid, (cb as HTMLInputElement).value);
       })
       .filter(Boolean);
     if (!tags.length || !window.CompetencyWording || !window.RubricDraft) return;
@@ -307,7 +308,7 @@ export const AssignCopyClassView = (function () {
       overlay.remove();
     };
     overlay.addEventListener('click', function (e) {
-      var b = (e.target as any).closest('[data-wording]');
+      var b = (e.target as HTMLElement).closest<HTMLElement>('[data-wording]');
       if (e.target === overlay || (b && b.dataset.wording === 'cancel')) return close();
       if (!b || b.dataset.wording !== 'save') return;
       var entries: { key: string; level: number; text: string }[] = [];

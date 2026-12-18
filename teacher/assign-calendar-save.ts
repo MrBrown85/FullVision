@@ -26,7 +26,7 @@ export const AssignCalendarSave = (function () {
   /* What the piece holds now, as stored. */
   function stored(cid: string, aid: string) {
     var L = G.AssignCalendarLayout;
-    var a = (G.getAssessments(cid) || []).find(function (x: any) {
+    var a = (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     if (!a) return null;

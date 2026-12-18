@@ -12,17 +12,17 @@ export const GraderAudioGroupModel = (function () {
   /**
    *@returns who spoke in it: the tagged speakers, else whoever recorded it
    */
-  function speakersOf(part: any): string[] {
+  function speakersOf(part: RecPart): string[] {
     if (part && part.speakers && part.speakers.length) return part.speakers;
     return part && part.by ? [part.by] : [];
   }
 
   /** The id whose colour a part wears: its first speaker.*/
-  function colourId(part: any) {
+  function colourId(part: RecPart) {
     return speakersOf(part)[0] || (part && part.by) || '';
   }
 
-  function isGroup(parts: any[], members: { id: string }[]) {
+  function isGroup(parts: RecPart[], members: { id: string }[]) {
     return (parts || []).length > MANY_PARTS || (members || []).length > 2;
   }
 
@@ -48,7 +48,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    * Who spoke in a part, as short names: "Ali, Noor, Mateo".
    **/
-  function whoWords(part: any, members: { id: string; name: string }[]) {
+  function whoWords(part: RecPart, members: { id: string; name: string }[]) {
     var short = shortNames(members);
     return speakersOf(part)
       .map(id => short[id])
@@ -60,10 +60,10 @@ export const GraderAudioGroupModel = (function () {
       the longest talker's time, 0–100, so the longest fills the bar). `none` marks a member with no parts.
      */
   function whoRows(
-    parts: any[],
+    parts: RecPart[],
     members: { id: string; name: string; initials?: string }[],
     fmt: (ms: number) => string,
-    talkTime: (parts: any[], members: any[]) => { id: string; ms: number; parts: number }[],
+    talkTime: (parts: RecPart[], members: any[]) => { id: string; ms: number; parts: number }[],
   ) {
     var time = talkTime(parts, members);
     var most = time.reduce((m, t) => Math.max(m, t.ms), 0);
@@ -92,19 +92,19 @@ export const GraderAudioGroupModel = (function () {
   /**
    * The ids speaking in the part at `index`.
    **/
-  function speakingAt(parts: any[], index: number): string[] {
+  function speakingAt(parts: RecPart[], index: number): string[] {
     return index >= 0 && parts[index] ? speakersOf(parts[index]) : [];
   }
 
   /** The list behind "All 11 Parts": number, name, who and length of each part; `playing` marks the one at `index`.
    */
   function partList(
-    parts: any[],
+    parts: RecPart[],
     members: { id: string; name: string }[],
     index: number,
     fmt: (ms: number) => string,
-    lenOf: (p: any) => number,
-    labelOf: (p: any, n: number) => string,
+    lenOf: (p: RecPart) => number,
+    labelOf: (p: RecPart, n: number) => string,
   ) {
     return parts.map((p, i) => ({
       id: p.id,
@@ -119,7 +119,7 @@ export const GraderAudioGroupModel = (function () {
   /**
    * The header line: "Part 4 of 11 · Interview, Part 1" (the name only when the part has one).
    **/
-  function headLine(part: any, index: number, count: number) {
+  function headLine(part: RecPart, index: number, count: number) {
     var name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return 'Part ' + (index + 1) + ' of ' + count + (name ? ' · ' + name : '');
   }

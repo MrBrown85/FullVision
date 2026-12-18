@@ -9,14 +9,15 @@
    this file only draws it and wires its clicks, hovers and keys. */
 import { esc } from '../shared/html.ts';
 
+import type { CritCommentDeps } from './crit-comment.ts';
 export const CritBank = (function () {
   'use strict';
 
   // What the page lends (CritComment.configure forwards it): the class on
   // screen, a group's row, a criterion by id, and the level picked.
-  var _deps: any = {
+  var _deps: Pick<CritCommentDeps, 'course' | 'groupRow' | 'criterion' | 'level'> = {
     course: function () {
-      return null;
+      return null!;
     },
     groupRow: function () {
       return null;
@@ -32,7 +33,7 @@ export const CritBank = (function () {
   var ADD_MIN = 3;
   var ADD_LEVEL = 3; // no level picked: the rubric's "meets" level
 
-  function _RC(): any {
+  function _RC(): typeof RubricComments {
     return window.RubricComments;
   }
   function enabled() {
@@ -41,8 +42,8 @@ export const CritBank = (function () {
   }
 
   // The open Bank: one on a criterion's editor, one under the Overall Comment.
-  var _crit: any = null;
-  var _overall: any = null;
+  var _crit: import('../types/strict/L1-15').BankInst | null = null;
+  var _overall: import('../types/strict/L1-15').BankInst | null = null;
   var _doc: Document | null = null;
 
   /* ── What the bank holds ────────────────────────────────── */
@@ -69,14 +70,14 @@ export const CritBank = (function () {
           }),
       };
     }
-    var crit = _deps.criterion(ctx.aid, ctx.critId);
+    var crit = _deps.criterion(ctx.aid, ctx.critId!);
     return { rubric: rubric, crit: crit, list: crit ? _RC().all(crit) : [] };
   }
   function _uses(ctx: import('../types/strict/L1-15').BankCtx): Record<string, number> {
     var rubric = _rubricOf(ctx);
     if (!rubric) return {};
     if (ctx.kind === 'overall') return _RC().overallUses(ctx.cid, rubric.id);
-    var crit = _deps.criterion(ctx.aid, ctx.critId);
+    var crit = _deps.criterion(ctx.aid, ctx.critId!);
     return crit ? _RC().uses(ctx.cid, rubric.id, crit) : {};
   }
   function _count(inst: import('../types/strict/L1-15').BankViewInst, e: import('../types/strict/L1-15').BankEntry) {
@@ -306,7 +307,7 @@ export const CritBank = (function () {
   // html-safe: the assessment's title and the comment through esc
   function lastHtml(ctx: import('../types/strict/L1-15').BankCtx) {
     if (!enabled() || ctx.group) return '';
-    var crit = _deps.criterion(ctx.aid, ctx.critId);
+    var crit = _deps.criterion(ctx.aid, ctx.critId!);
     var last = crit ? _RC().lastTime(ctx.cid, ctx.sid, ctx.aid, crit) : null;
     if (!last) return '';
     return (
@@ -398,7 +399,7 @@ export const CritBank = (function () {
     var ok =
       ctx.kind === 'overall'
         ? _RC().addOverallComment(ctx.cid, rubric.id, text)
-        : _RC().addCriterionComment(ctx.cid, rubric.id, ctx.critId, v.level || ADD_LEVEL, text);
+        : _RC().addCriterionComment(ctx.cid, rubric.id, ctx.critId!, v.level || ADD_LEVEL, text);
     if (!ok) return;
     inst.kept = true;
     inst.host_.save();
@@ -619,7 +620,7 @@ export const CritBank = (function () {
     var cid = _deps.course();
     var aid = input.dataset.aid;
     var sid = input.dataset.sid;
-    var group = _deps.groupRow(aid, sid);
+    var group = (_deps.groupRow as (aid: string, sid: string) => ReturnType<CritCommentDeps['groupRow']>)(aid, sid);
     var isGroup = !!(group && group.view);
     var stu = isGroup
       ? null
@@ -700,14 +701,14 @@ export const CritBank = (function () {
     document.addEventListener('focusout', function (e) {
       var inst = _overall;
       if (!inst || e.target !== inst.input) return;
-      if (e.relatedTarget && inst.box.contains(e.relatedTarget)) return;
+      if (e.relatedTarget && inst.box.contains(e.relatedTarget as Node)) return;
       _overallLeave();
     });
   }
 
   function configure(deps: Record<string, unknown>) {
     Object.keys(deps || {}).forEach(function (k) {
-      _deps[k] = deps[k];
+      (_deps as CritCommentDeps)[k] = deps[k];
     });
     _install();
   }

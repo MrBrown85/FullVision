@@ -7,14 +7,25 @@
    its clicks, keys, input and redraws here. */
 import { esc } from '../shared/html.ts';
 
+/** What the page lends the criterion comment (see `configure`). */
+export interface CritCommentDeps {
+  course: () => string;
+  groupRow: (aid: string, sid: string, rowId: string) => ReturnType<typeof AssignGroupLines.groupRow>;
+  criterion: (aid: string, critId: string) => FvCriterion | null;
+  scrollIntoView: (el: HTMLElement | null, opts: ScrollIntoViewOptions) => void;
+  level: (...args: unknown[]) => number;
+  mine: (aid: string, sid: string, rowId: string) => boolean;
+  [name: string]: unknown;
+}
+
 export const CritComment = (function () {
   'use strict';
 
   // What the page lends: the class on screen, a group's row, a criterion
   // by id, and its scroll helper (configure, at the page's init).
-  var _deps: any = {
+  var _deps: CritCommentDeps = {
     course: function () {
-      return null;
+      return null!;
     },
     groupRow: function () {
       return null;
@@ -38,10 +49,10 @@ export const CritComment = (function () {
     Object.keys(deps || {}).forEach(function (k) {
       _deps[k] = (deps as Record<string, unknown>)[k];
     });
-    if (_CB()) _CB().configure(deps);
+    if (_CB()) _CB().configure(deps!);
   }
   // The Comment Bank (teacher/crit-bank.js), loaded before this file.
-  function _CB(): any {
+  function _CB(): typeof CritBank {
     return window.CritBank;
   }
   var _critCommentState: CritCommentState | null = null; // { cid, sid, aid, critId, draft, reuse, own } while a field is open
@@ -281,7 +292,7 @@ export const CritComment = (function () {
   function _bankWire() {
     var st = _critCommentState as CritCommentState;
     var inp = document.getElementById('crit-comment-input');
-    var edit = st && inp && inp.closest('.rsg-crit-edit');
+    var edit = st && inp && inp.closest<HTMLElement>('.rsg-crit-edit');
     var crit = st && _deps.criterion(st.aid, st.critId);
     if (!edit || !crit || !_bankOn()) return;
     _CB().wire(edit, _bankCtx(st.cid, st.aid, st.sid, crit), {
@@ -304,7 +315,7 @@ export const CritComment = (function () {
       '<div class="rsg-crit-edit' +
       (bank ? ' has-bank' : '') +
       '" data-stop-prop="true">' +
-      (bank ? _CB().lastHtml(ctx) : '') +
+      (bank ? _CB().lastHtml(ctx!) : '') +
       '<div class="rsg-crit-edit-box"><textarea class="rsg-crit-input" id="crit-comment-input" rows="1" maxlength="' +
       CRIT_COMMENT_MAX +
       '" placeholder="' +
@@ -343,7 +354,7 @@ export const CritComment = (function () {
             .join('') +
           '</div>'
         : '') +
-      (bank ? _CB().rowHtml(ctx) : '') +
+      (bank ? _CB().rowHtml(ctx!) : '') +
       _critOwnFieldsHtml(cid, aid, sid, crit) +
       '</div>'
     );
@@ -471,7 +482,7 @@ export const CritComment = (function () {
     // Each line for one student is theirs alone, after the group's comment
     // (which is copied to every member, their own lines kept).
     Object.keys(st.own || {}).forEach(function (m) {
-      if (_saveNote(st.cid, st.aid, m, crit, true, String(st.own[m] || '').trim())) changed = true;
+      if (_saveNote(st.cid, st.aid, m, crit!, true, String(st.own[m] || '').trim())) changed = true;
     });
     if (changed) _syncCritCommentChip(st);
   }
@@ -556,9 +567,9 @@ export const CritComment = (function () {
   // student) before moving on; Enter moves on to the next criterion.
   function _critCommentKey(e: KeyboardEvent): boolean {
     var st = _critCommentState as CritCommentState;
-    var active: any = document.activeElement;
+    var active = document.activeElement as HTMLElement | null;
     var edit = st && active && active.closest && active.closest('.rsg-crit-edit');
-    if (!edit || !active.classList.contains('rsg-crit-input')) return false;
+    if (!edit || !active!.classList.contains('rsg-crit-input')) return false;
     if (_CB() && _CB().key(e)) return true;
     if (e.key === 'Tab') {
       var fields = Array.prototype.slice.call(edit.querySelectorAll('.rsg-crit-input'));
@@ -593,7 +604,7 @@ export const CritComment = (function () {
     var st = _critCommentState;
     if (!st || !e.target || !e.target.closest) return;
     if (e.target.closest('.rsg-crit-edit')) return;
-    var inp: any = document.activeElement;
+    var inp = document.activeElement as HTMLInputElement | null;
     if (inp && inp.classList && inp.classList.contains('rsg-crit-input') && inp.selectionStart !== inp.selectionEnd)
       return;
     if (e.target.closest('.rsg-crit-comment') === _critCommentButton(st.aid, st.sid, st.critId)) return;

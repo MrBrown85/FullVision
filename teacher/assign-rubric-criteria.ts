@@ -93,7 +93,7 @@ export const AssignRubricCriteria = (function () {
   }
   function saveRubricEdit(givenName?: string) {
     if (!pageState._editingRubric) return;
-    var nameInput = document.getElementById('re-name') as any;
+    var nameInput = document.getElementById('re-name') as HTMLInputElement;
     var rubricName = givenName || (nameInput ? nameInput.value : '').trim();
     if (!rubricName) {
       if (nameInput) {
@@ -179,7 +179,7 @@ export const AssignRubricCriteria = (function () {
         });
       }
       setTimeout(function () {
-        var dd = document.getElementById('af-rubric') as any;
+        var dd = document.getElementById('af-rubric') as HTMLInputElement;
         if (!dd) return;
         dd.setAttribute('data-keep', dd.value);
         var freshRubrics = result && Array.isArray(result.rubrics) ? result.rubrics : getRubrics(cid);

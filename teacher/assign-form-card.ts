@@ -13,7 +13,7 @@ import { esc } from '../shared/html.ts';
 
 export const AssignFormCard = (function () {
   'use strict';
-  var win = window as any;
+  var win = window;
 
   var SVG =
     '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
@@ -55,7 +55,7 @@ export const AssignFormCard = (function () {
 
   /** What the piece takes, as the form stands. Recording and Link only where the recording rows are on.
    */
-  function kinds(w: any): Record<string, boolean> {
+  function kinds(w: AssignFormWorkState): Record<string, boolean> {
     var rec = 'takes_recording' in w;
     var live = kindsLive();
     return {
@@ -76,7 +76,7 @@ export const AssignFormCard = (function () {
   /**
    * Can this tick be pressed now?
    **/
-  function pressable(name: string, w: any) {
+  function pressable(name: string, w: AssignFormWorkState) {
     var k = kinds(w);
     if (k[name] && countOn(k) === 1) return false;
     if (kindsLive()) return true;
@@ -140,7 +140,7 @@ export const AssignFormCard = (function () {
     );
   }
 
-  function kindsHtml(w: any) {
+  function kindsHtml(w: AssignFormWorkState) {
     var k = kinds(w);
     var shown = KINDS.filter(function (c) {
       return (c[0] !== 'recording' && c[0] !== 'link') || 'takes_recording' in w;
@@ -175,7 +175,7 @@ export const AssignFormCard = (function () {
   }
 
   /* Maximum Length: No Limit until a number is set, then N Min; In All / Each Student for a pair or a group. */
-  function lengthHtml(w: any, collab: string) {
+  function lengthHtml(w: AssignFormWorkState, collab: string) {
     var n = w.recording_minutes;
     var step =
       '<div class="af-sw-step">' +
@@ -205,7 +205,7 @@ export const AssignFormCard = (function () {
   }
 
   /* Can Students Send It Late?: No is stop; Yes is keep (box empty) or until (a day). Until End of Term shows as Yes. */
-  function lateHtml(w: any, due: string, cid: string) {
+  function lateHtml(w: AssignFormWorkState, due: string, cid: string) {
     var yes = w.after_due !== 'stop';
     var rows = [
       rowHtml(
@@ -303,7 +303,7 @@ export const AssignFormCard = (function () {
 
   /* ── Presses ───────────────────────────────────────────────────────────── */
 
-  function toggle(name: string, w: any) {
+  function toggle(name: string, w: AssignFormWorkState) {
     if (!pressable(name, w)) return;
     var on = !kinds(w)[name];
     if (name === 'photos') w.takes_photos = on;
@@ -316,7 +316,7 @@ export const AssignFormCard = (function () {
     } else if (name === 'link') w.takes_link = on;
   }
 
-  function setMinutes(w: any, n: number | null) {
+  function setMinutes(w: AssignFormWorkState, n: number | null) {
     w.recording_minutes = n;
     w.rec_target = n == null ? 'none' : w.recording_minutes_per === 'each' ? 'each' : 'all';
   }
@@ -380,15 +380,15 @@ export const AssignFormCard = (function () {
 
   /** Before a save: true (and the keyboard on the box) while the close date is before the due date.*/
   function holdSave(w: AssignFormWorkState | null) {
-    var due = ((document.getElementById('af-due') || {}) as any).value || '';
+    var due = ((document.getElementById('af-due') || {}) as HTMLInputElement).value || '';
     if (!w || !document.getElementById('af-accept-until') || !earlyDay(w, due)) return false;
-    (document.getElementById('af-accept-until') as any).focus();
+    (document.getElementById('af-accept-until') as HTMLElement).focus();
     return true;
   }
 
   /* The length typed into the stepper: digits are minutes, nothing (or 0) is No Limit. */
   document.addEventListener('change', function (e) {
-    var el = e.target as any;
+    var el = e.target as HTMLInputElement;
     if (!el || !el.matches || !el.matches('[data-sw-num="minutes"]')) return;
     win.AssignFormWork._setFormWork('rec_typed', String(el.value));
   });

@@ -55,7 +55,7 @@ export interface InboxTop {
   name: string;
   file: FvWorkFile | null;
   paper: boolean;
-  rec?: unknown;
+  rec?: Recording;
 }
 
 /** One pile in the Inbox: a piece with work to grade (a quiz's pile has `quiz`). */
@@ -109,7 +109,7 @@ export interface InboxItem {
   at: string;
   late: boolean;
   isNew: boolean;
-  rec: unknown;
+  rec: Recording | null;
 }
 
 /** What open() gives. */

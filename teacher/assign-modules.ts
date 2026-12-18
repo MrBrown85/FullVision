@@ -151,7 +151,7 @@ export const AssignModules = (function () {
     setTimeout(function () {
       var input = document.querySelector(
         '.mod-folder[data-module-id="' + newModule.id + '"] .mod-folder-name-input',
-      ) as any;
+      ) as HTMLInputElement;
       if (input) {
         input.focus();
         input.select();
@@ -283,7 +283,7 @@ export const AssignModules = (function () {
     setTimeout(function () {
       var input = document.querySelector(
         '.mod-folder[data-module-id="' + newModule.id + '"] .mod-folder-name-input',
-      ) as any;
+      ) as HTMLInputElement;
       if (input) {
         input.focus();
         input.select();

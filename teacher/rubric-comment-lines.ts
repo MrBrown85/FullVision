@@ -35,8 +35,8 @@ export const RubricCommentLines = (function () {
     },
   };
 
-  function _entriesAt(c: any, lv: number) {
-    return ((c && c.comments) || []).filter(function (x: any) {
+  function _entriesAt(c: FvCriterion, lv: number) {
+    return ((c && c.comments) || []).filter(function (x) {
       return x && Number(x.level) === Number(lv);
     });
   }
@@ -45,7 +45,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* How often each saved comment has been used, once per card draw. None for a rubric not saved yet. */
-  function _usesFor(b: any, cid: string, c: any) {
+  function _usesFor(b: any, cid: string, c: FvCriterion | null) {
     if (!_usesMemo) _usesMemo = {};
     var key = c ? String(c.id) : 'overall';
     if (_usesMemo[key]) return _usesMemo[key];
@@ -138,7 +138,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* A level cell's comments, under its description (and its checkboxes). */
-  function cell(b: any, cid: string, c: any, i: number, lv: number) {
+  function cell(b: any, cid: string, c: FvCriterion, i: number, lv: number) {
     if (!on()) return '';
     var uses = _usesFor(b, cid, c);
     var open = b.cmOpen === c.id;
@@ -241,15 +241,15 @@ export const RubricCommentLines = (function () {
   /* A line left empty is nothing to save. Works on a held copy of the rubric. */
   function dropBlank(rubric: FvRubric) {
     if (!rubric) return;
-    (rubric.criteria || []).forEach(function (c: any) {
+    (rubric.criteria || []).forEach(function (c) {
       if (c && Array.isArray(c.comments)) {
-        c.comments = c.comments.filter(function (x: any) {
+        c.comments = c.comments.filter(function (x) {
           return x && String(x.text == null ? '' : x.text).trim();
         });
       }
     });
     if (Array.isArray(rubric.overallComments)) {
-      rubric.overallComments = rubric.overallComments.filter(function (t: any) {
+      rubric.overallComments = rubric.overallComments.filter(function (t) {
         return String(t == null ? '' : t).trim();
       });
     }
@@ -305,7 +305,7 @@ export const RubricCommentLines = (function () {
     _fit(t as HTMLTextAreaElement);
   }
   /* Typing in the last line adds the next empty line, without a redraw. */
-  function _growAfter(b: any, t: HTMLElement, last: boolean, value: string, total: number) {
+  function _growAfter(b: HTMLElement, t: HTMLElement, last: boolean, value: string, total: number) {
     if (!last || !value || total >= LIMITS.count()) return;
     var wrap = t.closest('.af-cm-wrap');
     if (!wrap) return;
@@ -323,7 +323,7 @@ export const RubricCommentLines = (function () {
   }
 
   function _onClick(e: Event) {
-    var tg = e.target as any;
+    var tg = e.target as HTMLElement;
     var el = tg && tg.closest ? tg.closest('[data-cm="open"]') : null;
     var b = _api && _api.get();
     if (!el || !b || !el.closest('.af-ge-card')) return;

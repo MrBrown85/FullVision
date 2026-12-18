@@ -476,9 +476,9 @@ export const AssignBlankRubric = (function () {
       d.criteria.forEach(function (c) {
         have = have.concat((c && c.tagIds) || []);
       });
-    var groups = {};
+    var groups: Record<string, string> = {};
     (getCompetencyGroups(cid) || []).forEach(function (g: FvCompetencyGroup) {
-      (groups as any)[g.id] = g.name;
+      groups[g.id] = g.name!;
     });
     var lastGroup: string | null = null;
     var html = '';
@@ -487,7 +487,7 @@ export const AssignBlankRubric = (function () {
       if (!tag || have.indexOf(tag.id) >= 0) return;
       var hay = [tag.code, tag.label, tag.shortName, tag.text].join(' ').toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
-      var g = sec.groupId ? (groups as any)[sec.groupId] || '' : '';
+      var g = sec.groupId ? groups[sec.groupId] || '' : '';
       if (g !== lastGroup) {
         lastGroup = g;
         if (g) html += '<div class="af-start-group">' + esc(g) + '</div>';
@@ -509,8 +509,8 @@ export const AssignBlankRubric = (function () {
   /* An open ··· menu or competency picker is scrolled clear of the form's
      sticky footer, which would otherwise sit over its lower part. */
   function _blankClearFooter() {
-    var pop = document.querySelector('.af-ge-card .af-ge-menu, .af-ge-card .af-ge-picker') as any;
-    var foot = document.querySelector('#new-assess-form > .af-actions') as any;
+    var pop = document.querySelector('.af-ge-card .af-ge-menu, .af-ge-card .af-ge-picker') as HTMLElement;
+    var foot = document.querySelector('#new-assess-form > .af-actions') as HTMLElement;
     if (!pop || !foot) return;
     var overBy = function () {
       return pop.getBoundingClientRect().bottom - (foot.getBoundingClientRect().top - 8);
@@ -570,7 +570,7 @@ export const AssignBlankRubric = (function () {
 
   // Redraw the editor and put the cursor back where it was.
   function _blankRender(focusSel?: string | null) {
-    var a = document.activeElement as any;
+    var a = document.activeElement as HTMLElement;
     var keep =
       focusSel ||
       (window.RubricCommentLines && RubricCommentLines.keep(a)) ||
@@ -590,7 +590,9 @@ export const AssignBlankRubric = (function () {
     var inModal = pageState._blank && pageState._blank.host === 'modal';
     if (inModal) _renderRubricModal();
     else _renderRubricView();
-    var back = (keep ? document.querySelector((inModal ? '#rubric-modal ' : '') + '.af-ge-card ' + keep) : null) as any;
+    var back = (
+      keep ? document.querySelector((inModal ? '#rubric-modal ' : '') + '.af-ge-card ' + keep) : null
+    ) as HTMLInputElement;
     if (back) back.focus({ preventScroll: true });
     // A text box drawn again keeps its cursor at the end of what was typed.
     if (back && back.type === 'text' && typeof back.setSelectionRange === 'function')
@@ -660,7 +662,7 @@ export const AssignBlankRubric = (function () {
     // A level's name, typed in its header; Counts As, picked in its menu.
     if (kind === 'colname' || kind === 'colcounts') {
       pageState._blank.touched = true;
-      var k = Number(t.dataset.k) as any;
+      var k = Number(t.dataset.k);
       if (kind === 'colname') {
         var was = window.RubricScale && RubricScale.has(d);
         RubricScale.renameLevel(d, k, t.value);
@@ -776,9 +778,9 @@ export const AssignBlankRubric = (function () {
       // + From Competency: a criterion with the competency's wording, in
       // place of an untouched first row.
       var make = function () {
-        var levels = {};
+        var levels: Record<number, string> = {};
         [1, 2, 3, 4].forEach(function (l) {
-          (levels as any)[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
+          levels[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
         });
         var row = Object.assign(_newBlankCriterion(d.criteria.length + 1), {
           name: tag.label || tag.shortName || tag.code || 'Criterion',
@@ -889,7 +891,7 @@ export const AssignBlankRubric = (function () {
 
   /* Save Rubric (or Create with a touched blank open): hold the rubric on
      the form. Without a name, Save asks for one; Create names it after the
-     assessment. On scored work a new rubric asks first, as any rubric change
+     assessment. On scored work a new rubric asks first, as HTMLElement rubric change
      does; `then` runs once it is held. */
   function _blankSave(auto: boolean, then?: () => void) {
     if (!pageState._blank) return false;
@@ -897,7 +899,7 @@ export const AssignBlankRubric = (function () {
     var name = String(d.name || '').trim();
     if (!name) {
       if (!auto) {
-        var input = document.getElementById('af-ge-name') as any;
+        var input = document.getElementById('af-ge-name') as HTMLInputElement;
         if (input) {
           input.classList.add('is-invalid');
           input.placeholder = 'Name this rubric to save it';
@@ -905,7 +907,7 @@ export const AssignBlankRubric = (function () {
         }
         return false;
       }
-      var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+      var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
       name = _rubricNameFrom(title, 'New Rubric');
     }
     var held = structuredClone(d);
@@ -924,7 +926,7 @@ export const AssignBlankRubric = (function () {
     };
     // A rubric made on this form, opened again from Edit Rubric, is already
     // this assessment's rubric.
-    var sel = document.getElementById('af-rubric') as any;
+    var sel = document.getElementById('af-rubric') as HTMLSelectElement;
     if (sel && sel.value === held.id) hold();
     else _askBeforeScoredChange('rubric', hold);
     return true;
@@ -940,7 +942,7 @@ export const AssignBlankRubric = (function () {
      True while scored work asks first; `resume` runs the save again once the
      teacher changes the rubric. */
   function _commitOpenBlank(resume: () => void) {
-    var mode = (document.getElementById('af-scoremode') || ({} as any)).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     var written = pageState._blank && (pageState._startOpen === 'blank' ? pageState._blank.touched : _blankWritten());
     if (!(written && mode === 'proficiency')) return false;
     var asking = true;

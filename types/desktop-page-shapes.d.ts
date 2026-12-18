@@ -45,7 +45,7 @@ interface AssignPageState {
   collabGroups: string[][];
   collabGroupCount: number;
   _editingRubric: import('./strict/L1-12.js').RubricEditorDraft | null;
-  _pendingFormRubric: unknown;
+  _pendingFormRubric: AssignHeldRubric | null;
   _scoreMoveAfterSave: unknown;
   _rubricDirty: boolean;
   _rubricBefore: FvRubric | null;

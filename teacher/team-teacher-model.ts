@@ -88,7 +88,7 @@ export const TeamTeacherModel = (function () {
     var RD = window.RecordingData;
     var rec = RD && typeof RD.of === 'function' ? RD.of(cid, aid, sid) : null;
     if (rec && Array.isArray(rec.parts))
-      out.parts = rec.parts.filter(function (p: any) {
+      out.parts = rec.parts.filter(function (p: RecPart) {
         return p && p.by === sid;
       }).length;
     return out;

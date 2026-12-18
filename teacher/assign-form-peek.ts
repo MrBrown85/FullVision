@@ -7,7 +7,7 @@ import { esc } from '../shared/html.ts';
 
 export const AssignFormPeek = (function () {
   'use strict';
-  var win = window as any;
+  var win = window;
 
   var ICON: Record<string, string> = {
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path>',
@@ -39,7 +39,7 @@ export const AssignFormPeek = (function () {
 
   /* The order the student page draws them in: a recording first; else the camera; Choose a File for what is already
      made (a saved photo, a file, a recording); the camera after it on a recording piece; then writing and a link. */
-  function order(k: any) {
+  function order(k: Record<string, boolean>) {
     var out = [];
     if (k.recording) out.push('mic');
     if (k.photos && !k.recording) out.push('cam');
@@ -93,8 +93,8 @@ export const AssignFormPeek = (function () {
   }
 
   function light(e: Event, on: boolean) {
-    var t = e.target as any;
-    var kind = t && t.closest ? t.closest('.af-sw-kind') : null;
+    var t = e.target as HTMLElement;
+    var kind = t && t.closest ? t.closest<HTMLElement>('.af-sw-kind') : null;
     if (!kind) return;
     var btn = document.querySelector('.af-work-peek [data-peek="' + kind.dataset.value + '"]');
     if (btn) btn.classList.toggle('is-hot', on);

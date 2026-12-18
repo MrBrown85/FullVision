@@ -272,7 +272,7 @@ export const GraderDivider = (function () {
   // ⋯ › Rubric Over the Work: over, or beside again; each place keeps its own width, and the change glides.
   function _bindPlace(dialog: DivDialog, work: () => DivWork) {
     dialog.addEventListener('click', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       var b = t && t.closest ? t.closest('[data-place-toggle]') : null;
       if (!b || !dialog.contains(b)) return;
       var w = work();

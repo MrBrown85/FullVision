@@ -304,7 +304,7 @@ export const MGradeWritingComments = (function () {
         : '';
     if (id) return openSheet(box, null, id);
     // A tap on the writing: its sentence, with Comment beside it.
-    var sheet = box.querySelector('.m-wr-sheet');
+    var sheet = box.querySelector<HTMLElement>('.m-wr-sheet');
     var sel = document.getSelection();
     if (sel && !sel.isCollapsed) return;
     var at = sheet && window.WritingMarks.sentenceAt(sheet, e.clientX, e.clientY);
@@ -322,7 +322,7 @@ export const MGradeWritingComments = (function () {
       ((r.commonAncestorContainer.nodeType === 1
         ? r.commonAncestorContainer
         : r.commonAncestorContainer.parentNode) as Element | null);
-    var inSheet = sheet && sheet.closest && sheet.closest('.m-wr-sheet');
+    var inSheet = sheet && sheet.closest && sheet.closest<HTMLElement>('.m-wr-sheet');
     if (!inSheet) return;
     var at = window.WritingMarks.offsetsOf(inSheet, r);
     if (at) offer(inSheet.closest('.m-wr') as HTMLElement, at, r);

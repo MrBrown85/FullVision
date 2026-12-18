@@ -176,7 +176,7 @@ export const WritingWork = (function () {
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
       box!.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
       // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
-      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as GraderWorkSub, got.body);
+      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
       originalButton(box!, cid, sub!, got);
     });
   }

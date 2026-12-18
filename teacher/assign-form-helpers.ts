@@ -34,8 +34,8 @@ export const AssignFormHelpers = (function () {
     var hint = document.getElementById('af-due-hint');
     if (!hint) return;
     hint.hidden = !_dueBeforeAssigned(
-      ((document.getElementById('af-date-assigned') || {}) as any).value,
-      ((document.getElementById('af-due') || {}) as any).value,
+      ((document.getElementById('af-date-assigned') || {}) as HTMLInputElement).value,
+      ((document.getElementById('af-due') || {}) as HTMLInputElement).value,
     );
   }
   function _weekAfter(day: string) {
@@ -44,11 +44,11 @@ export const AssignFormHelpers = (function () {
     return d.toISOString().slice(0, 10);
   }
   function autoSetDueDate() {
-    var assigned = document.getElementById('af-date-assigned') as any;
+    var assigned = document.getElementById('af-date-assigned') as HTMLInputElement;
     if (!assigned || !assigned.value) return;
     var was = assigned.dataset.was || assigned.defaultValue || '';
     assigned.dataset.was = assigned.value;
-    var dueEl = document.getElementById('af-due') as any;
+    var dueEl = document.getElementById('af-due') as HTMLInputElement;
     if (!dueEl) return;
     if (!(dueEl.value && !(was && dueEl.value === _weekAfter(was)))) dueEl.value = _weekAfter(assigned.value);
     _refreshDueHint();
@@ -59,9 +59,9 @@ export const AssignFormHelpers = (function () {
     var last = document.getElementById('af-score-last');
     if (last) last.hidden = true;
     document.querySelectorAll('.af-scoremode-btn').forEach(function (b) {
-      b.setAttribute('aria-checked', (b as any).dataset.mode === mode ? 'true' : 'false');
+      b.setAttribute('aria-checked', (b as HTMLElement).dataset.mode === mode ? 'true' : 'false');
     });
-    var el = document.getElementById('af-scoremode') as any;
+    var el = document.getElementById('af-scoremode') as HTMLInputElement;
     if (el) el.value = mode;
     // Each mode shows only what it needs; what's hidden keeps its value
     // until save, so switching back finds it as it was.
@@ -112,7 +112,7 @@ export const AssignFormHelpers = (function () {
     return m;
   }
   function _formMode() {
-    return ((document.getElementById('af-scoremode') || {}) as any).value || 'proficiency';
+    return ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
   }
   // Shows the Competencies hint while no competency is tagged; true when shown.
   function _refreshCompHint() {
@@ -210,32 +210,33 @@ export const AssignFormHelpers = (function () {
     _refreshCountsToward();
     var line = document.getElementById('af-counts-as');
     if (!line) return;
-    var mode = ((document.getElementById('af-scoremode') || {}) as any).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     // The Category field's hint already says why work with none is short.
     if (_refreshCategoryHint()) {
       FactorField.renderBar(line, null);
       return;
     }
-    var rid = mode === 'proficiency' ? ((document.getElementById('af-rubric') || {}) as any).value || '' : '';
-    var title = ((document.getElementById('af-title') || ({} as any)).value || '').trim();
+    var rid =
+      mode === 'proficiency' ? ((document.getElementById('af-rubric') || {}) as HTMLInputElement).value || '' : '';
+    var title = (((document.getElementById('af-title') || {}) as HTMLInputElement).value || '').trim();
     var info = assessmentCategoryShare(pageState.activeCourse, {
       id: pageState._editingAssessId,
       title: title,
-      categoryId: ((document.getElementById('af-category') || {}) as any).value || '',
+      categoryId: ((document.getElementById('af-category') || {}) as HTMLInputElement).value || '',
       rubricId: rid,
       rubric: mode === 'proficiency' ? _formDraftRubric(rid) : null,
       scoreMode: _storedScoreMode(mode),
-      maxPoints: parseFloat(((document.getElementById('af-maxpoints') || {}) as any).value) || 0,
+      maxPoints: parseFloat(((document.getElementById('af-maxpoints') || {}) as HTMLInputElement).value) || 0,
       weight: _formAssessWeight(),
     });
     FactorField.renderBar(line, info, title);
   }
 
   function _refreshCategoryHint() {
-    var sel = document.getElementById('af-category') as any;
+    var sel = document.getElementById('af-category') as HTMLSelectElement;
     var hint = document.getElementById('af-category-hint');
     if (!sel || !hint) return false;
-    var mode = ((document.getElementById('af-scoremode') || {}) as any).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     var show = !sel.value && categoryRequired(pageState.activeCourse, { scoreMode: _storedScoreMode(mode) });
     hint.hidden = !(show && pageState._categoryTried);
     if (!show) {
@@ -251,7 +252,7 @@ export const AssignFormHelpers = (function () {
     if (!_refreshCategoryHint()) return true;
     pageState._categoryTried = true;
     _refreshCategoryHint();
-    var sel = document.getElementById('af-category') as any;
+    var sel = document.getElementById('af-category') as HTMLSelectElement;
     sel.style.border = '2px solid var(--score-1)';
     sel.setAttribute('aria-invalid', 'true');
     sel.focus();
@@ -267,19 +268,19 @@ export const AssignFormHelpers = (function () {
      stands: the category and its weight, the competencies ticked, and the
      reporting term its date falls in. DIBELS counts toward no grade. */
   function _countsTowardText(cid: string) {
-    var mode = ((document.getElementById('af-scoremode') || {}) as any).value || 'proficiency';
+    var mode = ((document.getElementById('af-scoremode') || {}) as HTMLInputElement).value || 'proficiency';
     if (mode === 'dibels') return { strong: 'Counts toward no grade.', rest: '' };
-    var catSel = document.getElementById('af-category') as any;
+    var catSel = document.getElementById('af-category') as HTMLInputElement;
     var catId = catSel ? catSel.value : '';
     var cat = catId ? getCategoryById(cid, catId) : null;
     var codes = Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
-      var tag = typeof getTagById === 'function' ? getTagById(cid, (cb as any).value) : null;
-      return (tag && (tag.code || tag.id)) || (cb as any).value;
+      var tag = typeof getTagById === 'function' ? getTagById(cid, (cb as HTMLInputElement).value) : null;
+      return (tag && (tag.code || tag.id)) || (cb as HTMLInputElement).value;
     });
     var parts = [];
     if (cat) parts.push(cat.name + ' (' + Number(cat.weight || 0) + '%)');
     if (codes.length) parts.push(codes.join(', '));
-    var date = ((document.getElementById('af-date-assigned') || {}) as any).value || '';
+    var date = ((document.getElementById('af-date-assigned') || {}) as HTMLInputElement).value || '';
     var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
     if (terms.length && date) {
       var term = terms.find(function (t: FvReportingTerm) {

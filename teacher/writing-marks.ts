@@ -24,10 +24,10 @@ export const WritingMarks = (function () {
   function index(box: any) {
     var nodes: { t: Text; start: number; n: number }[] = [];
     var at = 0;
-    Array.prototype.forEach.call(box.querySelectorAll(LINES), function (line: any, i) {
+    Array.prototype.forEach.call(box.querySelectorAll(LINES), function (line: HTMLElement, i) {
       if (i > 0) at += 1;
       var cells = line.tagName === 'TR' ? Array.prototype.slice.call(line.children) : [line];
-      cells.forEach(function (cell: any, j) {
+      cells.forEach(function (cell: HTMLElement, j) {
         if (j > 0) at += 1;
         var walk = box.ownerDocument.createTreeWalker(cell, 4);
         for (var t = walk.nextNode(); t; t = walk.nextNode()) {
@@ -45,7 +45,7 @@ export const WritingMarks = (function () {
   /**
    * The offset of a DOM point in the writing.
    **/
-  function offsetOf(box: any, node: Node, offset: number) {
+  function offsetOf(box: HTMLElement, node: Node, offset: number) {
     var ix = index(box);
     for (var i = 0; i < ix.nodes.length; i++) {
       var e = ix.nodes[i];
@@ -85,7 +85,7 @@ export const WritingMarks = (function () {
   /**
    * The offsets a DOM range covers, or null when it is empty or outside the writing.
    **/
-  function offsetsOf(box: any, range: Range) {
+  function offsetsOf(box: HTMLElement, range: Range) {
     if (!range || range.collapsed || !box.contains(range.commonAncestorContainer)) return null;
     var start = offsetOf(box, range.startContainer, range.startOffset);
     var end = offsetOf(box, range.endContainer, range.endOffset);
@@ -104,7 +104,7 @@ export const WritingMarks = (function () {
   /**
    * Each comment's words tinted and numbered; the one `lit` stronger.
    **/
-  function draw(box: any, comments: any[], lit: string | null) {
+  function draw(box: HTMLElement, comments: any[], lit: string | null) {
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     box.innerHTML = window.WritingHtml.toHTML(read(box)) || '<p></p>';
     if (!comments.length) return;
@@ -115,7 +115,7 @@ export const WritingMarks = (function () {
   /**
    * The text nodes split wherever a comment starts or ends.
    **/
-  function cut(box: any, comments: any[]) {
+  function cut(box: HTMLElement, comments: any[]) {
     var cuts: Record<number, boolean> = {};
     comments.forEach(function (c) {
       cuts[c.start] = true;
@@ -157,7 +157,7 @@ export const WritingMarks = (function () {
   /**
    * Each piece of a comment's words in a <mark>: the last piece of each, by comment id.
    **/
-  function wrap(box: any, comments: any[], lit: string | null) {
+  function wrap(box: HTMLElement, comments: any[], lit: string | null) {
     var lastOf: Record<string, HTMLElement> = {};
     index(box).nodes.forEach(function (e: any) {
       var on = comments.filter(function (c) {
@@ -182,7 +182,7 @@ export const WritingMarks = (function () {
   /**
    * Each comment's number after its last word.
    **/
-  function numbers(box: any, comments: any[], lastOf: Record<string, any>, lit: string | null) {
+  function numbers(box: HTMLElement, comments: any[], lastOf: Record<string, any>, lit: string | null) {
     comments.forEach(function (c, i) {
       var m = lastOf[c.id];
       if (!m) return;
@@ -198,7 +198,7 @@ export const WritingMarks = (function () {
   /**
    * The first <mark> of a comment, for lining its card up with it.
    **/
-  function firstMark(box: any, id: string) {
+  function firstMark(box: HTMLElement, id: string) {
     var all = box.querySelectorAll('.wc-mark');
     for (var i = 0; i < all.length; i++) {
       if ((' ' + all[i].getAttribute('data-wc-ids') + ' ').indexOf(' ' + id + ' ') >= 0) return all[i];
@@ -208,12 +208,12 @@ export const WritingMarks = (function () {
 
   /** The sentence under the point (x, y): { start, end } in offsets, or null off the words. A sentence ends at a
       full stop, question or exclamation mark, or the end of its line or cell.*/
-  function sentenceAt(box: any, x: number, y: number) {
+  function sentenceAt(box: HTMLElement, x: number, y: number) {
     var d = box.ownerDocument;
-    var r: any = null;
+    var r: Range | null = null;
     if (d.caretRangeFromPoint) r = d.caretRangeFromPoint(x, y);
     else if ((d as any).caretPositionFromPoint) {
-      var p = (d as any).caretPositionFromPoint(x, y);
+      var p = d.caretPositionFromPoint(x, y);
       if (p) {
         r = d.createRange();
         r.setStart(p.offsetNode, p.offset);
