@@ -60,10 +60,7 @@ interface DashWorkCounts {
 }
 
 /** A student's question the Inbox holds (DashInboxQuestions.questionsIn). */
-interface DashInboxQuestion {
-  enrollment_id: string;
-  assessment_id: string;
-}
+interface DashInboxQuestion extends B20ReflectionRow {}
 
 /** One row of Questions From Students. */
 interface DashQuestionRow {

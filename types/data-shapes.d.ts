@@ -321,6 +321,7 @@ interface FvQueuedPage {
 /** One send of work, as getAssessmentSubmissions gives it (data-student-work.js). */
 interface FvWorkSubmission {
   id?: string;
+  version?: number;
   submission_id?: string;
   enrollment_id?: string;
   assessment_id?: string;
