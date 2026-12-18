@@ -9,7 +9,7 @@ const read = f => readFileSync(new URL('../teacher/' + f, import.meta.url), 'utf
 
 describe('Assignments dialog words', () => {
   it('Check Before Adding and its buttons are in Title Case', () => {
-    const src = read('assessment-copy.js');
+    const src = read('assessment-copy.ts');
     expect(src).toContain("title: 'Check Before Adding'");
     expect(src).toContain("cancelLabel: 'Don’t Add'");
     expect(src).toContain("plans.length + ' Classes'");

@@ -6,11 +6,11 @@
  * each is cut out of its file and run with the same three helpers it uses.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 
 function cutOut(file, name) {
-  const src = readFileSync(file, 'utf-8');
+  const src = appSource(file);
   const start = src.indexOf('function ' + name + '(');
   if (start < 0) throw new Error(name + ' not found in ' + file);
   let depth = 0;

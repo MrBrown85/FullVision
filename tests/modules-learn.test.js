@@ -464,7 +464,7 @@ describe('the proof catches an OFFERS_NOTHING rewrite that goes wrong', () => {
     ));
   it('an export list that names something', () =>
     expect(prove({ 's/app.ts': t => t.replace('export {};', "export { StudentPage } from './student.js';") })).toMatch(
-      /^NOT PROVED s\/app.js: line \d+: an export list; only declarations are exported/,
+      /^NOT PROVED s\/app.ts: line \d+: an export list; only declarations are exported/,
     ));
   it('`export {};` in a file that exports something else', () => {
     const flags = flagsRepo();

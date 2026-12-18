@@ -90,7 +90,7 @@ Colin: "get rid of it. no students actually got them." Reflect reaches questionn
 
 ## Per-student options on the Student Page (2026-11-17)
 
-Colin: "More options in 'manage cards' for teachers. As of now, they have none. … i should be able to show/hide grades for individual students, thiings like that." He chose Layout A, Student List and Side Panel, from the mockup (https://claude.ai/artifact/QdCnUwwVGYb4ncaq4Y9UKL). The contract is `docs/plans/per-student-options-plan.md`. Built in `teacher/student-page-students.js`, `teacher/student-cards.js`, `teacher/cm-student-page.js`, the data layer's per-student options in `shared/data-reflect.js`, and `migrations/2026111720_student_page_per_student.sql` (not applied until Colin's OK).
+Colin: "More options in 'manage cards' for teachers. As of now, they have none. … i should be able to show/hide grades for individual students, thiings like that." He chose Layout A, Student List and Side Panel, from the mockup (https://claude.ai/artifact/QdCnUwwVGYb4ncaq4Y9UKL). The contract is `docs/plans/per-student-options-plan.md` (removed; in git history). Built in `teacher/student-page-students.js`, `teacher/student-cards.js`, `teacher/cm-student-page.js`, the data layer's per-student options in `shared/data-reflect.js`, and `migrations/2026111720_student_page_per_student.sql` (not applied until Colin's OK).
 
 1. **Two options per student, each a class setting's exception.** Overall Grade: Use Class Setting (was Same as Class), Show or Hide (this narrows "The student page from the student's side" 12, Show Overall Grade, which stays the class's default). Student Page: Open or Paused; paused, no card of theirs opens anything until the teacher chooses Open, and nothing is reprinted. No reason is kept for either (privacy). Return Grades, Send Work and Reflect on Feedback stay per class.
 2. **Hidden means the server never sends it.** The student's effective value is their own Show or Hide, else the class's switch, read by `student_submit` and by Preview as Student (`effectiveShowOverallGrade`), so Preview shows exactly what one student sees. Preview as a paused student shows, in the phone, what their card shows: "The student page is turned off for this class. Ask your teacher."
@@ -367,7 +367,7 @@ Colin: "Mixed rubric criteria on one competency: Progress in One Area, Next Step
 
 ## Counts As by step (2026-10-29)
 
-Colin: "3+ should be 86." With one Counts As value per level and a + or − a third of the way, 3+ was 83.3% (a B) and could not be an A; Developing− failed (41.7%) and Emerging was 25%. Plan: [`plans/counts-as-steps-plan.md`](plans/counts-as-steps-plan.md).
+Colin: "3+ should be 86." With one Counts As value per level and a + or − a third of the way, 3+ was 83.3% (a B) and could not be an A; Developing− failed (41.7%) and Emerging was 25%. Plan: `plans/counts-as-steps-plan.md` (removed; in git history).
 
 - **Counts As has a box for every step a teacher can score:** 1, 1+, 2−, 2, 2+, 3−, 3, 3+, 4−, 4 (`grading_scale.percents` keys `'1'` … `'4-'`; `COUNTS_AS_STEPS`). A step with no value of its own sits a third of the way between its whole levels, so every saved scale computes as before.
 - **Between steps the % is a straight line** (an average of 2.9 is that far from 2+ toward 3−). Each step must count for more than the one below.
@@ -376,7 +376,7 @@ Colin: "3+ should be 86." With one Counts As value per level and a + or − a th
 
 ## Category calculation (2026-10-29)
 
-Rubric work counts as the sum of its criteria's points, so a 5-criterion rubric (20 points) outweighed a 2-criterion one (8 points) 2.5 to 1 in the same category. Easton Su's History 12 % was 66.2% (C) because his weakest work had the most criteria; counted one assessment each it is about 68% (C+). MyEd BC ("Categories Only") and Schoology ("Percentage") offer the same choice. Plan: [`plans/rubric-weight-plan.md`](plans/rubric-weight-plan.md).
+Rubric work counts as the sum of its criteria's points, so a 5-criterion rubric (20 points) outweighed a 2-criterion one (8 points) 2.5 to 1 in the same category. Easton Su's History 12 % was 66.2% (C) because his weakest work had the most criteria; counted one assessment each it is about 68% (C+). MyEd BC ("Categories Only") and Schoology ("Percentage") offer the same choice. Plan: `plans/rubric-weight-plan.md` (removed; in git history).
 
 - **Each category has a Calculation: Total Points (default) or Average of Percentages** (`category.calc_mode`, `migrations/20261029_category_calc_mode.sql`). Every existing category is Total Points, so nothing moved.
 - **Average of Percentages turns each assessment into its percent and averages them, each counted its Factor times.** Points work is flattened too: a 10-point quiz counts the same as a 36-point test (Colin, 2026-10-29). Missing counts as 0% (D7); Excused and ungraded work are left out.
@@ -393,7 +393,7 @@ Colin: "Rubric row %: match the category. A rubric piece's row on the Quick Repo
 
 ## Proficiency percents (2026-10-29)
 
-Supersedes D3. Easton Su (History 12) was Proficient-ish everywhere and sat at 66%, while the class's own Points to Proficiency table says Proficient starts at 84%. Plan: [`plans/rubric-weight-plan.md`](plans/rubric-weight-plan.md).
+Supersedes D3. Easton Su (History 12) was Proficient-ish everywhere and sat at 66%, while the class's own Points to Proficiency table says Proficient starts at 84%. Plan: `plans/rubric-weight-plan.md` (removed; in git history).
 
 - **Each proficiency has a percent it counts as in the course %**, set per class under Points and Proficiency → Counts As (`course.grading_scale.percents`). The default is 100 / 75 / 50 / 25, level ÷ 4, so no class's grades move until a teacher changes it.
 - **A + or − is a third of the way to the next level's percent;** an average between levels is that far along. 3+ at 84 / 98 is 88.7%. _Superseded 2026-10-29 by Counts As by step below: that is now what a step with no value of its own does._
@@ -1193,7 +1193,7 @@ The row fills and Set Unmarked to Complete / points keep their own rules.
 
 ## Gradebook sweep (2026-11-01)
 
-Context: Colin's UX sweep of the gradebook for new and experienced teachers; plan in [`plans/gradebook-sweep-plan.md`](plans/gradebook-sweep-plan.md).
+Context: Colin's UX sweep of the gradebook for new and experienced teachers; plan in `plans/gradebook-sweep-plan.md` (removed; in git history).
 
 1. **A click never changes a score.** A click on any Competencies-view cell opens the grader, as the Scores view and rubric cells already did; the click-to-step (3, 4, blank, 1, 2) is gone. The cell stays selected when the grader closes, and keyboard entry (1–4, + and −, 0 or Delete, C and I, digits on points) works on it as before. On points work 0 is a digit like the others and enters a score of 0; Delete clears (Nov 3 bug sweep; the ledger's rule: blank clears, a typed 0 is a score). The grader steps through the students shown, in their order, in both views.
 2. **Late shows in the gradebook.** A Late cell keeps its score and adds a small L after it (the printed sheet's mark), in the Late colour the Assignments page uses; on a Competencies level tile it sits on the tile's corner so the tile keeps its size. Screen readers hear "…, Late". The cell menu has Mark Late and Undo Late (Late is always allowed).
@@ -1236,7 +1236,7 @@ Replaces the Nov 11 rule that browser tests run on main only. With several chats
 
 ## Dashboard cards (2026-11-05)
 
-Colin's CSL reviewer (Nov 5) couldn't tell what the student cards' bars meant or that the Curricular Competencies card's percentages were class averages. Plan at [`plans/dashboard-cards-plan.md`](plans/dashboard-cards-plan.md); mockups on the private canvas it names.
+Colin's CSL reviewer (Nov 5) couldn't tell what the student cards' bars meant or that the Curricular Competencies card's percentages were class averages. Plan at `plans/dashboard-cards-plan.md` (removed; in git history); mockups on the private canvas it names.
 
 1. **A student card's strip is one chip per folder (or competency), with its code**, when the class has eight columns or fewer; more than that keeps thin bars. Pointing at a chip shows the full name and level at once; the trend arrow sits by the grade; "N not assessed" shows only when a competency has no evidence. A long name wraps to a second line; pronouns and the student number stay on the student page.
 2. **A card's views sit behind a view menu beside its title** (`DashOverview.viewMenuHtml`): a small pill naming the view, a menu with a one-line hint per view, the pick remembered per class on this device. No explanatory footers; the menu's hints and the row pop-ups carry that. The Curricular Competencies card offers Class Average, Level Mix, Needs Support and Change, in every grading style, each in the form its question needs (bars, a table of counts, one row per student, a monthly line); the Core Competencies card offers Self-Assessment and Evidence, and no menu until a student has self-assessed.
@@ -1248,7 +1248,7 @@ Colin's CSL reviewer (Nov 5) couldn't tell what the student cards' bars meant or
 
 ## Class Results (2026-11-06)
 
-Context: Colin wanted the gradebook's Class Average to answer "how did the class do on this piece, and who needs follow-up". Plan in [`plans/class-results-plan.md`](plans/class-results-plan.md); approved mockups on the Class Average Hover canvas (claude.ai artifact, private).
+Context: Colin wanted the gradebook's Class Average to answer "how did the class do on this piece, and who needs follow-up". Plan in `plans/class-results-plan.md` (removed; in git history); approved mockups on the Class Average Hover canvas (claude.ai artifact, private).
 
 1. **No designation-group statistics** (Colin, 2026-11-05). No statistic anywhere compares ELL, or any BC designation, with the class or with other students. A designation shows only as a tag beside a student's name.
 2. **A hover card and a panel** (Colin, 2026-11-05). Hovering or focusing a Class Average shows the spread (how many scored, the level counts, median and range, Missing, Excused and Late). Selecting it, View Class Results in the column menu, or the Assignments page's Class Results button opens the Class Results panel beside the page, as the Help panel opens; one of the two is open at a time.
@@ -1310,7 +1310,7 @@ Context: the New Assessment form redesign on the "Assessment Form" design canvas
 
 ## One Report (2026-11-12)
 
-Context: the Progress Reports screen offered two things, the Quick Report (seven ticks) and Custom (Page Studio's blocks dragged onto a form). Colin, on the Quick Report's panel: "teachers should have more control over what can get included in the report on this screen", then: "retire the 'custom' report as an option altogether and roll features into the 'quick report'". The design, the decisions as he made them and a three-panel council review are in `docs/plans/quick-report-options-mockup.html`; the build plan is `docs/plans/one-report-build-plan.md`. Built behind a switch (`?onereport=1`) until it replaces both.
+Context: the Progress Reports screen offered two things, the Quick Report (seven ticks) and Custom (Page Studio's blocks dragged onto a form). Colin, on the Quick Report's panel: "teachers should have more control over what can get included in the report on this screen", then: "retire the 'custom' report as an option altogether and roll features into the 'quick report'". The design, the decisions as he made them and a three-panel council review are in `docs/plans/quick-report-options-mockup.html`; the build plan is `docs/plans/one-report-build-plan.md` (removed; in git history). Built behind a switch (`?onereport=1`) until it replaces both.
 
 - **One list of parts.** A class's report is the parts that are switched on, in the order they print. There is no Quick Report / Custom switch and no name for a mode. The four starting points (Grades, Report Card, Interim Update, Conference Pack) are Setups. This replaces "Page Studio is the Progress Reports screen" (Report forms 8) once the switch is on for everyone.
 - **Switches, not ticks** (Colin: "i don't love checkboxes"; he chose the switch cards). A choice between two or three values stays a segmented control.
@@ -1451,7 +1451,7 @@ Colin: "when teachers are creating assessments, there should be other options on
 
 ## Reflect: one sign-in, a teacher's switch, and reflections a teacher builds (2026-11-16)
 
-Colin's Philosophy 12 and History 12 classes signed in with their cards for the first time on Nov 16 and the Reflect tab was empty. A card listed a questionnaire only for a student who had a printed slip for it (`student_submit._card_listed`), so turning one On in Class Settings did not put it on the student page. No real student had ever answered through a slip. Colin: "No more QR code slips specifically for the questionnaires. Students can access them through their regular sign-in. Extra codes complicates things. Allow teachers to turn them on. … i should also be able to create custom questionnaires that go into their reflect section." He approved a mockup (https://claude.ai/artifact/Fbfhx4hfgkxHsaBedA3DXz) with "Build as shown". The plan and the data contract are in `docs/plans/reflect-plan.md`; the database change is `migrations/2026111620_reflect_from_the_card.sql`.
+Colin's Philosophy 12 and History 12 classes signed in with their cards for the first time on Nov 16 and the Reflect tab was empty. A card listed a questionnaire only for a student who had a printed slip for it (`student_submit._card_listed`), so turning one On in Class Settings did not put it on the student page. No real student had ever answered through a slip. Colin: "No more QR code slips specifically for the questionnaires. Students can access them through their regular sign-in. Extra codes complicates things. Allow teachers to turn them on. … i should also be able to create custom questionnaires that go into their reflect section." He approved a mockup (https://claude.ai/artifact/Fbfhx4hfgkxHsaBedA3DXz) with "Build as shown". The plan and the data contract are in `docs/plans/reflect-plan.md` (removed; in git history); the database change is `migrations/2026111620_reflect_from_the_card.sql`.
 
 1. **One name: Reflect.** The student's tab and the Class Settings tab are both Reflect, and each item is a reflection (Colin: "Reflect 'Questionnaires' into Reflect altogether so it's not confusing for teachers or students"). This supersedes "The student page from the student's side" 2 (the tab was Reflections, and teachers still called them questionnaires). Code, table and file names keep "questionnaire". The Term Questionnaire in Reports is a different thing and keeps its name.
 2. **A reflection reaches a student through their card, with no slip.** A card lists every reflection of the student's class that is on. Print QR Slips, Print Slips for N Not Answered and Print One Slip are gone from Class Settings. This supersedes Student voice 2 (one single-use code per student per questionnaire) and narrows Student cards 4 ("single-use slips stay only for one-offs"): no screen makes a questionnaire slip any more. The slip tables, functions and edge routes stay, and a slip already printed opens until it expires. Nothing is deleted.
@@ -1496,7 +1496,7 @@ Colin approved follow-ups on observations on Nov 17 ("Yes, as recommended"). His
 
 ## Add Work for the Class (2026-11-17)
 
-Colin: "Add an option to view the class list with an easy way to add submissions on my computer to each student. ... Use case: I scan a pile of assignments with the photocopier at school and it emails me a big PDF. I parse them into different files for students. I want to be able to really quickly submit work for each student on one page so it only takes a short time." Two options were drawn on the Photo Submissions artboard and put to the council (Krug and Nielsen on screens; Guskey, O'Connor and Wiliam on assessment; Beck and Fowler on small steps; Kleppmann on data; the privacy commissioner's office and the district privacy officer on student data, whose lines are readings of published views and need the real people). Krug leaned to dropping straight onto the Work Wall; Nielsen, Guskey, Beck, Fowler, Kleppmann and both privacy voices leaned to a page of its own. Colin: "go with option b, write the build plan." The plan is `docs/plans/add-work-for-class-plan.md`. Nothing is built yet.
+Colin: "Add an option to view the class list with an easy way to add submissions on my computer to each student. ... Use case: I scan a pile of assignments with the photocopier at school and it emails me a big PDF. I parse them into different files for students. I want to be able to really quickly submit work for each student on one page so it only takes a short time." Two options were drawn on the Photo Submissions artboard and put to the council (Krug and Nielsen on screens; Guskey, O'Connor and Wiliam on assessment; Beck and Fowler on small steps; Kleppmann on data; the privacy commissioner's office and the district privacy officer on student data, whose lines are readings of published views and need the real people). Krug leaned to dropping straight onto the Work Wall; Nielsen, Guskey, Beck, Fowler, Kleppmann and both privacy voices leaned to a page of its own. Colin: "go with option b, write the build plan." The plan is `docs/plans/add-work-for-class-plan.md` (removed; in git history). Nothing is built yet.
 
 1. **Add Work for the Class is a page of its own** (Option B), opened from the assessment card's menu and from a button on the Work Wall. Dropping straight onto the Work Wall with an Add Work switch (Option A) is not built: a switch that saves on every drop invites a wrong drop, and a page under the wrong student, once returned, shows one student's work to another.
 2. **Nothing is saved until the teacher presses Add Work.** Files are placed and checked on the page first. A student who already has work gets Add as More Pages, Replace Them or Skip, as the phone already offers.
@@ -1540,7 +1540,7 @@ Colin, after attaching the assignment page to 11 Social Studies 10 assessments f
 
 ## The Dashboard's middle row (2026-11-17)
 
-Teachers told Colin the Dashboard is "overwhelming". A designer proposed a Today strip in place of the top bar and quieter student cards. Colin: "the student cards can be "below the fold"- so size the top bars appropriately . I still want to keep my top bar exactly as is I don't want the cards to change appearance at all." The board is the "Dashboard Inbox Artboard" (https://claude.ai/artifact/8rcZpmvi8tbjcid8KrPCGf); the plan is `docs/plans/dashboard-inbox-plan.md`. Built on `main` in slices D1 to D9; on by default since D9 (Nov 18), not released.
+Teachers told Colin the Dashboard is "overwhelming". A designer proposed a Today strip in place of the top bar and quieter student cards. Colin: "the student cards can be "below the fold"- so size the top bars appropriately . I still want to keep my top bar exactly as is I don't want the cards to change appearance at all." The board is the "Dashboard Inbox Artboard" (https://claude.ai/artifact/8rcZpmvi8tbjcid8KrPCGf); the plan is `docs/plans/dashboard-inbox-plan.md` (removed; in git history). Built on `main` in slices D1 to D9; on by default since D9 (Nov 18), not released.
 
 1. **The top bar and the student cards keep their look.** The top bar (Class Average with its bar, To Grade, Missing and Late, Upcoming Birthdays) is not redesigned, moved or merged; a Today strip is not built. The cards keep their chips, level pill, flag, observation line and alert count. The calm comes from the row between them, and the cards may start below the first view.
 2. **Two small changes to the top bar**, taken later the same night ("update it base on the council's suggestions"): Missing and Late never repeats its own number ("All Missing" or "All Late" when the other part is zero); "No Change Since Report N" is hidden when nothing changed, keeping its space. "2.9 Proficient" stays.
@@ -1790,7 +1790,7 @@ Colin, Nov 25, after the Assignments, Gradebook, Dashboard, Observations, Report
 
 ## A comment bank per rubric (2026-11-25)
 
-Colin, Nov 25, after a day of boards (https://claude.ai/artifact/JJh7gVVUuxUn4tNGnaAvSA; the two that count are "Grading Your Rubric: Same As, Bank, Add to Bank" and "Your Rubric in the Grid"), said "build it." A teacher keeps reusable feedback comments with a rubric and gives them while grading. Plan: `docs/plans/comment-bank-plan.md`. His calls:
+Colin, Nov 25, after a day of boards (https://claude.ai/artifact/JJh7gVVUuxUn4tNGnaAvSA; the two that count are "Grading Your Rubric: Same As, Bank, Add to Bank" and "Your Rubric in the Grid"), said "build it." A teacher keeps reusable feedback comments with a rubric and gives them while grading. Plan: `docs/plans/comment-bank-plan.md` (removed; in git history). His calls:
 
 1. **Same As stays exactly as it is.** The bank is a second row under it, in the same look, not a replacement.
 2. **Only Add to Bank keeps a comment.** Nothing joins the bank by itself.
@@ -1880,7 +1880,7 @@ Colin, Nov 28 2026: FullVision should look its best on every computer, and he ap
 
 ## Students' typed work (2026-11-27)
 
-Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. He made six decisions that day; on Nov 30 he approved the board "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and the SQL (`migrations/2026112702_student_writing.sql`). The build plan is `docs/plans/student-writing-plan.md`.
+Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. He made six decisions that day; on Nov 30 he approved the board "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and the SQL (`migrations/2026112702_student_writing.sql`). The build plan is `docs/plans/student-writing-plan.md` (removed; in git history).
 
 1. **Kept as text in the database**, not turned into page pictures.
 2. **Formatting:** bold, italic, underline, bulleted and numbered lists, two heading sizes, and tables. Links show as text but are not clickable. A paste from Google Docs or Word keeps those and drops the rest (fonts, colours, sizes, pictures). Allow-list on the way in and on the way out.
@@ -1955,7 +1955,7 @@ Colin, while designing audio submissions: "students should be able to upload a w
 
 ## The App Icon Count (2026-11-30)
 
-Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade ("4"). A student's is everything new for them: work marked Missing, work posted, a bulletin or announcement, returned work. He chose live push, then, told that every push on iPhone must show a notification (WebKit revokes a subscription after three silent pushes), chose push, count only. Later that day he ruled push out for students (5). The plan is [`plans/badge-push-plan.md`](plans/badge-push-plan.md): PR 1 the number while the app is open and the switch, PR 2 the server, PR 3 the teacher's switch wired to it.
+Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade ("4"). A student's is everything new for them: work marked Missing, work posted, a bulletin or announcement, returned work. He chose live push, then, told that every push on iPhone must show a notification (WebKit revokes a subscription after three silent pushes), chose push, count only. Later that day he ruled push out for students (5). The plan is `plans/badge-push-plan.md` (removed; in git history): PR 1 the number while the app is open and the switch, PR 2 the server, PR 3 the teacher's switch wired to it.
 
 1. **Live, by push.** The teacher's number changes while the app is closed.
 2. **Count only.** A notification says a number and nothing else: "4 to grade". No names, no class, no assignment title. Its title is "FullVision".

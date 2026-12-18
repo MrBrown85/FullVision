@@ -15,6 +15,7 @@ import {
   isApplied,
   migrationName,
 } from '../scripts/check-db-drift.mjs';
+import { isCodeFile } from '../scripts/source-code.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,10 +44,10 @@ describe('extractRpcNames', () => {
     const names = new Set();
     for (const entry of CLIENT_SOURCES) {
       const full = join(root, entry);
-      const files = entry.endsWith('.js')
+      const files = /\.(js|ts)$/.test(entry)
         ? [full]
         : readdirSync(full)
-            .filter(f => f.endsWith('.js'))
+            .filter(f => isCodeFile(f))
             .map(f => join(full, f));
       files.forEach(f => extractRpcNames(readFileSync(f, 'utf-8')).forEach(n => names.add(n)));
     }

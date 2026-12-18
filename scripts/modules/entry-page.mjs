@@ -58,12 +58,13 @@ export const BLOCK_NOTE =
   'entry-guard.js says so if it cannot open. -->';
 
 /** A page's entry: `entry.js` in the page's own folder, which is an app folder for the three app pages. A page at
-    the root (login.html, health.html) is not in one, so its entry goes in shared/ under the page's name. */
+    the root (login.html, health.html) is not in one, so its entry goes in shared/ under the page's name (a .ts file;
+    the three app pages' entries stay .js, on the rename's KEEP list). */
 export function entryRelOf(page) {
   const dir = path.posix.dirname(page);
   return isAppFile(dir + '/entry.js')
     ? dir + '/entry.js'
-    : 'shared/' + path.posix.basename(page, '.html') + '-entry.js';
+    : 'shared/' + path.posix.basename(page, '.html') + '-entry.ts';
 }
 
 const CLASSIC_TYPES = new Set(['', 'text/javascript', 'application/javascript']);

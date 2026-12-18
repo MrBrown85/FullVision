@@ -18,7 +18,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
 
 function routerRoutes() {
-  const block = read('teacher/router.ts').match(/var _routes = \{([\s\S]*?)\};/);
+  const block = read('teacher/router.ts').match(/var _routes(?:: [^=]+)? = \{([\s\S]*?)\};/);
   expect(block).not.toBeNull();
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]).sort();
 }

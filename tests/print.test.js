@@ -466,7 +466,7 @@ describe('print-file-names', () => {
       );
       expect(body).toContain('esc(fileName)');
       // (the type cast around frame.contentWindow puts a ")" before ".print()")
-      expect(body.indexOf('setPrintTitle([fileName])')).toBeLessThan(body.indexOf('contentWindow).print()'));
+      expect(body.indexOf('setPrintTitle([fileName])')).toBeLessThan(body.search(/contentWindow\s*\)\.print\(\)/));
       expect(body).toContain('restoreTitle();');
     });
   });

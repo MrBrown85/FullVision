@@ -1,7 +1,8 @@
 {
-  "lines": 1080,
+  "lines": 1063,
   "functions": {
     "_onClick": 55,
-    "addFile": 53
+    "addFile": 53,
+    "_confirm": 53
   }
 }

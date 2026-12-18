@@ -1,9 +1,8 @@
 {
-  "lines": 617,
+  "lines": 533,
   "functions": {
-    "initGridHoverSync": 57,
-    "initGridScrollSync": 54,
-    "sortRows": 73,
-    "sortRows > sort callback 1": 68
+    "initGridScrollSync": 52,
+    "sortRows": 70,
+    "sortRows > sort callback 1": 65
   }
 }

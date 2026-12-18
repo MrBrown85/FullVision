@@ -14,7 +14,7 @@ const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), re
 const BEFORE_2589 =
   "import { readFileSync } from 'node:fs';\nimport { runInThisContext } from 'node:vm';\n\n" +
   "for (const f of ['shared/recording-model', 'teacher/grader-audio-group-model']) {\n" +
-  "  runInThisContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf-8'), { filename: f + '.js' });\n}\n";
+  "  runInThisContext(readFileSync(new URL(`../${f}.ts`, import.meta.url), 'utf-8'), { filename: f + '.ts' });\n}\n";
 
 describe('a test that builds the file name in a template', () => {
   it('names the file by its stem and is listed as reading it', () => {
@@ -50,8 +50,8 @@ describe('what stays quiet', () => {
       "import { readFileSync } from 'node:fs';",
       "import { appSource } from './helpers/app-source.js';",
     ).replace(
-      "readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf-8')",
-      'appSource(new URL(`../${f}.js`, import.meta.url))',
+      "readFileSync(new URL(`../${f}.ts`, import.meta.url), 'utf-8')",
+      'appSource(new URL(`../${f}.ts`, import.meta.url))',
     );
     expect(readerReport(memRepo({ 'tests/g.test.js': text }), ['shared/recording-model.ts'], [])).toEqual([]);
   });

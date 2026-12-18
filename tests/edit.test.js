@@ -26,7 +26,7 @@ describe('edit-copy-duplicate-checks', () => {
   /* _scoreMoveMaps as written in assign-crud.js (moved from page-assignments.js). */
   function scoreMoveMaps() {
     const src = appSource('teacher/assign-crud.ts');
-    const fn = src.match(/ {2}function _scoreMoveMaps\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
+    const fn = src.match(/ {2}function _scoreMoveMaps\([^)]*\)\s*\{[\s\S]*?\n {2}\}\n/);
     expect(fn, '_scoreMoveMaps in assign-crud.js').toBeTruthy();
     // eslint-disable-next-line no-new-func
     return new Function('getRubricById', '_writesEnabled', '_isUuid', fn[0] + '\nreturn _scoreMoveMaps;')(

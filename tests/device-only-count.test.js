@@ -261,7 +261,7 @@ describe('the load-time sends, counted where they fire', () => {
       /Object\.keys\(rc\.blocks_config\)\.length > 0\)[\s\S]{0,200}\} else if \(_writesEnabled\(\)\) StudentRecordsSync\.sendLayout\(cid\);/,
     );
     const sync = appSource(new URL('../shared/student-records-sync.ts', import.meta.url));
-    expect(sync).toMatch(/sendLayout\(cid\) \{[\s\S]{0,120}if \(!noteDeviceOnlyLayout\(cid\)/);
+    expect(sync).toMatch(/sendLayout\(cid[^)]*\) \{[\s\S]{0,120}if \(!noteDeviceOnlyLayout\(cid\)/);
   });
 
   it('starts again from zero after each report, and ignores what it does not know', () => {
@@ -395,7 +395,9 @@ describe('handed to Sentry: the day is used only once the SDK has the line', () 
   // a file that never arrives (a content blocker) leaves its calls dropped. Each test is a page of its own.
   const standIn = () => ({ captureMessage: vi.fn(), captureException: () => {} });
   const page = async () => {
-    const fresh = await import('../shared/device-only-count.ts?page=' + Math.random());
+    // A query on a .ts import is not read as TypeScript, so a fresh copy comes from emptying the module cache.
+    vi.resetModules();
+    const fresh = await import('../shared/device-only-count.ts');
     fresh.stopDeviceOnlyCount();
     return fresh;
   };
@@ -455,7 +457,8 @@ describe('once a day, by this device’s clock', () => {
 
   it('a reload does not report again the same day', async () => {
     expect(reportDeviceOnlyCounts(at(15, 9))).toBe(true);
-    const fresh = await import('../shared/device-only-count.ts?reload=' + Date.now());
+    vi.resetModules();
+    const fresh = await import('../shared/device-only-count.ts');
     fresh.stopDeviceOnlyCount();
     expect(fresh.reportDeviceOnlyCounts(at(15, 10))).toBe(false);
   });

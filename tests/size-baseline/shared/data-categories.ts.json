@@ -1,7 +1,7 @@
 {
-  "lines": 577,
+  "lines": 505,
   "functions": {
-    "_persistCategoriesToCanonical": 77,
-    "_persistCategoriesToCanonical > _runListSave callback 1": 67
+    "_persistCategoriesToCanonical": 76,
+    "_persistCategoriesToCanonical > _runListSave callback 1": 61
   }
 }

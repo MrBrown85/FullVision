@@ -1,7 +1,7 @@
 {
   "functions": {
-    "_buildQueue": 130,
-    "open": 97,
+    "_buildQueue": 125,
+    "open": 93,
     "open > forEach callback 3": 53
   }
 }

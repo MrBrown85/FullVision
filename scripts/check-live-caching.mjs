@@ -51,7 +51,7 @@ export const PLACEHOLDERS = ['__SUPABASE_URL__', '__SUPABASE_KEY__'];
 
 /** The desktop app's clean routes, from teacher/router.ts (as tests/app-routes.test.js reads them). */
 export function routerRoutes(routerSource) {
-  const block = routerSource.match(/var _routes = \{([\s\S]*?)\};/);
+  const block = routerSource.match(/var _routes\b[^=]*=\s*\{([\s\S]*?)\};/);
   if (!block) return [];
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
 }

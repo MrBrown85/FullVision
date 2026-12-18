@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import fs, { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import os from 'node:os';
 import path from 'node:path';
 import { listMutants, applyMutant, instrument, parse } from '../scripts/mutate/mutants.mjs';
@@ -52,7 +53,7 @@ describe('mutate: the planted bugs', () => {
   });
 
   it('gives the same list every time, in source order, numbered from 1', () => {
-    const calc = readFileSync(new URL('../shared/calc.ts', import.meta.url), 'utf-8');
+    const calc = appSource(new URL('../shared/calc.ts', import.meta.url));
     const a = listMutants(calc);
     const b = listMutants(calc);
     expect(a).toEqual(b);
@@ -62,7 +63,7 @@ describe('mutate: the planted bugs', () => {
   });
 
   it('leaves calc.js parseable after every kind of change', () => {
-    const calc = readFileSync(new URL('../shared/calc.ts', import.meta.url), 'utf-8');
+    const calc = appSource(new URL('../shared/calc.ts', import.meta.url));
     const seen = new Set();
     for (const m of listMutants(calc)) {
       // The first of each kind, and every fortieth: a mutant that does not parse would count as caught.

@@ -120,15 +120,6 @@ const mdFiles = dir =>
   readdirSync(new URL('../' + dir + '/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'README.md');
 const firstLine = rel => read(rel).split('\n')[0];
 
-describe('docs/STATUS.md is closed to entries', () => {
-  it('keeps only the two pointers: a feature goes in docs/status/, a release in docs/releases/', () => {
-    const status = read('docs/STATUS.md');
-    const bullets = status.split('\n').filter(l => /^\s*[-*] /.test(l));
-    expect(bullets.map(l => l.split(':**')[0])).toEqual(['- **What is built', '- **What is released']);
-    expect(status).not.toMatch(/The last release|merged into `production` was/);
-  });
-});
-
 describe('docs/status/', () => {
   it('is one file per feature, named in lowercase with hyphens and titled on its first line', () => {
     const bad = mdFiles('docs/status').filter(
@@ -136,18 +127,6 @@ describe('docs/status/', () => {
     );
     expect(bad).toEqual([]);
     expect(mdFiles('docs/status').length).toBeGreaterThan(0);
-  });
-});
-
-describe('docs/releases/', () => {
-  it('is one file per release, named by its day and pull request and titled with both', () => {
-    const files = mdFiles('docs/releases');
-    const bad = files.filter(f => {
-      const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(f);
-      return !m || firstLine('docs/releases/' + f) !== `# Release #${m[2]} (${m[1]})`;
-    });
-    expect(bad).toEqual([]);
-    expect(files.length).toBeGreaterThan(0);
   });
 });
 

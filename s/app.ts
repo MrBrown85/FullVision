@@ -2057,21 +2057,21 @@ export interface StudentAppState {
      that path, for the preload and a retry's address, or on a built page the file vite.config.mjs says it is in. */
   var GRADE_FILES: Array<[string, () => boolean, () => Promise<unknown>]> = [
     [
-      './student-data.js',
+      './student-data.ts',
       function () {
         return typeof StudentData !== 'undefined';
       },
       () => import('./student-data.ts'),
     ],
     [
-      '../shared/constants.js',
+      '../shared/constants.ts',
       function () {
         return typeof PROF_LABELS !== 'undefined';
       },
       () => import('../shared/constants.ts'),
     ],
     [
-      '../shared/calc.js',
+      '../shared/calc.ts',
       function () {
         return typeof assessmentCellValue === 'function';
       },
@@ -2079,14 +2079,14 @@ export interface StudentAppState {
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [
-      '../shared/student-view.js',
+      '../shared/student-view.ts',
       function () {
         return typeof StudentView !== 'undefined';
       },
       () => import('../shared/student-view.ts'),
     ],
     [
-      './page-view.js',
+      './page-view.ts',
       function () {
         return typeof StudentPageView !== 'undefined';
       },

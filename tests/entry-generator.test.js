@@ -22,6 +22,7 @@ import {
 import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
 import { cycles, loadTimeUse, offeredBy, runOrder } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
 import {
   DESKTOP_LATER,
   DESKTOP_LEFT_OUT,
@@ -74,7 +75,7 @@ const FILES = {
   'shared/sentry-init.js': '(function () {})();\n',
   'vendor/lib.min.js': 'var lib = 1;\n',
   'shared/html.ts': 'export function esc(s) {\n  return s;\n}\nObject.assign(window, { esc });\n',
-  'shared/data.ts': "import { esc } from './html.js';\nexport const Data = { esc };\nwindow.Data = Data;\n",
+  'shared/data.ts': "import { esc } from './html.ts';\nexport const Data = { esc };\nwindow.Data = Data;\n",
   'teacher-mobile/tab.js': 'export const Tab = {};\nwindow.Tab = Tab;\n',
   'teacher-mobile/shell.ts': "import { Tab } from './tab.js';\nexport {};\nTab.go = 1;\n",
 };
@@ -106,7 +107,7 @@ describe('the rewrite', () => {
       '// The tabs,',
       '// then the shell.',
       "import './tab.js';",
-      "import './shell.js';",
+      "import './shell.ts';",
       '',
       "document.documentElement.setAttribute('data-fv-entry-ran', '');",
       '',
@@ -192,7 +193,7 @@ describe('the rewrite', () => {
 
   it('names a file only the old entry imported, when it writes the entry afresh from a page with no tag for it', () => {
     const now = written(repo);
-    const withLate = now.read(ENTRY).replace("import './shell.js';", "import './shell.js';\nimport './late.js';");
+    const withLate = now.read(ENTRY).replace("import './shell.ts';", "import './shell.ts';\nimport './late.js';");
     const plan2 = planEntry(
       overlay(
         now,
@@ -366,7 +367,7 @@ describe('CLASSIC_READS_AT_LOAD and CLASSIC_SETS_EARLY: a classic defer tag betw
   it('refuses one that sets a name a module above it reads as it loads', () => {
     const repo = withDeferred('(function (root) {\n  root.Part = {};\n})(self);\n', {
       'shared/data.ts':
-        "import { esc } from './html.js';\nexport const Data = { esc, part: typeof Part };\nwindow.Data = Data;\n",
+        "import { esc } from './html.ts';\nexport const Data = { esc, part: typeof Part };\nwindow.Data = Data;\n",
     });
     expect(codes(planEntry(repo, PAGE))).toEqual(['CLASSIC_SETS_EARLY']);
   });
@@ -394,7 +395,7 @@ describe('IMPORT_CYCLE_AT_LOAD: modules that import each other', () => {
 
   it('rewrites a cycle whose files only call each other later', () => {
     const repo = cyc(
-      "import { go } from './shell.js';\nexport function tab() {\n  return go();\n}\n",
+      "import { go } from './shell.ts';\nexport function tab() {\n  return go();\n}\n",
       "import { tab } from './tab.js';\nexport function go() {\n  return tab;\n}\n",
     );
     expect(cycles(['teacher-mobile/tab.js'], repo.read)).toEqual([
@@ -406,13 +407,13 @@ describe('IMPORT_CYCLE_AT_LOAD: modules that import each other', () => {
   it('refuses one where a file uses, as it loads, what it imports from the other', () => {
     const plan = planEntry(
       cyc(
-        "import { go } from './shell.js';\nexport const T = go();\n",
+        "import { go } from './shell.ts';\nexport const T = go();\n",
         "import { T } from './tab.js';\nexport function go() {\n  return T;\n}\n",
       ),
       PAGE,
     );
     expect(codes(plan)).toEqual(['IMPORT_CYCLE_AT_LOAD']);
-    expect(plan.refusals[0].text).toMatch(/teacher-mobile\/tab.js uses go from teacher-mobile\/shell.js, as it loads/);
+    expect(plan.refusals[0].text).toMatch(/teacher-mobile\/tab.js uses go from teacher-mobile\/shell.ts, as it loads/);
   });
 
   it('reads what a file uses as it loads, and not what a function uses later', () => {
@@ -446,12 +447,12 @@ describe('the proof catches a rewrite that goes wrong', () => {
   it('two imports swapped, one dropped, one added', () => {
     const e = good.read(ENTRY);
     fails(
-      bad(null, e.replace("import './tab.js';\nimport './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      bad(null, e.replace("import './tab.js';\nimport './shell.ts';", "import './shell.ts';\nimport './tab.js';")),
       'the files differ from number 3',
     );
     fails(bad(null, e.replace("import '../shared/data.ts';\n", '')), 'the files differ from number 2');
     fails(
-      bad(null, e.replace("import './shell.js';", "import './shell.js';\nimport './tab.js';")),
+      bad(null, e.replace("import './shell.ts';", "import './shell.ts';\nimport './tab.js';")),
       'the files differ from number 5',
     );
   });
@@ -657,7 +658,7 @@ describe('the tests read the entries', () => {
       rel === 'shared/health-entry.ts'
         ? fs
             .readFileSync(rel, 'utf-8')
-            .replace("import './health.js';", "import './health.js';\nimport 'https://cdn.example.com/x.js';")
+            .replace("import './app-level.ts';", "import './app-level.ts';\nimport 'https://cdn.example.com/x.js';")
         : fs.readFileSync(rel, 'utf-8');
     expect(pageFiles('health.html', withCdn).outside).toEqual(['https://cdn.example.com/x.js']);
   });
@@ -779,11 +780,11 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
 
   it('EARLY_REACHES_LATE: an early file that imports a file the page runs later', () => {
     const plan = planEntry(
-      phoneWith({ 'shared/loading-screen.ts': "import './data.js';\n" + disk.read('shared/loading-screen.ts') }),
+      phoneWith({ 'shared/loading-screen.ts': "import './data.ts';\n" + disk.read('shared/loading-screen.ts') }),
       PHONE,
     );
     expect(codes(plan)).toEqual(['EARLY_REACHES_LATE']);
-    expect(plan.refusals[0].text).toMatch(/shared\/data\.js/);
+    expect(plan.refusals[0].text).toMatch(/shared\/data\.ts/);
     expect(plan.html).toBe(null);
   });
 
@@ -800,23 +801,23 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
 
   it('EARLY_IMPORTS_AT_LOAD: an early file (or one it imports) that calls import() as it loads', () => {
     const top = phoneWith({
-      'shared/loading-screen.ts': "import('./data.js');\n" + disk.read('shared/loading-screen.ts'),
+      'shared/loading-screen.ts': "import('./data.ts');\n" + disk.read('shared/loading-screen.ts'),
     });
     expect(codes(planEntry(top, PHONE))).toEqual(['EARLY_IMPORTS_AT_LOAD']);
-    const deep = phoneWith({ 'shared/outbox-idb.ts': "import('./data.js');\n" + disk.read('shared/outbox-idb.ts') });
+    const deep = phoneWith({ 'shared/outbox-idb.ts': "import('./data.ts');\n" + disk.read('shared/outbox-idb.ts') });
     expect(planEntry(deep, PHONE).refusals.map(r => r.text)).toEqual([
       'shared/outbox-idb.ts calls import() as it loads',
     ]);
     // One called later, from a function nothing calls as the file loads, is fine.
     const later = phoneWith({
       'shared/loading-screen.ts':
-        "export function later() { return import('./data.js'); }\n" + disk.read('shared/loading-screen.ts'),
+        "export function later() { return import('./data.ts'); }\n" + disk.read('shared/loading-screen.ts'),
     });
     expect(codes(planEntry(later, PHONE))).toEqual([]);
   });
 
   it("an inline script after the module tags that shares a name with an early file; the phone's own does not", () => {
-    const offered = [...offeredBy(disk.read('shared/html.ts'))][0];
+    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
     const inline = code =>
       phoneWith({
         [PHONE]: disk.read(PHONE).replace('  </body>', `    <script>\n      ${code}\n    </script>\n  </body>`),
@@ -835,7 +836,7 @@ describe("the phone's early list, teacher-mobile/entry-early.js", () => {
   });
 
   it('EARLY_READS_CLASSIC and EARLY_SETS_FOR_CLASSIC: a classic defer tag that used to run before the early files', () => {
-    const offered = [...offeredBy(disk.read('shared/html.ts'))][0];
+    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
     expect(offered).toBeTruthy();
     const withClassic = text =>
       phoneWith({

@@ -31,6 +31,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { appSource } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
@@ -38,7 +39,8 @@ import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js
 import { assignAll } from './helpers/assign-sources.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const read = file => readFileSync(resolve(ROOT, file), 'utf-8');
+// A .ts file's text with its types blanked, so acorn can read it and a text check sees the code.
+const read = file => codeOf(file, readFileSync(resolve(ROOT, file), 'utf-8'));
 const SEAM = 'teacher/report-scores.ts';
 // A module: its text without import and export words (appSource), run in a block so its const can be declared again.
 const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
@@ -48,7 +50,7 @@ const SEAM_SOURCE = appSource(resolve(ROOT, SEAM));
 /* A report file: anything in teacher/ named for a report, a comment, a
    printout or the export, and the student page's report view. A new one is
    guarded as soon as it is added. */
-const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|export-all)\.js$/;
+const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-print|rubric-print|export-all)\.(js|ts)$/;
 const REPORT_FILES = readdirSync(resolve(ROOT, 'teacher'))
   .filter(name => REPORT_FILE.test(name))
   .map(name => 'teacher/' + name)
@@ -808,8 +810,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
       kept[name] = globalThis[name];
       globalThis[name] = function () {
         if (ReportScores.running() === null) {
-          const frame = (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.js/.test(line)) || '';
-          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.js:\d+/) || [])[0] || 'unknown'));
+          const frame =
+            (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.(?:js|ts)/.test(line)) || '';
+          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.(?:js|ts):\d+/) || [])[0] || 'unknown'));
         } else inside++;
         return kept[name].apply(this, arguments);
       };
@@ -838,7 +841,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
         if (ReportScores.running() !== null) inside++;
         else {
           // The line that called calc.js: the frame above this one.
-          const caller = ((new Error().stack || '').split('\n')[2] || '').match(/(teacher|shared)\/[a-z-]+\.js:\d+/);
+          const caller = ((new Error().stack || '').split('\n')[2] || '').match(
+            /(teacher|shared)\/[a-z-]+\.(?:js|ts):\d+/,
+          );
           if (caller && REPORT_FILES.indexOf(caller[0].split(':')[0]) >= 0) outside.add(name + ' from ' + caller[0]);
         }
         return kept[name].apply(this, arguments);

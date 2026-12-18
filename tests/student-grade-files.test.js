@@ -8,6 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { parse } from 'acorn';
+import { codeOf } from '../scripts/source-code.mjs';
 import { full } from 'acorn-walk';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -29,14 +30,17 @@ describe('the grade files the student page fetches on demand', () => {
   it('each is imported by a literal path, the path its entry names', () => {
     const page = openStudentPage();
     expect(page.T.gradeFiles.map(f => f[0])).toEqual([
-      './student-data.js',
+      './student-data.ts',
       '../shared/constants.ts',
       '../shared/calc.ts',
       '../shared/student-view.ts',
-      './page-view.js',
+      './page-view.ts',
     ]);
     // Read from the file itself: the third field is () => import('<the first field>'), nothing else.
-    const ast = parse(readFileSync('s/app.ts', 'utf8'), { ecmaVersion: 'latest', sourceType: 'module' });
+    const ast = parse(codeOf('s/app.ts', readFileSync('s/app.ts', 'utf8')), {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+    });
     let list = null;
     full(ast, n => {
       if (n.type === 'VariableDeclarator' && n.id.name === 'GRADE_FILES') list = n.init;
@@ -84,12 +88,12 @@ describe('the grade files the student page fetches on demand', () => {
   it('one that fails is let go, the rest still run, and the next call asks for a new address', async () => {
     const page = openStudentPage();
     // calc.js keeps its own test (is it in?); page-view.js is said to be missing, so it is fetched after calc.js fails.
-    mark(page, [missing(page, '../shared/calc.ts'), missing(page, './page-view.js')]);
+    mark(page, [missing(page, '../shared/calc.ts'), missing(page, './page-view.ts')]);
     page.T.gradeFiles[0][1] = () => page.run("typeof assessmentCellValue === 'function'");
     expect(page.run('typeof assessmentCellValue')).toBe('undefined');
     page.net.fail = src => src === '../shared/calc.ts';
     await expect(page.T.whenGradesAreIn()).resolves.toBeUndefined();
-    expect(page.fetchedAs).toEqual(['../shared/calc.ts', 'page-view.js']);
+    expect(page.fetchedAs).toEqual(['../shared/calc.ts', 'page-view.ts']);
     expect(page.run('typeof assessmentCellValue')).toBe('undefined');
 
     // Try Again: the network is back. Both still missing are preloaded together at their ?retry=1 addresses, then
@@ -98,11 +102,11 @@ describe('the grade files the student page fetches on demand', () => {
     const again = page.T.whenGradesAreIn();
     expect(links(page).slice(2)).toEqual([
       ['../shared/calc.ts?retry=1', 'modulepreload'],
-      ['./page-view.js?retry=1', 'modulepreload'],
+      ['./page-view.ts?retry=1', 'modulepreload'],
     ]);
     expect(page.fetchedAs.slice(2)).toEqual([]);
     await again;
-    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.ts?retry=1', 'page-view.js?retry=1']);
+    expect(page.fetchedAs.slice(2)).toEqual(['../shared/calc.ts?retry=1', 'page-view.ts?retry=1']);
     expect(page.run('typeof assessmentCellValue')).toBe('function');
     expect(scripts(page)).toEqual([]);
   });

@@ -2,7 +2,7 @@
 
 Colin, Nov 30 2026: "students should be able to upload a word file as a submission, anywhere, really, and it should convert to whatever type of tile is most analogous to the rich text doc that they can create." Set ahead of the audio work. The design is the row "Word Files Become Writing" on the audio board (https://claude.ai/artifact/RJgA5jyxNd2TzFLRcgbGJQ): 63 Choosing a Word File, 64 Check Your Writing From Word, 65 Files That Can't Turn Into Writing. Colin has not ruled on its details; the questions below are his.
 
-A .docx chosen where work is sent turns into Write Your Work writing (`docs/plans/student-writing-plan.md`), the same JSON a student makes with Write It Here, on the student's own device. The conversion runs only in the browser; no outside service sees the file.
+A .docx chosen where work is sent turns into Write Your Work writing (`docs/plans/student-writing-plan.md` (removed; in git history)), the same JSON a student makes with Write It Here, on the student's own device. The conversion runs only in the browser; no outside service sees the file.
 
 **Colin, Dec 1 2026: "keep the original word file as a download for teachers."** The writing is still what students see and teachers grade. The .docx itself is also kept with the submission, in this project's storage in Canada, and only the class's teacher can download it (`docs/decisions/2026-12-01-keep-word-original.md`).
 

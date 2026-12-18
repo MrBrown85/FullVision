@@ -218,7 +218,7 @@ describe('grade-format-guard', () => {
     const out = [];
     DIRS.forEach(dir => {
       readdirSync(join(ROOT, dir))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => {
           const rel = dir + '/' + f;
           if (!EXEMPT.has(rel)) out.push({ rel, src: readFileSync(join(ROOT, rel), 'utf-8') });
@@ -359,7 +359,7 @@ describe('grade-format-guard', () => {
     const out = [];
     DIRS.forEach(dir => {
       readdirSync(join(ROOT, dir))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => {
           const rel = dir + '/' + f;
           if (!ROUND_EXEMPT.has(rel)) out.push({ rel, src: code(readFileSync(join(ROOT, rel), 'utf-8')) });

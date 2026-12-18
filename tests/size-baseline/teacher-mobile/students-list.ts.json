@@ -1,6 +1,5 @@
 {
   "functions": {
-    "buildCells": 59,
-    "buildCells > forEach callback 1": 52
+    "buildCells": 62
   }
 }

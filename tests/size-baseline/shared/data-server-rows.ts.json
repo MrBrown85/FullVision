@@ -1,7 +1,7 @@
 {
-  "lines": 829,
+  "lines": 737,
   "functions": {
-    "_gradeCopyEntries": 61,
-    "_gradeRule": 64
+    "_gradeCopyEntries": 66,
+    "_gradeRule": 60
   }
 }

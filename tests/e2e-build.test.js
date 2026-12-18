@@ -120,9 +120,10 @@ describe('builtFile and entryFile: where a build serves a source file', () => {
     }),
   );
 
-  it('on the old build every file is at its own address', () => {
-    expect(builtFile('teacher/rubric-bank.ts', '', dir)).toBe('teacher/rubric-bank.ts');
-    expect(builtFile('/teacher/dash-overview.ts', '', dir)).toBe('/teacher/dash-overview.ts');
+  it('on the old build every file is at its own address, an app .ts as the .js it was', () => {
+    expect(builtFile('teacher/rubric-bank.ts', '', dir)).toBe('teacher/rubric-bank.js');
+    expect(builtFile('/teacher/dash-overview.ts', '', dir)).toBe('/teacher/dash-overview.js');
+    expect(builtFile('/shared/sentry-init.js', '', dir)).toBe('/shared/sentry-init.js');
   });
 
   it('on the Vite build: its own chunk, the chunk named for it, or itself when copied as written', () => {
@@ -137,11 +138,11 @@ describe('builtFile and entryFile: where a build serves a source file', () => {
     // Nor when scripts/build.sh carries the source file for tabs still on the old release: no built page loads it.
     writeFileSync(join(dir, 'teacher/dash-overview.ts'), '');
     expect(builtFile('teacher/dash-overview.ts', 'vite', dir)).toBe('teacher/dash-overview.ts');
-    writeFileSync(join(dir, '.vite/carried.txt'), 'shared/x.js\nteacher/dash-overview.js\n');
+    writeFileSync(join(dir, '.vite/carried.txt'), 'shared/x.js\nteacher/dash-overview.ts\n');
     expect(builtFile('teacher/dash-overview.ts', 'vite', dir)).toBe(null);
     expect(builtFile('/vendor/qrcode.js', 'vite', dir)).toBe('/vendor/qrcode.js');
     // The chunk named for a file is a script with no source of its own: never a page's entry or a stylesheet.
-    expect(builtFile('shared/app.js', 'vite', dir)).toBe('bundle/app-CZ.js');
+    expect(builtFile('shared/app.ts', 'vite', dir)).toBe('bundle/app-CZ.js');
     expect(builtFile('teacher/page-gradebook.ts', 'vite', dir)).toBe(null);
   });
 

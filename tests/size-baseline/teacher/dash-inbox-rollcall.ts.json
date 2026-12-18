@@ -1,12 +1,12 @@
 {
-  "lines": 965,
+  "lines": 951,
   "functions": {
     "_bind": 119,
     "_bind > addEventListener callback 2": 57,
     "_bind > addEventListener callback 3": 55,
-    "html": 107,
-    "menuOn": 61,
-    "model": 111,
-    "model > forEach callback 3": 54
+    "html": 106,
+    "menuOn": 69,
+    "model": 118,
+    "model > forEach callback 3": 53
   }
 }

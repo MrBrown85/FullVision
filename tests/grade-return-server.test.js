@@ -354,7 +354,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
     const out = [];
     ['shared', 'teacher', 'teacher-mobile'].forEach(dir =>
       readdirSync(resolve(root, dir))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => out.push(dir + '/' + f)),
     );
     return out;

@@ -7,7 +7,7 @@ import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 for (const f of ['shared/recording-model', 'teacher/grader-audio-group-model']) {
-  runInThisContext(appSource(new URL(`../${f}.js`, import.meta.url)), { filename: f + '.js' });
+  runInThisContext(appSource(new URL(`../${f}.ts`, import.meta.url)), { filename: f + '.ts' });
 }
 const G = window.GraderAudioGroupModel;
 const RM = window.RecordingModel;

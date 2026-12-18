@@ -26,7 +26,7 @@ const ENTRY = 'teacher/entry.js';
 const FILES = entryImports(readFileSync(ENTRY, 'utf-8'), ENTRY);
 /* Every module the page runs, in the order the browser runs them: each file's imports first, in the order written,
    then the file (scripts/modules/entry-checks.mjs runOrder, which this spec cannot import: it reads import.meta). */
-const IMPORT = /^[ \t]*(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/gm;
+const IMPORT = /^[ \t]*(?:import|export)(?!\s+type\s*[{*])\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/gm;
 function runOrder(roots) {
   const done = new Set();
   const order = [];

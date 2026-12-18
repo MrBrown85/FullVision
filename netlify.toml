@@ -172,13 +172,14 @@
 # answer a browser's "has this file changed?" with a quick 304
 # (docs/plans/caching-plan.md, step 2). Every address that returns HTML must
 # still match: the clean routes above have no extension, and nothing here
-# ends in .html. A "*" in these URLPatterns crosses "/", so "/*.js" covers
+# ends in .html. A "*" in these URLPatterns crosses "/", so "/*.ts" covers
 # /shared/data.ts too. tests/edge-function-paths.test.js checks every page
 # and every shipped file against this list.
 [[edge_functions]]
   path = "/*"
   excludedPath = [
     "/*.js",
+    "/*.ts",
     "/*.mjs",
     "/*.css",
     "/*.json",

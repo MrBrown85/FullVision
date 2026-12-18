@@ -78,8 +78,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { FILE_LIMIT, lineCount, longFunctions } from '../size-limits.mjs';
+import { codeOf } from '../source-code.mjs';
 
-const JS = /\.(?:m|c)?js$/;
+const JS = /\.(?:(?:m|c)?js|ts)$/;
 const SKIP = new Set(['start', 'end', 'loc', 'range']);
 
 /* ── Parsing ─────────────────────────────────────────────────── */
@@ -183,7 +184,10 @@ class LengthDifferent extends Different {
  * one sentence naming the first difference. `file` picks how they are parsed:
  * every way the old file parses (see "Script or module" above).
  */
-export function compare(before, after, file = 'x.js') {
+export function compare(beforeText, afterText, file = 'x.js') {
+  // A .ts file's types are not running code: compare the program left when they are blanked (scripts/source-code.mjs).
+  const before = codeOf(file, beforeText);
+  const after = codeOf(file, afterText);
   const kinds = kindsFor(file);
   const old = {};
   const why = [];
@@ -336,9 +340,10 @@ export function kindOf(file) {
   if (PROTECTED[f]) return 'protected';
   if (/^types\/.+\.d\.ts$/.test(f)) return 'declarations';
   if (/\.d\.(?:m|c)?ts$/.test(f)) return 'other';
+  if (f.startsWith('types/')) return 'other'; // only declarations live there; a .ts file there is not read as the app's
   if (JS.test(f)) return 'js';
   if (/^docs\/.+\.md$/.test(f)) return 'document';
-  if (/^tests\/size-baseline\/.+\.js\.json$/.test(f)) return 'size limit';
+  if (/^tests\/size-baseline\/.+\.(?:js|ts)\.json$/.test(f)) return 'size limit';
   return 'other';
 }
 

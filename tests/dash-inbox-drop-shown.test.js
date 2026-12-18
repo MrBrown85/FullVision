@@ -414,8 +414,8 @@ describe('drags around the tile', () => {
     // Every view's own pictures too, each Inbox file in the folder (Roll
     // Call included): each <img says it, and
     // so does every picture made with createElement('img').
-    const inbox = readdirSync('teacher').filter(f => /^dash-inbox.*\.js$/.test(f));
-    expect(inbox).toContain('dash-inbox.js');
+    const inbox = readdirSync('teacher').filter(f => /^dash-inbox.*\.ts$/.test(f));
+    expect(inbox).toContain('dash-inbox.ts');
     for (const f of inbox) {
       const src = readFileSync('teacher/' + f, 'utf-8');
       (src.match(/<img [^>]*/g) || []).forEach(i => expect(i, f).toContain('draggable="false"'));

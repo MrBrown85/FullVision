@@ -75,10 +75,10 @@ describe('ON_DEMAND_MARKED: a file the student page fetches on demand', () => {
 describe('ON_DEMAND_MARKED: two files of one loader converted together', () => {
   it("marks both entries and proves each, the other file's mark taken off too", () => {
     const repo = repoWith({
-      's/student-data.ts': '// @ts-check\nwindow.StudentData = (function () {\n  return { n: 1 };\n})();\n',
-      's/index.html': page(['s/student-data.ts', 's/app.ts']),
+      's/student-data.js': '// @ts-check\nwindow.StudentData = (function () {\n  return { n: 1 };\n})();\n',
+      's/index.html': page(['s/student-data.js', 's/app.ts']),
     });
-    const rels = ['shared/grades.js', 's/student-data.ts'];
+    const rels = ['shared/grades.js', 's/student-data.js'];
     const r = convert(repo, rels);
     expect(r.ok).toBe(true);
     expect((r.edits.get('s/app.ts').match(/\}, true/g) || []).length).toBe(2);
@@ -113,16 +113,16 @@ describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
         '<!doctype html>\n<script type="module" src="/shared/html.ts"></script>\n<script defer src="/s/app.ts"></script>\n',
     });
     const r = convert(repo, ['shared/grades.js']);
-    expect(r.edits.get('shared/grades.js')).toMatch(/^import \{ esc \} from '\.\/html\.js';$/m);
+    expect(r.edits.get('shared/grades.js')).toMatch(/^import \{ esc \} from '\.\/html\.ts';$/m);
     expect(proof(repo, r.edits)).toBe('PROVED');
   });
 
   it('the proof refuses that import added by hand', () => {
     const repo = repoWith({ 'shared/html.ts': html, 'shared/grades.js': grades, 'teacher/app.html': desktop });
     const edits = new Map(convert(repo, ['shared/grades.js']).edits);
-    edits.set('shared/grades.js', "import { esc } from './html.js';\n" + edits.get('shared/grades.js'));
+    edits.set('shared/grades.js', "import { esc } from './html.ts';\n" + edits.get('shared/grades.js'));
     expect(proof(repo, edits)).toMatch(
-      /imports from shared\/html.js, which s\/index.html \(s\/app.js on demand\) loads after it/,
+      /imports from shared\/html.ts, which s\/index.html \(s\/app.ts on demand\) loads after it/,
     );
   });
 });
@@ -138,13 +138,13 @@ describe('the proof catches an ON_DEMAND_MARKED loader that goes wrong', () => {
 
   it('passes as made', () => expect(prove(t => t)).toBe('PROVED'));
   it('the entry left unmarked', () =>
-    expect(prove(t => t.replace('}, true', '}'))).toMatch(/s\/app.js fetches it on demand as a classic script/));
+    expect(prove(t => t.replace('}, true', '}'))).toMatch(/s\/app.ts fetches it on demand as a classic script/));
   it('the loader changed for something else too', () =>
     expect(prove(t => t.replace('return true;', 'return false;'))).toMatch(
-      /s\/app.js changed other than marking its entry for it as a module/,
+      /s\/app.ts changed other than marking its entry for it as a module/,
     ));
   it('another entry marked as well', () =>
     expect(prove(t => t.replace('        return true;\n      },\n', '        return true;\n      }, true,\n'))).toMatch(
-      /s\/app.js changed other than marking its entry/,
+      /s\/app.ts changed other than marking its entry/,
     ));
 });

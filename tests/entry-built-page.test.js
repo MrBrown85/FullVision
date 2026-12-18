@@ -99,8 +99,9 @@ for (const { name, page: PAGE, path, entry, early, moreThan, prefix = '../' } of
     it.skipIf(!existsSync(new URL('../dist-old/' + PAGE, import.meta.url)))(
       'as written into dist-old/ by the old build',
       async () => {
-        const html = await check(readRoot('dist-old/' + PAGE), path, entry, prefix);
-        expect(html).toContain(`<link rel="modulepreload" href="/${entry}" />`);
+        const js = entry.replace(/\.ts$/, '.js'); // scripts/source-as-js.mjs
+        const html = await check(readRoot('dist-old/' + PAGE), path, js, prefix);
+        expect(html).toContain(`<link rel="modulepreload" href="/${js}" />`);
         if (early) expect(html).toContain(`<link rel="modulepreload" href="/${early}" />`);
       },
     );

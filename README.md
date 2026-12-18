@@ -43,11 +43,11 @@ Core capabilities include:
 - Desktop and mobile both run against the shared runtime under `shared/`. The student page reads some of it too.
 - The open-work list is [docs/ROADMAP.md](docs/ROADMAP.md); decisions and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md) (to 2026-11-30) and [docs/decisions/](docs/decisions/README.md) (one file each since).
 - Rules for working in the repo are in [CLAUDE.md](CLAUDE.md).
-- [codex.md](codex.md) and [docs/backend-design/HANDOFF.md](docs/backend-design/HANDOFF.md) are history from the v2 rebuild and are no longer maintained.
+- What is built and what is open is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Architecture summary
 
-FullVision is a vanilla JavaScript application built from browser-global modules rather than a framework runtime.
+FullVision is a TypeScript application built from browser-global modules rather than a framework runtime.
 
 Shared runtime:
 
@@ -173,18 +173,7 @@ The live backend is Supabase Auth plus a public RPC surface over Postgres.
 
 The exact schema is [docs/schema.generated.sql](docs/schema.generated.sql). CI fails when it no longer matches the live database.
 
-Other SQL:
-
-- [schema.sql](schema.sql)
-- [docs/backend-design/read-paths.sql](docs/backend-design/read-paths.sql), [docs/backend-design/write-paths.sql](docs/backend-design/write-paths.sql) and [docs/backend-design/rls-policies.sql](docs/backend-design/rls-policies.sql) are April design copies. They are missing most of today's functions.
-
-Primary backend-design references:
-
-- [docs/backend-design/HANDOFF.md](docs/backend-design/HANDOFF.md) (history)
-- [docs/backend-design/read-paths.md](docs/backend-design/read-paths.md)
-- [docs/backend-design/write-paths.md](docs/backend-design/write-paths.md)
-- [docs/backend-design/auth-lifecycle.md](docs/backend-design/auth-lifecycle.md)
-- [docs/backend-design/offline-sync.md](docs/backend-design/offline-sync.md) (history; the current design is in ARCHITECTURE.md)
+[schema.sql](schema.sql) is a readable snapshot, not a replayable log. The data paths, offline sync and sign-in are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository layout
 
@@ -200,7 +189,7 @@ FullVision/
 ├── data/                    BC curriculum data files
 ├── assets/                  icons, splash and sample-work images
 ├── vendor/                  third-party libraries
-├── docs/                    architecture, backend design, and reference assets
+├── docs/                    architecture, status, plans, decisions and reference
 ├── e2e/                     Playwright specs
 ├── e2e-real/                Playwright specs against a real Supabase project
 ├── tests/                   Vitest specs
@@ -209,7 +198,6 @@ FullVision/
 ├── netlify/                 edge-function support
 ├── dist/                    generated static output
 ├── schema.sql               top-level schema mirror
-├── codex.md                 v2 rebuild work list (history)
 └── README.md
 ```
 

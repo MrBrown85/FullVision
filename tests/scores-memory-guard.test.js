@@ -42,7 +42,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
 const FILES = DIRS.flatMap(dir =>
   readdirSync(resolve(ROOT, dir))
-    .filter(name => name.endsWith('.js'))
+    .filter(name => /\.(js|ts)$/.test(name))
     .map(name => dir + '/' + name),
 ).sort();
 

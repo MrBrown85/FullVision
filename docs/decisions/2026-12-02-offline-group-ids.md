@@ -1,6 +1,6 @@
 # A Student Made Offline Waits in Their Pair or Group Save (2026-12-02)
 
-From the brief for the fix to the gap `docs/status/graded-for.md` recorded under PR 2233; the change waits on Colin's review in its pull request, since it changes what is sent for pair and group pieces.
+From the brief for the fix to the gap `docs/status/graded-for.md` (removed; in git history) recorded under PR 2233; the change waits on Colin's review in its pull request, since it changes what is sent for pair and group pieces.
 
 What was wrong: CLAUDE.md rule 6 says a local-shaped id reaching the database is a bug. A pair or group formed with a student whose create had not landed (made offline, or just made and still in flight) went to the server in `save_collab` with the student's local id inside `p_config`, because the outbox's id walk (`_mapIdParams` in `shared/data.js`) read only top-level parameters and `p_config` is jsonb. The save did not wait for the student, was not re-keyed in the outbox, and the pieces on the device kept the local id after the student landed, so the student was not found in their own group there: the group's grade did not copy to them, and their `apart` entry was dropped at the next save.
 

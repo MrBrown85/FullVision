@@ -183,7 +183,7 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Script and module model
 
-The app is vanilla JavaScript with no framework runtime: browser-global IIFE modules being converted to ES modules, which Vite bundles for the deploy (Build and publish, below). How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
+The app is strict TypeScript with no framework runtime (about 25 files the browser loads by address, and the data banks, stay `.js` with JSDoc types): browser-global IIFE modules being converted to ES modules, which Vite bundles for the deploy (Build and publish, below). How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
 Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (the classic tags in `teacher/app.html`, then the imports of `teacher/entry.js`; `tests/docs-sync.test.js` checks it):
 
@@ -638,9 +638,9 @@ the Welcome Class bootstrap was removed on 2026-10-13 (`migrations/20261013_boot
 
 - `scripts/build.sh` builds `dist/` with Vite (`scripts/build-vite.sh`, `vite.config.mjs`; `docs/plans/vite-plan.md`): each of the five pages (`login.html`, `health.html`, `teacher/app.html`, `teacher-mobile/index.html`, `s/index.html`) loads its code as a few files in `bundle/`, named after their contents and kept by browsers for a year, with a source map beside each.
   Everything a page loads by address is copied as written: the help site, the curriculum bank, `vendor/`, the classic scripts, `sw.js`
-- for one release, `dist/` also carries the old source tree at its old addresses (`teacher/`, `teacher-mobile/`, `shared/`, `s/`, `login.css`; listed in `dist/.vite/carried.txt`), so a tab still open on the release before the switch can load a file it has not asked for yet.
+- for one release, `dist/` also carries the old source tree at its old addresses (`teacher/`, `teacher-mobile/`, `shared/`, `s/`, `login.css`; listed in `dist/.vite/carried.txt`; a `.ts` file goes as the `.js` it was, its types stripped by `scripts/source-as-js.mjs`), so a tab still open on the release before the switch can load a file it has not asked for yet.
   No built page loads them and the worker does not install them; slice 6 removes them
-- `scripts/build-old.sh` is the old build, the source tree copied as written into `dist-old/`: tested nightly (`.github/workflows/old-build.yml`) and the way back until slice 6 removes it
+- `scripts/build-old.sh` is the old build, the source tree copied into `dist-old/`, its `.ts` files as `.js` (`scripts/source-as-js.mjs`): tested nightly (`.github/workflows/old-build.yml`) and the way back until slice 6 removes it
 - Netlify publishes `dist/` from the `production` branch; a release is one pull request from `main` into `production`, and merging to `main` deploys nothing
 - `netlify/edge-functions/inject-env.js` injects `SUPABASE_URL` and `SUPABASE_KEY` into HTML responses
 - the same edge function sets a per-request CSP nonce

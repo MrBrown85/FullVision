@@ -14,6 +14,7 @@ import { resolve } from 'path';
 import { parse } from 'acorn';
 import { ancestor } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
 
 const ONE_KEY = { __proto__: null, getItem: 'read', setItem: 'write', removeItem: 'remove' };
 const DATA_LAYER = { __proto__: null, _safeParseLS: 'read', _safeLSSet: 'write' };
@@ -36,12 +37,12 @@ export function appFiles(root) {
   const out = [];
   for (const dir of ['shared', 'teacher', 'teacher-mobile', 's'])
     for (const name of readdirSync(resolve(root, dir)).sort())
-      if (name.endsWith('.js')) out.push({ file: dir + '/' + name });
+      if (/\.(js|ts)$/.test(name) && !name.endsWith('.d.ts')) out.push({ file: dir + '/' + name });
       else if (name.endsWith('.html')) out.push({ file: dir + '/' + name });
   for (const name of readdirSync(root).sort()) if (/^(sw\.js|.+\.html)$/.test(name)) out.push({ file: name });
   return out.flatMap(({ file }) => {
     const text = readFileSync(resolve(root, file), 'utf-8');
-    if (!file.endsWith('.html')) return [{ file, source: text }];
+    if (!file.endsWith('.html')) return [{ file, source: codeOf(file, text) }];
     const scripts = [...text.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)];
     return scripts
       .filter(m => !/type="(application|text)\/(?!javascript)/.test(m[1]))

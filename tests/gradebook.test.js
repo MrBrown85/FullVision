@@ -545,7 +545,7 @@ describe('gradebook-rubric-criterion-columns', () => {
 
     it('scores every key of a criterion cell', () => {
       expect(src).toContain('data-tids=');
-      expect(src.match(/_cellScoreKeys\(td\)/g).length).toBeGreaterThanOrEqual(2);
+      expect(src.match(/_cellScoreKeys\(td\b/g).length).toBeGreaterThanOrEqual(2);
     });
   });
 });

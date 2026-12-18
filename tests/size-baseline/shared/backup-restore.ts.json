@@ -1,11 +1,11 @@
 {
-  "lines": 1027,
+  "lines": 967,
   "functions": {
-    "backupToPayload": 599,
-    "backupToPayload > forEach callback 13": 62,
-    "backupToPayload > forEach callback 23": 59,
-    "backupToPayload > forEach callback 23 > forEach callback 1": 54,
-    "backupToPayload > forEach callback 7": 63,
-    "collectIds": 53
+    "backupToPayload": 566,
+    "backupToPayload > forEach callback 13": 61,
+    "backupToPayload > forEach callback 23": 56,
+    "backupToPayload > forEach callback 23 > forEach callback 1": 53,
+    "backupToPayload > forEach callback 7": 59,
+    "collectIds": 51
   }
 }

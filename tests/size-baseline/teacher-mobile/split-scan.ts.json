@@ -1,7 +1,7 @@
 {
-  "lines": 1428,
+  "lines": 1274,
   "functions": {
-    "_add": 70,
+    "_add": 58,
     "_cardHtml": 85,
     "_checkHtml": 102,
     "_checkHtml > forEach callback 1": 57,

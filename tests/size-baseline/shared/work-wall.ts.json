@@ -1,8 +1,8 @@
 {
-  "lines": 1419,
+  "lines": 1349,
   "functions": {
     "_tabControlsHtml": 96,
-    "_tabRearrange": 89,
+    "_tabRearrange": 82,
     "_wallHtml": 75
   }
 }

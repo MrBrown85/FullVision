@@ -119,7 +119,7 @@ describe('function size limit', () => {
       for (const e of fs.readdirSync(path.join(root, BASELINE_DIR, rel), { withFileTypes: true })) {
         const sub = rel ? rel + '/' + e.name : e.name;
         if (e.isDirectory()) walk(sub);
-        else if (!e.name.endsWith('.js.json')) stray.push(sub);
+        else if (!/\.(js|ts)\.json$/.test(e.name)) stray.push(sub);
       }
     };
     walk('');

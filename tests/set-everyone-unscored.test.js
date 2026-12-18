@@ -13,7 +13,7 @@ const CID = 'set-everyone';
 
 function plan(aid) {
   const src = appSource('teacher/assign-rubric-grading.ts');
-  const fn = src.match(/ {2}function _setEveryonePlan\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
+  const fn = src.match(/ {2}function _setEveryonePlan\([^)]*\)\s*\{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_setEveryonePlan in assign-rubric-grading.js').toBeTruthy();
   // eslint-disable-next-line no-new-func
   return new Function(fn[0] + '\nreturn _setEveryonePlan;')()(CID, aid);

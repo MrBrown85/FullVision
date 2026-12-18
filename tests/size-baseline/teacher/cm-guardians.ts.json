@@ -1,16 +1,15 @@
 {
-  "lines": 1333,
+  "lines": 1357,
   "functions": {
     "_cmColumnNote": 65,
-    "_cmFieldMenuHtml": 56,
+    "_cmFieldMenuHtml": 55,
     "_cmImportColumnsHtml": 94,
     "_cmImportColumnsHtml > map callback 3": 56,
-    "_cmImportGroupsHtml": 119,
-    "_cmImportProblemsHtml": 107,
+    "_cmImportGroupsHtml": 118,
+    "_cmImportProblemsHtml": 106,
     "_cmImportProblemsHtml > map callback 4": 56,
     "_cmImportStudentListHtml": 72,
-    "_cmPlanImport": 54,
     "_cmRenderImportReview": 145,
-    "cmConfirmImport": 96
+    "cmConfirmImport": 91
   }
 }

@@ -453,12 +453,12 @@ describe('an offline student or assessment gets its server id', () => {
 });
 
 describe('the phone has the photo modules', () => {
-  it('the phone, its offline copy and its tests load photo-shrink.js and photo-queue.js', () => {
+  it('the phone, its offline copy and its tests load photo-shrink.ts and photo-queue.ts', () => {
     // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     const phone = phoneFiles();
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     const sw = fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'));
-    ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
+    ['photo-shrink.ts', 'photo-queue.ts'].forEach(f => {
       expect(phone).toContain('shared/' + f);
       expect(sw).toContain('/shared/' + f);
       // tests/setup.js loads the shared files the phone runs (desktopTestFiles); tests/setup-mobile.js adds its own.

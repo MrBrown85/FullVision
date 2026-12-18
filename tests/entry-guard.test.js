@@ -434,12 +434,12 @@ describe('a reused loading screen', () => {
     const own = /window\.addEventListener\(\s*['"]key(?:down|up|press)['"][^)]*,\s*(?:true|\{[^}]*capture:\s*true)/g;
     const files = ['shared', 'teacher', 'teacher-mobile', 's'].flatMap(dir =>
       readdirSync(new URL('../' + dir + '/', import.meta.url))
-        .filter(f => f.endsWith('.js'))
+        .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .map(f => dir + '/' + f),
     );
     const found = files.flatMap(f => {
       const text = readFileSync(new URL('../' + f, import.meta.url), 'utf-8');
-      return f === 'shared/entry-guard.js'
+      return /^shared\/entry-guard\.(js|ts)$/.test(f)
         ? []
         : [...text.matchAll(own)].map(m => {
             const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);

@@ -456,8 +456,8 @@ describe('the grader card', () => {
 
   it('saves on change and on Enter, and previews on every key', () => {
     const open = assignBetween('function openGrader(', 'function _graderKeydown(');
-    expect(open).toMatch(/_reportNotePreview\((\/\*\* @type \{\w+\} \*\/ \()?e\.target\)?\)/);
-    expect(open).toMatch(/_saveReportNote\((\/\*\* @type \{\w+\} \*\/ \()?e\.target\)?\)/);
+    expect(open).toMatch(/_reportNotePreview\((\/\*\* @type \{\w+\} \*\/ \()?e\.target( as \w+)?\)?\)/);
+    expect(open).toMatch(/_saveReportNote\((\/\*\* @type \{\w+\} \*\/ \()?e\.target( as \w+)?\)?\)/);
     expect(open).toContain("e.key !== 'Enter'");
   });
 

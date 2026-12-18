@@ -1,8 +1,8 @@
 {
-  "lines": 680,
+  "lines": 648,
   "functions": {
-    "model": 520,
-    "model > pieces": 86,
-    "model > pieces > map callback 1": 68
+    "model": 495,
+    "model > pieces": 83,
+    "model > pieces > map callback 1": 67
   }
 }
