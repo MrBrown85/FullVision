@@ -202,7 +202,7 @@ export function studentWorkGradingStarted(cid: string, sid: string, aid: string)
 /* The window for sending, by the class's own date, as the server's
    _work_window works it out: an assessment's `date` is its date_assigned
    and `dueDate` its due_date. */
-export function _studentWorkWindow(cid: string, a: any, settings: any) {
+export function _studentWorkWindow(cid: string, a: FvAssessment, settings: any) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
   var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term

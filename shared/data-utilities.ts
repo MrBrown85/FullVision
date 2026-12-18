@@ -301,7 +301,7 @@ export function _had(sub: AwcSubmission | null) {
   return sub.on_paper ? 'paper' : 'work';
 }
 
-export function _gw(): any {
+export function _gw() {
   return window.GraderWork || null;
 }
 

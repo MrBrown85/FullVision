@@ -1016,7 +1016,7 @@ export async function _subscribeCourseSyncCursor(cid: string) {
         }
       },
     )
-    .subscribe(function (status: any) {
+    .subscribe(function (status) {
       if (status === 'CHANNEL_ERROR') {
         console.warn('course_sync_cursor subscription failed for', cid);
       }
@@ -4248,7 +4248,7 @@ export function isCourseArchived(cid: string) {
 export const v2: V2Api = window.v2 || {};
 window.v2 = v2; // bridged here, not below: the lines that follow add to it through window.v2 as this file loads
 
-export function _isSessionExpiredRpcError(err: any) {
+export function _isSessionExpiredRpcError(err: RpcError) {
   var status = Number(err && (err.status || err.statusCode || err.code || 0));
   if (status === 401) return true;
   var msg = '';
