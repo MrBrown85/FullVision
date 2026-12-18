@@ -148,10 +148,10 @@ export const AudioPlayer = (function () {
       });
     }
 
-    _fail(code: string, cause: any) {
+    _fail(code: string, cause: { words?: string; code?: string } | null | undefined) {
       var words = code === 'decode' ? 'This device cannot play this recording.' : 'The recording could not be loaded.';
       if (cause && cause.words) words = cause.words; // a part too long for this device (AudioSqueeze.toWav)
-      var err = new Error(words) as Error & { code?: string; cause?: any };
+      var err = new Error(words) as Error & { code?: string; cause?: { words?: string; code?: string } | null };
       err.code = code;
       err.cause = cause;
       this.isPlaying = false;

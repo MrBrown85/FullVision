@@ -96,7 +96,11 @@ export const AudioOutput = (function () {
    * Keeps pitch at every speed.
    **/
   function setRate(el: HTMLMediaElement, rate: number) {
-    var any = el as any;
+    var any = el as HTMLMediaElement & {
+      preservesPitch: boolean;
+      webkitPreservesPitch: boolean;
+      mozPreservesPitch: boolean;
+    };
     any.preservesPitch = true;
     any.webkitPreservesPitch = true;
     any.mozPreservesPitch = true;
@@ -123,7 +127,7 @@ export const AudioOutput = (function () {
     /** Makes the graph the first time; false when the device has no Web Audio. */
     _graph() {
       if (this.ctx) return true;
-      var w = window as any;
+      var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
       var Ctx = w.AudioContext || w.webkitAudioContext;
       if (!Ctx) return false;
       var ctx = new Ctx() as AudioContext;
@@ -191,26 +195,26 @@ export const AudioOutput = (function () {
    * The lock screen's actions for `player`.
    **/
   function actionsFor(player: {
-    play: () => any;
+    play: () => Promise<void> | void;
     pause: () => void;
     seek: (ms: number) => void;
     time: () => number;
-  }): Record<string, (d?: any) => void> {
+  }): Record<string, (d?: MediaSessionActionDetails) => void> {
     return {
       play: () => void player.play(),
       pause: () => player.pause(),
       seekbackward: () => player.seek(player.time() - 10000),
       seekforward: () => player.seek(player.time() + 10000),
       seekto: d => {
-        if (d && isFinite(d.seekTime)) player.seek(d.seekTime * 1000);
+        if (d && isFinite(d.seekTime!)) player.seek(d.seekTime! * 1000);
       },
     };
   }
 
-  function setActions(ms: any, actions: Record<string, any>, clear: boolean) {
+  function setActions(ms: MediaSession, actions: Record<string, MediaSessionActionHandler>, clear: boolean) {
     Object.keys(actions).forEach(name => {
       try {
-        ms.setActionHandler(name, clear ? null : actions[name]);
+        ms.setActionHandler(name as MediaSessionAction, clear ? null : actions[name]);
       } catch (e) {
         /* an action this device does not offer */
       }
