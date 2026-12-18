@@ -11,8 +11,7 @@
    prints (data-wt="items.3.label"), each row (data-wrow="items.3") and each
    heading (data-whead="4", its first statement). Everything this file adds
    is no-print and carries report-one-page.js's class (one-pg), so its
-   _clear takes it off before each decorate.
-   docs/plans/edit-on-page-mockup.html. */
+   _clear takes it off before each decorate. */
 import { ReportOne } from './report-one.ts';
 
 export const ReportOneWords = (function () {

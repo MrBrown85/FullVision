@@ -3,9 +3,7 @@
    applies to, the parts on the report in print order (a switch each, drag
    the icon to reorder, options under the name), the Feedback Pages and Add
    a Part. It reads and changes the model only through ReportOne and the
-   api page-reports.js gives it (_oneApi). The design is the One Report
-   section of docs/plans/quick-report-options-mockup.html;
-   docs/plans/one-report-build-plan.md.
+   api page-reports.js gives it (_oneApi).
 
    page-reports.js calls mount(palette, apiFn) each time the screen is
    built, render(palette, api) on every redraw, handle(action, el, api, e)
