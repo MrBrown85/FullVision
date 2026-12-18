@@ -518,7 +518,7 @@ interface ExQuizTry {
 /** A piece's quiz and its tries, as read once for the file. */
 interface ExQuizRead {
   quiz: QuizReply | null;
-  tries: { students?: { enrollment_id: string; tries?: ExQuizTry[] }[] } | null;
+  tries: QuizTriesReply | null;
 }
 
 /** What `rows()` is asked. */

@@ -1021,7 +1021,7 @@ export var QuizResults = (function () {
     el.setCustomValidity('');
     var at = { attempt: el.getAttribute('data-attempt'), q: el.getAttribute('data-q') };
     var mine = R;
-    G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, given, null).then(function () {
+    G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, given, null).then(function () {
       if (R !== mine) return;
       _draw();
       _focus('.quiz-assess-num[data-attempt="' + at.attempt + '"][data-q="' + at.q + '"]');
@@ -1097,7 +1097,7 @@ export var QuizResults = (function () {
         p: el.getAttribute('data-points'),
       };
       var mine = R;
-      G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, points, null).then(function () {
+      G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, points, null).then(function () {
         if (R !== mine) return;
         _draw();
         _focus(

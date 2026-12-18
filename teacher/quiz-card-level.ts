@@ -85,7 +85,7 @@ export const QuizCardLevel = (function () {
     const aid = mount.dataset.aid || '';
     // The same button after the redraw, by its data- attributes (QuizCardGrade.same escapes them).
     const focus = G.QuizCardGrade.same(el);
-    G.QuizTries.level(mount.dataset.cid, aid, d.attempt, d.q, again ? null : level).then(() =>
+    G.QuizTries.level(mount.dataset.cid!, aid, d.attempt!, d.q!, again ? null : level).then(() =>
       G.QuizCardGrade.redraw(aid, focus),
     );
   }

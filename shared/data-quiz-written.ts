@@ -39,7 +39,7 @@ export const QuizWritten = {
 
   /** The one writer. `here`: this device's copy only (the quiz was deleted, or the server's record was read).
    * */
-  setRecord(cid: string, aid: string, cells: Cells, here: boolean) {
+  setRecord(cid: string, aid: string, cells: Cells, here?: boolean) {
     const next = _all(cid);
     const before = _plainObject(next[aid]) ? next[aid] : {};
     const some = !!cells && Object.keys(cells).length > 0;

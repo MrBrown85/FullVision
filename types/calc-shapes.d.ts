@@ -167,6 +167,7 @@ interface CalcQuizAnswer {
   answer?: any;
   given_points?: number | null;
   given_level?: number | null;
+  note?: string | null;
 }
 
 /** The teacher's review of one answer (Doesn't Count, Change Points, Count As Right). */

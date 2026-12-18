@@ -11,4 +11,13 @@ declare var _qtDemoChange: typeof import('../../../shared/data-quiz-tries.ts')._
 declare var saveDemoQuizTriesSeed: typeof import('../../../shared/data-quiz-tries.ts').saveDemoQuizTriesSeed;
 
 // Set on window by shared/data-quiz-tries.ts; read by name in files not type-checked yet.
-declare var QuizTries: any;
+declare var QuizTries: {
+  get: typeof import('../../../shared/data-quiz-tries.ts').getQuizTries;
+  load: typeof import('../../../shared/data-quiz-tries.ts').loadQuizTries;
+  mark: typeof import('../../../shared/data-quiz-tries.ts').markQuizAnswer;
+  level: typeof import('../../../shared/data-quiz-tries.ts').levelQuizAnswer;
+  reopen: typeof import('../../../shared/data-quiz-tries.ts').reopenQuiz;
+  confirm: typeof import('../../../shared/data-quiz-tries.ts').confirmQuizMarks;
+  written: (typeof import('../../../shared/data-quiz-written.ts').QuizWritten)['record'];
+  setWritten: (typeof import('../../../shared/data-quiz-written.ts').QuizWritten)['setRecord'];
+};
