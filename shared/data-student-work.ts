@@ -502,13 +502,13 @@ export function getStudentGroupWork(cid: string, sid: string) {
    { result: 'not_available' } and calls nothing. Every answer is a
    Promise; none rejects. */
 export var _STUDENT_WORK_QUEUE_PATH = /^photo-queue:(p[a-z0-9]+)(:thumb)?$/;
-export var _teacherWorkChain: Record<string, any> = {}; // cid → the last teacher-work write's promise, so two never interleave
+export var _teacherWorkChain: Record<string, Promise<unknown>> = {}; // cid → the last teacher-work write's promise, so two never interleave
 
 export function _teacherWorkId() {
   return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-export function _studentWorkWrite(cid: string, stored: any) {
+export function _studentWorkWrite(cid: string, stored: FvStoredWork) {
   var raw = JSON.stringify(stored);
   _safeLSSet('gb-student-work-' + cid, raw);
   _studentWork[cid] = { raw: raw, value: stored };
@@ -536,18 +536,18 @@ export function _teacherWorkInClass(cid: string, sid: string, aid: string) {
 }
 
 // The newest handed-in submission for one student and piece in a draft.
-export function _teacherWorkSent(draft: any, sid: string, aid: string) {
-  var found = draft.submissions
-    .filter(function (s: FvWorkSubmission) {
+export function _teacherWorkSent(draft: FvStoredWork, sid: string, aid: string) {
+  var found = draft
+    .submissions!.filter(function (s: FvWorkSubmission) {
       return s && s.state === 'sent' && s.enrollment_id === sid && s.assessment_id === aid;
     })
-    .sort(function (x: any, y: any) {
+    .sort(function (x: FvWorkSubmission, y: FvWorkSubmission) {
       return (y.version || 1) - (x.version || 1);
     });
   return found[0] || null;
 }
 
-export function _teacherWorkPagesOk(pages: any[]) {
+export function _teacherWorkPagesOk(pages: FvPreparedPage[]) {
   return (
     Array.isArray(pages) &&
     pages.length > 0 &&
@@ -558,7 +558,7 @@ export function _teacherWorkPagesOk(pages: any[]) {
 }
 
 // One write at a time per class: each waits for the one before it.
-export function _teacherWorkQueued(cid: string, work: Record<string, any>) {
+export function _teacherWorkQueued<T>(cid: string, work: () => T | Promise<T>) {
   var before = _teacherWorkChain[cid] || Promise.resolve();
   var run = before.then(work, work).then(null, function () {
     return { result: 'store_failed' };
@@ -573,12 +573,12 @@ export function _queuePagesOf(sub: FvWorkSubmission) {
       var m = f && typeof f.path === 'string' ? _STUDENT_WORK_QUEUE_PATH.exec(f.path) : null;
       return m && !m[2] ? m[1] : null;
     })
-    .filter(Boolean);
+    .filter(Boolean) as string[];
 }
 
 /* Put pages in the photo queue for one submission. → { ok, ids } or the
    queue's refusal as an answer. */
-export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: string, pages: any) {
+export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: string, pages: FvPreparedPage[]) {
   var q = window.PhotoQueue;
   if (!q || typeof q.add !== 'function') return Promise.resolve({ ok: false, answer: { result: 'no_photo_store' } });
   return q.add({ course: cid, assessment: aid, enrollment: sid, submission: subId }, pages).then(function (
@@ -590,17 +590,17 @@ export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, su
   });
 }
 
-export function _teacherWorkForget(ids: any) {
+export function _teacherWorkForget(ids: (string | null)[]) {
   var q = window.PhotoQueue;
   if (!q || typeof q.remove !== 'function' || !ids.length) return Promise.resolve();
   return Promise.all(
-    ids.map(function (id: string) {
+    ids.map(function (id: string | null) {
       return q.remove(id).then(null, function () {});
     }),
   );
 }
 
-export function _teacherWorkFiles(queued: any, pages: any, firstPage: number) {
+export function _teacherWorkFiles(queued: string[], pages: FvPreparedPage[], firstPage: number) {
   return queued.map(function (qid: string, i: number) {
     var p = pages[i];
     return {
@@ -608,12 +608,12 @@ export function _teacherWorkFiles(queued: any, pages: any, firstPage: number) {
       page: firstPage + i,
       path: 'photo-queue:' + qid,
       thumb_path: 'photo-queue:' + qid + ':thumb',
-      bytes: p.blob.size,
-      thumb_bytes: p.thumb.size,
-      width: p.width || null,
-      height: p.height || null,
+      bytes: p.blob!.size,
+      thumb_bytes: p.thumb!.size,
+      width: (p.width || null) as number, // null when the page has none; readers test it for truth
+      height: (p.height || null) as number,
       rotation: 0,
-      sha256: p.hash || null,
+      sha256: (p.hash || null) as string,
       added_by: 'teacher',
     };
   });
@@ -621,7 +621,7 @@ export function _teacherWorkFiles(queued: any, pages: any, firstPage: number) {
 
 /* What a teacher's Add Work would be answered, before or after the photos
    are kept (another write may have changed the piece meanwhile). null: go. */
-export function _teacherWorkCheck(cid: string, sid: string, aid: string, pages: any[], mode: string) {
+export function _teacherWorkCheck(cid: string, sid: string, aid: string, pages: FvPreparedPage[], mode: string) {
   if (!_teacherWorkInClass(cid, sid, aid)) return { result: 'not_found' };
   var sent = _teacherWorkSent(_studentWorkDraft(cid), sid, aid);
   if (mode === 'new' && sent) return { result: 'already_sent', submission: getStudentSubmission(cid, sid, aid) };
@@ -633,7 +633,7 @@ export function _teacherWorkCheck(cid: string, sid: string, aid: string, pages: 
   return null;
 }
 
-export function _teacherWork(cid: string, sid: string, aid: string, pages: any[], mode: string) {
+export function _teacherWork(cid: string, sid: string, aid: string, pages: FvPreparedPage[], mode: string) {
   if (_workOnServer(cid)) return _serverTeacherWork(cid, sid, aid, pages, mode);
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available' });
   if (!_teacherWorkPagesOk(pages)) return Promise.resolve({ result: 'invalid' });
@@ -641,7 +641,7 @@ export function _teacherWork(cid: string, sid: string, aid: string, pages: any[]
     var refused = _teacherWorkCheck(cid, sid, aid, pages, mode);
     if (refused) return refused;
     var target = _teacherWorkSent(_studentWorkDraft(cid), sid, aid);
-    var subId = mode === 'add' ? target.id : _teacherWorkId();
+    var subId = mode === 'add' ? (target!.id as string) : _teacherWorkId();
     return _teacherWorkQueuePages(cid, sid, aid, subId, pages).then(function (kept: any) {
       if (!kept.ok) return kept.answer;
       // Asked again now the photos are kept: the piece may have changed.
@@ -655,9 +655,9 @@ export function _teacherWork(cid: string, sid: string, aid: string, pages: any[]
         });
       }
       var stamp = new Date().toISOString();
-      var dropped: any[] = [];
+      var dropped: (string | null)[] = [];
       if (mode === 'add') {
-        var last = (now.files || []).reduce(function (n: any, f: FvWorkFile) {
+        var last = (now.files || []).reduce(function (n: number, f: FvWorkFile) {
           return Math.max(n, (f && f.page) || 0);
         }, 0);
         now.files = (now.files || []).concat(_teacherWorkFiles(kept.ids, pages, last + 1));
@@ -700,7 +700,13 @@ export function _teacherWork(cid: string, sid: string, aid: string, pages: any[]
 
 /* Add Work for one student with nothing in (mode 'new', the default), or
    Add as More Pages to what is in (mode 'add'). See the block above. */
-export function addStudentWorkPages(cid: string, sid: string, aid: string, pages: any[], opts: any) {
+export function addStudentWorkPages(
+  cid: string,
+  sid: string,
+  aid: string,
+  pages: FvPreparedPage[],
+  opts?: { mode?: string } | null,
+) {
   var mode = opts && opts.mode === 'add' ? 'add' : 'new';
   return _teacherWork(cid, sid, aid, pages, mode);
 }
@@ -771,7 +777,7 @@ export function addStudentWorkLink(cid: string, sid: string, aid: string, addres
 }
 
 /* Replace Them: the new pages take the place of every page that is in. */
-export function replaceStudentWorkPages(cid: string, sid: string, aid: string, pages: any[]) {
+export function replaceStudentWorkPages(cid: string, sid: string, aid: string, pages: FvPreparedPage[]) {
   return _teacherWork(cid, sid, aid, pages, 'replace');
 }
 
@@ -1898,7 +1904,7 @@ export function _workRestart(rec: Record<string, any>, mode?: string) {
    Waits up to _WORK_START_WAIT_MS for the server's start; past that (or
    offline) it answers 'sent' and the work shows from the queue until it
    is in. */
-export function _serverTeacherWork(cid: string, sid: string, aid: string, pages: any[], mode: string) {
+export function _serverTeacherWork(cid: string, sid: string, aid: string, pages: FvPreparedPage[], mode: string) {
   if (!_teacherWorkPagesOk(pages)) return Promise.resolve({ result: 'invalid' });
   return _teacherWorkQueued(cid, function () {
     if (!_teacherWorkInClass(cid, sid, aid)) return { result: 'not_found' };
@@ -1927,11 +1933,11 @@ export function _serverTeacherWork(cid: string, sid: string, aid: string, pages:
         target: mode === 'new' ? null : sent.id,
         batch: kept.batch,
         ids: kept.ids,
-        pages: pages.map(function (p: FvQueuedPage) {
+        pages: pages.map(function (p: FvPreparedPage) {
           return {
             hash: p.hash || null,
-            bytes: p.blob.size,
-            thumb_bytes: p.thumb.size,
+            bytes: p.blob!.size,
+            thumb_bytes: p.thumb!.size,
             width: p.width || null,
             height: p.height || null,
           };

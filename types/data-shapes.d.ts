@@ -310,6 +310,16 @@ interface FvWorkFile {
   added_by?: string;
 }
 
+/** A page as the photo shrinker prepares it, before the photo queue holds it (shared/photo-shrink.ts prepare). */
+interface FvPreparedPage {
+  blob?: Blob;
+  thumb?: Blob;
+  hash?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+}
+
 /** A page the photo queue holds before it is sent (shared/photo-queue.ts pages()). */
 interface FvQueuedPage {
   id: string;
@@ -344,7 +354,10 @@ interface FvWorkSubmission {
   on_paper?: boolean;
   is_late?: boolean;
   note?: string | null;
-  followed_plan?: boolean | null;
+  followed_plan?: string | null; // 'yes', 'partly' or 'no' (the database holds text)
+  updated_at?: string;
+  /** Demo Mode: work a teacher added, shown with the student page off. */
+  demo_added?: boolean;
   created_at?: string;
   files?: FvWorkFile[];
   links?: Array<{ url?: string; title?: string; host?: string }>;

@@ -1037,10 +1037,10 @@ export const MSplitScan = (function () {
       s.stage,
       {
         add: function (sid: string, pages: unknown[], mode: string) {
-          return addStudentWorkPages(cid, sid, aid, pages, { mode: mode }).then(keep(sid));
+          return addStudentWorkPages(cid, sid, aid, pages as FvPreparedPage[], { mode: mode }).then(keep(sid));
         },
         replace: function (sid: string, pages: unknown[]) {
-          return replaceStudentWorkPages(cid, sid, aid, pages).then(keep(sid));
+          return replaceStudentWorkPages(cid, sid, aid, pages as FvPreparedPage[]).then(keep(sid));
         },
         paper: function () {
           return Promise.resolve({ result: 'sent', marked: 0, submissions: [] });
