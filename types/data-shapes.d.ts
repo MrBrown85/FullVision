@@ -437,7 +437,7 @@ interface FvLearningMap {
   outcomes?: FvTag[];
   _customized?: boolean;
   _version?: number;
-  _flatVersion?: any;
+  _flatVersion?: number;
   _sectionToTagMap?: Record<string, string>;
   competency_groups?: FvCompetencyGroup[];
 }

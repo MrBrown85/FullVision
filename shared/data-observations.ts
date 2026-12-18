@@ -970,7 +970,7 @@ export function _persistObservationTemplatesToCanonical(cid: string, prev: FvObs
       var landedOrQueued = !rec || rec.queued;
       // Against a confirmed baseline, an unchanged starter needs no write.
       if (hasBaseline && p && landedOrQueued && !_observationTemplateChanged(p, t, pi, idx)) return;
-      var payload = {
+      var payload: Parameters<typeof upsertObservationTemplate>[1] = {
         id: id,
         body: t.text,
         defaultSentiment: t.sentiment,
