@@ -954,7 +954,7 @@ export const PersonalBank = (function () {
     }
     var values: Record<string, string> = {};
     TITLE_SLOTS.concat(COMP_SLOTS, ['course', 'standingWord', 'missingCount', 'absentCount']).forEach(function (k) {
-      if (ctx && ctx[k]) values[k] = ctx[k];
+      if (ctx && (ctx as Slots<CbCtx>)[k]) values[k] = (ctx as Slots<CbCtx>)[k];
     });
     // {strengths} fills with the strongest competencies' skills (the plan's
     // part 3), but the teacher may have named the competency itself; its

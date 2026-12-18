@@ -91,7 +91,7 @@ export const AssignGraderWork = (function () {
       'reflectHtml',
       'revisionHtml',
     ].forEach(function (k) {
-      pageState._grader[k] = null;
+      (pageState._grader as Loose<GraderState>)[k] = null;
     });
     _graderReleasePage(pageState._grader);
   }

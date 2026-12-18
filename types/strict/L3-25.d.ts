@@ -134,13 +134,4 @@ export interface BootstrapData {
 }
 
 /** A group piece's collab_config as save_collab carries it (shared/data-group-rows-set.ts). */
-export interface CollabConfig {
-  pairs?: unknown[];
-  groups?: unknown[];
-  excludedStudents?: unknown;
-  gradedSeparately?: unknown;
-  groupGradeAside?: Record<string, unknown>;
-  eachStudent?: unknown;
-  apart?: Record<string, unknown>;
-  [field: string]: unknown;
-}
+export type CollabConfig = B20CollabConfig;

@@ -68,7 +68,7 @@ interface ReportWordingItem {
 interface ReportWording {
   title: string;
   intro: string;
-  [field: string]: any;
+  [field: string]: any; // left open: three forms with different fields, edited by field name (teacher/report-one-*.ts); closing it needs a union per form
 }
 
 /** A BC Core Competency (CORE_COMPETENCIES). */
@@ -103,7 +103,6 @@ interface ReportTermRating {
   ieDeadline?: string;
   focusSectionId?: string;
   habits?: Record<string, number>;
-  [field: string]: any;
 }
 
 /** One work habit (CommentBank.HABITS). */

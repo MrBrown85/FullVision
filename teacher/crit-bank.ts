@@ -33,7 +33,7 @@ export const CritBank = (function () {
   var ADD_LEVEL = 3; // no level picked: the rubric's "meets" level
 
   function _RC(): any {
-    return (window as any).RubricComments;
+    return window.RubricComments;
   }
   function enabled() {
     var w = window;
@@ -193,7 +193,7 @@ export const CritBank = (function () {
   }
   function _levelKeys(ctx: import('../types/strict/L1-15').BankCtx, rubric: FvRubric | null) {
     var order = levelOrderFor(ctx.cid);
-    var RS = (window as any).RubricScale;
+    var RS = window.RubricScale;
     return RS && rubric ? RS.keys(rubric, order) : order;
   }
   function _levelName(rubric: FvRubric | null, k: string | number) {

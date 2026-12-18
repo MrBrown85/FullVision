@@ -210,7 +210,6 @@ interface AcRow {
 interface AcModule {
   id: string;
   name?: string;
-  [field: string]: any;
 }
 
 /** A competency read for matching by name: its id, short label, full text and the section it sits in. */
@@ -384,7 +383,6 @@ interface RfCard {
   high: string;
   statements: string[];
   columns: string[];
-  [field: string]: any;
 }
 
 /** One step on the draft's Undo list: the cards, the open card, and what was done. */
@@ -412,7 +410,6 @@ interface RfDraft {
   base: string;
   wasOn: boolean;
   answered: boolean;
-  [field: string]: any;
 }
 
 /** What stops a save, in words beside the problem. */

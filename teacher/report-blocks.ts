@@ -673,7 +673,7 @@ export const ReportBlocks = (function () {
             evidenceMap[s.assessmentId] = [];
             pieceOrder.push(s.assessmentId);
           }
-          evidenceMap[s.assessmentId].push(s.score);
+          evidenceMap[s.assessmentId].push(s.score as number);
         });
         const evidence = pieceOrder
           .map(aId => {

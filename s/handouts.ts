@@ -438,7 +438,7 @@
       if (kept[id] !== k || k.original !== o) return;
       if (isLink(res)) {
         o.state = 'have';
-        o.url = res.url;
+        o.url = res.url as string;
         o.at = Date.now();
         originalBlob(k, id);
       } else if (res && res.ok === true && res.original === false) {

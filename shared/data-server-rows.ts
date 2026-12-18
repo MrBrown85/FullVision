@@ -29,10 +29,12 @@ export function _serverGradeRows(list: B20GradeRows) {
       var row: B20GradeRow = { is_draft: r.is_draft === true };
       if (r.returned_at != null) row.returned_at = r.returned_at;
       ['returned_copy', 'previous_copy'].forEach(function (f) {
-        var copy = GradeState.copyOf(r[f]);
-        if (copy) row[f] = copy;
+        var copy = GradeState.copyOf(r[f as 'returned_copy']);
+        if (copy) (row as Loose<B20GradeRow>)[f] = copy;
       });
-      ['updated_at', 'seen_at'].forEach(f => r[f] != null && (row[f] = r[f]));
+      ['updated_at', 'seen_at'].forEach(
+        f => (r as Loose<B20GradeRow>)[f] != null && ((row as Loose<B20GradeRow>)[f] = (r as Loose<B20GradeRow>)[f]),
+      );
       // Batch E, E3: the Note for the Report the returned grade went out with, while a regrade is open.
       if (typeof r.held_note_at === 'string') {
         row.held_note_at = r.held_note_at;
@@ -592,8 +594,8 @@ export function _gradeCopyEntries(
     var out = Object.assign({}, mine, { score: e.score });
     if (!sameComment) out.note = e.note;
     ['mod', 'outOf', 'critNote', 'critBeyond', 'critOwn'].forEach(function (f) {
-      if (e[f]) out[f] = e[f];
-      else delete out[f];
+      if ((e as Loose<FvScoreEntry>)[f]) (out as Loose<FvScoreEntry>)[f] = (e as Loose<FvScoreEntry>)[f];
+      else delete (out as Loose<FvScoreEntry>)[f];
     });
     return out;
   });

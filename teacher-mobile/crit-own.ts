@@ -25,7 +25,7 @@ export const MCritOwn = (function () {
     });
   }
   function _esc(s: string) {
-    return (window as any).MComponents.esc(s);
+    return window.MComponents.esc(s);
   }
 
   /* On pair or group work, a line under the criterion's comment for one

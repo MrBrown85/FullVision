@@ -1227,7 +1227,7 @@ export const ReportQuestionnaire = (function () {
       var prev = att[lower === 'absences' ? 'prevAbsences' : 'prevLates'] as number;
       var what = lower === 'absences' ? _plural(prev, 'absence', 'absences') : _plural(prev, 'late', 'lates');
       return `<span class="qn-att-warn">Lower than the ${what} entered for the ${esc(
-        _reportLabel(att[lower + 'PrevTerm']),
+        _reportLabel(att[lower + 'PrevTerm'] as string),
       )} report. Enter the total to date.</span>`;
     }
     var entered = att.absences != null || att.lates != null;
@@ -1480,7 +1480,7 @@ export const ReportQuestionnaire = (function () {
       });
   }
   function _namesOf(student: FvStudent) {
-    return [student.firstName, student.lastName, student.preferredName, _first(student)].filter(Boolean);
+    return [student.firstName, student.lastName, student.preferredName, _first(student)].filter(Boolean) as string[];
   }
 
   /* ── Class warnings (plan PR 5, PR 11c) ──────────────────── */
@@ -3230,7 +3230,7 @@ export const ReportQuestionnaire = (function () {
       }
       var line = ['closer', 'support', 'lateWork'].find(function (k) {
         var def = _stepDef(k);
-        return String(ctx[def.line as any] || '').trim() === t;
+        return String((ctx as Slots<QnCtx>)[def.line as string] || '').trim() === t;
       });
       if (line) return _classRow(line, t);
       if (!yours(t)) return earlierRow(t, (r as QnPending).i);
@@ -4013,7 +4013,7 @@ export const ReportQuestionnaire = (function () {
         if (taken[s.id] || !CommentBank.fits(s, ctx as any) || claims(s) !== same) return false;
         if (
           ((step as any).prefer as any as any) &&
-          ctx[(step as any).prefer as any as any] &&
+          (ctx as Slots<QnCtx>)[(step as any).prefer] &&
           (s.needs || []).indexOf((step as any).prefer as any as any as any as any) < 0
         )
           return false;
@@ -4689,7 +4689,7 @@ export const ReportQuestionnaire = (function () {
     var c = over ? Object.assign({}, ctx, over) : ctx;
     var own = Object.prototype.hasOwnProperty;
     var text = String(s.text).replace(/\{(\w+)\}/g, function (m, k) {
-      if (/^(He|he|him|His|his|himself|name)$/.test(k) || (own.call(c, k) && c[k])) return m;
+      if (/^(He|he|him|His|his|himself|name)$/.test(k) || (own.call(c, k) && (c as Slots<QnCtx>)[k])) return m;
       return '…';
     });
     return CommentBank.fill(Object.assign({}, s, { text: text }) as any, c as any, first);
@@ -4749,7 +4749,7 @@ export const ReportQuestionnaire = (function () {
       .filter(known);
     var rows = [] as QnBrowseRow[];
     all.forEach(function (s, i) {
-      var ids = browseCase(pid, s).map(function (c: string) {
+      var ids = browseCase(pid, s).map(function (c) {
         return known(c) ? c : 'other';
       });
       var fitsStudent = CommentBank.fits(s, ctx as any);
@@ -5828,7 +5828,7 @@ export const ReportQuestionnaire = (function () {
       var p = partOf(CommentBank.stepOf(s) as string);
       if (p) pageState._browse.part = p.id;
       // The new sentence's case opens, so it is seen at once.
-      browseCase(pageState._browse.part, s).forEach(function (c: string) {
+      browseCase(pageState._browse.part, s).forEach(function (c) {
         pageState._browse.open[_groupKey(pageState._browse.part, c)] = true;
         pageState._browse.openQ[_groupKey(pageState._browse.part, c)] = true;
       });
@@ -6313,12 +6313,18 @@ export const ReportQuestionnaire = (function () {
     var st = _current();
     if (!st || !before) return;
     var after = _bankContext(pageState._activeCourse, st, _facts(st, true));
-    if (before[slot] === after[slot]) return;
+    if ((before as Slots<QnCtx>)[slot] === (after as Slots<CbCtx>)[slot]) return;
     // A line the comment had none of goes in where its part falls, the
     // rest of the comment as it is (Nov 3 sweep: a support line picked
     // for one student showed only after Generate rewrote everything).
-    if (!before[slot] && after[slot] && !everyone && _putLine(st, LINE_STEP[slot], after[slot])) return;
-    _swapLine(before[slot], after[slot], everyone);
+    if (
+      !(before as Slots<QnCtx>)[slot] &&
+      (after as Slots<CbCtx>)[slot] &&
+      !everyone &&
+      _putLine(st, LINE_STEP[slot], (after as Slots<CbCtx>)[slot])
+    )
+      return;
+    _swapLine((before as Slots<QnCtx>)[slot], (after as Slots<CbCtx>)[slot], everyone);
   }
 
   /* The step a student's own class line fills: the support line, used

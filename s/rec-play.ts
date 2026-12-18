@@ -77,7 +77,7 @@ export const RecPlay = (function () {
     }
     stop();
     var src = source();
-    var player = (window as any).AudioPlayer.create(src);
+    var player = window.AudioPlayer.create(src);
     var total = player.duration();
     var offs = [
       player.on('time', function (ms: number) {

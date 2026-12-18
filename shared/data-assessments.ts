@@ -132,8 +132,13 @@ export function _assessmentFieldsAgree(list: FvAssessment[] | null | undefined) 
     if (!a || typeof a !== 'object') return;
     function agree(snake: string, value: unknown, same?: (x: unknown, y: unknown) => boolean) {
       if (!(snake in a)) return;
-      if (same ? same(a[snake], value) : (a[snake] == null ? null : a[snake]) === value) return;
-      a[snake] = value;
+      if (
+        same
+          ? same((a as Loose<FvAssessment>)[snake], value)
+          : ((a as Loose<FvAssessment>)[snake] == null ? null : (a as Loose<FvAssessment>)[snake]) === value
+      )
+        return;
+      (a as Loose<FvAssessment>)[snake] = value;
     }
     var empty = function (v: unknown) {
       return v == null || v === '' ? null : v;
@@ -324,7 +329,8 @@ export function _collabConfigFromAssessment(a: B20CollabSource) {
   if (a && Array.isArray(a.groups) && a.groups.length) config.groups = a.groups;
   if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
   // The group panel's Number of Groups, kept even before any groups are made.
-  if (_canonicalCollabModeFromAssessment(a) === 'groups' && a.groupCount > 0) config.groupCount = a.groupCount;
+  if (_canonicalCollabModeFromAssessment(a) === 'groups' && (a.groupCount as number) > 0)
+    config.groupCount = a.groupCount;
   if (a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.length) config.gradedSeparately = a.gradedSeparately;
   // The group's grade, kept while every member is Missing or Excused.
   if (a && a.groupGradeAside && Object.keys(a.groupGradeAside).length) config.groupGradeAside = a.groupGradeAside;

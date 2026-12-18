@@ -4822,7 +4822,7 @@ export const CommentBank = (function () {
     var story = !(opts && opts.story === false);
     for (var i = 0; i < needs.length; i++) {
       if (!story && STORY_SLOTS.indexOf(needs[i]) >= 0) continue;
-      if (!ctx[needs[i]]) return false;
+      if (!(ctx as Slots<CbCtx>)[needs[i]]) return false;
     }
     // The attendance figures are the year's totals: no attendance sentence that
     // says "this term", the bank's or the teacher's own (Colin, 2026-11-25).
@@ -4878,7 +4878,7 @@ export const CommentBank = (function () {
     if (!ok) return false;
     var counts = s.counts || {};
     return Object.keys(counts).every(function (k) {
-      var n = Number(ctx[k]) || 0;
+      var n = Number((ctx as Slots<CbCtx>)[k]) || 0;
       return counts[k] === 'one' ? n === 1 : n > 1;
     });
   }
@@ -4892,8 +4892,8 @@ export const CommentBank = (function () {
     var own = Object.prototype.hasOwnProperty;
     var toks = ctx._toks || {};
     return R.tokens(s.text, function (k: string) {
-      if (own.call(toks, k) && toks[k] && own.call(ctx, k) && ctx[k]) return toks[k];
-      return own.call(ctx, k) && ctx[k] != null ? String(ctx[k]) : '';
+      if (own.call(toks, k) && toks[k] && own.call(ctx, k) && (ctx as Slots<CbCtx>)[k]) return toks[k];
+      return own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
     });
   }
   function sentenceTokens(s: CbSentence, ctx: CbCtx) {
@@ -5387,7 +5387,7 @@ export const CommentBank = (function () {
       if (factKeys.indexOf(k) < 0) factKeys.push(k);
     };
     slotsOf(s).forEach(function (k) {
-      values[k] = own.call(ctx, k) && ctx[k] != null ? String(ctx[k]) : '';
+      values[k] = own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
       var fk = ctx._facts && own.call(ctx._facts, k) ? ctx._facts[k] : k === 'name' || k === 'course' ? [] : [k];
       sources[k] = fk.slice();
       fk.forEach(add);
@@ -5837,7 +5837,7 @@ export const CommentBank = (function () {
     // before one written for the strongest skill (`when.strongSkill`, bank
     // n6xx-n7xx), which comes before a general one.
     STORY_LEADS.forEach(function (k) {
-      if (needs.indexOf(k) >= 0 && ctx[k]) n += 2;
+      if (needs.indexOf(k) >= 0 && (ctx as Slots<CbCtx>)[k]) n += 2;
     });
     // A Habit Ratings frame is matched on the same ratings as the summary
     // sentence, so its habit condition makes it no more specific: the two
@@ -5887,7 +5887,7 @@ export const CommentBank = (function () {
     if (step.key === 'habits' && s.habit && !s.mine) return false;
     // The first preferred slot the context has: a sentence must use it.
     var pref = ([] as string[]).concat(step.prefer || []).find(function (k) {
-      return !!ctx[k];
+      return !!(ctx as Slots<CbCtx>)[k];
     });
     // A step whose preference is soft (`preferSoft`) still takes the
     // teacher's own sentences and the ones bound to the term's story.
@@ -6186,7 +6186,7 @@ export const CommentBank = (function () {
       var step = byKey[key];
       // A class line: the teacher's text, as typed (plan PR 8).
       if (step.line && !kept[key]) {
-        var lt = String(ctx[step.line] || '').trim();
+        var lt = String((ctx as Slots<CbCtx>)[step.line] || '').trim();
         if (!lt || (step.after && !got[step.after])) return;
         var lid = 'class:' + key;
         var values: Record<string, string> = {};
@@ -7825,7 +7825,7 @@ export const CommentBank = (function () {
       !_fitsSlots(s, ctx, { story: false }) ||
       Object.keys(pv.values || {}).some(function (k) {
         if (/^when\./.test(k) || STORY_SLOTS.indexOf(k) >= 0) return false;
-        var now = own.call(ctx, k) && ctx[k] != null ? String(ctx[k]) : '';
+        var now = own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
         return now !== pv.values[k];
       });
     if (stale) out.push('slots');

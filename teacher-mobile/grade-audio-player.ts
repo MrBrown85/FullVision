@@ -119,7 +119,7 @@ export const MGradeAudioPlayer = (function () {
     rec.parts.forEach(function (part: any, i: number) {
       urls[part.id] = rels[i].url;
     });
-    var p = (window as any).AudioPlayer.create({
+    var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments(rec.parts),
       urlOf: function (part: any) {
         return urls[part.id];

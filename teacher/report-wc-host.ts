@@ -203,9 +203,9 @@ export const ReportWcHost = (function () {
       var text = '';
       var step = { support: 'support', closing: 'closer', late: 'lateWork', lang: 'languageGoals' }[kind];
       var ctx = rq.ctx(rq.cid(), st, f);
-      if (kind === 'support') text = ctx.supportLine;
-      else if (kind === 'closing') text = ctx.closingLine;
-      else if (kind === 'late') text = ctx.lateLine;
+      if (kind === 'support') text = ctx.supportLine as string;
+      else if (kind === 'closing') text = ctx.closingLine as string;
+      else if (kind === 'late') text = ctx.lateLine as string;
       else if (kind === 'lang')
         text = ctx.languageGoalLine ? CommentBank.fill({ text: ctx.languageGoalLine } as any, ctx) : '';
       return text && step ? rq.classRow(step, text) : null;

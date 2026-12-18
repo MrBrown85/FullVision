@@ -497,7 +497,7 @@ export const DashInbox = (function () {
       // To Grade starts the grading: the grader on the first work waiting,
       // carrying on through every assessment (Colin, Nov 25). With nothing
       // to grade it shows the Inbox, where what is left to return sits.
-      var S = (window as any).DashInboxStacks;
+      var S = window.DashInboxStacks;
       var after = function () {
         if (document.querySelector('#main .dash-glance')) ctx.redraw();
       };
@@ -528,7 +528,7 @@ export const DashInbox = (function () {
       return true;
     }
     if (kind === 'start' || kind === 'returnall' || kind.indexOf('stack-') === 0) {
-      var S = (window as any).DashInboxStacks;
+      var S = window.DashInboxStacks;
       return !!S && S.click(el, { cid: cid, redraw: redraw, redrawTile: ctx.redrawTile || redraw });
     }
     if (el.getAttribute('data-dash-inbox') === 'wall') {

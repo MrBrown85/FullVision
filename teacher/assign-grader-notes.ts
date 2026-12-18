@@ -631,7 +631,7 @@ export const AssignGraderNotes = (function () {
     // The page under the dialog is as it was, and has not seen what was graded.
     if (g.page) {
       pageState.openAssessIds = g.page.open;
-      pageState.focusStudentId = g.page.focus;
+      pageState.focusStudentId = g.page.focus as string;
       pageState._allExpanded = g.page.expanded;
       pageState._collapsedIds = g.page.collapsed;
       pageState.rubricViewStates = g.page.rubricViews;

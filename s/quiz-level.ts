@@ -16,7 +16,7 @@ export const StudentQuizLevel = (function () {
 
   /** A level's name, "Proficient", or '' before constants.js is in (s/app.js loads it).*/
   const name = (n: number) => {
-    const words = (window as any).scoreLevelText;
+    const words = window.scoreLevelText;
     return words ? words(n, 0) : '';
   };
 

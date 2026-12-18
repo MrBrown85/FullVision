@@ -1250,7 +1250,7 @@ export const CmGuardians = (function () {
       });
       if (!st) return;
       Object.keys(IMPORT_FIELD_LABELS).forEach(function (k) {
-        if (CmImportPronouns.takes(st as FvStudent, u.row, k)) (st as FvStudent)[k] = u.row[k];
+        if (CmImportPronouns.takes(st as FvStudent, u.row, k)) (st as Loose<FvStudent>)[k] = u.row[k];
       });
       (u.row.designations || []).forEach(function (c) {
         (st as FvStudent).designations = (st as FvStudent).designations || [];

@@ -30,7 +30,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   var E = window.WritingEdit;
   var V = window.WritingView;
   var D = window.WritingDrafts;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var IDLE_MS = 1500; // a save this long after typing stops
   var MOST_MS = 5000; // and at least this often while it goes on
   var RETRY_MS = 5000;

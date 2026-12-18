@@ -279,8 +279,10 @@ export var CmReflectBuilder = (function () {
     var d = _b.questions[Number(i)];
     if (!d) return;
     var parts = String(path).split('.');
-    if (parts.length === 2 && Array.isArray(d[parts[0]])) d[parts[0]][Number(parts[1])] = value;
-    else if (['prompt', 'subtitle', 'low', 'high'].indexOf(path as string) >= 0) d[path as string] = value;
+    if (parts.length === 2 && Array.isArray((d as Loose<RfCard>)[parts[0]]))
+      ((d as Loose<RfCard>)[parts[0]] as string[])[Number(parts[1])] = value;
+    else if (['prompt', 'subtitle', 'low', 'high'].indexOf(path as string) >= 0)
+      (d as Loose<RfCard>)[path as string] = value;
   }
 
   function _sync() {
@@ -913,8 +915,8 @@ export var CmReflectBuilder = (function () {
     var spec = (LISTS[d.kind] || []).filter(function (x) {
       return x.list === parts[0];
     })[0];
-    if (!spec || !Array.isArray(d[spec.list])) return;
-    var list = d[spec.list];
+    if (!spec || !Array.isArray((d as Loose<RfCard>)[spec.list])) return;
+    var list = (d as Loose<RfCard>)[spec.list] as string[];
     var j = Number(parts[1]);
     var last = j === list.length - 1;
     if (_clean(list[j])) {
@@ -1283,7 +1285,7 @@ export var CmReflectBuilder = (function () {
       case 'sqBToggle': {
         if (!d) return true;
         var opt = el.dataset.opt as string;
-        d[opt] = !d[opt];
+        (d as Loose<RfCard>)[opt] = !(d as Loose<RfCard>)[opt];
         if (opt === 'multiple' && d.multiple) d.dropdown = false;
         if (opt === 'dropdown' && d.dropdown) d.multiple = false;
         _rerender();
@@ -1297,16 +1299,16 @@ export var CmReflectBuilder = (function () {
         return true;
       case 'sqBOptAdd': {
         var list = el.dataset.list as string;
-        if (!d || !Array.isArray(d[list])) return true;
-        d[list].push('');
+        if (!d || !Array.isArray((d as Loose<RfCard>)[list])) return true;
+        ((d as Loose<RfCard>)[list] as string[]).push('');
         _rerender();
-        _focus('#rb-' + d.k + '-' + list + '-' + (d[list].length - 1));
+        _focus('#rb-' + d.k + '-' + list + '-' + (((d as Loose<RfCard>)[list] as string[]).length - 1));
         return true;
       }
       case 'sqBOptRemove': {
         var l = el.dataset.list as string;
-        if (!d || !Array.isArray(d[l])) return true;
-        d[l].splice(Number(el.dataset.j), 1);
+        if (!d || !Array.isArray((d as Loose<RfCard>)[l])) return true;
+        ((d as Loose<RfCard>)[l] as string[]).splice(Number(el.dataset.j), 1);
         _rerender();
         return true;
       }

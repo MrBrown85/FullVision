@@ -517,7 +517,7 @@ export const AssignPast = (function () {
     // Written back in place now that the save goes ahead.
     var cur = assessments[idx];
     Object.keys(cur).forEach(function (k) {
-      if (!(k in next)) delete cur[k];
+      if (!(k in next)) delete (cur as Loose<FvAssessment>)[k];
     });
     Object.assign(cur, next);
     var after = structuredClone(cur);
