@@ -104,9 +104,10 @@ export const ClassResultsQuiz = (function () {
     es.forEach(function (x: CrqEntry) {
       if (x.r.result === 'out' || !x.a || !x.a.answer) return;
       const right = (match ? quizMatchRight : quizBlanksRight)(q, x.a.answer, q.key || {}).ids;
-      const given = x.a.answer as Record<string, string | string[]>;
       ids.forEach(function (id) {
-        const said = match ? String(given[id] || '') : quizAnswerText(given[id]);
+        const said = match
+          ? String((x.a!.answer as Record<string, string | string[]>)[id] || '')
+          : quizAnswerText((x.a!.answer as Record<string, string | string[]>)[id]);
         if (!said || right.indexOf(id) >= 0) return;
         const k = id + '|' + (match ? said : quizSpelled(said, (q.key && q.key.rules) || {}));
         if (!by[k]) wrong.push((by[k] = { text: words(id, said), count: 0 }));
