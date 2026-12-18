@@ -2,7 +2,6 @@
  * The reflections' wording edited where it prints (teacher/report-one-words.ts):
  * the changes to the wording (pure), and what the page gets: words to type
  * in and controls, only in One Student view, never anything that prints.
- * docs/plans/edit-on-page-mockup.html.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
