@@ -9,6 +9,12 @@
    TeamChangeMove.snap(el) / glide(el, snap)               where each student stood, then slide them there
    TeamChangeMove.closeMenu()                              true when a menu was open and is closed */
 import { TeamTeacherModel } from './team-teacher-model.ts';
+import type { ChangeState } from './team-change.ts';
+/** What the dialog hands wire: how to key a group, and how to regroup the draft for a mode. */
+interface ChangeHelpers {
+  keyOf: (ids: string[]) => string;
+  regroup: typeof TeamTeacherModel.regroup;
+}
 
 export const TeamChangeMove = (function () {
   'use strict';
@@ -61,7 +67,7 @@ export const TeamChangeMove = (function () {
     });
   }
 
-  function moveTo(S: any, sid: string, to: number | 'new' | 'none', draw: () => void) {
+  function moveTo(S: ChangeState, sid: string, to: number | 'new' | 'none', draw: () => void) {
     S.cols = TeamTeacherModel.move(S.cols, sid, to);
     S.mode = 'group';
     S.base = S.cols.map(function (g: string[]) {
@@ -75,7 +81,7 @@ export const TeamChangeMove = (function () {
 
   /** The menu on a student: Group 1…, New Group, Not in a Group.
    **/
-  function openMenu(dialog: HTMLElement, S: any, btn: HTMLElement) {
+  function openMenu(dialog: HTMLElement, S: ChangeState, btn: HTMLElement) {
     var row = btn.closest('[data-team-sid]') as HTMLElement;
     var sid = row.getAttribute('data-team-sid') || '';
     var at = S.cols.findIndex(function (g: string[]) {
@@ -122,7 +128,7 @@ export const TeamChangeMove = (function () {
     );
   }
 
-  function save(dlg: { el: HTMLElement; close: () => void }, S: any, setResult: (r: TeamChange) => void) {
+  function save(dlg: { el: HTMLElement; close: () => void }, S: ChangeState, setResult: (r: TeamChange) => void) {
     if (S.saving) return;
     S.saving = true;
     TeamRequests.changeGroups(
@@ -144,10 +150,10 @@ export const TeamChangeMove = (function () {
 
   function wire(
     dlg: { el: HTMLElement; close: () => void },
-    S: any,
+    S: ChangeState,
     draw: () => void,
-    setResult: (r: any) => void,
-    h: any,
+    setResult: (r: TeamChange) => void,
+    h: ChangeHelpers,
   ) {
     dlg.el.addEventListener('click', function (e) {
       var btn = (e.target as HTMLElement).closest('[data-team]') as HTMLElement | null;
@@ -173,14 +179,14 @@ export const TeamChangeMove = (function () {
     dragWire(dlg.el, S, draw);
   }
 
-  function setMode(S: any, mode: string, draw: () => void, h: any) {
+  function setMode(S: ChangeState, mode: string, draw: () => void, h: ChangeHelpers) {
     S.mode = mode;
     S.cols =
       mode === 'group'
         ? S.base.map(function (g: string[]) {
             return g.slice();
           })
-        : h.regroup(S.base, S.locked, mode);
+        : h.regroup(S.base, S.locked, mode as 'individual' | 'pair');
     draw();
     var on = document.querySelector('#team-change [data-mode="' + mode + '"]');
     if (on) (on as HTMLElement).focus({ preventScroll: true });
@@ -188,12 +194,12 @@ export const TeamChangeMove = (function () {
 
   /** What a drag event's target sits inside; a Text node (dragged selected text) has no closest(), so its parent stands in.
    **/
-  function teamClosest(e: any, sel: string) {
-    var t = e.target;
+  function teamClosest(e: Event, sel: string) {
+    var t = e.target as (Node & Partial<Element>) | null;
     if (t && t.nodeType === 3) t = t.parentElement;
     return (t && t.closest ? t.closest(sel) : null) as HTMLElement | null;
   }
-  function dragWire(el: HTMLElement, S: any, draw: () => void) {
+  function dragWire(el: HTMLElement, S: ChangeState, draw: () => void) {
     var drag = '';
     el.addEventListener('dragstart', function (e) {
       var m = (e.target as HTMLElement).nodeType === 1 ? teamClosest(e, '[data-team-sid]') : null; // dragged text is the browser's

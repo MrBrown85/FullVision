@@ -24,9 +24,8 @@ export const WritingMarks = (function () {
   var LINES = 'p,h1,h2,li,tr';
   var CELL = 'p,h1,h2,li,td';
 
-  function skipped(t: Node) {
-    var up = t.parentNode as Element | null;
-    return !!(up && up.closest && up.closest('.wc-num'));
+  function skipped(t: Text) {
+    return !!(t.parentNode && (t.parentNode as Element).closest && (t.parentNode as Element).closest('.wc-num'));
   }
 
   /** Every text node of the writing with its offset: { nodes: [{ t, start, n }], length }.*/
