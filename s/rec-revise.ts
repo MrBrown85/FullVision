@@ -35,7 +35,7 @@ export const RecRevise = (function () {
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
     var piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (
-      got: any[],
+      got: [Recording, Record<string, string>, { comments: RecComment[]; criteria: RecCriterion[] }],
     ) {
       var rec = got[0];
       var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';

@@ -40,9 +40,9 @@ export const RecEdit = (function () {
   var root: Element | null = null;
   var MAX_STEPS = 60;
 
-  function cur(): any {
+  function cur(): (RecScreen & { edit: RecEditState }) | null {
     var R = S && S.screen === 'rec' && S.rec;
-    return R && R.step === 'edit' && R.edit ? R : null;
+    return R && R.step === 'edit' && R.edit ? (R as RecScreen & { edit: RecEditState }) : null;
   }
 
   function snapshot(E: RecEditState) {
@@ -53,7 +53,7 @@ export const RecEdit = (function () {
    * Remembers how things were, so Undo can bring them back.
    *
    */
-  function remember(E: RecEditState, snap: any) {
+  function remember(E: RecEditState, snap?: RecEditState['hist'][number]) {
     E.hist.push(snap || snapshot(E));
     if (E.hist.length > MAX_STEPS) E.hist.shift();
   }
@@ -168,9 +168,9 @@ export const RecEdit = (function () {
     var E = R.edit;
     window.RecEditPlay.stop(E);
     var was = E.hist.pop();
-    E.keep = was.keep;
-    E.sel = was.sel;
-    E.split = was.split;
+    E.keep = was!.keep;
+    E.sel = was!.sel;
+    E.split = was!.split;
     E.msg = '';
     sync();
   }

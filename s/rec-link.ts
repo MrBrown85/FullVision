@@ -48,7 +48,7 @@ export const RecLink = (function () {
   /** Paste a Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
       read carries them (s/send-ways.js): the Link tick says, and the list is not waited on.
      */
-  function choiceHtml(ctx: { aid: string; kinds?: any }) {
+  function choiceHtml(ctx: { aid: string; kinds?: { link?: boolean } }) {
     if (ctx.kinds ? !ctx.kinds.link : !allowed(ctx.aid)) return '';
     return (
       '<button type="button" class="sp-rec-choice sp-rec-choice-line" data-act="rec-link-start" data-piece="' +

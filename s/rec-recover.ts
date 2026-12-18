@@ -159,7 +159,7 @@ export const RecRecover = (function () {
   }
 
   /** The page's state is being replaced: a recording going stops and its pieces are handed over.*/
-  function signOut(old: any) {
+  function signOut(old: Pick<StudentPageState, 'rec'>) {
     var t = Safe.T();
     var who = Safe.who;
     var turn = ++who.turn;
@@ -170,8 +170,8 @@ export const RecRecover = (function () {
     var stopped = Promise.resolve();
     if (live && live.handle)
       stopped = Promise.resolve(live.handle.stop()).then(
-        () => Safe.end(live),
-        () => Safe.end(live),
+        () => Safe.end(live!),
+        () => Safe.end(live!),
       );
     Safe.open()
       .filter(l => l !== live)

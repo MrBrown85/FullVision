@@ -105,12 +105,12 @@
 
   var baseFeedback = RD.feedback;
   RD.feedback = function () {
-    return baseFeedback.apply(RD, arguments).then(function (fb: any) {
+    return baseFeedback.apply(RD, arguments).then(function (fb: { comments: RecComment[]; criteria: RecCriterion[] }) {
       if (!demoOn() || !fb.criteria.length) return fb;
-      var crit = fb.criteria.map((c: any) =>
+      var crit = fb.criteria.map(c =>
         c.id === 'creative' ? { id: 'creative', name: 'Questioning and Predicting', level: 2 } : c,
       );
-      var marks = fb.comments.map((c: any) => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
+      var marks = fb.comments.map(c => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
       return { criteria: crit, comments: fb.comments.concat(marks) };
     });
   };

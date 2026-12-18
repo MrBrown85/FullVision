@@ -9,9 +9,9 @@ import type { RecEditState } from './rec-edit.ts';
    Play builds the player again from the edited ranges. */
 export const RecEditPlay = (function () {
   'use strict';
-  var E0: any = null; // the edit that has a player
-  var player: any = null;
-  var offs: Function[] = [];
+  var E0: RecEditState | null = null; // the edit that has a player
+  var player: AudioPlayerApi | null = null;
+  var offs: (() => void)[] = [];
 
   function stop(E: RecEditState | undefined | null) {
     if (!E) return;
@@ -79,10 +79,10 @@ export const RecEditPlay = (function () {
     build(R, E, sync, tick);
     var sp = window.RecEditMath.span(E.keep);
     if (E.at >= sp[1] - 100) E.at = sp[0];
-    player.seek(window.RecEditMath.toKept(E.keep, E.at));
+    player!.seek(window.RecEditMath.toKept(E.keep, E.at));
     E.playing = true;
     sync();
-    Promise.resolve(player.play()).then(null, function () {
+    Promise.resolve(player!.play()).then(null, function () {
       E.playing = false;
       sync();
     });

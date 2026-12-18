@@ -6,6 +6,15 @@
    actually is on the printout"). Every word is the view's (shared/student-view.js). */
 import { esc } from '../shared/html.ts';
 
+/** What the cards hand the grid: the rows being fixed and the cards' own drawing helpers. */
+export interface FbGridOpts {
+  fixing: string[];
+  sign: (s: string) => string;
+  signOf: (t: string) => string;
+  lvClass: (level: unknown) => number;
+  checksHtml: (checks: SvCheck[]) => string;
+}
+
 export const FbRubricGrid = (function () {
   'use strict';
 
@@ -29,7 +38,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function cellHtml(row: SvRow, l: import('../types/strict/L1-09').SvWhole, o: any) {
+  function cellHtml(row: SvRow, l: import('../types/strict/L1-09').SvWhole, o: FbGridOpts) {
     let four = (row.whole || []).length === 4;
     return (
       '<td class="sp-fbg-cell sp-fbr-c' +
@@ -58,7 +67,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function rowHtml(row: SvRow, o: any, span: number) {
+  function rowHtml(row: SvRow, o: FbGridOpts, span: number) {
     let fix = (o.fixing || []).indexOf(row.name) >= 0;
     let said = saidHtml(row);
     return (
@@ -91,16 +100,7 @@ export const FbRubricGrid = (function () {
   }
 
   /* The table, or nothing for a rubric whose rows do not share one set of columns. */
-  function html(
-    p: SvPiece,
-    o: {
-      fixing: string[];
-      sign: (s: string) => string;
-      signOf: (t: string) => string;
-      lvClass: (level: unknown) => number;
-      checksHtml: (checks: SvCheck[]) => string;
-    },
-  ) {
+  function html(p: SvPiece, o: FbGridOpts) {
     lvClass = o.lvClass;
     checksHtml = o.checksHtml;
     let rows = p.rubric!.rows || [];

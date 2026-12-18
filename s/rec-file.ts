@@ -1,5 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
+import type { RecTake } from './rec-flow.ts';
 /* rec-file.js — Choose an Audio File (docs/plans/audio-submissions-plan.md,
    slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
@@ -56,7 +57,7 @@ export const RecFile = (function () {
   }
 
   /** What a piece that takes a recording adds to its file chooser, so audio can be picked there too.*/
-  function accept(p: any) {
+  function accept(p: SvPiece) {
     return window.RecStudent && p && window.RecStudent.takesPiece(p) ? ',audio/*' : '';
   }
 
@@ -105,7 +106,7 @@ export const RecFile = (function () {
       id: 'fu' + Date.now().toString(36) + seq++,
       n: window.RecRecord.numberOf(R),
       progress: 0,
-      take: null as any,
+      take: null as RecTake | null,
       replaces: null,
       failed: false,
       what: 'Checking ' + file.name,
@@ -158,7 +159,7 @@ export const RecFile = (function () {
   /**
    * The Choose a File button of Send Your Work: audio goes to the recording, and true says it was taken.
    **/
-  function fromSend(send: any, files: File[]) {
+  function fromSend(send: StudentSendJob, files: File[]) {
     var audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');
     var p = window.SendWays ? window.SendWays.piece(send) : null; // the tick, where the read carries it
     if (

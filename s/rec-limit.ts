@@ -23,7 +23,7 @@ export const RecLimit = (function () {
     if (!rec || !rec.targetMs) return null;
     var each = rec.targetPer === 'each';
     var ups = R.uploads || [];
-    var gone: string[] = ups.map((u: any) => u.replaces).concat([R.replacing]);
+    var gone: (string | null)[] = ups.map(u => u.replaces).concat([R.replacing]);
     var before = M().total(rec.parts.filter(p => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0));
     var ids: string[] = rec.parts.map(p => p.id);
     ups.forEach(function (u) {

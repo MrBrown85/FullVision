@@ -7,7 +7,14 @@
    the same by buttons. Pointer capture keeps a drag with the element when the
    finger leaves it. Nothing is drawn again; s/rec-edit.js's sync moves it. */
 export type Api = { change: Function; seek: Function; sync: Function; remember: Function; snapshot: Function };
-export type Drag = { id: number; x: number; edge: string; moved: boolean; before: any; from: number };
+export type Drag = {
+  id: number;
+  x: number;
+  edge: string;
+  moved: boolean;
+  before: { keep: number[][]; sel: number[] | null; split: number | null };
+  from: number;
+};
 export type Hands = { box: HTMLElement; E: RecEditState; api: Api; drag: Drag | null };
 
 import type { RecEditState } from './rec-edit.ts';
