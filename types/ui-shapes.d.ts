@@ -102,12 +102,12 @@ interface QuizConfirmLevel {
 /** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
 interface QuizConfirmRow {
   sid: string;
-  attemptId?: string;
+  attemptId?: string | null;
   marked?: any;
   prior?: { attempt_id?: string; marked?: any } | null;
   levels?: QuizConfirmLevel[];
   points?: number | null;
-  outOf?: number;
+  outOf?: number | null;
   waiting?: number;
 }
 

@@ -12,8 +12,7 @@ export const QuizCardQuestion = (function () {
   'use strict';
 
   const G = window;
-  const Z: Record<string, { n: number; open: Record<string, boolean>; only: Record<string, boolean>; ps?: boolean }> =
-    {}; // aid → what this page has open on that card's By Question
+  const Z: Record<string, QzQuestionState> = {}; // aid → what this page has open on that card's By Question
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
 
   const _z = (aid: string) => Z[aid] || (Z[aid] = { n: 0, open: {}, only: {} });
@@ -21,30 +20,30 @@ export const QuizCardQuestion = (function () {
 
   /** What By Question draws for one card: the questions with their counts, and the one open, folded into rows.
    * @param v the card's view (QuizCardGrade.read) */
-  function read(v: any) {
+  function read(v: QzCardView): QzQuestionView {
     const m = v.m;
     const z = _z(m.aid);
     const qs = G.QuizCardKit.keyOrder(m);
     const grade = G.QuizCardGrade.state(m.aid);
-    if (grade.qid) z.n = qs.findIndex((q: any) => q.id === grade.qid);
+    if (grade.qid) z.n = qs.findIndex(q => q.id === grade.qid);
     grade.qid = '';
     const at = Math.min(Math.max(z.n, 0), qs.length - 1);
-    const questions = qs.map((q: any) => {
+    const questions = qs.map(q => {
       const es = G.QuizCardGroups.entries(m, q);
-      const done = es.filter((x: any) => x.r.result !== 'waiting' && x.r.result !== 'out');
+      const done = es.filter(x => x.r.result !== 'waiting' && x.r.result !== 'out');
       return {
         q: q,
         dropped: q.for_everyone === 'dropped',
         full: q.for_everyone === 'full_points',
-        wait: q.for_everyone === 'dropped' ? 0 : es.filter((x: any) => x.r.result === 'waiting').length,
+        wait: q.for_everyone === 'dropped' ? 0 : es.filter(x => x.r.result === 'waiting').length,
         done: done.length,
-        right: done.filter((x: any) => x.r.result === 'right').length,
+        right: done.filter(x => x.r.result === 'right').length,
         level: quizByLevel(q),
       };
     });
     const q = qs[at];
     const lay = G.QuizCardGroups.layout(m, q);
-    const key = (r: any) => q.id + '|' + r.id;
+    const key = (r: QzAnswerRow) => q.id + '|' + r.id;
     return {
       aid: m.aid,
       m: m,
@@ -58,25 +57,25 @@ export const QuizCardQuestion = (function () {
       total: lay.es.length,
       open: z.open,
       opened: grade.open,
-      only: (r: any) => {
-        const x = r.who.find((y: any) => y.v && y.v.note);
-        return x ? !!x.v.note_only_me : !!z.only[key(r)];
+      only: (r: QzAnswerRow) => {
+        const x = r.who.find(y => y.v && y.v.note);
+        return x ? !!x.v!.note_only_me : !!z.only[key(r)];
       },
-      note: (r: any) => G.QuizCardOverride.common(r.who),
-      onlyOne: (x: any) => (x.v && x.v.note ? !!x.v.note_only_me : !!grade.only[x.attempt + '|' + q.id]),
+      note: (r: QzAnswerRow) => G.QuizCardOverride.common(r.who),
+      onlyOne: (x: QzEntry) => (x.v && x.v.note ? !!x.v.note_only_me : !!grade.only[x.attempt + '|' + q.id]),
     };
   }
 
   /** The By Question body of a card.*/
-  const panel = (v: any) => G.QuizCardQuestionDraw.panel(read(v));
+  const panel = (v: QzCardView) => G.QuizCardQuestionDraw.panel(read(v));
 
   /** A row of this question's, by its id, among the rows and the ones folded into Other Answers and given once.
    **/
-  function _find(z: any, id: string) {
+  function _find(z: QzQuestionView, id: string) {
     const l = z.layout;
     const all = l.rows.concat(l.once);
-    l.rows.forEach((r: any) => r.others && r.others.forEach((o: any) => all.push(o)));
-    return all.find((r: any) => r.id === id) || null;
+    l.rows.forEach(r => r.others && r.others.forEach(o => all.push(o)));
+    return all.find(r => r.id === id) || null;
   }
 
   function _tops(mount: HTMLElement) {
@@ -104,7 +103,7 @@ export const QuizCardQuestion = (function () {
 
   /** Run a write, then draw the card again with the focus where it was, the rows gliding to where they land.
    * */
-  function _then(mount: HTMLElement, work: Promise<any> | any, focus: string) {
+  function _then(mount: HTMLElement, work: unknown, focus: string) {
     const before = _tops(mount);
     return Promise.resolve(work).then(() => {
       G.QuizCardGrade.redraw(mount.dataset.aid || '', focus);
@@ -129,7 +128,7 @@ export const QuizCardQuestion = (function () {
   /**
    * Give Everyone Full Points, Drop This Question and Count As Right, each asking first.
    **/
-  function _dialog(mount: HTMLElement, z: any, row: any, act: string, e: MouseEvent) {
+  function _dialog(mount: HTMLElement, z: QzQuestionView, row: QzAnswerRow | null, act: string, e: MouseEvent) {
     const q = z.q;
     const n = z.at + 1;
     const O = G.QuizCardOverride;
@@ -170,13 +169,13 @@ export const QuizCardQuestion = (function () {
           G.formatPoints(q.points) +
           ', and so does anyone who answers it later.',
         'Count As Right',
-        () => _then(mount, O.accept(z.m, q, row.accept.form, true), '[data-qq="full"]'),
+        () => _then(mount, O.accept(z.m, q, row.accept!.form, true), '[data-qq="full"]'),
         e,
       );
     return undefined;
   }
 
-  function _question(mount: HTMLElement, z: any, el: HTMLElement, e: MouseEvent) {
+  function _question(mount: HTMLElement, z: QzQuestionView, el: HTMLElement, e: MouseEvent) {
     const q = z.q;
     const O = G.QuizCardOverride;
     const row = _find(z, el.dataset.row || '');
@@ -203,13 +202,13 @@ export const QuizCardQuestion = (function () {
   /**
    * One answer's override from By Student: Change Points, Back to the Key, Doesn't Count.
    **/
-  function _own(mount: HTMLElement, v: any, el: HTMLElement) {
+  function _own(mount: HTMLElement, v: QzCardView, el: HTMLElement) {
     const d = el.dataset;
     const st = G.QuizCardGrade.state(v.m.aid);
     const key = d.attempt + '|' + d.q;
-    const a = v.answers.find((x: any) => x.q.id === d.q);
+    const a = v.answers.find(x => x.q.id === d.q);
     if (!a) return undefined;
-    const x = { attempt: d.attempt, v: a.review };
+    const x = { attempt: d.attempt!, v: a.review };
     const O = G.QuizCardOverride;
     if (d.qq === 'edit') {
       st.edit[key] = !st.edit[key];
@@ -228,7 +227,7 @@ export const QuizCardQuestion = (function () {
   /**
    * Add a Comment and its For the Student / Only Me switch, on one student's answer or on a row's.
    **/
-  function _comments(mount: HTMLElement, v: any, el: HTMLElement) {
+  function _comments(mount: HTMLElement, v: QzCardView, el: HTMLElement) {
     const st = G.QuizCardGrade.state(v.m.aid);
     const z = _z(v.m.aid);
     const act = el.dataset.qq;
@@ -248,7 +247,7 @@ export const QuizCardQuestion = (function () {
       const q = read(v);
       const only = el.dataset.only === 'true';
       if (act === 'owho') {
-        const x = q.layout.es.find((y: any) => y.attempt === el.dataset.attempt);
+        const x = q.layout.es.find(y => y.attempt === el.dataset.attempt);
         st.only[el.dataset.attempt + '|' + q.q.id] = only;
         const text = x && x.v && x.v.note;
         return _then(
@@ -266,7 +265,7 @@ export const QuizCardQuestion = (function () {
     return undefined;
   }
 
-  function _go(mount: HTMLElement, v: any, el: HTMLElement) {
+  function _go(mount: HTMLElement, v: QzCardView, el: HTMLElement) {
     const st = G.QuizCardGrade.state(v.m.aid);
     const z = _z(v.m.aid);
     const act = el.dataset.qq;
@@ -313,7 +312,7 @@ export const QuizCardQuestion = (function () {
   }
 
   /** A box left or entered, or a comment typed in and left.*/
-  function _change(e: Event) {
+  function _change(e: { target: EventTarget | null }) {
     const el = e.target as HTMLElement;
     const mount = el.closest ? (el.closest('.quiz-grade') as HTMLElement | null) : null;
     const act = el.dataset && el.dataset.qq;
@@ -326,7 +325,7 @@ export const QuizCardQuestion = (function () {
       // Not a number: the saved points come back.
       if (to === undefined) return _then(mount, null, _same(el));
       if (act === 'ctyped') {
-        const a = v.answers.find((x: any) => x.q.id === el.dataset.q);
+        const a = v.answers.find(x => x.q.id === el.dataset.q);
         if (a)
           _then(
             mount,
@@ -368,7 +367,7 @@ export const QuizCardQuestion = (function () {
       G.QuizCardGrade.redraw(mount.dataset.aid!, '.quiz-grade-row[aria-current="true"]');
     } else if (e.key === 'Enter' && el.dataset.qq === 'typed') {
       e.preventDefault();
-      _change({ target: el } as any);
+      _change({ target: el });
       setTimeout(() => {
         const next = mount.querySelector('.quiz-grade-pts-box:placeholder-shown') as HTMLElement | null;
         if (next) next.focus();
