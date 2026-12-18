@@ -19,7 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
-import { needsSourceFiles } from '../scripts/e2e-build.mjs';
+import { builtFile } from '../scripts/e2e-build.mjs';
 
 const STUDENTS = 27;
 
@@ -35,8 +35,8 @@ async function watch(page) {
       Object.keys(getScores('sci8')).length > 0,
   );
   await page.evaluate(() => {
-    const REPORT_FILE =
-      /\/(page-reports|report-[a-z-]+|comment-[a-z-]+|grade-report|grades-print|rubric-print|export-all)\.js:\d+/g;
+    // The build's own chunks for the Reports page's files and Print Grades (bundle/report-one-DUZ26_ba.js).
+    const REPORT_FILE = /\/bundle\/(page-reports|report-[a-z-]+|grade-report|grades-print)-[\w-]{8}\.js:\d+/g;
     window.__seam = { outside: [], inside: 0, later: [], runs: 0 };
     const note = text => {
       if (window.__seam.outside.indexOf(text) < 0) window.__seam.outside.push(text);
@@ -73,7 +73,7 @@ async function watch(page) {
           else {
             // The line that called calc.js: the frame above this one.
             const caller = ((new Error().stack || '').split('\n')[2] || '').match(REPORT_FILE);
-            if (caller && caller[0].indexOf('report-scores.js') < 0) note(name + ' from ' + caller[0].slice(1));
+            if (caller) note(name + ' from ' + caller[0]);
           }
           return real.apply(this, arguments);
         };
@@ -84,9 +84,9 @@ async function watch(page) {
         if (ReportScores.running() !== null) window.__seam.inside++;
         else {
           const stack = new Error().stack || '';
-          const frames = (stack.match(REPORT_FILE) || []).filter(f => f.indexOf('report-scores.js') < 0);
+          const frames = stack.match(REPORT_FILE) || [];
           // The sidebar's roster is the teacher's own view of the class.
-          if (frames.length && stack.indexOf('renderSidebar') < 0) note(name + ' from ' + frames[0].slice(1));
+          if (frames.length && stack.indexOf('renderSidebar') < 0) note(name + ' from ' + frames[0]);
         }
         return real.apply(this, arguments);
       };
@@ -213,21 +213,33 @@ test('every grade the Reports page draws, from a click, a timer or a promise, is
   expect(errors).toEqual([]);
 });
 
-test('the watch sees a read a report file makes outside the seam', async ({ page }) => {
-  needsSourceFiles(test, 'it reads a source file’s name from a stack');
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await appBooted(page);
-  await watch(page);
-  // A rubric handout, asked for as Print Rubrics asks, is not a report surface.
-  await page.evaluate(() => {
-    const cid = 'sci8';
-    const lab = getAssessments(cid).find(a => a.rubricId);
-    const scored = getStudents(cid).find(s => getAssessmentOverallScore(cid, s.id, lab.id) > 0);
-    RubricPrint.sheetData(cid, lab.id, scored.id);
+test.describe('the watch itself', () => {
+  test.use({ serviceWorkers: 'block' }); // a worker would fetch the file past the test's route
+
+  test('the watch sees a read a report file makes outside the seam', async ({ page }) => {
+    // A report file as the build serves it, with a grade read of its own added, run by no report surface.
+    await page.route('**/' + builtFile('teacher/report-one.ts'), async route => {
+      const res = await route.fetch();
+      const peek = `
+window.__peek = () => {
+  const lab = getAssessments('sci8').find(a => a.rubricId);
+  const read = getScores('sci8');
+  return [read, getAssessmentOverallScore('sci8', getStudents('sci8')[0].id, lab.id)];
+};
+`;
+      await route.fulfill({ response: res, body: (await res.text()) + peek });
+    });
+    await page.goto('/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
+    await watch(page);
+    await page.evaluate(r => window.Router.navigate(r), '/reports');
+    await expect(page.locator('.qn')).toBeVisible();
+    expect((await seen(page)).outside).toEqual([]);
+    await page.evaluate(() => void window.__peek());
+    const seam = await seen(page);
+    // Both watches: the read, and the grade asked of calc.js.
+    expect(seam.outside.join(' ')).toContain('getScores from /bundle/report-one-');
+    expect(seam.outside.join(' ')).toContain('getAssessmentOverallScore from /bundle/report-one-');
   });
-  const seam = await seen(page);
-  // Both watches: the read, and the grade asked of calc.js.
-  expect(seam.outside.join(' ')).toContain('getScores from rubric-print.js');
-  expect(seam.outside.join(' ')).toContain('getAssessmentOverallScore from rubric-print.js');
 });

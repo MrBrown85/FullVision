@@ -32,7 +32,7 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Other proofs
 
-- **A batch of files becoming modules** (`scripts/modules/convert.mjs --prove` passes): on the Mac run only the browser specs for what the files serve, plus `modules-pilot`, `loading-on-demand` and `smoke`; WebKit only for a student-page file. A batch the speed check finds slower on every page is split, and the slow part waits as a draft.
+- **A batch of files becoming modules** (`scripts/modules/convert.mjs --prove` passes): on the Mac run only the browser specs for what the files serve, plus `loading-on-demand` and `smoke`; WebKit only for a student-page file. A batch the speed check finds slower on every page is split, and the slow part waits as a draft.
 - **"TypeScript:"** title (renaming files to `.ts`): run `node scripts/types/prove-ts.mjs`.
 - **"Comments only"** title: run `node scripts/prove-comments-only.mjs origin/main`.
 
@@ -82,11 +82,11 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 
 `perf-ab.yml` times a change to how pages load (imports, script tags, the build, the preload or precache list) on its pull request, base against branch on one runner. It fails, without gating, when the branch is over 10% slower on every page or never draws a page the base draws. Read its comment before merging; a page over 5% slower is worth a look. Never compare two separate `perf.yml` runs: runners differ more than such a change does.
 
-### The two builds
+### The build
 
-Netlify publishes the Vite build. `FV_BUILD=old` runs specs against the old build until slice 6 of `docs/plans/vite-plan.md` removes it.
+Specs run against `dist/`, the Vite build Netlify publishes.
 
-- A spec passes on both builds and waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand, `entryFile(page)` for a page's entry, and `needsSourceFiles(test, 'why')` for a test only source files can pass, and say so in the pull request. No spec reads `FV_BUILD`.
+- A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
 - A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
 
 ### The student page

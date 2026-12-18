@@ -6,8 +6,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
-import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -685,13 +683,9 @@ describe('the Advanced Rubric, all in a list (ruling 145)', () => {
 });
 
 describe('the phone loads Add Work', () => {
-  it('in its page, its offline copy and its tests', () => {
+  it('in its page and its tests', () => {
     // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(phoneFiles()).toContain('teacher-mobile/add-work.ts');
-    // The offline copy as the build makes it (scripts/sw-precache.mjs).
-    expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
-      '/teacher-mobile/add-work.ts',
-    );
     expect(phoneTestFiles()).toContain('teacher-mobile/add-work.ts');
   });
 });

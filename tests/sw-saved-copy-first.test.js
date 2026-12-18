@@ -557,19 +557,16 @@ describe('the release name in the pages', () => {
     expect(() => withRelease(read('login.html'), 'not a "name"')).toThrow('not a release name');
   });
 
-  it.each(['scripts/build-vite.sh', 'scripts/build-old.sh'])(
-    '%s writes it after naming the cache, from the name in its sw.js, and checks each page',
-    script => {
-      const build = read(script);
-      const named = build.indexOf('const CACHE_NAME');
-      const written = build.indexOf('node scripts/sw-release-pages.mjs "$OUT"');
-      expect(named).toBeGreaterThan(-1);
-      expect(written).toBeGreaterThan(named);
-      const checked = build.match(/for page in ([^;]+); do\n\s+grep -q "<meta name=\\"fv-release\\"/);
-      expect(checked).not.toBeNull();
-      expect(checked[1].split(' ')).toEqual(pages);
-    },
-  );
+  it('scripts/build-vite.sh writes it after naming the cache, from the name in its sw.js, and checks each page', () => {
+    const build = read('scripts/build-vite.sh');
+    const named = build.indexOf('const CACHE_NAME');
+    const written = build.indexOf('node scripts/sw-release-pages.mjs "$OUT"');
+    expect(named).toBeGreaterThan(-1);
+    expect(written).toBeGreaterThan(named);
+    const checked = build.match(/for page in ([^;]+); do\n\s+grep -q "<meta name=\\"fv-release\\"/);
+    expect(checked).not.toBeNull();
+    expect(checked[1].split(' ')).toEqual(pages);
+  });
 
   it('the content policy file is not part of this: the edge function still sets it alone', () => {
     // The one policy netlify.toml sets is the squeeze worker's own (slice A12): a worker script, not a page, which

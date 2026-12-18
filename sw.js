@@ -4,12 +4,13 @@
 const CACHE_NAME = 'fullvision-dev';
 
 // What the worker saves at install, exactly as the pages request it (query
-// strings included). Only what no page loads by a tag is written here: the
-// pages and routes, files the app loads on demand, fonts and the Demo class's
-// pictures. Every local file login.html, teacher/app.html and
-// teacher-mobile/index.html load by <script src> or <link href> is added when
-// the site is built (scripts/sw-precache.mjs), so a new script tag needs no
-// line here. Served from source (npm run dev) the list is only this part.
+// strings included). Only what the app asks for by address is written here:
+// the pages and routes, the workers and libraries loaded when needed, fonts
+// and the Demo class's pictures. Every file login.html, teacher/app.html and
+// teacher-mobile/index.html load by a tag, and every file those import, now or
+// on demand, is added when the site is built (scripts/sw-precache.mjs), so a
+// new app file needs no line here. Served from source (npm run dev) the list
+// is only this part.
 const PRECACHE_URLS = [
   '/',
   '/login.html',
@@ -74,92 +75,17 @@ const PRECACHE_URLS = [
   '/vendor/sentry/bundle.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
-  '/s/keyboard-settle.ts',
-  '/s/home-screen-card.ts',
-  '/s/home-screen-card.css',
-  '/shared/writing-paste-lines.ts',
-  '/shared/writing-paste.ts',
-  '/s/writing-edit.ts',
-  '/s/writing-keys.ts',
-  '/s/writing-view.ts',
-  '/s/writing-drafts.ts',
-  '/s/writing.ts',
-  '/s/writing.css',
-  '/s/writing-returned.ts',
-  // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
-  // still becomes writing.
-  '/shared/word-writing.ts',
-  '/shared/word-equations.ts',
+  // The Word converter's library, fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one
+  // chosen offline still becomes writing.
   '/vendor/mammoth/mammoth.browser.min.js',
-  '/s/feedback.ts',
-  '/s/handouts.ts',
-  '/s/reflect.ts',
   // Teacher desktop
   '/teacher/app.html',
-  '/teacher/report-sheets.ts',
-  '/teacher/report-issues.ts',
-  '/shared/comment-bank.js',
-  // Demo Mode's sample class (DEFAULT_COURSES) is read from this file on
-  // every start, never from the saved classes, so an offline start needs
-  // it. The address is exactly the one shared/data-demo.ts _loadSeedScript imports.
-  '/shared/seed-data.js',
-  '/shared/class-copies-idb.ts', // imported when a teacher signs in (shared/class-copies.ts enable)
-  '/shared/bank-core-competencies.js',
-  // Loaded on demand, never by a page's tags, and needed offline: without
-  // them an offline teacher gets other words, not an error. Generate drafts
-  // from each course set's wording (comment-bank.js loadSets); printed Tag
-  // Rubrics and the level hovers on both apps use the bank's four
-  // descriptors (competency-wording.js loadBank); the class's Excel export
-  // needs its library (export-all.js).
-  '/shared/bank-sets.js',
-  '/shared/bank-proficiency.js',
+  // The class's Excel export needs its library (shared/export-all.ts).
   '/vendor/exceljs.min.js',
-  '/teacher/report-qn-browse-cases.ts',
-  '/teacher/report-qn-voice-observations.ts',
-  '/teacher/report-qn-motion.ts',
-  '/teacher/report-wc-parts.ts',
-  '/teacher/report-wc-look.ts',
-  '/teacher/report-wc-boxes-more.ts',
-  '/teacher/report-wc-boxes.ts',
-  '/teacher/report-wc-habits.ts',
-  '/teacher/report-wc-draw.ts',
-  '/teacher/report-wc-comment.ts',
-  '/teacher/report-wc-class.ts',
-  '/teacher/report-wc-card.ts',
-  '/teacher/report-wc-host.ts',
-  '/teacher/report-wc-env.ts',
-  '/teacher/report-wc-act.ts',
-  '/teacher/report-wc.ts',
-  '/teacher/report-questionnaire.ts',
-  '/teacher/grade-report.ts',
-  '/teacher/report-preview.ts',
   '/vendor/qrcode.js',
   // Sticker sheets (B4): jsQR and the worker that reads with it, fetched only when a scan is read.
   '/vendor/jsqr/jsQR.js',
   '/shared/scan-label-worker.js',
-  '/teacher/report-feedback.ts',
-  '/teacher/report-feedback-cards.ts',
-  '/teacher/report-feedback-recording.ts',
-  '/teacher/report-one.ts',
-  '/teacher/report-one-panel.ts',
-  '/teacher/report-one-opts.ts',
-  '/teacher/report-one-page.ts',
-  '/teacher/report-one-comment.ts',
-  '/teacher/report-one-word-ops.ts',
-  '/teacher/report-one-words.ts',
-  '/teacher/report-one-copy.ts',
-  '/teacher/report-one-undo.ts',
-  '/teacher/report-one-zoom.ts',
-  '/teacher/report-one-head.ts',
-  '/teacher/report-print-paper.ts',
-  '/teacher/report-print-box.ts',
-  '/teacher/report-toolbar.ts',
-  '/teacher/grades-print.ts',
-  '/teacher/rubric-library.ts',
-  '/teacher/rubric-bank.ts',
-  '/teacher/grading-setup-copy.ts',
-  '/teacher/grading-setup-copy-dialog.ts',
-  '/teacher/page-reports.ts',
   // Teacher mobile
   '/teacher-mobile/index.html',
 ];

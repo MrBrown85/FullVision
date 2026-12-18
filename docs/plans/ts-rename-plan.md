@@ -7,5 +7,4 @@ The last step of item 2 in `docs/decisions/2026-12-11-stack-for-one-owner-and-ag
 **Left:**
 
 - Release it. Delete this file after that release.
-- The builds that serve source files serve them as `.js` with the types stripped (`scripts/source-as-js.mjs`) until slice 6 of `docs/plans/vite-plan.md` removes them.
 - Next, and not in this plan: replace the `any` labels (7,058 on Dec 16).

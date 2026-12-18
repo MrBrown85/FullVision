@@ -23,7 +23,6 @@ on:
       - 'scripts/build*.sh'
       - 'vite.config.mjs'
       - 'scripts/sw-precache.mjs'
-      - 'scripts/modulepreload.mjs'
       - 'scripts/modules/**'
       - 'scripts/perf-ab.mjs'
       - 'e2e-perf/**'
@@ -34,6 +33,10 @@ on:
       - 'teacher/**/*.js'
       - 'teacher-mobile/**/*.js'
       - 's/**/*.js'
+      - 'shared/**/*.ts'
+      - 'teacher/**/*.ts'
+      - 'teacher-mobile/**/*.ts'
+      - 's/**/*.ts'
   workflow_dispatch:
     inputs:
       base:

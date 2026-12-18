@@ -1,13 +1,9 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { whichBuild } from './scripts/e2e-build.mjs';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
-// The specs run against the build Netlify deploys, dist/; FV_BUILD=old runs them against the old build, dist-old/: the
-// web server's two scripts below read it from the environment (scripts/e2e-build.mjs; any other value stops here).
-whichBuild();
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
 
@@ -111,8 +107,8 @@ export default defineConfig({
     port: PORT,
     env: { ...process.env, PORT: String(PORT) },
     // An explicit PORT always starts its own server, so a second worktree
-    // never tests another worktree's dist/. A named build starts its own too, never a server left on the other one.
-    reuseExistingServer: !process.env.CI && !process.env.PORT && !process.env.FV_BUILD,
+    // never tests another worktree's dist/.
+    reuseExistingServer: !process.env.CI && !process.env.PORT,
     timeout: 60_000,
   },
 });

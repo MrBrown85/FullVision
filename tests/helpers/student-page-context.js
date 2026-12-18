@@ -72,7 +72,7 @@ import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
 import { codeOf } from '../../scripts/source-code.mjs';
 import { entryImports, isEntryTag } from '../../scripts/modules/entry-list.mjs';
-import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
+import { moduleGraph, staticImports } from '../../scripts/modules/import-graph.mjs';
 import { appSource } from './app-source.js';
 import { parseHTML } from 'linkedom';
 
@@ -115,8 +115,8 @@ export function studentPageScripts() {
 }
 
 /** Every file s/index.html loads by itself, as repo paths: each tag's file (the guard among them) and, for its entry
-    tag, s/entry.js and every module it reaches by a static import, at any depth (scripts/modulepreload.mjs
-    moduleGraph, as the build's preload list does). Not what the page fetches later by import(). `read(rel)` reads a
+    tag, s/entry.js and every module it reaches by a static import, at any depth (scripts/modules/import-graph.mjs
+    moduleGraph). Not what the page fetches later by import(). `read(rel)` reads a
     file from the repo; a test passes its own to check a page or entry changed in memory. `outside` lists each
     static import that names another site (no file to read): resolveImport leaves those out of the graph. */
 export function studentPageFiles(read = rel => readFileSync(resolve(ROOT, rel), 'utf8')) {
