@@ -13,10 +13,10 @@ export const ReportWcAct = (function () {
 
   var P = ReportWcParts;
   var B = ReportWcBoxes;
-  var H = null as any;
-  var ui = null as any;
-  var mk = null as any;
-  var redraw = null as any;
+  var H: import('../types/strict/L3-26').WcHost = null!;
+  var ui: import('../types/strict/L3-26').WcActUi = null!;
+  var mk: (st: FvStudent, f: CbFacts) => import('../types/strict/L2-24').WcEnv = null!;
+  var redraw: () => void = null!;
   function configure(
     host: import('../types/strict/L3-26').WcHost,
     state: import('../types/strict/L3-26').WcActUi,

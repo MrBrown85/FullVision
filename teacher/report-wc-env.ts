@@ -10,9 +10,9 @@ export const ReportWcEnv = (function () {
 
   var P = ReportWcParts;
   var B = ReportWcBoxes;
-  var H = null as any;
-  var ui = null as any;
-  function configure(host: unknown, state: import('../types/strict/L2-24').WcEnvUi) {
+  var H: import('../types/strict/L3-26').WcHost = null!;
+  var ui: import('../types/strict/L2-24').WcEnvUi = null!;
+  function configure(host: import('../types/strict/L3-26').WcHost, state: import('../types/strict/L2-24').WcEnvUi) {
     H = host;
     ui = state;
   }
@@ -87,7 +87,7 @@ export const ReportWcEnv = (function () {
     if (!a) return [];
     return [0, 1]
       .map(function (k) {
-        return { id: 'words:' + a.key + ':' + k, text: H.wordsSentence(env.student, a, k), used: '', usedTip: '' };
+        return { id: 'words:' + a!.key + ':' + k, text: H.wordsSentence(env.student, a!, k), used: '', usedTip: '' };
       })
       .filter(function (w) {
         return w.text !== row.text;
@@ -280,7 +280,7 @@ export const ReportWcEnv = (function () {
       seeMissing: ui.seeMissing,
       isBest: H.isBest,
       required: function (row: QnRow) {
-        return !!path && (H.isRequired(row.step, path) || rows.indexOf(row) === H.meetingRowAt(rows, path));
+        return !!path && (H.isRequired(row.step!, path) || rows.indexOf(row) === H.meetingRowAt(rows, path));
       },
       justAdded: H.justAdded,
       dupe: function (ri: number) {
@@ -316,7 +316,9 @@ export const ReportWcEnv = (function () {
     canSay: (env: import('../types/strict/L2-24').WcEnv, d: import('../types/strict/L0-08').WcSayData) => boolean,
   ): import('../types/strict/L2-24').WcEnv {
     // base() fills the first half of the env; the rest is added below, before anything reads it.
-    var env = base(st, f, H.rows(st, f)) as import('../types/strict/L2-24').WcEnv;
+    var env = base(st, f, H.rows(st, f)) as Partial<
+      import('../types/strict/L2-24').WcEnv
+    > as import('../types/strict/L2-24').WcEnv;
     habitFacts(env, st, f);
     voiceFacts(env, f);
     skillFacts(env, f);

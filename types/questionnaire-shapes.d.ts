@@ -108,14 +108,7 @@ interface QnComp {
 }
 
 /** A piece of marked work in the facts. */
-interface QnWork {
-  id: string;
-  title: string;
-  d: string;
-  v: number;
-  pct: number | null;
-  note?: string;
-}
+interface QnWork extends CbWork {}
 
 /** What the comment says about the grade (facts.grade). */
 interface QnGrade {
@@ -141,7 +134,6 @@ interface QnFacts extends CbFacts {
 
 /** The bank's reading of the facts for one student (CommentBank.context). */
 interface QnCtx extends CbCtx {
-  _f?: QnFacts;
   _path?: string | null;
   _extra?: QnSentence[];
   name?: string;

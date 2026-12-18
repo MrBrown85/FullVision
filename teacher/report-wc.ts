@@ -20,7 +20,7 @@ export const ReportWc = (function () {
   var B = ReportWcBoxes;
   var D = ReportWcDraw;
   var A = ReportWcAct;
-  var H = null as any;
+  var H: import('../types/strict/L3-26').WcHost = null!;
 
   /* What is open and being done, kept as the teacher moves between students
      (the boxes stay as they were left). */
@@ -186,7 +186,7 @@ export const ReportWc = (function () {
     var st = H.current();
     if (!read || !st) return;
     // html-safe: ReportWcComment.readingHtml esc()s every sentence
-    read.innerHTML = ReportWcComment.readingHtml(H.rows(st, H.facts(st)), H.box() ? H.box().value : '');
+    read.innerHTML = ReportWcComment.readingHtml(H.rows(st, H.facts(st)), H.box() ? H.box()!.value : '');
     ReportWcComment.syncNotes();
     pick(ui.pick);
   }

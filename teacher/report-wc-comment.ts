@@ -14,9 +14,9 @@ import { esc } from '../shared/html.ts';
 export const ReportWcComment = (function () {
   'use strict';
 
-  var H = null as any;
+  var H: import('../types/strict/L3-26').WcHost = null!;
   var ui = null;
-  function configure(host: object, state: object) {
+  function configure(host: import('../types/strict/L3-26').WcHost, state: object) {
     H = host;
     ui = state;
   }
