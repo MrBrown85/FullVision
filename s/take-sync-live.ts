@@ -24,6 +24,32 @@
    - The student TakeSync is told (TakeSync.as) is the enrollment the page is signed in as: every call names it, and
      askClass refuses a call for anyone else (other_student, answered here as session_ended).
    - A recovery reads the pieces' 60-second download links 200 at a time and fetches each once. */
+/** What 'rec-take-links' is asked: which take, from which piece, how many, and the lengths the server has not been told. */
+interface TlLinksBody {
+  take_id: string;
+  from: number;
+  count: number;
+  device?: string;
+  ms?: number[][];
+}
+/** What it answers: an upload link for each piece asked, and the [piece, bytes] pairs that have landed. */
+interface TlLinksReply {
+  links?: { seq: number; url: string }[];
+  landed?: number[][];
+  expires_at?: string;
+}
+/** One of the student's takes as 'rec-take-list' sends it. */
+interface TlTake {
+  take_id?: string;
+  assessment_id?: string;
+  pieces?: number;
+  ms?: number;
+  mime?: string;
+  last_at?: string;
+  started_at?: string;
+  elsewhere?: boolean;
+}
+
 export const TakeSyncLive = (function () {
   var MAX_PIECE = 262144;
   var MAX_PIECES = 1100;
@@ -55,11 +81,11 @@ export const TakeSyncLive = (function () {
   /**
    * One route as the student; a good answer, or a rejection with the seam's code.
    **/
-  function tlAsk(route: string, body: any, student: string) {
+  function tlAsk<T = object>(route: string, body: object, student: string): Promise<T> {
     var page = (window as any).StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass(route, body, student || undefined)).then(
-      function (r: any) {
+      function (r: T & { ok?: boolean; error?: string }) {
         if (r && r.ok === true) return r;
         var code = (r && r.error) || 'network';
         throw new Error(CODES[code] || code);
@@ -73,12 +99,12 @@ export const TakeSyncLive = (function () {
   /** The take begun on the server, replacing the student's older take of the piece by naming it. A carried take (a
       previous session's unsent pieces) never replaces one: a newer take on another device wins, and this one is
       take_gone (its pieces stay on this device).*/
-  function tlStart(take: any) {
+  function tlStart(take: TakeSyncTake) {
     var page = (window as any).StudentPage;
     var body = { assessment_id: take.aid, take_id: tlLiveId(take.id), mime: take.mime, device: take.device };
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(
-      function (r: any) {
+      function (r: { ok?: boolean; error?: string; take_id?: string }) {
         if (r && r.ok === true) return { takeId: body.take_id };
         if (r && r.error === 'take_exists' && r.take_id && !take.carried) {
           var again = Object.assign({ replace_take: r.take_id }, body);
@@ -97,7 +123,7 @@ export const TakeSyncLive = (function () {
   var held: Record<string, Record<number, number>> = {};
 
   /** The lengths to tell with the next call (at most 120).*/
-  function tlHeld(take: any) {
+  function tlHeld(take: TakeSyncTake) {
     var h = held[take.id] || {};
     return Object.keys(h)
       .slice(0, 120)
@@ -107,21 +133,21 @@ export const TakeSyncLive = (function () {
   /**
    * The lengths a call told, forgotten.
    **/
-  function tlTold(take: any, pairs: number[][]) {
+  function tlTold(take: TakeSyncTake, pairs: number[][]) {
     var h = held[take.id] || {};
     pairs.forEach(p => delete h[p[0]]);
   }
 
-  function tlLinks(take: any, from: number, count: number) {
+  function tlLinks(take: TakeSyncTake, from: number, count: number) {
     if (from >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
     var told = tlHeld(take);
-    var body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) } as any;
+    var body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) } as TlLinksBody;
     body.device = take.device;
     if (told.length) body.ms = told;
-    return tlAsk('rec-take-links', body, take.student).then(function (r: any) {
+    return tlAsk<TlLinksReply>('rec-take-links', body, take.student).then(function (r) {
       tlTold(take, told);
       var out: string[] = [];
-      (r.links || []).forEach(function (l: any) {
+      (r.links || []).forEach(function (l) {
         if (l && l.seq >= from && typeof l.url === 'string') out[l.seq - from] = l.url;
       });
       return {
@@ -135,11 +161,11 @@ export const TakeSyncLive = (function () {
   /**
    * A repeated upload: whether the piece landed before with this size (the lengths held go with it).
    **/
-  function tlConfirm(take: any, seq: number, blob: Blob) {
+  function tlConfirm(take: TakeSyncTake, seq: number, blob: Blob) {
     var told = tlHeld(take);
-    var body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device } as any;
+    var body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device } as TlLinksBody;
     if (told.length) body.ms = told;
-    return tlAsk('rec-take-links', body, take.student).then(function (r: any) {
+    return tlAsk<TlLinksReply>('rec-take-links', body, take.student).then(function (r) {
       tlTold(take, told);
       var got = (r.landed || []).filter((x: number[]) => x[0] === seq)[0];
       if (!got) throw new Error('network');
@@ -158,7 +184,7 @@ export const TakeSyncLive = (function () {
     return 'network';
   }
 
-  function tlPut(take: any, seq: number, link: string, blob: Blob, ms: number, opts: { keepalive?: boolean }) {
+  function tlPut(take: TakeSyncTake, seq: number, link: string, blob: Blob, ms: number, opts: { keepalive?: boolean }) {
     if (!blob || blob.size > MAX_PIECE) return Promise.reject(new Error('piece_too_big'));
     if (seq >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
     if (!/^https:\/\//.test(String(link || ''))) return Promise.reject(new Error('link_expired'));
@@ -193,20 +219,20 @@ export const TakeSyncLive = (function () {
     );
   }
 
-  function tlDrop(take: any) {
+  function tlDrop(take: TakeSyncTake) {
     delete held[take.id];
     return tlAsk('rec-take-drop', { take_id: tlLiveId(take.id) }, take.student).then(function () {});
   }
 
   /** The student's take of the piece, as the seam gives it, or null when it has no run from piece 0.*/
-  function tlUnfinished(t: any) {
-    if (!t || !t.take_id || !(t.pieces > 0)) return null;
+  function tlUnfinished(t: TlTake | undefined) {
+    if (!t || !t.take_id || !(t.pieces! > 0)) return null;
     return {
       takeId: String(t.take_id),
-      pieces: t.pieces,
+      pieces: t.pieces!,
       ms: Math.max(0, Math.round(t.ms || 0)),
       mime: String(t.mime || ''),
-      lastAt: new Date(t.last_at || t.started_at).toISOString(),
+      lastAt: new Date(t.last_at || t.started_at!).toISOString(),
       elsewhere: t.elsewhere === true,
     };
   }
@@ -216,9 +242,11 @@ export const TakeSyncLive = (function () {
    *
    */
   function tlList(aid: string, student: string, device: string) {
-    return tlAsk('rec-take-list', { assessment_id: aid, device: device }, student).then(function (r: any) {
-      return tlUnfinished((r.takes || []).filter((t: any) => t && t.assessment_id === aid)[0]);
-    });
+    return tlAsk<{ takes?: TlTake[] }>('rec-take-list', { assessment_id: aid, device: device }, student).then(
+      function (r) {
+        return tlUnfinished((r.takes || []).filter(t => t && t.assessment_id === aid)[0]);
+      },
+    );
   }
 
   /** One piece through its download link.*/
@@ -239,13 +267,17 @@ export const TakeSyncLive = (function () {
    * The run's pieces, 200 names at a time, each fetched once, in order.
    *
    */
-  async function tlPieces(u: any, student: string, device: string) {
+  async function tlPieces(u: TakeSyncUnfinished, student: string, device: string) {
     var out: Blob[] = [];
     while (out.length < u.pieces) {
-      var r = await tlAsk('rec-take-read', { take_id: u.takeId, from: out.length, device: device }, student);
-      var run = (r.pieces || []).filter((p: any, i: number) => p.seq === out.length + i);
+      var r = await tlAsk<{ pieces?: { seq: number; url: string }[] }>(
+        'rec-take-read',
+        { take_id: u.takeId, from: out.length, device: device },
+        student,
+      );
+      var run = (r.pieces || []).filter((p, i) => p.seq === out.length + i);
       if (!run.length) throw new Error('network');
-      var got = await Promise.all(run.slice(0, u.pieces - out.length).map((p: any) => tlFetchPiece(p.url)));
+      var got = await Promise.all(run.slice(0, u.pieces - out.length).map(p => tlFetchPiece(p.url)));
       out = out.concat(got);
     }
     return out;
