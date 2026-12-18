@@ -13,6 +13,7 @@
    comments and checkboxes it copied. The caller shows it, alone (toast) or in one message with the Factor's or
    Category's (GradeChange.offerUndo). An answered question holds only for the form it was asked on (reset). */
 import { AssignFormEach } from './assign-form-each.ts';
+import type { AssignEachState } from './assign-form-each.ts';
 
 export const AssignFormEachSave = (function () {
   'use strict';
@@ -47,7 +48,7 @@ export const AssignFormEachSave = (function () {
 
   /* The question, or null when no grade would move. Edit a Copy on scored work moves the marks onto the copy's rows
      after Save: until then they sit on the original's rows, so those are asked about. */
-  function question(ps: AssignPageState, s: any, before: FvAssessment, next: FvAssessment) {
+  function question(ps: AssignPageState, s: AssignEachState, before: FvAssessment, next: FvAssessment) {
     var cid = ps.activeCourse;
     // Asked before the copy is saved (assign-past.js), so a copy still held for the form counts too.
     var held = ps._pendingFormRubric;
@@ -96,13 +97,13 @@ export const AssignFormEachSave = (function () {
     var crit = ((rubric && rubric.criteria) || []).find(function (c: FvCriterion) {
       return c && c.id === row;
     });
-    var checks = ((crit && crit.checks) || []).map(function (k: any) {
+    var checks = ((crit && crit.checks) || []).map(function (k: FvRubricCheck) {
       return k && k.id;
     });
     var has = { mark: false, comment: false, beyond: false, boxes: false };
     takes.forEach(function (t) {
       var e: FvScoreEntry =
-        (getScores(cid)[t.from] || []).find(function (x: any) {
+        (getScores(cid)[t.from] || []).find(function (x: FvScoreEntry) {
           return x && x.assessmentId === a.id && x.tagId === row;
         }) || {};
       has.mark = has.mark || isScoreEntered(a, e);
@@ -155,8 +156,8 @@ export const AssignFormEachSave = (function () {
       });
     return wrote ? undoOf(cid, aid, back, before, keys, redraw) : null;
   }
-  function takesOf(moves: any) {
-    return moves.takes.map(function (t: any) {
+  function takesOf(moves: { takes: { sid: string }[] }) {
+    return moves.takes.map(function (t) {
       return t.sid;
     });
   }
@@ -191,7 +192,7 @@ export const AssignFormEachSave = (function () {
     aid: string,
     back: { row: string; takes: string[]; apart: string[] }[],
     before: Record<string, FvScoreEntry[]>,
-    keys: any,
+    keys: { each: FvAssessment['eachStudent']; apart: FvAssessment['apart'] },
     redraw: () => void,
   ) {
     var after = structuredClone(getScores(cid));
@@ -199,7 +200,7 @@ export const AssignFormEachSave = (function () {
       text: undoText(cid, E().piece(cid, aid), back),
       undo: function () {
         var list = getAssessments(cid);
-        var a = list.find(function (x: any) {
+        var a = list.find(function (x: FvAssessment) {
           return x && x.id === aid;
         });
         if (!a) return;
@@ -239,7 +240,7 @@ export const AssignFormEachSave = (function () {
     }
     if (crit && now.critBeyond && now.critBeyond === was.critBeyond) Grader.setWentBeyond(cid, sid, aid, row, '');
     var mine = getRubricCheckIds(cid, sid, aid);
-    ((crit && crit.checks) || []).forEach(function (k: any) {
+    ((crit && crit.checks) || []).forEach(function (k: FvRubricCheck) {
       if (k && mine.indexOf(k.id) >= 0) Grader.setTick(cid, sid, aid, k.id, false);
     });
   }

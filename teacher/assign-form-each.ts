@@ -110,7 +110,7 @@ export const AssignFormEach = (function () {
   }
 
   // html-safe: the row's name and id through esc; the icon and box are ours
-  function tickHtml(s: AssignEachState, id: string, name: string) {
+  function tickHtml(s: AssignEachState, id: string, name?: string) {
     var on = isOn(s, id);
     return (
       '<button type="button" class="af-sw-kind af-each' +
@@ -144,7 +144,7 @@ export const AssignFormEach = (function () {
     var drawn: string[] = (s.drawn[kind] = []);
     if (!shown(ps)) return {};
     return {
-      rowExtra: function (c: any) {
+      rowExtra: function (c: FvCriterion) {
         drawn.push(c.id);
         if (kind === 'rubric') s.dflt[c.id] = !!c.gradeIndividually;
         return tickHtml(s, c.id, c.name);
@@ -153,7 +153,7 @@ export const AssignFormEach = (function () {
   }
   /* The tick in the rubric editor on the form, row `i` of the draft; in the Rubric Bank's editor window, the
      rubric's own default (defaultTick). */
-  function blankTick(ps: AssignPageState, c: any, i: number) {
+  function blankTick(ps: AssignPageState, c: FvCriterion, i: number) {
     if (ps._blank && ps._blank.host === 'modal') return defaultTick(ps, c, i);
     var s = state(ps);
     if (i === 0) s.drawn.rubric = [];
