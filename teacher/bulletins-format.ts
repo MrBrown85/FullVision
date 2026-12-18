@@ -4,6 +4,7 @@
    notes, a file's title, and putting keyboard focus back after a redraw. Moved out of
    page-bulletins.js unchanged; the Bulletins page and the Dashboard's tile
    (dash-bulletins.js) both read it. */
+import type { Bulletin } from '../shared/data-bulletins.ts';
 export const BulletinsFormat = (function () {
   'use strict';
 
@@ -85,7 +86,7 @@ export const BulletinsFormat = (function () {
    * Thu, Nov 19, or Photo of the Board (an announcement that is only a
    * photo, with or without a caption).
    **/
-  function kindLabel(b: any) {
+  function kindLabel(b: Bulletin) {
     if (b.kind === 'reminder') return b.pinned_until ? 'Reminder · Until ' + dateLabel(b.pinned_until) : 'Reminder';
     var files = b.files || [];
     if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo of the Board';
