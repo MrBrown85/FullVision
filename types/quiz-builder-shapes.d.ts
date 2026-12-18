@@ -213,7 +213,7 @@ interface QzPayload {
   add_total: boolean;
   after_due: string;
   accept_until: string | null;
-  corrections: string | null;
+  corrections?: string | null;
   questions: QzOut[];
   passages?: { id: string | null; title: string; text: string }[];
 }
@@ -566,4 +566,35 @@ interface QzQuestionView {
   only: (r: QzAnswerRow) => boolean;
   note: (r: QzAnswerRow) => string;
   onlyOne: (x: QzEntry) => boolean;
+}
+
+/** One question as list_quiz answers it, or as a kept unsent save is laid back over it (teacher/quiz-builder.ts
+ *  _payloadAsReply), which has no position, answered or archived_at. */
+type QzSavedQuestion = Pick<
+  QuizQuestion,
+  'kind' | 'prompt' | 'points' | 'tag_id' | 'key' | 'choices' | 'multiple' | 'body' | 'passage_id'
+> &
+  Partial<Pick<QuizQuestion, 'id' | 'position' | 'answered' | 'archived_at' | 'for_everyone'>>;
+
+/** One passage as list_quiz answers it, or as a save sends it. */
+interface QzSavedPassage {
+  id: string | null;
+  title?: string;
+  text?: string;
+}
+
+/** A quiz as the form takes it in: list_quiz's reply, or a kept save laid back in its shape. */
+interface QzReplyIn {
+  quiz?: QuizReply['quiz'];
+  questions?: QzSavedQuestion[];
+  passages?: QzSavedPassage[];
+}
+
+/** A question of the form with the place it holds in the quiz. */
+type QzPlaced = [QzQuestion, number];
+
+/** The Assignments page's own pieces the quiz card draws through (teacher/page-assignments.ts, QuizBuilder.redrawWith). */
+interface QzPageTools {
+  afterDueRow: (due: string, chosen: string, until: string, to: AssignAfterDueTo) => string;
+  untilDefault: (cid: string) => string;
 }

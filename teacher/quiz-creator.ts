@@ -96,25 +96,34 @@ export var QuizCreator = (function () {
   }
   /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering, Text: T2 to T4, T8). The
    builder asks this too.*/
-  const _own = (x: QzQuestion) =>
+  const _own = (x: { kind: string }) =>
     (
       ({
         blanks: QuizCreatorBlanks,
         match: QuizCreatorMatch,
         order: QuizCreatorOrder,
         text: QuizCreatorLevel,
-      }) as any
+      }) as Record<
+        string,
+        typeof QuizCreatorBlanks | typeof QuizCreatorMatch | typeof QuizCreatorOrder | typeof QuizCreatorLevel
+      >
     )[x.kind];
   /* What a score is read from: the key and what the question is worth. */
   function _scoredBy(x: QzQuestion) {
     return _keyOf(x) + '|' + api.pts(x);
   }
   /* A card question in list_quiz's shape, for calc.js. */
-  function _asSaved(x: any) {
-    let key = { answer: x.answer, tolerance: null as number | null, rules: x.rules };
+  function _asSaved(x: QzQuestion) {
+    let key: Pick<QzKey, 'answer' | 'tolerance' | 'rules'> = { answer: x.answer, tolerance: null, rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
     if (_own(x))
-      return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} as QzKey });
+      return _own(x).toSave(x, {
+        id: x.id,
+        kind: x.kind,
+        points: api.pts(x),
+        tag_id: x.tag,
+        key: {} as QzKey,
+      } as QzOut);
     const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key } as QzOut;
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
@@ -130,13 +139,13 @@ export var QuizCreator = (function () {
     let S = _S();
     let R = window.QuizResults;
     if (!R || !now.id || ui().reading || ui().unread) return null;
-    let saved = (qs: any[]) => qs.map(_asSaved).filter(x => !!x.id);
+    let saved = (qs: QzQuestion[]) => qs.map(_asSaved).filter(x => !!x.id) as QuizQuestion[];
     let before = R.model(S.cid, S.aid!, null, saved(S.qs.map(x => (x.k === now.k ? was : x))));
     let after = R.model(S.cid, S.aid!, null, saved(S.qs));
     if (!before || !after) return null;
     let had: Record<string, number> = {};
-    before.students.forEach((s: any) => (had[s.sid] = s.sug.total.earned));
-    return after.students.filter((s: any) => had[s.sid] !== s.sug.total.earned).length;
+    before.students.forEach(s => (had[s.sid] = s.sug.total.earned));
+    return after.students.filter(s => had[s.sid] !== s.sug.total.earned).length;
   }
   /* Students with an answer to one question. */
   function _answeredBy(id: string | null) {

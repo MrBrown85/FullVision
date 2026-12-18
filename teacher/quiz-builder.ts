@@ -21,6 +21,7 @@
    Nothing here computes a grade or writes a score. Text reaches the HTML only
    through esc. Dark until the quizzes build switch is on. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { QuizPayload } from '../shared/data-quizzes.ts';
 import { QuizCreator } from './quiz-creator.ts';
 import { QuizCreatorBlanks } from './quiz-creator-blanks.ts';
 import { QuizCreatorDraw } from './quiz-creator-draw.ts';
@@ -65,7 +66,7 @@ export var QuizBuilder = (function () {
 
   var S: QzForm = null!; // the open form's quiz: see _fresh
   var _redrawPage: (() => void) | null = null; // the page's redraw of its Student Work card
-  var _pageTools: any = null; // the page's own drawing of "Can Students Send After …?" and its Until day
+  var _pageTools: QzPageTools | null = null; // the page's own drawing of "Can Students Send After …?" and its Until day
   var _switching = false; // this module is pressing a scoring button itself
   var _wired: Document | null = null; // the document the card's listeners are on
 
@@ -151,7 +152,7 @@ export var QuizBuilder = (function () {
   }
 
   /** The file a kind with its own editor is kept by (teacher/quiz-creator.js).*/
-  const _own = (q: QzQuestion) => QuizCreator.own(q);
+  const _own = (q: { kind: string }) => QuizCreator.own(q);
 
   /* A question's fields made right for its kind; what still fits is kept. */
   function _shapeFor(q: QzQuestion) {
@@ -180,9 +181,9 @@ export var QuizBuilder = (function () {
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
-  function _fromReply(reply: any) {
+  function _fromReply(reply: QzReplyIn | null) {
     var quiz = reply && reply.quiz;
-    var qs = (reply && Array.isArray(reply.questions) ? reply.questions : []).map(function (r: any) {
+    var qs = (reply && Array.isArray(reply.questions) ? reply.questions : []).map(function (r) {
       S.seq += 1;
       var key = r.key || {};
       var answer = key.answer;
@@ -194,7 +195,7 @@ export var QuizBuilder = (function () {
         id: r.id || null,
         kind: r.kind,
         prompt: r.prompt || '',
-        choices: (r.choices || []).map(function (c: any) {
+        choices: (r.choices || []).map(function (c) {
           return { id: c.id, text: c.text || '' };
         }),
         multiple: r.multiple === true,
@@ -216,7 +217,7 @@ export var QuizBuilder = (function () {
     var settings = Object.assign({}, _data().defaults());
     if (quiz) {
       Object.keys(settings).forEach(function (k) {
-        if (k in quiz) (settings as Loose<typeof settings>)[k] = quiz[k];
+        if (k in quiz!) (settings as Loose<typeof settings>)[k] = quiz![k];
       });
     }
     return {
@@ -227,15 +228,15 @@ export var QuizBuilder = (function () {
   }
 
   /* A save's payload (p_quiz) back to list_quiz's shape, for a kept unsent save. */
-  function _payloadAsReply(p: any) {
-    var quiz = Object.assign({}, p);
+  function _payloadAsReply(p: QuizPayload): QzReplyIn {
+    var quiz: Partial<QuizPayload> = Object.assign({}, p);
     delete quiz.questions;
     delete quiz.passages;
     return {
       quiz: quiz,
       passages: p.passages || [],
-      questions: (p.questions || []).map(function (q: QzQuestion) {
-        return Object.assign({}, q, { key: q.key || {} });
+      questions: (p.questions || []).map(function (q) {
+        return Object.assign({}, q, { key: q.key || {} }) as QzSavedQuestion;
       }),
     };
   }
@@ -347,7 +348,7 @@ export var QuizBuilder = (function () {
   /* Any student scored or given feedback on the piece. */
   function _scored() {
     if (!S || !S.aid || typeof getStudents !== 'function' || typeof hasScoreOrFeedback !== 'function') return false;
-    return (getStudents(S.cid) || []).some(function (st: any) {
+    return (getStudents(S.cid) || []).some(function (st: FvStudent) {
       return hasScoreOrFeedback(S.cid, st.id, S.aid!);
     });
   }
@@ -355,7 +356,7 @@ export var QuizBuilder = (function () {
   function _workIn() {
     if (!S || !S.aid || typeof getCourseSubmissions !== 'function') return false;
     var subs = (getCourseSubmissions(S.cid) || {}).submissions || [];
-    return subs.some(function (x: any) {
+    return subs.some(function (x: { assessment_id?: string } | null) {
       return x && x.assessment_id === S.aid;
     });
   }
@@ -586,7 +587,7 @@ export var QuizBuilder = (function () {
 
   /* While tied, the "no scores" fact is checked again every two seconds: a
      score that arrives from the server lets the tie go before any Save. */
-  var _tieTimer: any = null;
+  var _tieTimer: ReturnType<typeof setInterval> | null = null;
   /* The assessment form is open on the page. */
   function _formShown() {
     var form = $('new-assess-form');
@@ -596,7 +597,7 @@ export var QuizBuilder = (function () {
     if (on && !_tieTimer) {
       _tieTimer = setInterval(function () {
         if (!S || !$('quiz-mount') || !_formShown()) {
-          clearInterval(_tieTimer);
+          clearInterval(_tieTimer!);
           _tieTimer = null;
           return;
         }
@@ -766,7 +767,7 @@ export var QuizBuilder = (function () {
       case ACT.copy: {
         if (!q || S.qs.length >= _data().LIMITS.questions) return;
         S.seq += 1;
-        var copy = JSON.parse(JSON.stringify(q));
+        var copy: QzQuestion = JSON.parse(JSON.stringify(q));
         copy.k = 'n' + S.seq;
         copy.id = null;
         copy.answered = false;
@@ -774,12 +775,12 @@ export var QuizBuilder = (function () {
         // A copy's choices are new choices: the answer key follows them by place.
         if (copy.kind === 'choice') {
           var map = {} as Record<string, string>;
-          copy.choices.forEach(function (c: any) {
+          copy.choices.forEach(function (c) {
             var nid = _data().newId();
             map[c.id] = nid;
             c.id = nid;
           });
-          copy.answer = copy.answer.map(function (id: string) {
+          copy.answer = (copy.answer as string[]).map(function (id: string) {
             return map[id];
           });
         }
@@ -1161,7 +1162,7 @@ export var QuizBuilder = (function () {
      save this device still holds laid over it, with the updated_at that save
      was based on, never the server's: a save from before another device's is
      stale, and the teacher chooses. */
-  function _take(reply: any) {
+  function _take(reply: QuizReply | null) {
     var d = _data();
     if (reply && reply.quiz) {
       var m = _fromReply(reply);
@@ -1404,7 +1405,7 @@ export var QuizBuilder = (function () {
     S.note = '';
   }
 
-  function redrawWith(fn: () => void, tools: any) {
+  function redrawWith(fn: () => void, tools: QzPageTools | null) {
     _redrawPage = fn;
     _pageTools = tools || null;
   }
