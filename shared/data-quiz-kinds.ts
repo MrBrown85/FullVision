@@ -5,6 +5,7 @@
    kind shows the student, and as it is saved. */
 
 import { QUIZ_NUMBER_UNIT_MAX } from './quiz-number.ts';
+import type { QuizBody, QuizKey, QuizPayloadQuestion } from './data-quizzes.ts';
 
 export const QUIZ_SHORT_MAX = 200;
 export const QUIZ_SHORT_ANSWERS_MAX = 20;
@@ -38,7 +39,7 @@ export function _quizWordsBad(said: unknown, once: boolean) {
 /**
  * The Spelling switches, and Other Answers on a Short Answer.
  **/
-export function _quizSpellingBad(rules: any, others: boolean) {
+export function _quizSpellingBad(rules: unknown, others: boolean) {
   const names = 'ignore_accents,ignore_caps,ignore_spaces' + (others ? ',others' : '');
   return (
     !_plainObject(rules) ||
@@ -53,7 +54,7 @@ export function _quizSpellingBad(rules: any, others: boolean) {
 /** A Fill in the Blanks body, { parts, bank }: the sentence as text pieces and { id } blanks (1 to 20, each a
    version-4 UUID used once), and the Word Bank, if any. Its blanks' ids, or null when it is not one.
   */
-export function quizBlanksOf(b: any): string[] | null {
+export function quizBlanksOf(b: unknown): string[] | null {
   if (!_plainObject(b) || Object.keys(b).some(x => x !== 'parts' && x !== 'bank') || !Array.isArray(b.parts))
     return null;
   if (b.parts.length > 200 || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
@@ -75,7 +76,7 @@ export function quizBlanksOf(b: any): string[] | null {
 
 /** A Matching body, { items, reuse }: 2 to 20 items to match, each { id, text } with a version-4 UUID used once and 1
    to 300 characters, and Matches Can Repeat. Its items' ids, or null when it is not one.*/
-export function quizMatchOf(b: any): string[] | null {
+export function quizMatchOf(b: unknown): string[] | null {
   if (!_plainObject(b) || Object.keys(b).sort().join() !== 'items,reuse' || !_quizBool(b.reuse)) return null;
   if (!Array.isArray(b.items) || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
   const ids: string[] = [];
@@ -90,17 +91,17 @@ export function quizMatchOf(b: any): string[] | null {
 
 /** A Matching key: each item's id to one of its matches' ids, each match once unless Matches Can Repeat; Scoring Each
    Pair or All or Nothing. 'body', 'answer', 'rules', or nothing.*/
-export function _quizMatchProblem(q: any) {
+export function _quizMatchProblem(q: QuizPayloadQuestion) {
   const ids = quizMatchOf(q.body);
   if (!ids) return 'body';
   const said = q.key.answer;
-  const matches = (q.choices || []).map((c: any) => c.id);
+  const matches = (q.choices || []).map((c: { id: string }) => c.id);
   const picked = ids.map(id => (_plainObject(said) ? said[id] : null));
   if (
     !_plainObject(said) ||
     _quizSorted(Object.keys(said)).join() !== _quizSorted(ids).join() ||
     picked.some(m => matches.indexOf(m) < 0) ||
-    (!q.body.reuse && picked.some((m, i) => picked.indexOf(m) !== i))
+    (!q.body!.reuse && picked.some((m, i) => picked.indexOf(m) !== i))
   )
     return 'answer';
   return _quizScoreBad(q.key.rules, 'each') ? 'rules' : null;
@@ -108,15 +109,15 @@ export function _quizMatchProblem(q: any) {
 
 /** Scoring, { score }: the kind's partial credit ('each' a matching's, 'steps' an ordering's) or All or Nothing.
  */
-export function _quizScoreBad(rules: any, partial: string) {
+export function _quizScoreBad(rules: unknown, partial: string) {
   return !_plainObject(rules) || Object.keys(rules).join() !== 'score' || [partial, 'all'].indexOf(rules.score) < 0;
 }
 
 /** An Ordering key: its items' ids (the choices) in the order they are listed, which is the right order; Scoring
    Partial Credit or All or Nothing. No body. 'body', 'answer', 'rules', or nothing.*/
-export function _quizOrderProblem(q: any) {
+export function _quizOrderProblem(q: QuizPayloadQuestion) {
   if (q.body != null) return 'body';
-  const ids = (q.choices || []).map((c: any) => c.id);
+  const ids = (q.choices || []).map((c: { id: string }) => c.id);
   const said = q.key.answer;
   if (!Array.isArray(said) || said.length !== ids.length || said.some((id, i) => id !== ids[i])) return 'answer';
   return _quizScoreBad(q.key.rules, 'steps') ? 'rules' : null;
@@ -125,7 +126,7 @@ export function _quizOrderProblem(q: any) {
 /** A Number With a Unit's body and rules (T5): the body { unit, fractions }, or none; a unit of 1 to 20 characters
    with no space at either end, Fractions only as true; rules { unit_required, missing_unit: wrong | assess } only with
    a unit. 'body', 'rules', or nothing; the answer and tolerance are checked as every number's are.*/
-export function _quizNumberProblem(q: any) {
+export function _quizNumberProblem(q: QuizPayloadQuestion) {
   const b = q.body;
   const r = q.key.rules;
   const unit = (u: unknown) =>
@@ -135,14 +136,14 @@ export function _quizNumberProblem(q: any) {
   if (b != null && (!unit(b.unit) || (b.fractions !== undefined && b.fractions !== true))) return 'body';
   if (r == null) return null;
   const ok = _plainObject(r) && Object.keys(r).sort().join() === 'missing_unit,unit_required';
-  return ok && b && b.unit && _quizBool(r.unit_required) && ['wrong', 'assess'].includes(r.missing_unit)
+  return ok && b && b.unit && _quizBool(r.unit_required) && ['wrong', 'assess'].includes(r.missing_unit as string)
     ? null
     : 'rules';
 }
 
 /** A Text question's body (T8): none, or { long, levels }: Long Answer as true or false, and Assessed By Level's four
    descriptors, each 1 to 300 characters with no space at either end. true when it is not that.*/
-export function _quizTextBodyBad(b: any) {
+export function _quizTextBodyBad(b: QuizBody | null | undefined) {
   if (b == null) return false;
   const names = _plainObject(b) ? Object.keys(b) : [];
   const said = (d: unknown) => typeof d === 'string' && !!d && d === _quizText(d) && [...d].length <= 300;
@@ -156,7 +157,7 @@ export function _quizTextBodyBad(b: any) {
 
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
  */
-export function quizKeyProblem(q: any) {
+export function quizKeyProblem(q: QuizPayloadQuestion) {
   // A picture (T6) may sit in any kind's body, as save_quiz takes it: a version-4 UUID; the rest is the kind's own.
   if (_plainObject(q.body) && 'picture' in q.body) {
     const { picture, ...rest } = q.body;
@@ -191,7 +192,7 @@ export function quizKeyProblem(q: any) {
 
 /** A question's key as it is saved: rules only on a kind that has them, as save_quiz before 2026120506 refuses
    the field.*/
-export function _quizKeyOf(q: any): QuizKey {
+export function _quizKeyOf(q: QuizPayloadQuestion): QuizKey {
   const key = q.key || {};
   const out: QuizKey = {
     answer: key.answer == null ? null : JSON.parse(JSON.stringify(key.answer)),

@@ -711,7 +711,7 @@ export var QuizResults = (function () {
               if (q.kind === 'text' && a) texts.push({ s: s, raw: raw, a: a, many: s.row.tries.length > 1 });
               if (raw.attempt_id === t.attempt_id && a && q.kind === 'choice' && r.result !== 'right')
                 (a.answer || []).forEach(function (id: string) {
-                  if (((q.key || {}).answer || []).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
+                  if ((((q.key || {}).answer || []) as string[]).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
                 });
             });
           });
