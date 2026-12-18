@@ -239,7 +239,8 @@
     test: {
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
-        return (StudentPageView as any).rowView(p);
+        // As the page's own list calls it: with the view, whose today a due piece's words count from.
+        return (StudentPageView as any).rowView(p, viewOf(S as unknown as StudentPageState | null));
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);
