@@ -34,7 +34,7 @@ export async function readPart(name: string, params: Record<string, any>): Promi
   }
   const before = _sends;
   try {
-    const res = await _callRpcWithAuthGuard(name, params, { suppressSessionExpiredModal: true });
+    const res = await _callRpcWithAuthGuard(name as RpcName, params, { suppressSessionExpiredModal: true });
     return !res || res.error || before !== _sends ? null : _rpcObject(res.data) || {};
   } catch (e) {
     return null;

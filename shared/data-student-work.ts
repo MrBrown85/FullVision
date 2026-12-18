@@ -1282,7 +1282,7 @@ export function refreshStudentWork(cid: string, opts?: any) {
 
 export async function _fetchStudentWork(cid: string) {
   var writes = _workWrites[cid] || 0;
-  var res;
+  var res: Partial<RpcResult<'list_course_submissions_since'>> | undefined;
   try {
     // The version of the copy held goes with the ask: an unchanged list is
     // answered { unchanged, version } in a few bytes, not the whole list
@@ -1294,7 +1294,7 @@ export async function _fetchStudentWork(cid: string) {
       { suppressSessionExpiredModal: true },
     );
   } catch (e) {
-    res = { error: e };
+    res = { error: e as RpcError };
   }
   var data = res && !res.error ? _rpcObject(res.data) : null;
   var same = !!data && data.unchanged === true && !!held! && data.version === held!;

@@ -131,7 +131,7 @@ export function _handoutFileKindOf(batch: HandoutBatch | null | undefined) {
 }
 
 export function _handoutFileFinishCall(finish: Record<string, unknown>, quiet: Record<string, unknown>) {
-  return _callRpcWithAuthGuard('finish_handout_file', finish, quiet);
+  return _callRpcWithAuthGuard('finish_handout_file', finish as RpcCallArgs<'finish_handout_file'>, quiet);
 }
 
 // finish_handout_file said ready: the row keeps the file's path and its stored size.

@@ -3426,7 +3426,7 @@ export async function _doInitData(cid: string) {
     }
 
     if (_classBundleEnabled()) {
-      var bundleRes;
+      var bundleRes: Partial<RpcResult<'get_class_bundle'>> | undefined;
       try {
         // Only a class already in memory can be "not modified".
         var knownVersion = _cache.students[cid] !== undefined && _classVersion[cid] != null ? _classVersion[cid] : null;
@@ -3436,7 +3436,7 @@ export async function _doInitData(cid: string) {
           { suppressSessionExpiredModal: true },
         );
       } catch (e) {
-        bundleRes = { error: e };
+        bundleRes = { error: e as RpcError };
       }
       if (bundleRes && bundleRes.error && _isMissingRpcError(bundleRes.error)) {
         // Server without the migration yet: use the separate reads below.
@@ -3495,18 +3495,18 @@ export async function _doInitData(cid: string) {
       }
     }
 
-    var gbRes;
+    var gbRes: Partial<RpcResult<'get_gradebook'>> | undefined;
     try {
       gbRes = await _callRpcWithAuthGuard('get_gradebook', { p_course_id: cid }, { suppressSessionExpiredModal: true });
     } catch (e) {
-      gbRes = { error: e };
+      gbRes = { error: e as RpcError };
     }
     if (!gbRes || gbRes.error) {
       _courseLoadFailed(cid, gbRes && gbRes.error);
       return;
     }
     _clearLoadError(cid);
-    _v2GradebookToCache(cid, gbRes.data || {});
+    _v2GradebookToCache(cid, (gbRes.data || {}) as Record<string, any>);
     // The class's settings too: get_gradebook's `course` is the whole course
     // row, as the bundle's is. This load used to take none of them.
     var olderRow = (_rpcObject(gbRes.data) || {}).course;
@@ -4270,11 +4270,11 @@ export function _buildLongFormRetryKey(name: string, options: Record<string, any
 /* A write from the outbox stays queued while the session is expired (the
    outbox pauses), so signing in again resumes the outbox rather than sending
    the write a second time beside it. */
-export function _queueLongFormSessionRetry(
-  name: string,
-  params: Record<string, any>,
-  options: Record<string, any>,
-  sourceError: any,
+export function _queueLongFormSessionRetry<N extends RpcName>(
+  name: N,
+  params: RpcCallArgs<N>,
+  options: RpcCallOptions,
+  sourceError: RpcError | null | undefined,
 ) {
   var ctx = getLongFormAuthContext();
   if (!ctx || !window.UI || typeof window.UI.queueSessionExpiredRetry !== 'function') {
@@ -4296,7 +4296,31 @@ export function _queueLongFormSessionRetry(
   return Promise.resolve({ data: null, error: _handledSessionExpiredError(sourceError) });
 }
 
-export async function _callRpcWithAuthGuard(name: string, params: Record<string, any>, options?: any): Promise<any> {
+/* What a caller may ask of _callRpcWithAuthGuard / _writeRpc. A caller may add its own fields, read by its own guard. */
+export interface RpcCallOptions {
+  suppressSessionExpiredModal?: boolean;
+  viaOutbox?: boolean;
+  versionAsked?: boolean;
+  entryId?: string;
+  key?: string;
+  retryKey?: string;
+  retryId?: string;
+  guard?: import('../types/strict/L5-29').CategoryGuard;
+  onSuccess?: (res: unknown) => void;
+  [field: string]: unknown;
+}
+
+// What _sendableCoursePatch settles with: the write to send, or the answer to hand back instead.
+interface SettledCoursePatch {
+  params?: unknown;
+  answer?: unknown;
+}
+
+export async function _callRpcWithAuthGuard<N extends RpcName>(
+  name: N,
+  params: RpcCallArgs<N>,
+  options?: RpcCallOptions,
+): Promise<RpcResult<N>> {
   options = options || {};
   var sb = getSupabase();
   if (!sb || _isDemoSession()) return { data: null, error: null };
@@ -4307,28 +4331,31 @@ export async function _callRpcWithAuthGuard(name: string, params: Record<string,
 
   // Draft and Returned: no update_course carries the student page's switch
   // or Return Grades beside another setting, whoever queued it.
-  params = _onlyOwnReturnSettings(name, params);
+  params = _onlyOwnReturnSettings(name, params as import('../types/strict/L2-19').UpdateCourseParams) as typeof params;
   // Class settings: a write from this build goes as it is; one a build from
   // before it queued (a device's whole copy) is checked against the server
   // first, and may be cut down or not sent at all.
   // Only the check of an old write waits (it reads the class): a write from
   // this build goes out in the same turn it always did.
   if (name === 'update_course') {
-    var checked: { params?: any; answer?: any; then?: undefined } | Promise<{ params?: any; answer?: any }> =
-      _sendableCoursePatch(params, options);
-    if (checked && typeof checked.then === 'function') checked = await checked;
+    var checked: SettledCoursePatch | Promise<SettledCoursePatch> = _sendableCoursePatch(params, options) as
+      SettledCoursePatch | Promise<SettledCoursePatch>;
+    if (checked && typeof (checked as Promise<SettledCoursePatch>).then === 'function') checked = await checked;
     // Settled by the line above.
-    if ((checked as { answer?: any }).answer) return (checked as { answer?: any }).answer;
-    params = (checked as { params?: any }).params;
+    if ((checked as SettledCoursePatch).answer) return (checked as SettledCoursePatch).answer as RpcResult<N>;
+    params = (checked as SettledCoursePatch).params as RpcCallArgs<N>;
   }
 
   // A list of categories that waited in the outbox is sent only over the
   // list it was made for, or not at all.
   if (name === 'save_categories') {
-    var guarded: { answer?: any } | Promise<{ answer?: any } | null> | null = _guardCategorySave(params, options);
+    var guarded:
+      | import('../types/strict/L5-29').CategoryGuardAnswer
+      | Promise<import('../types/strict/L5-29').CategoryGuardAnswer | null>
+      | null = _guardCategorySave(params as import('../types/strict/L5-29').CategorySaveParams, options);
     if (guarded) {
       guarded = await guarded;
-      if (guarded && guarded.answer) return guarded.answer;
+      if (guarded && guarded.answer) return guarded.answer as RpcResult<N>;
     }
   }
 
@@ -4419,7 +4446,7 @@ export function _outbox() {
   if (!_outboxConfigured) {
     _outboxConfigured = true;
     q.configure({
-      send: function (name: string, params: Record<string, any>, options: Record<string, any>) {
+      send: function (name: RpcName, params: RpcCallArgs<RpcName>, options: RpcCallOptions) {
         if (!getSupabase()) return { data: null, error: { message: 'no_supabase' } };
         return _callRpcWithAuthGuard(name, params, Object.assign({}, options, { viaOutbox: true }));
       },
@@ -4500,13 +4527,15 @@ export function _writeRpc(name: string, params: any, options?: any) {
   if (!sb) return Promise.resolve({ data: null, error: null });
   if (options.entryId) _markPendingQueued(options.entryId);
   if (options.entryId && name === 'upsert_rubric') _sentDirect[options.entryId] = params;
-  return _callRpcWithAuthGuard(name, params, options);
+  return _callRpcWithAuthGuard(name as RpcName, params, options);
 }
 
 export function _rpcOrNoop(name: string, params: any, options?: any) {
   var sb = getSupabase();
   if (!sb || _isDemoSession()) return Promise.resolve({ data: null, error: null });
-  var call = _isReadRpc(name) ? _callRpcWithAuthGuard(name, params, options) : _writeRpc(name, params, options);
+  var call = _isReadRpc(name)
+    ? _callRpcWithAuthGuard(name as RpcName, params, options)
+    : _writeRpc(name, params, options);
   return _trackWriteSync(
     name,
     call.then(function (res: Record<string, any>) {
