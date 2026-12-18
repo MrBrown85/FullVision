@@ -58,7 +58,7 @@ export const Grader = (function () {
 
   /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
   function setPoints(cid: string, sid: string, aid: string, points: number | null | undefined, outOf?: number | null) {
-    return _saved(cid, sid, aid, 'points', (setPointsScore as any).apply(null, arguments));
+    return _saved(cid, sid, aid, 'points', setPointsScore.apply(null, arguments as IArguments & Parameters<typeof setPointsScore>));
   }
 
   /* 'complete' or 'incomplete'. null clears. */
@@ -766,7 +766,7 @@ export const Grader = (function () {
   /* { assessment id: true } for the pieces with work handed in. The screens
      ask for every card and row they draw, so the answer is kept beside the
      stored work it was worked out from, and nothing is copied. */
-  var _withWork: { cid: string | null; stored: any; own: boolean; ids: Record<string, boolean> } = {
+  var _withWork: { cid: string | null; stored: ReturnType<typeof peekStudentWork> | null; own: boolean; ids: Record<string, boolean> } = {
     cid: null,
     stored: null,
     own: false,
@@ -1035,7 +1035,7 @@ export const Grader = (function () {
   function unsubmitAsk(
     a: FvAssessment | null | undefined,
     st: FvStudent,
-    sub: { files?: any[]; links?: any[] } | null | undefined,
+    sub: FvWorkSubmission | null | undefined,
   ) {
     var files = (sub && sub.files) || [];
     var links = ((sub && sub.links) || []).length;

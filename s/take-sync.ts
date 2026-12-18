@@ -116,12 +116,18 @@
   /**
    * Waits for a carry in progress, asks the half, and turns a failure into one of the seam's codes.
    **/
-  function tsAsk<T>(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => T): Promise<T | null> {
-    // any: list's shape reads one answer and read's another; a union parameter makes list's shape return {} and breaks unfinished()
+  function tsAsk<K extends 'list' | 'read', T>(
+    c: TsCtx,
+    aid: string,
+    call: K,
+    shape: (r: TsAnswer<K>) => T,
+  ): Promise<T | null> {
     return (c.carrying || Promise.resolve()).then(function () {
       var h = tsHalf(c);
       if (!h) return null;
-      return Promise.resolve(h[call](String(aid), c.student, c.deviceId)).then(shape, e => Promise.reject(refusal(e)));
+      return Promise.resolve(h[call](String(aid), c.student, c.deviceId) as Promise<TsAnswer<K>>).then(shape, e =>
+        Promise.reject(refusal(e)),
+      );
     });
   }
 
@@ -241,6 +247,11 @@
 export {};
 
 import type { DeviceStore, DeviceTakeRow } from './take-sync-device.ts';
+
+/** What the half's list or read answers. */
+type TsAnswer<K extends 'list' | 'read'> = Awaited<
+  ReturnType<NonNullable<typeof TakeSyncLive | (typeof TakeSyncDemo)['half']>[K]>
+>;
 
 /** What the half's read gives: the pieces of a take, in order. */
 interface TsRead {

@@ -102,6 +102,10 @@ export function _createRecFor(
  * criterion, and its checkboxes, in upsert_rubric's; a section in a term
  * rating's dimensions. Gives back the same list when no id changed.
  **/
+/** A term rating's payload, as far as its ids are re-keyed. */
+interface TermParam {
+  dimensions: ParamRow[];
+}
 /** A row in a save's list: a category, a criterion with its checks, or a term rating's section dimension. */
 interface ParamRow {
   id?: string;
@@ -111,17 +115,17 @@ interface ParamRow {
 export function _rowParamIds(
   endpoint: string,
   name: string,
-  rows: any, // any: a request parameter: a term rating's payload, or a list of category or criterion rows
+  rows: unknown, // a request parameter: a term rating's payload, or a list of category or criterion rows
   one: (kind: string, id: unknown) => unknown,
-): any {
-  // any: the same parameter, given back as it came or copied with its ids changed
+): unknown {
+  // The parameter is given back as it came or copied with its ids changed.
   // The sections a term rating's dimensions name: held behind a section's own save and re-keyed, like a parameter.
-  if (endpoint === 'save_term_rating' && name === 'p_payload' && rows && Array.isArray(rows.dimensions)) {
-    const dims = rows.dimensions.map((d: ParamRow) => {
+  if (endpoint === 'save_term_rating' && name === 'p_payload' && rows && Array.isArray((rows as TermParam).dimensions)) {
+    const dims = (rows as TermParam).dimensions.map((d: ParamRow) => {
       const id = one('section', d && d.section_id);
       return !d || id === d.section_id ? d : Object.assign({}, d, { section_id: id });
     });
-    const same = dims.every((d: ParamRow, i: number) => d === rows.dimensions[i]);
+    const same = dims.every((d: ParamRow, i: number) => d === (rows as TermParam).dimensions[i]);
     return same ? rows : Object.assign({}, rows, { dimensions: dims });
   }
   const kind =

@@ -127,18 +127,19 @@ interface MuCtx {
 
 /** A set of marks on one page. */
 interface MuMarks {
+  v?: number;
   marks: MkMark[];
 }
 
 /** One page's Undo and Redo history (MarkupDraw.history). */
 interface MuHist {
   now(): MuMarks;
-  push(next: MuMarks): void;
-  reset(marks: MuMarks): void;
+  push(next: MuMarks): MuMarks;
+  reset(marks: MuMarks | null | undefined): void;
   canUndo(): boolean;
   canRedo(): boolean;
-  undo(): boolean;
-  redo(): boolean;
+  undo(): MuMarks | null;
+  redo(): MuMarks | null;
 }
 
 /** A pen or eraser drag in progress. */

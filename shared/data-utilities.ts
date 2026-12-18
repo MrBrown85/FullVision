@@ -333,8 +333,7 @@ export function obDay(ob: FvObservation) {
   return ob.date || (ob.created || '').slice(0, 10);
 }
 
-// any: each caller reads the field its own element has (.value, .checked, .style); a typed element would need a cast at every use
-export function _el(id: string): any {
+export function _el(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
 
@@ -342,8 +341,11 @@ export function _assessmentCount(n: number) {
   return n === 1 ? '1 assessment' : n + ' assessments';
 }
 
-// any: as _el: the caller knows which element it made
-export function _make(tag: string, cls?: string, text?: string): any {
+export function _make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;

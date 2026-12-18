@@ -446,7 +446,7 @@ export const PageBulletins = (function () {
     _syncBits();
     if (held && !_applyFocus(host, held) && d.open) {
       // The control is gone (a file taken out): focus goes to the next thing to do in the box.
-      var next = host.querySelector('[data-bulletin="add-file"], #bulletin-words');
+      var next = host.querySelector<HTMLElement>('[data-bulletin="add-file"], #bulletin-words');
       if (next) next.focus();
     }
     if (d.focus) {

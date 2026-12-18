@@ -30,7 +30,7 @@
  */
 export type MarkupMark = MkMark;
 
-export type MarkupSet = { v: number; marks: MarkupMark[] };
+export type MarkupSet = { v?: number; marks: MarkupMark[] };
 
 export type MarkupPlace = { x: number; y: number };
 export const MarkupDraw = (function () {
@@ -86,10 +86,10 @@ export const MarkupDraw = (function () {
 
   /* The page's height over its width, from the picture once it has loaded;
      a letter page before then. */
-  function aspect(img: { naturalWidth: number; naturalHeight: number }) {
+  function aspect(img: { naturalWidth: number; naturalHeight: number } | null) {
     var w = img && img.naturalWidth;
     var h = img && img.naturalHeight;
-    return w > 0 && h > 0 ? h / w : LETTER;
+    return w! > 0 && h! > 0 ? h! / w! : LETTER;
   }
 
   /* The notes in the order they were made, each with its number. */
@@ -290,9 +290,9 @@ export const MarkupDraw = (function () {
 
   /* The id of the top mark (the last drawn) within `radius` (a fraction of
      the page's width; 0.015 when left out) of place p, or null. */
-  function hitTest(marks: MarkupSet | null | undefined, p: MarkupPlace, asp: number, radius: number) {
+  function hitTest(marks: MarkupSet | null | undefined, p: MarkupPlace, asp: number, radius?: number) {
     var a = asp > 0 ? asp : LETTER;
-    var r = radius > 0 ? radius : 0.015;
+    var r = radius! > 0 ? radius! : 0.015;
     var list = _list(marks);
     for (var i = list.length - 1; i >= 0; i--) {
       var m = list[i];
@@ -338,7 +338,7 @@ export const MarkupDraw = (function () {
   }
 
   /* A note, tick or cross at p. A note takes its words. */
-  function place(type: string, color: string, p: MarkupPlace, text: unknown): MarkupMark {
+  function place(type: string, color: string, p: MarkupPlace, text?: unknown): MarkupMark {
     var m: MarkupMark = { id: _id(), type: type, x: _r(p.x), y: _r(p.y) };
     if (type === 'note') m.text = String(text || '');
     else m.color = COLORS[color as keyof typeof COLORS] ? color : type === 'tick' ? 'green' : 'red';

@@ -354,7 +354,7 @@ export const ObsFollowUps = (function () {
   }
 
   function _canSave() {
-    var ta = _el('obs-fu-text');
+    var ta = _el('obs-fu-text') as HTMLTextAreaElement | null;
     return !!(_ed && (_ed.kind || (ta && ta.value.trim())));
   }
   function _syncSave() {
@@ -384,7 +384,7 @@ export const ObsFollowUps = (function () {
     var title = fuId ? 'Edit Follow-Up' : 'Follow Up';
     if (_phone()) {
       var form = _q('#m-obs-edit .m-edit-form');
-      var pick = _el('m-obs-edit-picker');
+      var pick = _el('m-obs-edit-picker')!;
       _ed.phone = true;
       pick.setAttribute('data-kind', 'follow-up');
       pick.innerHTML =
@@ -461,7 +461,7 @@ export const ObsFollowUps = (function () {
   function save() {
     if (!_ed || !_canSave()) return;
     var ed = _ed;
-    var text = _el('obs-fu-text').value;
+    var text = (_el('obs-fu-text') as HTMLTextAreaElement).value;
     var ok = ed.fuId
       ? updateObservationFollowUp(ed.cid, ed.obId, ed.fuId, ed.kind, text)
       : addObservationFollowUp(ed.cid, ed.obId, ed.kind, text);
