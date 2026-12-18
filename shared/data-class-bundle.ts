@@ -18,7 +18,7 @@ import { _sendTermRatingsServerLacks } from './term-ratings-load-send.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';
 
 export var _classBundleMissing = false;
-export var _classVersion: Record<string, any> = {}; // cid → version of the data in the cache
+export var _classVersion: Record<string, number> = {}; // cid → version of the data in the cache
 
 export function _classBundleEnabled() {
   return window.__FV_CLASS_BUNDLE !== false && !_classBundleMissing;
@@ -40,7 +40,7 @@ export function _bundleCells(gb: B20BundleGradebook) {
     var row = cells[sid] || (cells[sid] = {});
     return row[aid] || (row[aid] = { score: null, tag_scores: [], rubric_scores: [] });
   }
-  function sorted(rows: any[][] | null | undefined) {
+  function sorted(rows: number[][] | null | undefined) {
     return (rows || []).slice().sort(function (a, b) {
       return a[0] - b[0] || a[1] - b[1] || (a[2] || 0) - (b[2] || 0);
     });
@@ -267,7 +267,7 @@ export var _BUNDLE_SCHEMA = 7;
    as the server's: the class is downloaded in full once (_loadSavedCopy). */
 export var _SAVED_SETTINGS = 1;
 export var _SAVED_COPY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
-export var _classFresh: Record<string, any> = {}; // cid → the server confirmed or replaced this copy since it was shown
+export var _classFresh: Record<string, boolean> = {}; // cid → the server confirmed or replaced this copy since it was shown
 export var _dirtyMarked: Record<string, boolean> = {}; // cid → the saved copy has been flagged as holding local edits
 
 export function _cacheFirstEnabled() {

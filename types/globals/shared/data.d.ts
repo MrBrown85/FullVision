@@ -200,8 +200,8 @@ interface Window {
   __MOBILE?: boolean;
   __V2_GRADEBOOK_READY?: boolean;
 }
-declare var __FV_CACHE_FIRST: any;
-declare var __FV_CLASS_BUNDLE: any;
+declare var __FV_CACHE_FIRST: boolean | undefined; // false turns cache-first off (shared/data-class-bundle.ts)
+declare var __FV_CLASS_BUNDLE: boolean | undefined; // false turns the class bundle off
 
 // The data layer's namespace (shared/data.ts and the data-*.js files), typed by hand. data.js's `v2` is
 // `window.v2 || {}`, which reads itself, so data.js names this type for it. Only what a checked file calls is typed;
@@ -253,7 +253,7 @@ interface V2Api {
   saveTeacherPreferences(patch: import('../../database').Json): unknown;
   deleteRubric(id: string): Promise<RpcResult<'delete_rubric'>>;
   // Read by shared/data.ts.
-  getAssessmentDetail(id: string): Promise<any>;
-  getLearningMap(courseId: string): Promise<any>;
+  getAssessmentDetail(id: string): Promise<RpcResult<'get_assessment_detail'>>;
+  getLearningMap(courseId: string): Promise<RpcResult<'get_learning_map'>>;
   [name: string]: unknown;
 }

@@ -323,7 +323,10 @@ export async function _hydrateLearningMap(cid: string) {
   try {
     var res = await window.v2.getLearningMap(cid);
     if (res && res.error) throw res.error;
-    var map = _canonicalLearningMapToCache(cid, res && res.data !== undefined ? res.data : res);
+    var map = _canonicalLearningMapToCache(
+      cid,
+      (res && res.data !== undefined ? res.data : res) as Partial<FvLearningMap>,
+    );
     var empty = !(map.subjects && map.subjects.length) && !(map.sections && map.sections.length);
     if (empty) map = (typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP[cid]) || map;
     _persistLoadedField(cid, 'learningMaps', map);
