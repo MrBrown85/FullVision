@@ -35,9 +35,9 @@ export function bulletinEditPatch(
     assessmentId: string;
     reactions: boolean;
   },
-  b: any,
+  b: Bulletin,
 ) {
-  const patch: Record<string, any> = {};
+  const patch: BulletinPayload = {};
   const body = String(d.body || '').trim();
   if (body !== String(b.body || '').trim()) patch.body = body;
   const link = d.linkOn ? String(d.linkUrl || '').trim() : '';
@@ -167,7 +167,7 @@ export function removeBulletinFile(cid: string, id: string, fileId: string): Pro
 export function saveBulletinChanges(
   cid: string,
   id: string,
-  patch: Record<string, any>,
+  patch: BulletinPayload,
   adds: BulletinNewFile[],
   removes: string[],
 ): Promise<BulletinWriteResult & { offline?: boolean }> {
@@ -193,14 +193,18 @@ export function saveBulletinChanges(
 /**
  *@param change a refusal's sentence, or ''
  */
-export function _bltDemoFiles(cid: string, id: string, change: (row: any) => string) {
+export function _bltDemoFiles(
+  cid: string,
+  id: string,
+  change: (row: BulletinRow & { files: BulletinFileRow[] }) => string,
+) {
   const store = _bltDemoLoad(cid);
   const row = store.bulletins.filter(function (b) {
     return b.id === id;
   })[0];
   if (!row) return { ok: false, message: 'That bulletin is not there.' };
   row.files = Array.isArray(row.files) ? row.files : [];
-  const said = change(row);
+  const said = change(row as BulletinRow & { files: BulletinFileRow[] });
   if (said) return { ok: false, message: said };
   row.edited_at = row.updated_at = new Date().toISOString();
   _bltDemoSave(cid, store);
@@ -212,7 +216,7 @@ export function _bltDemoFiles(cid: string, id: string, change: (row: any) => str
 export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile): Promise<BulletinWriteResult> {
   return Promise.all(file.pages.map(p => _bltDataUrl(p.thumb || p.blob))).then(pictures =>
     _bltDemoFiles(cid, id, function (row) {
-      const pages = row.files.reduce((n: number, f: BulletinFile) => n + (Number(f.page_count) || 1), 0);
+      const pages = row.files.reduce((n: number, f: BulletinFileRow) => n + (Number(f.page_count) || 1), 0);
       if (pages + file.pages.length > BULLETIN_PAGES_MAX)
         return 'A bulletin can hold up to ' + BULLETIN_PAGES_MAX + ' pages in all.';
       row.files.push({
@@ -222,7 +226,7 @@ export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile):
         page_count: file.pages.length,
         bytes: file.pages.reduce((n, p) => n + (p.blob && p.blob.size ? p.blob.size : 0), 0),
         status: 'ready',
-        position: row.files.reduce((n: number, f: BulletinFile) => Math.max(n, Number(f.position) || 0), 0) + 1,
+        position: row.files.reduce((n: number, f: BulletinFileRow) => Math.max(n, Number(f.position) || 0), 0) + 1,
         paths: pictures.filter(Boolean),
       });
       return '';
@@ -233,7 +237,7 @@ export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile):
 export function _bltDemoRemoveFile(cid: string, id: string, fileId: string): Promise<BulletinWriteResult> {
   return Promise.resolve(
     _bltDemoFiles(cid, id, function (row) {
-      const rest = row.files.filter((f: BulletinFile) => f.id !== fileId);
+      const rest = row.files.filter((f: BulletinFileRow) => f.id !== fileId);
       if (rest.length === row.files.length) return 'That file is not there.';
       if (!rest.length && !String(row.body || '').trim() && !row.link_url)
         return 'Write something, add a link or add a file.';

@@ -12,8 +12,13 @@ export function _bltDemoKey(cid: string) {
   return 'gb-bulletins-' + cid;
 }
 
+/** A sample bulletin as seed-data writes it: the server's row, with who saw it and who reacted. */
+export type BulletinSeedRow = Omit<BulletinRow, 'seen' | 'reactions'> & {
+  seen?: string[];
+  reactions?: Partial<Record<keyof BulletinReactions, string[]>>;
+};
 export type BulletinDemoStore = {
-  bulletins: any[];
+  bulletins: BulletinRow[];
   seen: Record<string, string[]>;
   reactions: Record<string, Record<string, string[]>>;
 };
@@ -37,7 +42,7 @@ export function _bltDemoSave(cid: string, store: BulletinDemoStore) {
  * `reactions` ({ word: [student ids] }) added. Nothing is written when the
  * class already has any.
  **/
-export function saveDemoBulletinsSeed(cid: string, rows: any[]): boolean {
+export function saveDemoBulletinsSeed(cid: string, rows: BulletinSeedRow[]): boolean {
   if (!cid || !_isDemoSession() || localStorage.getItem(_bltDemoKey(cid)) != null) return false;
   var store: BulletinDemoStore = { bulletins: [], seen: {}, reactions: {} };
   (rows || []).forEach(function (r) {
@@ -47,7 +52,7 @@ export function saveDemoBulletinsSeed(cid: string, rows: any[]): boolean {
     var row = Object.assign({}, r);
     delete row.seen;
     delete row.reactions;
-    store.bulletins.push(row);
+    store.bulletins.push(row as BulletinRow);
     store.seen[r.id] = seen;
     store.reactions[r.id] = {
       got_it: (reactions.got_it || []).map(String),
@@ -84,7 +89,7 @@ export function _bltDemoGroups(cid: string): { can_see: string[]; paused: string
 }
 
 export function _bltDemoBulletin(
-  row: any,
+  row: BulletinRow,
   store: BulletinDemoStore,
   groups: { can_see: string[] },
   cid: string,
@@ -174,7 +179,7 @@ export function _bltDataUrl(blob: Blob | null | undefined): Promise<string> {
 
 export function _bltDemoPost(
   cid: string,
-  draft: Record<string, any>,
+  draft: BulletinDraft,
   files: { kind: string; title: string; pages: { blob: Blob; thumb?: Blob }[] }[],
 ): Promise<{ ok: boolean; message?: string; bulletin?: Bulletin }> {
   var payload = bulletinPayload(draft);
@@ -225,7 +230,7 @@ export function _bltDemoPost(
         }),
       },
     );
-    store.bulletins.push(row);
+    store.bulletins.push(row as BulletinRow);
     store.seen[id] = [];
     store.reactions[id] = { got_it: [], done: [], question: [] };
     _bltDemoSave(cid, store);
@@ -240,7 +245,7 @@ export function _bltDemoPost(
   });
 }
 
-export function _bltDemoEdit(cid: string, id: string, patch: Record<string, any>): Promise<BulletinWriteResult> {
+export function _bltDemoEdit(cid: string, id: string, patch: BulletinPayload): Promise<BulletinWriteResult> {
   var store = _bltDemoLoad(cid);
   var at = -1;
   store.bulletins.forEach(function (b, i) {
@@ -248,7 +253,7 @@ export function _bltDemoEdit(cid: string, id: string, patch: Record<string, any>
   });
   if (at < 0) return Promise.resolve({ ok: false, message: 'That bulletin is not there.' });
   var row = _bltApplyPatch(store.bulletins[at] as Bulletin, patch);
-  var next: any = Object.assign({}, store.bulletins[at]);
+  var next: Record<string, unknown> & BulletinRow = Object.assign({}, store.bulletins[at]);
   [
     'kind',
     'body',
@@ -260,7 +265,7 @@ export function _bltDemoEdit(cid: string, id: string, patch: Record<string, any>
     'reactions_on',
     'edited_at',
   ].forEach(function (k) {
-    next[k] = (row as any)[k];
+    next[k] = (row as Record<string, unknown>)[k];
   });
   var files = Array.isArray(next.files) ? next.files : [];
   var words = String(next.body || '').trim();

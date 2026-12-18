@@ -818,7 +818,7 @@ export function getBulletinPage(
     .then(function () {
       return sb!.storage.from(BULLETIN_BUCKET).createSignedUrl(path, 300);
     })
-        .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
+    .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
       var link = res && !res.error && res.data && res.data.signedUrl;
       if (!link) return null;
       return fetch(link, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
@@ -901,7 +901,14 @@ export function dropReturnedBulletin(cid: string, key: string) {
  * phone's photo with no words: the teacher is still told it was not posted).
  *
  */
-export function _bltReturn(cid: string, key: string, payload: BulletinPayload | null | undefined, message: string, at?: string, always?: boolean) {
+export function _bltReturn(
+  cid: string,
+  key: string,
+  payload: BulletinPayload | null | undefined,
+  message: string,
+  at?: string,
+  always?: boolean,
+) {
   if (!cid || !payload || typeof payload !== 'object') return;
   if (_bltKept[key]) return; // the page still holds this draft in its box
   var has = String(payload.body || '').trim() || payload.link_url || always;
@@ -1151,7 +1158,10 @@ export function _bltUploadFiles(
   files: { pages: { blob: Blob }[] }[],
 ): Promise<{ ok: boolean; gone?: boolean; message?: string; bulletin?: BulletinRow }> {
   var sb = getSupabase();
-  var serverFiles = (Array.isArray(posted.files) ? posted.files : []).slice().sort(function (a: BulletinFileRow, b: BulletinFileRow) {
+  var serverFiles = (Array.isArray(posted.files) ? posted.files : []).slice().sort(function (
+    a: BulletinFileRow,
+    b: BulletinFileRow,
+  ) {
     return (Number(a.position) || 0) - (Number(b.position) || 0);
   });
   var failed = {

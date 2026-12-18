@@ -29,7 +29,6 @@
    Nothing here writes to the device once Sign Out has begun
    (window.isSigningOut, shared/supabase.js). */
 
-import type { BulletinFileRow, BulletinPayload, BulletinRow } from './data-bulletins.ts';
 import {
   BULLETIN_BUCKET,
   BULLETIN_NAME_MAX,
@@ -481,7 +480,9 @@ export function _bltQueueUpload(path: string, blob: Blob, info: { ids?: { course
       var fileId = String(path).split('/')[1];
       var finish = { p_bulletin_file_id: fileId, p_idempotency_key: fileId };
       var quiet = { suppressSessionExpiredModal: true };
-      return Promise.resolve(_callRpcWithAuthGuard('finish_bulletin_file', finish, quiet)).then(function (ans: RpcResult<'finish_bulletin_file'>) {
+      return Promise.resolve(_callRpcWithAuthGuard('finish_bulletin_file', finish, quiet)).then(function (
+        ans: RpcResult<'finish_bulletin_file'>,
+      ) {
         var data = _rpcObject(ans && ans.data);
         if (!ans || ans.error || !data || data.status !== 'gone') return { error: err };
         return _bltQueuedGone(cid, key).then(function () {
