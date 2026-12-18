@@ -7,13 +7,13 @@
 export const TeamDataLive = (function () {
   'use strict';
 
-  const refuse = (window as any).TeamData.refuse;
+  const refuse = window.TeamData.refuse;
 
   function me() {
     return window.TeamData.me();
   }
 
-  function member(m: any, mine: string) {
+  function member(m: TeamServerMember, mine: string) {
     var TD = window.TeamData;
     return {
       id: String(m.id),
@@ -26,18 +26,13 @@ export const TeamDataLive = (function () {
   }
 
   /** The route's team as TeamData.get answers it.*/
-  function fromServer(t: any) {
+  function fromServer(t: TeamServerState) {
     var mine = me();
     var TD = window.TeamData;
     return {
       state: t.state,
       code: t.code || null,
-      members: (Array.isArray(t.members) ? t.members : []).map(function (m: {
-        id: string | number;
-        name?: string | null;
-        joined_at?: string | null;
-        started_it?: boolean;
-      }) {
+      members: (Array.isArray(t.members) ? t.members : []).map(function (m: TeamServerMember) {
         return member(m, mine);
       }),
       canStart: t.can_start === true,
@@ -49,7 +44,7 @@ export const TeamDataLive = (function () {
   }
 
   function ask(route: string, aid: string, extra?: Record<string, unknown>) {
-    var SP = (window as any).StudentPage;
+    var SP = window.StudentPage;
     if (!SP || typeof SP.askClass !== 'function') return refuse('signed_out');
     return Promise.resolve(SP.askClass(route, Object.assign({ assessment_id: aid }, extra || {}))).then(function (r) {
       if (!r || r.ok !== true || !r.team) return refuse((r && r.error) || 'signed_out');

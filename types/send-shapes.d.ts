@@ -127,7 +127,7 @@ interface StudentShrinkReply {
 }
 
 /** The shrinking a send uses: PhotoShrink.prepare, or a test's own. */
-type StudentPrepareFn = (file: File, opts: { maxPages: number; openPdf: unknown }) => Promise<StudentShrinkReply>;
+type StudentPrepareFn = (file: File, opts: { maxPages: number; openPdf?: unknown }) => Promise<StudentShrinkReply>;
 
 /** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.ts's store). */
 interface StudentKeptRow {

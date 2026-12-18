@@ -25,7 +25,7 @@
      askClass refuses a call for anyone else (other_student, answered here as session_ended).
    - A recovery reads the pieces' 60-second download links 200 at a time and fetches each once. */
 /** What 'rec-take-links' is asked: which take, from which piece, how many, and the lengths the server has not been told. */
-interface TlLinksBody {
+interface TlLinksBody extends StudentRouteBody {
   take_id: string;
   from: number;
   count: number;
@@ -81,11 +81,13 @@ export const TakeSyncLive = (function () {
   /**
    * One route as the student; a good answer, or a rejection with the seam's code.
    **/
-  function tlAsk<T = object>(route: string, body: object, student: string): Promise<T> {
-    var page = (window as any).StudentPage;
+  function tlAsk<T = object>(route: string, body: StudentRouteBody, student: string): Promise<T> {
+    var page = window.StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
-    return Promise.resolve(page.askClass(route, body, student || undefined)).then(
-      function (r: T & { ok?: boolean; error?: string }) {
+    return Promise.resolve(
+      page.askClass(route, body, student || undefined) as Promise<T & { ok?: boolean; error?: string }>,
+    ).then(
+      function (r) {
         if (r && r.ok === true) return r;
         var code = (r && r.error) || 'network';
         throw new Error(CODES[code] || code);
@@ -100,7 +102,7 @@ export const TakeSyncLive = (function () {
       previous session's unsent pieces) never replaces one: a newer take on another device wins, and this one is
       take_gone (its pieces stay on this device).*/
   function tlStart(take: TakeSyncTake) {
-    var page = (window as any).StudentPage;
+    var page = window.StudentPage;
     var body = { assessment_id: take.aid, take_id: tlLiveId(take.id), mime: take.mime, device: take.device };
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(

@@ -136,7 +136,7 @@ import type { StudentWriting } from './student.ts';
   }
 
   /** The draft to the server against the revision it last answered.*/
-  function save(w: StudentWriting) {
+  function save(w: StudentWriting): Promise<void> | void {
     clearTimeout(timer);
     firstUnsaved = 0;
     takeFromPage(w);
@@ -151,7 +151,7 @@ import type { StudentWriting } from './student.ts';
     status(w, 'saving');
     var body = w.doc;
     var mine = S;
-    return D.save(S, w, body, function () {
+    return D.save(S!, w, body, function () {
       return S === mine;
     }).then(function (res: any) {
       w.saving = false;

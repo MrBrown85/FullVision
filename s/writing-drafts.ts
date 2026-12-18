@@ -1,4 +1,5 @@
-import type { StudentWriting } from './student.ts'; // @ts-check
+import type { StudentWriting, StudentPageState } from './student.ts';
+import type { WritingDoc } from '../types/strict/L0-04'; // @ts-check
 /* writing-drafts.js — a student's Write Your Work drafts (W4; s/writing.js, s/send-writing.js).
 
    A draft lives on the server (the writing and writing-save routes, supabase/functions/student-submit/
@@ -6,23 +7,56 @@ import type { StudentWriting } from './student.ts'; // @ts-check
    file asks for a draft, saves one against the revision it last had, and keeps, in memory only, what Check and
    Send's card shows of the writing on this device: the last draft seen, and whether a save of it is still going
    in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear). */
+/** A draft's piece: whose it is and which, and (for a save) the revision it last had. */
+export interface DraftKey {
+  id: string;
+  student: string;
+  real?: boolean;
+  revision?: boolean;
+}
+/** A comment on the writing returned, quoted: its number, the words it was pinned to, and what it says. */
+export interface DraftQuote {
+  n: number;
+  quote: string;
+  text: string;
+}
+/** A draft as `fetch` answers it. */
+export interface DraftSeen {
+  doc: WritingDoc;
+  rev: number;
+  savedAt?: string;
+  fromSent?: boolean;
+  comments: DraftQuote[];
+}
+/** What Check and Send's card shows of the writing on this device. */
+export interface DraftHeld {
+  doc: WritingDoc;
+  rev: number;
+  chars: number;
+  waiting: boolean;
+}
+/** A piece of the page's state that holds Demo Mode's drafts. */
+/** The writing model's own document type, a little narrower than WritingDoc (its marks are only ever true). */
+type ModelDoc = Parameters<typeof WritingModel.plainText>[0];
+type DraftState = Pick<StudentPageState, 'demoWriting'>;
+
 export const WritingDrafts = (function () {
   'use strict';
   var M = window.WritingModel;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
-  var drafts: Record<string, any> = {}; // 'student:piece' → { doc, rev, chars, waiting }
+  var drafts: Record<string, DraftHeld> = {}; // 'student:piece' → { doc, rev, chars, waiting }
 
   /** @param w (a writing or a send: its student and piece) */
-  function keyOf(w: any) {
+  function keyOf(w: DraftKey) {
     return w.student + ':' + w.id;
   }
 
   /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. A revision with no draft
       yet starts from the writing returned (fromSent).*/
-  function fetch(S: any, w: any) {
+  function fetch(S: DraftState | null, w: DraftKey): Promise<DraftSeen | null> {
     if (!w.real) {
-      var kept = (S.demoWriting || {})[keyOf(w)];
+      var kept = (S!.demoWriting || {})[keyOf(w)];
       var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
       var mine = kept
         ? { doc: kept.doc, rev: kept.rev, savedAt: kept.at || '' }
@@ -31,7 +65,7 @@ export const WritingDrafts = (function () {
           : { doc: M.empty(), rev: 0 };
       return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
-    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res: StudentRouteReply) {
+    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res) {
       if (!res || res.ok !== true) return null;
       var sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
@@ -46,15 +80,17 @@ export const WritingDrafts = (function () {
 
   /** The comments given on writing sent, each with the words it was pinned to: [{ n, quote, text }]. The words
       are quoted, not tinted, because the student's edits move them.*/
-  function quoted(sent: any) {
+  function quoted(
+    sent: { body?: WritingDoc; comments?: { start: number; end: number; text?: string }[] } | null | false | undefined,
+  ): DraftQuote[] {
     if (!sent || !sent.body || !Array.isArray(sent.comments)) return [];
-    var plain = Array.from(M.plainText(sent.body));
+    var plain = Array.from(M.plainText(sent.body as ModelDoc));
     return sent.comments
       .slice()
-      .sort(function (a: any, b: any) {
+      .sort(function (a, b) {
         return a.start - b.start;
       })
-      .map(function (c: any, i: number) {
+      .map(function (c, i: number) {
         var q = plain.slice(c.start, c.end).join('').replace(/\s+/g, ' ').trim();
         return { n: i + 1, quote: q.length > 120 ? q.slice(0, 119) + '…' : q, text: String(c.text || '') };
       });
@@ -62,7 +98,12 @@ export const WritingDrafts = (function () {
 
   /** A save against w.rev, to the server or to Demo Mode's drafts: the route's answer. `alive` says whether S
       is still the page's state (no sign-out since).*/
-  function save(S: any, w: any, body: any, alive: Function) {
+  function save(
+    S: DraftState,
+    w: DraftKey & { rev: number },
+    body: WritingDoc | null,
+    alive: () => boolean,
+  ): Promise<StudentRouteReply> {
     if (w.real) {
       return StudentPage.askClass('writing-save', { assessment_id: w.id, body: body, base_rev: w.rev }, w.student);
     }
@@ -73,23 +114,28 @@ export const WritingDrafts = (function () {
     }
     // A body of null deletes the draft, as the route does.
     var next = body === null ? null : { doc: body, rev: w.rev + 1, at: new Date().toISOString() };
-    return new Promise(function (done) {
+    return new Promise<StudentRouteReply>(function (done) {
       window.setTimeout(function () {
         // Signed out meanwhile: the next student's state is not this one's.
         if (!alive()) return done({ ok: false, error: 'signed_out' });
         if (!next) {
-          delete S.demoWriting[keyOf(w)];
+          delete S.demoWriting![keyOf(w)];
           return done({ ok: true, rev: 0, deleted: true });
         }
-        S.demoWriting[keyOf(w)] = next;
-        done({ ok: true, rev: next.rev, chars: M.charCount(body) });
+        S.demoWriting![keyOf(w)] = next;
+        done({ ok: true, rev: next.rev, chars: M.charCount(body as ModelDoc) });
       }, DEMO_MS);
     });
   }
 
   /** What Check and Send's card shows: the writing as it stands on this device.*/
-  function remember(w: any) {
-    drafts[keyOf(w)] = { doc: w.doc, rev: w.rev, chars: M.charCount(w.doc), waiting: !!(w.dirty || w.saving) };
+  function remember(w: { id: string; student: string; doc: WritingDoc; rev: number; dirty: boolean; saving: boolean }) {
+    drafts[keyOf(w)] = {
+      doc: w.doc,
+      rev: w.rev,
+      chars: M.charCount(w.doc as ModelDoc),
+      waiting: !!(w.dirty || w.saving),
+    };
   }
 
   function draftOf(send: StudentSendJob | StudentWriting) {
@@ -105,7 +151,7 @@ export const WritingDrafts = (function () {
     return fetch(S, w).then(function (got: Awaited<ReturnType<typeof fetch>>) {
       var mine = drafts[keyOf(w)];
       if (got && got.rev && !(mine && mine.waiting)) {
-        drafts[keyOf(w)] = { doc: got.doc, rev: got.rev, chars: M.charCount(got.doc), waiting: false };
+        drafts[keyOf(w)] = { doc: got.doc, rev: got.rev, chars: M.charCount(got.doc as ModelDoc), waiting: false };
       }
       return draftOf(send);
     });
@@ -114,7 +160,7 @@ export const WritingDrafts = (function () {
   /**
    * Sent: the draft is the server's now (or Demo Mode's sent work).
    **/
-  function sent(S: any, send: StudentSendJob) {
+  function sent(S: DraftState | null, send: StudentSendJob) {
     delete drafts[keyOf(send)];
     if (S && S.demoWriting) delete S.demoWriting[keyOf(send)];
   }

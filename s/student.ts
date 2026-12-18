@@ -65,7 +65,6 @@ export interface StudentWriting {
   other: { doc: import('../types/strict/L0-04').WritingDoc; rev: number } | null;
   message: string;
   comments?: Array<{ id: string; start: number; end: number; text: string }>;
-  [field: string]: any;
 }
 
 /** The writing See Your Work shows for a returned piece (s/writing-returned.ts). */
@@ -82,7 +81,7 @@ export interface StudentPageState {
   typed: string;
   data: StudentSlip | null;
   part: number;
-  answers: Record<string, any>;
+  answers: Record<string, SqAnswer>;
   message: string;
   sending: boolean;
   demo: boolean;
@@ -92,7 +91,7 @@ export interface StudentPageState {
   realWork: { student: string; reply: StudentRouteReply } | null;
   demoReflect: boolean;
   demoGroup: boolean;
-  demoReflections: any;
+  demoReflections: Record<string, FbReflection> | null;
   demoRevise: boolean;
   demoRevisions: Record<string, FbDemoRevision> | null;
   compare: boolean;
@@ -118,27 +117,29 @@ export interface StudentPageState {
   work: string;
   workPage: number;
   marksOff: boolean;
-  workPages: any;
+  workPages: SvUi['workPages'];
   handout: string;
   handoutPiece: string;
   handoutPage: number;
   handoutMenu: boolean;
-  handoutPages: any;
+  handoutPages: SvUi['handoutPages'];
   form: string;
   back: string;
   realForms: { student: string; questionnaires: StudentFormRow[] } | null;
   cardForm: { student: string; id: string } | null;
   calm?: boolean;
   demoRec?: boolean;
-  demoFail?: any;
+  demoFail?: ((page: number, send: StudentSendJob) => boolean) | null;
   reflectOn?: string | null;
   realFeedback?: FbHeld | null;
   realGroups?: { student: string; reply: FbGroups } | null;
   realRevisionPages?: FbPagesHeld | null;
-  preview?: any;
+  preview?: boolean;
   otherOn?: Record<string, boolean>;
   demoParts?: SqPart[];
   writing?: StudentWriting | null;
+  /** Demo Mode's drafts of Write Your Work, by 'student:piece' (s/writing-drafts.ts). */
+  demoWriting?: Record<string, { doc: import('../types/strict/L0-04').WritingDoc; rev: number; at?: string }>;
   workWriting?: StudentWorkWriting | null;
   demoContext?: SqData['context'];
   /** The recording screens' state (s/rec.ts), Listen to Your Work (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */

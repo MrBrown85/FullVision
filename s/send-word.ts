@@ -28,7 +28,7 @@ export const SendWord = (function () {
   var SW = window.SendWriting;
   var V = window.SendWordView;
   var K = window.SendWordKeep;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var ACCEPT =
     ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
   var fetching: Promise<void> | null = null;
@@ -87,7 +87,7 @@ export const SendWord = (function () {
     }
     if (!got.word.length) return null;
     if (send.busy) return Promise.resolve();
-    return host.addFiles(got.rest, -1).then(function () {
+    return host.addFiles(got.rest, -1).then<void | boolean>(function () {
       if (host.current(send) && send.step === 'check') return choose(send, got.word, host);
     });
   }
@@ -133,7 +133,7 @@ export const SendWord = (function () {
     send.busy = true;
     send.reading = name;
     StudentPage.paint();
-    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: WordRead) {
+    return StudentPage.whileCurrent(read(send, file, host)).then<void | boolean>(function (res: WordRead) {
       if (!res || !host.current(send)) return;
       send.busy = false;
       send.reading = '';

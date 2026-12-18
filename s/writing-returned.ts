@@ -16,7 +16,7 @@ import { FbRubric } from './fb-rubric.ts';
 
 export const WritingReturned = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
 
   var S = null as AssignmentsUiState | null;

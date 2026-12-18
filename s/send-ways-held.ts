@@ -17,7 +17,7 @@ import { esc } from '../shared/html.ts';
 
 export const SendWaysHeld = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var W = window.SendWays;
   // The words: one phrase throughout ("is not taking"), "this assignment", no contractions, and what to do next.
   var KIND_OFF = 'Your teacher changed how to send this assignment.';
@@ -105,7 +105,7 @@ export const SendWaysHeld = (function () {
   /**
    * Whether Send is held: the server refused a kind and the read again showed no change.
    **/
-  function blocked(send: StudentSendJob, p: SvPiece) {
+  function blocked(send: StudentSendJob, p: SvPiece | null) {
     return !!send.blocked && send.blocked === JSON.stringify(W.kinds(p));
   }
 
@@ -168,10 +168,10 @@ export const SendWaysHeld = (function () {
       return f.fvFrom === 'word';
     };
     var photosOff = files.filter(function (f) {
-      return image(f) && !W.takes(p, word(f) ? 'writing' : 'photos');
+      return image(f) && !W.takes(p!, word(f) ? 'writing' : 'photos');
     });
     var pdfsOff = files.filter(function (f) {
-      return pdf(f) && !W.takes(p, word(f) ? 'writing' : 'files');
+      return pdf(f) && !W.takes(p!, word(f) ? 'writing' : 'files');
     });
     send.leftOut = '';
     if (!photosOff.length && !pdfsOff.length) return files;

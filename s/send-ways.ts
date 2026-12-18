@@ -32,7 +32,7 @@ import type { StudentPageState } from './student.ts';
 
 export const SendWays = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
   var S: StudentPageState | null = null;
   var SVG =
@@ -67,12 +67,12 @@ export const SendWays = (function () {
   }
 
   /** The piece's five kinds as the server read them, or null when the read had none.*/
-  function kinds(p: any) {
+  function kinds(p: SvPiece | null) {
     var k = p && p.send && p.send.kinds;
     if (!k || typeof k !== 'object') return null;
     var out: Record<string, boolean> = {};
     KINDS.forEach(function (n) {
-      out[n] = k[n] === true;
+      out[n] = k![n] === true;
     });
     return out;
   }

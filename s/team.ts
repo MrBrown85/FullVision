@@ -25,9 +25,9 @@ interface TeamScreen {
 (function () {
   'use strict';
 
-  var SP = (window as any).StudentPage;
+  var SP = window.StudentPage;
   if (!SP || !SP.addScreens) return;
-  var W = window as any;
+  var W = window;
   var POLL_MS = 3000;
   var S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.js)
   var known: Record<string, TeamState> = {}; // what TeamData last said, by piece
@@ -38,17 +38,17 @@ interface TeamScreen {
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.
    **/
-  function whenCurrent(p: Promise<any>, good: (v: any) => void, bad: (e: Event) => void) {
+  function whenCurrent<T>(p: Promise<T>, good: (v: T) => void, bad: (e: unknown) => void) {
     var settled = p.then(
-      function (v: SvView) {
+      function (v: T) {
         return { v: v };
       },
-      function (e: Event) {
+      function (e: unknown) {
         return { e: e, failed: true };
       },
     );
-    SP.whileCurrent(settled).then(function (r: { v?: SvView; e?: Event; failed?: boolean }) {
-      return r.failed ? bad(r.e!) : good(r.v);
+    SP.whileCurrent(settled).then(function (r: { v?: T; e?: unknown; failed?: boolean }) {
+      return r.failed ? bad(r.e) : good(r.v as T);
     });
   }
 
@@ -56,7 +56,7 @@ interface TeamScreen {
     return !!(W.BuildFlags && W.BuildFlags.on('workTogether') && W.TeamData && W.TeamModel && W.TeamView);
   }
 
-  function paint(sel: string) {
+  function paint(sel?: string) {
     SP.paint(sel || '');
   }
 
@@ -259,7 +259,7 @@ interface TeamScreen {
   function demoHash(hash: string) {
     var m = /^demo-card-team(?:-(started|waiting|ok|refused|closed))?$/i.exec(hash || '');
     if (!m || !W.TeamData) return hash;
-    W.TeamData.demo((m[1] || 'none').toLowerCase());
+    W.TeamData.demo((m[1] || 'none').toLowerCase() as Parameters<Window['TeamData']['demo']>[0]);
     return 'demo-card-send';
   }
 

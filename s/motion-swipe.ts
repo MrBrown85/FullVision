@@ -90,7 +90,7 @@
   /** The page of tab `id` beside the one on (side -1 left, 1 right), in the ghost. */
   function besideOf(st: HTMLElement, id: string, side: number) {
     let S = M.state();
-    let SP = window.StudentPage as any;
+    let SP = window.StudentPage;
     let PV = window.StudentPageView;
     if (!id || !PV || !SP || typeof SP.viewOf !== 'function') return;
     let ui = Object.assign({}, S, CLOSED, { tab: id });

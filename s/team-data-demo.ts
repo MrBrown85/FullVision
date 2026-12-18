@@ -160,7 +160,7 @@ export const TeamDataDemo = (function () {
     };
   }
 
-  const refuse = (window as any).TeamData.refuse;
+  const refuse = window.TeamData.refuse;
 
   function freeCode(aid: string) {
     var used = teamsOf(aid).map(function (t) {

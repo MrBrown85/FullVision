@@ -2604,7 +2604,7 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
-  (StudentPage as any).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
+  (StudentPage as StudentPageFull).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
     if (pageState.session && typeof on === 'boolean') {

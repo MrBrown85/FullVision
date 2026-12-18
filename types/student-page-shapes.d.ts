@@ -29,6 +29,7 @@ interface StudentRouteReply {
   enrollment_id?: string;
   assessments?: any[];
   files?: any[];
+  team?: TeamServerState;
   reflection?: any;
   url?: string;
   pages?: any[];
@@ -75,6 +76,8 @@ interface StudentRouteReply {
   sent?: StudentWritingSent[];
   draft?: { body: import('./strict/L0-04').WritingDoc; rev: number; saved_at?: string } | null;
   rev?: number;
+  deleted?: boolean;
+  chars?: number;
   classes?: Array<{
     enrollment_id: string;
     student: { first_name: string };
@@ -226,7 +229,7 @@ interface StudentPageExtras {
   quizzesWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
   openingTab: (enrollment: string) => string;
   bulletinsPlace: () => void;
-  pageOpened: () => void;
+  pageOpened: () => Promise<void>;
   warmHandouts: () => void;
   pageBack: () => void;
   askClass: (route: string, body: StudentRouteBody | undefined, enrollment?: string) => Promise<StudentRouteReply>;
@@ -235,6 +238,8 @@ interface StudentPageExtras {
   formMessage: (route: string, res: StudentRouteReply) => string;
   formSessionOver: (route: string, res: StudentRouteReply) => boolean;
   sessionRefused: (res: StudentRouteReply) => void;
+  /** Assignments and My Learning read again when the student looks back (s/page-reread.ts calls these). */
+  reread: { rows: () => void; forms: () => void; formsAt: () => number };
   iconCount: (on?: boolean) => boolean | null | undefined;
 }
 
@@ -315,7 +320,7 @@ interface SvResource {
 /** What a piece takes and what is in (student-view.js sendOf). */
 interface SvSend {
   takes: string;
-  kinds: Record<string, any> | null;
+  kinds: Record<string, unknown> | null;
   open: boolean;
   closesOn: string;
   lateNow: boolean;
@@ -529,6 +534,8 @@ interface SvHandoutPages {
   id: string;
   state: string;
   pages?: Array<{ url: string }>;
-  original?: boolean;
+  asked?: string | number;
+  missed?: number;
+  original?: boolean | null;
   out?: { how: string; state: string; what?: string } | null;
 }

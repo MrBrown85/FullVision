@@ -33,6 +33,24 @@ type TeamRefusal =
   | 'changed'
   | 'off'
   | 'signed_out';
+/** One member of a group as the team routes send it (supabase/functions/student-submit/team-routes.ts). */
+interface TeamServerMember {
+  id: string | number;
+  name?: string | null;
+  joined_at?: string | null;
+  started_it?: boolean;
+}
+/** A group as the team routes send it, before s/team-data-live.ts turns it into a TeamState. */
+interface TeamServerState {
+  state: TeamState['state'];
+  code?: string | null;
+  members?: TeamServerMember[];
+  can_start?: boolean;
+  needs_ok?: boolean;
+  max?: number | null;
+  by_teacher?: boolean;
+  already_sent?: boolean;
+}
 interface TeamDataApi {
   get(aid: string): Promise<TeamState>;
   start(aid: string): Promise<TeamState>;
@@ -85,8 +103,9 @@ interface Window {
     REFUSALS: TeamRefusal[];
     LETTERS: string;
     cleanCode(text: string): string;
-    initials(name: string): string;
+    initials(name: unknown): string;
     me(): string;
+    refuse(code: string): Promise<never>;
     demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
   // Change Groups' rules, with no data (shared/team-groups.ts).

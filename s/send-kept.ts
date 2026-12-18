@@ -17,7 +17,7 @@ import { esc } from '../shared/html.ts';
 
 export const SendKept = (function () {
   'use strict';
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var KINDS = {
     pages: { kind: 'pages', app: 'Pages', type: 'application/vnd.apple.pages' },
     old_doc: { kind: 'doc', app: 'Word', type: 'application/msword' },
@@ -171,7 +171,7 @@ export const SendKept = (function () {
       .then(null, function () {
         return null;
       })
-      .then(function (r: StudentRouteReply) {
+      .then(function (r: StudentRouteReply | null) {
         if (r && r.ok === true) return done(send);
         refused(send, r);
       });
