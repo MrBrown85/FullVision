@@ -25,7 +25,7 @@ export const MCritOwn = (function () {
     });
   }
   function _esc(s: string) {
-    return (window as any).MComponents.esc(s);
+    return window.MComponents.esc(s);
   }
 
   /* On pair or group work, a line under the criterion's comment for one
@@ -154,7 +154,7 @@ export const MCritOwn = (function () {
     if (!found) return;
     var text = el.value.trim();
     if (text === getRubricCriterionOwn(cid, el.dataset.sid as string, el.dataset.aid as string, found.crit)) return;
-    (window as any).Grader.setCriterionOwn(cid, el.dataset.sid, el.dataset.aid, el.dataset.critid, text);
+    window.Grader.setCriterionOwn(cid, el.dataset.sid!, el.dataset.aid!, el.dataset.critid!, text);
     var group = el.closest('.m-crit-group');
     var btn = group && group.querySelector('.m-crit-comment-btn');
     var card: HTMLElement | null = el.closest('.m-swiper-card');

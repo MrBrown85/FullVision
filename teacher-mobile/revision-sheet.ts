@@ -16,7 +16,7 @@
 
   /** html-safe: names, titles and criterion names go through MComponents.esc; ids are ours; labels are fixed words.
    *@param a the assessment @param st the student */
-  function html(cid: string, a: any, st: any) {
+  function html(cid: string, a: FvAssessment, st: FvStudent) {
     var esc = w.MComponents.esc;
     var rubric = a.rubricId ? w.getRubricById(cid, a.rubricId) : null;
     var criteria = ((rubric && rubric.criteria) || []).filter(Boolean);

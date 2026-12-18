@@ -299,7 +299,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener(
     'error',
     function (e) {
-      var t = e.target as any;
+      var t = e.target as Element;
       if (t && t.tagName === 'IMG' && t.classList) t.classList.add('fv-img-broken');
     },
     true,
@@ -307,7 +307,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener(
     'load',
     function (e) {
-      var t = e.target as any;
+      var t = e.target as Element;
       if (t && t.tagName === 'IMG' && t.classList) t.classList.remove('fv-img-broken');
     },
     true,

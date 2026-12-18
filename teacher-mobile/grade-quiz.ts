@@ -58,7 +58,7 @@ export const MGradeQuiz = (function () {
   /** A quiz with answers waiting: its sheet, and true. Any other piece: false, and the row menu opens as before.
    * html-safe: the title and category through esc; the date and counts are ours.
    **/
-  function menu(cid: string, a: any) {
+  function menu(cid: string, a: FvAssessment) {
     const n = waiting(cid, a);
     if (!n) return false;
     const date = a.date

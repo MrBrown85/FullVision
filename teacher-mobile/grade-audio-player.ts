@@ -70,7 +70,7 @@ export const MGradeAudioPlayer = (function () {
 
   /** The lock screen's next button goes to the next part (artboard 13); AudioPlayer's own are play, pause and back 10 s. */
   function nextPartKey() {
-    var ms = (navigator as any).mediaSession;
+    var ms = navigator.mediaSession;
     if (!ms || !ms.setActionHandler) return;
     try {
       ms.setActionHandler('nexttrack', nextPart);
@@ -110,7 +110,7 @@ export const MGradeAudioPlayer = (function () {
     var c = cur;
     cur = null;
     try {
-      var ms = (navigator as any).mediaSession;
+      var ms = navigator.mediaSession;
       if (ms && ms.setActionHandler) ms.setActionHandler('nexttrack', null);
     } catch (e) {
       /* nothing to clear */
