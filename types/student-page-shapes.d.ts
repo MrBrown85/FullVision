@@ -458,17 +458,23 @@ interface SvView {
   work: SvPiece[];
   today: string;
   changes: Array<{ id: string; title: string; why: string }>;
-  questionnaires: Array<{
-    id: string;
-    title: string;
-    line: string;
-    minutes: number | null;
-    state: string;
-  }>;
+  questionnaires: SvForm[];
   learning: SvLearning | null;
   reflectOn: boolean;
   /** The bulletins the server sent, when the class has them (s/bulletins.ts). */
   bulletins?: any;
+}
+
+/** One questionnaire in a view (shared/student-view.ts): when it opens, closes and was sent are days or ''. */
+interface SvForm {
+  id: string;
+  title: string;
+  line: string;
+  minutes: number | null;
+  state: string;
+  opensOn?: string;
+  until?: string;
+  sentOn?: string;
 }
 
 /** What the student chose to look at: the `ui` s/page-view.ts's header comment lists. */
@@ -499,9 +505,9 @@ interface SvUi {
   work?: string;
   workPage?: number;
   marksOff?: boolean;
-  workPages?: { id: string; state: string; pages: Array<{ url: string }>; asked: string | number } | null;
+  workPages?: { id: string; state: string; pages: FbShownPage[]; asked: string | number } | null;
   /** A bulletin's file open full size (s/bulletins-view.ts). */
-  bulletinFile?: string;
+  bulletinFile?: string | null;
   bulletinPage?: number;
   handout?: string;
   handoutPiece?: string;

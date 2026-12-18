@@ -4,23 +4,33 @@
    over what this file uses through configure(). It loads before page-view.js. */
 import { esc } from '../shared/html.ts';
 
+/** What StudentPageView hands over, in two calls (configure). */
+interface WorkDeps {
+  BACK_ARROW: string;
+  NEXT_ARROW: string;
+  SEP: string;
+  feedbackPiece: (view: SvView, ui: SvUi) => SvPiece | null;
+  pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
+  reflectButtonHtml: (view: SvView, p: SvPiece, primary?: boolean) => string;
+}
+
 export const StudentPageWork = (function () {
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  let BACK_ARROW: any;
-  let NEXT_ARROW: any;
-  let SEP: any;
-  let feedbackPiece: any;
-  let pieceIn: any;
-  let reflectButtonHtml: any;
-  function configure(h: any) {
-    if ('BACK_ARROW' in h) BACK_ARROW = h.BACK_ARROW;
-    if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW;
-    if ('SEP' in h) SEP = h.SEP;
-    if ('feedbackPiece' in h) feedbackPiece = h.feedbackPiece;
-    if ('pieceIn' in h) pieceIn = h.pieceIn;
-    if ('reflectButtonHtml' in h) reflectButtonHtml = h.reflectButtonHtml;
+  let BACK_ARROW: string;
+  let NEXT_ARROW: string;
+  let SEP: string;
+  let feedbackPiece: (view: SvView, ui: SvUi) => SvPiece | null;
+  let pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
+  let reflectButtonHtml: (view: SvView, p: SvPiece, primary?: boolean) => string;
+  function configure(h: Partial<WorkDeps>) {
+    if ('BACK_ARROW' in h) BACK_ARROW = h.BACK_ARROW!;
+    if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW!;
+    if ('SEP' in h) SEP = h.SEP!;
+    if ('feedbackPiece' in h) feedbackPiece = h.feedbackPiece!;
+    if ('pieceIn' in h) pieceIn = h.pieceIn!;
+    if ('reflectButtonHtml' in h) reflectButtonHtml = h.reflectButtonHtml!;
   }
 
   /* ── See Your Work, with Show Marks (S9-F3) ────────────────────
@@ -40,7 +50,7 @@ export const StudentPageWork = (function () {
      photo is shown as it was sent. */
 
   // "2 pages · 3 notes on your work" (the board's); with no note, "1 page with marks" (mine).
-  function marksLine(m: any) {
+  function marksLine(m: NonNullable<SvPiece['marks']>) {
     if (!m) return '';
     var pages = m.pages === 1 ? '1 page' : m.pages + ' pages';
     if (!m.notes) return pages + ' with marks';
@@ -122,14 +132,14 @@ export const StudentPageWork = (function () {
   }
 
   // Every page small, in a row under it, the one showing outlined; the row slides to keep it in view (settle).
-  function thumbsStripHtml(pages: any, i: number) {
+  function thumbsStripHtml(pages: FbShownPage[], i: number) {
     if (pages.length < 2) return '';
     return (
       '<div class="sp-work-thumbs" role="group" aria-label="' +
       esc('Page ' + (i + 1) + ' of ' + pages.length) +
       '">' +
       pages
-        .map(function (pg: { url: string }, k: number) {
+        .map(function (pg, k: number) {
           return (
             '<button type="button" class="sp-work-th' +
             (k === i ? ' sp-work-th-on' : '') +
@@ -162,7 +172,7 @@ export const StudentPageWork = (function () {
   /* A page of the work, whole, never cut: the photo with the marks the student was given over it, the arrows on
      it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
      (`inline`) the page's number holds the focus a turn of the page leaves on it. */
-  function workPageHtml(view: SvView, ui: SvUi, pages: any, p: SvPiece, inline: boolean) {
+  function workPageHtml(view: SvView, ui: SvUi, pages: FbShownPage[], p: SvPiece, inline: boolean) {
     var n = pages.length;
     var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
     var page = pages[i];
@@ -195,7 +205,7 @@ export const StudentPageWork = (function () {
   }
 
   // A tap on a note's number, or on the page with a note open: the note opens, or shuts. The page's state stays.
-  function press(next: any, view: SvView, act: string, el: any) {
+  function press(next: SvUi, view: SvView, act: string, el: Element | null | undefined) {
     let p = view && next.work ? pieceIn(view.work, next.work) : null;
     if (!p || !p.marks) return null;
     let n = Number((el && el.getAttribute && el.getAttribute('data-note')) || 0) || 0;
@@ -205,15 +215,15 @@ export const StudentPageWork = (function () {
   }
 
   // After drawing: the row of small pages slides so the one showing is in its middle.
-  function settle(root: any) {
-    let on = root && root.querySelector ? root.querySelector('.sp-work-th-on') : null;
+  function settle(root: ParentNode | null) {
+    let on = root && root.querySelector ? (root.querySelector('.sp-work-th-on') as HTMLElement | null) : null;
     let strip = on && on.parentElement;
     if (!strip) return;
-    strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2);
+    strip.scrollLeft = Math.max(0, on!.offsetLeft - strip.offsetLeft - (strip.clientWidth - on!.offsetWidth) / 2);
   }
 
   /* Your Work inside Your Feedback: the writing sent with it and the pages, as See Your Work draws them. */
-  function inlineHtml(view: SvView, ui: any, p: SvPiece) {
+  function inlineHtml(view: SvView, ui: SvUi, p: SvPiece) {
     return '<div class="sp-work sp-work-inline">' + bodyHtml(view, ui, p, true) + '</div>';
   }
 
