@@ -9,27 +9,30 @@
    and Needs Approval. A student's reason is worked out once and
    kept until their comment, ratings or marks change; the others are filled
    in one at a time after the page is drawn. */
+/** What the Term Questionnaire hands ReportWcLook.configure. */
+interface WcLookHost {
+  cid: () => string;
+  termId: () => string;
+  students: () => FvStudent[];
+  plainComment: (stored: string | null | undefined) => string;
+  namesOf: (student: FvStudent) => string[];
+  firstName: (student: FvStudent) => string;
+  today: () => string;
+  flagged: (sid: string) => boolean;
+  scoreKey: () => string;
+  syncRoster: () => void;
+}
+
 export const ReportWcLook = (function () {
   'use strict';
 
-  var rq = null as any;
+  var rq = null as WcLookHost | null; // set by configure() before any use
   var _seen: Record<string, { key: string; v: string }> = {};
   var _queue: FvStudent[] = [];
   var _timer = null as ReturnType<typeof setTimeout> | null;
   var _shared: { key: string; who: Record<string, string> } = { key: '', who: {} };
 
-  function configure(host: {
-    cid: () => string;
-    termId: () => string;
-    students: () => FvStudent[];
-    plainComment: (stored: string | null | undefined) => string;
-    namesOf: (student: FvStudent) => string[];
-    firstName: (student: FvStudent) => string;
-    today: () => string;
-    flagged: (sid: string) => boolean;
-    scoreKey: () => string;
-    syncRoster: () => void;
-  }) {
+  function configure(host: WcLookHost) {
     rq = host;
   }
 
@@ -37,13 +40,13 @@ export const ReportWcLook = (function () {
 
   /* The classmate each student shares four or more sentences with. */
   function sharedWith() {
-    var cid = rq.cid();
-    var termId = rq.termId();
-    var students = rq.students();
+    var cid = rq!.cid();
+    var termId = rq!.termId();
+    var students = rq!.students();
     var docs = students
       .map(function (s: FvStudent) {
         var r = getStudentTermRating(cid, s.id, termId) || {};
-        return { sid: s.id, text: rq.plainComment(r.narrative || ''), names: rq.namesOf(s) };
+        return { sid: s.id, text: rq!.plainComment(r.narrative || ''), names: rq!.namesOf(s) };
       })
       .filter(function (d: { sid: string; text: string; names: string[] }) {
         return d.text.trim();
@@ -63,8 +66,8 @@ export const ReportWcLook = (function () {
         return s.id === p.b;
       });
       if (a && b) {
-        who[p.a] = who[p.a] || rq.firstName(b);
-        who[p.b] = who[p.b] || rq.firstName(a);
+        who[p.a] = who[p.a] || rq!.firstName(b);
+        who[p.b] = who[p.b] || rq!.firstName(a);
       }
     });
     _shared = { key: key, who: who };
@@ -73,16 +76,16 @@ export const ReportWcLook = (function () {
 
   /* The one reason a student needs a look, most pressing first; '' for none. */
   function work(st: FvStudent) {
-    var cid = rq.cid();
-    var termId = rq.termId();
+    var cid = rq!.cid();
+    var termId = rq!.termId();
     var r = getStudentTermRating(cid, st.id, termId) || {};
-    var text = rq.plainComment(r.narrative || '').trim();
+    var text = rq!.plainComment(r.narrative || '').trim();
     var approved = !!r.approvedAt;
     if (!text) return '';
-    var f = (CommentBank as any).facts(cid, st, termId);
-    if (CommentBank.reportPath(f) === 'ie' && !CommentBank.deadlineOk(cid, r.ieDeadline, rq.today()))
+    var f = CommentBank.facts(cid, st, termId);
+    if (CommentBank.reportPath(f) === 'ie' && !CommentBank.deadlineOk(cid, r.ieDeadline, rq!.today()))
       return 'IE Needs a Date';
-    if (approved && rq.flagged(st.id)) return 'Sentence Out of Date';
+    if (approved && rq!.flagged(st.id)) return 'Sentence Out of Date';
     var done = ((r.habits || {}).completes || 0) >= 3 && f.notHandedIn && f.notHandedIn.count > 0;
     if (done && /\bhands?\s+in\b/i.test(text)) return 'Habits and Missing Work Disagree';
     var twin = sharedWith()[st.id];
@@ -99,15 +102,15 @@ export const ReportWcLook = (function () {
   }
 
   function keyOf(st: FvStudent) {
-    var cid = rq.cid();
-    var r = getStudentTermRating(cid, st.id, rq.termId()) || {};
+    var cid = rq!.cid();
+    var r = getStudentTermRating(cid, st.id, rq!.termId()) || {};
     return [
       st.id,
-      rq.termId(),
+      rq!.termId(),
       String(r.narrative || '').length,
       r.approvedAt || '',
       JSON.stringify(r.habits || {}),
-      rq.scoreKey(),
+      rq!.scoreKey(),
       _shared.key,
     ].join('|');
   }
@@ -130,7 +133,7 @@ export const ReportWcLook = (function () {
     if (_queue.length) _timer = setTimeout(drain, 0);
     else {
       try {
-        rq.syncRoster();
+        rq!.syncRoster();
       } catch (e) {
         // The page is gone: nothing to draw.
       }
@@ -154,8 +157,8 @@ export const ReportWcLook = (function () {
 
   /* The plain state under a name when there is no reason to look: no comment, or not yet approved. */
   function basic(sid: string) {
-    var r = getStudentTermRating(rq.cid(), sid, rq.termId()) || {};
-    if (!rq.plainComment(r.narrative || '').trim()) return 'No Comment';
+    var r = getStudentTermRating(rq!.cid(), sid, rq!.termId()) || {};
+    if (!rq!.plainComment(r.narrative || '').trim()) return 'No Comment';
     return r.approvedAt ? '' : 'Needs Approval';
   }
 
