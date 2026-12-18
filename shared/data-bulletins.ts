@@ -49,6 +49,41 @@ export type BulletinFile = {
   paths: string[];
   finish_by?: string | null;
 };
+/** A bulletin file as the server (or the device's copy) sends it: read loosely, then made a BulletinFile. */
+export type BulletinFileRow = {
+  id?: string;
+  kind?: string;
+  title?: string | null;
+  page_count?: number | string | null;
+  bytes?: number | string | null;
+  status?: string;
+  position?: number | string | null;
+  paths?: unknown[] | null;
+  finish_by?: string | null;
+};
+/** A bulletin as the server (or the device's copy) sends it: read loosely, then made a Bulletin. */
+export type BulletinRow = {
+  id?: string;
+  kind?: string;
+  body?: string | null;
+  link_url?: string | null;
+  link_title?: string | null;
+  pinned?: boolean;
+  pinned_until?: string | null;
+  assessment_id?: string | null;
+  reactions_on?: boolean;
+  visible?: boolean;
+  posted_at?: string | null;
+  shown_again_at?: string | null;
+  edited_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  idempotency_key?: string | null;
+  files?: BulletinFileRow[] | null;
+  seen?: number | string | null;
+  can_see?: number | string | null;
+  reactions?: Partial<Record<keyof BulletinReactions, number | string>> | null;
+};
 export type BulletinReactions = { got_it: number; done: number; question: number };
 export type BulletinWriteResult = { ok: boolean; message?: string; gone?: boolean };
 export type Bulletin = {
@@ -100,12 +135,20 @@ export type BulletinsMeta = { can_see: number; no_card: number; paused: number; 
 export type BulletinWaiting = {
   key: string;
   at: string;
-  bulletin: Record<string, any>;
+  bulletin: BulletinPayload;
   files: { kind: string; title: string; pages: number }[];
   queued?: boolean;
   takenBack?: boolean;
   old?: string[];
-  [more: string]: any;
+  /** What post_bulletin made on the server, once it answered: its id and each file's id and page paths. */
+  server?: { id: string; files: { id: string; paths: string[] }[] };
+  /** The pages have been given their paths in the photo queue. */
+  placed?: boolean;
+  /** Its failed pages were tried again once. */
+  retriedFailed?: boolean;
+  /** A take-back's delete: its outbox key and the bulletin it deletes. */
+  deleteKey?: string;
+  deleteId?: string;
 };
 type BulletinMemory = {
   state: string;
@@ -314,12 +357,12 @@ export function bulletinsSorted(list: Bulletin[]) {
 
 /* ── What the server sent ───────────────────────────────────────────────── */
 
-export function _bltReactions(r: any): BulletinReactions {
+export function _bltReactions(r: BulletinRow['reactions']): BulletinReactions {
   var o = r && typeof r === 'object' ? r : {};
   return { got_it: Number(o.got_it) || 0, done: Number(o.done) || 0, question: Number(o.question) || 0 };
 }
 
-export function _bltFile(f: any): BulletinFile | null {
+export function _bltFile(f: BulletinFileRow | null | undefined): BulletinFile | null {
   if (!f || typeof f !== 'object' || !f.id) return null;
   return {
     id: String(f.id),
@@ -337,7 +380,7 @@ export function _bltFile(f: any): BulletinFile | null {
 /**
  * A bulletin as the screens read it, from the server's or the device's row.
  **/
-export function _bltFromRow(row: any): Bulletin | null {
+export function _bltFromRow(row: BulletinRow | null | undefined): Bulletin | null {
   if (!row || typeof row !== 'object' || !row.id) return null;
   var visible = row.visible !== false && row.posted_at !== null;
   return {
@@ -360,14 +403,14 @@ export function _bltFromRow(row: any): Bulletin | null {
     created_at: row.created_at || null,
     updated_at: row.updated_at || null,
     idempotency_key: row.idempotency_key ? String(row.idempotency_key) : null,
-    files: (Array.isArray(row.files) ? row.files : []).map(_bltFile).filter(Boolean),
+    files: (Array.isArray(row.files) ? row.files : []).map(_bltFile).filter(Boolean) as BulletinFile[],
     seen: Number(row.seen) || 0,
     can_see: Number(row.can_see) || 0,
     reactions: _bltReactions(row.reactions),
   };
 }
 
-export function _bltMeta(data: any): BulletinsMeta {
+export function _bltMeta(data: Partial<BulletinsMeta> | null | undefined): BulletinsMeta {
   var d = data && typeof data === 'object' ? data : {};
   return {
     can_see: Number(d.can_see) || 0,
@@ -633,11 +676,11 @@ export function getBulletins(cid: string): Bulletin[] {
 }
 
 export var _bltDeletingIds: string[] | null = null; // the bulletins whose delete waits in the outbox, read once until the outbox changes
-export var _bltDeletingFor = null; // the outbox they were read from
+export var _bltDeletingFor: Window['v2Queue'] | null = null; // the outbox they were read from
 
 /** The ids of the bulletins whose delete waits in the outbox: read and parsed once, then again only after the outbox changes.*/
 export function _bltDeleting(): string[] {
-  var outbox = window.v2Queue as any;
+  var outbox = window.v2Queue;
   if (!outbox || typeof outbox.queued !== 'function') return [];
   if (_bltDeletingFor !== outbox) {
     _bltDeletingFor = outbox;
@@ -649,7 +692,7 @@ export function _bltDeleting(): string[] {
     } else _bltDeletingFor = null; // no word of changes: read every time
   }
   if (!_bltDeletingIds) {
-    _bltDeletingIds = outbox.queued('delete_bulletin').map(function (e: any) {
+    _bltDeletingIds = outbox.queued('delete_bulletin').map(function (e: QueueEntry) {
       return String((e && e.payload && e.payload.p_bulletin_id) || '');
     });
   }
@@ -728,7 +771,7 @@ export function getBulletinSeen(
     .then(function (res) {
       var data = _rpcObject(res && res.data);
       if ((res && res.error) || !data) return none;
-      var ids = function (v: any) {
+      var ids = function (v: unknown) {
         return Array.isArray(v) ? v.map(String) : [];
       };
       var rx = data.reactions && typeof data.reactions === 'object' ? data.reactions : {};
@@ -769,13 +812,13 @@ export function getBulletinPage(
   if (_bltPictures[path]) return Promise.resolve(_bltPictures[path]);
   var own = new RegExp('^' + String(cid).toLowerCase() + '/[0-9a-f-]{36}/([1-9]|1[0-9]|20)\\.jpg$');
   if (!own.test(path)) return Promise.resolve(null);
-  var sb = getSupabase() as any;
+  var sb = getSupabase();
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb.storage.from(BULLETIN_BUCKET).createSignedUrl(path, 300);
+      return sb!.storage.from(BULLETIN_BUCKET).createSignedUrl(path, 300);
     })
-    .then(function (res: any) {
+        .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
       var link = res && !res.error && res.data && res.data.signedUrl;
       if (!link) return null;
       return fetch(link, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
@@ -821,7 +864,7 @@ export function _bltReturnedKey(cid: string) {
   return 'gb-bulletins-returned-' + cid;
 }
 
-export type BulletinReturned = { key: string; at: string; bulletin: Record<string, any>; message: string };
+export type BulletinReturned = { key: string; at: string; bulletin: BulletinPayload; message: string };
 
 /**
  * The bulletins of this class that were not posted (refused, or lost from the
@@ -858,7 +901,7 @@ export function dropReturnedBulletin(cid: string, key: string) {
  * phone's photo with no words: the teacher is still told it was not posted).
  *
  */
-export function _bltReturn(cid: string, key: string, payload: any, message: string, at?: string, always?: boolean) {
+export function _bltReturn(cid: string, key: string, payload: BulletinPayload | null | undefined, message: string, at?: string, always?: boolean) {
   if (!cid || !payload || typeof payload !== 'object') return;
   if (_bltKept[key]) return; // the page still holds this draft in its box
   var has = String(payload.body || '').trim() || payload.link_url || always;
@@ -883,7 +926,7 @@ export function _bltReturn(cid: string, key: string, payload: any, message: stri
 export function _bltSweepDead(cid: string) {
   var q = window.v2Queue;
   if (!q || typeof q.deadLetter !== 'function') return;
-  var dead: any[] = q.deadLetter() || [];
+  var dead: QueueEntry[] = q.deadLetter() || [];
   dead.forEach(function (e) {
     if (!e || e.endpoint !== 'post_bulletin' || !e.payload || e.payload.p_course_id !== cid) return;
     var key = String(e.id || '');
@@ -909,7 +952,7 @@ export function _bltWriteBegan(cid: string) {
 /**
  * Put a bulletin the server answered into the list held, replacing one with its id.
  **/
-export function _bltPlace(cid: string, row: any) {
+export function _bltPlace(cid: string, row: BulletinRow | null | undefined) {
   var b = _bltFromRow(row);
   if (!b) return;
   var id = b.id;
@@ -989,7 +1032,7 @@ export function _bltListen() {
  **/
 export function postBulletin(
   cid: string,
-  bulletin: Record<string, any>,
+  bulletin: BulletinDraft,
   files: { kind: string; title: string; pages: { blob: Blob; thumb?: Blob }[] }[],
   opts?: { queue?: boolean },
 ): Promise<{ ok: boolean; message?: string; offline?: boolean; waiting?: boolean; key?: string; bulletin?: Bulletin }> {
@@ -1022,7 +1065,7 @@ export function postBulletin(
 
 export function _bltSend(
   cid: string,
-  payload: Record<string, any>,
+  payload: BulletinPayload,
   files: { kind: string; title: string; pages: { blob: Blob }[] }[],
   tries: number,
 ): Promise<{ ok: boolean; message?: string; bulletin?: Bulletin }> {
@@ -1104,11 +1147,11 @@ export function _bltSend(
  **/
 export function _bltUploadFiles(
   cid: string,
-  posted: any,
+  posted: { files?: BulletinFileRow[] },
   files: { pages: { blob: Blob }[] }[],
-): Promise<{ ok: boolean; gone?: boolean; message?: string; bulletin?: any }> {
+): Promise<{ ok: boolean; gone?: boolean; message?: string; bulletin?: BulletinRow }> {
   var sb = getSupabase();
-  var serverFiles = (Array.isArray(posted.files) ? posted.files : []).slice().sort(function (a: any, b: any) {
+  var serverFiles = (Array.isArray(posted.files) ? posted.files : []).slice().sort(function (a: BulletinFileRow, b: BulletinFileRow) {
     return (Number(a.position) || 0) - (Number(b.position) || 0);
   });
   var failed = {
@@ -1123,7 +1166,7 @@ export function _bltUploadFiles(
       .then(function () {
         return bucket.upload(path, blob, { contentType: 'image/jpeg', upsert: false });
       })
-      .then(function (res: any) {
+      .then(function (res: { error: { message?: string; statusCode?: string | number } | null }) {
         var err = res && res.error;
         // Already there (an earlier try got through): the page is up.
         if (err && /already exists|duplicate|409/i.test(String(err.message || '') + String(err.statusCode || '')))
@@ -1136,7 +1179,7 @@ export function _bltUploadFiles(
       });
   }
 
-  function putPages(serverFile: any, mine: { pages: { blob: Blob }[] }, only: number[] | null) {
+  function putPages(serverFile: BulletinFileRow, mine: { pages: { blob: Blob }[] }, only: number[] | null) {
     var numbers =
       only && only.length
         ? only
@@ -1157,10 +1200,10 @@ export function _bltUploadFiles(
   }
 
   function finish(
-    serverFile: any,
+    serverFile: BulletinFileRow,
     mine: { pages: { blob: Blob }[] },
     round: number,
-  ): Promise<{ ok: boolean; gone?: boolean; bulletin?: any }> {
+  ): Promise<{ ok: boolean; gone?: boolean; bulletin?: BulletinRow }> {
     var key = _newEntryId();
     return Promise.resolve(
       _writeRpc(
@@ -1185,8 +1228,8 @@ export function _bltUploadFiles(
     });
   }
 
-  var chain = Promise.resolve({ ok: true } as { ok: boolean; gone?: boolean; bulletin?: any });
-  serverFiles.forEach(function (sf: any, i: number) {
+  var chain = Promise.resolve({ ok: true } as { ok: boolean; gone?: boolean; bulletin?: BulletinRow });
+  serverFiles.forEach(function (sf: BulletinFileRow, i: number) {
     chain = chain.then(function (prev) {
       if (!prev.ok) return prev;
       return putPages(sf, files[i], null).then(function (ok) {
@@ -1246,7 +1289,7 @@ export function _bltChange(
   cid: string,
   id: string,
   rpc: string,
-  params: Record<string, any>,
+  params: Record<string, unknown>,
   lay: (b: Bulletin) => Bulletin,
 ): Promise<BulletinWriteResult> {
   var mem = _bltMemory(cid);

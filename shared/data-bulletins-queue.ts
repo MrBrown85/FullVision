@@ -29,6 +29,7 @@
    Nothing here writes to the device once Sign Out has begun
    (window.isSigningOut, shared/supabase.js). */
 
+import type { BulletinFileRow, BulletinPayload, BulletinRow } from './data-bulletins.ts';
 import {
   BULLETIN_BUCKET,
   BULLETIN_NAME_MAX,
@@ -55,7 +56,7 @@ export var BULLETIN_NO_ROOM =
   'This phone is out of room, so the bulletin was not kept. Free some space, then post again.';
 export var BULLETIN_ORPHAN_MS = 5 * 60 * 1000; // a page this new may belong to a post another tab is still saving
 export var _bltQueueWired = false;
-export var _bltPlacing: Record<string, Promise<any> | undefined> = {}; // key → placing its pages now
+export var _bltPlacing: Record<string, Promise<unknown> | undefined> = {}; // key → placing its pages now
 export var _bltCommitting: Record<string, boolean> = {}; // key → its commit is in flight
 export var _bltDevicePictures: Record<string, { url: string; release: () => void }> = {}; // a waiting bulletin's first page, from the device
 
@@ -66,7 +67,7 @@ export function _bltSigningOut() {
 }
 
 /** The photo queue, told how a bulletin's pages go up and are finished. Signed in only.*/
-export function _bltQueue(): any {
+export function _bltQueue(): ReturnType<typeof _wireWorkQueue> {
   if (_isDemoSession() || typeof _wireWorkQueue !== 'function') return null;
   var q = _wireWorkQueue();
   if (!q || typeof q.addBulletin !== 'function' || typeof q.placeBulletin !== 'function') return null;
@@ -85,11 +86,11 @@ export function _bltOutboxHas(key: string) {
 /**
  * The outbox's dead letter for a key, if it gave up on it.
  **/
-export function _bltDeadFor(key: string): any {
+export function _bltDeadFor(key: string): QueueEntry | null {
   var q = window.v2Queue;
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
-    (q.deadLetter() || []).filter(function (e: any) {
+    (q.deadLetter() || []).filter(function (e: QueueEntry) {
       return e && String(e.id) === key;
     })[0] || null
   );
@@ -148,14 +149,14 @@ export function _bltAllQueued(): { cid: string; entry: BulletinWaiting }[] | nul
 /**
  * The pages of a waiting bulletin in the queue, in order.
  **/
-export function _bltPagesOf(q: any, entry: { key: string }) {
+export function _bltPagesOf(q: NonNullable<Window['PhotoQueue']>, entry: { key: string }) {
   var key = String(entry.key).toLowerCase();
   var pages = q && typeof q.pages === 'function' ? q.pages() : [];
   return pages
     .filter(function (p: FvQueuedPage) {
       return p.kind === 'bulletin' && p.ids && String(p.ids.key).toLowerCase() === key;
     })
-    .sort(function (a: any, b: any) {
+    .sort(function (a: FvQueuedPage, b: FvQueuedPage) {
       return (a.order || 0) - (b.order || 0);
     });
 }
@@ -167,7 +168,7 @@ export function _bltForgetPages(entry: { key: string }) {
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
       return Promise.all(
-        _bltPagesOf(q, entry).map(function (p: any) {
+        _bltPagesOf(q, entry).map(function (p: FvQueuedPage) {
           return Promise.resolve(q.remove(p.id)).then(null, function () {});
         }),
       );
@@ -201,7 +202,7 @@ export function _bltSweepOrphans() {
             if (p.kind !== 'bulletin' || (p.ids && known[String(p.ids.key).toLowerCase()])) return false;
             return now - (Number(p.queuedAt) || 0) > BULLETIN_ORPHAN_MS;
           })
-          .map(function (p: any) {
+          .map(function (p: FvQueuedPage) {
             return Promise.resolve(q.remove(p.id)).then(null, function () {});
           }),
       );
@@ -252,7 +253,7 @@ export function _bltQueuedDrop(
  **/
 export function _bltQueuedPost(
   cid: string,
-  payload: Record<string, any>,
+  payload: BulletinPayload,
   files: {
     kind: string;
     title: string;
@@ -270,7 +271,7 @@ export function _bltQueuedPost(
       pages: f.pages.length,
     };
   });
-  var pageList: any[] = [];
+  var pageList: PqShrunk[] = [];
   files.forEach(function (f, fi) {
     f.pages.forEach(function (p, pi) {
       pageList.push({
@@ -288,7 +289,7 @@ export function _bltQueuedPost(
   pending.push({ key: key, at: new Date().toISOString(), bulletin: payload, files: meta, queued: true });
   _bltSavePending(cid, pending);
   if (!_bltEntry(cid, key)) return Promise.resolve({ ok: false, message: BULLETIN_NO_ROOM });
-  return Promise.resolve(q.addBulletin({ course: cid, key: key }, pageList)).then(function (added: any) {
+  return Promise.resolve(q.addBulletin({ course: cid, key: key }, pageList)).then(function (added: PqAddReply) {
     if (!added || !added.ok) {
       _bltDropPending(cid, key);
       return {
@@ -334,7 +335,14 @@ export function _bltQueuedSend(cid: string, key: string) {
  * entry (so a reload can place them) and places the pages; for one taken
  * back, the bulletin the server made is deleted. Runs once per answer.
  **/
-export function _bltQueuedAnswered(cid: string, key: string, res: any) {
+/** What post_bulletin answered, or what the outbox's dead letter says of it. */
+/** What the outbox says of a post_bulletin entry in an event: its answer or its refusal. */
+export type BulletinQueueMeta = { data?: unknown; result?: { error?: BulletinAnswer['error'] } | null; error?: string };
+export type BulletinAnswer = {
+  data?: unknown;
+  error?: { code?: string | null; message?: string | null; cancelled?: boolean } | null;
+};
+export function _bltQueuedAnswered(cid: string, key: string, res: BulletinAnswer | undefined) {
   var entry = _bltEntry(cid, key);
   if (!entry || !entry.queued) return Promise.resolve();
   if (res && res.error) {
@@ -352,7 +360,7 @@ export function _bltQueuedAnswered(cid: string, key: string, res: any) {
 /**
  * The server's bulletin for a waiting entry: kept, then its pages placed.
  **/
-export function _bltQueuedTake(cid: string, entry: BulletinWaiting, posted: any) {
+export function _bltQueuedTake(cid: string, entry: BulletinWaiting, posted: BulletinRow) {
   if (posted.visible === true || posted.posted_at) {
     // Students can see it already (its files were all finished): nothing waits.
     _bltPlace(cid, posted);
@@ -363,10 +371,10 @@ export function _bltQueuedTake(cid: string, entry: BulletinWaiting, posted: any)
       id: String(posted.id),
       files: (Array.isArray(posted.files) ? posted.files : [])
         .slice()
-        .sort(function (a: any, b: any) {
+        .sort(function (a: BulletinFileRow, b: BulletinFileRow) {
           return (Number(a.position) || 0) - (Number(b.position) || 0);
         })
-        .map(function (f: any) {
+        .map(function (f: BulletinFileRow) {
           return { id: String(f.id), paths: Array.isArray(f.paths) ? f.paths.map(String) : [] };
         }),
     };
@@ -393,9 +401,9 @@ export function _bltPlacePages(cid: string, key: string) {
   var server = found.server;
   var run = Promise.resolve(q.ready && q.ready())
     .then(function () {
-      var pages = _bltPagesOf(q, { key: key });
+      var pages = _bltPagesOf(q!, { key: key });
       var paths: string[] = [];
-      server.files.forEach(function (f: BulletinFile) {
+      server.files.forEach(function (f: { id: string; paths: string[] }) {
         f.paths.forEach(function (p: string) {
           paths.push(p);
         });
@@ -414,23 +422,23 @@ export function _bltPlacePages(cid: string, key: string) {
           return !!p.path;
         })
       ) {
-        q.send();
+        q!.send();
         return null;
       }
       var map: Record<string, string> = {};
-      pages.forEach(function (p: any, i: number) {
+      pages.forEach(function (p: FvQueuedPage, i: number) {
         map[p.id] = paths[i];
       });
-      return Promise.resolve(q.placeBulletin(map)).then(function (placed: any) {
+      return Promise.resolve(q!.placeBulletin(map)).then(function (placed: PqAddReply) {
         if (!placed || !placed.ok) return _bltQueuedDrop(cid, entry, { giveBack: true, deleteOnServer: true });
         _bltEntryChange(cid, key, function (e) {
           e.placed = true;
         });
-        q.send();
+        q!.send();
         return null;
       });
     })
-    .then(null, function (e: any) {
+    .then(null, function (e: unknown) {
       console.warn('A bulletin upload could not start:', e);
     })
     .then(function () {
@@ -445,8 +453,8 @@ export function _bltPlacePages(cid: string, key: string) {
  * own class's folder. Refused (the server's row is no longer uploading): the
  * file is asked about, and one the server no longer has is let go.
  **/
-export function _bltQueueUpload(path: string, blob: Blob, info: any) {
-  var sb = getSupabase() as any;
+export function _bltQueueUpload(path: string, blob: Blob, info: { ids?: { course?: string; key?: string } } | null) {
+  var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   var ids = (info && info.ids) || {};
   var m = BULLETIN_PAGE_PATH.exec(String(path));
@@ -456,9 +464,9 @@ export function _bltQueueUpload(path: string, blob: Blob, info: any) {
   return Promise.resolve(_signInWait)
     .then(function () {
       var jpeg = blob && blob.type === 'image/jpeg' ? blob : new Blob([blob], { type: 'image/jpeg' });
-      return sb.storage.from(BULLETIN_BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
+      return sb!.storage.from(BULLETIN_BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
     })
-    .then(function (res: any) {
+    .then(function (res: { error: { statusCode?: string | number; status?: number; message?: string } | null }) {
       var err = (res && res.error) || null;
       var status = Number(err && (err.statusCode || err.status)) || 0;
       if (
@@ -473,7 +481,7 @@ export function _bltQueueUpload(path: string, blob: Blob, info: any) {
       var fileId = String(path).split('/')[1];
       var finish = { p_bulletin_file_id: fileId, p_idempotency_key: fileId };
       var quiet = { suppressSessionExpiredModal: true };
-      return Promise.resolve(_callRpcWithAuthGuard('finish_bulletin_file', finish, quiet)).then(function (ans: any) {
+      return Promise.resolve(_callRpcWithAuthGuard('finish_bulletin_file', finish, quiet)).then(function (ans: RpcResult<'finish_bulletin_file'>) {
         var data = _rpcObject(ans && ans.data);
         if (!ans || ans.error || !data || data.status !== 'gone') return { error: err };
         return _bltQueuedGone(cid, key).then(function () {
@@ -512,7 +520,7 @@ export async function _bltQueueCommit(batch: {
     });
     if (!fileIds.length) return { error: { message: 'no bulletin file', status: 422 } };
     var quiet = { suppressSessionExpiredModal: true };
-    var last: any = null;
+    var last: BulletinRow | null = null;
     for (var i = 0; i < fileIds.length; i++) {
       var fid = fileIds[i];
       var finish = { p_bulletin_file_id: fid, p_idempotency_key: fid };
@@ -590,7 +598,7 @@ export function _bltDeleteTakenBack(cid: string, entry: BulletinWaiting, id: str
   });
   return Promise.resolve(
     _writeRpc('delete_bulletin', { p_bulletin_id: id, p_idempotency_key: key }, { entryId: key }),
-  ).then(function (res: any) {
+  ).then(function (res: RpcResult<'delete_bulletin'>) {
     var gone = !res || !res.error || res.error.code === 'P0002';
     if (gone) {
       var now = _bltEntry(cid, entry.key);
@@ -680,7 +688,7 @@ export function _bltQueuedView(cid: string, list: Bulletin[]) {
 /**
  * Hook (shared/data-bulletins.js, the outbox's word on a post): true when it was a queued one.
  **/
-export function _bltQueuedEvent(kind: string, cid: string, key: string, meta: any) {
+export function _bltQueuedEvent(kind: string, cid: string, key: string, meta: BulletinQueueMeta) {
   if (!cid || !key || (kind !== 'flush:success' && kind !== 'flush:dead-letter')) return false;
   var held = _bltEntry(cid, key);
   if (!held || !held.queued) return false;
@@ -765,7 +773,7 @@ export function getBulletinWaitingPicture(key: string) {
       var first = _bltPagesOf(q, { key: key })[0];
       return first ? q.blobs(first.id) : null;
     })
-    .then(function (held: any) {
+    .then(function (held: { photo?: Blob } | null) {
       if (!held || !held.photo || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
       if (_bltDevicePictures[key]) return _bltDevicePictures[key];
       var url = URL.createObjectURL(held.photo);
@@ -829,15 +837,15 @@ export function resumeBulletinUploads() {
       }
       if (e.server) {
         if (!e.retriedFailed) {
-          var failed = _bltPagesOf(q, e).filter(function (p: any) {
+          var failed = _bltPagesOf(q!, e).filter(function (p: FvQueuedPage) {
             return p.state === 'failed' && p.path;
           });
           if (failed.length) {
             _bltEntryChange(w.cid, e.key, function (x) {
               x.retriedFailed = true;
             });
-            failed.forEach(function (p: any) {
-              q.retry(p.id);
+            failed.forEach(function (p: FvQueuedPage) {
+              q!.retry(p.id);
             });
           }
         }
@@ -846,7 +854,7 @@ export function resumeBulletinUploads() {
       if (!_bltOutboxHas(e.key)) _bltQueuedSend(w.cid, e.key);
     });
     _bltSweepOrphans().then(function () {
-      q.send();
+      q!.send();
     });
   });
 }

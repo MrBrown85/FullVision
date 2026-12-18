@@ -320,6 +320,8 @@ interface FvQueuedPage {
   hash?: string;
   /** The path the server named for the page, once placed. */
   path?: string;
+  /** Where the page stands in the queue (failed, …). */
+  state?: string;
   blob: Blob;
   thumb: Blob;
   width?: number;
