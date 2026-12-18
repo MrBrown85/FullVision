@@ -67,7 +67,7 @@ export const QuizCardFix = (function () {
     return m.students
       .filter((s: QzResultsStudent) => {
         const at = s.sug.counted && s.sug.counted.attempt_id;
-        const raw = at && (s.row.tries || []).find((t: any) => t.attempt_id === at);
+        const raw = at && (s.row.tries || []).find(t => t.attempt_id === at);
         return !!raw && (raw.fixes || []).length > 0;
       })
       .map((s: QzResultsStudent) => s.sid);

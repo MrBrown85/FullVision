@@ -165,12 +165,12 @@ export const QuizCardKit = (function () {
         .find(x => x.waiting > 0) ||
       tries[tries.length - 1] ||
       null;
-    const raw = (t && s.row.tries.find((x: any) => x.attempt_id === t.attempt_id)) || null;
+    const raw = (t && s.row.tries.find(x => x.attempt_id === t.attempt_id)) || null;
     return { t: t, raw: raw };
   }
 
   /** A quiz's questions in the key's order, as every view numbers them, whatever order a student saw.*/
-  const keyOrder = (m: QzResultsModel) => m.questions.filter((q: any) => !q.archived_at);
+  const keyOrder = (m: QzResultsModel) => m.questions.filter(q => !q.archived_at);
 
   /** The students the card lists: under Assignments' To Grade, Submitted or Not In (teacher/assign-show.js) only the
    * ones it counts or has shown, as every other card lists them; else, or when that leaves none, the class.

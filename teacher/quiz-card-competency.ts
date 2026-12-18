@@ -19,7 +19,7 @@ export const QuizCardCompetency = (function () {
     if (!t) return 0;
     const qs = G.QuizCardKit.keyOrder(m);
     const waits = (q: any) => (t.questions[q.id] || {}).result === 'waiting';
-    const at = qs.findIndex((q: any) => q.tag_id === tagId && waits(q));
+    const at = qs.findIndex(q => q.tag_id === tagId && waits(q));
     return (at >= 0 ? at : qs.findIndex(waits)) + 1;
   }
 

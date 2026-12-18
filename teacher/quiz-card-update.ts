@@ -110,9 +110,9 @@ export const QuizCardUpdate = (function () {
    * One move of an update, in words: "Sam, Data Patterns: Developing to Proficient".
    **/
   function _move(m: QzResultsModel, c: any) {
-    const who = m.students.find((x: any) => x.sid === c.sid)!.first;
+    const who = m.students.find(x => x.sid === c.sid)!.first;
     if (!m.points) {
-      const tag = m.tags.find((t: any) => t.id === c.key)!;
+      const tag = m.tags.find(t => t.id === c.key)!;
       return who + ', ' + tag.name + ': ' + _word(c.replaces.score, c.replaces.mod) + ' to ' + _word(c.level, c.mod);
     }
     if (G.isCompletionScored(m.a))

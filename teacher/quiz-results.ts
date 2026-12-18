@@ -275,7 +275,7 @@ export var QuizResults = (function () {
         '</button>'
       );
     var on = R && R.sel && R.sel.sid === s.sid && R.sel.tagId === c.tagId;
-    var tag = m.tags.find(function (x: any) {
+    var tag = m.tags.find(function (x) {
       return x.id === c.tagId;
     });
     var label =
@@ -319,13 +319,13 @@ export var QuizResults = (function () {
     var one = quizSuggestions(
       m.questions,
       null,
-      s.row.tries.filter(function (x: any) {
+      s.row.tries.filter(function (x) {
         return x.attempt_id === t.attempt_id;
       }),
       {
         tries: 1,
         scoring: m.points ? 'points' : 'competencies',
-        tagIds: m.tags.map((x: any) => x.id),
+        tagIds: m.tags.map(x => x.id),
         maxPoints: pieceTotal(m.a),
         back: m.quiz.corrections || null,
       },
@@ -365,7 +365,7 @@ export var QuizResults = (function () {
     var head =
       '<tr><th scope="col">Student</th>' +
       m.tags
-        .map(function (t: any) {
+        .map(function (t) {
           return '<th scope="col">' + esc((t.code ? t.code + ' ' : '') + t.name) + '</th>';
         })
         .join('') +
@@ -602,7 +602,7 @@ export var QuizResults = (function () {
       t.find(function (x: any) {
         return x.try === shownTry;
       }) || t[t.length - 1];
-    var raw = s.row.tries.find(function (x: any) {
+    var raw = s.row.tries.find(function (x) {
       return x.attempt_id === tm.attempt_id;
     });
     var tabs = '';
@@ -636,15 +636,15 @@ export var QuizResults = (function () {
           .join('') +
         '</span></div>';
     var answers: Record<string, any> = {};
-    ((raw && raw.answers) || []).forEach(function (a: any) {
+    ((raw && raw.answers) || []).forEach(function (a) {
       answers[a.question_id] = a;
     });
     var codes: Record<string, string> = {};
-    m.tags.forEach(function (x: any) {
+    m.tags.forEach(function (x) {
       codes[x.id] = x.code || x.name;
     });
     var list = G.QuizCardKit.keyOrder(m)
-      .map(function (q: any, i: number) {
+      .map(function (q, i: number) {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
         const hand = /^(short|number)$/.test(q.kind) && !!a && (r.result === 'waiting' || a.given_points != null);
@@ -691,7 +691,7 @@ export var QuizResults = (function () {
     return (
       '<ol class="quiz-q-list">' +
       m.questions
-        .map(function (q: any, i: number) {
+        .map(function (q, i: number) {
           var right = 0;
           var of = 0;
           var picks: Record<string, number> = {};
@@ -719,11 +719,11 @@ export var QuizResults = (function () {
             return picks[y] - picks[x];
           })[0];
           var topChoice = top
-            ? (q.choices || []).find(function (c: any) {
+            ? (q.choices || []).find(function (c) {
                 return c.id === top;
               })
             : null;
-          var tag = m.tags.find(function (x: any) {
+          var tag = m.tags.find(function (x) {
             return x.id === q.tag_id;
           });
           var pct = of ? Math.round((100 * right) / of) : 0;
@@ -807,7 +807,7 @@ export var QuizResults = (function () {
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   function _stepperHtml(m: QzResultsModel) {
     if (!R || !R.sel || !R.sel.tagId || m.points) return '';
-    var s = m.students.find(function (x: any) {
+    var s = m.students.find(function (x) {
       return x.sid === R.sel!.sid;
     });
     var c =
@@ -816,7 +816,7 @@ export var QuizResults = (function () {
         return x.tagId === R.sel!.tagId;
       });
     if (!c || c.state !== 'level' || c.held) return '';
-    var tag = m.tags.find(function (x: any) {
+    var tag = m.tags.find(function (x) {
       return x.id === c.tagId;
     });
     var i = _step(c.shown);
