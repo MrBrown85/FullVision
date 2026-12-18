@@ -89,7 +89,7 @@ export const ReportQuestionnaire = (function () {
      ReportScores.withReportScores every time they are called, from a
      click, a timer or a redraw alike. What this screen keeps to draw
      faster (_factsCache, _staleCache, _claimCache, _shared) is keyed by the set. */
-  var _inReportScores = function (fn: Function) {
+  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
   var headerGrade = _inReportScores(headerGradeBare);
@@ -1004,7 +1004,7 @@ export const ReportQuestionnaire = (function () {
      (the whole map); a cleared habit is taken out of it. The slider, the
      count and the comment's habits sentence change in place, nothing else
      redraws. */
-  function tqRate(key: string, value: number) {
+  function tqRate(key: string, value: number | string) {
     var st = _current();
     if (!st) return;
     tqSaveCurrentIfNeeded();
@@ -1120,10 +1120,10 @@ export const ReportQuestionnaire = (function () {
       return c.level > 0;
     });
     var out = {} as Record<string, string>;
-    CommentBank.strongestOf(list as any).forEach(function (c: QnComp) {
+    CommentBank.strongestOf(list).forEach(function (c: QnComp) {
       out[c.id] = 'Strength';
     });
-    var low = CommentBank.nextStepOf(list as any);
+    var low = CommentBank.nextStepOf(list);
     if (low) out[low.id] = 'Next step';
     return out;
   }

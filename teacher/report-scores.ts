@@ -108,6 +108,7 @@ export const ReportScores = (function () {
 
   /* `fn` as a function that always runs in the surface's set: same
      arguments, same `this`, same result. */
+  function scoped<F extends (...a: never[]) => unknown>(surface: string, fn: F): F;
   function scoped<R>(surface: string, fn: { apply(thisArg: unknown, args: IArguments): R }) {
     _row(surface);
     return /** @this {unknown} */ function (this: unknown) {

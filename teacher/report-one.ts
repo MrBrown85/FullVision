@@ -29,7 +29,7 @@ export const ReportOne = (function () {
   /* One Report is drawn in the set of scores Progress Reports use
      (teacher/report-scores.js): each function named here runs inside
      ReportScores.withReportScores every time it is called. */
-  var _inReportScores = function (fn: Function) {
+  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('progress', fn);
   };
   var partHtml = _inReportScores(partHtmlBare);

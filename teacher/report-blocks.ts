@@ -32,7 +32,7 @@ export const ReportBlocks = (function () {
      ReportScores.withReportScores every time it is called, from a click, a
      timer or another module alike, so no block reads a grade outside it.
      A block drawn for another surface (a phone copy) takes that one's set. */
-  const _inReportScores = <F>(fn: F): F => (ReportScores as any).scoped('progress', fn);
+  const _inReportScores = <F extends (...a: never[]) => unknown>(fn: F): F => ReportScores.scoped('progress', fn);
   var renderReportBlock = _inReportScores(renderReportBlockBare);
   var focusArea = _inReportScores(focusAreaBare);
   var renderBlockHeader = _inReportScores(renderBlockHeaderBare);

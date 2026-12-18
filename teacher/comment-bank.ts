@@ -45,7 +45,7 @@ export const CommentBank = (function () {
      they are called, so the facts, Generate and every check made from
      them leave out what that set leaves out. Called from a printed block,
      they take the report's set. */
-  var _inReportScores = function (fn: Function) {
+  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
   var facts = _inReportScores(factsBare);
