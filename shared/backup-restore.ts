@@ -855,8 +855,7 @@ export const FVBackupRestore = (function () {
     var payload = backupToPayload(remapped, course);
     var cache: Record<string, unknown> = {};
     Object.keys(CACHE_FIELDS).forEach(function (key) {
-      if (remapped[key as keyof BackupFile] === undefined || remapped[key as keyof BackupFile] === null)
-        return;
+      if (remapped[key as keyof BackupFile] === undefined || remapped[key as keyof BackupFile] === null) return;
       cache[CACHE_FIELDS[key]] =
         key === 'students' ? remapped.students.map(stripOriginal) : remapped[key as keyof BackupFile];
     });

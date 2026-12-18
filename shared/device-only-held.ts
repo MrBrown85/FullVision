@@ -143,9 +143,7 @@ const ONLY_HERE_ITEMS = [
     item: 'C held',
     add: (v: Json, held: Counts) =>
       keysOf(v).forEach(sid =>
-        keysOf((v as Bag)[sid]).forEach(
-          term => (held['C self held'] += keysOf(((v as Bag)[sid] as Bag)[term]).length),
-        ),
+        keysOf((v as Bag)[sid]).forEach(term => (held['C self held'] += keysOf(((v as Bag)[sid] as Bag)[term]).length)),
       ),
   },
   {

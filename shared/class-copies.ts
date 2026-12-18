@@ -126,7 +126,9 @@ const routed = (part: string, cid: string | null | undefined) => cachedClass(cid
 /**
  * The class's record, which stays in localStorage: it answers before IndexedDB opens.
  **/
-function metaOf(cid: string): { store?: import('./class-copies-idb.ts').Store; owner?: unknown; version?: unknown } | null {
+function metaOf(
+  cid: string,
+): { store?: import('./class-copies-idb.ts').Store; owner?: unknown; version?: unknown } | null {
   try {
     return JSON.parse(inLocalStorage.get('bundle-meta', cid) || 'null');
   } catch (e) {

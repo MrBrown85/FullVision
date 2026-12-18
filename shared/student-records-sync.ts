@@ -45,12 +45,7 @@ interface ReplayApi extends Pick<V2Api, 'saveCoreSelfAssessment' | 'saveTermRati
 }
 
 /**@param depth how far below the student one entry is */
-async function _readStudentRecords(
-  cid: string,
-  field: RecordField,
-  read: RecordsRead | undefined,
-  depth: number,
-) {
+async function _readStudentRecords(cid: string, field: RecordField, read: RecordsRead | undefined, depth: number) {
   try {
     const res = read && (await read(cid));
     if (!res || res.error) return;
@@ -120,19 +115,16 @@ export const StudentRecordsSync = {
     if (!_writesEnabled() || !window.v2) return;
     try {
       const v2 = window.v2 as V2Api & ReplayApi;
-      const each = <V>(map: Record<string, Record<string, V>> | undefined, fn: (a: string, b: string, value: V) => void) =>
-        Object.keys(map || {}).forEach(a => Object.keys(map![a] || {}).forEach(b => fn(a, b, map![a][b])));
+      const each = <V>(
+        map: Record<string, Record<string, V>> | undefined,
+        fn: (a: string, b: string, value: V) => void,
+      ) => Object.keys(map || {}).forEach(a => Object.keys(map![a] || {}).forEach(b => fn(a, b, map![a][b])));
       each(held.goals, (sid, sec, text) => text && v2.saveGoal(sid, sec, text));
       each(
         held.reflections,
         (sid, sec, r) =>
           r &&
-          v2.saveReflection(
-            sid,
-            sec,
-            (r as { text: string }).text,
-            (r as { confidence?: number }).confidence || null,
-          ),
+          v2.saveReflection(sid, sec, (r as { text: string }).text, (r as { confidence?: number }).confidence || null),
       );
       each(held.coreSelf, (sid, term, cores) =>
         Object.keys(cores || {}).forEach(core => {

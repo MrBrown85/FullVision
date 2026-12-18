@@ -15,7 +15,7 @@ let _heard = false;
 
 /** One change, through the outbox, with its own idempotency key. Entries with the same `key` leave in order.
  * */
-export function sendChange(name: string, params: Record<string, any>, key: string, madeAt: string) {
+export function sendChange(name: string, params: QueuePayload, key: string, madeAt: string) {
   _sends++;
   const id = _newEntryId();
   const done = _writeRpc(name, Object.assign({}, params, { p_idempotency_key: id }), { entryId: id, key, madeAt });
@@ -24,7 +24,7 @@ export function sendChange(name: string, params: Record<string, any>, key: strin
 
 /** A list function's answer, or null: Demo Mode, offline, a failed read, or a change sent or landed while it was in
  * the air (the answer may not hold it).*/
-export async function readPart(name: string, params: Record<string, any>): Promise<Record<string, any> | null> {
+export async function readPart<T = Record<string, unknown>>(name: string, params: QueuePayload): Promise<T | null> {
   if (!_useSupabase || _isDemoSession() || !navigator.onLine) return null;
   if (!_heard && window.v2Queue) {
     _heard = true;
@@ -35,7 +35,7 @@ export async function readPart(name: string, params: Record<string, any>): Promi
   const before = _sends;
   try {
     const res = await _callRpcWithAuthGuard(name, params, { suppressSessionExpiredModal: true });
-    return !res || res.error || before !== _sends ? null : _rpcObject(res.data) || {};
+    return !res || res.error || before !== _sends ? null : ((_rpcObject(res.data) || {}) as T);
   } catch (e) {
     return null;
   }
@@ -43,11 +43,9 @@ export async function readPart(name: string, params: Record<string, any>): Promi
 
 /** Is a write of one of these kinds waiting in the outbox? A read does not replace the device's copy while one is.
  **/
-export function writeWaits(names: string[], mine: (payload: Record<string, any>) => boolean) {
+export function writeWaits(names: string[], mine: (payload: QueuePayload) => boolean) {
   const outbox = window.v2Queue;
-  return (
-    !!outbox && names.some(name => outbox.queued(name).some((e: { payload: Record<string, any> }) => mine(e.payload)))
-  );
+  return !!outbox && names.some(name => outbox.queued(name).some((e: { payload: QueuePayload }) => mine(e.payload)));
 }
 
 /** True the first time it is asked for a part of a class on this device, and notes it (a view key).

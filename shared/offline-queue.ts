@@ -146,7 +146,7 @@ export const v2Queue = (function () {
   var _listeners: QueueListener[] = [];
 
   // In-memory state for this page. Entries themselves live in localStorage.
-  var _send: ((endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any) | null = null; // (endpoint, payload, options) → Promise<{data, error}>
+  var _send: ((endpoint: string, payload: QueuePayload, options: QueueSendOptions) => unknown) | null = null; // (endpoint, payload, options) → Promise<{data, error}>
   var _isPaused = function () {
     return false;
   };
@@ -172,7 +172,7 @@ export const v2Queue = (function () {
   var _usingLocks =
     typeof navigator !== 'undefined' && !!navigator.locks && typeof navigator.locks.request === 'function';
   var _lockAbort: { abort: () => void; signal?: AbortSignal } | null = null; // AbortController of a Web Locks request still waiting
-  var _lockRelease: ((value?: any) => void) | null = null; // resolves the held lock's callback, letting it go
+  var _lockRelease: ((value?: unknown) => void) | null = null; // resolves the held lock's callback, letting it go
   var _heartbeat: ReturnType<typeof setInterval> | null = null; // lease refresh / takeover timer (fallback only)
   var _channel: BroadcastChannel | null = null; // BroadcastChannel to the other tabs
   var _flushReplies: Record<string, (result?: QueueFlushResult) => void> = {}; // request id → resolve for a flush() another tab ran
@@ -223,8 +223,9 @@ export const v2Queue = (function () {
      (not stored) so a local id that rewrite() replaces is followed. */
   function _assessmentOf(entry: QueueEntry): string | null {
     var p = entry.payload || {};
-    if (BARRIER_ENDPOINTS.test(entry.endpoint) && entry.endpoint !== 'clear_column_scores') return p.p_id || null;
-    return p.p_assessment_id || null;
+    if (BARRIER_ENDPOINTS.test(entry.endpoint) && entry.endpoint !== 'clear_column_scores')
+      return (p.p_id as string) || null;
+    return (p.p_assessment_id as string) || null;
   }
 
   function _isBarrier(entry: QueueEntry) {
@@ -241,7 +242,7 @@ export const v2Queue = (function () {
     if (entry.endpoint !== 'import_json_restore') return null;
     if (_restoreIdsByEntry[entry.id]) return _restoreIdsByEntry[entry.id];
     var ids: QueueIdSet = {};
-    var tables = (entry.payload && entry.payload.p_payload) || {};
+    var tables = ((entry.payload && entry.payload.p_payload) || {}) as Record<string, Record<string, unknown>[]>;
     Object.keys(tables).forEach(function (name) {
       if (!Array.isArray(tables[name])) return;
       tables[name].forEach(function (row) {
@@ -281,7 +282,7 @@ export const v2Queue = (function () {
     const gives = /^(return_grades|return_work|return_for_revision|take_back_return)$/.test(entry.endpoint);
     if (!gives || !p.p_assessment_id) return null;
     var ids: QueueIdSet = {};
-    ids[p.p_assessment_id] = true;
+    ids[p.p_assessment_id as string] = true;
     ((Array.isArray(p.p_enrollment_ids) ? p.p_enrollment_ids : []) as unknown[]).forEach(function (sid) {
       if (typeof sid === 'string') ids[sid] = true;
     });
@@ -385,7 +386,7 @@ export const v2Queue = (function () {
   function _fields(entry: QueueEntry): string[] | null {
     var param = entry && FIELDS_PARAM[entry.endpoint];
     if (!param) return null;
-    var p = entry.payload && entry.payload[param];
+    var p = (entry.payload && entry.payload[param]) as Record<string, unknown> | null;
     if (!p || typeof p !== 'object') return [];
     // A class-settings write sets only the fields it names once it says so
     // (shared/data.js FV_SETTINGS_CHANGED_ONLY). One without the mark is
@@ -442,8 +443,8 @@ export const v2Queue = (function () {
     if (!left.length) return null;
     if (left.length === theirs.length) return entry;
     var param = FIELDS_PARAM[entry.endpoint];
-    var whole = entry.payload[param];
-    var wire: Record<string, any> = {};
+    var whole = entry.payload[param] as Record<string, unknown>;
+    var wire: Record<string, unknown> = {};
     left.forEach(function (k) {
       wire[k] = whole[k];
     });
@@ -582,17 +583,17 @@ export const v2Queue = (function () {
      this, the file stopped here, v2Queue was never set, and the page's saves went once, with no retry. */
   function _plainMirror(): OutboxMirror {
     const keys = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1' };
-    const read = function (name: 'q' | 'dead'): any {
-      let v: any = null;
+    const read = function (name: 'q' | 'dead'): QueueFile | QueueEntry[] {
+      let v: unknown = null;
       try {
         v = JSON.parse(localStorage.getItem(keys[name]) || 'null');
       } catch (e) {}
       if (name === 'dead') return Array.isArray(v) ? v : [];
-      return v && Array.isArray(v.entries) ? v : { entries: [], last_flush_at: null };
+      return v && Array.isArray((v as QueueFile).entries) ? (v as QueueFile) : { entries: [], last_flush_at: null };
     };
     return {
-      queue: () => read('q'),
-      failed: () => read('dead'),
+      queue: () => read('q') as QueueFile,
+      failed: () => read('dead') as QueueEntry[],
       save: function (name, after, flushedAt, done) {
         const answer: OutboxAnswer = { lost: [], error: null };
         try {
@@ -1064,7 +1065,7 @@ export const v2Queue = (function () {
   ): Promise<QueueResult> & { refused?: string } {
     opts = opts || {};
     payload = payload || {};
-    var id = opts.id || payload.p_idempotency_key || _uuid4();
+    var id = opts.id || (payload.p_idempotency_key as string) || _uuid4();
     // Its key, what it waits on, its guard and when it was made go to the entry as they are.
     var queued = enqueue(endpoint, payload, Object.assign({}, opts, { id: id, noFlush: true }));
     if (!queued.ok) {
@@ -1083,7 +1084,7 @@ export const v2Queue = (function () {
   }
 
   function _sendNow(endpoint: string, payload: QueuePayload, options: QueueSendOptions): Promise<QueueResult> {
-    if (_send) return Promise.resolve(_send(endpoint, payload, options));
+    if (_send) return Promise.resolve(_send(endpoint, payload, options) as QueueResult | Promise<QueueResult>);
     var sb = typeof getSupabase === 'function' ? getSupabase() : null;
     if (!sb) return Promise.resolve({ data: null, error: { message: 'no_supabase' } });
     return Promise.resolve(sb.rpc(endpoint, payload));
@@ -1814,7 +1815,7 @@ export const v2Queue = (function () {
     if (_holding) dropHeld();
   });
   window.addEventListener('pageshow', claim);
-  let _readyResolve: (value?: any) => void = function (): void {};
+  let _readyResolve: (value?: unknown) => void = function (): void {};
   const _ready = new Promise(resolve => (_readyResolve = resolve));
   /* The store has loaded (on IndexedDB, with the notes put back and the old outbox taken in): now this tab may send. */
   function _onLoaded() {
