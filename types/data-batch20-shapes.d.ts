@@ -408,11 +408,11 @@ interface B20Bundle {
   learning_map?: B20ServerRow;
   withdrawn_students?: unknown;
   observations?: B20ServerRow;
-  profiles?: any[];
+  profiles?: AnyMap[];
   term_ratings?: B20BundleTermRating[];
   report_config?: B20ServerRow | null;
-  custom_tags?: any[];
-  observation_templates?: any[];
+  custom_tags?: string[];
+  observation_templates?: FvObsTemplate[];
   course_config?: B20ServerRow | null;
   version?: number | string | null;
 }

@@ -1175,7 +1175,7 @@ export function _workServerView(cid: string): FvStoredWork {
   var deleted: Record<string, boolean> = {};
   queuedTo('delete_submission', function () {
     return true;
-  }).forEach(function (e: any) {
+  }).forEach(function (e: QueueEntry) {
     deleted[e.payload.p_submission_id] = true;
   });
   subs = subs.filter(function (s) {
@@ -1192,7 +1192,7 @@ export function _workServerView(cid: string): FvStoredWork {
   // Handed In on Paper, not answered yet.
   queuedTo('mark_handed_in_paper', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id);
-  }).forEach(function (e: any) {
+  }).forEach(function (e: QueueEntry) {
     var aid = e.payload.p_assessment_id;
     (e.payload.p_enrollment_ids || []).forEach(function (sid: string) {
       if (sentFor(sid, aid)) return;
@@ -1717,7 +1717,7 @@ export function _workUploadAbandon(key: string) {
    the page was reloaded) the photos are not dropped without a word: see
    _workRefusedAfterSent. Returns the answer as the screens take it. Runs
    once per answer; a second call for the same start does nothing. */
-export function _workUploadStarted(key: string, data: Record<string, any>) {
+export function _workUploadStarted(key: string, data: unknown) {
   var all = _workUploads();
   var rec = all[key];
   var res = _rpcObject(data);
