@@ -101,11 +101,11 @@ export const QuizCardGradeDraw = (function () {
 
   /** What a student's total reads, or null while a Text answer waits: the counted try's points, and on a points quiz
    * the score (saved, or suggested) out of the student's own total, as calc.js reads it.*/
-  function _total(v: any, s: any) {
+  function _total(v: any, s: QzResultsStudent) {
     if (!s.sug.counted || s.sug.total.state === 'waiting') return null;
     if (v.kind !== 'score') return { text: outOf(s.sug.total.earned, s.sug.total.possible), held: false };
     const held = s.heldPoints != null;
-    const value = held ? s.heldPoints.value : s.sug.score;
+    const value = held ? s.heldPoints!.value : s.sug.score;
     if (value == null) return null;
     const r = G.studentPointsReading(v.m.cid, s.sid, v.m.a, value, held ? undefined : s.sug.outOf);
     return { text: r.score + ' / ' + r.outOf, score: r.score, outOf: r.outOf, percent: r.percent, held: held };
@@ -114,7 +114,7 @@ export const QuizCardGradeDraw = (function () {
   /**
    * The words on a student's row in the list.
    **/
-  function _figure(v: any, s: any) {
+  function _figure(v: any, s: QzResultsStudent) {
     if (s.status === 'EXC') return '<span class="quiz-grade-fig">Excused</span>';
     if (s.status === 'NS') return '<span class="quiz-grade-fig">Missing</span>';
     const later = G.QuizCardLater.word(v, s); // Writes Dec 9 (quiz slice H2)
@@ -133,11 +133,11 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** A Complete/Incomplete student's row: the mark, or the blanks that keep a suggestion from being Complete.*/
-  function _markFigure(s: any) {
+  function _markFigure(s: QzResultsStudent) {
     const held = s.heldPoints;
     if (held == null && s.sug.counted && s.sug.counted.blank)
       return '<span class="quiz-grade-chip">' + esc(plural(s.sug.counted.blank, 'Blank', 'Blanks')) + '</span>';
-    const done = held == null ? s.sug.complete : held.value > 0;
+    const done = held == null ? s.sug.complete : held.value! > 0;
     return '<span class="quiz-grade-fig">' + (done ? 'Complete' : 'Incomplete') + '</span>';
   }
 
@@ -147,7 +147,7 @@ export const QuizCardGradeDraw = (function () {
       G.QuizCardUpdate.only(v) +
       G.QuizCardUpdate.shown(v)
         .map(
-          (s: any) =>
+          (s: QzResultsStudent) =>
             '<li><button type="button" class="quiz-grade-row' +
             (s.sug.tries.length && s.status !== 'EXC' ? '' : ' is-off') +
             '" data-qg="student" data-sid="' +

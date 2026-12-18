@@ -18,7 +18,7 @@ export const QuizCreatorNumber = (function () {
   'use strict';
 
   /* Made right for a Number: no unit, no Fractions, Unit Required off, Missing Unit To Assess (the board's). */
-  function fresh(q: any) {
+  function fresh(q: QzQuestion) {
     if (typeof q.unit !== 'string') q.unit = '';
     if (typeof q.fractions !== 'boolean') q.fractions = false;
     if (typeof q.unitReq !== 'boolean') q.unitReq = false;
@@ -26,7 +26,7 @@ export const QuizCreatorNumber = (function () {
   }
 
   /* From list_quiz's question: its body and rules. */
-  function fromSaved(q: any, r: any) {
+  function fromSaved(q: QzQuestion, r: any) {
     const b = r.body || {};
     const rules = (r.key && r.key.rules) || {};
     Object.assign(q, { unit: b.unit || '', fractions: b.fractions === true, unitReq: rules.unit_required === true });
@@ -38,21 +38,21 @@ export const QuizCreatorNumber = (function () {
 
   /** The right answer's fractions while Fractions Accepted may be on: a fraction over 2 to 16, and no Within.
    **/
-  function _forms(q: any) {
+  function _forms(q: QzQuestion) {
     const a = String(q.answer).trim();
     return a && !String(q.within).trim() ? quizNumberFractions(Number(a)) : null;
   }
   /** Fractions Accepted saved on, with answers: it stays on.*/
-  const _fracHeld = (q: any) => !!q.answered && !!q.fracWas;
+  const _fracHeld = (q: QzQuestion) => !!q.answered && !!q.fracWas;
   /** Fractions Accepted on, as it is saved: once on it stays on until the teacher turns it off (or for good once
    * answered), whatever Within and the right answer become.*/
-  const _fractions = (q: any) => _fracHeld(q) || !!q.fractions;
+  const _fractions = (q: QzQuestion) => _fracHeld(q) || !!q.fractions;
   /** Whether the Fractions Accepted row shows: for a right answer that is a fraction, or while it is on.*/
-  const _fracShown = (q: any) => !!_forms(q) || _fractions(q);
-  const _unit = (q: any) => quizTrim(q.unit);
+  const _fracShown = (q: QzQuestion) => !!_forms(q) || _fractions(q);
+  const _unit = (q: QzQuestion) => quizTrim(q.unit);
 
   /** "Accepts 2.25, 9/4 or 2 1/4" with Fractions Accepted, else '' (the plain chip's words stand).*/
-  function rangeWords(q: any) {
+  function rangeWords(q: QzQuestion) {
     const f = _fractions(q) ? _forms(q) : null;
     if (!f) return '';
     const all = [quizNumberFigure(Number(String(q.answer).trim())), f.improper].concat(f.mixed ? [f.mixed] : []);
@@ -60,7 +60,7 @@ export const QuizCreatorNumber = (function () {
   }
 
   /* What is wrong, beside the unit. */
-  function problems(q: any, list: { field: string; text: string }[]) {
+  function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     if ([..._unit(q)].length > QUIZ_NUMBER_UNIT_MAX)
       list.push({ field: 'unit', text: 'A unit can be up to 20 characters.' });
     else if (q.answered && quizTrim(q.unitWas || '') && !_unit(q))
@@ -72,7 +72,7 @@ export const QuizCreatorNumber = (function () {
 
   /* As save_quiz takes it, into the question given, which it returns (a card question as calc.js reads it, for the
      Undo bar). */
-  function toSave(q: any, into: any) {
+  function toSave(q: QzQuestion, into: QzOut) {
     const body = {} as { unit?: string; fractions?: boolean };
     if (_unit(q)) body.unit = _unit(q);
     if (_fractions(q)) body.fractions = true;
@@ -86,7 +86,7 @@ export const QuizCreatorNumber = (function () {
   /**
    *@param bad the drawing's mark for a field with a problem
    */
-  function field(q: any, bad: string) {
+  function field(q: QzQuestion, bad: string) {
     return (
       `<label class="qz-fld"><span class="qz-label">Unit</span><input type="text" class="qz-field qz-unitf" ` +
       `maxlength="${QUIZ_NUMBER_UNIT_MAX}" data-quiz-f="unit" data-k="${q.k}" ` +
@@ -96,7 +96,7 @@ export const QuizCreatorNumber = (function () {
 
   /* Fractions Accepted, Unit Required and Missing Unit, each drawn and hidden until it applies. */
   // html-safe: fixed words; the key is this device's
-  function switches(q: any) {
+  function switches(q: QzQuestion) {
     const k = q.k;
     const sw = (v: string, name: string, on: boolean, shown: boolean, held?: boolean) =>
       `<div class="qz-line" data-num="${v}"${shown ? '' : ' hidden'}><span class="qz-line-name" id="qz-${v}-${k}">` +
@@ -119,7 +119,7 @@ export const QuizCreatorNumber = (function () {
   }
 
   /* A click on one of its own controls; false when it is not one. */
-  function edit(qc: string, q: any, v: string, draw: (sel?: string) => void) {
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
     const at = '.quiz-edit[data-k="' + q.k + '"] ';
     if (qc === 'frac' && _fracHeld(q)) return true;
     if (qc === 'frac' || qc === 'unitReq') {
@@ -134,20 +134,20 @@ export const QuizCreatorNumber = (function () {
 
   /* Typing (the builder's input): the unit is kept, and each row shows or hides as the answer, Within and the unit
      now allow (the builder rewrites the chip). */
-  function typed(q: any, f: string, v: string, el: HTMLElement) {
+  function typed(q: QzQuestion, f: string, v: string, el: HTMLElement) {
     if (f === 'unit') q.unit = v;
     const box = el.closest('.quiz-edit');
     if (!box) return;
     const rows: [string, boolean][] = [
       ['frac', _fracShown(q)],
       ['unitReq', !!_unit(q)],
-      ['missing', !!_unit(q) && q.unitReq],
+      ['missing', !!_unit(q) && q.unitReq!],
     ];
     rows.forEach(([n, shown]) => box.querySelector('[data-num="' + n + '"]')?.toggleAttribute('hidden', !shown));
   }
 
   /** What the key is, for the Undo bar's "the key changed": the unit and the switches.*/
-  function keyOf(q: any) {
+  function keyOf(q: QzQuestion) {
     return [_unit(q), _fractions(q), !!q.unitReq, q.missing];
   }
 

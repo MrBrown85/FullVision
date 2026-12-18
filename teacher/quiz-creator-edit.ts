@@ -12,11 +12,11 @@ import { esc } from '../shared/html.ts';
 export var QuizCreatorEdit = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the board's icons
-  let P: any = null; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the board's icons
+  let P: QzPieces = null!; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
 
-  function bind(readers: any, icons: any, pieces: any) {
+  function bind(readers: QzReaders, icons: any, pieces: any) {
     api = readers;
     I = icons;
     P = pieces;
@@ -24,20 +24,20 @@ export var QuizCreatorEdit = (function () {
   function _ui() {
     return QuizCreator.ui();
   }
-  function _locked(q: any) {
+  function _locked(q: QzQuestion) {
     return !!q.answered;
   }
 
   /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures; with Fractions Accepted its forms
      (teacher/quiz-creator-number.js). */
-  function _rangeWords(q: any) {
+  function _rangeWords(q: QzQuestion) {
     if (QuizCreatorNumber.rangeWords(q)) return QuizCreatorNumber.rangeWords(q);
     let r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
     if (!r) return '';
     return r[0] === r[1] ? 'Accepts ' + r[0] + ' Only' : 'Accepts ' + r[0] + ' to ' + r[1];
   }
   // html-safe: the typed numbers through esc; the unit and its switches through QuizCreatorNumber
-  function number(q: any) {
+  function number(q: QzQuestion) {
     // Number With a Unit (slice T5): its Unit and switches, behind quizTypes.
     let unit = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
     let box = function (f: string, label: string, more: string) {
@@ -75,10 +75,10 @@ export var QuizCreatorEdit = (function () {
 
   /* One right-answer mark beside a choice: a round mark, or a square one for Multiple Answers. */
   // html-safe: choice words through esc; ids are this device's UUIDs
-  function _choiceRow(q: any, c: any, j: number) {
+  function _choiceRow(q: QzQuestion, c: any, j: number) {
     let L = api.limits();
     let letter = String.fromCharCode(65 + j);
-    let right = q.answer.indexOf(c.id) >= 0;
+    let right = (q.answer as string[]).indexOf(c.id) >= 0;
     let cantRm = _locked(q) || q.choices.length <= L.choicesMin;
     let key = q.multiple ? ' is-box" role="checkbox' : '" role="radio';
     let mark = esc('Right answer: ' + (c.text.trim() || 'Choice ' + letter));
@@ -103,7 +103,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   // html-safe: fixed words, and the choices through _choiceRow
-  function _choices(q: any) {
+  function _choices(q: QzQuestion) {
     let L = api.limits();
     let off = _locked(q) ? ' disabled' : '';
     return (
@@ -135,7 +135,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   // html-safe: fixed words
-  function _trueFalse(q: any) {
+  function _trueFalse(q: QzQuestion) {
     let opt = function (w: string) {
       let on = q.answer === (w === 'True');
       return (
@@ -164,12 +164,12 @@ export var QuizCreatorEdit = (function () {
 
   /* The bar: Question N, the type menu (off once answered), Type and Choices Locked, ⋯. */
   // html-safe: kinds' names through esc
-  function _bar(q: any, i: number) {
+  function _bar(q: QzQuestion, i: number) {
     let U = _ui();
-    let kind = api.kinds().find((x: any) => x.kind === q.kind) || { label: 'Question' };
+    let kind = api.kinds().find(x => x.kind === q.kind) || { label: 'Question' };
     let items = api
       .kinds()
-      .map((x: any) => P.radio('kind', q.k, x.kind, QuizCreatorDraw.icon(x.kind), x.label, x.kind === q.kind))
+      .map(x => P.radio('kind', q.k, x.kind, QuizCreatorDraw.icon(x.kind), x.label, x.kind === q.kind))
       .join('');
     return (
       '<div class="qz-edit-bar"><span class="qz-edit-label" id="qz-e-' +
@@ -202,13 +202,13 @@ export var QuizCreatorEdit = (function () {
 
   /* The Competency menu. */
   // html-safe: competency names through esc
-  function _tagField(q: any) {
+  function _tagField(q: QzQuestion) {
     let tag = P.tag(q.tag);
     let k = q.k;
     let items =
       api
         .tags()
-        .map((t: any) => P.radio('tag', k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
+        .map(t => P.radio('tag', k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
         .join('') + P.radio('tag', k, '', I.tag, 'No Competency', !tag);
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-t-${k}">Competency</span><span class="qz-anchor">` +
@@ -222,7 +222,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The Points stepper: a point at a time, from 0 to the most a question may be worth. */
   // html-safe: the typed points through esc
-  function _points(q: any) {
+  function _points(q: QzQuestion) {
     let k = q.k;
     let p = api.pts(q);
     let step = (d: string, label: string, off: boolean) =>
@@ -238,7 +238,7 @@ export var QuizCreatorEdit = (function () {
   }
 
   /* The foot: the Competency menu, the Points stepper and Done. */
-  function _foot(q: any) {
+  function _foot(q: QzQuestion) {
     return (
       `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
@@ -248,7 +248,7 @@ export var QuizCreatorEdit = (function () {
 
   /* The open question. */
   // html-safe: every typed word through esc
-  function editor(q: any, i: number) {
+  function editor(q: QzQuestion, i: number) {
     let L = api.limits();
     // The kinds with their own editor, none with an Explanation.
     let kit = q.kind === 'short' ? QuizCreatorShort : QuizCreator.own(q);
@@ -301,10 +301,9 @@ export var QuizCreatorEdit = (function () {
 
   /* Preview as a Student: the questions as a student's phone shows them, nothing to press, no right answer. */
   // html-safe: prompts and choices through esc
-  function preview(S: any) {
-    let items = S.qs.map(function (q: any, i: number) {
-      let opts =
-        q.kind === 'true_false' ? ['True', 'False'] : q.kind === 'choice' ? q.choices.map((c: any) => c.text) : null;
+  function preview(S: QzForm) {
+    let items = S.qs.map(function (q, i: number) {
+      let opts = q.kind === 'true_false' ? ['True', 'False'] : q.kind === 'choice' ? q.choices.map(c => c.text) : null;
       let answer =
         q.kind === 'blanks'
           ? QuizCreatorBlanks.preview(q)

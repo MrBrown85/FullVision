@@ -14,31 +14,31 @@ import { quizTryChoices } from '../shared/quiz-try-rules.ts';
 export const QuizCreatorOrder = (function () {
   'use strict';
 
-  const K: { api: any; I: any; P: any } = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
+  const K: { api: QzReaders; I: QzIcons; P: QzPieces } = { api: null!, I: {}, P: null! }; // the builder's readers, the board's icons, the drawing's shared pieces
 
   /** The drawing's readers, icons and pieces, once.*/
-  const bind = (kit: { api: any; I: any; P: any }) => Object.assign(K, kit);
+  const bind = (kit: { api: QzReaders; I: QzIcons; P: QzPieces }) => Object.assign(K, kit);
 
   const L = () => K.api.limits();
   const newItem = () => ({ id: window.QuizData.newId(), text: '' });
-  const ids = (q: any) => JSON.stringify(q.choices.map((c: any) => c.id).sort());
+  const ids = (q: QzQuestion) => JSON.stringify(q.choices.map((c: any) => c.id).sort());
 
   /* Made right for Ordering: at least two items (a choice question's choices are kept as items), Partial Credit unless
      All or Nothing was picked. */
-  function fresh(q: any) {
+  function fresh(q: QzQuestion) {
     const had = Array.isArray(q.choices) ? q.choices : [];
     q.choices = had.concat([newItem(), newItem()]).slice(0, Math.max(2, had.length));
     if (typeof q.steps !== 'boolean') q.steps = true;
   }
 
   /* From list_quiz's question: the items are its choices, already in the right order. */
-  function fromSaved(q: any, r: any) {
+  function fromSaved(q: QzQuestion, r: any) {
     q.steps = !(r.key && r.key.rules && r.key.rules.score === 'all');
     q.saved = ids(q);
   }
 
   /* What is wrong, beside the items. */
-  function problems(q: any, list: { field: string; text: string }[]) {
+  function problems(q: QzQuestion, list: { field: string; text: string }[]) {
     const say = (text: string) => list.push({ field: 'items', text: text });
     const words = q.choices.map((c: any) => quizTrim(c.text));
     if (words.some((t: string) => !t)) say('Write each item, or remove the empty one.');
@@ -51,7 +51,7 @@ export const QuizCreatorOrder = (function () {
 
   /* As save_quiz takes it, into the question given, which it returns (a card question as calc.js reads it, for the
      Undo bar). */
-  function toSave(q: any, into: any) {
+  function toSave(q: QzQuestion, into: QzOut) {
     into.choices = q.choices.map((c: any) => ({ id: c.id, text: quizTrim(c.text) }));
     Object.assign(into.key, {
       answer: into.choices.map((c: any) => c.id),
@@ -63,7 +63,7 @@ export const QuizCreatorOrder = (function () {
 
   /* One item: its place, its words, Move Up, Move Down and Remove, named by its place ("Move item 2 up"). */
   // html-safe: the item's words through esc
-  function _row(q: any, c: any, j: number) {
+  function _row(q: QzQuestion, c: any, j: number) {
     const n = q.choices.length;
     const icon = (qc: string, name: string, svg: string, off: boolean) =>
       `<button type="button" class="qz-icon" data-qc="${qc}" data-k="${q.k}" data-v="${j}" aria-label="${name}"` +
@@ -82,7 +82,7 @@ export const QuizCreatorOrder = (function () {
 
   /* The open Ordering, below its question. */
   // html-safe: the items through _row; fixed words
-  function body(q: any) {
+  function body(q: QzQuestion) {
     const k = q.k;
     const add =
       q.choices.length < L().choicesMax && !q.answered
@@ -92,7 +92,7 @@ export const QuizCreatorOrder = (function () {
       ['steps', 'Partial Credit', q.steps],
       ['all', 'All or Nothing', !q.steps],
     ]
-      .map(x => QuizCreatorEdit.seg('score', k, x[0], x[2]) + '>' + x[1] + '</button>')
+      .map(x => QuizCreatorEdit.seg('score', k, x[0] as string, x[2] as boolean) + '>' + x[1] + '</button>')
       .join('');
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-o-${k}">Right Order</span>` +
@@ -119,7 +119,7 @@ export const QuizCreatorOrder = (function () {
 
   /* A click on one of its own controls; false when it is not one. A moved item keeps the focus on the same button, or
      on the other one where it lands at an end. */
-  function edit(qc: string, q: any, v: string, draw: (sel?: string) => void) {
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
     const at = '.quiz-edit[data-k="' + q.k + '"] ';
     const j = Number(v);
     const n = q.choices.length;
@@ -144,14 +144,14 @@ export const QuizCreatorOrder = (function () {
   }
 
   /* Typing (the builder's input): an item's words are kept. */
-  function typed(q: any, f: string, v: string, el: HTMLElement) {
+  function typed(q: QzQuestion, f: string, v: string, el: HTMLElement) {
     const c = q.choices[Number(el.dataset.j)];
     if (f === 'item' && c) c.text = v;
   }
 
   /* Preview as a Student: the items mixed as a new try mixes them, each row with its grip and its two arrows. */
   // html-safe: the items through esc
-  function preview(q: any) {
+  function preview(q: QzQuestion) {
     const mixed = quizTryChoices({ id: q.k, kind: 'order', choices: q.choices }, { seed: 'preview' }) || [];
     const rows = mixed
       .map(
@@ -165,12 +165,12 @@ export const QuizCreatorOrder = (function () {
 
   /** What the key is, for the Undo bar's "the key changed": the items' ids and words in order, and Scoring.
    **/
-  function keyOf(q: any) {
+  function keyOf(q: QzQuestion) {
     return [q.choices.map((c: any) => [c.id, quizTrim(c.text)]), !!q.steps];
   }
 
   /** Something written in it.*/
-  const written = (q: any) => q.choices.some((c: any) => quizTrim(c.text));
+  const written = (q: QzQuestion) => q.choices.some((c: any) => quizTrim(c.text));
 
   return {
     bind: bind,

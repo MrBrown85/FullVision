@@ -18,9 +18,9 @@ export var QuizCreatorPassageDraw = (function () {
   const TEXT_MAX = 10000;
   const M = QuizCreatorPassage;
 
-  let api: any = null; // the builder's readers
-  let I: any = null; // the creator's icons
-  let P: any = null; // the creator's shared pieces
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = null!; // the creator's icons
+  let P: QzPieces = null!; // the creator's shared pieces
 
   // The passage's icons, as the student's page draws them (s/quiz-passage.js).
   const BOOK = StudentQuizPassage.ICONS.book;
@@ -33,14 +33,14 @@ export var QuizCreatorPassageDraw = (function () {
   }
 
   /* What is wrong, beside its field, once a save was tried or the passage was left. */
-  function _shown(S: any, p: any, field: string) {
+  function _shown(S: QzForm, p: any, field: string) {
     return S.tried || p.left ? M.problems(S, p).find(x => x.field === field) || null : null;
   }
-  function _err(S: any, p: any, field: string) {
+  function _err(S: QzForm, p: any, field: string) {
     const x = _shown(S, p, field);
     return x ? '<p class="quiz-err" id="qz-ps-err-' + p.k + '-' + field + '">' + esc(x.text) + '</p>' : '';
   }
-  function _bad(S: any, p: any, field: string) {
+  function _bad(S: QzForm, p: any, field: string) {
     return _shown(S, p, field) ? ' aria-invalid="true" aria-describedby="qz-ps-err-' + p.k + '-' + field + '"' : '';
   }
 
@@ -55,7 +55,7 @@ export var QuizCreatorPassageDraw = (function () {
   /** A closed passage: its title and the questions it holds, and its ⋯ (Move Up, Move Down, Remove Passage).
    **/
   // html-safe: the title through esc
-  function _row(S: any, p: any, under: [any, number][]) {
+  function _row(S: QzForm, p: any, under: [any, number][]) {
     const bad = S.tried || p.left ? M.problems(S, p)[0] : null;
     const all = M.units(S);
     const at = all.findIndex(u => u.ps === p.k);
@@ -98,7 +98,7 @@ export var QuizCreatorPassageDraw = (function () {
     const kinds = api.kinds();
     return under
       .map(([q, i]) => {
-        const kind = kinds.find((x: any) => x.kind === q.kind) || { label: '' };
+        const kind = kinds.find(x => x.kind === q.kind) || { label: '' };
         const pts = api.pts(q);
         return (
           '<li><button type="button" class="qz-ps-kid" data-qc="open" data-k="' +
@@ -121,7 +121,7 @@ export var QuizCreatorPassageDraw = (function () {
    * The open passage, as the board draws it.
    **/
   // html-safe: the title and the text through esc; the questions through _kids
-  function _editor(S: any, p: any, under: [any, number][]) {
+  function _editor(S: QzForm, p: any, under: [any, number][]) {
     const full = S.qs.length >= api.limits().questions;
     const list = _kids(under);
     const k = p.k;
@@ -149,7 +149,7 @@ export var QuizCreatorPassageDraw = (function () {
   }
 
   /** One passage: its row and the questions under it, or the open passage.*/
-  function _group(S: any, p: any, drawQ: (q: any, i: number) => string) {
+  function _group(S: QzForm, p: any, drawQ: (q: QzQuestion, i: number) => string) {
     const under = M.kids(S, p);
     const open = S.psOpen === p.k;
     const inner = open ? '' : under.map(([q, i]) => drawQ(q, i)).join('');
@@ -173,21 +173,21 @@ export var QuizCreatorPassageDraw = (function () {
    * The list's items: each question as drawQ draws it, a passage's questions under its row where the first of them
    * is, and a passage with none yet at the end.
    **/
-  function drawList(S: any, drawQ: (q: any, i: number) => string) {
+  function drawList(S: QzForm, drawQ: (q: QzQuestion, i: number) => string) {
     const done: Record<string, boolean> = {};
     let out = '';
-    S.qs.forEach((q: any, i: number) => {
+    S.qs.forEach((q: QzQuestion, i: number) => {
       const p = M.of(S, q.ps);
       if (!p) out += drawQ(q, i);
       else if (!done[p.k]) out += _group(S, p, drawQ);
       if (p) done[p.k] = true;
     });
-    (S.passages || []).forEach((p: any) => (out += done[p.k] ? '' : _group(S, p, drawQ)));
+    (S.passages || []).forEach(p => (out += done[p.k] ? '' : _group(S, p, drawQ)));
     return out;
   }
 
   /** Add Passage, beside the kinds in Add Question.*/
-  function addButton(S: any) {
+  function addButton(S: QzForm) {
     if (!BuildFlags.on('quizTypes') || !BuildFlags.on('quizCreator2')) return '';
     const full = (S.passages || []).length >= M.MAX;
     return (
@@ -202,7 +202,7 @@ export var QuizCreatorPassageDraw = (function () {
   /** In Preview as a Student, before the first question under a passage: the passage, with Hide Passage.
    **/
   // html-safe: the title and text through esc
-  function pvHead(S: any, i: number) {
+  function pvHead(S: QzForm, i: number) {
     const q = S.qs[i];
     const p = M.of(S, q.ps);
     if (!p || (i > 0 && S.qs[i - 1].ps === q.ps)) return '';

@@ -10,12 +10,12 @@ export const QuizCardUndo = (function () {
   /**
    * Keep what Confirm or an Update did on the card, for its Undo; null for none.
    **/
-  function keep(m: any, done: any) {
+  function keep(m: QzResultsModel, done: any) {
     if (done)
       done.drafts = G.GradeState.draftsIn(
         m.cid,
         m.aid,
-        m.students.map((s: any) => s.sid),
+        m.students.map((s: QzResultsStudent) => s.sid),
       );
     G.QuizCardGrade.state(m.aid).done = done;
   }
@@ -23,7 +23,7 @@ export const QuizCardUndo = (function () {
   /**
    * What the Undo would take back, while every draft it left is still a draft.
    **/
-  function of(m: any, done: any) {
+  function of(m: QzResultsModel, done: any) {
     const kept = (sid: string) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.DRAFT;
     return done && done.drafts.every(kept) ? done : null;
   }

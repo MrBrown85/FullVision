@@ -16,17 +16,17 @@ export var QuizCreatorPassage = (function () {
 
   const MAX = 50;
 
-  let api: any = null; // the builder's readers
+  let api: QzReaders = null!; // the builder's readers
 
-  function psBind(readers: any) {
+  function psBind(readers: QzReaders) {
     api = readers;
   }
-  const of = (S: any, k: string | null) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
+  const of = (S: QzForm, k: string | null | undefined) => (k && (S.passages || []).find((p: any) => p.k === k)) || null;
   /**
    * The questions under a passage, each with its place.
    **/
-  const kids = (S: any, p: any): [any, number][] =>
-    S.qs.map((q: any, i: number) => [q, i]).filter((x: any) => x[0].ps === p.k);
+  const kids = (S: QzForm, p: any): [any, number][] =>
+    S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter((x: any) => x[0].ps === p.k);
   const named = (p: any) => quizTrim(p.title) || 'New Passage';
 
   /* ── Read and saved ──────────────────────────────────────────────────── */
@@ -36,7 +36,7 @@ export var QuizCreatorPassage = (function () {
    * a passage's together, where the first of them is.
    *@param reply list_quiz's shape @param qs the card's questions @param rows the
    *   saved ones, in the same order*/
-  function fromReply(S: any, reply: any, qs: any[], rows: any[]): any[] {
+  function fromReply(S: QzForm, reply: any, qs: any[], rows: any[]): any[] {
     const ks: Record<string, string> = {};
     S.passages = ((reply && reply.passages) || []).map((p: any) => {
       S.seq += 1;
@@ -48,29 +48,29 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** What Cancel and Save compare.*/
-  function psState(S: any) {
-    return (S.passages || []).map((p: any) => [p.k, p.id, p.title, p.text]);
+  function psState(S: QzForm) {
+    return (S.passages || []).map(p => [p.k, p.id, p.title, p.text]);
   }
 
   /**
    * save_quiz's passages, and each question's passage_id; none when the quiz has none.
    **/
-  function toPayload(S: any, out: any) {
+  function toPayload(S: QzForm, out: QzPayload) {
     if (!(S.passages || []).length) return out;
-    out.passages = S.passages.map((p: any) => ({
+    out.passages = S.passages.map(p => ({
       id: p.id,
       title: quizTrim(p.title),
       text: quizTrim(p.text),
     }));
-    S.qs.forEach((q: any, i: number) => {
-      const p = of(S, q.ps);
+    S.qs.forEach((q: QzQuestion, i: number) => {
+      const p = of(S, q.ps as string | null);
       if (p) out.questions[i].passage_id = p.id;
     });
     return out;
   }
 
   /** What is wrong with a passage, beside its field.*/
-  function psProblems(S: any, p: any): { field: string; text: string }[] {
+  function psProblems(S: QzForm, p: QzPassage): { field: string; text: string }[] {
     const out = [];
     if (!quizTrim(p.title)) out.push({ field: 'title', text: 'Write the passage’s title.' });
     if (!quizTrim(p.text)) out.push({ field: 'text', text: 'Write or paste the passage.' });
@@ -78,8 +78,8 @@ export var QuizCreatorPassage = (function () {
     return out;
   }
   /** The sentence above the questions while a passage is not finished, or ''.*/
-  function psProblem(S: any) {
-    return (S.passages || []).some((p: any) => psProblems(S, p).length)
+  function psProblem(S: QzForm) {
+    return (S.passages || []).some(p => psProblems(S, p).length)
       ? 'Finish each passage: its title, the passage, and a question under it.'
       : '';
   }
@@ -88,9 +88,9 @@ export var QuizCreatorPassage = (function () {
 
   /** The list as it reads: each question under no passage on its own, each passage's questions as one.
    **/
-  function units(S: any): { ps: string | null; at: number[] }[] {
+  function units(S: QzForm): { ps: string | null; at: number[] }[] {
     const out: { ps: string | null; at: number[] }[] = [];
-    S.qs.forEach((q: any, i: number) => {
+    S.qs.forEach((q: QzQuestion, i: number) => {
       const last = out[out.length - 1];
       if (q.ps && last && last.ps === q.ps) last.at.push(i);
       else out.push({ ps: q.ps || null, at: [i] });
@@ -101,7 +101,7 @@ export var QuizCreatorPassage = (function () {
    * Where Move Up (d -1) or Move Down (d 1) takes the question at i, or -1: under a passage, among that passage's
    * questions; under none, past the next question or the whole of the next passage. With `go`, it moves.
    * */
-  function moveQ(S: any, i: number, d: number, go?: boolean) {
+  function moveQ(S: QzForm, i: number, d: number, go?: boolean) {
     const q = S.qs[i];
     if (!q) return -1;
     if (q.ps) {
@@ -118,7 +118,7 @@ export var QuizCreatorPassage = (function () {
       q,
     );
   }
-  function _moveUnit(S: any, at: number, d: number, go: boolean | undefined, q: any) {
+  function _moveUnit(S: QzForm, at: number, d: number, go: boolean | undefined, q: QzQuestion) {
     const all = units(S);
     const to = at + d;
     if (at < 0 || to < 0 || to >= all.length) return -1;
@@ -131,7 +131,7 @@ export var QuizCreatorPassage = (function () {
   /* ── Acting ──────────────────────────────────────────────────────────── */
 
   /** The open passage closes; its problems show from now on.*/
-  function psClose(S: any) {
+  function psClose(S: QzForm) {
     const p = of(S, S.psOpen);
     if (p) p.left = true;
     S.psOpen = null;
@@ -187,7 +187,7 @@ export var QuizCreatorPassage = (function () {
     }
     if (qc === 'psRemove') {
       // Its questions stay, under no passage.
-      S.qs.forEach((q: any) => q.ps === k && (q.ps = null));
+      S.qs.forEach((q: QzQuestion) => q.ps === k && (q.ps = null));
       S.passages = S.passages.filter((x: any) => x !== p);
       if (S.psOpen === k) S.psOpen = null;
       U.undo = Object.assign(prev, { text: 'Passage removed. Its questions stay.', k: '' });
@@ -196,7 +196,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add a Question Under This Passage: a new question after the last under it, open.*/
-  function _addUnder(S: any, p: any, C: any) {
+  function _addUnder(S: QzForm, p: any, C: any) {
     if (S.qs.length >= api.limits().questions) return C.draw();
     psClose(S);
     const q = api.newQ();
