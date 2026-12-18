@@ -32,6 +32,18 @@ export type QuestionnaireTemplate = {
   myed_comment?: string | null;
   questions: RfQuestion[];
 };
+/** What a window.v2 questionnaire call settles with (shared/data-rpc-wrappers.ts); the calls may be missing. */
+type QuestionnaireReply<T> = Promise<
+  { data?: T | null; error?: { code?: unknown; message?: unknown } | null } | undefined
+>;
+export interface QuestionnaireCalls {
+  listQuestionnaireTemplates?(): QuestionnaireReply<QuestionnaireTemplate[]>;
+  listCourseQuestionnaires?(cid: string): QuestionnaireReply<RfQuestionnaire[]>;
+  listCourseResponses?(cid: string): QuestionnaireReply<import('../types/strict/L1-09').SvResponsesByQ>;
+  upsertQuestionnaire?(params: Record<string, unknown>): QuestionnaireReply<RfQuestionnaire>;
+  setQuestionnaireOn?(id: string, on: unknown): QuestionnaireReply<unknown>;
+  deleteQuestionnaire?(id: string): QuestionnaireReply<unknown>;
+}
 export var Questionnaires = (function () {
   'use strict';
 
@@ -117,7 +129,7 @@ export var Questionnaires = (function () {
       return Promise.resolve(_byCourse[cid]);
     }
     if (_loading[cid]) return _loading[cid];
-    var v2 = (window.v2 || {}) as Record<string, (...args: any[]) => Promise<any>>;
+    var v2 = (window.v2 || {}) as QuestionnaireCalls;
     var tpl =
       _templates || !v2.listQuestionnaireTemplates
         ? Promise.resolve(null)
@@ -211,7 +223,7 @@ export var Questionnaires = (function () {
       });
       return Promise.resolve(_replace(cid, saved as RfQuestionnaire));
     }
-    var v2 = (window.v2 || {}) as Record<string, (...args: any[]) => Promise<any>>;
+    var v2 = (window.v2 || {}) as QuestionnaireCalls;
     if (!v2.upsertQuestionnaire) return Promise.resolve(null);
     var serverQs = Array.isArray(q.questions)
       ? q.questions.map(function (x) {
@@ -247,7 +259,7 @@ export var Questionnaires = (function () {
       .then(function (res) {
         var row = res && res.data;
         if (!row || !row.id) return null;
-        var prev = find(cid, x => x.id === row.id);
+        var prev = find(cid, x => x.id === row!.id);
         row.answered = (prev && prev.answered) || [];
         return _replace(cid, row);
       });
@@ -323,8 +335,8 @@ export var Questionnaires = (function () {
     if (!q) return Promise.resolve(null);
     q.is_on = !!on;
     if (_demo()) return Promise.resolve(_replace(cid, q));
-    var v2 = (window.v2 || {}) as Record<string, (...args: any[]) => Promise<any>>;
-    return (v2.setQuestionnaireOn ? v2.setQuestionnaireOn(id, on) : Promise.resolve()).then(function () {
+    var v2 = (window.v2 || {}) as QuestionnaireCalls;
+    return (v2.setQuestionnaireOn ? v2.setQuestionnaireOn(id!, on) : Promise.resolve()).then(function () {
       return q;
     });
   }
@@ -346,7 +358,7 @@ export var Questionnaires = (function () {
     };
     if ((q.answered || []).length) return Promise.resolve({ refused: true });
     if (_demo()) return Promise.resolve(drop());
-    var v2 = (window.v2 || {}) as Record<string, (...args: any[]) => Promise<any>>;
+    var v2 = (window.v2 || {}) as QuestionnaireCalls;
     if (!v2.deleteQuestionnaire) return Promise.resolve({ error: 'unavailable' });
     return v2.deleteQuestionnaire(id).then(function (res) {
       var err = res && res.error;

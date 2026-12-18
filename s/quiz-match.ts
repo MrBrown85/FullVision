@@ -10,6 +10,9 @@
 import { esc } from '../shared/html.ts';
 import { quizMatchWords } from '../shared/quiz-match.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import type { QzMatchBody, QzQuestion } from './quiz-model.ts';
+
+type MatchQ = QzQuestion<QzMatchBody>;
 
 export const StudentQuizMatch = (function () {
   'use strict';
@@ -19,26 +22,29 @@ export const StudentQuizMatch = (function () {
   /** The body as the `quiz` route sends it, { items, reuse }, kept only as this page draws it: 2 to 20 items, each
    * { id, text } with its id once. Null when it is not one.
    **/
-  function bodyFrom(raw: any): { items: { id: string; text: string }[]; reuse: boolean } | null {
-    const list = raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [];
+  function bodyFrom(raw: { items?: unknown; reuse?: unknown } | null | undefined): QzMatchBody | null {
+    const list = (raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : []) as ({
+      id: string;
+      text: string;
+    } | null)[];
     const ids: string[] = [];
-    const items = list.map((x: any) => {
+    const items = list.map(x => {
       const ok = x && typeof x.id === 'string' && x.id && ids.indexOf(x.id) < 0 && typeof x.text === 'string';
       if (!ok || !x.text.trim() || [...x.text].length > TEXT_MAX) return null;
       ids.push(x.id);
       return { id: x.id, text: x.text };
     });
     if (items.length < 2 || items.length > 20 || items.indexOf(null) >= 0) return null;
-    return { items: items as { id: string; text: string }[], reuse: raw.reuse === true };
+    return { items: items as { id: string; text: string }[], reuse: raw!.reuse === true };
   }
 
   /** Each item's match that this question has, at least one.*/
-  function kept(q: any, v: unknown): Record<string, string> | undefined {
+  function kept(q: MatchQ, v: unknown): Record<string, string> | undefined {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
     const said = v as Record<string, unknown>;
-    const matches = (q.choices || []).map((c: { id: string; text: string }) => c.id);
+    const matches: unknown[] = (q.choices || []).map(c => c.id);
     const out: Record<string, string> = {};
-    q.body.items.forEach((x: any) => {
+    q.body.items.forEach(x => {
       if (matches.indexOf(said[x.id]) >= 0) out[x.id] = said[x.id] as string;
     });
     return Object.keys(out).length ? out : undefined;
@@ -46,23 +52,20 @@ export const StudentQuizMatch = (function () {
 
   /** The words for a matching answer, or the key's, shown rather than drawn: item by item, or nothing.
    **/
-  function describe(q: any, a: unknown) {
+  function describe(q: MatchQ, a: unknown) {
     return kept(q, a) ? quizMatchWords(q, a) : '';
   }
 
   /* The question: its prompt, then each item with its drop-down, named by the item ("Nucleus"). */
   // html-safe: the prompt, the items and the matches through esc
-  function body(q: any, v: unknown) {
+  function body(q: MatchQ, v: unknown) {
     const said = kept(q, v) || {};
     const pid = 'q-' + q.id + '-p';
     const rows = q.body.items
-      .map((x: any, i: number) => {
+      .map((x, i) => {
         const id = 'q-' + q.id + '-m' + i;
         const opts = (q.choices || [])
-          .map(
-            (c: { id: string; text: string }) =>
-              `<option value="${esc(c.id)}"${said[x.id] === c.id ? ' selected' : ''}>${esc(c.text)}</option>`,
-          )
+          .map(c => `<option value="${esc(c.id)}"${said[x.id] === c.id ? ' selected' : ''}>${esc(c.text)}</option>`)
           .join('');
         return (
           `<li class="sp-quiz-pair"><label class="sp-quiz-pair-item" for="${esc(id)}">${esc(x.text)}</label>` +
@@ -86,13 +89,13 @@ export const StudentQuizMatch = (function () {
   /** The answer the question's drop-downs make now, or null when every one is on Choose. Unless matches can repeat,
    * the match just picked leaves any other item that had it first, and that item says where it went.
    **/
-  function value(q: any, el: Element) {
+  function value(q: MatchQ, el: Element) {
     const card = el.closest('[data-qbox]') || el.parentElement;
     const all = (
       (card ? Array.from(card.querySelectorAll('select[data-kind="match"]')) : [el]) as HTMLSelectElement[]
     ).filter(s => s.getAttribute('data-q') === q.id);
     const now = (el as HTMLSelectElement).value;
-    const item = (q.body.items.find((x: any) => x.id === el.getAttribute('data-i')) || {}).text || '';
+    const item = (q.body.items.find(x => x.id === el.getAttribute('data-i')) || {}).text || '';
     lost(el, '');
     if (!q.body.reuse && now)
       all.forEach(s => {

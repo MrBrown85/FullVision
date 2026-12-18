@@ -16,8 +16,11 @@ export const QUIZ_NUMBER_UNIT_MAX = 20;
 /** The typed text as a number and the unit after it ('' for none), or null when it is not a number this question
    takes: a fraction without Fractions, words after the number without a unit, a fraction over 0, or beyond 10^12
    either way.*/
-export function quizNumberRead(text: unknown, body: any): { value: number; unit: string; fraction: boolean } | null {
-  const b = body || {};
+export function quizNumberRead(
+  text: unknown,
+  body: CalcQuizBody | null | undefined,
+): { value: number; unit: string; fraction: boolean } | null {
+  const b: CalcQuizBody = body || {};
   const t = quizAnswerText(text);
   const m = /^([-+]?)\s*(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d*)?|[.,]\d+))(.*)$/.exec(t);
   if (!m || [...t].length > QUIZ_NUMBER_TEXT_MAX) return null;
@@ -36,7 +39,7 @@ export function quizNumberRead(text: unknown, body: any): { value: number; unit:
    whose key has Unit Required goes without its unit and says unit_hidden, so the student types the unit and is not
    shown it; every other body as it is. Preview as a Student reads the teacher's question through it.
    @param q a question as the teacher's app holds it, its key on it*/
-export function quizStudentBody(q: any): any {
+export function quizStudentBody(q: CalcQuizQuestion | null | undefined): CalcQuizBody | null {
   const b = q && q.body;
   const rules = (q && q.key && q.key.rules) || {};
   if (!b || q.kind !== 'number' || !Object.prototype.hasOwnProperty.call(b, 'unit') || rules.unit_required !== true) {
@@ -82,7 +85,7 @@ export function quizNumberFractions(n: number) {
 /** What the student sees under the box as they type: "= 2.25" for a fraction (to two decimal places, "1/3" reads
    "= 0.33"), "Not a Number" when it is not one this question takes, nothing for a plain number or an empty box.
   */
-export function quizNumberReadBack(text: unknown, body: any) {
+export function quizNumberReadBack(text: unknown, body: CalcQuizBody | null | undefined) {
   if (!quizAnswerText(text)) return '';
   const r = quizNumberRead(text, body);
   return !r ? 'Not a Number' : r.fraction ? '= ' + quizNumberFigure(r.value, 2) : '';
@@ -90,7 +93,7 @@ export function quizNumberReadBack(text: unknown, body: any) {
 
 /** A number answer as words: the text as typed, or a number with the question's unit after it ("2.25 cups").
  */
-export function quizNumberWords(q: any, answer: unknown) {
+export function quizNumberWords(q: Pick<CalcQuizQuestion, 'body'> | null | undefined, answer: unknown) {
   if (typeof answer === 'string') return answer;
   if (typeof answer !== 'number' || !isFinite(answer)) return '';
   const unit = q && q.body && typeof q.body.unit === 'string' ? q.body.unit : '';

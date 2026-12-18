@@ -14,19 +14,19 @@ export type RdSnap = {
   index: number;
   assessment: FvAssessment;
   scores: Record<string, FvScoreEntry[]>;
-  statuses: Record<string, any>;
-  checks: Record<string, any>;
-  prints: Record<string, any>;
-  dibels: Record<string, any>;
-  obs: Record<string, any[]>;
-  returned: any;
+  statuses: ReturnType<typeof getAssignmentStatuses>;
+  checks: ReturnType<typeof getRubricChecks>;
+  prints: ReturnType<typeof getRubricPrints>;
+  dibels: ReturnType<typeof getDibelsScores>;
+  obs: Record<string, FvObservation[]>;
+  returned: ReturnType<typeof getGradeReturns>[string] | null;
 };
 
 /**
  * The entries of a 'sid:aid' keyed record that belong to `aid`.
  **/
-function _cellsOf(rec: Record<string, any>, aid: string) {
-  const out: Record<string, any> = {};
+function _cellsOf<T>(rec: Record<string, T>, aid: string) {
+  const out: Record<string, T> = {};
   Object.keys(rec || {}).forEach(function (k) {
     if (k.split(':').slice(1).join(':') === aid) out[k] = structuredClone(rec[k]);
   });
@@ -47,13 +47,13 @@ export function _take(cid: string, aid: string): RdSnap | null {
     });
     if (mine.length) scores[sid] = structuredClone(mine);
   });
-  const obs: Record<string, any[]> = {};
-  const quick = (getQuickObs(cid) || {}) as Record<string, any[]>;
+  const obs: Record<string, FvObservation[]> = {};
+  const quick = getQuickObs(cid) || {};
   Object.keys(quick).forEach(function (sid) {
     const mine = (quick[sid] || []).filter(_linkedTo(aid));
     if (mine.length) obs[sid] = structuredClone(mine);
   });
-  const returns = (getGradeReturns(cid) || {}) as Record<string, any>;
+  const returns = getGradeReturns(cid) || {};
   return {
     cid: cid,
     aid: aid,
@@ -71,14 +71,14 @@ export function _take(cid: string, aid: string): RdSnap | null {
 }
 
 function _linkedTo(aid: string) {
-  return function (o: any) {
+  return function (o: FvObservation | null | undefined) {
     return !!(o && o.assignmentContext && o.assignmentContext.assessmentId === aid);
   };
 }
 
 /* Its linked observations leave the class on this page only: the server keeps them, hidden with the piece. */
 export function _hideObservations(cid: string, aid: string) {
-  const all = (getQuickObs(cid) || {}) as Record<string, any[]>;
+  const all = getQuickObs(cid) || {};
   const linked = _linkedTo(aid);
   let touched = false;
   Object.keys(all).forEach(function (sid) {
@@ -107,7 +107,7 @@ export function _putBack(snap: RdSnap) {
   _merge('rubricChecks', cid, getRubricChecks(cid), snap.checks);
   _merge('rubricPrints', cid, getRubricPrints(cid), snap.prints);
   _merge('dibels', cid, getDibelsScores(cid), snap.dibels);
-  const quick = (getQuickObs(cid) || {}) as Record<string, any[]>;
+  const quick = getQuickObs(cid) || {};
   Object.keys(snap.obs).forEach(function (sid) {
     const ids = new Set(
       (quick[sid] || []).map(function (o) {
@@ -150,7 +150,7 @@ function _putScoresBack(snap: RdSnap) {
   _saveCourseField('scores', snap.cid, scores);
 }
 
-function _merge(field: string, cid: string, now: Record<string, any>, back: Record<string, any>) {
+function _merge(field: string, cid: string, now: Record<string, unknown>, back: Record<string, unknown>) {
   if (!Object.keys(back).length) return;
   _saveCourseField(field, cid, Object.assign({}, now || {}, structuredClone(back)));
 }
@@ -159,7 +159,7 @@ function _merge(field: string, cid: string, now: Record<string, any>, back: Reco
 function _baselineBack(snap: RdSnap) {
   const cid = snap.cid;
   if (_hasServerState('assessments', cid)) {
-    const base = _serverState.assessments[cid] as FvAssessment[];
+    const base = _serverState.assessments![cid] as FvAssessment[];
     if (
       !base.some(function (a) {
         return a.id === snap.aid;
@@ -168,7 +168,7 @@ function _baselineBack(snap: RdSnap) {
       base.splice(Math.min(snap.index, base.length), 0, structuredClone(snap.assessment));
   }
   if (_hasServerState('scores', cid)) {
-    const base = _serverState.scores[cid] as Record<string, FvScoreEntry[]>;
+    const base = _serverState.scores![cid] as Record<string, FvScoreEntry[]>;
     Object.keys(snap.scores).forEach(function (sid) {
       base[sid] = (base[sid] || [])
         .filter(function (e) {
@@ -177,5 +177,5 @@ function _baselineBack(snap: RdSnap) {
         .concat(structuredClone(snap.scores[sid]));
     });
   }
-  if (_hasServerState('statuses', cid)) Object.assign(_serverState.statuses[cid], structuredClone(snap.statuses));
+  if (_hasServerState('statuses', cid)) Object.assign(_serverState.statuses![cid], structuredClone(snap.statuses));
 }

@@ -39,7 +39,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
   }
 
   function stored(cid: string): { v: number; teams: DemoTeam[] } {
-    var value: any = null;
+    var value: { v: number; teams: DemoTeam[] } | null = null;
     try {
       value = JSON.parse(localStorage.getItem(key(cid)) || 'null');
     } catch (e) {
@@ -141,7 +141,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
     var RD = window.RecordingData;
     var rec = RD && typeof RD.of === 'function' ? RD.of(cid, aid, sid) : null;
     if (!rec || !Array.isArray(rec.parts)) return 0;
-    return rec.parts.filter(function (p: any) {
+    return rec.parts.filter(function (p) {
       return p && p.by === sid;
     }).length;
   }
@@ -300,7 +300,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
     t.state = answer;
     t.answeredAt = nowIso();
     write(cid, store);
-    return Promise.resolve({ ok: true, state: t.state });
+    return Promise.resolve({ ok: true as const, state: t.state });
   }
 
   function demoOkAll(cid: string, aid: string) {
@@ -312,13 +312,13 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
         return chain.then(function () {
           return demoAnswer(cid, aid, t.id, 'ok', t.askedAt);
         });
-      }, Promise.resolve(null))
+      }, Promise.resolve<unknown>(null))
       .then(function (): { ok: true; count: number } {
         return { ok: true, count: asking.length };
       });
   }
 
-  const refuse = (window as any).TeamRequests.refuse;
+  const refuse = window.TeamRequests.refuse;
 
   /* ── Change Groups ─────────────────────────────────────────── */
 

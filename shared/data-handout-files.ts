@@ -131,7 +131,7 @@ export function _handoutFileKindOf(batch: HandoutBatch | null | undefined) {
 }
 
 export function _handoutFileFinishCall(finish: Record<string, unknown>, quiet: Record<string, unknown>) {
-  return _callRpcWithAuthGuard('finish_handout_file', finish, quiet);
+  return _callRpcWithAuthGuard('finish_handout_file', finish as RpcCallArgs<'finish_handout_file'>, quiet);
 }
 
 // finish_handout_file said ready: the row keeps the file's path and its stored size.
@@ -153,17 +153,7 @@ export var _HANDOUT_FILE_UPLOAD_TYPES: Record<string, string> = {
   epub: 'application/epub+zip',
   pdf: 'application/pdf',
 };
-export function _handoutFileUpload(
-  sb: {
-    storage: {
-      from: (bucket: string) => {
-        upload: (path: string, blob: Blob, options: object) => Promise<{ error?: unknown } | null | undefined>;
-      };
-    };
-  },
-  path: string,
-  blob: Blob,
-) {
+export function _handoutFileUpload(sb: { storage?: FvStorage }, path: string, blob: Blob) {
   var m = _HANDOUT_FILE_STORAGE_PATH.exec(String(path || ''));
   if (!m) return null;
   var kind = m[1];
@@ -172,7 +162,7 @@ export function _handoutFileUpload(
       // The type the bucket allows for this kind, on the bytes as kept (storage reads a Blob's own type).
       var type = _HANDOUT_FILE_UPLOAD_TYPES[kind];
       var typed = blob && blob.type === type ? blob : new Blob([blob], { type: type });
-      return sb.storage.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
+      return sb.storage!.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
     })
     .then(function (res) {
       return { error: (res && res.error) || null };
@@ -215,11 +205,11 @@ export function openAssessmentHandoutFile(cid: string, rid: string) {
   }
   var own = String(cid).toLowerCase() + '/' + String(rid).toLowerCase() + '.' + row.kind;
   if (_isDemoSession() || name !== own || !_HANDOUT_FILE_STORAGE_PATH.test(name)) return Promise.resolve(null);
-  var sb = getSupabase() as any;
+  var sb = getSupabase();
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb.storage.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;
@@ -329,7 +319,7 @@ export function _handoutOriginalStarted(key: string, data: unknown) {
   var res = _rpcObject(data) || {};
   var want = _handoutOriginalPath(rec.cid, rec.rid);
   if (res.original === 'ready' && res.original_path === want) return _handoutOriginalGiveUp(rec, want);
-  var q = _wireWorkQueue() as any;
+  var q = _wireWorkQueue();
   if (
     res.original !== 'uploading' ||
     res.original_path !== want ||
@@ -344,7 +334,7 @@ export function _handoutOriginalStarted(key: string, data: unknown) {
   map[rec.ids[0]] = want;
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
-      return q.placeHandout(map);
+      return q!.placeHandout(map);
     })
     .then(function (placed) {
       if (!placed || !placed.ok) return _handoutOriginalGiveUp(rec, null);
@@ -353,7 +343,7 @@ export function _handoutOriginalStarted(key: string, data: unknown) {
         now[key].placed = true;
         _handoutUploadsSave(now);
       }
-      q.send();
+      q!.send();
       return null;
     })
     .then(null, function (e) {
@@ -406,7 +396,7 @@ export function _handoutOriginalNext(
 /* The photo queue's word (a subscriber, wired in _wireWorkQueue): an original the storage refused (the two hours
    ran out, a wrong type) is marked failed and would stay, on the sync dot and on this device. It is optional, so
    its record and its bytes go quietly and the handout works from its pages. */
-export function _handoutOriginalWatch(evt: { kind?: string; meta?: { ids?: unknown } } | null | undefined) {
+export function _handoutOriginalWatch(evt: PqEvent | null | undefined) {
   var ids = evt && evt.kind === 'failed' && evt.meta && Array.isArray(evt.meta.ids) ? evt.meta.ids : [];
   if (!ids.length) return;
   var all = _handoutUploads();
@@ -462,7 +452,7 @@ export async function _handoutOriginalCommit(batch: HandoutBatch) {
   }
   if (row.missing === true) {
     // Not in storage yet: the one file goes again.
-    var q = window.PhotoQueue as any;
+    var q = window.PhotoQueue;
     var pages = q && typeof q.pages === 'function' ? q.pages() : [];
     await Promise.all(
       pages
@@ -519,11 +509,11 @@ export function openAssessmentHandoutOriginal(cid: string, rid: string) {
   ) {
     return Promise.resolve(null);
   }
-  var sb = getSupabase() as any;
+  var sb = getSupabase();
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb.storage.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;
@@ -579,11 +569,11 @@ export function openAssessmentHandoutPage(cid: string, rid: string, i: number) {
   }
   var prefix = String(cid).toLowerCase() + '/handouts/' + String(rid).toLowerCase() + '/';
   if (_isDemoSession() || !_HANDOUT_STORAGE_PATH.test(name) || name.indexOf(prefix) !== 0) return Promise.resolve(null);
-  var sb = getSupabase() as any;
+  var sb = getSupabase();
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait) // not signed before start-up's re-check has passed
     .then(function () {
-      return sb.storage.from('student-photos').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('student-photos').createSignedUrl(name as string, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;

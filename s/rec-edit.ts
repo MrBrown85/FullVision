@@ -221,7 +221,7 @@ export const RecEdit = (function () {
     );
   }
 
-  var ACTS: Record<string, (R: RecScreen, E: RecEditState) => any> = {
+  var ACTS: Record<string, (R: RecScreen, E: RecEditState) => unknown> = {
     'rec-ed-cancel': R => leave(R),
     'rec-ed-done': R => done(R),
     'rec-ed-menu': () =>

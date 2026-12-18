@@ -50,7 +50,7 @@ export const AssignAudioBar = (function () {
 
   function paint(
     e: { playing: boolean; at: number; total: number; rec: Recording; limit: number | null },
-    all: { list: any[]; i: number },
+    all: { list: { sid: string; rec: Recording }[]; i: number },
   ) {
     var el = document.getElementById(ID);
     if (!el) return;

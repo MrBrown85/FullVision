@@ -36,7 +36,7 @@ export const QuizCreatorPicture = (() => {
   /**
    * A saved question's picture into the card's model.
    **/
-  function fromSaved(q: QzQuestion, r: any, cid: string) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion, cid: string) {
     q.picture = StudentQuizPicture.from(r);
     q.alt = q.picture && window.QuizPictures ? store().description(cid, q.picture) : null;
   }
@@ -53,7 +53,7 @@ export const QuizCreatorPicture = (() => {
   /**
    * A picture with no Description waits: the save is held until it is written.
    **/
-  function problems(q: QzQuestion, out: any[]) {
+  function problems(q: QzQuestion, out: QzProblem[]) {
     if (q.picture && q.alt != null && !quizTrim(q.alt)) {
       out.push({ field: 'alt', text: 'Write a Description for Screen Readers.' });
     }

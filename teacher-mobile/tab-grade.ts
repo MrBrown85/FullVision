@@ -822,7 +822,7 @@ export const MGrade = (function () {
       };
     }
 
-    function filterAssessments(cid: string, mode: string | null) {
+    function filterAssessments(cid: string, mode?: string | null) {
       // To Return is a segment only in a class that holds grades (S1-F3).
       if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
       // To Grade is a segment only in a class whose students send work (S7-F1).
@@ -1228,7 +1228,7 @@ export const MGrade = (function () {
     }
 
     // opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
-    function renderSwiper(cid: string, aid: string, opts: PhoneSwiperOpts | undefined) {
+    function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | null) {
       _swiperCid = cid;
       _swiperAid = aid;
       var assessments = getAssignedAssessments(cid);
@@ -1274,7 +1274,7 @@ export const MGrade = (function () {
         var waiting = opts.pinned || MGradePhotos.toGrade(cid, assessment);
         if (waiting.length) {
           _onlyAid = aid;
-          _onlyIds = waiting;
+          _onlyIds = waiting as string[];
         }
       }
       // The Work Wall's Grade in This Order (S14): these students, in this order.
@@ -1545,7 +1545,7 @@ export const MGrade = (function () {
       if (fix) fix.focus();
     }
 
-    function sendRevision(cid: string, aid: string, sid: string, btn: HTMLButtonElement) {
+    function sendRevision(cid: string, aid: string, sid: string, btn: HTMLButtonElement | HTMLInputElement) {
       var sheet = (btn && btn.closest('.m-revision-sheet')) as HTMLElement & { _fvBusy?: boolean };
       if (!sheet || sheet._fvBusy) return;
       var say = function (text: string) {
@@ -1863,7 +1863,13 @@ export const MGrade = (function () {
        (stored as 0) is reached by tapping the chosen level off, and reads as
        no level chosen, as a fresh card does (every layer treats `score > 0`
        alike). */
-    function _tagState(cid: string, sid: string, assessment: FvAssessment, tid: string, stScores?: FvScoreEntry[]) {
+    function _tagState(
+      cid: string,
+      sid: string,
+      assessment: FvAssessment,
+      tid: string,
+      stScores?: FvScoreEntry[] | null,
+    ) {
       var rowState = _rubricRowState(cid, sid, assessment, tid);
       if (rowState)
         return { level: rowState.level ? roundLevel(rowState.level) : 0, mod: rowState.mod, mixed: !!rowState.mixed };
@@ -1936,8 +1942,8 @@ export const MGrade = (function () {
       st: FvStudent,
       assessment: FvAssessment,
       tid: string,
-      stScores: FvScoreEntry[],
-      more?: boolean,
+      stScores: FvScoreEntry[] | null,
+      more?: string,
     ) {
       var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
       var info = _tagInfo(cid, assessment, tid);
@@ -1950,7 +1956,7 @@ export const MGrade = (function () {
         '"></span>' +
         MC.esc(info.label) +
         '</span><div class="m-crit-tools">' +
-        _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label) +
+        _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label!) +
         (more || '') +
         '</div></div>' +
         '<div class="m-score-btns" role="radiogroup" aria-label="Level for ' +
@@ -2057,7 +2063,7 @@ export const MGrade = (function () {
       if (rubric) {
         tagGroups = (rubric.criteria || [])
           .map(function (crit: PhoneCriterion) {
-            return _criterionGroupHtml(cid, st, assessment, rubric, crit);
+            return _criterionGroupHtml(cid, st, assessment, rubric!, crit);
           })
           .join('');
       }
@@ -2227,7 +2233,7 @@ export const MGrade = (function () {
             return c.id === critId;
           })
         : null;
-      return crit ? { assessment: a, rubric: rubric, crit: crit } : null;
+      return crit ? { assessment: a, rubric: rubric!, crit: crit } : null;
     }
 
     /* A criterion's level and ±. It is saved under one key
@@ -2275,7 +2281,7 @@ export const MGrade = (function () {
           '">' +
           name(lv) +
           '</div>';
-        boxes.forEach(function (check: { id: string; [field: string]: any }) {
+        boxes.forEach(function (check) {
           html +=
             '<label class="m-check"><input type="checkbox" data-action="m-grade-tick" data-sid="' +
             sid +
@@ -2435,7 +2441,7 @@ export const MGrade = (function () {
       assessment: FvAssessment,
       rubric: FvRubric,
       crit: PhoneCriterion,
-      more?: boolean,
+      more?: string,
     ) {
       var state = _critState(cid, st.id, assessment.id, crit);
       // A Six-Point criterion: six scores, no ±, an Advanced checklist.
@@ -3511,7 +3517,7 @@ export const MGrade = (function () {
       var rubric = _rubricViewOn(cid, a) ? _ownRubric(cid, a) : null;
       var six = rubric ? _isSix(rubric) : null;
       var keys = six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid);
-      var items = [];
+      var items: PhoneReaderItem[] = [];
       if (rubric) {
         items = (rubric.criteria || []).map(function (crit: PhoneCriterion) {
           var st = _critState(cid, sid, aid, crit);

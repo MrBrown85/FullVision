@@ -10,19 +10,27 @@
      and end, so overlapping comments both show) and its number after its last word;
    - sentenceAt(box, x, y): the sentence under a point, for Comment with nothing selected.
    The numbers are not text of the writing: the index skips them. */
+import type { WritingMounted, WritingNote } from './writing-comments.ts';
+type MarkBox = WritingMounted['box'];
+/** A text node of the writing, with where it starts and how many characters it holds. */
+interface MarkNode {
+  t: Text;
+  start: number;
+  n: number;
+}
 export const WritingMarks = (function () {
   'use strict';
   var M = window.WritingModel;
   var LINES = 'p,h1,h2,li,tr';
   var CELL = 'p,h1,h2,li,td';
 
-  function skipped(t: any) {
-    return !!(t.parentNode && t.parentNode.closest && t.parentNode.closest('.wc-num'));
+  function skipped(t: Text) {
+    return !!(t.parentNode && (t.parentNode as Element).closest && (t.parentNode as Element).closest('.wc-num'));
   }
 
   /** Every text node of the writing with its offset: { nodes: [{ t, start, n }], length }.*/
-  function index(box: any) {
-    var nodes: { t: Text; start: number; n: number }[] = [];
+  function index(box: MarkBox) {
+    var nodes: MarkNode[] = [];
     var at = 0;
     Array.prototype.forEach.call(box.querySelectorAll(LINES), function (line: HTMLElement, i) {
       if (i > 0) at += 1;
@@ -30,9 +38,9 @@ export const WritingMarks = (function () {
       cells.forEach(function (cell: HTMLElement, j) {
         if (j > 0) at += 1;
         var walk = box.ownerDocument.createTreeWalker(cell, 4);
-        for (var t = walk.nextNode(); t; t = walk.nextNode()) {
+        for (var t = walk.nextNode() as Text | null; t; t = walk.nextNode() as Text | null) {
           // A list item's own words, not those of a list inside it.
-          if (skipped(t) || t.parentNode.closest(CELL) !== cell) continue;
+          if (skipped(t) || (t.parentNode as Element).closest(CELL) !== cell) continue;
           var n = M.cpLength(t.data);
           nodes.push({ t: t, start: at, n: n });
           at += n;
@@ -45,7 +53,7 @@ export const WritingMarks = (function () {
   /**
    * The offset of a DOM point in the writing.
    **/
-  function offsetOf(box: HTMLElement, node: Node, offset: number) {
+  function offsetOf(box: MarkBox, node: Node, offset: number) {
     var ix = index(box);
     for (var i = 0; i < ix.nodes.length; i++) {
       var e = ix.nodes[i];
@@ -63,7 +71,7 @@ export const WritingMarks = (function () {
   /**
    * A DOM range over the offsets [start, end).
    **/
-  function rangeOf(box: any, start: number, end: number) {
+  function rangeOf(box: MarkBox, start: number, end: number) {
     var ix = index(box);
     var r = box.ownerDocument.createRange();
     var put = function (at: number, isEnd: boolean) {
@@ -85,7 +93,7 @@ export const WritingMarks = (function () {
   /**
    * The offsets a DOM range covers, or null when it is empty or outside the writing.
    **/
-  function offsetsOf(box: HTMLElement, range: Range) {
+  function offsetsOf(box: MarkBox, range: Range) {
     if (!range || range.collapsed || !box.contains(range.commonAncestorContainer)) return null;
     var start = offsetOf(box, range.startContainer, range.startOffset);
     var end = offsetOf(box, range.endContainer, range.endOffset);
@@ -97,14 +105,14 @@ export const WritingMarks = (function () {
   }
 
   /** The writing the box was drawn from.*/
-  function read(box: any) {
-    return box._writingBody || { v: 1, blocks: [] };
+  function read(box: MarkBox) {
+    return (box._writingBody || { v: 1, blocks: [] }) as Parameters<typeof M.plainText>[0];
   }
 
   /**
    * Each comment's words tinted and numbered; the one `lit` stronger.
    **/
-  function draw(box: HTMLElement, comments: any[], lit: string | null) {
+  function draw(box: MarkBox, comments: WritingNote[], lit: string | null) {
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     box.innerHTML = window.WritingHtml.toHTML(read(box)) || '<p></p>';
     if (!comments.length) return;
@@ -115,13 +123,13 @@ export const WritingMarks = (function () {
   /**
    * The text nodes split wherever a comment starts or ends.
    **/
-  function cut(box: HTMLElement, comments: any[]) {
+  function cut(box: MarkBox, comments: WritingNote[]) {
     var cuts: Record<number, boolean> = {};
     comments.forEach(function (c) {
       cuts[c.start] = true;
       cuts[c.end] = true;
     });
-    index(box).nodes.forEach(function (e: any) {
+    index(box).nodes.forEach(function (e: MarkNode) {
       var here = Object.keys(cuts)
         .map(Number)
         .filter(function (x) {
@@ -135,14 +143,14 @@ export const WritingMarks = (function () {
         var u = M.toUtf16(e.t.data, x - e.start);
         var rest = e.t.ownerDocument.createTextNode(e.t.data.slice(u));
         e.t.data = e.t.data.slice(0, u);
-        e.t.parentNode.insertBefore(rest, e.t.nextSibling);
+        e.t.parentNode!.insertBefore(rest, e.t.nextSibling);
       });
     });
   }
 
   /** With writingMarks on, where a piece starts or ends a comment, for its outline's sides (shared/writing-marks.css).
    */
-  function ends(on: any[], e: any) {
+  function ends(on: WritingNote[], e: MarkNode) {
     var MR = window.WritingMarkRule;
     if (!MR || !MR.on()) return '';
     var start = on.some(function (c) {
@@ -157,9 +165,9 @@ export const WritingMarks = (function () {
   /**
    * Each piece of a comment's words in a <mark>: the last piece of each, by comment id.
    **/
-  function wrap(box: HTMLElement, comments: any[], lit: string | null) {
+  function wrap(box: MarkBox, comments: WritingNote[], lit: string | null) {
     var lastOf: Record<string, HTMLElement> = {};
-    index(box).nodes.forEach(function (e: any) {
+    index(box).nodes.forEach(function (e: MarkNode) {
       var on = comments.filter(function (c) {
         return c.start <= e.start && e.start + e.n <= c.end && e.n > 0;
       });
@@ -170,7 +178,7 @@ export const WritingMarks = (function () {
       });
       m.className = 'wc-mark' + (lit && ids.indexOf(lit) >= 0 ? ' is-lit' : '') + ends(on, e);
       m.setAttribute('data-wc-ids', ids.join(' '));
-      e.t.parentNode.insertBefore(m, e.t);
+      e.t.parentNode!.insertBefore(m, e.t);
       m.appendChild(e.t);
       on.forEach(function (c) {
         lastOf[c.id] = m;
@@ -182,7 +190,7 @@ export const WritingMarks = (function () {
   /**
    * Each comment's number after its last word.
    **/
-  function numbers(box: HTMLElement, comments: any[], lastOf: Record<string, any>, lit: string | null) {
+  function numbers(box: MarkBox, comments: WritingNote[], lastOf: Record<string, HTMLElement>, lit: string | null) {
     comments.forEach(function (c, i) {
       var m = lastOf[c.id];
       if (!m) return;
@@ -198,7 +206,7 @@ export const WritingMarks = (function () {
   /**
    * The first <mark> of a comment, for lining its card up with it.
    **/
-  function firstMark(box: HTMLElement, id: string) {
+  function firstMark(box: MarkBox, id: string) {
     var all = box.querySelectorAll('.wc-mark');
     for (var i = 0; i < all.length; i++) {
       if ((' ' + all[i].getAttribute('data-wc-ids') + ' ').indexOf(' ' + id + ' ') >= 0) return all[i];
@@ -208,11 +216,11 @@ export const WritingMarks = (function () {
 
   /** The sentence under the point (x, y): { start, end } in offsets, or null off the words. A sentence ends at a
       full stop, question or exclamation mark, or the end of its line or cell.*/
-  function sentenceAt(box: HTMLElement, x: number, y: number) {
+  function sentenceAt(box: MarkBox, x: number, y: number) {
     var d = box.ownerDocument;
     var r: Range | null = null;
     if (d.caretRangeFromPoint) r = d.caretRangeFromPoint(x, y);
-    else if ((d as any).caretPositionFromPoint) {
+    else if (d.caretPositionFromPoint) {
       var p = d.caretPositionFromPoint(x, y);
       if (p) {
         r = d.createRange();

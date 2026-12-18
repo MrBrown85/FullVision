@@ -10,6 +10,15 @@
    saves what it holds. Inside the wizard the section leaves out This Class
    Runs (step 2 has it, and it drives the draft's span), Save Terms and Also
    Use In. Loads before cm-terms.js; reads CmTerms only when called. */
+import type { CmState } from './dash-class-manager.ts';
+
+/** What DashClassManager hands the draft: the Class Manager's state and the wizard's redraw and sync. */
+export interface CmTermsStartHost {
+  state: CmState;
+  redraw: () => void;
+  changed: () => void;
+}
+
 export const CmTermsStart = (function () {
   'use strict';
 
@@ -60,22 +69,28 @@ export const CmTermsStart = (function () {
   }
 
   /* ── The New Class wizard's draft ── */
-  var _host: { state: any; redraw: () => void; changed: () => void } | null = null;
+  var _host: CmTermsStartHost | null = null;
   /* What the section showed when Edit Dates or Create New first opened the
      editor: Cancel puts it back, and Start With's first choice copies it. */
-  var _snap: { st: any; school: any; own: any; editing: any; start: any } | null = null;
+  var _snap: {
+    st: CtTermState;
+    school: string | undefined;
+    own: boolean | undefined;
+    editing: boolean | undefined;
+    start: string | undefined;
+  } | null = null;
   // The terms the draft held when Create New was chosen: Start With's first choice.
-  var _held: any[] | null = null;
+  var _held: CtTerm[] | null = null;
 
   function _cm() {
-    return (window as any).CmTerms;
+    return window.CmTerms;
   }
 
   function _span() {
     return (_host && _host.state.cwStep2Span) || 'full';
   }
 
-  function configure(h: { state: any; redraw: () => void; changed: () => void }) {
+  function configure(h: CmTermsStartHost) {
     _host = h;
     _cm().useDraft({
       key: KEY,
@@ -99,7 +114,7 @@ export const CmTermsStart = (function () {
     return _snap ? normalizeTermOrdinals(_snap.st.rows) : defaultTerms(_span());
   }
 
-  function _opening(isNew: boolean) {
+  function _opening(isNew?: boolean) {
     var cm = _cm();
     var st = cm._cmTermRows(KEY);
     if (isNew) _held = st.rows.map(_copy);
@@ -133,14 +148,14 @@ export const CmTermsStart = (function () {
     return match ? match.school.name + '’s Dates' : 'Current Dates';
   }
 
-  function _copy(r: FvReportingTerm) {
+  function _copy<T extends CtTerm>(r: T) {
     return Object.assign({}, r);
   }
 
   /* The whole-year terms rows were cut from, unchanged: a school's or a
      Start With layout's, names and dates alike. Null for typed or edited
      terms, which This Class Runs leaves as they are. */
-  function _wholeYear(rows: FvReportingTerm[]) {
+  function _wholeYear(rows: CtTerm[]) {
     var n = normalizeTermOrdinals(rows);
     if (!n.length) return null;
     var schools = typeof reportingTermSchools === 'function' ? reportingTermSchools() : [];
@@ -166,7 +181,7 @@ export const CmTermsStart = (function () {
     );
   }
 
-  function _recut(st: { rows: FvReportingTerm[]; span: string }, span: string) {
+  function _recut(st: { rows: CtTerm[]; span: string }, span: string) {
     var full = _wholeYear(st.rows);
     var next = full ? termsInSpan(full, span, semesterTwoStart(full)) : [];
     if (next.length) st.rows = next.map(_copy);
@@ -218,7 +233,7 @@ export const CmTermsStart = (function () {
   /* The row's words and, when it is open, its section, drawn again in
      place, so This Class Runs and a typed date keep their focus. Then
      Create Class follows. */
-  function _refresh(redrawPanel: unknown) {
+  function _refresh(redrawPanel?: unknown) {
     var btn = document.querySelector('[data-action="cwOpenRow"][data-row="terms"]');
     var head = btn && btn.parentElement;
     var value = head && head.querySelector('.cw-set-value');

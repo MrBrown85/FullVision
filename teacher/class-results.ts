@@ -589,10 +589,10 @@ export const ClassResults = (function () {
   }
   function _summaryPoints(cid: string, a: FvAssessment, students: FvStudent[], avg: CrAvg, st: CrStatus) {
     var spread = classColumnSpread(cid, students, { assessment: a });
-    var lvl = avg ? pointsToProf(avg.pct, 100, getGradingScale(cid)) : 0;
+    var lvl = avg ? pointsToProf(avg.pct as number, 100, getGradingScale(cid)) : 0;
     var avgText = avg
       ? esc(classPointsAverageText(a, avg)) +
-        (avg.mixed ? '' : ' <small>· ' + esc(wholePercent(avg.pct) + '%') + '</small>')
+        (avg.mixed ? '' : ' <small>· ' + esc(wholePercent(avg.pct as number) + '%') + '</small>')
       : '—';
     return (
       '<div class="cr-band">' +
@@ -1124,7 +1124,7 @@ export const ClassResults = (function () {
     } else {
       var seen: Record<string, number> = {};
       var dots = spread.values
-        .map(function (v: { sid: string; value: number; possible: number }) {
+        .map(function (v: CalcCounted) {
           var x = (Math.min(max, v.value) / max) * 100;
           if (desc) x = 100 - x;
           var k = String(Math.round(v.value * 10));
@@ -1133,7 +1133,7 @@ export const ClassResults = (function () {
           var s = (getStudents(cid) as FvStudent[]).find(function (st) {
             return st.id === v.sid;
           });
-          var lvl = pointsToProf(v.value, v.possible, getGradingScale(cid)) || 1;
+          var lvl = pointsToProf(v.value, v.possible as number, getGradingScale(cid)) || 1;
           const t = (s ? displayName(s) : '') + ', ' + formatPointsOutOf(v.value, v.possible);
           return (
             '<a class="cr-dotp" role="link" tabindex="0" data-href="/student?id=' +
@@ -1362,7 +1362,7 @@ export const ClassResults = (function () {
       });
     } else {
       const latestPeriod = res.latest;
-      var intensive = latest.ids.intensive.slice().sort(function (x: string, y: string) {
+      var intensive = latest!.ids.intensive.slice().sort(function (x: string, y: string) {
         return res.rows[x][latestPeriod].wrc - res.rows[y][latestPeriod].wrc;
       });
       left = intensive.length
@@ -1656,7 +1656,7 @@ export const ClassResults = (function () {
 
   // The panel slides as the Help panel does (it fades in place with Reduce Motion); print says not to.
   function _slides() {
-    const ui = window as any;
+    const ui = window as Partial<Pick<typeof globalThis, '_panelMotionOK' | '_helpSlide'>>;
     return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());
   }
 
@@ -1673,7 +1673,7 @@ export const ClassResults = (function () {
     if (panel) {
       const layout = document.getElementById('page-layout');
       const shut = panel;
-      const anyPanel = panel as any;
+      const anyPanel = panel as import('./ui.ts').UiSettleElement;
       if (animate && layout && _slides()) {
         _helpSlide(layout, panel, false, function () {
           if (!_state) shut.remove();

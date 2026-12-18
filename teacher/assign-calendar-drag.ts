@@ -35,7 +35,7 @@ export type Drag = {
 export const AssignCalendarDrag = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var SLOP = 4;
 
   var _drag: Drag | null = null;
@@ -161,7 +161,7 @@ export const AssignCalendarDrag = (function () {
     var p = d.piece;
     if (d.out) return p;
     var to = G.AssignCalendarRules.apply(p, d.kind, d.delta);
-    return Object.assign({}, p, to, { close: _C().closeFor(_C().state().cid, to, p.takes) });
+    return Object.assign({}, p, to, { close: _C().closeFor(_C().state().cid!, to, p.takes) });
   }
 
   /* Draws the weeks whose markup changed. */
@@ -176,7 +176,7 @@ export const AssignCalendarDrag = (function () {
     var view = Object.assign({}, st.view, {
       sel: d.id,
       drag: { id: d.id, from: d.out ? null : d.piece, memo: d.memo },
-      target: d.out ? null : [L.startOf(moved), isFinite(end) ? end : st.view.grid.end],
+      target: d.out ? null : [L.startOf(moved), isFinite(end) ? end : st.view!.grid.end],
     });
     var weeks = G.AssignCalendarDraw.weeksHtml(pieces, view);
     var els = document.querySelectorAll('.acal-week');
@@ -232,7 +232,7 @@ export const AssignCalendarDrag = (function () {
       if (el) el.focus({ preventScroll: true });
     };
     if (d.out || d.delta === 0) return after();
-    G.AssignCalendarEdit.change(_C().state().cid, d.piece, d.kind, d.delta, after);
+    G.AssignCalendarEdit.change(_C().state().cid!, d.piece, d.kind, d.delta, after);
   }
 
   function _cancelEvent() {

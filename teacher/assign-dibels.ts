@@ -981,7 +981,7 @@ export const AssignDibels = (function () {
               var r = getRubricById(cid, a.rubricId);
               return r
                 ? '<span class="rubric-badge"' +
-                    _chipTipAttrs(r.name, 'The rubric used to grade this work.') +
+                    _chipTipAttrs(r.name!, 'The rubric used to grade this work.') +
                     '>' +
                     _RUBRIC_ICON +
                     esc(r.name) +

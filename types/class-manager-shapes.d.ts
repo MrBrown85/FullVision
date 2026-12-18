@@ -133,7 +133,7 @@ interface SvReplyWorkSent {
   sent_at?: string;
   pages?: number;
   is_late?: boolean;
-  note?: string;
+  note?: string | null;
   sent_by?: string;
   on_paper?: boolean;
   grading?: boolean;
@@ -221,7 +221,7 @@ interface SvReplyGroups {
     sent?: boolean;
     pages?: number;
     you_sent?: boolean;
-    first_sent_at?: string;
+    first_sent_at?: string | null;
   }>;
 }
 

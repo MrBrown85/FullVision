@@ -200,10 +200,10 @@ export const ReportWc = (function () {
   /* Which box each sentence of the comment sits in, read from the boxes as
      they are built (closed boxes too). */
   function mapped(model: import('../types/strict/L1-17').WcDrawBox[]) {
-    var map = {};
+    var map: Record<string, string> = {};
     (model || []).forEach(function (b) {
-      var take = function (l: any) {
-        if (l && l.rk) (map as any)[l.rk] = b.key;
+      var take = function (l: { rk?: string }) {
+        if (l && l.rk) map[l.rk] = b.key;
       };
       (b.top || []).forEach(take);
       (b.facts || []).forEach(function (f) {
@@ -252,17 +252,18 @@ export const ReportWc = (function () {
   function wirePick() {
     document.addEventListener('click', notePointer, true);
     document.addEventListener('focusin', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       var box = t && t.closest && t.closest('.wc-box');
-      if (box && box.getAttribute('data-bk') !== ui.pick && !t.closest('.wc-head')) pick(box.getAttribute('data-bk'));
+      if (box && box.getAttribute('data-bk') !== ui.pick && !t.closest('.wc-head'))
+        pick(box.getAttribute('data-bk') as string);
     });
     document.addEventListener('click', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       if (!t || !t.closest || !t.closest('.wc-left')) return;
       var inBox = t.closest('.wc-box');
       if (!inBox && ui.pick) pick('');
       else if (inBox && !t.closest('.wc-head') && inBox.getAttribute('data-bk') !== ui.pick)
-        pick(inBox.getAttribute('data-bk'));
+        pick(inBox.getAttribute('data-bk') as string);
     });
   }
   function wireHot() {
@@ -371,7 +372,7 @@ export const ReportWc = (function () {
       wcWriteAdd: () => A.writeAdd(),
       wcBrowse: () => H.openBrowse(ds.part),
       wcBank: () => A.bank(),
-      wcHabit: () => ReportWcHabits.toggle(ds.habit, !!(el && (el as any).checked)),
+      wcHabit: () => ReportWcHabits.toggle(ds.habit, !!(el && (el as HTMLInputElement).checked)),
       wcType: () => A.startTyping(),
     };
     if (table[what]) table[what]();

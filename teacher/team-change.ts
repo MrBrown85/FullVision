@@ -23,7 +23,7 @@ export type ChangeState = {
   base: string[][];
   mode: string;
   locked: Record<string, boolean>;
-  sent: Record<string, any>;
+  sent: Record<string, ReturnType<typeof TeamTeacherModel.sentOf>>;
   made: string[];
   focus: string;
   saving: boolean;
@@ -167,7 +167,7 @@ export const TeamChangeDialog = (function () {
 
   function colsHtml(S: ChangeState) {
     var noun = S.mode === 'pair' ? 'Pair' : 'Group';
-    var placed = [].concat.apply([], S.cols as any) as string[];
+    var placed = ([] as string[]).concat.apply([], S.cols);
     var rest = S.students
       .map(function (s) {
         return s.id;
@@ -255,7 +255,7 @@ export const TeamChangeDialog = (function () {
     );
   }
 
-  function open(cid: string, aid: string, opts?: { focusTeam?: string; then?: (r: any) => void }) {
+  function open(cid: string, aid: string, opts?: { focusTeam?: string; then?: (r: TeamChange | null) => void }) {
     // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
     if (TeamTeacherModel.isQuiz(cid, aid)) return false;
     var made = TeamRequests.madeByStudents(cid, aid);
@@ -269,7 +269,7 @@ export const TeamChangeDialog = (function () {
       return t.id === o.focusTeam;
     });
     S.focus = mine ? keyOf(mine.members) : '';
-    var result = null as any;
+    var result = null as TeamChange | null;
     var dlg = TeamDialog.open({
       id: 'team-change',
       width: 960,

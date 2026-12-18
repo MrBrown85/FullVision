@@ -75,7 +75,7 @@ export function sortStudents(arr: FvStudent[], mode: string, cid?: string) {
     var gradeMap: Record<string, number | null> = {};
     c.forEach(function (st: FvStudent) {
       var v = letter ? getCourseLetterData(cid, st.id).R : getOverallProficiency(cid, st.id);
-      gradeMap[st.id] = v > 0 ? v : null;
+      gradeMap[st.id] = v! > 0 ? v : null;
     });
     return c.sort(function (a: FvStudent, b: FvStudent) {
       var va = gradeMap[a.id];
@@ -121,11 +121,9 @@ export function _rubricLegacyKeyIndex(cid: string) {
     var rubricId = a && (a.rubricId || a.rubric_id);
     if (!rubricId || isPointsScored(a)) return;
     var rubric = getRubricById(cid, rubricId);
-    var criteria: import('../types/strict/L2-19').FeedingCriterion[] = ((rubric && rubric.criteria) || []).filter(
-      function (c: FvCriterion) {
-        return c && c.id && c.tagIds && c.tagIds.length;
-      },
-    );
+    var criteria = ((rubric && rubric.criteria) || []).filter(function (c: FvCriterion) {
+      return c && c.id && c.tagIds && c.tagIds.length;
+    }) as import('../types/strict/L2-19').FeedingCriterion[];
     if (!criteria.length) return;
     byAssessment[a.id] = criteria;
     var tags: import('../types/strict/L2-19').RowSet = {};
@@ -261,9 +259,9 @@ export function _scoresOfLiveRows(cid: string, prev: Record<string, KeyedEntry[]
   if (!work || !roster) return null;
   var out: Record<string, KeyedEntry[]> = {};
   Object.keys(prev).forEach(function (sid) {
-    if (!(roster as Record<string, any>)[sid]) return;
+    if (!(roster as Record<string, unknown>)[sid]) return;
     out[sid] = (prev[sid] || []).filter(function (e: KeyedEntry) {
-      return e && (work as Record<string, any>)[e.assessmentId];
+      return e && (work as Record<string, unknown>)[e.assessmentId];
     });
   });
   return out;

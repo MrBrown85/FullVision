@@ -47,8 +47,8 @@ export const AddFromClass = (function () {
   var SEARCH_ICON =
     '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5" /><line x1="10.5" y1="10.5" x2="14" y2="14" /></svg>';
 
-  function _byId(list: any[]): Record<string, any> {
-    var out: Record<string, any> = {};
+  function _byId<T extends { id: string; name?: string }>(list: T[]): Record<string, T> {
+    var out: Record<string, T> = {};
     (list || []).forEach(function (x) {
       if (x && x.id) out[x.id] = x;
     });
@@ -293,12 +293,12 @@ export const AddFromClass = (function () {
       '</div>';
     document.body.appendChild(overlay);
 
-    var $ = function (s: string): any {
-      return overlay.querySelector(s);
+    var $ = function <T extends HTMLElement>(s: string) {
+      return overlay.querySelector(s) as T;
     };
     var listEl = $('#afrom-list');
-    var allBox = $('#afrom-all');
-    var addBtn = $('[data-afrom-add]');
+    var allBox = $<HTMLInputElement>('#afrom-all');
+    var addBtn = $<HTMLButtonElement>('[data-afrom-add]');
 
     function srcName() {
       var c = classes.filter(function (x) {
@@ -571,7 +571,7 @@ export const AddFromClass = (function () {
       }
       if (t.closest('[data-afrom-reset]')) {
         filters = { q: '', cat: '', mod: '' };
-        $('#afrom-search').value = '';
+        $<HTMLInputElement>('#afrom-search').value = '';
         drawFilters();
         drawList();
         $('#afrom-search').focus();

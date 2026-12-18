@@ -203,7 +203,7 @@ export const ScanLabelPool = (function () {
 
   /* This browser's worker cannot make the file into pixels: the page does, as it always did, and sends them. */
   function _pixelsHere(slot: ScanSlot, job: ScanJob) {
-    (window as any).ScanLabelLook.pixels(job.picture).then(
+    window.ScanLabelLook.pixels(job.picture).then(
       function (px: ScanPixels) {
         job.msg = { px: { width: px.width, height: px.height, data: px.data } };
         if (slot.job === job) slot.worker.postMessage({ id: job.id, px: job.msg.px });

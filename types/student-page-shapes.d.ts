@@ -1,9 +1,14 @@
+type StudentAppSession = import('../s/app.ts').StudentAppSession;
+
 // Shapes for s/app.ts and s/page-view.ts (the student page), written so those files pass
 // `tsc --strict`. The student page gets its data from the student-submit edge function, not
 // from the teacher's cache, so these differ from data-shapes.d.ts: a `page` reply is read by
 // s/student-data.ts, and shared/student-view.ts turns it into the view s/page-view.ts draws
 // (SvView below; the field list is in student-view.js's build()). Where a server payload is
 // open-ended it keeps `any`. No running code reads this file.
+
+/** The writing model's own document (shared/writing-model.ts): its marks are only ever true, so it fits the model's functions and WritingDoc fits it only by a cast. */
+type WmDoc = ReturnType<typeof WritingModel.empty>;
 
 /** The reply of one student-submit card route (supabase/functions/student-submit/card-routes.ts), as the page reads it. */
 interface StudentRouteReply {
@@ -16,27 +21,28 @@ interface StudentRouteReply {
   enrollment?: string;
   student?: { first_name?: string; enrollment_id?: string } | null;
   course?: { name?: string; block?: string } | null;
-  also_present?: any;
+  also_present?: unknown;
   retry_after?: number;
   /** What a route adds that this page reads by name (a page reply's assessments, a `seen` list, the lock, …). */
-  questionnaires?: any[];
+  questionnaires?: StudentFormRow[];
   submitted_at?: string;
   retry_after_s?: number;
-  parts?: any[];
-  context?: Record<string, any>;
+  parts?: SqPart[];
+  context?: Record<string, unknown>;
   session_token?: string | null;
   expires_at?: string | null;
   enrollment_id?: string;
-  assessments?: any[];
-  files?: any[];
-  reflection?: any;
+  assessments?: Array<StudentPageAssessment & { sent?: StudentWorkSent | null }>;
+  files?: StudentSendFileLink[];
+  team?: TeamServerState;
+  reflection?: FbReflection;
   url?: string;
-  pages?: any[];
+  pages?: HoLink[];
   original?: boolean;
   closed_on?: string;
   finish_by?: string;
   late?: boolean;
-  missing?: any[];
+  missing?: string[];
   opens_on?: string;
   reflect_on_feedback?: boolean;
   replayed?: boolean;
@@ -49,7 +55,9 @@ interface StudentRouteReply {
   version?: number;
   /** The quiz routes: quiz, quiz-save, quiz-result and the list (s/quiz.ts, s/quiz-model.ts, s/quiz-fix.ts). */
   quiz?: { tries: number; tries_left: number | null; closed: boolean; closes_on: string | null };
-  try?: { number: number; sent: boolean; started_at: string | null; sent_at: string | null; reopened: boolean };
+  /** The quiz route's try; quiz-send answers with just the try's number. */
+  try?:
+    { number: number; sent: boolean; started_at: string | null; sent_at: string | null; reopened: boolean } | number;
   questions?: StudentQuizRawQuestion[];
   answers?: Record<string, unknown>;
   quizzes?: StudentQuizListRow[];
@@ -75,6 +83,8 @@ interface StudentRouteReply {
   sent?: StudentWritingSent[];
   draft?: { body: import('./strict/L0-04').WritingDoc; rev: number; saved_at?: string } | null;
   rev?: number;
+  deleted?: boolean;
+  chars?: number;
   classes?: Array<{
     enrollment_id: string;
     student: { first_name: string };
@@ -98,12 +108,12 @@ interface StudentQuizRawQuestion {
   answer?: unknown;
   accepted?: unknown[];
   your_answer?: unknown;
-  result?: string;
+  result?: string | null;
   level?: number;
-  note?: string;
-  why?: string;
+  note?: string | null;
+  why?: string | null;
   can_fix?: boolean;
-  fix?: { answer?: unknown; why?: string } | null;
+  fix?: { answer?: unknown; why?: string | null } | null;
 }
 
 /** One row of the quiz list route (s/quiz.ts itemsFrom). */
@@ -193,6 +203,13 @@ interface StudentRouteBody {
   enrollment_id?: string;
   assessment_ids?: string[];
   questionnaire_id?: string;
+  /** The quiz routes (s/quiz.ts). */
+  new_try?: boolean;
+  question_id?: string;
+  answer?: unknown;
+  version?: number;
+  picture_id?: string;
+  fixes?: unknown;
   [field: string]: unknown;
 }
 
@@ -226,7 +243,7 @@ interface StudentPageExtras {
   quizzesWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
   openingTab: (enrollment: string) => string;
   bulletinsPlace: () => void;
-  pageOpened: () => void;
+  pageOpened: () => Promise<void>;
   warmHandouts: () => void;
   pageBack: () => void;
   askClass: (route: string, body: StudentRouteBody | undefined, enrollment?: string) => Promise<StudentRouteReply>;
@@ -235,6 +252,8 @@ interface StudentPageExtras {
   formMessage: (route: string, res: StudentRouteReply) => string;
   formSessionOver: (route: string, res: StudentRouteReply) => boolean;
   sessionRefused: (res: StudentRouteReply) => void;
+  /** Assignments and My Learning read again when the student looks back (s/page-reread.ts calls these). */
+  reread: { rows: () => void; forms: () => void; formsAt: () => number };
   iconCount: (on?: boolean) => boolean | null | undefined;
 }
 
@@ -315,7 +334,7 @@ interface SvResource {
 /** What a piece takes and what is in (student-view.js sendOf). */
 interface SvSend {
   takes: string;
-  kinds: Record<string, any> | null;
+  kinds: Record<string, unknown> | null;
   open: boolean;
   closesOn: string;
   lateNow: boolean;
@@ -450,17 +469,23 @@ interface SvView {
   work: SvPiece[];
   today: string;
   changes: Array<{ id: string; title: string; why: string }>;
-  questionnaires: Array<{
-    id: string;
-    title: string;
-    line: string;
-    minutes: number | null;
-    state: string;
-  }>;
+  questionnaires: SvForm[];
   learning: SvLearning | null;
   reflectOn: boolean;
   /** The bulletins the server sent, when the class has them (s/bulletins.ts). */
-  bulletins?: any;
+  bulletins?: any; // any: the teacher's preview (teacher/preview-student.ts _bulletinsOf) builds rows short of SBulletin: no seen_at, files without position and paths, posted_at not narrowed past the filter
+}
+
+/** One questionnaire in a view (shared/student-view.ts): when it opens, closes and was sent are days or ''. */
+interface SvForm {
+  id: string;
+  title: string;
+  line: string;
+  minutes: number | null;
+  state: string;
+  opensOn?: string;
+  until?: string;
+  sentOn?: string;
 }
 
 /** What the student chose to look at: the `ui` s/page-view.ts's header comment lists. */
@@ -475,25 +500,25 @@ interface SvUi {
   logout?: boolean;
   settings?: boolean;
   textSize?: string;
-  classes?: StudentClassEntry[];
+  classes?: StudentClassEntry[] | null;
   classOn?: string;
-  classNews?: Record<string, number>;
+  classNews?: Record<string, number> | null;
   classHold?: string;
   form?: string;
   noResults?: boolean;
   sending?: boolean;
   waiting?: boolean;
   note?: string;
-  course?: { name?: string; block?: string };
-  iconCount?: any;
+  course?: { name?: string; block?: string } | null;
+  iconCount?: { on: boolean; busy: boolean; line: string } | null;
   quizWaiting?: number;
   /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.ts). */
   work?: string;
   workPage?: number;
   marksOff?: boolean;
-  workPages?: { id: string; state: string; pages: Array<{ url: string }>; asked: string | number } | null;
+  workPages?: { id: string; state: string; pages: FbShownPage[]; asked: string | number } | null;
   /** A bulletin's file open full size (s/bulletins-view.ts). */
-  bulletinFile?: string;
+  bulletinFile?: string | null;
   bulletinPage?: number;
   handout?: string;
   handoutPiece?: string;
@@ -529,6 +554,8 @@ interface SvHandoutPages {
   id: string;
   state: string;
   pages?: Array<{ url: string }>;
-  original?: boolean;
+  asked?: string | number;
+  missed?: number;
+  original?: boolean | null;
   out?: { how: string; state: string; what?: string } | null;
 }

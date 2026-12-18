@@ -225,7 +225,7 @@ export const AddWorkSplitMove = (function () {
      s.drag set; a later drop of text, a link or a picture carries no
      mark and moves nothing. dragend is heard on the document, so a tile
      drawn away still ends its drag. */
-  var _docEnd: any = null;
+  var _docEnd: ((e: Event) => void) | null = null;
 
   function listen(overlay: HTMLElement, ctx: AwsCtx) {
     unlisten();

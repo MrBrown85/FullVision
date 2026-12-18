@@ -156,7 +156,7 @@ export const QuizCardKit = (function () {
    * answer waits, the latest try with one waiting, as that is the try the best waits on; else the last sent.
    * @param s a QuizResults.model student */
   function shownTry(s: QzResultsStudent) {
-    const tries = s.sug.tries as any[];
+    const tries = s.sug.tries;
     const t =
       s.sug.counted ||
       tries

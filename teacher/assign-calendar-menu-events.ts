@@ -11,12 +11,12 @@
 export const AssignCalendarMenuEvents = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _on() {
     return G.AssignCalendar.on() && !!document.querySelector('.acal-page');
   }
-  function _after(key: string | null) {
+  function _after(key?: string | null) {
     G.AssignCalendarEvents.redraw(key || null);
   }
 
@@ -34,10 +34,10 @@ export const AssignCalendarMenuEvents = (function () {
     var day = t.closest('[data-acal="day"]') as HTMLElement | null;
     if (day) {
       var r = day.getBoundingClientRect();
-      return G.AssignCalendarActions.dayMenu(G.AssignCalendarLayout.dayOf(day.dataset.day || ''), r.left, r.bottom);
+      return G.AssignCalendarActions.dayMenu(G.AssignCalendarLayout.dayOf(day.dataset.day || '')!, r.left, r.bottom);
     }
     if (t.closest('[data-acal="undated"]')) {
-      G.AssignCalendarAct.toggleUndated(G.AssignCalendar.state().cid);
+      G.AssignCalendarAct.toggleUndated(G.AssignCalendar.state().cid!);
       _after('undated');
     }
   }
@@ -110,7 +110,7 @@ export const AssignCalendarMenuEvents = (function () {
     if (item.dataset.action === 'deleteAssess') G.AssignCalendarForm.watchDelete(aid);
   }
 
-  function listen(add: (type: string, handler: (e: any) => void, capture?: boolean) => void) {
+  function listen(add: AssignDocListen) {
     add('click', _onClickFirst, true);
     add('click', _onClick);
     add('contextmenu', _onContext);

@@ -8,22 +8,25 @@
 /**
  * The items, in the teacher's order.
  **/
-export function quizMatchItems(body: any): { id: string; text: string }[] {
+export function quizMatchItems(body: CalcQuizBody | null | undefined): { id: string; text: string }[] {
   return (body && Array.isArray(body.items) ? body.items : []).filter(
-    (x: any) => x && typeof x.id === 'string' && typeof x.text === 'string',
+    x => x && typeof x.id === 'string' && typeof x.text === 'string',
   );
 }
 
 /** An answer as the server keeps it (fv_private.quiz_answer_of): each item's id to one of the question's matches,
    the ids in byte order as jsonb holds them; null when no item is matched or one names what the question has not.
   */
-export function quizMatchForm(q: any, answer: unknown): Record<string, string> | null {
+export function quizMatchForm(
+  q: Pick<CalcQuizQuestion, 'body' | 'choices'>,
+  answer: unknown,
+): Record<string, string> | null {
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
   const said = answer as Record<string, unknown>;
   const items = quizMatchItems(q.body).map(x => x.id);
-  const matches = (Array.isArray(q.choices) ? q.choices : []).map((c: any) => c.id);
+  const matches = (Array.isArray(q.choices) ? q.choices : []).map(c => c.id);
   const keys = Object.keys(said).sort();
-  if (!keys.length || keys.some(k => items.indexOf(k) < 0 || matches.indexOf(said[k]) < 0)) return null;
+  if (!keys.length || keys.some(k => items.indexOf(k) < 0 || matches.indexOf(said[k] as string) < 0)) return null;
   const out: Record<string, string> = {};
   keys.forEach(k => (out[k] = said[k] as string));
   return out;
@@ -31,10 +34,10 @@ export function quizMatchForm(q: any, answer: unknown): Record<string, string> |
 
 /** An answer's pairs as words, item by item: "Nucleus → Holds the cell’s instructions; Chloroplast → —", a dash for
    an item not matched. The key's answer reads the same way.*/
-export function quizMatchWords(q: any, answer: unknown) {
-  const said = answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as any) : {};
+export function quizMatchWords(q: Pick<CalcQuizQuestion, 'body' | 'choices'>, answer: unknown) {
+  const said = (answer && typeof answer === 'object' && !Array.isArray(answer) ? answer : {}) as Record<string, string>;
   const text = (id: unknown) =>
-    ((Array.isArray(q.choices) ? q.choices : []).find((c: any) => c.id === id) || { text: '—' }).text;
+    ((Array.isArray(q.choices) ? q.choices : []).find(c => c.id === id) || { text: '—' }).text;
   return quizMatchItems(q.body)
     .map(x => x.text + ' → ' + text(said[x.id]))
     .join('; ');

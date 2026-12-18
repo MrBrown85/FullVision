@@ -449,7 +449,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
       '\n' +
       read('shared/data-map-helpers.ts');
     const body = fn => {
-      const from = src.search(new RegExp('^(?:async )?function ' + fn + '\\(', 'm'));
+      const from = src.search(new RegExp('^(?:async )?function ' + fn + '\\s*\\(', 'm'));
       expect(from, fn).toBeGreaterThan(-1);
       const rest = src.slice(from + 1);
       const to = rest.search(/^(?:async )?function \w+\(|^window\.|^const \w+ = (?:async )?function/m);

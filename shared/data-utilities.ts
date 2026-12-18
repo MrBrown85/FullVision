@@ -301,7 +301,7 @@ export function _had(sub: AwcSubmission | null) {
   return sub.on_paper ? 'paper' : 'work';
 }
 
-export function _gw(): any {
+export function _gw() {
   return window.GraderWork || null;
 }
 
@@ -333,7 +333,7 @@ export function obDay(ob: FvObservation) {
   return ob.date || (ob.created || '').slice(0, 10);
 }
 
-export function _el(id: string): any {
+export function _el(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
 
@@ -341,7 +341,11 @@ export function _assessmentCount(n: number) {
   return n === 1 ? '1 assessment' : n + ' assessments';
 }
 
-export function _make(tag: string, cls?: string, text?: string): any {
+export function _make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;

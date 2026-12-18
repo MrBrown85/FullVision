@@ -33,7 +33,7 @@
         ? '<label class="m-form-row m-form-pick" for="m-revision-crit"><span>Revise</span>' +
           '<select id="m-revision-crit" class="m-revision-crit"><option value="">The Whole Assignment</option>' +
           criteria
-            .map(function (c: any) {
+            .map(function (c: FvCriterion) {
               return '<option value="' + esc(c.id) + '">' + esc((c.name || 'Criterion') + ' only') + '</option>';
             })
             .join('') +

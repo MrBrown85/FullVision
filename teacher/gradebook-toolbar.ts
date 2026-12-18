@@ -28,6 +28,8 @@
 
    PageGradebook passes the state it keeps (see State) to html(), and calls
    click(), keydown(), keep() and afterDraw() around its own handling. */
+/** What the Show control of the toolbar reads of the state. */
+export type ShowState = Pick<State, 'show' | 'avail' | 'counts'>;
 export type State = {
   cid: string;
   courses: { id: string; name: string }[];
@@ -78,15 +80,15 @@ export const GradebookToolbar = (function () {
     loose: { id: string; name: string }[];
   } {
     var grouped = G.getGroupedSections(s.cid) || { groups: [], ungrouped: [] };
-    var one = function (sec: any) {
+    var one = function (sec: CalcSection) {
       return { id: String(sec.id), name: String(sec.shortName || sec.name || '') };
     };
     return {
       folders: grouped.groups
-        .filter(function (gi: any) {
+        .filter(function (gi: CalcGroupedRow) {
           return gi.sections.length > 0;
         })
-        .map(function (gi: any) {
+        .map(function (gi: CalcGroupedRow) {
           return { id: String(gi.group.id), name: String(gi.group.name || 'Folder'), secs: gi.sections.map(one) };
         }),
       loose: (grouped.ungrouped || []).map(one),
@@ -191,7 +193,7 @@ export const GradebookToolbar = (function () {
   }
   // One of To Grade, To Return and Questions, with its badge.
   // html-safe: fixed words and numbers
-  function _optionFor(o: { show: string; label: string; badge: string; on: string; off: string }, s: State) {
+  function _optionFor(o: { show: string; label: string; badge: string; on: string; off: string }, s: ShowState) {
     var pressed = s.show === o.show;
     var n = s.counts[o.show as 'tograde' | 'toreturn' | 'questions'];
     return _option(
@@ -203,7 +205,7 @@ export const GradebookToolbar = (function () {
     );
   }
   // The options drawn: those with a count, or pressed.
-  function _shown(s: State) {
+  function _shown(s: ShowState) {
     return SHOW.filter(function (o) {
       return s.counts[o.show as 'tograde' | 'toreturn' | 'questions'] > 0 || s.show === o.show;
     });
@@ -214,7 +216,7 @@ export const GradebookToolbar = (function () {
      the first option to arrive is one button inserted, not a whole bar drawn
      (tests/speed-guard.test.js). Nothing is drawn where nothing could. */
   // html-safe: fixed words and numbers
-  function showHtml(s: State) {
+  function showHtml(s: ShowState) {
     var shown = _shown(s);
     if (!shown.length && !s.avail) return '';
     return (
@@ -234,7 +236,7 @@ export const GradebookToolbar = (function () {
      in place, and an option comes or goes alone, as its count crosses 0; the
      bar shows while one is there. False when the bar itself has to be drawn
      or taken away: draw it again (showHtml, swapped in). */
-  function syncShow(s: State) {
+  function syncShow(s: ShowState) {
     var bar = document.querySelector('.gb-toolbar .atb-show') as HTMLElement | null;
     var shown = _shown(s);
     if (!bar) return !shown.length && !s.avail;

@@ -62,10 +62,10 @@ export var QuizResults = (function () {
       ? displayNameWithLast(st)
       : ((st.preferred || st.firstName || '') + ' ' + (st.lastName || '')).trim();
   }
-  function _word(l: any) {
+  function _word(l: { level: number; mod?: number } | null | undefined) {
     return l && l.level ? scoreLevelText(l.level, l.mod || 0) : '';
   }
-  function _step(l: any) {
+  function _step(l: { level: number; mod?: number }) {
     for (var i = 0; i < STEPS.length; i++) if (STEPS[i][0] === l.level && STEPS[i][1] === (l.mod || 0)) return i;
     return 0;
   }
@@ -86,7 +86,7 @@ export var QuizResults = (function () {
   function model(
     cid: string,
     aid: string,
-    changes: Record<string, QuizWant>,
+    changes?: Record<string, QuizWant> | null,
     swap?: QuizQuestion[],
   ): QzResultsModel | null {
     var a = _piece(cid, aid);
@@ -100,8 +100,8 @@ export var QuizResults = (function () {
     });
     var all = getAllTags(cid) || [];
     var tags = tagIds.map(function (id: string) {
-      var t =
-        all.find(function (x: any) {
+      var t: Partial<FvTag> =
+        all.find(function (x: FvTag) {
           return x.id === id;
         }) || {};
       return { id: id, code: t.code || '', name: t.label || t.name || t.text || 'Competency' };
@@ -115,7 +115,7 @@ export var QuizResults = (function () {
       back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
     };
     var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
-    var rows: Record<string, any> = {};
+    var rows: Record<string, QzTriesStudent> = {};
     (tries.students || []).forEach(function (s: QzTriesStudent) {
       rows[s.enrollment_id] = s;
     });
@@ -126,25 +126,29 @@ export var QuizResults = (function () {
       var row = rows[st.id] || { sent: 0, tries: [], in_progress: false, reopened: false };
       var sug = quizSuggestions(questions, null, row.tries || [], settings, scale);
       var confirmed =
-        (row.tries || []).find(function (t: any) {
+        (row.tries || []).find(function (t) {
           return !!t.marked;
         }) || null;
-      var entries = (scores[st.id] || []).filter(function (e: any) {
+      var entries = (scores[st.id] || []).filter(function (e: FvScoreEntry) {
         return e && e.assessmentId === aid;
       });
-      var held: Record<string, any> = {};
-      entries.forEach(function (e: any) {
+      var held: Record<string, { level: number; mod: number }> = {};
+      entries.forEach(function (e: FvScoreEntry) {
         if (Number(e.score) > 0) held[e.tagId] = { level: Number(e.score), mod: e.mod || 0 };
       });
       // On Points scoring each competency reads the piece's points as calc.js reads them.
       var pointsHeld = points ? getPointsScore(cid, st.id, aid) : null;
       var pointsCell = pointsHeld != null ? assessmentCellValue(cid, st.id, a) : null;
-      var cells = sug.competencies.map(function (c: any) {
-        var mine = ch[st.id + '|' + c.tagId];
+      var cells = sug.competencies.map(function (c) {
+        var mine = ch[st.id + '|' + c.tagId] as { level: number; mod: number } | undefined;
         var sugg = c.state === 'level' || c.state === 'total' ? { level: c.level, mod: 0 } : null;
         var hold = points
           ? pointsCell && pointsCell.level
-            ? _quizWithOwn({ level: pointsCell.level, mod: 0 }, pointsCell.outOf)
+            ? (_quizWithOwn({ level: pointsCell.level, mod: 0 }, pointsCell.outOf) as {
+                level: number;
+                mod: number;
+                outOf?: number | null;
+              })
             : null
           : held[c.tagId] || null;
         // A score an earlier Confirm wrote, which a new suggestion now differs from.
@@ -180,7 +184,7 @@ export var QuizResults = (function () {
     });
     var toAssess = 0;
     students.forEach(function (s) {
-      (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (t: any) {
+      (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (t) {
         toAssess += t.waiting;
       });
     });
@@ -211,11 +215,11 @@ export var QuizResults = (function () {
       .map(function (s: QzResultsStudent) {
         var waiting = s.sug.waiting > 0 ? 1 : 0;
         var levels = s.cells
-          .filter(function (c: any) {
+          .filter(function (c) {
             return c.state === 'level' && !waiting;
           })
-          .map(function (c: any) {
-            return { tagId: c.tagId, level: c.shown.level, mod: c.shown.mod || 0, suggested: c.level };
+          .map(function (c) {
+            return { tagId: c.tagId, level: c.shown!.level, mod: c.shown!.mod || 0, suggested: c.level };
           });
         return {
           sid: s.sid,
@@ -233,7 +237,7 @@ export var QuizResults = (function () {
   /* ── Drawing ───────────────────────────────────────────────── */
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _chip(l: any, o?: { sugg?: boolean; changed?: boolean }) {
+  function _chip(l: { level: number; mod?: number } | null | undefined, o?: { sugg?: boolean; changed?: boolean }) {
     if (!l || !l.level) return '';
     var opts = o || {};
     return (
@@ -248,7 +252,7 @@ export var QuizResults = (function () {
   }
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _cellHtml(m: QzResultsModel, s: QzResultsStudent, c: any) {
+  function _cellHtml(m: QzResultsModel, s: QzResultsStudent, c: QzCell) {
     var figure = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (s.locked) return '<span class="quiz-none">' + (s.status === 'EXC' ? 'Excused' : 'Missing') + '</span>';
     if (c.held)
@@ -315,7 +319,7 @@ export var QuizResults = (function () {
 
   /* One try's own figures, for the rows under a student with two or more. */
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _tryRow(m: QzResultsModel, s: QzResultsStudent, t: any) {
+  function _tryRow(m: QzResultsModel, s: QzResultsStudent, t: QzMarkedTry) {
     var one = quizSuggestions(
       m.questions,
       null,
@@ -340,7 +344,7 @@ export var QuizResults = (function () {
       (counts ? ' <span class="quiz-tag">Counts</span>' : '') +
       '</td>' +
       one.competencies
-        .map(function (c: any) {
+        .map(function (c) {
           var l = c.state === 'level' || c.state === 'total' ? { level: c.level, mod: 0 } : null;
           return (
             '<td><span class="quiz-cell">' +
@@ -403,7 +407,7 @@ export var QuizResults = (function () {
             '</td>';
         } else {
           cells = s.cells
-            .map(function (c: any) {
+            .map(function (c) {
               return '<td>' + _cellHtml(m, s, c) + '</td>';
             })
             .join('');
@@ -438,7 +442,7 @@ export var QuizResults = (function () {
           '</td></tr>';
         if (many)
           out += s.sug.tries
-            .map(function (t: any) {
+            .map(function (t) {
               return _tryRow(m, s, t);
             })
             .join('');
@@ -455,15 +459,15 @@ export var QuizResults = (function () {
   }
 
   /* How a student answered one question, as words. */
-  function _answerText(q: any, a: any) {
+  function _answerText(q: QuizQuestion, a: QzTryAnswer | null | undefined) {
     if (!a) return 'No answer';
     if (q.kind === 'choice') {
-      var picked = (q.choices || []).filter(function (c: any) {
-        return (a.answer || []).indexOf(c.id) >= 0;
+      var picked = (q.choices || []).filter(function (c) {
+        return ((a.answer || []) as string[]).indexOf(c.id) >= 0;
       });
       return picked.length
         ? picked
-            .map(function (c: any) {
+            .map(function (c) {
               return c.text;
             })
             .join('; ')
@@ -474,14 +478,14 @@ export var QuizResults = (function () {
     if (q.kind === 'order') return quizOrderWords(q, a.answer);
     return q.kind === 'blanks' ? quizBlanksWords(q.body, a.answer) : String(a.answer);
   }
-  function _rightText(q: any) {
+  function _rightText(q: QuizQuestion) {
     var k = q.key || {};
     if (q.kind === 'choice')
       return (q.choices || [])
-        .filter(function (c: any) {
-          return (k.answer || []).indexOf(c.id) >= 0;
+        .filter(function (c) {
+          return ((k.answer || []) as string[]).indexOf(c.id) >= 0;
         })
-        .map(function (c: any) {
+        .map(function (c) {
           return c.text;
         })
         .join('; ');
@@ -490,7 +494,7 @@ export var QuizResults = (function () {
     if (q.kind === 'blanks') return quizBlanksWords(q.body, k.answer);
     if (q.kind === 'match') return quizMatchWords(q, k.answer);
     if (q.kind === 'order') return quizOrderWords(q, k.answer);
-    return q.kind === 'short' ? (k.answer || []).join('; ') : '';
+    return q.kind === 'short' ? ((k.answer || []) as string[]).join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   function _mark(result: string) {
@@ -509,7 +513,7 @@ export var QuizResults = (function () {
      what the question is worth now is not shown as pressed: it is asked for
      again, and counts only what the question is worth meanwhile. */
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
-  function _assessHtml(q: any, t: any, a: any, label: string) {
+  function _assessHtml(q: QuizQuestion, t: { attempt_id?: string }, a: QzTryAnswer | null | undefined, label: string) {
     if (quizByLevel(q)) return G.QuizCardLevel.chip(G.QuizCardLevel.given(a)); // given in the quiz's card (T8)
     var worth = Number(q.points) || 0;
     var given = a && a.given_points != null ? Number(a.given_points) : null;
@@ -599,7 +603,7 @@ export var QuizResults = (function () {
       );
     var shownTry = (R && R.tryOf && R.tryOf[s.sid]) || (s.sug.counted ? s.sug.counted.try : t[t.length - 1].try);
     var tm =
-      t.find(function (x: any) {
+      t.find(function (x) {
         return x.try === shownTry;
       }) || t[t.length - 1];
     var raw = s.row.tries.find(function (x) {
@@ -618,7 +622,7 @@ export var QuizResults = (function () {
           : ': waiting for a short answer before the best can be told.') +
         '</span><span class="seg seg-sm" role="group" aria-label="Try shown">' +
         t
-          .map(function (x: any) {
+          .map(function (x) {
             return (
               '<button type="button" class="seg-btn" data-quiz-act="try" data-sid="' +
               esc(s.sid) +
@@ -635,7 +639,7 @@ export var QuizResults = (function () {
           })
           .join('') +
         '</span></div>';
-    var answers: Record<string, any> = {};
+    var answers: Record<string, QzTryAnswer> = {};
     ((raw && raw.answers) || []).forEach(function (a) {
       answers[a.question_id] = a;
     });
@@ -695,7 +699,7 @@ export var QuizResults = (function () {
           var right = 0;
           var of = 0;
           var picks: Record<string, number> = {};
-          var texts: { s: QzResultsStudent; raw: any; a: any; many: boolean }[] = [];
+          var texts: { s: QzResultsStudent; raw: QuizTryRow; a: QzTryAnswer; many: boolean }[] = [];
           m.students.forEach(function (s: QzResultsStudent) {
             var t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
             if (!t) return;
@@ -704,14 +708,14 @@ export var QuizResults = (function () {
               of++;
               if (r.result === 'right') right++;
             }
-            s.row.tries.forEach(function (raw: any) {
-              var a = (raw.answers || []).find(function (x: any) {
+            s.row.tries.forEach(function (raw) {
+              var a = (raw.answers || []).find(function (x) {
                 return x.question_id === q.id;
               });
               if (q.kind === 'text' && a) texts.push({ s: s, raw: raw, a: a, many: s.row.tries.length > 1 });
               if (raw.attempt_id === t.attempt_id && a && q.kind === 'choice' && r.result !== 'right')
-                (a.answer || []).forEach(function (id: string) {
-                  if (((q.key || {}).answer || []).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
+                ((a.answer || []) as string[]).forEach(function (id: string) {
+                  if ((((q.key || {}).answer || []) as string[]).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
                 });
             });
           });
@@ -771,7 +775,7 @@ export var QuizResults = (function () {
 
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   function _confirmHtml(m: QzResultsModel) {
-    var plan = G.GraderWork.quizConfirmPlan(m.cid, m.aid, confirmRows(m));
+    var plan = G.GraderWork.quizConfirmPlan(m.cid, m.aid, confirmRows(m)) as QuizPlan;
     var n = plan.cells.length;
     var unit = m.points ? ['Score', 'Scores'] : ['Suggested Level', 'Suggested Levels'];
     var undo = R && R.done;
@@ -812,14 +816,14 @@ export var QuizResults = (function () {
     });
     var c =
       s &&
-      s.cells.find(function (x: any) {
+      s.cells.find(function (x) {
         return x.tagId === R.sel!.tagId;
       });
     if (!c || c.state !== 'level' || c.held) return '';
     var tag = m.tags.find(function (x) {
       return x.id === c!.tagId;
     });
-    var i = _step(c.shown);
+    var i = _step(c.shown!);
     return (
       '<div class="quiz-panel"><h3 class="quiz-h3">' +
       esc((tag!.code ? tag!.code + ' ' : '') + tag!.name + ' · ' + s!.name) +
@@ -951,14 +955,15 @@ export var QuizResults = (function () {
   function _confirm(at: { x: number; y: number } | null) {
     var m = model(R.cid, R.aid, R.changes);
     if (!m || m.a.isDraft) return;
-    var plan = G.GraderWork.quizConfirmPlan(R.cid, R.aid, confirmRows(m));
+    var plan = G.GraderWork.quizConfirmPlan(R.cid, R.aid, confirmRows(m)) as QuizPlan;
     var mine = R;
-    showConfirm(plan.ask.title, plan.ask.message, plan.ask.button, 'primary', function () {
-      if (R !== mine || plan.ask.none) return;
+    // quizConfirmPlan leaves ask out when the piece is gone; the piece is open here, so it is always set
+    showConfirm(plan.ask!.title, plan.ask!.message, plan.ask!.button, 'primary', function () {
+      if (R !== mine || plan.ask!.none) return;
       var done = G.Grader.confirmQuiz(R.cid, R.aid, plan);
       R.done = done;
       // What was confirmed is a score now: the teacher's changes go with it.
-      plan.cells.forEach(function (c: any) {
+      plan.cells.forEach(function (c) {
         delete R.changes[c.sid + '|' + c.key];
       });
       _draw();
@@ -1021,7 +1026,7 @@ export var QuizResults = (function () {
     el.setCustomValidity('');
     var at = { attempt: el.getAttribute('data-attempt'), q: el.getAttribute('data-q') };
     var mine = R;
-    G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, given, null).then(function () {
+    G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, given, null).then(function () {
       if (R !== mine) return;
       _draw();
       _focus('.quiz-assess-num[data-attempt="' + at.attempt + '"][data-q="' + at.q + '"]');
@@ -1064,7 +1069,7 @@ export var QuizResults = (function () {
       });
       var c =
         s &&
-        s.cells.find(function (x: any) {
+        s.cells.find(function (x) {
           return x.tagId === R.sel!.tagId;
         });
       if (!s || !c || !c.suggested) return;
@@ -1072,7 +1077,7 @@ export var QuizResults = (function () {
       var i =
         act === 'reset'
           ? -1
-          : Math.max(0, Math.min(STEPS.length - 1, _step(c.shown) + Number(el.getAttribute('data-by'))));
+          : Math.max(0, Math.min(STEPS.length - 1, _step(c.shown!) + Number(el.getAttribute('data-by'))));
       var next = i < 0 ? c.suggested : { level: STEPS[i][0], mod: STEPS[i][1] };
       if (next.level === c.suggested.level && (next.mod || 0) === 0) delete R.changes[key];
       else R.changes[key] = next;
@@ -1097,7 +1102,7 @@ export var QuizResults = (function () {
         p: el.getAttribute('data-points'),
       };
       var mine = R;
-      G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, points, null).then(function () {
+      G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, points, null).then(function () {
         if (R !== mine) return;
         _draw();
         _focus(
@@ -1129,7 +1134,7 @@ export var QuizResults = (function () {
    * Whether a piece's results can be opened: the switch on, the quizzes
    * offered in the class, and the piece a quiz (as read on this page).
    **/
-  function offered(cid: string, a: any) {
+  function offered(cid: string, a: FvAssessment | null | undefined) {
     if (!_on() || !a || !G.QuizData || !G.QuizData.offered(cid)) return false;
     var q = G.QuizData.get(cid, a.id);
     return !!(q && q.quiz);
@@ -1139,7 +1144,7 @@ export var QuizResults = (function () {
    * Open the results of one quiz. opts.onClose runs when it closes.
    *
    */
-  function open(cid: string, aid: string, opts: { onClose?: () => void }) {
+  function open(cid: string, aid: string, opts?: { onClose?: () => void }) {
     if (!_on() || !_piece(cid, aid)) return false;
     close(true);
     var a = _piece(cid, aid);
@@ -1210,9 +1215,9 @@ export var QuizResults = (function () {
 
   /** How a question marks one try's answers when it is not Dropped or given Full Points for everyone: its mark, { earned, result }.
    **/
-  function _markPlain(q: any, tries: any[]) {
+  function _markPlain(q: QuizQuestion, tries: QuizTryRow[]): CalcQuizMark {
     return quizSuggestions([Object.assign({}, q, { for_everyone: null })], null, tries, { tries: 1, scoring: 'points' })
-      .counted.questions[q.id];
+      .counted!.questions[q.id];
   }
 
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */

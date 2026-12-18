@@ -10,7 +10,7 @@
 
 /** What a write call resolves with (shared/data.ts _writeRpc); only the keys these files read are named. */
 interface B20WriteResult {
-  data?: any; // the server's answer, open
+  data?: any; // any: the server's answer to any write; each caller reads the shape of its own call
   error?: (RpcError & { cancelled?: boolean }) | null;
 }
 
@@ -23,7 +23,7 @@ interface B20CourseInput {
   description?: string;
   gradeLevel?: string;
   timezone?: string;
-  lateWorkPolicy?: any; // an object the policy editor makes, or null
+  lateWorkPolicy?: string | null; // the policy's text
   block?: string | null;
 }
 
@@ -37,7 +37,7 @@ interface B20CourseUpdates {
   calcMethod?: string;
   decayWeight?: number | string;
   timezone?: string;
-  lateWorkPolicy?: any;
+  lateWorkPolicy?: string | null;
   block?: string | null;
   curriculumTags?: string[] | null;
   archived?: boolean;
@@ -202,7 +202,7 @@ interface B20RubricArgs {
 interface B20ReportTemplateParams {
   id?: string | null;
   name?: string | null;
-  form?: Record<string, any> | null; // the report form builder's own shape
+  form?: Record<string, any> | null; // any: the report form builder's own shape
 }
 
 /** What saveCommentTemplate reads. */
@@ -210,7 +210,7 @@ interface B20CommentTemplateParams {
   id?: string | null;
   text?: string | null;
   slots?: unknown[] | null;
-  condition?: Record<string, any> | null;
+  condition?: Record<string, any> | null; // any: as form
   uses?: number | string | null;
 }
 
@@ -228,7 +228,7 @@ interface B20ReportIssueParams {
   term?: number | string;
   termLabel?: string | null;
   paper?: string;
-  form?: Record<string, any> | null;
+  form?: Record<string, any> | null; // any: as form
   students?: (B20ReportIssueStudent | null)[];
 }
 
@@ -343,16 +343,13 @@ type B20AssessmentPatch = {
 // ── data-class-bundle ──
 
 /** One row of the server's tables, as it arrives: open, since the server may add columns. */
-type B20ServerRow = Record<string, any>;
+type B20ServerRow = Record<string, any>; // any: a row as the server sends it; every table has its own columns
 
 /** A piece of work as get_class_bundle's gradebook lists it. */
 interface B20BundleAssessment {
   id: string;
   score_mode?: string;
   tag_ids?: string[];
-  quiz_assessing?: number[];
-  quiz_dropped_points?: number | string;
-  quiz_later?: Array<[number, string]>;
   quiz_assessing?: number[];
   quiz_dropped_points?: number | string;
   quiz_later?: Array<[number, string]>;
@@ -365,17 +362,17 @@ interface B20BundleGradebook {
   tag_index?: string[];
   criterion_index?: string[];
   check_index?: string[];
-  score_rows?: any[][]; // [student, assessment, …score values]
-  tag_rows?: any[][];
-  criterion_rows?: any[][];
+  score_rows?: any[][]; // any: [student, assessment, …score values]; each column has its own type
+  tag_rows?: any[][]; // any: as score_rows
+  criterion_rows?: any[][]; // any: as score_rows
   check_rows?: number[][];
-  print_rows?: any[][];
+  print_rows?: any[][]; // any: as score_rows
   course?: B20ServerRow;
 }
 
 /** One cell of get_gradebook's shape, rebuilt from the compact rows. */
 interface B20BundleCell {
-  score: any; // the score row's values (_bundleScoreOf)
+  score: any; // any: the score row's values (_bundleScoreOf)
   tag_scores: B20ServerRow[];
   rubric_scores: B20ServerRow[];
 }
@@ -406,20 +403,20 @@ interface B20Bundle {
   gradebook?: B20BundleGradebook;
   rubrics?: B20ServerRow;
   learning_map?: B20ServerRow;
-  withdrawn_students?: any;
+  withdrawn_students?: unknown;
   observations?: B20ServerRow;
-  profiles?: any[];
+  profiles?: NonNullable<RpcResult<'list_course_student_profiles'>['data']>;
   term_ratings?: B20BundleTermRating[];
   report_config?: B20ServerRow | null;
-  custom_tags?: any[];
-  observation_templates?: any[];
+  custom_tags?: string[];
+  observation_templates?: FvObsTemplate[];
   course_config?: B20ServerRow | null;
   version?: number | string | null;
 }
 
 /** A queued update_course write, as the outbox copy gives it. */
 interface B20QueuedEntry {
-  payload?: { p_course_id?: string; p_patch?: any }; // the patch is an open map of columns
+  payload?: { p_course_id?: string; p_patch?: import('./strict/L6-30').CoursePatch }; // the patch is an open map of columns
 }
 
 // ── data-server-rows ──
@@ -455,9 +452,9 @@ interface B20GradeCopy {
   out_of?: number;
   modifier: number;
   comment: string | null;
-  tags: Record<string, any>;
-  criteria: Record<string, any>;
-  checks: any[];
+  tags: Record<string, B20GradePart>;
+  criteria: Record<string, B20GradePart>;
+  checks: string[];
 }
 
 /** One student's score entries and ticks on one piece of work (_gradeCells). */
@@ -468,9 +465,9 @@ interface B20GradeCell {
 
 /** What _gradeBefore keeps of the grades before a save: the ticks, one cell, or the whole scores. */
 interface B20GradeBefore {
-  checks?: any; // the saved ticks, as read back
+  checks?: Record<string, string[]>; // the saved ticks, as read back
   cells?: { sid: string; aid: string; entries: FvScoreEntry[] }[];
-  scores?: any; // the saved scores, as read back
+  scores?: Record<string, FvScoreEntry[]>; // the saved scores, as read back
 }
 
 // ── data-reflect ──
@@ -555,7 +552,8 @@ interface B20SpoRow {
 
 /** A queued write as _workQueued gives it. */
 interface B20WorkQueued {
-  payload: Record<string, any>;
+  id?: string; // an outbox entry's id
+  payload: QueuePayload;
   created_at?: string;
 }
 
@@ -564,6 +562,6 @@ interface B20WorkQueued {
 /** An error from the auth client (shared/supabase.ts reads its name, status and message). */
 interface B20AuthError {
   name?: string;
-  status?: any; // a number, or absent for a network error
+  status?: number; // absent for a network error
   message?: string;
 }

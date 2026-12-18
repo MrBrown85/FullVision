@@ -32,7 +32,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 (function () {
   'use strict';
 
-  var w: any = window;
+  var w = window;
   var SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
@@ -54,15 +54,15 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     var page = state && state.page;
     if (!page) return null;
     var n = 0;
-    (Array.isArray(page.classes) ? page.classes : []).forEach(function (c: any) {
-      if (c && c.toDo > 0) n += c.toDo;
+    (Array.isArray(page.classes) ? page.classes : []).forEach(function (c) {
+      if (c && c.toDo! > 0) n += c.toDo!;
     });
-    (Array.isArray(page.assessments) ? page.assessments : []).forEach(function (a: any) {
+    (Array.isArray(page.assessments) ? page.assessments : []).forEach(function (a) {
       if (a && a.unseen) n++;
     });
     var news = typeof SP.bulletinNews === 'function' ? SP.bulletinNews(state) : null;
     Object.keys(news || {}).forEach(function (k) {
-      if (news[k] > 0) n += news[k];
+      if (news![k] > 0) n += news![k];
     });
     return n;
   }

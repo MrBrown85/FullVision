@@ -65,7 +65,7 @@ export function _deleteRemovedModules(
     const gone: string | null = m && m.id && !arrById[m.id] ? _cancelPendingCreateOrResolve(cid, 'module', m.id) : null;
     if (!gone || arrById[gone] || !window.v2.deleteModule) return;
     ops.push(
-      window.v2.deleteModule(gone).then(function (res: Record<string, any>) {
+      window.v2.deleteModule(gone).then(function (res: RpcResult<RpcName>) {
         if (res && res.error && !res.error.cancelled) console.warn('delete_module failed:', res.error, gone);
       }),
     );

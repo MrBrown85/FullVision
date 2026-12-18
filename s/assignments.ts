@@ -74,7 +74,7 @@
         typeof (StudentPage as StudentPageFull).groupOf === 'function'
           ? (StudentPage as StudentPageFull).groupOf(state)
           : null;
-      let view = StudentView.fromPage(reply, state.page, work, feedback as any, groups);
+      let view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
       let bulletins =
         typeof (StudentPage as StudentPageFull).bulletinsOf === 'function'
@@ -144,7 +144,7 @@
     };
     let page =
       typeof StudentPageView !== 'undefined'
-        ? StudentPageView.html(view as any, ui as any)
+        ? StudentPageView.html(view!, ui)
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Opening your page…</p>';
     return (
       page +
@@ -240,7 +240,7 @@
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
         // As the page's own list calls it: with the view, whose today a due piece's words count from.
-        return (StudentPageView as any).rowView(p, viewOf(S));
+        return StudentPageView.rowView(p, viewOf(S)!); // a test calls this after share()
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);

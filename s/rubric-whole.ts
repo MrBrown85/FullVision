@@ -36,10 +36,10 @@ export const StudentRubric = (function () {
   }
 
   /** @param p a piece with a rubric (shared/student-view.js) */
-  function cards(p: any) {
-    var style = p.rubric.style;
-    return p.rubric.rows
-      .map(function (row: import('../types/strict/L1-09').SvWholeRow) {
+  function cards(p: SvPiece) {
+    var style = p.rubric!.style;
+    return (p.rubric!.rows as import('../types/strict/L1-09').SvWholeRow[])
+      .map(function (row) {
         var levels = row.whole.filter(function (l) {
           if (style === 'single_point') return l.level === 3;
           return l.you || l.descriptor || l.checks.length;

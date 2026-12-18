@@ -171,11 +171,11 @@ export const AssignFormTips = (function () {
     var ids = String(box.dataset.tags || '')
       .split(',')
       .filter(Boolean);
-    var boxes: any[] = ids
+    var boxes: HTMLInputElement[] = ids
       .map(function (id) {
-        return document.querySelector('.af-tag-cb[value="' + CSS.escape(id) + '"]');
+        return document.querySelector<HTMLInputElement>('.af-tag-cb[value="' + CSS.escape(id) + '"]');
       })
-      .filter(Boolean);
+      .filter(Boolean) as HTMLInputElement[];
     var allOn = boxes.every(function (cb) {
       return cb.checked;
     });
@@ -226,11 +226,11 @@ export const AssignFormTips = (function () {
       if (!tag) return null;
       var sec = ((getSections(cid) || []) as FvSection[]).find(function (x) {
         return (x.tags || []).some(function (t) {
-          return t.id === tag.id;
+          return t.id === tag!.id;
         });
       });
       var used = all.filter(function (a) {
-        return (a.tagIds || []).indexOf(tag.id) >= 0;
+        return (a.tagIds || []).indexOf(tag!.id) >= 0;
       });
       var icans = (tag.i_can_statements || []).filter(Boolean) as string[];
       // Where it comes from: the curriculum, the course and its folder.
@@ -379,11 +379,11 @@ export const AssignFormTips = (function () {
       };
     }
     if (kind === 'core') {
-      var cc = getCoreCompetency(el.dataset.cc as string) as any;
+      var cc = getCoreCompetency(el.dataset.cc as string);
       if (!cc) return null;
       var bank = window.BANK_CORE_COMPETENCIES && window.BANK_CORE_COMPETENCIES[cc.id];
       var tagged = all.filter(function (a) {
-        return (a.coreCompetencyIds || []).indexOf(cc.id) >= 0;
+        return (a.coreCompetencyIds || []).indexOf(cc!.id) >= 0;
       });
       return {
         dark: true,
@@ -561,7 +561,7 @@ export const AssignFormTips = (function () {
           (a.description || '').toLowerCase().includes(q) ||
           (a.tagIds || []).some(function (tid) {
             var tag = getTagById(cid, tid);
-            return tid.toLowerCase().includes(q) || (tag && tag.label.toLowerCase().includes(q));
+            return tid.toLowerCase().includes(q) || (tag && tag.label!.toLowerCase().includes(q));
           }) ||
           (a.moduleId &&
             (function () {

@@ -167,7 +167,7 @@ export const AssignCalendarSelbar = (function () {
   /* A typed or picked day in one of the bar's date fields, as a change:
      [kind, delta] for AssignCalendarEdit.change, or null for nothing to do
      (not a whole day). Until with no day yet is set by the caller. */
-  function typed(piece: CalendarPiece, kind: string, value: string) {
+  function typed(piece: CalendarPiece, kind: string, value: string): [string, number] | null {
     var n = /^\d{4}-\d{2}-\d{2}$/.test(value) ? G.AssignCalendarLayout.dayOf(value) : null;
     if (n == null) return null;
     if (kind === 'a') return ['a', n - piece.a];

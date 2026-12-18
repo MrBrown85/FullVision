@@ -150,7 +150,7 @@ export const LateWork = (function () {
      piece keeps its own Until day, and one with none is left as it is.
      'term' is set only where a term holds the due date; the rest are left.
      Returns what each changed piece held, for restore(). */
-  function set(cid: string, ids: string[], value: string, until: string) {
+  function set(cid: string, ids: string[], value: string, until?: string) {
     var before: Record<string, { after_due: string; accept_until: string | null }> = {};
     ids.forEach(function (id) {
       if (!_piece(cid, id)) return;
@@ -158,7 +158,7 @@ export const LateWork = (function () {
       if (value === 'until' && !day) return;
       if (value === 'term' && !termEnd(cid, _piece(cid, id))) return;
       var w = G.getAssessmentStudentWork(cid, id, true);
-      before[id] = { after_due: w.after_due, accept_until: w.accept_until || null };
+      before[id] = { after_due: w.after_due as string, accept_until: w.accept_until || null };
       _write(cid, id, { after_due: value, accept_until: day });
     });
     return before;

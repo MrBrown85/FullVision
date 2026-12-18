@@ -183,8 +183,8 @@ export const DashInboxTargets = (function () {
 
   /** The target under a drag event, or null.
    **/
-  function _under(e: any): HTMLElement | null {
-    var t = e && e.target;
+  function _under(e: Event | null | undefined): HTMLElement | null {
+    var t = e && (e.target as HTMLElement | null);
     return t && t.closest ? (t.closest('.dash-inbox-target') as HTMLElement | null) : null;
   }
 
@@ -246,7 +246,7 @@ export const DashInboxTargets = (function () {
       return;
     }
     var aid = on.getAttribute('data-aid') || '';
-    var AW = (window as any).AddWorkClass;
+    var AW = window.AddWorkClass;
     if (!AW) return;
     // Asked of the same list the targets were drawn from (seven, not the box's three).
     if (!D.stillOffered(cid, aid, MAX_PIECES)) {

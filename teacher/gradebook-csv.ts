@@ -45,7 +45,7 @@ export const GradebookCsv = (function () {
       });
     var sections = getSections(cid);
     var grouped = getGroupedSections(cid);
-    var hasGroups = grouped.groups.some(function (g: { sections: unknown[] }) {
+    var hasGroups = grouped.groups.some(function (g) {
       return g.sections.length > 0;
     });
     var isLetter = courseShowsLetterGrades(COURSES[cid]);
@@ -53,7 +53,7 @@ export const GradebookCsv = (function () {
     // Build header
     var headers = ['Student'];
     if (hasGroups) {
-      grouped.groups.forEach(function (gi: { group: { id: string; name: string }; sections: unknown[] }) {
+      grouped.groups.forEach(function (gi) {
         if (gi.sections.length > 0) headers.push(gi.group.name + ' (Group Avg)');
       });
     }
@@ -71,7 +71,7 @@ export const GradebookCsv = (function () {
       var row = [fullName(s)];
       // Group averages
       if (hasGroups) {
-        grouped.groups.forEach(function (gi: { group: { id: string; name: string }; sections: unknown[] }) {
+        grouped.groups.forEach(function (gi) {
           if (gi.sections.length === 0) return;
           row.push(formatLevel(cid, getGroupProficiency(cid, s.id, gi.group.id), ''));
         });

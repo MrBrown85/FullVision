@@ -80,7 +80,7 @@ export var _BLT_REFUSALS: [RegExp, string][] = [
  * in _BLT_REFUSALS by its whole message.
  *@param [rpc] the call that was refused
  */
-export function _bltMessage(error: any, rpc: string) {
+export function _bltMessage(error: { code?: unknown; message?: unknown } | null | undefined, rpc: string) {
   var code = error && error.code ? String(error.code) : '';
   var text = error && error.message ? String(error.message).trim() : '';
   if (code === 'PT401') return 'You are signed out. Sign in again, then try again.';

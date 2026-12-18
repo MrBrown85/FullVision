@@ -99,10 +99,10 @@ export const RecDataLive = (function () {
   /**
    * One route; a good answer, or a rejection with the server's code.
    **/
-  function ask<T = object>(route: string, body: object): Promise<T> {
-    var page = (window as any).StudentPage;
+  function ask<T = object>(route: string, body: StudentRouteBody): Promise<T> {
+    var page = window.StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('not_ready'));
-    return Promise.resolve(page.askClass(route, body || {})).then(function (r: T & RecServerReply) {
+    return Promise.resolve(page.askClass(route, body || {}) as Promise<T & RecServerReply>).then(function (r) {
       if (r && r.ok === true) return r;
       var e: RecServerError = new Error((r && r.error) || 'network');
       if (r && r.retry_after_s) e.retryAfter = r.retry_after_s;

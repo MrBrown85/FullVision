@@ -135,7 +135,7 @@ export const AssignFormWork = (function () {
     if (window.QuizBuilder && QuizBuilder.picked()) return '<section class="af-card af-card-work" hidden></section>';
     var dueEl = document.getElementById('af-due') as HTMLInputElement | null;
     var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
-    var list = AssignFormCard.listHtml(w, {
+    var list = AssignFormCard.listHtml(w!, {
       due: dueEl ? dueEl.value || '' : pageState._formSeedDue,
       collab: collab,
       markup: _formWorkDemo() || _formWorkLive(),
@@ -596,9 +596,9 @@ export const AssignFormWork = (function () {
         return { ok: false };
       })
       .then(function (out) {
-        if (!out || !out.ok) return _formResRefusal(out as any);
-        if ((out as any).kind !== 'pdf') return 'Choose a PDF. A photo can be added to a student’s work instead.';
-        if ((out as any).pages.length > RES_MAX_PAGES)
+        if (!out || !out.ok) return _formResRefusal(out as PsRefusal);
+        if ((out as PsDone).kind !== 'pdf') return 'Choose a PDF. A photo can be added to a student’s work instead.';
+        if ((out as PsDone).pages.length > RES_MAX_PAGES)
           return _formResRefusal({ reason: PhotoShrink.REASONS.TOO_MANY_PAGES });
         res.next += 1;
         res.items.push({
@@ -607,8 +607,8 @@ export const AssignFormWork = (function () {
           removed: false,
           kind: 'pdf',
           title: _formResPdfTitle(file.name),
-          pageCount: (out as any).pages.length,
-          pages: (out as any).pages,
+          pageCount: (out as PsDone).pages.length,
+          pages: (out as PsDone).pages,
           original: file, // the PDF itself, kept beside its pages for students to save and print
         });
         res.fresh = 'n' + res.next;

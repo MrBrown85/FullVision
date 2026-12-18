@@ -26,7 +26,7 @@ export const TeamModel = (function () {
   };
 
   /** A plain sentence for a refusal (an Error with a `code`), or for anything else that went wrong.*/
-  function message(err: any) {
+  function message(err: { code?: unknown; message?: unknown } | null | undefined) {
     var code = err && typeof err === 'object' && typeof err.code === 'string' ? err.code : '';
     if (MESSAGES[code]) return MESSAGES[code];
     return err && err.message === 'not_ready' ? MESSAGES.network : "That didn't work. Try again.";

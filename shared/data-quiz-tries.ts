@@ -21,8 +21,16 @@ import { _quizOnDevice, quizTrim } from './data-quizzes.ts';
 import { _quizStoreRead } from './data-quiz-read.ts';
 import { QuizWritten } from './data-quiz-written.ts';
 
+/** A student's kept tries in Demo Mode's store: their sent tries and the one open try. */
+export interface QtKeptStudent {
+  tries?: FvQuizTriesTry[];
+  open?: { try: number; started?: boolean; reopened?: boolean; answers?: CalcQuizAnswer[] } | null;
+}
+/** Demo Mode's store of one quiz: student id → what they kept. */
+export type QtKeptQuiz = Record<string, QtKeptStudent>;
+
 export var _QT_QUIET = { suppressSessionExpiredModal: true };
-export var _qtHeld: Record<string, any> = {}; // aid → list_quiz_tries' answer as last read (signed in)
+export var _qtHeld: Record<string, QuizTriesReply> = {}; // aid → list_quiz_tries' answer as last read (signed in)
 
 export function _qtOnDevice(cid: string) {
   return typeof _quizOnDevice === 'function' && _quizOnDevice(cid);
@@ -30,23 +38,23 @@ export function _qtOnDevice(cid: string) {
 export function _qtKey(cid: string) {
   return 'gb-quiz-tries-' + cid;
 }
-export function _qtLoad(cid: string): Record<string, Record<string, any>> {
+export function _qtLoad(cid: string): Record<string, QtKeptQuiz> {
   var kept = _safeParseLS(_qtKey(cid), null);
   return _plainObject(kept) ? kept : {};
 }
-export function _qtSave(cid: string, all: any) {
+export function _qtSave(cid: string, all: Record<string, QtKeptQuiz>) {
   _safeLSSet(_qtKey(cid), JSON.stringify(all));
 }
 
 /* Demo Mode's answer, as list_quiz_tries gives it: every active student in
    class-list order with their sent tries; an unsent try is only its two
    flags. */
-export function _qtDemoReply(cid: string, aid: string) {
-  var one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
+export function _qtDemoReply(cid: string, aid: string): QuizTriesReply {
+  var one: QtKeptQuiz = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return {
     students: (getStudents(cid) || []).map(function (st: FvStudent) {
       var mine = one[st.id] || { tries: [] };
-      var sent = (mine.tries || []).filter(function (t: any) {
+      var sent = (mine.tries || []).filter(function (t: FvQuizTriesTry) {
         return !!t.sent_at;
       });
       var open = mine.open || null;
@@ -55,7 +63,7 @@ export function _qtDemoReply(cid: string, aid: string) {
         sent: sent.length,
         in_progress: !!open && open.started === true,
         reopened: !!open && open.reopened === true,
-        tries: JSON.parse(JSON.stringify(sent)).map((t: any) => Object.assign({ reviews: [] }, t)),
+        tries: JSON.parse(JSON.stringify(sent)).map((t: FvQuizTriesTry) => Object.assign({ reviews: [] }, t)),
       };
     }),
   };
@@ -64,11 +72,11 @@ export function _qtDemoReply(cid: string, aid: string) {
 /* Demo Mode: whether a student's try (sent or not) holds an answer to a
    question, as list_quiz's answered says on the server. */
 export function quizDemoAnswered(cid: string, aid: string, qid: string) {
-  const one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
+  const one: QtKeptQuiz = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return Object.keys(one).some(function (sid) {
     const mine = one[sid] || {};
-    return (mine.tries || []).concat(mine.open ? [mine.open] : []).some(function (t: any) {
-      return (t.answers || []).some((a: any) => a && a.question_id === qid);
+    return (mine.tries || []).concat(mine.open ? [mine.open as FvQuizTriesTry] : []).some(function (t: FvQuizTriesTry) {
+      return (t.answers || []).some((a: CalcQuizAnswer) => a && a.question_id === qid);
     });
   });
 }
@@ -88,7 +96,7 @@ export function getQuizTries(cid: string, aid: string) {
  * Read one quiz's sent tries (list_quiz_tries). A Promise of the answer, or
  * null when it could not be read.
  **/
-export function loadQuizTries(cid: string, aid: string): Promise<any> {
+export function loadQuizTries(cid: string, aid: string): Promise<QuizTriesReply | null> {
   if (!cid || !aid) return Promise.resolve(null);
   if (_qtOnDevice(cid)) return Promise.resolve(_qtDemoReply(cid, aid));
   if (typeof quizzesOffered !== 'function' || !quizzesOffered(cid)) return Promise.resolve(null);
@@ -98,7 +106,7 @@ export function loadQuizTries(cid: string, aid: string): Promise<any> {
     .then(function () {
       return _callRpcWithAuthGuard('list_quiz_tries', { p_assessment_id: id }, _QT_QUIET);
     })
-    .then(function (res: any) {
+    .then(function (res: RpcResult<'list_quiz_tries'>) {
       if (res && res.error) {
         if (!res.error.handledSessionExpired) console.warn('list_quiz_tries failed:', res.error);
         return null;
@@ -111,7 +119,7 @@ export function loadQuizTries(cid: string, aid: string): Promise<any> {
         return JSON.parse(JSON.stringify(_qtHeld[aid]));
       });
     })
-    .then(null, function (e: any) {
+    .then(null, function (e: unknown) {
       console.warn('list_quiz_tries failed:', e);
       return null;
     });
@@ -119,20 +127,20 @@ export function loadQuizTries(cid: string, aid: string): Promise<any> {
 
 /* A signed-in write through the outbox, keyed to the piece so it goes after
    the piece's own saves. A Promise of { ok, data, error }. */
-export function _qtWrite(name: string, params: Record<string, any>, aid: string) {
+export function _qtWrite(name: string, params: Record<string, unknown>, aid: string) {
   var key = _newEntryId();
   var done = Promise.resolve()
     .then(function () {
       return _writeRpc(name, Object.assign({}, params, { p_idempotency_key: key }), { entryId: key, key: 'id:' + aid });
     })
-    .then(function (res: any) {
+    .then(function (res: RpcResult<RpcName>) {
       if (res && res.error) {
         if (!res.error.handledSessionExpired) console.warn(name + ' failed:', res.error);
         return { ok: false, error: res.error };
       }
       return { ok: true, data: _rpcObject(res && res.data) };
     })
-    .then(null, function (e: any) {
+    .then(null, function (e: unknown) {
       console.warn(name + ' failed:', e);
       return { ok: false, error: e };
     });
@@ -141,18 +149,18 @@ export function _qtWrite(name: string, params: Record<string, any>, aid: string)
 }
 
 /* The held copy's try, for a change made here before the server answers. */
-export function _qtFindTry(reply: any, attemptId: string) {
-  var hit: any = null;
+export function _qtFindTry(reply: { students?: FvQuizTriesStudent[] } | null, attemptId: string) {
+  var hit: { student: FvQuizTriesStudent; attempt: FvQuizTriesTry } | null = null;
   ((reply && reply.students) || []).forEach(function (s: FvQuizTriesStudent) {
-    (s.tries || []).forEach(function (t: any) {
+    (s.tries || []).forEach(function (t: FvQuizTriesTry) {
       if (t.attempt_id === attemptId) hit = { student: s, attempt: t };
     });
   });
-  return hit as { student: any; attempt: any } | null;
+  return hit as { student: FvQuizTriesStudent; attempt: FvQuizTriesTry } | null;
 }
 
 /* Demo Mode's store, changed as the server changes its rows. */
-export function _qtDemoChange(cid: string, aid: string, change: (one: Record<string, any>) => any) {
+export function _qtDemoChange(cid: string, aid: string, change: (one: QtKeptQuiz) => unknown) {
   var all = _qtLoad(cid);
   var one = all[aid] || (all[aid] = {});
   var out = change(one);
@@ -167,13 +175,13 @@ export function _qtAnswerWrite(
   aid: string,
   attemptId: string,
   questionId: string,
-  change: (ans: any) => void,
+  change: (ans: CalcQuizAnswer) => void,
   rpc: string,
-  params: Record<string, any>,
+  params: Record<string, unknown>,
 ) {
-  const apply = (reply: any) => {
+  const apply = (reply: { students?: FvQuizTriesStudent[] }) => {
     const hit = _qtFindTry(reply, attemptId);
-    const ans = hit ? (hit.attempt.answers || []).find((a: any) => a.question_id === questionId) : null;
+    const ans = hit ? (hit.attempt.answers || []).find((a: CalcQuizAnswer) => a.question_id === questionId) : null;
     if (ans) change(ans);
     return !!ans;
   };
@@ -202,7 +210,7 @@ export function markQuizAnswer(
 ) {
   const text = typeof quizTrim === 'function' ? quizTrim(note || '') : String(note || '').trim();
   const given = points == null ? null : Number(points);
-  const change = (ans: any) => Object.assign(ans, { given_points: given, note: text || null });
+  const change = (ans: CalcQuizAnswer) => Object.assign(ans, { given_points: given, note: text || null });
   const params = { p_attempt_id: attemptId, p_question_id: questionId, p_points: given, p_note: text || null };
   return _qtAnswerWrite(cid, aid, attemptId, questionId, change, 'mark_quiz_answer', params);
 }
@@ -249,18 +257,22 @@ export function reopenQuiz(cid: string, aid: string, sid: string) {
  * score: Grader.confirmQuiz writes those, and is the only caller. A Promise of
  * { ok }.
  **/
-export function confirmQuizMarks(cid: string, aid: string, marks: { attempt_id: string; marked: any }[]) {
+export function confirmQuizMarks(
+  cid: string,
+  aid: string,
+  marks: { attempt_id: string; marked: FvQuizTriesTry['marked'] }[],
+) {
   if (!marks || !marks.length) return Promise.resolve({ ok: true });
   var at = new Date().toISOString();
-  var apply = function (students: any[]) {
+  var apply = function (students: { tries?: FvQuizTriesTry[] }[]) {
     marks.forEach(function (m) {
-      students.forEach(function (s: FvQuizTriesStudent) {
+      students.forEach(function (s: { tries?: FvQuizTriesTry[] }) {
         var tries = s.tries || [];
-        var mine = tries.some(function (t: any) {
+        var mine = tries.some(function (t: FvQuizTriesTry) {
           return t.attempt_id === m.attempt_id;
         });
         if (!mine) return;
-        tries.forEach(function (t: any) {
+        tries.forEach(function (t: FvQuizTriesTry) {
           if (t.attempt_id === m.attempt_id) {
             t.marked = m.marked ? JSON.parse(JSON.stringify(m.marked)) : null;
             t.marked_at = m.marked ? at : null;
@@ -289,7 +301,7 @@ export function confirmQuizMarks(cid: string, aid: string, marks: { attempt_id: 
  * Demo Mode's sample tries (shared/seed-data.js): written once, never over
  * tries already kept. tries: { sid: { tries: [...], open } }.
  **/
-export function saveDemoQuizTriesSeed(cid: string, aid: string, tries: Record<string, any>) {
+export function saveDemoQuizTriesSeed(cid: string, aid: string, tries: QtKeptQuiz) {
   if (!cid || !aid || !_isDemoSession()) return false;
   var all = _qtLoad(cid);
   if (all[aid]) return false;

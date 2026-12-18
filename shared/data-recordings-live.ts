@@ -222,10 +222,19 @@ export const RecordingDataLive = (function () {
    * A write through the outbox; resolves when it is queued (or, with wait, answered).
    *
    */
-  function write(name: string, params: any, wait?: boolean) {
+  /** The recording and group settings of a piece, any of them. */
+  type RecordingSettingsPatch = {
+    takes_recording?: boolean;
+    recording_minutes?: number | null;
+    recording_minutes_per?: string;
+    takes_link?: boolean;
+    self_groups?: string;
+    self_group_max?: number | null;
+  };
+  function write(name: string, params: Record<string, unknown>, wait?: boolean) {
     if (typeof _writeRpc !== 'function') return Promise.reject(new Error('not_ready'));
     var sent = _writeRpc(name, params);
-    if (sent && (sent as any).refused) return Promise.reject(new Error('refused'));
+    if (sent && (sent as { refused?: boolean }).refused) return Promise.reject(new Error('refused'));
     if (typeof _trackPendingSync === 'function') _trackPendingSync(Promise.resolve(sent));
     return wait ? Promise.resolve(sent).then(function () {}) : Promise.resolve();
   }
@@ -242,7 +251,7 @@ export const RecordingDataLive = (function () {
         { p_course_id: cid },
         { suppressSessionExpiredModal: true },
       );
-      return Promise.resolve(asked).then(function (res: any) {
+      return Promise.resolve(asked).then(function (res: RpcResult<'list_course_recordings'>) {
         var data = res && !res.error ? (typeof _rpcObject === 'function' ? _rpcObject(res.data) : res.data) : null;
         if (!data || !Array.isArray(data.recordings)) return { changed: false };
         var was = cache[cid] ? JSON.stringify([cache[cid].recordings, cache[cid].links]) : null;
@@ -254,8 +263,8 @@ export const RecordingDataLive = (function () {
       var client = sb();
       var path = part && part.path;
       if (!client || !path) return Promise.reject(new Error('not_found'));
-      return Promise.resolve(client.storage.from(BUCKET).createSignedUrl(path, 60))
-        .then(function (res: any) {
+      return Promise.resolve(client.storage!.from(BUCKET).createSignedUrl(path, 60))
+        .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
           if (!res || res.error || !res.data || !res.data.signedUrl) throw new Error('not_found');
           return fetch(res.data.signedUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
         })
@@ -329,7 +338,7 @@ export const RecordingDataLive = (function () {
     },
     /** A piece's recording settings: { takes_recording, recording_minutes, recording_minutes_per, takes_link,
         self_groups, self_group_max }, any of them. The class's Student Work is read again once it lands. */
-    saveSettings: function (cid: string, aid: string, patch: any) {
+    saveSettings: function (cid: string, aid: string, patch: RecordingSettingsPatch | null | undefined) {
       var key = typeof _newEntryId === 'function' ? _newEntryId() : undefined;
       return write(
         'set_assessment_recording',

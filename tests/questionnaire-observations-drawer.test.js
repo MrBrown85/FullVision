@@ -208,10 +208,10 @@ describe('the Observations drawer', () => {
   it('is wired to the reports page, the search box through the input handler', () => {
     const src = appSource('teacher/page-reports.ts');
     expect(src).toContain('RQ.tqOpenObs(el.dataset.filter, el)');
-    expect(src).toContain('RQ.tqOpenObsAt(el.dataset.obid, el)');
+    expect(src).toMatch(/RQ\.tqOpenObsAt\(el\.dataset\.obid\s*, el\)/); // types are blanked from src
     expect(src).toContain('RQ.tqObsFilter(el.dataset.filter)');
-    expect(src).toContain('RQ.tqObsMore(el.dataset.obid)');
+    expect(src).toMatch(/RQ\.tqObsMore\(el\.dataset\.obid\s*\)/);
     expect(src).toContain('RQ.tqObsShowAll()');
-    expect(src).toContain("e.target.id === 'tq-obs-search') RQ.tqObsSearch(e.target.value)");
+    expect(src).toMatch(/e\.target\.id === 'tq-obs-search'\) RQ\.tqObsSearch\(\(?e\.target\s*\)?\.value\)/);
   });
 });

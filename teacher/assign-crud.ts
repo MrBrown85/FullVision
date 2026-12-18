@@ -179,7 +179,7 @@ export const AssignCrud = (function () {
       online &&
       !(
         _isUuid(rid) &&
-        saved.criteria.every(function (c: FvCriterion) {
+        saved.criteria!.every(function (c: FvCriterion) {
           return _isUuid(c.id);
         })
       )
@@ -187,7 +187,7 @@ export const AssignCrud = (function () {
       return null;
     var maps: import('../types/strict/L2-21').L221ScoreMove = { aid: aid, rubricId: rid, criteria: {}, checks: {} };
     sent.forEach(function (c, i) {
-      var to = saved.criteria[i];
+      var to = saved!.criteria![i];
       var orig = copiedFrom.criteria[c.id];
       if (!to || !orig) return;
       maps.criteria[orig] = to.id;
@@ -323,7 +323,7 @@ export const AssignCrud = (function () {
     var badge = group.querySelector('.af-section-badge');
     if (count > 0) {
       if (badge) {
-        badge.textContent = count as any;
+        badge.textContent = count as any; // any: textContent takes text and the count is a number; String(count) would change the running code
       } else {
         var header = group.querySelector('.af-section-header') as HTMLElement;
         var selectAll = header.querySelector('.af-select-all');
@@ -333,7 +333,7 @@ export const AssignCrud = (function () {
         var b = document.createElement('span');
         b.className = 'af-section-badge';
         b.style.background = sec ? sec.color : 'var(--text-3)';
-        b.textContent = count as any;
+        b.textContent = count as any; // any: textContent takes text and the count is a number; String(count) would change the running code
         header.insertBefore(b, selectAll);
       }
     } else {

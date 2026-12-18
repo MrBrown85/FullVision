@@ -23,6 +23,33 @@
 import type { QuizPayload } from './data-quizzes.ts';
 import { StudentQuizPicture } from '../s/quiz-picture.ts';
 
+/** What a save's payload says of its pictures: each question's body may name one. */
+export type QuizPicturePayload = { questions?: { body?: { picture?: string } | null }[] } | null | undefined;
+/** One picture row as list_quiz_pictures and the finish call send it. */
+export type QuizPictureRow = {
+  id?: string;
+  assessment_id?: string;
+  mime?: string;
+  description?: string | null;
+  bytes?: number | string | null;
+  status?: string;
+  path?: string | null;
+  missing?: boolean;
+};
+/** A picture chosen on this page and not saved yet. */
+export type QuizPictureHeld = {
+  blob: Promise<Blob | null>;
+  mime: string;
+  description: string;
+  ready?: Promise<{ info: { mime: string; description: string }; blob: Blob } | null>;
+};
+/** A photo queue batch of a handout's pages, as the quiz picture's turns read it. */
+export type QuizPictureBatch = {
+  kind?: string;
+  files?: { path?: string }[];
+  ids?: { resource?: string };
+  key?: string;
+};
 export type QuizPictureRecord = {
   id: string;
   aid: string;
@@ -52,15 +79,7 @@ export const QuizPictureStore = (() => {
 
   /** Chosen on this page and not saved yet: pid → { blob, mime, description }; a copy's also { ready }, its source's
    *  details and bytes once read.*/
-  const held: Record<
-    string,
-    {
-      blob: Promise<Blob | null>;
-      mime: string;
-      description: string;
-      ready?: Promise<{ info: { mime: string; description: string }; blob: Blob } | null>;
-    }
-  > = {};
+  const held: Record<string, QuizPictureHeld> = {};
   /** pid → the address it is shown from on this page.*/
   const shown: Record<string, Promise<string | null>> = {};
   /** cid:aid → the list's read under way.*/
@@ -188,8 +207,8 @@ export const QuizPictureStore = (() => {
   /**
    * One row of list_quiz_pictures (or a start's answer) into this device's record.
    **/
-  function fromServer(cid: string, row: any) {
-    if (!row || !_isUuid(row.id) || !EXT[row.mime]) return;
+  function fromServer(cid: string, row: QuizPictureRow) {
+    if (!row || !_isUuid(row.id) || !EXT[row.mime as string]) return;
     const pid = String(row.id).toLowerCase();
     const all = load(cid);
     const had = all[pid];
@@ -202,7 +221,7 @@ export const QuizPictureStore = (() => {
       sent: String(row.description || ''),
       // A Description changed here and not sent yet wins over the server's.
       description: had && had.description !== had.sent ? had.description : String(row.description || ''),
-      mime: row.mime,
+      mime: row.mime as string,
       bytes: Number(row.bytes) || 0,
       status: mine ? had.status : String(row.status),
       file: mine ? had.file : path,
@@ -220,7 +239,7 @@ export const QuizPictureStore = (() => {
     const k = cid + ':' + aid;
     if (!reading[k]) {
       reading[k] = _callRpcWithAuthGuard('list_quiz_pictures', { p_assessment_id: aid }, QUIET)
-        .then((res: any) => {
+        .then((res: RpcResult<'list_quiz_pictures'>) => {
           const rows = !res || res.error ? null : (_rpcObject(res.data) || {}).pictures;
           if (!Array.isArray(rows)) return false;
           rows.forEach(row => fromServer(cid, row));
@@ -242,9 +261,9 @@ export const QuizPictureStore = (() => {
    * gets a new id, held as this page holds a chosen one, so it is kept and sent under the new quiz when the copy's
    * save goes. Each class's quiz stands alone. The payload back.
    **/
-  function copied(srcCid: string, srcAid: string, payload: any) {
+  function copied<P extends QuizPicturePayload>(srcCid: string, srcAid: string, payload: P): P {
     const ids: Record<string, string> = {};
-    ((payload && payload.questions) || []).forEach((q: any) => {
+    ((payload && payload.questions) || []).forEach(q => {
       const from = q && q.body && q.body.picture;
       if (typeof from !== 'string') return;
       if (!ids[from]) {

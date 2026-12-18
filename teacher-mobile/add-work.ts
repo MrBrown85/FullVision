@@ -305,7 +305,7 @@ export const MAddWork = (function () {
     var files = sub.files || [];
     var line = sub.on_paper
       ? first + ' handed it in on paper'
-      : first + ' already sent ' + (MGradePhotos as any).photosText(files.length);
+      : first + ' already sent ' + MGradePhotos.photosText(files.length);
     // A white sheet over the camera; only Add as More Pages is the blue
     // button, Replace Them and Skip grey side by side (the board "Adding Work
     // for a Student Who Already Sent Some").

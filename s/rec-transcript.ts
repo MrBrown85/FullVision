@@ -59,7 +59,7 @@ export const RecTranscript = (function () {
   var S: StudentPageState | null = null;
   var root: HTMLElement | null = null;
   let timer = 0;
-  let kept: Record<string, any> = {};
+  let kept: Record<string, { tr?: RecTrDone | null; v?: RecTrView | null; unseen?: boolean }> = {};
 
   function slot(aid: string) {
     return kept[aid] || (kept[aid] = {});
@@ -293,7 +293,7 @@ export const RecTranscript = (function () {
   function click(act: string, el: Element) {
     let R = S && S.rec;
     if (act.indexOf('rec-tr-') !== 0 || !R) return;
-    let T: Record<string, () => any> = {
+    let T: Record<string, () => unknown> = {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
       'rec-tr-open': () => {
         if (R.trv && R.trv.phase === 'making') {
@@ -324,12 +324,12 @@ export const RecTranscript = (function () {
   }
 
   /** The screen.*/
-  function render(state: any) {
+  function render(state: StudentPageState) {
     let R = state.rec;
     let v = R && R.trv;
     let body = '';
-    if (R && R.rec && v && v.phase === 'making') body = V.making(v, v.parts, R.title);
-    else if (R && R.rec && v && v.phase === 'failed') body = V.failed(v.err, !!v.again);
+    if (R && R.rec && v && v.phase === 'making') body = V.making(v, v.parts!, R.title!);
+    else if (R && R.rec && v && v.phase === 'failed') body = V.failed(v.err!, !!v.again);
     else if (R && R.rec && mine(R)) body = V.transcript(R, mine(R)!);
     else body = window.RecUi.nav({ back: 'rec-tr-back', title: 'Transcript' });
     return '<main class="sp-main sp-rec"><div class="sp-rec-tr">' + body + '</div></main>';

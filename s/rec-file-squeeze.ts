@@ -59,10 +59,15 @@ export const RecFileSqueeze = (function () {
     if (num) num.textContent = pct + '%';
   }
 
+  /** A file ready to go up: the sound, its type, its length and its bars. */
+  type SqPrepared = { blob: Blob; mime: string; ms: number; peaks: number[] };
+  /** A WAV or AIFF header, as AudioSqueeze.headerOf reads it. */
+  type SqHeader = NonNullable<Awaited<ReturnType<typeof AudioSqueeze.headerOf>>>;
+
   /**
    * Squeezes `blob`; null when the original should go up instead.
    **/
-  function sqRun(up: RecUpload, blob: Blob, always: boolean): Promise<any> {
+  function sqRun(up: RecUpload, blob: Blob, always: boolean) {
     var ctl = new AbortController();
     sqMark(up, 'squeeze', ctl);
     return window.AudioSqueeze.squeeze(blob, {
@@ -104,7 +109,7 @@ export const RecFileSqueeze = (function () {
    * The file as it is, with flat bars: never decoded whole. Its length from its WAV header, or else its media
    * element. Over 100 MB it cannot go up: a compressed file on a phone or iPad says to send it from a computer.
    **/
-  function sqAsIs(file: File, kind: string, h: any): Promise<any> {
+  function sqAsIs(file: File, kind: string, h: SqHeader | null): Promise<SqPrepared> {
     var K = window.RecFileKind;
     var Q = window.AudioSqueeze;
     var small = !Q || !Q.small || Q.small();
@@ -137,7 +142,7 @@ export const RecFileSqueeze = (function () {
     var Q = window.AudioSqueeze;
     up.what = file.name + ' · ' + K.sizeText(file.size);
     if (!sqOn()) return sqAsIs(file, kind, null);
-    return Q.headerOf(file).then(function (h: any) {
+    return Q.headerOf(file).then(function (h) {
       if (h && (h.frames / h.rate) * 1000 > Q.MAX_MS) return sqNo('long');
       if (!h && Q.small()) return sqAsIs(file, kind, null);
       var always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;

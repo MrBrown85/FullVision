@@ -52,12 +52,31 @@ export var _QUIZ_PROBE_ID = '00000000-0000-4000-8000-000000000000';
 export var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
 export var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/** A key's right answer, by kind: True or False a boolean, Number a number, Short Answer its words, Matching each item's
+   match, Ordering the choice ids in order, Fill in the Blanks each blank's words; none for Text. */
+export type QuizKeyAnswer = QzAnswer;
+/** The marking switches on a key, as save_quiz takes them. */
+export type QuizRules = CalcQuizRules;
+/** A question's body, by kind: the blanks' sentence and Word Bank, a matching's items, a number's unit, a text's
+   levels, and a picture any kind may have. */
+export type QuizBody = {
+  parts?: (string | { id: string })[];
+  bank?: string[];
+  items?: { id: string; text: string }[];
+  reuse?: boolean;
+  unit?: string;
+  fractions?: boolean;
+  long?: boolean;
+  levels?: string[];
+  picture?: string;
+};
+
 export type QuizKey = {
-  answer: any;
+  answer: QuizKeyAnswer;
   tolerance: number | null;
   why: string | null;
-  accepted?: any[];
-  rules?: Record<string, any> | null;
+  accepted?: QuizKeyAnswer[];
+  rules?: QuizRules | null;
 };
 export type QuizQuestion = {
   id: string;
@@ -71,7 +90,7 @@ export type QuizQuestion = {
   answered: boolean;
   archived_at: string | null;
   key: QuizKey;
-  body?: Record<string, any> | null;
+  body?: QuizBody | null;
   passage_id?: string | null;
   for_everyone?: string | null;
 };
@@ -85,7 +104,7 @@ export type QuizPayloadQuestion = {
   points: number;
   tag_id: string | null;
   key: Pick<QuizKey, 'answer' | 'tolerance' | 'why' | 'rules'>;
-  body?: Record<string, any> | null;
+  body?: QuizBody | null;
   passage_id?: string | null;
 };
 /** A quiz as save_quiz takes it: its settings, updated_at as last read, and its questions. */
@@ -104,8 +123,24 @@ export type QuizPayload = {
   /** A passage not yet saved has no id (the server makes one). */
   passages?: { id: string | null; title: string; text: string }[];
 };
+/** A quiz's settings, as list_quiz answers them (assessment_id beside the saved ones). */
+export type QuizSettings = Omit<QuizPayload, 'questions' | 'passages'> & {
+  assessment_id?: string;
+  /** When fixing ended (an ISO time), or null while students may still send fixes. */
+  fixes_closed_at?: string | null;
+};
+/** A question as Demo Mode keeps it: the saved fields, the key apart (gb-quiz-keys-<cid>). */
+export type QuizStoredQuestion = Omit<QuizPayloadQuestion, 'key'> & { id: string };
+/** One quiz in Demo Mode's store. */
+export type QuizDemoQuiz = {
+  quiz: QuizSettings;
+  passages?: QuizPayload['passages'];
+  questions: QuizStoredQuestion[];
+};
+/** What the outbox and the server send about a failed save: the Postgres error's own fields. */
+export type QuizSaveError = { code?: string; message?: string | null; detail?: string; details?: string };
 export type QuizReply = {
-  quiz: Record<string, any> | null;
+  quiz: QuizSettings | null;
   questions: QuizQuestion[];
   archived: QuizQuestion[];
   passages?: { id: string; title: string; text: string }[];
@@ -191,9 +226,9 @@ export function probeQuizzes(cid: string): Promise<boolean> {
 // The pictures a quiz names (shared/data-quiz-pictures.js): saveQuiz hands them its payload, to keep and send. The
 // phone loads no picture files: there nothing is kept or sent for them.
 export const _quizNoPics = {
-  saved: (...a: any[]) => a[3],
+  saved: <T>(...a: [cid: string, aid: string, payload: unknown, result: T]) => a[3],
   forget() {},
-  copied: (...a: any[]) => a[2],
+  copied: <T>(...a: [srcCid: string, srcAid: string, payload: T]) => a[2],
 };
 export const _quizPics = () => window.QuizPictures || _quizNoPics;
 
@@ -224,7 +259,7 @@ export function quizTrim(v: unknown) {
 export function _quizText(v: unknown) {
   return quizTrim(v);
 }
-export function _quizNum(v: unknown) {
+export function _quizNum(v: unknown): v is number {
   return typeof v === 'number' && isFinite(v);
 }
 export function _quizBool(v: unknown) {
@@ -342,7 +377,7 @@ export function quizPayloadProblem(p: QuizPayload, tagIds: string[]): { message:
       var ans = key.answer;
       if (!Array.isArray(ans) || !ans.length || (!q.multiple && ans.length !== 1)) return bad(at + 'answer');
       var distinct = ans.filter(function (a: unknown, j: number) {
-        return typeof a === 'string' && ids.indexOf(a) >= 0 && ans.indexOf(a) === j;
+        return typeof a === 'string' && ids.indexOf(a) >= 0 && (ans as string[]).indexOf(a) === j;
       });
       if (distinct.length !== ans.length) return bad(at + 'answer');
     }
@@ -359,7 +394,7 @@ export function _quizDemoKey(cid: string) {
 export function _quizKeysKey(cid: string) {
   return 'gb-quiz-keys-' + cid;
 }
-export function _quizDemoLoad(cid: string): { seeded?: boolean; quizzes: Record<string, any> } {
+export function _quizDemoLoad(cid: string): { seeded?: boolean; quizzes: Record<string, QuizDemoQuiz> } {
   var kept = _safeParseLS(_quizDemoKey(cid), null);
   if (!_plainObject(kept) || !_plainObject(kept.quizzes)) return { quizzes: {} };
   return kept;
@@ -375,7 +410,7 @@ export function _quizDemoReply(cid: string, aid: string): QuizReply {
   var one = _quizStoreRead(_quizDemoKey(cid), () => _quizDemoLoad(cid)).quizzes[aid];
   if (!one || !_plainObject(one.quiz)) return { quiz: null, questions: [], archived: [] };
   var keys = _quizStoreRead(_quizKeysKey(cid), () => _quizKeysLoad(cid));
-  var questions = (Array.isArray(one.questions) ? one.questions : []).map(function (q: any, i: number) {
+  var questions = (Array.isArray(one.questions) ? one.questions : []).map(function (q: QuizStoredQuestion, i: number) {
     var key = keys[q.id] || { answer: null, tolerance: null, why: null };
     return Object.assign({}, JSON.parse(JSON.stringify(q)), {
       position: i + 1,
@@ -390,7 +425,12 @@ export function _quizDemoReply(cid: string, aid: string): QuizReply {
     });
   });
   const quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
-  return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [], passages: one.passages || [] };
+  return {
+    quiz: quiz,
+    questions: _qoExtras(cid, questions),
+    archived: [],
+    passages: (one.passages || []) as QuizReply['passages'],
+  };
 }
 
 /**
@@ -406,7 +446,7 @@ export function _quizDemoSave(
   var store = _quizDemoLoad(cid);
   var keys = _quizKeysLoad(cid);
   var before = store.quizzes[aid];
-  (before && Array.isArray(before.questions) ? before.questions : []).forEach(function (q: any) {
+  (before && Array.isArray(before.questions) ? before.questions : []).forEach(function (q: QuizStoredQuestion) {
     delete keys[q.id];
   });
   var storedAt = before && before.quiz ? before.quiz.updated_at || null : null;
@@ -425,7 +465,7 @@ export function _quizDemoSave(
     store.quizzes[aid] = {
       quiz: Object.assign(settings, { updated_at: _quizNextStamp(storedAt) }),
       passages: quizPassagesKept(payload),
-      questions: payload.questions.map(function (q: any) {
+      questions: payload.questions.map(function (q: QuizPayloadQuestion): QuizStoredQuestion {
         var id = typeof q.id === 'string' && q.id ? q.id : quizNewId();
         keys[id] = _quizKeyOf(q);
         return {
@@ -434,7 +474,7 @@ export function _quizDemoSave(
           prompt: _quizText(q.prompt),
           choices:
             QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0
-              ? q.choices.map(function (c: any) {
+              ? (q.choices as { id: string; text: string }[]).map(function (c: { id: string; text: string }) {
                   return { id: c.id, text: _quizText(c.text) };
                 })
               : null,
@@ -498,7 +538,7 @@ export function _quizUnsentLoad(cid: string): Record<string, QuizUnsent> {
   var kept = _safeParseLS(_quizUnsentKey(cid), null);
   return _plainObject(kept) ? kept : {};
 }
-export function _quizUnsentSave(cid: string, all: Record<string, any>) {
+export function _quizUnsentSave(cid: string, all: Record<string, QuizUnsent>) {
   if (!Object.keys(all).length) {
     try {
       localStorage.removeItem(_quizUnsentKey(cid));
@@ -515,14 +555,14 @@ export function _quizDeadFor(id: string) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function') return null;
   return (
-    q.deadLetter().find(function (e: any) {
+    q.deadLetter().find(function (e: QueueEntry) {
       return e && e.id === id;
     }) || null
   );
 }
 /* A dead-letter entry's refusal as the server said it: the outbox keeps only the text (last_error) and the code (last_code). */
-export function _quizDeadError(dead: any) {
-  return { code: dead && dead.last_code, message: dead && dead.last_error };
+export function _quizDeadError(dead: QueueEntry): QuizSaveError {
+  return { code: dead.last_code, message: dead.last_error };
 }
 /* Whether the outbox still holds a save: null when there is no outbox to ask. */
 export function _quizQueued(id: string) {
@@ -597,7 +637,7 @@ export function quizDropUnsent(cid: string, aid: string) {
 }
 
 /* A refused save kept for the next time the form opens. */
-export function _quizKeepUnsent(cid: string, aid: string, payload: QuizPayload, error: any) {
+export function _quizKeepUnsent(cid: string, aid: string, payload: QuizPayload, error: QuizSaveError) {
   var all = _quizUnsentLoad(cid);
   all[_newEntryId()] = {
     aid: aid,
@@ -609,7 +649,7 @@ export function _quizKeepUnsent(cid: string, aid: string, payload: QuizPayload, 
   _quizUnsentSave(cid, all);
 }
 
-export function _quizIsStale(error: any) {
+export function _quizIsStale(error: QuizSaveError | null | undefined) {
   return !!error && String(error.code || '') === '22023' && String(error.message || '').trim() === 'stale';
 }
 
@@ -627,25 +667,26 @@ export function _quizUnsentFind(id: string): { cid: string; all: Record<string, 
 }
 
 /* The outbox's answer to a save, whichever page load sent it. */
-export var _quizListening = null; // the queue whose answers this page hears
+export var _quizListening: Window['v2Queue'] | null = null; // the queue whose answers this page hears
 export function _quizListen() {
-  var q = typeof window !== 'undefined' ? (window as any).v2Queue : null;
+  var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.subscribe !== 'function' || _quizListening === q) return;
   _quizListening = q;
-  q.subscribe(function (evt: any) {
+  q.subscribe(function (evt: QueueEvent) {
     var kind = evt && evt.kind;
     var info = evt && evt.meta;
     if (!info || info.endpoint !== 'save_quiz') {
       if (kind === 'flush:success' || kind === 'rewrite') _quizTagsMoved();
       return;
     }
-    if (kind === 'flush:success') _quizLanded(info.id, info.payload, info.data);
+    if (kind === 'flush:success')
+      _quizLanded(info.id as string, info.payload as { p_assessment_id?: string } | null, info.data);
     else if (kind === 'flush:dead-letter')
-      _quizRefused(info.id, (info.result && info.result.error) || { message: info.error });
+      _quizRefused(info.id as string, (info.result && info.result.error) || { message: info.error });
   });
 }
 
-export function _quizLanded(id: string, params: any, answer: any) {
+export function _quizLanded(id: string, params: { p_assessment_id?: string } | null, answer: unknown) {
   var found = _quizUnsentFind(id);
   var aid = params && params.p_assessment_id;
   if (found) {
@@ -670,7 +711,7 @@ export function _quizLanded(id: string, params: any, answer: any) {
   }
 }
 
-export function _quizRefused(id: string, error: any) {
+export function _quizRefused(id: string, error: QuizSaveError) {
   var found = _quizUnsentFind(id);
   if (!found) return;
   found.all[id].message = quizRefusalText(error || {});
@@ -691,7 +732,7 @@ export function _quizTagsMoved() {
 export function _quizWire(payload: QuizPayload) {
   var out = JSON.parse(JSON.stringify(payload));
   var ready = true;
-  out.questions.forEach(function (q: any) {
+  out.questions.forEach(function (q: QuizPayloadQuestion) {
     if (q.tag_id == null) return;
     var tag = _resolveKnownId('tag', q.tag_id);
     if (_isUuid(tag)) q.tag_id = tag;
@@ -700,7 +741,7 @@ export function _quizWire(payload: QuizPayload) {
   return ready ? out : null;
 }
 /* Resolves with the wire payload once every competency it names has a server id. */
-export function _quizWhenTagsReady(payload: QuizPayload): Promise<any> {
+export function _quizWhenTagsReady(payload: QuizPayload): Promise<QuizPayload | null> {
   return new Promise(function (resolve) {
     var check = function () {
       var wire = _quizWire(payload);
@@ -769,7 +810,7 @@ export function loadQuiz(cid: string, aid: string): Promise<QuizReply | null> {
  * "Question 3 has answers, …") gives its number. Anything else gets
  * QUIZ_GENERAL; the server's own words are never shown.
  **/
-export function quizRefusalText(error: any) {
+export function quizRefusalText(error: QuizSaveError | null | undefined) {
   var code = error && error.code ? String(error.code) : '';
   var text = error && error.message ? String(error.message).trim() : '';
   var detail = error && (error.detail || error.details) ? String(error.detail || error.details) : '';
@@ -954,7 +995,7 @@ export function forgetQuiz(cid: string, aid: string) {
   var one = store.quizzes[aid];
   if (!one) return;
   var keys = _quizKeysLoad(cid);
-  (Array.isArray(one.questions) ? one.questions : []).forEach(function (q: any) {
+  (Array.isArray(one.questions) ? one.questions : []).forEach(function (q: QuizStoredQuestion) {
     delete keys[q.id];
   });
   delete store.quizzes[aid];
@@ -999,16 +1040,19 @@ export function copyQuiz(
       return Promise.resolve(probeQuizzes(dstCid)).then(function (offered) {
         if (!offered) return { copied: false, unmatched: 0, notOffered: true };
         var unmatched = 0;
-        var payload: Record<string, any> = { updated_at: null };
+        var payload: Record<string, unknown> = { updated_at: null };
         var settings = quizDefaults();
         Object.keys(settings).forEach(function (k) {
-          payload[k] = k in (reply.quiz as any) ? (reply.quiz as any)[k] : (settings as any)[k];
+          payload[k] =
+            k in (reply.quiz as Record<string, unknown>)
+              ? (reply.quiz as Record<string, unknown>)[k]
+              : (settings as Record<string, unknown>)[k];
         });
         payload.questions = reply.questions.map(function (q) {
           var tag = q.tag_id ? mapTag(q.tag_id) : null;
           if (tag && tags.indexOf(tag) < 0) tag = null;
           if (q.tag_id && !tag) unmatched += 1;
-          var out: Record<string, any> = {
+          var out: Record<string, unknown> = {
             kind: q.kind,
             prompt: q.prompt,
             multiple: q.multiple === true,

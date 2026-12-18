@@ -328,7 +328,7 @@ export const RubricBank = (function () {
         });
         if (custom && typeof getAssessmentOverallScore === 'function') {
           var v = getAssessmentOverallScore(cid, s.id, a.id);
-          if (v > 0) {
+          if (v! > 0) {
             out.overall[Math.min(4, Math.max(1, roundLevel(v)))]++;
             out.overallCount++;
           }
@@ -384,7 +384,7 @@ export const RubricBank = (function () {
      scores with the rubric (rubric_score cascades from criterion). */
   function deleteImpact(cid: string, rid: string) {
     var students = ((typeof getStudents === 'function' && getStudents(cid)) || []) as FvStudent[];
-    var scored = window.RubricPrint && (RubricPrint as any).isStudentScored;
+    var scored = window.RubricPrint && (RubricPrint as Partial<typeof RubricPrint>).isStudentScored;
     var rows = usesOf(cid, rid).map(function (a) {
       var n = scored
         ? students.filter(function (s) {
@@ -1339,7 +1339,7 @@ export const RubricBank = (function () {
     // A linked rubric: offer the new name in its other classes, as saving
     // an edit does ("Update the other classes too?").
     var after = before ? getRubricById(cid, before.id) : null;
-    if (after && after.copyGroup && before.name !== after.name && window.RubricLibrary) {
+    if (after && after.copyGroup && before!.name !== after.name && window.RubricLibrary) {
       (RubricLibrary.offerLinkedEdit(cid, before, after) as Promise<string[] | null>).then(function (
         names: string[] | null,
       ) {

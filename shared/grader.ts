@@ -58,7 +58,13 @@ export const Grader = (function () {
 
   /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
   function setPoints(cid: string, sid: string, aid: string, points: number | null | undefined, outOf?: number | null) {
-    return _saved(cid, sid, aid, 'points', (setPointsScore as any).apply(null, arguments));
+    return _saved(
+      cid,
+      sid,
+      aid,
+      'points',
+      setPointsScore.apply(null, arguments as IArguments & Parameters<typeof setPointsScore>),
+    );
   }
 
   /* 'complete' or 'incomplete'. null clears. */
@@ -485,7 +491,7 @@ export const Grader = (function () {
       var waits =
         !!row.waiting ||
         Object.keys(row.marked.questions || {}).some(function (q) {
-          return row.marked.questions[q].result === 'waiting';
+          return row.marked!.questions![q].result === 'waiting';
         });
       // Stored only beside a score it agrees with, or for a first Confirm with nothing waiting.
       var first = !row.prior && !waits;
@@ -766,7 +772,12 @@ export const Grader = (function () {
   /* { assessment id: true } for the pieces with work handed in. The screens
      ask for every card and row they draw, so the answer is kept beside the
      stored work it was worked out from, and nothing is copied. */
-  var _withWork: { cid: string | null; stored: any; own: boolean; ids: Record<string, boolean> } = {
+  var _withWork: {
+    cid: string | null;
+    stored: ReturnType<typeof peekStudentWork> | null;
+    own: boolean;
+    ids: Record<string, boolean>;
+  } = {
     cid: null,
     stored: null,
     own: false,
@@ -837,7 +848,7 @@ export const Grader = (function () {
      last-name order, when left out):
      { tograde, toreturn, returned, notin, all, ids: { tograde, toreturn,
        returned, notin } }, each list in the order given. */
-  function workCounts(cid: string, aid: string, studentIds: string[]) {
+  function workCounts(cid: string, aid: string, studentIds?: string[]) {
     var ids = studentIds
       ? studentIds.slice()
       : sortStudents(getStudents(cid) || [], 'lastName').map(function (s: FvStudent) {
@@ -923,7 +934,7 @@ export const Grader = (function () {
      gradebook's bar and the dashboard's To Grade cell. groups: how many of
      the To Grade are pairs or groups; oldest: when the longest-waiting work
      came in. To Grade is 0 in a class whose work is off. */
-  function classWorkCounts(cid: string, studentIds: string[], aids: string[]) {
+  function classWorkCounts(cid: string, studentIds?: string[], aids?: string[]) {
     var out = {
       tograde: 0,
       toreturn: 0,
@@ -931,7 +942,7 @@ export const Grader = (function () {
       groups: 0,
       revised: 0,
       oldest: null as string | null,
-      pieces: [] as object[],
+      pieces: [] as { aid: string; tograde: number; toreturn: number; notin: number }[],
     };
     (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (!a || !a.id || isDibelsScored(a)) return;
@@ -957,7 +968,7 @@ export const Grader = (function () {
     return String(at).slice(0, 10);
   }
 
-  function returnedThisWeek(cid: string, today: string) {
+  function returnedThisWeek(cid: string, today?: string) {
     var day = today || courseToday(cid);
     var since = new Date(Date.parse(day) - 6 * 86400000).toISOString().slice(0, 10);
     var n = 0;
@@ -981,7 +992,7 @@ export const Grader = (function () {
      "Same photo as" note. Only an exact match; a photo of the same page
      taken twice is not one. In the order given (the class's last-name
      order when left out). */
-  function samePhotoAs(cid: string, aid: string, sid: string, studentIds: string[]) {
+  function samePhotoAs(cid: string, aid: string, sid: string, studentIds?: string[]) {
     var hashes = {} as Record<string, boolean>;
     _workOf(cid, sid, aid).forEach(function (mine) {
       ((mine && mine.files) || []).forEach(function (f: { sha256?: string }) {
@@ -1032,11 +1043,7 @@ export const Grader = (function () {
      { title, message, danger }. Photos or links go for good, and it says
      so (ruling 102, item 9). Work handed in on paper, or with no pages
      left, loses only the handed-in mark, so it asks lightly. */
-  function unsubmitAsk(
-    a: FvAssessment | null | undefined,
-    st: FvStudent,
-    sub: { files?: any[]; links?: any[] } | null | undefined,
-  ) {
+  function unsubmitAsk(a: FvAssessment | null | undefined, st: FvStudent, sub: FvWorkSubmission | null | undefined) {
     var files = (sub && sub.files) || [];
     var links = ((sub && sub.links) || []).length;
     var first = displayNameFirst(st);

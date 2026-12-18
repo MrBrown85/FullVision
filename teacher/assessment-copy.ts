@@ -1058,7 +1058,7 @@ export const AssessmentCopy = (function () {
     return Array.from(document.querySelectorAll('.af-copy-chip.active[data-cid]') as NodeListOf<HTMLElement>);
   }
 
-  function toggleTarget(el: HTMLButtonElement | null | undefined) {
+  function toggleTarget(el: HTMLButtonElement | HTMLInputElement | null | undefined) {
     if (!el || el.disabled) return;
     var on = !el.classList.contains('active');
     el.classList.toggle('active', on);
@@ -1152,7 +1152,7 @@ export const AssessmentCopy = (function () {
   function readTargets(cid: string) {
     var perClass = _perClassDates();
     var targets = _activeChips().map(function (chip) {
-      var t: { cid?: string; dateAssigned?: string; dueDate?: string } = { cid: chip.dataset.cid };
+      var t: AcTarget = { cid: chip.dataset.cid as string };
       if (perClass) {
         var row = document.querySelector('.af-copy-date-row[data-cid="' + chip.dataset.cid + '"]');
         if (row) {

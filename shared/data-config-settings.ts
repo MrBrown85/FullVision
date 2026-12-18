@@ -297,7 +297,7 @@ export function saveCourseConfig(cid: string, obj: import('../types/strict/L6-30
     read && read.of === _cache.courseConfigs[cid]
       ? read.copy
       : _hasServerState('courseConfigs', cid)
-        ? _serverState.courseConfigs[cid]
+        ? _serverState.courseConfigs![cid]
         : _readCopy('courseconfig', cid, null);
   _saveCourseField('courseConfigs', cid, obj);
   if (_writesEnabled() && _isUuid(cid)) {
@@ -323,9 +323,7 @@ export function saveCourseConfig(cid: string, obj: import('../types/strict/L6-30
       if (sent.length > 0) {
         patch[FV_SETTINGS_CHANGED_ONLY] = true;
         _trackPendingSync(
-          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(function (res: {
-            error?: { refused?: boolean } | null;
-          }) {
+          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(function (res) {
             if (!res.error) return;
             console.warn('update_course (saveCourseConfig) failed:', res.error);
             // Never queued (the outbox had no room): the server does not
@@ -499,7 +497,7 @@ export function _settingsNotSent(
   before: import('../types/strict/L6-30').CourseSettings,
 ) {
   if (!_hasServerState('courseConfigs', cid)) return;
-  var base = _serverState.courseConfigs[cid];
+  var base = _serverState.courseConfigs![cid];
   if (!_plainObject(base)) return;
   columns.forEach(function (col) {
     var field = _COURSE_SETTING_FIELDS[col];

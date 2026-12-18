@@ -211,7 +211,7 @@ export const RecHear = (function () {
     return !!(view && view.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }
 
-  function render(state: any) {
+  function render(state: StudentPageState) {
     var H = state.rch;
     if (!H) return '<main class="sp-main"></main>';
     return window.RecHearView.html(H, canReflect(H));
@@ -231,7 +231,7 @@ export const RecHear = (function () {
     file: 'rec-feedback-play',
     render: { 'rec-listen': render },
     click: click,
-    drawn: function (root: Element, state: any) {
+    drawn: function (root: HTMLElement, state: StudentPageState) {
       if (state.screen === 'rec-listen' && state.rch) {
         state.rch.root = root;
         drawn(state.rch);

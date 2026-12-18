@@ -22,7 +22,7 @@ import { esc } from '../shared/html.ts';
 export const GradingSetupCopyDialog = (function () {
   'use strict';
 
-  var G = (window as any).GradingSetupCopy;
+  var G = window.GradingSetupCopy;
   var M = CmPtsModel;
 
   // A picture of a class's markers: the four bands, a tick for every step.
@@ -88,7 +88,7 @@ export const GradingSetupCopyDialog = (function () {
       var on = !noCats && (kept ? !!kept[g.key] : only ? g.key === only : g.on);
       return row({
         name: g.label,
-        desc: noCats ? 'none in ' + G.className(srcCid) : src[g.key],
+        desc: noCats ? 'none in ' + G.className(srcCid) : src[g.key as keyof typeof src],
         pic: g.key === 'gradingScale' ? '<span class="gsc-mini" data-gsc-mini="scale"></span>' : '',
         on: on,
         off: noCats,
@@ -107,7 +107,7 @@ export const GradingSetupCopyDialog = (function () {
   function readDsts(root: HTMLElement) {
     return Array.prototype.map.call(root.querySelectorAll('[data-gsc-dst][aria-checked="true"]'), function (b) {
       return b.dataset.gscDst;
-    });
+    }) as string[];
   }
 
   // The classes to copy into, as rows with a switch: the same course first.
@@ -347,7 +347,7 @@ export const GradingSetupCopyDialog = (function () {
     return overlay;
   }
 
-  G.openDialog = openDialog;
+  (G as typeof G & { openDialog?: typeof openDialog }).openDialog = openDialog;
   // Named, so the router can tell this file ran as well as grading-setup-copy.js (Router `needs`).
   return { openDialog: openDialog, mini: mini };
 })();

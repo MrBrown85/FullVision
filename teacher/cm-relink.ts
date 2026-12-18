@@ -71,13 +71,13 @@ export const CmRelink = (function () {
     var out: string[] = [];
     tags.forEach(function (k) {
       var note = cw && cw.courses && cw.courses[k];
-      if ((CURRICULUM_INDEX as any)[k] || !note || !note.dropped) {
-        if ((CURRICULUM_INDEX as any)[k] && out.indexOf(k) < 0) out.push(k);
+      if (CURRICULUM_INDEX![k] || !note || !note.dropped) {
+        if (CURRICULUM_INDEX![k] && out.indexOf(k) < 0) out.push(k);
         return;
       }
       if (note.decided)
         note.successors.forEach(function (s) {
-          if ((CURRICULUM_INDEX as any)[s] && out.indexOf(s) < 0) out.push(s);
+          if (CURRICULUM_INDEX![s] && out.indexOf(s) < 0) out.push(s);
         });
     });
     return out;
@@ -126,10 +126,10 @@ export const CmRelink = (function () {
         _cmDroppedCourses(cid).forEach(function (d) {
           var names = d.successors
             .filter(function (k: string) {
-              return (CURRICULUM_INDEX as any)[k];
+              return CURRICULUM_INDEX![k];
             })
             .map(function (k: string) {
-              return (CURRICULUM_INDEX as any)[k].course_name;
+              return CURRICULUM_INDEX![k].course_name;
             });
           html +=
             '<div class="cm-hint cm-relink-dropped">' +
@@ -217,7 +217,7 @@ export const CmRelink = (function () {
         if (state.cwSelectedTags.length > 0) {
           var totalComps = 0;
           state.cwSelectedTags.forEach(function (tag) {
-            var full = (CURRICULUM_INDEX as any)[tag];
+            var full = CURRICULUM_INDEX![tag];
             if (full && full.categories) {
               full.categories.forEach(function (cat: { competencies?: unknown[] }) {
                 totalComps += (cat.competencies || []).length;

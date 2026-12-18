@@ -19,7 +19,7 @@ export const HomeScreenCard = (function () {
     return !!ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) && !!win;
   }
 
-  function isStandalone(nav: any, win: Window | null) {
+  function isStandalone(nav: (Navigator & { standalone?: boolean }) | null, win: Window | null) {
     if (nav && nav.standalone === true) return true;
     try {
       return !!(win && win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
@@ -76,8 +76,8 @@ export const HomeScreenCard = (function () {
       /* no storage: the card shows each visit */
     }
     if (!shouldShow({ nav: typeof navigator === 'undefined' ? null : navigator, win: window, store: store })) return;
-    var host: any = null;
-    var after: any = null;
+    var host: Element | null = null;
+    var after: Element | null = null;
     if (state.screen === 'cardstart') {
       host = root.querySelector('.sp-card-start');
       after = host && host.querySelector('.sp-brand');

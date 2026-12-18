@@ -1094,7 +1094,7 @@ export const CmCompetencyImport = (function () {
         ' students' +
         (preview.example
           ? '. For example, ' +
-            (preview.example as any).name +
+            (preview.example as { name: string }).name +
             ' goes from ' +
             (preview.example as Element).before +
             ' to ' +

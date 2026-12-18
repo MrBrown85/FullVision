@@ -18,7 +18,7 @@ interface SdQuestion {
 interface SdAnswer {
   text?: string | null;
   num?: number | null;
-  json?: any;
+  json?: string[] | import('./strict/L1-09').SvJsonObject | null;
 }
 
 /** One question with the answer to it (null when skipped). */
@@ -79,6 +79,16 @@ interface SdProfileIn {
   obsHtml: (ob: FvObservation) => string;
   assessHtml: string;
   compsHtml: string;
+}
+
+/** A reporting term as the class's settings hold it: either spelling of its dates. */
+interface SdSettingsTerm {
+  ordinal?: unknown;
+  label?: unknown;
+  starts_on?: unknown;
+  startsOn?: unknown;
+  ends_on?: unknown;
+  endsOn?: unknown;
 }
 
 /** A term's dates, as the profile filters observations by them. */
@@ -224,7 +234,7 @@ interface FbReply {
   reflect_on_feedback?: boolean;
   show_my_learning?: boolean;
   assessments: FbEntry[];
-  last_plan: { assessment_id: string; plan: any; sent_at: any } | null;
+  last_plan: { assessment_id: string; plan: unknown; sent_at: string | null } | null;
 }
 
 /** The `feedback` reply kept on the page's state, with the student it is for. */
@@ -321,8 +331,8 @@ interface SdSrvRubric {
 interface SdSrvRow {
   id?: string;
   title?: string;
-  date?: string;
-  due_date?: string;
+  date?: string | null;
+  due_date?: string | null;
   score_mode?: string;
   max_points?: number | null;
   quiz_dropped_points?: number | null;
@@ -371,7 +381,7 @@ interface SdSrvReply {
   rubrics?: SdSrvRubric[];
   assessments?: SdSrvRow[];
   show_my_learning?: boolean;
-  learning?: Record<string, any>;
+  learning?: SdSrvLearning;
   tags?: Record<string, SdSrvTag> | null;
   classes?: SdSrvClass[];
 }
@@ -555,6 +565,76 @@ interface SdSrvLTag {
   i_can_statements?: string[];
   bank_id?: string | null;
   display_order?: unknown;
+}
+
+/** The class's calculation settings in the reply's `learning` (get_class_bundle's own shape). */
+interface SdSrvLCourse {
+  calc_method?: unknown;
+  decay_weight?: unknown;
+  recent_score_limit?: unknown;
+  round_percent?: unknown;
+  level_order?: unknown;
+  grading_scale?: unknown;
+  category_weights?: unknown;
+  reporting_terms?: unknown;
+  folders_count_as_one?: unknown;
+  courses_count_equally?: unknown;
+  grade_level?: unknown;
+  timezone?: unknown;
+}
+
+/** A competency folder in the reply's `learning`. */
+interface SdSrvLGroup {
+  id?: unknown;
+  name?: unknown;
+  color?: unknown;
+  display_order?: unknown;
+  counts_as_one?: unknown;
+}
+
+/** A course of the learning map in the reply's `learning`. */
+interface SdSrvLSubject {
+  id?: unknown;
+  name?: unknown;
+  display_order?: unknown;
+  sections?: SdSrvSection[];
+}
+
+/** A category in the reply's `learning`. */
+interface SdSrvLCategory {
+  id?: unknown;
+  name?: unknown;
+  weight?: unknown;
+  display_order?: unknown;
+  calc_mode?: unknown;
+}
+
+/** One Next Step sentence set, by section, in the reply's `learning`. */
+interface SdSrvLNextStep {
+  Emerging?: unknown;
+  Developing?: unknown;
+  Proficient?: unknown;
+  sensitive?: unknown;
+}
+
+/** The `learning` of a `page` reply for a class that shows My Learning (my-learning-contract.md). */
+interface SdSrvLearning {
+  course?: SdSrvLCourse | null;
+  competency_groups?: SdSrvLGroup[];
+  subjects?: SdSrvLSubject[];
+  categories?: SdSrvLCategory[];
+  section_overrides?: Record<string, { level?: unknown; date?: unknown } | null> | null;
+  next_steps?: Record<string, SdSrvLNextStep | null> | null;
+  rubric_tags?: Record<string, unknown> | null;
+}
+
+/** A category as My Learning's What Makes Up Your Grade reads it. */
+interface SdCategory {
+  id: string;
+  name: string;
+  weight: number | null;
+  displayOrder: number;
+  calcMode: string;
 }
 
 /** A section of a course in the reply's `learning`. */

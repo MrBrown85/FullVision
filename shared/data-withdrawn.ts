@@ -99,7 +99,12 @@ export function _takeStudentRecords(cid: string, sid: string) {
    from the server) wins over the saved copy. The server has these rows,
    so the baselines get them too; not those of a student it never had
    (neverSent), or the saves that follow would find nothing to send. */
-export function _putStudentRecords(cid: string, sid: string, records: Record<string, any>, neverSent: boolean) {
+export function _putStudentRecords(
+  cid: string,
+  sid: string,
+  records: Loose<NonNullable<import('../types/strict/L1-15').WithdrawnEntry['records']>>,
+  neverSent: boolean,
+) {
   records = records || {};
   var fields = _withdrawnRecordFields();
   Object.keys(fields).forEach(function (field) {
@@ -112,23 +117,23 @@ export function _putStudentRecords(cid: string, sid: string, records: Record<str
   if (records.statuses) {
     var statuses = getAssignmentStatuses(cid) || {};
     Object.keys(records.statuses).forEach(function (key) {
-      if (statuses[key] === undefined) statuses[key] = records.statuses[key];
+      if (statuses[key] === undefined) statuses[key] = records.statuses![key];
     });
     _saveCourseField('statuses', cid, statuses);
   }
   if (neverSent) return;
   var baseScores = _serverStateOr('scores', cid, null);
   if (baseScores && records.scores && records.scores.length && !baseScores[sid]) {
-    baseScores[sid] = _cloneValue(records.scores);
+    baseScores[sid] = _cloneValue(records.scores) as FvScoreEntry[];
   }
   var baseNotes = _serverStateOr('notes', cid, null);
   if (baseNotes && records.notes !== undefined && baseNotes[sid] === undefined) {
-    baseNotes[sid] = _cloneValue(records.notes);
+    baseNotes[sid] = _cloneValue(records.notes) as string;
   }
   var baseStatuses = _serverStateOr('statuses', cid, null);
   if (baseStatuses && records.statuses) {
     Object.keys(records.statuses).forEach(function (key) {
-      if (baseStatuses[key] === undefined) baseStatuses[key] = records.statuses[key];
+      if (baseStatuses![key] === undefined) baseStatuses![key] = records.statuses![key];
     });
   }
 }
@@ -306,18 +311,18 @@ export function _applyBundleWithdrawn(cid: string, rows: unknown) {
    scores. */
 export function forgetStudentServerState(cid: string, sid: string) {
   if (Array.isArray(_serverStateOr('students', cid, null))) {
-    _serverState.students[cid] = _serverState.students[cid].filter(function (s: FvStudent | null) {
+    _serverState.students![cid] = _serverState.students![cid].filter(function (s: FvStudent | null) {
       return !s || s.id !== sid;
     });
   }
   ['scores', 'notes'].forEach(function (field) {
     var base = _serverStateOr(field, cid, null);
-    if (base) delete base[sid];
+    if (base) delete (base as Record<string, unknown>)[sid];
   });
   var statuses = _serverStateOr('statuses', cid, null);
   if (statuses) {
     Object.keys(statuses).forEach(function (key) {
-      if (key.indexOf(sid + ':') === 0) delete statuses[key];
+      if (key.indexOf(sid + ':') === 0) delete statuses![key];
     });
   }
 }

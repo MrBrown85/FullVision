@@ -127,7 +127,12 @@ export const AssignShow = (function () {
      .notin, .submitted) and the bar's totals; with a mode on, only the
      assessments it counts or has listed. A class whose
      work is off has no bar, so the mode goes off with it. */
-  function listed(cid: string, assessments: { id: string }[], nums: Record<string, any>, shownIds: string[]) {
+  function listed(
+    cid: string,
+    assessments: { id: string }[],
+    nums: Record<string, AssignCardNums>,
+    shownIds: string[],
+  ) {
     if (!here()) return assessments;
     _totals = { submitted: 0, tograde: 0, notin: 0 };
     if (!G.GraderWork.workOnInClass(cid)) {
@@ -146,7 +151,7 @@ export const AssignShow = (function () {
     });
     if (_mode === 'all') return assessments;
     return assessments.filter(function (a) {
-      if (!(nums[a.id][_mode] > 0) && !_kept[a.id]) return false;
+      if (!((nums[a.id][_mode as 'submitted' | 'tograde' | 'notin'] as number) > 0) && !_kept[a.id]) return false;
       if (!_kept[a.id]) _kept[a.id] = {};
       return true;
     });

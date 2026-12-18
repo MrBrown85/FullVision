@@ -40,6 +40,8 @@ export interface AudioTranscriptState {
   box?: HTMLElement | null;
   error?: string;
 }
+/** What saving the typed comments reads of a recording (the grader's session, or the link card's). */
+export type CommentSaver = Pick<AudioSession, 'cid' | 'aid' | 'sid' | 'comments' | 'dirty' | 'saveTimer'>;
 /** The recording open in the grader (made in grader-audio-play.js `open`; the others read it). */
 export interface AudioSession {
   key: string;
@@ -169,11 +171,11 @@ export const GraderAudioModel = (function () {
 
   /** The part strip: each part with its share of the time, its words and its person's colour index.
    */
-  function strip(
-    parts: { id: string; name?: string; by?: string; speakers?: string[]; ms?: number; keep?: number[][] }[],
+  function strip<P extends { id: string; by?: string; speakers?: string[] }>(
+    parts: P[],
     members: { id: string; name: string; initials: string }[],
-    lenOf: (p: any) => number,
-    labelOf: (p: any, n: number) => string,
+    lenOf: (p: P) => number,
+    labelOf: (p: P, n: number) => string,
   ) {
     var total = parts.reduce((s, p) => s + lenOf(p), 0) || 1;
     return parts.map((p, i) => {
@@ -208,10 +210,10 @@ export const GraderAudioModel = (function () {
   /** Bars for the whole recording: n numbers 0–100 over the kept ranges, each with the part it came from.
    */
   function barsOf(
-    segs: { part: any; from: number; to: number; offset: number }[],
+    segs: { part: RecPart; from: number; to: number; offset: number }[],
     total: number,
     n: number,
-  ): { h: number; part: any }[] {
+  ): { h: number; part: RecPart | null }[] {
     var out = [];
     for (var i = 0; i < n; i++) {
       var t0 = (i / n) * total;
@@ -258,12 +260,12 @@ export const GraderAudioModel = (function () {
   /** Where an earlier comment now falls: the part it was in (by place), how that part stands, and its time in the new recording.
       A same part keeps the comment's place in it; a part done again takes it to the part's start.
      */
-  function whereNow(c: { at: number }, first: any[], now: any[], lenOf: (p: any) => number) {
+  function whereNow(c: { at: number }, first: RecPart[], now: RecPart[], lenOf: (p: RecPart) => number) {
     var states = compare(first, now);
     var start = 0;
     var i = 0;
     while (i < first.length - 1 && c.at >= start + lenOf(first[i])) start += lenOf(first[i++]);
-    var into = Math.min(lenOf(first[i] || { ms: 0 }), Math.max(0, c.at - start));
+    var into = Math.min(lenOf(first[i] || ({ ms: 0 } as RecPart)), Math.max(0, c.at - start));
     var at = 0;
     for (var k = 0; k < Math.min(i, now.length); k++) at += lenOf(now[k]);
     var same = states[i] === 'same';
@@ -279,7 +281,7 @@ export const GraderAudioModel = (function () {
   /**
    * Listening time of what changed: the parts done again or added.
    **/
-  function changedMs(now: any[], states: string[], lenOf: (p: any) => number) {
+  function changedMs<P>(now: P[], states: string[], lenOf: (p: P) => number) {
     return now.reduce((sum, p, i) => sum + (states[i] === 'same' ? 0 : lenOf(p)), 0);
   }
 

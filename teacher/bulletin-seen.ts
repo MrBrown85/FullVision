@@ -6,6 +6,8 @@
    and each reaction (Got It, Done, Have a Question) with the names who gave
    it. Notes about paused pages and missing cards close it. */
 import { esc } from '../shared/html.ts';
+import type { Bulletin } from '../shared/data-bulletins.ts';
+import type { BulletinSeenData } from './page-bulletins.ts';
 
 export const BulletinSeen = (function () {
   'use strict';
@@ -67,8 +69,8 @@ export const BulletinSeen = (function () {
     document.addEventListener(
       'click',
       function (e) {
-        var t = e.target as any;
-        var chip = t && t.closest && t.closest('[data-bsl-pick]');
+        var t = e.target as HTMLElement | null;
+        var chip = t && t.closest && t.closest<HTMLElement>('[data-bsl-pick]');
         if (!chip) return;
         e.stopPropagation();
         chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
@@ -76,8 +78,8 @@ export const BulletinSeen = (function () {
         var btn = group && group.querySelector('.bsl-again');
         if (!btn) return;
         var ids = Array.prototype.map.call(
-          group.querySelectorAll('[data-bsl-pick][aria-pressed="true"]'),
-          function (c: any) {
+          group!.querySelectorAll('[data-bsl-pick][aria-pressed="true"]'),
+          function (c: Element) {
             return c.getAttribute('data-bsl-pick');
           },
         );
@@ -100,8 +102,13 @@ export const BulletinSeen = (function () {
    *@param manageHref Class Settings, for students with no card
    */
   // html-safe: names through _chips/esc; counts are numbers; ids and hrefs through esc
-  function bodyHtml(b: any, st: any, nameOf: (id: string) => string, manageHref: string) {
-    var data = st.data;
+  function bodyHtml(
+    b: Pick<Bulletin, 'id' | 'reactions_on'>,
+    st: { again: string; data: BulletinSeenData | null | undefined },
+    nameOf: (id: string) => string,
+    manageHref: string,
+  ) {
+    var data = st.data as NonNullable<BulletinSeenData>;
     var notSeen = data.not_seen || [];
     var seen = data.seen || [];
     var total = notSeen.length + seen.length;

@@ -30,7 +30,7 @@ export const CardShow = (function () {
   }
   function draw0(items: StudentCardItem[], cardOf: (item: StudentCardItem) => string) {
     var at = 0;
-    var trigger: any = document.activeElement;
+    var trigger = document.activeElement as HTMLElement | null;
     var old = document.getElementById('sc-show');
     if (old) old.remove();
     var overlay = document.createElement('div');
@@ -73,7 +73,7 @@ export const CardShow = (function () {
             esc('Next: ' + (next as StudentCardItem).name) +
             '</button>') +
         '</div></div>';
-      var primary: any = overlay.querySelector('.btn-primary');
+      var primary = overlay.querySelector<HTMLElement>('.btn-primary');
       if (primary) primary.focus();
     };
     var onKey = function (e: KeyboardEvent) {
@@ -102,7 +102,7 @@ export const CardShow = (function () {
       }
     };
     overlay.addEventListener('click', function (e) {
-      var t: any = e.target;
+      var t = e.target as HTMLElement | null;
       if (t === overlay) return close();
       var b = t && t.closest && t.closest('[data-sc-show]');
       if (!b) return;

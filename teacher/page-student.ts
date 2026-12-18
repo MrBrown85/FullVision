@@ -27,7 +27,7 @@ import { initSidebarToggle, renderBreadcrumb, renderStudentHeader } from './ui.t
 import { resolveObservationId } from '../shared/data-observations.ts';
 
 export type PageStudentTabSum = { badge?: string; tone?: string; stat?: string };
-export type PageStudentLetter = { S?: string; R?: number | null };
+export type PageStudentLetter = { S?: string | null; R?: number | null };
 export type PageStudentMonth = { name: string; list: FvAssessment[] };
 export type PageStudentCompItem = { sec: CalcSection; v: number; n: number; enough: boolean; text: string };
 export type PageStudentGroup = {
@@ -74,7 +74,7 @@ export type PageStudentOverview = {
   missing: FvAssessment[];
   assigned: FvAssessment[];
   marked: FvAssessment[];
-  handedIn: FvAssessment[];
+  handedIn: number;
   cellOf: Record<string, ReturnType<typeof assessmentCellValue>>;
   statusOf: (a: FvAssessment) => string;
   dueOf: (a: FvAssessment) => string;
@@ -127,9 +127,9 @@ export const PageStudent = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) {
-    document.addEventListener(type, handler, options);
-    state._listeners.push({ type: type, handler: handler, options: options });
+  function _addDocListener<E>(type: string, handler: (e: E) => void, options?: boolean | AddEventListenerOptions) {
+    document.addEventListener(type, handler as (e: Event) => void, options);
+    state._listeners.push({ type: type, handler: handler as (e: Event) => void, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
@@ -539,11 +539,11 @@ export const PageStudent = (function () {
     var hasPct = !!(lg && lg.R != null);
     var now = {
       hasPct: hasPct,
-      lg: lg,
+      lg: lg as PageStudentLetter,
       level: overall,
       showLevel: !letterOnly && overall > 0,
     } as PageStudentOverview['now'];
-    now.text = hasPct ? _ovPctText(lg) : overall > 0 ? formatLevel(cid, overall) : 'No Grade Yet';
+    now.text = hasPct ? _ovPctText(lg!) : overall > 0 ? formatLevel(cid, overall) : 'No Grade Yet';
 
     return (ctx.ov = {
       cid: cid,
@@ -555,7 +555,7 @@ export const PageStudent = (function () {
       missing: o.missing,
       assigned: o.assigned,
       marked: o.marked,
-      handedIn: o.handedIn as any,
+      handedIn: o.handedIn,
       cellOf: cellOf,
       statusOf: o.statusOf,
       dueOf: o.dueOf,
@@ -722,7 +722,7 @@ export const PageStudent = (function () {
       .map(function (h) {
         return {
           day: h.day,
-          value: h.value,
+          value: h.value!,
           text: h.text,
           word: h.word,
           lv: h.level > 0 ? roundLevel(h.level) : 0,
@@ -1174,7 +1174,7 @@ export const PageStudent = (function () {
       '</button>' +
       _compNowHtml(cid, tag, sp) +
       _compWhereHtml(ctx, entries) +
-      CompetencyEvidence.drawerHtml(cid, state.studentId, sec as any, tag, drawerId, {
+      CompetencyEvidence.drawerHtml(cid, state.studentId, sec as FvSection, tag, drawerId, {
         later: !open,
         ev: ev,
         map: ctx.assessMap,
@@ -1261,7 +1261,7 @@ export const PageStudent = (function () {
         row.nextElementSibling && row.nextElementSibling.classList.contains('stu-comp-now')
           ? row.nextElementSibling
           : null;
-      var html = _compNowHtml(cid, tag, getSectionProficiency(cid, state.studentId, sec.id));
+      var html = _compNowHtml(cid, tag!, getSectionProficiency(cid, state.studentId, sec.id));
       if (old) old.remove();
       // html-safe: _compNowHtml escapes the level word, descriptor and step
       if (html) row.insertAdjacentHTML('afterend', html);

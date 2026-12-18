@@ -49,7 +49,7 @@ export var _CARD_FIELDS = [
   'needs_new',
 ];
 
-export function _cardsAnswer(data: any, error?: ScError | null) {
+export function _cardsAnswer<T>(data: T, error?: ScError | null) {
   return Promise.resolve({ data: data == null ? null : data, error: error || null });
 }
 /* A card with only the fields above: whatever else a reply or an older

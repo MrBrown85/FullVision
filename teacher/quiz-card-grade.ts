@@ -16,19 +16,8 @@ import { esc } from '../shared/html.ts';
 export const QuizCardGrade = (function () {
   'use strict';
 
-  const G = window as any;
-  const S: Record<
-    string,
-    {
-      sid: string;
-      done: any;
-      view: string;
-      qid?: string;
-      open: Record<string, boolean>;
-      only: Record<string, boolean>;
-      edit: Record<string, boolean>;
-    }
-  > = {}; // aid → what this page has open on that card
+  const G = window;
+  const S: Record<string, QzCardState> = {}; // aid → what this page has open on that card
   const MARK_KEYS = { c: 'complete', i: 'incomplete' } as Record<string, string>;
 
   /** Whether quizzes are graded in their cards on this device. */
@@ -43,7 +32,7 @@ export const QuizCardGrade = (function () {
    * The card's own state, pointed at a student the card lists.
    *
    */
-  function _state(m: QzResultsModel, list: any[] = m.students) {
+  function _state(m: QzResultsModel, list: QzResultsStudent[] = m.students) {
     const st = _of(m.aid);
     if (!list.some((s: QzResultsStudent) => s.sid === st.sid)) {
       const first = list.find((s: QzResultsStudent) => s.sug.tries.length) || list[0];
@@ -56,12 +45,12 @@ export const QuizCardGrade = (function () {
    * it, as By Question and Class Results number them, whatever order the student saw. On a question with Full Points
    * for everyone, `plain` is how it marks without them, so the card can still show the right answer.
    **/
-  function _answers(m: QzResultsModel, st: any, t: any, raw: any) {
-    const by: Record<string, any> = {};
-    const said: Record<string, any> = {};
-    (raw.answers || []).forEach((a: any) => (by[a.question_id] = a));
-    (raw.reviews || []).forEach((r: any) => (said[r.question_id] = r));
-    return G.QuizCardKit.keyOrder(m).map((q: any, i: number) => {
+  function _answers(m: QzResultsModel, st: QzCardState, t: QzMarkedTry, raw: QuizTryRow): QzCardAnswer[] {
+    const by: Record<string, QzTryAnswer> = {};
+    const said: Record<string, QzReview> = {};
+    (raw.answers || []).forEach(a => (by[a.question_id] = a));
+    (raw.reviews || []).forEach(r => (said[r.question_id] = r));
+    return G.QuizCardKit.keyOrder(m).map((q, i) => {
       const review = said[q.id] || null;
       const key = raw.attempt_id + '|' + q.id;
       return {
@@ -84,18 +73,18 @@ export const QuizCardGrade = (function () {
    * Everything one draw needs: the model, the student shown and their answers, what Confirm would confirm, and the
    * students either side who sent it. null until the quiz and its tries are read.
    **/
-  function read(cid: string, aid: string) {
+  function read(cid: string, aid: string): QzCardView | null {
     const m = G.QuizResults.model(cid, aid);
     if (!m) return null;
     const list = G.QuizCardKit.listed(m); // Assignments' To Grade or Not In, as on every card
     const st = _state(m, list);
-    const at = list.findIndex((s: QzResultsStudent) => s.sid === st.sid);
+    const at = list.findIndex(s => s.sid === st.sid);
     const s = list[at];
     if (!s) return null;
-    const sent = (x: any) => x.sug.tries.length > 0;
+    const sent = (x: QzResultsStudent) => x.sug.tries.length > 0;
     const { t, raw } = G.QuizCardKit.shownTry(s);
     const answers = raw ? _answers(m, st, t, raw) : [];
-    const waits = answers.find((x: any) => x.r.result === 'waiting');
+    const waits = answers.find(x => x.r.result === 'waiting');
     const split = G.QuizCardUpdate.quizPlan(m);
     const plan = split.confirm;
     return {
@@ -168,7 +157,7 @@ export const QuizCardGrade = (function () {
   /**
    * A card opened by its chevron before its quiz was read draws as this once it has been.
    **/
-  function refresh(cid: string, a: any) {
+  function refresh(cid: string, a: FvAssessment) {
     const card = document.getElementById('ac-' + a.id);
     const body = card && card.classList.contains('open') ? card.querySelector('.assess-body') : null;
     const html = body && !body.querySelector('.quiz-grade') ? bodyHtml(cid, a) : '';
@@ -202,29 +191,29 @@ export const QuizCardGrade = (function () {
     _redraw(aid, '.quiz-grade-title');
   }
 
-  function _level(el: HTMLElement, v: any) {
+  function _level(el: HTMLElement, v: QzCardView) {
     const d = el.dataset;
-    const held = v.s.cells.find((c: any) => c.tagId === d.tag).held;
+    const held = v.s.cells.find(c => c.tagId === d.tag)!.held;
     const same = held && held.level === Number(d.level) && !held.mod;
-    G.Grader.setLevel(v.m.cid, d.sid, v.m.aid, d.tag, same ? 0 : Number(d.level), 0);
+    G.Grader.setLevel(v.m.cid, d.sid!, v.m.aid, d.tag!, same ? 0 : Number(d.level), 0);
   }
 
   /**
    * Complete or Incomplete for a student, pressed again to take it off.
    **/
-  function _mark(v: any, sid: string, mark: string) {
-    const s = v.m.students.find((x: any) => x.sid === sid);
-    const now = s.heldPoints == null ? null : s.heldPoints.value > 0 ? 'complete' : 'incomplete';
+  function _mark(v: QzCardView, sid: string, mark: string) {
+    const s = v.m.students.find(x => x.sid === sid)!;
+    const now = s.heldPoints == null ? null : s.heldPoints.value! > 0 ? 'complete' : 'incomplete';
     G.Grader.setMark(v.m.cid, sid, v.m.aid, now === mark ? null : mark);
   }
 
-  function _status(el: HTMLElement, v: any) {
+  function _status(el: HTMLElement, v: QzCardView) {
     const d = el.dataset;
     G.Grader.setStatus(
       v.m.cid,
-      d.sid,
+      d.sid!,
       v.m.aid,
-      G.getAssignmentStatus(v.m.cid, d.sid, v.m.aid) === d.status ? null : d.status,
+      G.getAssignmentStatus(v.m.cid, d.sid!, v.m.aid) === d.status ? null : d.status!,
     );
   }
 
@@ -234,7 +223,7 @@ export const QuizCardGrade = (function () {
   function _points(el: HTMLElement, points: number | null) {
     const mine = el.closest('.quiz-grade') as HTMLElement;
     const d = el.dataset;
-    return G.QuizTries.mark(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, points, null).then(() => {
+    return G.QuizTries.mark(mine.dataset.cid!, mine.dataset.aid!, d.attempt!, d.q!, points, null).then(() => {
       _redraw(mine.dataset.aid || '', '.quiz-grade-pts-box[data-q="' + _cssq(d.q || '') + '"]');
     });
   }
@@ -251,14 +240,14 @@ export const QuizCardGrade = (function () {
   /**
    * @param el the Add a Comment link
    **/
-  function _comment(el: HTMLElement, v: any) {
+  function _comment(el: HTMLElement, v: QzCardView) {
     const d = el.dataset;
     const key = d.attempt + '|' + d.q;
     const st = S[v.m.aid];
-    const x = v.answers.find((a: any) => a.q.id === d.q);
+    const x = v.answers.find(a => a.q.id === d.q)!;
     if (x.noteOpen) {
       st.open[key] = false;
-      G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt, d.q, null, false).then(() => _redraw(v.m.aid, _same(el)));
+      G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt!, d.q!, null, false).then(() => _redraw(v.m.aid, _same(el)));
     } else {
       st.open[key] = true;
       _redraw(v.m.aid, '.quiz-grade-note textarea[data-q="' + _cssq(d.q || '') + '"]');
@@ -268,14 +257,14 @@ export const QuizCardGrade = (function () {
   /**
    * The switch on a comment: who sees it. Saves what is typed with it.
    **/
-  function _who(el: HTMLElement, v: any) {
+  function _who(el: HTMLElement, v: QzCardView) {
     const d = el.dataset;
     const only = d.only === 'true';
     const text = el.closest('.quiz-grade-note')?.querySelector('textarea') as HTMLTextAreaElement | null;
     S[v.m.aid].only[d.attempt + '|' + d.q] = only;
     const saved =
       text && text.value.trim()
-        ? G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt, d.q, text.value, only)
+        ? G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt!, d.q!, text.value, only)
         : Promise.resolve();
     saved.then(() => _redraw(v.m.aid, _same(el)));
   }
@@ -284,23 +273,23 @@ export const QuizCardGrade = (function () {
   function _note(el: HTMLTextAreaElement) {
     const mine = el.closest('.quiz-grade') as HTMLElement;
     const d = el.dataset;
-    G.QuizOverrides.note(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, el.value, d.only === 'true');
+    G.QuizOverrides.note(mine.dataset.cid!, mine.dataset.aid!, d.attempt!, d.q!, el.value, d.only === 'true');
   }
 
   /**
    * Confirm, asking first with what moves.
    **/
-  function _confirm(v: any, e: MouseEvent) {
+  function _confirm(v: QzCardView, e: MouseEvent) {
     const plan = v.plan;
-    showConfirm(plan.ask.title, plan.ask.message, plan.ask.button, 'primary', function () {
-      if (plan.ask.none) return;
+    showConfirm(plan.ask!.title, plan.ask!.message, plan.ask!.button, 'primary', function () {
+      if (plan.ask!.none) return;
       G.QuizCardUndo.keep(v.m, G.Grader.confirmQuiz(v.m.cid, v.m.aid, plan));
       _redraw(v.m.aid, '[data-qg="undo"]');
     });
     G.QuizResults.parts.keepClear(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null);
   }
 
-  function _reopen(v: any, e: MouseEvent) {
+  function _reopen(v: QzCardView, e: MouseEvent) {
     const s = v.s;
     const seen = G.GradeState.stateOf(v.m.cid, s.sid, v.m.aid) === G.GradeState.RETURNED && v.m.quiz.shows !== 'grade';
     showConfirm(
@@ -340,7 +329,7 @@ export const QuizCardGrade = (function () {
     if (act === 'student') return _pick(v.m.cid, aid, d.sid || '');
     if (act === 'step') return _pick(v.m.cid, aid, ((d.by === '1' ? v.next : v.prev) || v.s).sid);
     if (act === 'undo') {
-      G.Grader.undoConfirmQuiz(v.m.cid, aid, v.undo);
+      G.Grader.undoConfirmQuiz(v.m.cid, aid, v.undo!);
       S[aid].done = null;
       return _redraw(aid, '[data-qg="confirm"]');
     }
@@ -397,7 +386,7 @@ export const QuizCardGrade = (function () {
     e.preventDefault();
     _mark(v, v.s.sid, mark);
     const after = v.list.slice(v.list.indexOf(v.s) + 1);
-    const next = after.find((s: QzResultsStudent) => s.sug.tries.length && s.heldPoints == null && s !== v.s) || v.next;
+    const next = after.find(s => s.sug.tries.length && s.heldPoints == null && s !== v.s) || v.next;
     _pick(v.m.cid, aid, (next || v.s).sid);
   }
 

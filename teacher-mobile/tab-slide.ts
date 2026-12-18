@@ -131,7 +131,7 @@ export const MTabSlide = (function () {
   }
 
   /** After the new tab is drawn (and put back where it was left): the move.*/
-  function play(m: any) {
+  function play(m: ReturnType<typeof take>) {
     if (!m) return;
     const stack = document.getElementById('m-nav-stack') as HTMLElement | null;
     const screen = stack && topScreen(stack);

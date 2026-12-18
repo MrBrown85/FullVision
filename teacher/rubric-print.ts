@@ -81,7 +81,7 @@ export const RubricPrint = (function () {
      beside a name (_markState), which compare what the handout would print
      now with what was printed. */
   var _inReportScores = function <F>(fn: F): F {
-    return (ReportScores as any).scoped('handout', fn);
+    return (ReportScores as ReportScoped).scoped('handout', fn);
   };
   var renderPages = _inReportScores(renderPagesBare);
   var selectStudents = _inReportScores(selectStudentsBare);
@@ -483,7 +483,7 @@ export const RubricPrint = (function () {
     var sixKey =
       rows.length === 1 && _isSixPoint(rubric) ? RubricScale.fromStored(rubric, rows[0].level, rows[0].mod) : 0;
     if (scored && typeof getAssessmentOverallScore === 'function') {
-      var value = getAssessmentOverallScore(cid, sid, aid as string);
+      var value = getAssessmentOverallScore(cid, sid, aid as string)!;
       if (value > 0) {
         // As the gradebook cell shows it: in a Letter or Both class, the %
         // the piece counts as in its category (Colin, 2026-11-03).
@@ -1815,7 +1815,7 @@ export const RubricPrint = (function () {
     overlay.setAttribute('aria-labelledby', 'rp-title');
     // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    (_state as RubricPrintState).unbind = (PrintBox as any).bind(overlay, _handlers);
+    (_state as RubricPrintState).unbind = (PrintBox as PrintBoxLooseBind).bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (!_state) return;
       if (e.target && (e.target as HTMLInputElement).id === 'rp-copies') {

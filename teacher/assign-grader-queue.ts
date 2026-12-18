@@ -387,9 +387,9 @@ export const AssignGraderQueue = (function () {
   // The row's work icon for `sid`, once the page is drawn again.
   function _focusWorkIcon(aid: string, sid: string) {
     var sel = '.rsg-work-btn[data-aid="' + aid + '"][data-sid="' + sid + '"]';
-    var btn: any = null;
+    var btn: HTMLButtonElement | null = null;
     try {
-      btn = document.querySelector(sel);
+      btn = document.querySelector<HTMLButtonElement>(sel);
     } catch (e) {
       btn = null;
     }
@@ -425,7 +425,7 @@ export const AssignGraderQueue = (function () {
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res: any) {
+      .then(function (res) {
         delete _attachBusy[key];
         if (res.result !== 'sent') _attachSay(res.said || AddWorkFiles.answer(res));
         if (pageState.activeCourse !== cid) return;
@@ -543,7 +543,7 @@ export const AssignGraderQueue = (function () {
 
   /* The grader dialog over this page, on `sid` or the first student whose
      work waits, with Show on To Grade when work waits. */
-  function _openGraderOnWork(aid: string, sid: string) {
+  function _openGraderOnWork(aid: string, sid: string | null) {
     var cid = pageState.activeCourse;
     if (pageState._grader || !aid || !_assessmentById(cid, aid)) return;
     var ids = (sortStudents(getStudents(cid), 'lastName') as FvStudent[]).map(function (s) {

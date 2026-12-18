@@ -36,19 +36,8 @@ export interface L221FieldEvent {
   type?: string;
 }
 
-/** The page's state as the assessment form files read it: the rubric held for the form, the editor's state, the form's start and Student Work are typed. */
-export type L221PageState = Omit<
-  AssignPageState,
-  '_pendingFormRubric' | '_scoreMoveAfterSave' | '_blank' | '_formStart' | '_formRes' | '_formWork'
-> & {
-  _pendingFormRubric: L221HeldRubric | null;
-  _scoreMoveAfterSave: L221ScoreMove | null;
-  _blank: L221Blank | null;
-  _formStart: AssignFormStart | null;
-  _formRes: AssignFormRes | null;
-  _formWork: Record<string, unknown> | null;
-  _formEach: unknown;
-};
+/** The page's state as the assessment form files read it (the page's own state: its rubric held for the form, the editor's state, the form's start and Student Work are typed). */
+export type L221PageState = AssignPageState;
 
 /** What teacher/assign-crud.ts is handed by PageAssignments (configure). */
 export interface L221CrudHandover {
@@ -109,7 +98,7 @@ export interface L221RubricHandover {
   _copyLoad: () => void;
   _copySources: (cid: string) => { id: string }[];
   _copyUse: () => void;
-  _lastUsedRubric: (cid: string) => FvRubric | null;
+  _lastUsedRubric: (cid: string) => FvRubric | null | undefined;
   _newBlankDraft: () => import('./L1-12.js').RubricEditorDraft;
   _scrollIntoViewIfNeeded: (el: ScrollTarget | null, opts: ScrollIntoViewOptions, soon?: boolean) => void;
   _useRubricInForm: (rid: string, confirmed?: boolean) => void;

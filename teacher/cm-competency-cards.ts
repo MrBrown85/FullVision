@@ -81,7 +81,7 @@ export const CmCompetencyCards = (function () {
       state._cmBankPlaces = {};
       state._cmBankPlacesOf = CURRICULUM_INDEX;
       Object.keys(CURRICULUM_INDEX).forEach(function (key) {
-        var course = (CURRICULUM_INDEX as any)[key];
+        var course = CURRICULUM_INDEX![key];
         (course.categories || []).forEach(function (
           cat: import('../shared/data-curriculum-index.ts').CurriculumCategory & { path?: string[] },
         ) {
@@ -422,37 +422,41 @@ export const CmCompetencyCards = (function () {
 
   function _initCmStdDrag() {
     _addDocListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('.cm-std-menu-wrap')) _cmCloseStdMenus();
+      if (!(e.target as HTMLElement).closest || !(e.target as HTMLElement).closest<HTMLElement>('.cm-std-menu-wrap'))
+        _cmCloseStdMenus();
     });
     // A class list dropped on Import Roster's drop place reads like Choose
     // File. Files dropped anywhere else are left to the browser.
-    var dropZone = function (e: DragEvent & { target: HTMLElement }) {
+    var dropZone = function (e: DragEvent) {
       var files = e.dataTransfer && e.dataTransfer.types;
       if (!files || Array.prototype.indexOf.call(files, 'Files') < 0) return null;
-      return e.target.closest ? e.target.closest('.cm-import-drop') : null;
+      return (e.target as HTMLElement).closest
+        ? (e.target as HTMLElement).closest<HTMLElement>('.cm-import-drop')
+        : null;
     };
     _addDocListener('dragover', function (e) {
       var zone = dropZone(e);
       if (!zone) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
+      e.dataTransfer!.dropEffect = 'copy';
       zone.classList.add('is-over');
     });
     _addDocListener('dragleave', function (e) {
-      var zone = e.target.closest && e.target.closest('.cm-import-drop');
-      if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('is-over');
+      var zone = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.cm-import-drop');
+      if (zone && !zone.contains(e.relatedTarget as Node | null)) zone.classList.remove('is-over');
     });
     _addDocListener('drop', function (e) {
       var zone = dropZone(e);
       if (!zone) return;
       e.preventDefault();
       zone.classList.remove('is-over');
-      var file = e.dataTransfer.files && e.dataTransfer.files[0];
+      var file = e.dataTransfer!.files && e.dataTransfer!.files[0];
       if (file) cmHandleCSV({ files: [file], value: '' });
     });
     // The column menu: ↑ ↓ move through the choices, Escape closes it.
     _addDocListener('keydown', function (e) {
-      var menu = e.target.closest && e.target.closest('.cm-import-field-menu');
+      var menu =
+        (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.cm-import-field-menu');
       if (!menu) return;
       var items = Array.prototype.slice.call(menu.querySelectorAll('.cm-std-menu-item'));
       var at = items.indexOf(e.target);
@@ -464,7 +468,7 @@ export const CmCompetencyCards = (function () {
       else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        var btn = menu.parentElement.querySelector('[aria-haspopup="menu"]');
+        var btn = menu.parentElement!.querySelector<HTMLElement>('[aria-haspopup="menu"]');
         _cmCloseStdMenus();
         if (btn) btn.focus();
         return;
@@ -475,38 +479,43 @@ export const CmCompetencyCards = (function () {
     });
     _addDocListener('dragstart', function (e) {
       // An I Can statement's grip reorders it within its own card.
-      var grip = e.target.closest && e.target.closest('.cm-ican-grip');
+      var grip = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.cm-ican-grip');
       if (grip) {
-        state._cmIcanDrag = { secId: grip.dataset.secid, idx: Number(grip.dataset.idx) };
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', 'ican');
+        state._cmIcanDrag = { secId: grip.dataset.secid!, idx: Number(grip.dataset.idx) };
+        e.dataTransfer!.effectAllowed = 'move';
+        e.dataTransfer!.setData('text/plain', 'ican');
         var row = grip.closest('.cm-ican-row');
         if (row) row.classList.add('dragging');
         return;
       }
-      var card = e.target.closest && e.target.closest('.cm-std-card[data-std-drag]');
+      var card =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.cm-std-card[data-std-drag]');
       if (!card) return;
-      state._cmDragStdId = card.dataset.stdDrag;
+      state._cmDragStdId = card.dataset.stdDrag!;
       card.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', state._cmDragStdId);
+      e.dataTransfer!.effectAllowed = 'move';
+      e.dataTransfer!.setData('text/plain', state._cmDragStdId!);
     });
     _addDocListener('dragover', function (e) {
       if (state._cmIcanDrag) {
-        var over = e.target.closest && e.target.closest('.cm-ican-row[data-idx]');
-        var list = over && over.closest('.cm-ican-list');
+        var over =
+          (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.cm-ican-row[data-idx]');
+        var list = over && over.closest<HTMLElement>('.cm-ican-list');
         document.querySelectorAll('.cm-ican-row.drop-target').forEach(function (r) {
           if (r !== over) r.classList.remove('drop-target');
         });
         if (over && list && list.dataset.secid === state._cmIcanDrag.secId) {
           e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
+          e.dataTransfer!.dropEffect = 'move';
           over.classList.add('drop-target');
         }
         return;
       }
       if (!state._cmDragStdId) return;
-      var targetCard = e.target.closest && e.target.closest('.cm-std-card[data-std-drag]');
+      var targetCard =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.cm-std-card[data-std-drag]');
       if (targetCard) {
         var targetId = targetCard.dataset.stdDrag;
         if (targetId !== state._cmDragStdId) {
@@ -518,10 +527,10 @@ export const CmCompetencyCards = (function () {
             });
           if (targetSec && !targetSec.groupId) {
             e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
+            e.dataTransfer!.dropEffect = 'move';
             if (state._cmMergeTargetId === targetId) return;
             _cmClearMerge();
-            state._cmMergeTargetId = targetId;
+            state._cmMergeTargetId = targetId!;
             state._cmMergeHoverTimer = setTimeout(function () {
               state._cmMergeAnimating = true;
               var el = document.getElementById('cm-std-' + targetId);
@@ -533,10 +542,12 @@ export const CmCompetencyCards = (function () {
       } else {
         if (state._cmMergeTargetId) _cmClearMerge();
       }
-      var folder = e.target.closest && e.target.closest('.mod-folder[data-folder-drop]');
+      var folder =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.mod-folder[data-folder-drop]');
       if (!folder) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
+      e.dataTransfer!.dropEffect = 'move';
       document.querySelectorAll('.mod-folder.drag-over').forEach(function (f) {
         f.classList.remove('drag-over');
       });
@@ -545,17 +556,22 @@ export const CmCompetencyCards = (function () {
     });
     _addDocListener('dragleave', function (e) {
       if (!state._cmDragStdId) return;
-      var targetCard = e.target.closest && e.target.closest('.cm-std-card[data-std-drag]');
-      if (targetCard && !targetCard.contains(e.relatedTarget)) {
+      var targetCard =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.cm-std-card[data-std-drag]');
+      if (targetCard && !targetCard.contains(e.relatedTarget as Node | null)) {
         if (state._cmMergeTargetId === targetCard.dataset.stdDrag) _cmClearMerge();
         return;
       }
-      var folder = e.target.closest && e.target.closest('.mod-folder[data-folder-drop]');
-      if (folder && !folder.contains(e.relatedTarget)) folder.classList.remove('drag-over');
+      var folder =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.mod-folder[data-folder-drop]');
+      if (folder && !folder.contains(e.relatedTarget as Node | null)) folder.classList.remove('drag-over');
     });
     _addDocListener('drop', function (e) {
       if (state._cmIcanDrag) {
-        var onto = e.target.closest && e.target.closest('.cm-ican-row[data-idx]');
+        var onto =
+          (e.target as HTMLElement).closest && (e.target as HTMLElement).closest<HTMLElement>('.cm-ican-row[data-idx]');
         var drag = state._cmIcanDrag;
         state._cmIcanDrag = null;
         if (!onto) return;
@@ -564,7 +580,9 @@ export const CmCompetencyCards = (function () {
         return;
       }
       if (!state._cmDragStdId) return;
-      var targetCard = e.target.closest && e.target.closest('.cm-std-card[data-std-drag]');
+      var targetCard =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.cm-std-card[data-std-drag]');
       if (targetCard && state._cmMergeAnimating && state._cmMergeTargetId === targetCard.dataset.stdDrag) {
         e.preventDefault();
         e.stopPropagation();
@@ -576,7 +594,9 @@ export const CmCompetencyCards = (function () {
         });
         return;
       }
-      var folder = e.target.closest && e.target.closest('.mod-folder[data-folder-drop]');
+      var folder =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('.mod-folder[data-folder-drop]');
       if (!folder) return;
       e.preventDefault();
       var targetGroupId = folder.dataset.folderDrop;

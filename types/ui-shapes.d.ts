@@ -80,13 +80,13 @@ interface PhoneScreenDesc {
 /** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
 interface PhonePushedScreen {
   desc: PhoneScreenDesc;
-  keep?: { grade?: { ids?: string[] } } | null;
+  keep?: ReturnType<typeof MScreenKeep.capture> | null;
 }
 
 /** What the phone shell remembers of a tab it left. */
 interface PhoneTabState {
   cardIndex?: number;
-  keep?: unknown;
+  keep?: ReturnType<typeof MScreenKeep.capture> | null;
   pushed: PhonePushedScreen[];
   gradeReturnSid: string | null;
 }
@@ -99,15 +99,18 @@ interface QuizConfirmLevel {
   suggested?: number | null;
 }
 
+/** A quiz try's marking as it is stored: each question's result ('waiting' while it needs the teacher). */
+type QuizMarkedAttempt = QzMarked;
+
 /** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
 interface QuizConfirmRow {
   sid: string;
-  attemptId?: string;
-  marked?: any;
-  prior?: { attempt_id?: string; marked?: any } | null;
+  attemptId?: string | null;
+  marked?: QuizMarkedAttempt | null;
+  prior?: { attempt_id?: string; marked?: QuizMarkedAttempt | null } | null;
   levels?: QuizConfirmLevel[];
   points?: number | null;
-  outOf?: number;
+  outOf?: number | null;
   waiting?: number;
 }
 
@@ -136,8 +139,8 @@ interface QuizPlanCell {
 interface QuizPlanMark {
   sid: string;
   always: boolean;
-  mark: { attempt_id: string; marked: any };
-  undo: { attempt_id: string; marked: any };
+  mark: { attempt_id: string; marked: QuizMarkedAttempt | undefined };
+  undo: { attempt_id: string; marked: QuizMarkedAttempt | null | undefined };
 }
 
 /** What quizConfirmPlan works out. */
@@ -162,4 +165,8 @@ interface QuizDone {
   after: Record<string, FvScoreEntry[]> | null;
   record: Record<string, QuizWant>;
   undoMarks: QuizPlanMark['undo'][];
+  /** What the quiz's card adds after a Confirm or an Update (teacher/quiz-card-undo.ts, quiz-card-update.ts). */
+  drafts?: string[];
+  word?: string;
+  said?: string;
 }

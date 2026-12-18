@@ -9,15 +9,15 @@ import { quizAnswerText } from './quiz-try-rules.ts';
 /**
  * The blanks' ids, in the sentence's order.
  **/
-export function quizBlankIds(body: any): string[] {
+export function quizBlankIds(body: CalcQuizBody | null | undefined): string[] {
   const parts = body && Array.isArray(body.parts) ? body.parts : [];
-  return parts.filter((p: any) => p && typeof p === 'object' && typeof p.id === 'string').map((p: any) => p.id);
+  return parts.filter(p => p && typeof p === 'object' && typeof p.id === 'string').map(p => (p as { id: string }).id);
 }
 
 /** An answer as the server keeps it (fv_private.quiz_answer_of): each blank's text trimmed (quizAnswerText), an
    empty one left out, the ids in byte order as jsonb holds them; null when no blank is filled or a text is over 200
    characters.*/
-export function quizBlanksForm(body: any, answer: unknown): Record<string, string> | null {
+export function quizBlanksForm(body: CalcQuizBody | null | undefined, answer: unknown): Record<string, string> | null {
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
   const said = answer as Record<string, unknown>;
   const out: Record<string, string> = {};
@@ -34,8 +34,11 @@ export function quizBlanksForm(body: any, answer: unknown): Record<string, strin
 
 /** An answer's words, blank by blank: "photosynthesis / — / cells", a dash for an empty blank. With a key's answer
    (each blank's id to its accepted answers), each blank's first.*/
-export function quizBlanksWords(body: any, answer: unknown) {
-  const said = answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as any) : {};
+export function quizBlanksWords(body: CalcQuizBody | null | undefined, answer: unknown) {
+  const said = (answer && typeof answer === 'object' && !Array.isArray(answer) ? answer : {}) as Record<
+    string,
+    string | string[]
+  >;
   return quizBlankIds(body)
     .map(id => {
       const w = Array.isArray(said[id]) ? said[id][0] : said[id];

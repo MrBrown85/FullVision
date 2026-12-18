@@ -47,10 +47,14 @@ export const QuizPiece = (function () {
    * the class's pieces on this device when it changed. Nothing is sent: the server works out its own. Returns the
    * reply, so a read can pass through it.
    **/
-  function keepDropped(cid: string, aid: string, reply: any) {
+  function keepDropped<R extends { quiz?: unknown; questions?: CalcQuizQuestion[] } | null | undefined>(
+    cid: string,
+    aid: string,
+    reply: R,
+  ): R {
     if (!cid || !aid || !reply) return reply;
     const list = getAssessments(cid) || [];
-    const a = list.find((x: any) => x && x.id === aid);
+    const a = list.find((x: FvAssessment | null) => x && x.id === aid);
     const n = reply.quiz ? quizDroppedPoints(reply.questions) : 0;
     if (a && (Number(a.quizDroppedPoints) || 0) !== n) {
       a.quizDroppedPoints = n;
@@ -65,7 +69,7 @@ export const QuizPiece = (function () {
    **/
   function keepAssessing(cid: string, aid: string, who: Record<string, boolean>) {
     const list = getAssessments(cid) || [];
-    const a = list.find((x: any) => x && x.id === aid);
+    const a = list.find((x: FvAssessment | null) => x && x.id === aid);
     const ids = Object.keys(who || {}).sort();
     if (!a || (a.quizAssessing || []).slice().sort().join() === ids.join()) return;
     if (ids.length) a.quizAssessing = ids;
@@ -82,7 +86,7 @@ export const QuizPiece = (function () {
     const read = window.GraderQuiz ? GraderQuiz.work(cid, aid) : null;
     if (read) return read.assessing;
     const out: Record<string, boolean> = {};
-    const a = (getAssessments(cid) || []).find((x: any) => x && x.id === aid);
+    const a = (getAssessments(cid) || []).find((x: FvAssessment | null) => x && x.id === aid);
     ((a && a.quizAssessing) || []).forEach((sid: string) => (out[sid] = true));
     return out;
   }

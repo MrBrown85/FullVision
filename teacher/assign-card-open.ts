@@ -75,7 +75,7 @@ export const AssignCardOpen = (function () {
     // lets go of cards that stay open.
     var folders = opensFolders ? [] : main.querySelectorAll('.mod-folder');
     for (var f = 0; f < folders.length; f++) {
-      if (!pageState.collapsedModules[(folders[f] as any).dataset.moduleId]) continue;
+      if (!pageState.collapsedModules[(folders[f] as HTMLElement).dataset.moduleId as string]) continue;
       var holds = Array.prototype.some.call(folders[f].querySelectorAll('.assess-card'), function (el) {
         return pageState.openAssessIds.has(el.id.slice(3));
       });
@@ -122,10 +122,10 @@ export const AssignCardOpen = (function () {
 
   /* The cards' header counts and the bar's To Grade as they are now: what opening or closing a card brings up to date,
      and what grading inside a quiz's card moves (a Confirm, an Update, a Return or an Undo; teacher/quiz-card-grade.js). */
-  function refreshCounts(byId: Record<string, any>, students: FvStudent[]) {
+  function refreshCounts(byId?: Record<string, FvAssessment>, students?: FvStudent[]) {
     const cid = pageState && pageState.activeCourse;
     if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
-    const pieces: Record<string, any> = byId || {};
+    const pieces: Record<string, FvAssessment> = byId || {};
     if (!byId) getAssessments(cid).forEach((a: FvAssessment) => (pieces[a.id] = a));
     const list = students || sortStudents(getStudents(cid), 'lastName');
     const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((st: FvStudent) => st.id);

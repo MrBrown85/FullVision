@@ -54,6 +54,15 @@ import { quizPassageOf } from '../shared/data-quiz-passages.ts';
 import { quizStudentBody } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
 
+/* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
+type PressOut = {
+  ui: SvUi;
+  focus?: string;
+  work?: string;
+  handout?: { resource: string };
+  slide?: boolean;
+};
+
 export type PreviewQuiz = {
   aid: string;
   m: ReturnType<typeof StudentQuizModel.fromReply> | null;
@@ -407,12 +416,12 @@ export const PreviewStudent = (function () {
       if (hit.value == null) delete quiz.answers[hit.q.id];
       else quiz.answers[hit.q.id] = hit.value;
       StudentQuizView.setChoices(screen, hit.q, hit.value);
-      return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
+      return StudentQuizView.refresh(screen, _quizCtx(built!.view, quiz));
     }
     if (act === 'quiz-move' && screen) {
       const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, el as Element);
       if (mv && mv.value) quiz.answers[mv.q.id] = mv.value;
-      return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
+      return StudentQuizView.refresh(screen, _quizCtx(built!.view, quiz));
     }
     if (act === 'quiz-next' && screen) {
       var n = StudentQuizModel.counts(quiz.m as NonNullable<PreviewQuiz['m']>, quiz.answers).next;
@@ -437,7 +446,7 @@ export const PreviewStudent = (function () {
     else quiz.answers[hit.q.id] = hit.value;
     var note = screen.querySelector('#q-' + String(hit.q.id).replace(/[^A-Za-z0-9-]/g, '') + '-hint');
     if (note) note.textContent = hit.hint;
-    StudentQuizView.refresh(screen, _quizCtx((built as any).view, quiz));
+    StudentQuizView.refresh(screen, _quizCtx(built!.view, quiz));
   }
 
   // True when this student's page is paused (per-student options).
@@ -541,7 +550,7 @@ export const PreviewStudent = (function () {
     sid: string,
     trigger: Element | null | undefined,
     returnFocusId: string | undefined,
-    opts: { tab?: string; learning?: boolean; ui?: SvUi } | undefined,
+    opts?: { tab?: string; learning?: boolean; ui?: SvUi },
   ) {
     if (!cid || !sid || !_student(cid, sid)) return false;
     close();
@@ -652,7 +661,7 @@ export const PreviewStudent = (function () {
           .then(function () {
             // A returned piece that is a quiz also needs the tries the teacher confirmed (the
             // teacher's own read): asked only for the quiz pieces.
-            var backs = ((built as any).view.work || []).filter(function (p: SvPiece) {
+            var backs = (built!.view.work || []).filter(function (p: SvPiece) {
               var held = getQuiz(cid, p.id);
               return (
                 p.kind === 'back' &&
@@ -721,7 +730,7 @@ export const PreviewStudent = (function () {
       }
       _open.ui = Object.assign({}, _open.ui, { handoutMenu: opening });
       _drawScreen(opening ? '#sp-out-title' : '.sp-handout-outbtn');
-      if (opening && _overlay()) StudentPageView.slideIn(_overlay() as any);
+      if (opening && _overlay()) StudentPageView.slideIn(_overlay() as HTMLElement);
       return;
     }
     if (act === 'handout-print' || act === 'handout-save') return _handoutOut(act === 'handout-print');
@@ -730,7 +739,7 @@ export const PreviewStudent = (function () {
     if (_open.quiz && /^quiz-/.test(act)) return _pressQuiz(act, el, built);
     // A bulletin's link asks first, as on the student's phone (shared/website-ask.js); a reaction sends nothing here.
     if (act === 'bulletin-link') return _askLink(built.view, el);
-    var out = StudentPageView.press(_open.ui, built.view, act, el as any) as any;
+    var out = StudentPageView.press(_open.ui, built.view, act, el as HTMLElement | null) as PressOut | undefined;
     if (!out) return;
     _open.ui = out.ui;
     var have = out.ui.workPages;
@@ -741,7 +750,7 @@ export const PreviewStudent = (function () {
     }
     _drawScreen(out.focus);
     // Settings slides in on the drawing that opens it, as on the student's device.
-    if (out.slide && _overlay()) StudentPageView.slideIn(_overlay() as any);
+    if (out.slide && _overlay()) StudentPageView.slideIn(_overlay() as HTMLElement);
   }
 
   function _openQuiz(aid: string | null) {
@@ -999,7 +1008,7 @@ export const PreviewStudent = (function () {
   // On the phone, a card picked from elsewhere is brought into view; the cards' carousels fetch their pages.
   function _settle(screen: Element | null) {
     if (!screen || !_open) return;
-    StudentPageView.settle(screen as any);
+    StudentPageView.settle(screen as HTMLElement);
     if (typeof StudentPageCarousel !== 'undefined') {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }

@@ -115,7 +115,7 @@ export const AssignCopyClassView = (function () {
     var cid = pageState.activeCourse;
     var src = getRubricById(cid, rid);
     if (!src) return;
-    var copy = structuredClone(src);
+    var copy: import('../types/strict/L2-21').L221HeldRubric = structuredClone(src);
     copy.id = uid();
     delete copy.copyGroup;
     copy.criteria = (copy.criteria || []).map(function (c: FvCriterion) {
@@ -137,7 +137,7 @@ export const AssignCopyClassView = (function () {
       checks: {},
     };
     (src.criteria || []).forEach(function (c: FvCriterion, i: number) {
-      var made = copy.criteria[i];
+      var made = copy.criteria![i];
       if (!made) return;
       from.criteria[made.id] = c.id;
       (c.checks || []).forEach(function (k: FvRubricCheck, j: number) {
@@ -195,8 +195,8 @@ export const AssignCopyClassView = (function () {
           });
           return {
             id: uid(),
-            name: tag.label || tag.shortName || tag.code || 'Criterion',
-            tagIds: [tag.id],
+            name: tag!.label || tag!.shortName || tag!.code || 'Criterion',
+            tagIds: [tag!.id],
             levels: levels,
             weight: 1,
             levelValues: null,
@@ -235,7 +235,7 @@ export const AssignCopyClassView = (function () {
         if (!w.ready) ready = false;
         levels[l] = w.text;
       });
-      return { id: tag.id, name: (tag.code || tag.id) + ' · ' + (tag.label || ''), tagIds: [], levels: levels };
+      return { id: tag!.id, name: (tag!.code || tag!.id) + ' · ' + (tag!.label || ''), tagIds: [], levels: levels };
     });
     slot.innerHTML =
       '<div class="af-rubric-card af-tag-rubric-card">' +
@@ -245,7 +245,11 @@ export const AssignCopyClassView = (function () {
       '<button type="button" class="btn btn-ghost" data-action="editMyWording">Edit My Wording</button>' +
       '<button type="button" class="btn btn-primary" data-action="useCompetencyRubric">Use This Rubric</button></div>' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      RubricBank.gridHtml(cid, { criteria: criteria } as any, AssignFormEach.gridOpts(pageState, 'tags')) +
+      RubricBank.gridHtml(
+        cid,
+        { criteria: criteria } as Partial<FvRubric> as FvRubric,
+        AssignFormEach.gridOpts(pageState, 'tags'),
+      ) +
       '<div class="af-tag-rubric-note">Your wording is used wherever these competencies appear, in every class. Use This Rubric makes it a rubric you can rename, reword just for this work, and reuse.</div>' +
       '</div>';
     if (!ready) {
@@ -275,7 +279,7 @@ export const AssignCopyClassView = (function () {
       var own = getCompetencyDescriptor(RubricDraft.competencyKey(tag)) || {};
       html +=
         '<fieldset class="af-wording-set"><legend>' +
-        esc((tag.code || tag.id) + ' · ' + (tag.label || '')) +
+        esc((tag!.code || tag!.id) + ' · ' + (tag!.label || '')) +
         '</legend>';
       [4, 3, 2, 1].forEach(function (l) {
         var bank = CompetencyWording.levelWording(tag, l, true).text;
@@ -283,7 +287,7 @@ export const AssignCopyClassView = (function () {
           '<label class="af-wording-level"><span>' +
           esc(PROF_LABELS[l]) +
           '</span><textarea class="af-input" rows="2" data-tag="' +
-          esc(tag.id) +
+          esc(tag!.id) +
           '" data-level="' +
           l +
           '" placeholder="' +
@@ -312,8 +316,8 @@ export const AssignCopyClassView = (function () {
       if (e.target === overlay || (b && b.dataset.wording === 'cancel')) return close();
       if (!b || b.dataset.wording !== 'save') return;
       var entries: { key: string; level: number; text: string }[] = [];
-      (overlay.querySelectorAll('textarea[data-tag]') as NodeListOf<any>).forEach(function (ta) {
-        var tag = getTagById(cid, ta.dataset.tag);
+      overlay.querySelectorAll<HTMLTextAreaElement>('textarea[data-tag]').forEach(function (ta) {
+        var tag = getTagById(cid, ta.dataset.tag as string);
         if (tag) entries.push({ key: RubricDraft.competencyKey(tag), level: Number(ta.dataset.level), text: ta.value });
       });
       saveCompetencyDescriptors(entries);

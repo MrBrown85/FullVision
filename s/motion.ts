@@ -42,11 +42,30 @@ export const StudentMotion = (function () {
   // Card and sign-in screens: they change in place.
   let STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
 
-  let S = null as any;
+  /** One move to play, made before a draw and played after it. */
+  interface MotionMove {
+    kind: string;
+    dir: number;
+    stage: HTMLElement;
+    dx: number;
+  }
+  /** The move now playing. */
+  interface MotionRun {
+    stage: HTMLElement;
+    come: HTMLElement | null;
+    kind: string;
+    opts: { duration: number; easing: string };
+    anims: Animation[];
+    lead?: Animation;
+    onScroll?: () => void;
+  }
+  /** The page's state, read by name (OVER's keys). */
+  type MotionState = StudentPageState & Record<string, unknown>;
+  let S = null as MotionState | null;
   let root = null as HTMLElement | null;
   let last: { screen: string; layer: string; tab: string; segment: string; page: boolean } | null = null;
   let stack: string[] = [];
-  let run: any = null;
+  let run: MotionRun | null = null;
   // A swipe let go past the line (s/motion-swipe.js): the slide goes on from where the finger left it.
   let drag = { dx: 0 };
   let sheets: string[] = [];
@@ -70,20 +89,22 @@ export const StudentMotion = (function () {
     }
   }
 
-  function keyOf(s: any) {
+  function keyOf(s: MotionState | null) {
     let screen = String((s && s.screen) || '');
     let over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
             // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.js).
-            return !!s[k] && !(k === 'work' && s.work === s.feedback && window.FbRubric && FbRubric.drewTabs(s.work));
+            return (
+              !!s![k] && !(k === 'work' && s!.work === s!.feedback && window.FbRubric && FbRubric.drewTabs(s!.work))
+            );
           }).join('+')
         : '';
     return {
       screen: screen,
       layer: screen + (over ? ':' + over : ''),
-      tab: String(s.tab || ''),
-      segment: String(s.segment || ''),
+      tab: String(s!.tab || ''),
+      segment: String(s!.segment || ''),
       page: !STILL.test(screen),
     };
   }
@@ -138,7 +159,7 @@ export const StudentMotion = (function () {
     return t && t.querySelectorAll(':scope > [data-act="segment"]').length > 1 ? t : null;
   }
 
-  function segTurn(next: any) {
+  function segTurn(next: { segment: string }) {
     let t = root && segTrack(root);
     if (!t) return 0;
     let btns = Array.prototype.slice.call(t.querySelectorAll(':scope > [data-act="segment"]'));
@@ -182,7 +203,7 @@ export const StudentMotion = (function () {
 
   /** The moves for each kind: the copy leaving, and the copy of the new screen coming.
    **/
-  function movesOf(m: any, w: number) {
+  function movesOf(m: MotionMove, w: number) {
     let x = function (v: number) {
       return { transform: 'translateX(' + v + 'px)' };
     };
@@ -211,7 +232,7 @@ export const StudentMotion = (function () {
   let HIDE = [{ opacity: 0 }, { opacity: 0 }];
 
   // After the draw: the copy leaving goes, the copy of the new screen comes.
-  function start(m: any) {
+  function start(m: MotionMove) {
     drag.dx = 0;
     let r = root as HTMLElement;
     let parts = partsOf(m.kind, r);
@@ -250,20 +271,20 @@ export const StudentMotion = (function () {
   function follow(come: HTMLElement | null) {
     if (!come) return;
     let y0 = window.scrollY;
-    run.onScroll = function () {
+    run!.onScroll = function () {
       come.style.top = y0 - window.scrollY + 'px';
     };
-    window.addEventListener('scroll', run.onScroll, { passive: true });
+    window.addEventListener('scroll', run!.onScroll, { passive: true });
   }
 
   /** The new screen's real parts are unseen while the move plays (from the moment it is at).*/
   function hideParts(parts: Element[]) {
-    if (!run.come) return;
-    let at = run.lead && typeof run.lead.currentTime === 'number' ? run.lead.currentTime : 0;
+    if (!run!.come) return;
+    let at = run!.lead && typeof run!.lead.currentTime === 'number' ? run!.lead.currentTime : 0;
     parts.forEach(function (p) {
-      let a = p.animate(HIDE, run.opts);
+      let a = p.animate(HIDE, run!.opts);
       a.currentTime = at;
-      run.anims.push(a);
+      run!.anims.push(a);
     });
   }
 
@@ -329,7 +350,7 @@ export const StudentMotion = (function () {
 
   /* ── The draw, wrapped ─────────────────────────────────────── */
 
-  function after(m: any) {
+  function after(m: MotionMove | null) {
     sheetsIn();
     window.StudentMotionPill.glide(root, TAB_MS);
     if (m) start(m);
@@ -357,7 +378,7 @@ export const StudentMotion = (function () {
       render: {},
       test: {},
       share: function (s, r: HTMLElement) {
-        S = s;
+        S = s as MotionState;
         root = r;
         if (r && motionOK(true)) G.ensureHost();
       },

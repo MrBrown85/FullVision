@@ -236,7 +236,8 @@ export var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * A list of FvReportingTerm, typed loosely: callers elsewhere map and index it
  * without a guard, and their code is left alone.
  **/
-export function getReportingTerms(cid: string): any {
+type LooseTerms = FvReportingTerm[];
+export function getReportingTerms(cid: string): LooseTerms {
   var cc = getCourseConfig(cid) || {};
   var terms: B20TermInput[] = Array.isArray(cc.reportingTerms) ? cc.reportingTerms : [];
   return terms
@@ -591,7 +592,7 @@ export function _courseBlockRank(course: B20BlockCourse | null | undefined): str
 
 /** Classes in block order; classes without a block keep their own order after.
  **/
-export function sortCoursesByBlock<T extends B20BlockCourse | null | undefined = any>(
+export function sortCoursesByBlock<T extends B20BlockCourse | null | undefined = B20BlockCourse>(
   courses: T[] | null | undefined,
 ): T[] {
   return (courses || [])

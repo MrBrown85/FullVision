@@ -9,7 +9,7 @@ import { html } from '../shared/html.ts';
 
 const HOLD_MS = 6000;
 /** The Take Back waiting on its Undo.*/
-let held: { cid: string; aid: string; sid: string; timer: any } | null = null;
+let held: { cid: string; aid: string; sid: string; timer: ReturnType<typeof setTimeout> } | null = null;
 
 /** The bar's Take Back for the one student on the card, or ''.
  *@param area the bar's return area (an open revision has its own Take Back)*/

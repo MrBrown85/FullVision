@@ -27,8 +27,8 @@ export const ReportOneCopy = (function () {
   /**
    * Saves wording (null: the original) as key's wording in each of cids.
    **/
-  function copy(key: string, wording: any, cids: string[]) {
-    var befores: { cid: string; one: any }[] = [];
+  function copy(key: string, wording: unknown, cids: string[]) {
+    var befores: { cid: string; one: unknown }[] = [];
     cids.forEach(function (id) {
       var rc = Object.assign({}, getReportConfig(id) || {});
       befores.push({ cid: id, one: rc.one ? JSON.parse(JSON.stringify(rc.one)) : null });
@@ -51,7 +51,7 @@ export const ReportOneCopy = (function () {
   /**
    * The dialog: the other classes to tick, then Use in N Classes.
    **/
-  function dialog(api: { cid: string; model(): any }, key: string) {
+  function dialog(api: { cid: string; model(): ROModel }, key: string) {
     var list = classes(api.cid, key);
     var opener = document.activeElement as HTMLElement | null;
     var overlay = _make('div', 'one-pg no-print one-dlg-overlay one-w-copy');

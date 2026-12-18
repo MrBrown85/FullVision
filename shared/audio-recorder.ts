@@ -69,8 +69,8 @@ export const AudioRecorder = (function () {
   }
 
   /** A getUserMedia error as 'blocked' | 'none' | 'busy'. Pure.*/
-  function errorCode(err: any) {
-    var name = (err && err.name) || '';
+  function errorCode(err: unknown) {
+    var name = (err && (err as { name?: string }).name) || '';
     if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'blocked';
     if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'none';
     return 'busy';

@@ -47,7 +47,7 @@ export type HandoutZip = { unzipSync: (bytes: Uint8Array) => Record<string, Uint
 export const HandoutViewer = (function () {
   'use strict';
 
-  var w: any = window;
+  var w = window;
 
   var FRAME_URL = '/shared/handout-frame.html';
   var FFLATE_URL = '/vendor/fflate/fflate.min.js';
@@ -55,7 +55,7 @@ export const HandoutViewer = (function () {
   var SANDBOX = 'allow-scripts allow-forms allow-modals';
   var KIND_WORDS: Record<string, string> = { html: 'Web Page', txt: 'Text File', epub: 'Book' };
   var open_: { layer: HTMLElement; close: () => void } | null = null; // the viewer on screen
-  var fflateLoading: Promise<any> | null = null;
+  var fflateLoading: Promise<HandoutZip> | null = null;
 
   /**
    *@returns an element (a button's type and disabled are set on it)
@@ -123,7 +123,7 @@ export const HandoutViewer = (function () {
   function loadFflate() {
     if (w.fflate && typeof w.fflate.unzipSync === 'function') return Promise.resolve(w.fflate);
     if (fflateLoading) return fflateLoading;
-    var loading = new Promise(function (resolve, reject) {
+    var loading = new Promise<HandoutZip>(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = FFLATE_URL;
       s.async = true;

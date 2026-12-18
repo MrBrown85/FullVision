@@ -14,8 +14,8 @@
 export const SidebarKeep = (function () {
   'use strict';
 
-  function _mount(): any {
-    return document.getElementById('sidebar-mount');
+  function _mount() {
+    return document.getElementById('sidebar-mount') as (HTMLElement & { _fvStale?: boolean }) | null;
   }
 
   /** Nodes the pages add to the list after it is drawn (a note under a name,
@@ -29,7 +29,7 @@ export const SidebarKeep = (function () {
 
   /** Rows match by student, the rest by id (keep-dom.js does the patching).
    **/
-  var KEEP: any = {
+  var KEEP = {
     key: function (n: Node) {
       if (n.nodeType !== 1) return '';
       var el = n as Element;

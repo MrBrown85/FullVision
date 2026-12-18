@@ -13,18 +13,18 @@ export type RowHeld = import('../types/strict/L0-07').L007RowHeld;
 
 export const GraderRowBack = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   // The two text fields the group's mark brings, with the words the question uses for them.
 
-  var TEXTS: string[][] = [
+  var TEXTS: ['critNote' | 'critBeyond', string][] = [
     ['critNote', 'comment'],
     ['critBeyond', 'Went Beyond note'],
   ];
 
   /* What `sid` holds on row `rowId`: a copy of the entry and the row's ticked boxes, sorted. */
   function _held(cid: string, a: FvAssessment, sid: string, rowId: string): RowHeld {
-    var e = (getScores(cid)[sid] || []).find(function (x: any) {
+    var e = (getScores(cid)[sid] || []).find(function (x: FvScoreEntry) {
       return x && x.assessmentId === a.id && x.tagId === rowId;
     });
     var ticks = getRubricCheckIds(cid, sid, a.id).filter(function (id: string) {
@@ -105,7 +105,7 @@ export const GraderRowBack = (function () {
   function _restore(cid: string, a: FvAssessment, sid: string, rowId: string, mine: RowHeld) {
     Grader.apartOnRow(cid, a.id, sid, rowId, true);
     var crit = !!_rubricCriterionById(cid, a, rowId);
-    var was = mine.entry || {};
+    var was: Partial<FvScoreEntry> = mine.entry || {};
     W.GraderRowNotes.saveNote(cid, a, sid, rowId, crit ? 'work' : 'tag', was.critNote || '');
     if (crit) W.GraderRowNotes.saveNote(cid, a, sid, rowId, 'beyond', was.critBeyond || '');
     var ticks = _held(cid, a, sid, rowId).ticks;

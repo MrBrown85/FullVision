@@ -11,7 +11,7 @@ import { OLDEST, firstSend, readPart, sendChange, writeWaits } from './server-co
 
 const PART = 'quiz-written';
 // one quiz's record
-export type Cells = Record<string, any>;
+export type Cells = Record<string, QuizWant>;
 
 function _all(cid: string): Record<string, Cells> {
   const all = ClassCopies.parsed(PART, cid, null);
@@ -39,7 +39,7 @@ export const QuizWritten = {
 
   /** The one writer. `here`: this device's copy only (the quiz was deleted, or the server's record was read).
    * */
-  setRecord(cid: string, aid: string, cells: Cells, here: boolean) {
+  setRecord(cid: string, aid: string, cells: Cells, here?: boolean) {
     const next = _all(cid);
     const before = _plainObject(next[aid]) ? next[aid] : {};
     const some = !!cells && Object.keys(cells).length > 0;
@@ -55,7 +55,7 @@ export const QuizWritten = {
    * still waiting. The first read of a quiz on this device first sends each cell the answer lacks.
    *@param aid the quiz as this device names it @param id its server id */
   async readRecord(cid: string, aid: string, id: string) {
-    const server = await readPart('list_quiz_written', { p_assessment_id: id });
+    const server = await readPart<Cells>('list_quiz_written', { p_assessment_id: id });
     if (!server) return;
     const mine = QuizWritten.record(cid, aid);
     if (firstSend(cid + ':quiz-written:' + id)) {

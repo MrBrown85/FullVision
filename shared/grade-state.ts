@@ -117,11 +117,11 @@ export const GradeState = (function () {
   }
 
   // A value with every object's keys in order, at every depth (a quiz's marking and notes).
-  function _sorted(v: any): any {
+  function _sorted(v: unknown): unknown {
     if (Array.isArray(v)) return v.map(_sorted);
     if (!v || typeof v !== 'object') return v;
-    const out: Record<string, any> = {};
-    for (const k of Object.keys(v).sort()) out[k] = _sorted(v[k]);
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v).sort()) out[k] = _sorted((v as Record<string, unknown>)[k]);
     return out;
   }
 

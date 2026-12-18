@@ -47,7 +47,7 @@ export type FbItem = {
   outOf?: string | number;
   percent?: string;
   mark?: string;
-  recording?: unknown;
+  recording?: import('../teacher/report-feedback-recording.ts').RfRecording | null;
 };
 export type FbOpts = { number?: string | number | null; continued?: boolean };
 
@@ -324,9 +324,9 @@ export type FbOpts = { number?: string | number | null; continued?: boolean };
 
   // On ReportFeedback, which teacher/report-feedback.js makes and the router always runs first (a file that fails
   // to load stops the rest of the list), so this file never makes or replaces it.
-  (window.ReportFeedback as any).cardHtml = cardHtml;
-  (window.ReportFeedback as any).observationsCardHtml = observationsCardHtml;
-  (window.ReportFeedback as any).termCommentCardHtml = termCommentCardHtml;
+  window.ReportFeedback.cardHtml = cardHtml;
+  window.ReportFeedback.observationsCardHtml = observationsCardHtml;
+  window.ReportFeedback.termCommentCardHtml = termCommentCardHtml;
 })();
 
 // A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).

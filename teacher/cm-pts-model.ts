@@ -15,6 +15,12 @@ import { CmGradingBars } from './cm-grading-bars.ts';
 import { countsAsStepPercents, formatCoursePercent } from '../shared/calc.ts';
 import { withGradingScale } from './calc-scale.ts';
 
+/** What a draft moved: each step whose value changed and each band start that moved, as shown. */
+export interface PtsChanges {
+  steps: { key: string; label: string; level: string; from: string; to: string }[];
+  edges: { level: number; name: string; from: string; to: string }[];
+}
+
 export const CmPtsModel = (function () {
   'use strict';
 
@@ -235,7 +241,7 @@ export const CmPtsModel = (function () {
     var nv = values(shown);
     var rowsSaved = rows(sv);
     var rowsNow = rows(nv);
-    var out: { ghosts: any[]; tethers: any[]; edges: any[] } = { ghosts: [], tethers: [], edges: [] };
+    var out: import('../types/strict/L2-23').PtsPlan = { ghosts: [], tethers: [], edges: [] };
     COUNTS_AS_STEPS.forEach(function (step, i) {
       if (Math.abs(nv[i] - sv[i]) <= SAME) return;
       var key = step.key;
@@ -279,7 +285,7 @@ export const CmPtsModel = (function () {
   function changes(from: import('../types/strict/L2-22').ModelScale, to: import('../types/strict/L2-22').ModelScale) {
     var a = values(from);
     var b = values(to);
-    var out: { steps: any[]; edges: any[] } = { steps: [], edges: [] };
+    var out: PtsChanges = { steps: [], edges: [] };
     COUNTS_AS_STEPS.forEach(function (step, i) {
       if (Math.abs(a[i] - b[i]) <= SAME) return;
       out.steps.push({

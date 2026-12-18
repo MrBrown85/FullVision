@@ -3,4 +3,7 @@
 declare var PageAssignments: typeof import('../../../teacher/page-assignments.ts').PageAssignments;
 
 // Set on window by teacher/page-assignments.ts; read by name in files not type-checked yet.
-declare var toggleFocusStudent: any;
+interface Window {
+  /** Set by the assignments page while open; the sidebar's rows call it by name. */
+  toggleFocusStudent?: typeof import('../../../teacher/assign-focus.ts').AssignFocus.toggleFocusStudent;
+}

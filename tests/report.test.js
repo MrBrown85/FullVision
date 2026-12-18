@@ -2298,8 +2298,8 @@ describe('report-note-glance', () => {
 
     it('is wired to the reports page', () => {
       const src = appSource('teacher/page-reports.ts');
-      expect(src).toContain('RQ.tqAddReportNote(el.dataset.aid)');
-      expect(src).toContain('RQ.tqOpenGrader(el.dataset.aid)');
+      expect(src).toMatch(/RQ\.tqAddReportNote\(el\.dataset\.aid\s*\)/); // types are blanked from src
+      expect(src).toMatch(/RQ\.tqOpenGrader\(el\.dataset\.aid\s*\)/);
     });
   });
 });

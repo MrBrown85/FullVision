@@ -184,7 +184,7 @@ interface CeCatState {
   typed?: CeCatRow[] | null;
   moving?: { idx: number } | null;
   /** Assessment id → the category it moves to when Save is pressed. */
-  moves?: Record<string, string>;
+  moves?: Record<string, string> | null;
   saving?: Promise<unknown>;
 }
 
@@ -207,9 +207,9 @@ interface CePreview {
 }
 
 /** DashClassManager's document listener helper. */
-type CeAddListener = (
+type CeAddListener = <E>(
   type: string,
-  handler: (e: any) => void,
+  handler: (e: E) => void,
   options?: boolean | AddEventListenerOptions | undefined,
 ) => void;
 

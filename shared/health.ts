@@ -116,7 +116,7 @@
 
   /* ── GitHub ─────────────────────────────────────────────────────── */
 
-  async function gh<T = any>(path: string): Promise<T> {
+  async function gh<T = unknown>(path: string): Promise<T> {
     var res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
     if (res.ok) return res.json();
     var reset = Number(res.headers.get('x-ratelimit-reset') || 0);
@@ -319,13 +319,13 @@
       return null;
     }
     gate.hidden = true;
-    return res.data;
+    return res.data as OwnerHealth | null;
   }
 
   /** The GitHub half: release and test results. */
   async function loadGitHub() {
     var [release, runs] = await Promise.all([lastRelease(), mainRuns()]);
-    var waiting = prsFrom((await gh('/compare/production...main')).commits || []);
+    var waiting = prsFrom((await gh<{ commits?: GhCommit[] }>('/compare/production...main')).commits || []);
     drawRelease(release, waiting);
     drawRuns(runs);
     drawReady(runs, waiting.length);

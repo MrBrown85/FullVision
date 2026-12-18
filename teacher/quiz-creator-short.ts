@@ -39,7 +39,7 @@ export var QuizCreatorShort = (function () {
   }
 
   /* "Ignores Capitals and Extra Spaces", or "Exact Match". */
-  function _spellingWords(rules: any) {
+  function _spellingWords(rules: QzRules) {
     let on = SPELLING.filter(x => rules[x[0]]).map(x => x[2]);
     if (!on.length) return 'Exact Match';
     return 'Ignores ' + (on.length > 1 ? on.slice(0, -1).join(', ') + ' and ' + on[on.length - 1] : on[0]);
@@ -67,7 +67,7 @@ export var QuizCreatorShort = (function () {
     return (
       `<button type="button" class="qz-rule-row" data-qc="spelling" data-k="${k}" ` +
       `aria-expanded="${open}"><span class="qz-line-name">Spelling</span>` +
-      `<span class="qz-rule-val">${_spellingWords(q.rules)}</span><span class="qz-chev">${I.chev}</span></button>` +
+      `<span class="qz-rule-val">${_spellingWords(q.rules!)}</span><span class="qz-chev">${I.chev}</span></button>` +
       (open ? `<div class="qz-rule-body">${switches}</div>` : '')
     );
   }

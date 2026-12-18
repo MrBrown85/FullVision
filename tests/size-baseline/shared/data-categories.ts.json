@@ -1,5 +1,5 @@
 {
-  "lines": 505,
+  "lines": 509,
   "functions": {
     "_persistCategoriesToCanonical": 76,
     "_persistCategoriesToCanonical > _runListSave callback 1": 61

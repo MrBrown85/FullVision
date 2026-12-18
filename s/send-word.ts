@@ -21,14 +21,14 @@
 import type { WordFail, WordOk } from '../shared/word-writing.ts';
 
 /** What read answers: the file as writing with its pictures made pages, or why it is not writing. */
-type WordRead = WordFail | (WordOk & { pages?: any[]; left?: number });
+type WordRead = WordFail | (WordOk & { pages?: StudentSendPage[]; left?: number });
 
 export const SendWord = (function () {
   'use strict';
   var SW = window.SendWriting;
   var V = window.SendWordView;
   var K = window.SendWordKeep;
-  var StudentPage = (window as any).StudentPage;
+  var StudentPage = window.StudentPage;
   var ACCEPT =
     ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
   var fetching: Promise<void> | null = null;
@@ -87,7 +87,7 @@ export const SendWord = (function () {
     }
     if (!got.word.length) return null;
     if (send.busy) return Promise.resolve();
-    return host.addFiles(got.rest, -1).then(function () {
+    return host.addFiles(got.rest, -1).then<void | boolean>(function () {
       if (host.current(send) && send.step === 'check') return choose(send, got.word, host);
     });
   }
@@ -106,7 +106,7 @@ export const SendWord = (function () {
     send.reading = name;
     send.message = '';
     StudentPage.paint();
-    return StudentPage.whileCurrent(K.started(host.state(), send)).then(function (had: any) {
+    return StudentPage.whileCurrent(K.started(host.state(), send)).then(function (had) {
       if (!host.current(send)) return;
       if (!had.yes) return open(send, file, host);
       send.busy = false;
@@ -133,7 +133,7 @@ export const SendWord = (function () {
     send.busy = true;
     send.reading = name;
     StudentPage.paint();
-    return StudentPage.whileCurrent(read(send, file, host)).then(function (res: WordRead) {
+    return StudentPage.whileCurrent(read(send, file, host)).then<void | boolean>(function (res: WordRead) {
       if (!res || !host.current(send)) return;
       send.busy = false;
       send.reading = '';
@@ -145,7 +145,7 @@ export const SendWord = (function () {
       var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
       var word = { name: name, file: file, saving: true, saved: false, message: '' } as StudentSendWord;
       keys.forEach(function (k) {
-        (word as any)[k] = res[k as keyof typeof res];
+        (word as StudentSendWord & Record<string, unknown>)[k] = res[k as keyof typeof res];
       });
       send.word = word;
       send.step = 'word';
@@ -199,12 +199,12 @@ export const SendWord = (function () {
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {
       if (!kept || !host.current(send) || send.word !== word) return;
-      settle(send, word);
+      settle(send, word!);
       if (then === 'edit') {
         StudentPage.paint();
         const piece = host.pieceOf(send.id);
         if (!piece) return; // it has left the page: nothing to edit
-        return (window as any).Writing.open(send, piece);
+        return window.Writing.open(send, piece);
       }
       StudentPage.paint('#sp-send-title');
       return host.go();
@@ -213,7 +213,7 @@ export const SendWord = (function () {
 
   /** The writing kept: its pictures join the pages, and the Word file goes with the send, to be kept for the
       teacher once the writing is in (handedIn).*/
-  function settle(send: StudentSendJob, word: any) {
+  function settle(send: StudentSendJob, word: StudentSendWord) {
     send.pages = send.pages.concat(word.pages);
     send.wordFile = word.file;
     send.word = null;
@@ -256,7 +256,7 @@ export const SendWord = (function () {
     if (act === 'word-paste') {
       send.wordFrom = null;
       send.wordCant = null;
-      var writing = (window as any).Writing;
+      var writing = window.Writing;
       const gone = host.pieceOf(send.id);
       if (gone) writing.open(send, gone);
       else StudentPage.paint(); // it has left the page: nothing to open
@@ -300,7 +300,7 @@ export const SendWord = (function () {
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
-    checkHtml: function (send: StudentSendJob | null, at: any) {
+    checkHtml: function (send: StudentSendJob | null, at: { late: boolean; head: Function; pick: Function }) {
       return V.checkHtml(send!, at, at.pick);
     },
     refusal: V.refusal,

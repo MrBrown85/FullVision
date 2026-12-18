@@ -6,8 +6,8 @@ export interface L111CompPickerHandover {
   onTagChange: (cb: HTMLInputElement, section: string | undefined) => void;
   _hideAfTip: () => void;
   _refreshCompHint: () => void;
-  _rubricTagIds: (rubric: FvRubric | null) => string[];
-  _formChosenRubric: () => FvRubric | null;
+  _rubricTagIds: (rubric: FvRubric | null | undefined) => string[];
+  _formChosenRubric: () => FvRubric | null | undefined;
   _renderRubricView: () => void;
   _renderTagRubric: () => void;
   _afSecTagIds: (secs: FvSection[] | null | undefined) => string;

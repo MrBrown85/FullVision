@@ -13,7 +13,7 @@ import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarAct = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _E() {
     return G.AssignCalendarEdit;
@@ -62,7 +62,7 @@ export const AssignCalendarAct = (function () {
     _E().push(
       'Moved ' + _q(p.title) + ' to ' + (m ? m.name || 'Untitled' : 'No Module') + '.',
       function () {
-        G.AssignList.setField(cid, [p.id], 'module', before[p.id] || '');
+        G.AssignList.setField(cid, [p.id], 'module', (before[p.id] as string) || '');
       },
       // Undo only while it is still in that module.
       function () {

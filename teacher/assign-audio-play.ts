@@ -46,8 +46,8 @@ export const AssignAudioPlay = (function () {
     var rels: (() => void)[] = [];
     var p = W.AudioPlayer.create({
       segments: W.RecordingModel.segments(rec.parts),
-      urlOf: function (part: any) {
-        return W.RecordingData.openPart(cid, part).then(function (o: any) {
+      urlOf: function (part) {
+        return W.RecordingData.openPart(cid, part).then(function (o) {
           rels.push(o.release);
           return o.url;
         });
@@ -157,8 +157,8 @@ export const AssignAudioPlay = (function () {
 
   /** @param e the row, the bar and the wave, from the entry's state */
   function paint(e: Entry) {
-    document.querySelectorAll('[data-aa-row]').forEach(function (row: any) {
-      if (keyOf(row.dataset.cid, row.dataset.aid, row.dataset.sid) !== e.key) return;
+    document.querySelectorAll<HTMLElement>('[data-aa-row]').forEach(function (row: HTMLElement) {
+      if (keyOf(row.dataset.cid as string, row.dataset.aid as string, row.dataset.sid as string) !== e.key) return;
       paintRow(row, e);
     });
     if (all && entryOfAll() === e) W.AssignAudioBar.paint(e, all);
@@ -183,7 +183,7 @@ export const AssignAudioPlay = (function () {
       W.AssignAudioWave.progress(wave, e.total ? e.at / e.total : 0);
     }
     var now = M.partIndexAt(e.rec, e.at);
-    row.querySelectorAll('.aa-part').forEach(function (b: any) {
+    row.querySelectorAll<HTMLElement>('.aa-part').forEach(function (b: HTMLElement) {
       b.classList.toggle('is-now', e.playing && Number(b.dataset.part) === now);
     });
   }

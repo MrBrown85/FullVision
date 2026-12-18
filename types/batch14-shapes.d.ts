@@ -42,7 +42,7 @@ interface AwsReadOpts {
   alive?: () => boolean;
   onProgress?: (p: { page: number; pages: number; step: 'read' | 'blank' }) => void;
   openPdf?: (blob: Blob, o?: unknown) => Promise<AwsPdfDoc>;
-  shrink?: (file: unknown, opts?: unknown) => Promise<any>;
+  shrink?: (file: unknown, opts?: unknown) => Promise<any>; // any: a test seam; PhotoShrink.prepare's answer is read by the caller (teacher/add-work-split.ts)
   measure?: (page: AwsPage) => Promise<number | null>;
 }
 

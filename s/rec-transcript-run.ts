@@ -42,7 +42,7 @@ export const RecTranscriptRun = (function () {
     var d = window.RecData;
     if (!d || typeof d.addPart !== 'function' || d.addPart.__watched) return;
     var add = d.addPart;
-    d.addPart = function (aid: string, file: any) {
+    d.addPart = function (aid: string, file: { blob?: Blob } | null | undefined) {
       var out = add.apply(d, arguments);
       Promise.resolve(out).then(
         function (part: RecPart) {
@@ -71,7 +71,7 @@ export const RecTranscriptRun = (function () {
   }
 
   /** Parts the engine has no sound for.*/
-  function missing(parts: any[]) {
+  function missing(parts: RecTrPart[]) {
     return parts.filter(p => !p.blob && !p.url).length;
   }
 

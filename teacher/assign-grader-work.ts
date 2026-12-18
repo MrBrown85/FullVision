@@ -465,7 +465,7 @@ export const AssignGraderWork = (function () {
     GraderView.bind(dialog, g);
     GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
-    GraderView.putPane(pane, at as any);
+    GraderView.putPane(pane, at);
     MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
     _fetchPages(pane, cid, a, st, sub);
   }
@@ -541,7 +541,7 @@ export const AssignGraderWork = (function () {
     if (!a || !sid) return;
     var w = pageState._grader.work;
     var dialog = pageState._grader.overlay.querySelector('.grader-dialog') as HTMLElement;
-    var again: any = null;
+    var again: string | null = null;
     if (what === 'work-fit' || what === 'work-zoom') {
       if (what === 'work-fit') GraderView.chooseFit(w, btn.dataset.fit as string);
       else GraderView.chooseZoom(w, btn);
@@ -585,7 +585,7 @@ export const AssignGraderWork = (function () {
       return MarkUp.toggle();
     } else return;
     render();
-    var to = again && pageState._grader && pageState._grader.overlay.querySelector(again);
+    var to = again && pageState._grader && pageState._grader.overlay.querySelector<HTMLButtonElement>(again);
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
 
@@ -684,7 +684,7 @@ export const AssignGraderWork = (function () {
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res: any) {
+      .then(function (res) {
         g.work.busy = false;
         if (pageState._grader !== g) return;
         // A line about this student's files is said only on their screen.

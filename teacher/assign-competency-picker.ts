@@ -399,7 +399,7 @@ export const AssignCompPicker = (function () {
     var cid = activeCourse;
     var match = function (id: string | undefined) {
       if (!query) return true;
-      var tag = getTagById(cid, id) || {};
+      var tag: Partial<FvTag> = getTagById(cid, id) || {};
       return [tag.code, tag.id, tag.label, tag.shortName, tag.text].some(function (x) {
         return (
           String(x || '')

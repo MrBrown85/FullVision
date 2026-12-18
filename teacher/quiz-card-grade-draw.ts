@@ -34,7 +34,7 @@ export const QuizCardGradeDraw = (function () {
     drop: SVG + '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
     out: SVG + '<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2l8.4-8.4"/></svg>',
   };
-  const STATUSES = {
+  const STATUSES: Record<string, { word: string; icon: string; on: string }> = {
     NS: { word: 'Missing', icon: 'missing', on: 'is-ns' },
     EXC: { word: 'Excused', icon: 'excused', on: 'is-exc' },
     LATE: { word: 'Late', icon: 'late', on: 'is-late' },
@@ -64,7 +64,7 @@ export const QuizCardGradeDraw = (function () {
 
   /* ── The bar and the list ──────────────────────────────────── */
 
-  function _bar(v: any) {
+  function _bar(v: QzCardView) {
     const view = (icon: string, word: string, on: boolean, id: string) =>
       '<button type="button" class="seg-btn" aria-pressed="' +
       on +
@@ -101,7 +101,7 @@ export const QuizCardGradeDraw = (function () {
 
   /** What a student's total reads, or null while a Text answer waits: the counted try's points, and on a points quiz
    * the score (saved, or suggested) out of the student's own total, as calc.js reads it.*/
-  function _total(v: any, s: QzResultsStudent) {
+  function _total(v: QzCardView, s: QzResultsStudent) {
     if (!s.sug.counted || s.sug.total.state === 'waiting') return null;
     if (v.kind !== 'score') return { text: outOf(s.sug.total.earned, s.sug.total.possible), held: false };
     const held = s.heldPoints != null;
@@ -114,7 +114,7 @@ export const QuizCardGradeDraw = (function () {
   /**
    * The words on a student's row in the list.
    **/
-  function _figure(v: any, s: QzResultsStudent) {
+  function _figure(v: QzCardView, s: QzResultsStudent) {
     if (s.status === 'EXC') return '<span class="quiz-grade-fig">Excused</span>';
     if (s.status === 'NS') return '<span class="quiz-grade-fig">Missing</span>';
     const later = G.QuizCardLater.word(v, s); // Writes Dec 9 (quiz slice H2)
@@ -141,7 +141,7 @@ export const QuizCardGradeDraw = (function () {
     return '<span class="quiz-grade-fig">' + (done ? 'Complete' : 'Incomplete') + '</span>';
   }
 
-  function _list(v: any) {
+  function _list(v: QzCardView) {
     return (
       '<ul class="quiz-grade-list" aria-label="Students">' +
       G.QuizCardUpdate.only(v) +
@@ -167,7 +167,7 @@ export const QuizCardGradeDraw = (function () {
 
   /* ── The head, the status and the grade ────────────────────── */
 
-  function _head(v: any) {
+  function _head(v: QzCardView) {
     const s = v.s;
     const sent = s.sug.tries.length > 0 && s.status !== 'EXC';
     const t = sent && v.kind !== 'mark' ? _total(v, s) : null;
@@ -217,7 +217,7 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** Missing, Excused and Writes Later for a student who has not sent it, Excused and Late for one who has.*/
-  function _status(v: any) {
+  function _status(v: QzCardView) {
     const s = v.s;
     const sent = s.sug.tries.length > 0;
     if (sent && v.kind === 'levels') return '';
@@ -226,7 +226,7 @@ export const QuizCardGradeDraw = (function () {
       '<div class="ldg-status grader-status quiz-grade-status" role="group" aria-label="Status">' +
       keys
         .map((k, i) => {
-          const x = (STATUSES as any)[k];
+          const x = STATUSES[k];
           const on = s.status === k;
           const locked = !G.canSetAssignmentStatus(v.m.cid, s.sid, v.m.aid, k) && !on;
           return (
@@ -253,7 +253,7 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** The jump to the first Text answer waiting.*/
-  function _jump(v: any) {
+  function _jump(v: QzCardView) {
     return (
       '<div class="quiz-grade-waitbar">' +
       _btn('quiz-grade-jump', 'data-qg="jump"', 'down', 'Assess Question ' + v.firstWait) +
@@ -264,9 +264,9 @@ export const QuizCardGradeDraw = (function () {
   /**
    * One competency's level control: what is saved solid, the suggestion dashed.
    **/
-  function _level(v: any, c: any) {
+  function _level(v: QzCardView, c: QzCell) {
     const s = v.s;
-    const tag = v.m.tags.find((t: any) => t.id === c.tagId);
+    const tag = v.m.tags.find(t => t.id === c.tagId)!;
     const held = c.held ? c.held.level : 0;
     const sugg = !held && c.suggested ? c.suggested.level : 0;
     let control = '';
@@ -292,7 +292,7 @@ export const QuizCardGradeDraw = (function () {
               '" aria-pressed="' +
               (held === n) +
               '">' +
-              esc(held === n ? G.scoreLevelText(n, c.held.mod || 0) : G.scoreLevelText(n, 0)) +
+              esc(held === n ? G.scoreLevelText(n, c.held!.mod || 0) : G.scoreLevelText(n, 0)) +
               '</button>',
           )
           .join('') +
@@ -314,7 +314,7 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** The one Score box of a points quiz: dashed until it is confirmed.*/
-  function _score(v: any) {
+  function _score(v: QzCardView) {
     const t = _total(v, v.s);
     const box = t
       ? '<span class="quiz-grade-scorebox' +
@@ -331,11 +331,11 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** Complete and Incomplete, the app's own buttons.*/
-  function _complete(v: any) {
+  function _complete(v: QzCardView) {
     const s = v.s;
     const held = s.heldPoints;
     const mark = (k: string, word: string, path: string) => {
-      const on = held != null && held.value > 0 === (k === 'complete');
+      const on = held != null && held.value! > 0 === (k === 'complete');
       const sugg = held == null && s.sug.complete === (k === 'complete');
       return (
         '<button type="button" class="cmp-btn cmp-' +
@@ -363,16 +363,16 @@ export const QuizCardGradeDraw = (function () {
   }
 
   /** What the teacher grades above the answers.*/
-  function _grade(v: any) {
+  function _grade(v: QzCardView) {
     const s = v.s;
     if (s.locked || !s.sug.tries.length) return '<div class="quiz-grade-score">' + _status(v) + '</div>';
     if (v.kind === 'levels')
-      return '<div class="quiz-grade-crits">' + s.cells.map((c: any) => _level(v, c)).join('') + '</div>';
+      return '<div class="quiz-grade-crits">' + s.cells.map((c: QzCell) => _level(v, c)).join('') + '</div>';
     return '<div class="quiz-grade-score">' + (v.kind === 'mark' ? _complete(v) : _score(v)) + _status(v) + '</div>';
   }
 
   /** The card's body: the bar over the list of students and the one student's grade and answers.*/
-  function panel(v: any) {
+  function panel(v: QzCardView) {
     if (v.view === 'question') return _bar(v) + G.QuizCardQuestion.panel(v);
     if (v.view === 'competency') return _bar(v) + G.QuizCardCompetency.panel(v);
     return (

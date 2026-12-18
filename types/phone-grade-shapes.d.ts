@@ -14,7 +14,7 @@ interface PhoneCollabGroup {
 interface PhoneGroupView {
   group: PhoneCollabGroup;
   members: string[];
-  linked: any;
+  linked: string[];
 }
 
 /** One card on the grader's strip: a student, or a group shown once under its first member. */
@@ -23,7 +23,7 @@ interface PhoneGradeUnit {
   label: string;
   thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: any;
+  separateFrom?: import('../shared/data-scoring.ts').GradingGroup | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
@@ -81,6 +81,16 @@ interface PhoneCriterion {
   levels?: Record<string, string>;
 }
 
+/** One mark in the Full Screen reader's list: a criterion's or a competency's. */
+interface PhoneReaderItem {
+  kind: 'crit' | 'tag';
+  id: string;
+  name: string | undefined;
+  value: number;
+  mod: number;
+  level: number;
+}
+
 /** A criterion found in an assessment's own rubric (_findCriterion). */
 interface PhoneFoundCriterion {
   assessment: FvAssessment | null;
@@ -104,16 +114,6 @@ interface PhoneUndoEntry {
   multi?: PhoneUndoStep[];
 }
 
-/** What Full Screen scores while the paper is read: one criterion or competency row. */
-interface PhoneReaderItem {
-  kind: 'crit' | 'tag';
-  id: string;
-  name: string;
-  value: number;
-  mod: number;
-  level: number;
-}
-
 /** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */
 type PhoneReturnArea = AssignReturnArea;
 
@@ -132,11 +132,11 @@ interface PhoneRevisionReply {
 /** How a grading screen is opened (renderSwiper's `opts`). */
 interface PhoneSwiperOpts {
   keep?: boolean;
-  pinned?: string[];
+  pinned?: (string | null)[] | null;
   student?: string;
   aids?: string[];
   kinds?: string[];
-  only?: string;
+  only?: string | null;
   ids?: string[];
 }
 

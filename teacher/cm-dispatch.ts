@@ -731,7 +731,7 @@ export const CmDispatch = (function () {
       return true;
     }
     if (el.dataset.actionInput === 'cmTermLive') {
-      cmTermLive(parseInt(el.dataset.idx, 10), el.dataset.field, el.value);
+      cmTermLive(parseInt(el.dataset.idx, 10), el.dataset.field as 'ends_on' | 'label' | 'starts_on', el.value);
       return true;
     }
     return false;

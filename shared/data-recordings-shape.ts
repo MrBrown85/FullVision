@@ -72,25 +72,31 @@ export const RecordingShape = (function () {
     });
   }
 
-  var held: Record<string, { list: any[]; tries: number; timer: any }> = {};
+  /** The live half as this file reads it: its recording, comments and save of comments. */
+  type RecLiveHalf = {
+    of?: (cid: string, aid: string, sid: string) => unknown;
+    comments?: (cid: string, aid: string, sid: string) => RecComment[] | null;
+    saveComments?: (cid: string, aid: string, sid: string, list: RecComment[]) => unknown;
+  };
+  var held: Record<string, { list: RecComment[]; tries: number; timer: ReturnType<typeof setTimeout> | 0 }> = {};
 
   function keyOf(cid: string, aid: string, sid: string) {
     return cid + '|' + aid + '|' + sid;
   }
 
-  function tracked(p: Promise<any>) {
+  function tracked<T>(p: Promise<T>) {
     return typeof _trackPendingSync === 'function' ? _trackPendingSync(p) : p;
   }
 
   /**
    * One try of the held list; on a failure the next is set.
    **/
-  function attempt(L: any, k: string[]) {
+  function attempt(L: RecLiveHalf, k: string[]) {
     var id = keyOf(k[0], k[1], k[2]);
     var h = held[id];
     if (!h) return Promise.resolve();
     var list = h.list;
-    var tried = Promise.resolve().then(() => L.saveComments(k[0], k[1], k[2], copy(list)));
+    var tried = Promise.resolve().then(() => L.saveComments!(k[0], k[1], k[2], copy(list)));
     return tracked(
       tried.then(
         function () {
@@ -105,10 +111,10 @@ export const RecordingShape = (function () {
   }
 
   /** The live half with RecordingData's shape and the held comments laid over it.*/
-  function wrap(L: any) {
+  function wrap(L: RecLiveHalf) {
     var out = Object.create(L);
     out.of = function (cid: string, aid: string, sid: string) {
-      return typeof L.of === 'function' ? recording(L.of(cid, aid, sid)) : null;
+      return typeof L.of === 'function' ? recording(L.of(cid, aid, sid) as Partial<Recording> | null) : null;
     };
     out.comments = function (cid: string, aid: string, sid: string) {
       var h = held[keyOf(cid, aid, sid)];

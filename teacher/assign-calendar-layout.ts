@@ -36,6 +36,7 @@
    late work runs on to its real end as a thin track along its row
    (track()), with its Until handle at that end. */
 import type { Dates } from './assign-calendar-rules.ts';
+import type { CalendarSkip } from './assign-calendar-keep.ts';
 /** A piece as the calendar draws it (made in assign-calendar.js `pieces`). */
 export type CalendarPiece = {
   id: string;
@@ -59,7 +60,7 @@ export type CalendarView = {
   openWeeks: Record<number, boolean>;
   icons: Record<string, string>;
   sel: string | null;
-  off: Record<string, { aid: string; from: Dates; to: Dates }[]>;
+  off: Record<string, CalendarSkip[]>;
   target?: number[] | null;
   drag?: { id: string; from: Piece; memo: Record<string, number> } | null;
   open?: boolean;

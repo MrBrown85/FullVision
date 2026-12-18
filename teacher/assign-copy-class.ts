@@ -183,7 +183,7 @@ export const AssignCopyClass = (function () {
     if (!r || !window.RubricLibrary) return;
     var cid = pageState.activeCourse;
     var go = function () {
-      var held = RubricLibrary.cloneRubric(from as string, cid, r);
+      var held = RubricLibrary.cloneRubric(from as string, cid, r!);
       if (!_sameCurriculum(cid, from as string)) {
         held.tagIds = [];
         held.criteria = (held.criteria as HTMLElement[]).map(function (c) {
@@ -192,7 +192,7 @@ export const AssignCopyClass = (function () {
       }
       delete held.copyGroup;
       held._heldCopy = true; // keeps the defaults it was copied with (G6)
-      held.name = RubricLibrary.uniqueName(r.name, getRubrics(cid) || []);
+      held.name = RubricLibrary.uniqueName(r!.name, getRubrics(cid) || []);
       pageState._startOpen = null;
       _holdFormRubric(held);
       _renderRubricView();
@@ -287,7 +287,7 @@ export const AssignCopyClass = (function () {
     if (!rubric) return;
     var editingId = pageState._editingAssessId;
     var others = getAssessments(cid).filter(function (a: FvAssessment) {
-      return a.rubricId === rubric.id && a.id !== editingId;
+      return a.rubricId === rubric!.id && a.id !== editingId;
     }).length;
     if (!others) {
       editRubricUI(rubric.id);
@@ -315,14 +315,14 @@ export const AssignCopyClass = (function () {
           label: 'Edit All ' + (others + 1) + ' Assessments',
           style: 'secondary',
           run: function () {
-            editRubricUI(rubric.id);
+            editRubricUI(rubric!.id);
           },
         },
         {
           label: 'Edit a Copy for ' + title,
           style: 'primary',
           run: function () {
-            editRubricCopyForForm(rubric.id);
+            editRubricCopyForForm(rubric!.id);
           },
         },
       ],

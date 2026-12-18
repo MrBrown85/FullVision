@@ -39,7 +39,7 @@ export const RouterHeldPress = (function () {
     /** A page's scripts are loading (`load`): once they have run, `open` (the route again), then the
      * held press. `current` says the teacher is still waiting for this page; `failed` shows it did not open.
      **/
-    wait: function (load: Promise<any>, current: () => boolean, open: () => void, failed: () => void) {
+    wait: function (load: Promise<unknown>, current: () => boolean, open: () => void, failed: () => void) {
       var mine = { current: current, sid: null as string | null };
       armed = mine;
       return load.then(

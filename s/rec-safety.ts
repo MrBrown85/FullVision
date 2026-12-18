@@ -33,7 +33,7 @@ export const RecSafety = (function () {
 
   /** TakeSync, when the flag is on and it is there.*/
   function T(): TakeSyncApi | null {
-    var w = window as any;
+    var w = window;
     return w.RecStudent && w.RecStudent.on() && w.TakeSync ? w.TakeSync : null;
   }
 

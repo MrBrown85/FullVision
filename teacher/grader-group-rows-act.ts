@@ -11,9 +11,9 @@ export type RowCtx = import('../types/strict/L0-07').L007RowCtx;
 
 export const GraderRowActs = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
   /** The Assignments page's state, handed over by each draw.*/
-  var _ps: any = null;
+  var _ps: GraderPageState | null = null;
   /** The dialogs listened to: kept off the markup, which stays as it was. */
   var _bound = new WeakSet();
 
@@ -21,9 +21,9 @@ export const GraderRowActs = (function () {
   function _ctx() {
     var g = _ps && _ps._grader;
     if (!g) return null;
-    var cid = _ps.activeCourse;
+    var cid = _ps!.activeCourse;
     var a = _assessmentById(cid, g.aid);
-    var view = a && _ps.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps.focusStudentId) : null;
+    var view = a && _ps!.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps!.focusStudentId) : null;
     return view && W.GraderGroupRows.on(cid, a) ? { g: g, cid: cid, a: a, view: view } : null;
   }
   function _name(cid: string, sid: string, full: boolean) {
@@ -37,7 +37,7 @@ export const GraderRowActs = (function () {
   function _redraw(sel: string | null) {
     W.PageAssignments.render();
     var g = _ps && _ps._grader;
-    var to = sel && g && g.overlay.querySelector(sel);
+    var to = sel && g && g.overlay.querySelector<HTMLButtonElement>(sel);
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
   function _lineSel(sid: string, rowId: string, inner: string) {
@@ -55,17 +55,17 @@ export const GraderRowActs = (function () {
     showUndoToast(
       message,
       function () {
-        _ps._fillUndoOpen = false;
+        _ps!._fillUndoOpen = false;
         if (first) first();
         Grader.undo(cid, before, after);
         refreshSidebarGrades();
         _redraw(null);
       },
       function () {
-        _ps._fillUndoOpen = false;
+        _ps!._fillUndoOpen = false;
       },
     );
-    _ps._fillUndoOpen = true;
+    _ps!._fillUndoOpen = true;
   }
 
   /* A level in a member's line: picking the one they hold clears it (with Undo), as the grader's levels do. */
@@ -169,7 +169,7 @@ export const GraderRowActs = (function () {
     if (!box || !box.matches || !box.matches('textarea[data-gr-note]')) return;
     var c = _ctx();
     if (!c) return;
-    var sid = box.dataset.sid;
+    var sid = box.dataset.sid as string;
     var rowId = box.dataset.row as string;
     var kind = box.dataset.grNote || 'own';
     if (kind === 'own' && !_rubricCriterionById(c.cid, c.a, rowId)) kind = 'tag';
@@ -190,12 +190,12 @@ export const GraderRowActs = (function () {
      Individually, the next one after or before it. */
   function _step(c: RowCtx, t: HTMLElement, down: boolean) {
     var body = c.g.overlay.querySelector('.grader-body');
-    var stops: any[] = Array.prototype.slice.call(
+    var stops: HTMLElement[] = Array.prototype.slice.call(
       body ? body.querySelectorAll('.grdt-crit[tabindex="0"], .grdl-card[tabindex="0"], button.gf-who') : [],
     );
     var line = t.closest('.gf-line');
     var from = (line && line.querySelector('button.gf-who')) || t;
-    var i = stops.indexOf(from);
+    var i = stops.indexOf(from as HTMLElement);
     var to = i >= 0 ? stops[i + (down ? 1 : -1)] : null;
     if (i < 0) {
       var after = stops.filter(function (el) {
@@ -220,7 +220,7 @@ export const GraderRowActs = (function () {
     var sid = box.dataset.sid as string;
     var id = box.dataset.grTick as string;
     c.g.rowsNotice = '';
-    if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row, id, box.checked)) box.checked = !box.checked;
+    if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row as string, id, box.checked)) box.checked = !box.checked;
     _redraw('input[data-gr-tick="' + CSS.escape(id) + '"][data-sid="' + CSS.escape(sid) + '"]');
   }
   /* Escape closes a menu; ↓ and ↑ go through its items. True when the key was the menu's. */
@@ -289,7 +289,7 @@ export const GraderRowActs = (function () {
   }
 
   /* Once for each grader dialog; `ps` is kept fresh by every draw. */
-  function bind(dialog: HTMLElement, ps: unknown) {
+  function bind(dialog: HTMLElement, ps: GraderPageState) {
     _ps = ps;
     if (_bound.has(dialog)) return;
     _bound.add(dialog);

@@ -302,7 +302,7 @@ export const AddWorkTwoClasses = (function () {
       return placed;
     }
     var res = s.stage.setFor(given.sid, placed.piece.id, given.forAid);
-    if (res.ok && res.piece) return { ok: true, piece: res.piece, moved: placed.moved };
+    if (res.ok && res.piece) return { ok: true as const, piece: res.piece, moved: placed.moved };
     var a = _twoAssessment(given.forCid, given.forAid);
     var st = s.byId[given.sid];
     var who = st && typeof displayNameWithLast === 'function' ? displayNameWithLast(st) : 'this student';

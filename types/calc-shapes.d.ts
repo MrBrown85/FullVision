@@ -19,6 +19,7 @@ interface CalcAssessment {
   rubricId?: string;
   rubric_id?: string;
   title?: string;
+  maxPoints?: number | null;
 }
 
 /** Work being made on the assessment form: the live values, with no id until it is saved. */
@@ -72,21 +73,22 @@ interface CalcColumn {
 /** classColumnAverage's answer: the mean level, or for points work the mean points and the percent. */
 interface CalcColumnAverage {
   avg: number;
-  pct?: number | null;
-  count?: number;
+  pct?: number; // points work only
+  count: number;
   mixed?: boolean;
 }
 
 /** classColumnSpread's answer: every counted value and where they fall. */
 interface CalcSpread {
+  values: CalcCounted[];
   points?: boolean;
   mixed?: boolean;
   low: number;
   high: number;
-  lowPct: number;
-  highPct: number;
+  lowPct?: number; // with mixed
+  highPct?: number; // with mixed
   median: number;
-  medianPct: number;
+  medianPct?: number; // with mixed
   count: number;
 }
 
@@ -94,8 +96,8 @@ interface CalcSpread {
 interface CalcCounted {
   sid: string;
   value: number;
-  possible: number;
-  pct?: number;
+  possible?: number; // points work only
+  pct?: number; // points work only
 }
 
 /** One boundary of a grading scale: the lowest percent of a proficiency band. */
@@ -127,27 +129,34 @@ interface CalcQuizQuestion {
   id: string;
   kind: string;
   points?: number | string | null;
-  body?: CalcQuizBody;
+  body?: CalcQuizBody | null;
   for_everyone?: string | null;
   tag_id?: string | null;
   archived_at?: string | null;
   key?: CalcQuizKey;
+  choices?: { id: string; text: string }[] | null;
 }
 
 /** A question's body: the four level descriptors, the blanks, the match items, the unit. */
 interface CalcQuizBody {
-  levels?: unknown[];
-  parts?: { id?: string | number }[];
-  items?: { id: string | number }[];
+  levels?: unknown[] | null;
+  parts?: (string | { id: string })[];
+  items?: { id: string; text: string }[];
   unit?: string;
+  unit_hidden?: boolean;
+  fractions?: boolean;
 }
+
+/** A right answer or a student's answer to one question: a choice's ids, a True or False, a number, a Short Answer's
+ *  text (a key: its accepted texts), or a blank's or an item's by id (QzAnswer, as save_quiz takes it). */
+type CalcQuizValue = QzAnswer;
 
 /** A question's key: its right answer, accepted answers, tolerance and marking rules. */
 interface CalcQuizKey {
-  answer?: any;
-  accepted?: unknown[];
+  answer?: CalcQuizValue;
+  accepted?: CalcQuizValue[];
   tolerance?: number | string | null;
-  rules?: CalcQuizRules;
+  rules?: CalcQuizRules | null;
 }
 
 /** The marking switches on a key (Spelling, Unit Required, Others, Scoring). */
@@ -164,9 +173,10 @@ interface CalcQuizRules {
 /** What a student answered to one question. */
 interface CalcQuizAnswer {
   question_id: string;
-  answer?: any;
+  answer?: CalcQuizValue;
   given_points?: number | null;
   given_level?: number | null;
+  note?: string | null;
 }
 
 /** The teacher's review of one answer (Doesn't Count, Change Points, Count As Right). */
@@ -174,12 +184,15 @@ interface CalcQuizReview {
   question_id: string;
   reason?: string | null;
   points?: number | null;
+  note?: string | null;
+  note_only_me?: boolean;
+  updated_at?: string | null;
 }
 
 /** A fix a student sent for an answer after the quiz came back. */
 interface CalcQuizFix {
   question_id: string;
-  answer?: any;
+  answer?: CalcQuizValue;
 }
 
 /** One try a student sent: its answers, the teacher's reviews and the fixes. */
@@ -197,6 +210,37 @@ interface CalcQuizMark {
   earned: number;
   result: string;
   level?: number;
+}
+
+/** One sent try, marked (_quizMarkTry): each question's mark and what the try earned, could earn, and waits on. */
+interface CalcQuizTryMark {
+  attempt_id?: string;
+  try: number;
+  sent_at?: string | null;
+  possible: number;
+  questions: Record<string, CalcQuizMark>;
+  fixed: Record<string, string>;
+  earned: number;
+  waiting: number;
+  blank: number;
+}
+
+/** A quiz's total as quizSuggestions works it out, and what the competencies read it by. */
+interface CalcQuizTotal {
+  earned: number;
+  possible: number;
+  state: string;
+  level: number;
+}
+
+/** What _quizCompetencies reads of the try that counts. */
+interface CalcQuizCounted {
+  counted: CalcQuizTryMark | null;
+  held: boolean;
+  last: CalcQuizTryMark | undefined;
+  state: string;
+  total: CalcQuizTotal;
+  complete: boolean;
 }
 
 /** A quiz's settings as quizSuggestions reads them. */
@@ -219,6 +263,12 @@ interface CalcQuizCompetency {
   level: number;
   levels?: number[];
   fromPoints?: boolean;
+}
+
+/** Which competency or folder of the learning map a class view reads: one of the two ids. */
+interface CalcCompetencyPick {
+  sectionId?: string | null;
+  groupId?: string | null;
 }
 
 /** A class's grading scale. */

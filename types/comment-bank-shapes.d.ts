@@ -57,12 +57,23 @@ interface CbBank {
   parts: { id: string; title: string }[];
 }
 
+/** What a slot was filled with: the words, a number or a switch (provenance, valuesIn). */
+type CbValue = string | number | boolean;
+type CbValues = Record<string, CbValue>;
+
 /** One dated mark in a competency (compsOf). */
 interface CbScore {
   id: string;
   v: number;
   d: string;
   title: string;
+}
+
+/** What strongestOf and nextStepOf read of a competency: the student page hands them its own skill objects too. */
+interface CbRanked {
+  bankId: string | null;
+  level: number;
+  scores: unknown[];
 }
 
 /** One scored competency in the facts (compsOf). */
@@ -128,7 +139,7 @@ interface CbFacts {
   first: string;
   course: string;
   family: string;
-  pronouns: CbPronouns;
+  pronouns: CbPronouns & { refl: string };
   pronounsOnFile: boolean;
   comps: CbComp[];
   work: CbWork[];
@@ -149,8 +160,8 @@ interface CbFacts {
   strengthPickId: string | null;
   absent: number | null;
   late: number | null;
-  absentTerm: number | null;
-  lateTerm: number | null;
+  absentTerm?: number | null;
+  lateTerm?: number | null;
   habits: Record<string, number>;
   enrolled: string;
   classStart: string;
@@ -161,7 +172,7 @@ interface CbFacts {
 /** The student's own words (StudentVoice) behind the facts. */
 interface CbVoice {
   entries: unknown[];
-  profile: any;
+  profile: CbProfile | null;
   good: string;
   hard: string;
   goal: string;
@@ -252,8 +263,9 @@ interface CbProv {
   part?: string | null;
   claims: string[];
   factKeys: string[];
-  values: Record<string, any>;
-  sources: Record<string, string[]>;
+  values: CbValues;
+  /** A class line's record has none. */
+  sources?: Record<string, string[]>;
   classLine?: boolean;
   kept?: boolean;
 }
@@ -308,7 +320,7 @@ interface CbStepDef {
 }
 
 /** A realiser token: a word, a student reference, a verb in two forms or a slot's value. */
-type CbTok = string | { ref: string } | { verb: [string, string] } | { value: string; title?: boolean };
+type CbTok = import('../teacher/comment-realiser.ts').Token;
 
 /** The habits part for families (habitPlan). */
 interface CbHabitPlan {
@@ -404,6 +416,8 @@ interface CbRaw {
   who?: CbWho;
   kept?: boolean;
   classLine?: boolean;
+  /** Set on a row's copy of the sentence; a draft's own has none. */
+  edited?: boolean;
 }
 
 /** What a draft says of a sentence it swapped or dropped (verify). */
@@ -439,7 +453,7 @@ interface CbMetaSentence {
   kept?: boolean;
   earlier?: boolean;
   class_line?: boolean;
-  values?: Record<string, any>;
+  values?: CbValues;
   sources?: Record<string, string[]>;
 }
 
@@ -447,14 +461,20 @@ interface CbMetaSentence {
 interface CbMeta {
   v: number;
   sentences: CbMetaSentence[];
-  slots: Record<string, any>;
+  slots: CbValues;
   class_sentences: Record<string, string>;
   facts_hash: string;
   marks: CbMarks;
   approved_at: string | null;
-  pronouns?: Partial<CbPronouns>;
+  pronouns?: CbPronouns;
   name?: string;
   class_seen?: Record<string, string>;
+  teacher_text?: string[];
+  pronoun_kept?: string[];
+  pronoun_ok?: string[];
+  name_kept?: string[];
+  grade_kept?: string[];
+  habit_choice?: unknown;
 }
 
 /** One of the six habits (HABITS): its names, and each `form` of its wording (build, does, do, and `say`). */
@@ -486,19 +506,24 @@ interface CbRow {
 /** One change an approved comment shows (staleness). */
 interface CbChange {
   kind: string;
-  i: number;
+  /** The sentence's place in the kept record; a class sentence has none. */
+  i?: number;
+  row?: number;
   key?: string;
   before: string;
   after?: string | null;
   id?: string | null;
   now?: string;
-  [field: string]: unknown;
+  keptAsApproved?: boolean;
 }
 
 /** An approved comment that no longer matches the facts (staleness). */
 interface CbStale {
   changes: CbChange[];
-  [field: string]: unknown;
+  pieces?: unknown[];
+  hasGrade?: boolean;
+  gradeChanged?: boolean;
+  renamed?: string | null;
 }
 
 /** A support line the bank offers (SUPPORT_LINES). */
@@ -520,6 +545,8 @@ interface CbGoalDef {
 /** One answer in the student's voice profile (StudentVoice.profile). */
 interface CbAnswer {
   v?: { text?: unknown } | null;
+  /** The question it answers (the Learner Profile's, with who may read it). */
+  q?: { prompt?: string; teacher_only?: boolean } | null;
 }
 
 /** What StudentVoice.profile reads out of a student's entries. */
@@ -575,3 +602,6 @@ interface CbBankRow {
   first?: boolean;
   meta?: string;
 }
+
+/** CommentBank.facts as the grader calls it: the scoped wrapper hides its arguments, and the term is left to the class's current one. */
+type CommentBankFacts = typeof CommentBank & { facts(cid: string, student: FvStudent, termId?: string): CbFacts };

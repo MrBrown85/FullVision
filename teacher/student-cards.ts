@@ -281,7 +281,7 @@ export var StudentCards = (function () {
       if (!stale) {
         st.at = Date.now();
         if (res && Array.isArray(res.data)) {
-          st.cards = res.data;
+          st.cards = res.data as StudentCardRow[];
           st.failed = false;
           st.landed = mine;
         } else {

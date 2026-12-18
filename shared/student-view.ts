@@ -59,7 +59,7 @@ export const StudentView = (function () {
     return isFinite(t) ? t : null;
   }
   // One value as text with its keys in order, so two copies compare equal whatever order their keys came in.
-  function canon(v: any): string {
+  function canon(v: unknown): string {
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
     if (v && typeof v === 'object') {
       return (
@@ -67,7 +67,7 @@ export const StudentView = (function () {
         Object.keys(v)
           .sort()
           .map(function (k) {
-            return JSON.stringify(k) + ':' + canon(v[k]);
+            return JSON.stringify(k) + ':' + canon((v as Record<string, unknown>)[k]);
           })
           .join(',') +
         '}'
@@ -597,7 +597,9 @@ export const StudentView = (function () {
   }
 
   // A list from a reply, or none when what came is not a list.
-  function list<T = any>(v: unknown): T[] {
+  function list<T>(v: readonly T[] | null | undefined): T[];
+  function list(v: unknown): unknown[];
+  function list(v: unknown): unknown[] {
     return Array.isArray(v) ? v : [];
   }
 
@@ -669,10 +671,10 @@ export const StudentView = (function () {
      'txt' | 'epub') } ]. */
   function resourcesOf(v: unknown): SvResource[] {
     var seen = {} as Record<string, boolean>;
-    return list(v)
+    return list(v as SvReplyResource[])
       .filter(function (r) {
-        if (!r || typeof r !== 'object' || !text(r.id) || seen[r.id]) return false;
-        seen[r.id] = true;
+        if (!r || typeof r !== 'object' || !text(r.id) || seen[r.id as string]) return false;
+        seen[r.id as string] = true;
         return true;
       })
       .map(function (r) {
@@ -681,7 +683,8 @@ export const StudentView = (function () {
           var n = typeof r.page_count === 'number' && isFinite(r.page_count) ? Math.floor(r.page_count) : 0;
           return n >= 1 && n <= 20 ? { id: r.id, kind: 'handout', title: title || 'Handout', pages: n } : null;
         }
-        if (FILE_KINDS[r.kind] === true) return { id: r.id, kind: 'file', type: r.kind, title: title || 'Handout' };
+        if (FILE_KINDS[r.kind as string] === true)
+          return { id: r.id, kind: 'file', type: r.kind, title: title || 'Handout' };
         if (r.kind === 'link') {
           var url = text(r.url).trim();
           if (!WEB.test(url) || url.length > 2000) return null;
@@ -840,7 +843,7 @@ export const StudentView = (function () {
     if (work && typeof work === 'object' && work.ok !== false) {
       list(work.assessments).forEach(function (entry) {
         var sent = entry && entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
-        if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages) + (sent.writing > 0 ? 1 : 0));
+        if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages) + ((sent.writing as number) > 0 ? 1 : 0));
       });
     }
     if (feedback && typeof feedback === 'object' && feedback.ok === true) {
@@ -911,7 +914,7 @@ export const StudentView = (function () {
   function revisionOf(r: SvReplyRevision | null | undefined): SvRevisionIn | null {
     if (!r || typeof r !== 'object' || !REVISION_STATES[r.state as string]) return null; // no words from the teacher is fine
     var pages = function (v: unknown) {
-      return list(v).filter(function (u) {
+      return list(v).filter(function (u): u is string {
         return typeof u === 'string' && REVISION_PAGE.test(u);
       });
     };
@@ -920,7 +923,7 @@ export const StudentView = (function () {
       state: REVISION_STATES[r.state as string],
       whatToFix: text(r.what_to_fix),
       reviseBy: /^\d{4}-\d{2}-\d{2}$/.test(by) ? by : '',
-      criterionIds: list(r.criterion_ids).filter(function (id) {
+      criterionIds: list(r.criterion_ids).filter(function (id): id is string {
         return typeof id === 'string';
       }),
       firstGrade: r.first_grade && typeof r.first_grade === 'object' ? r.first_grade : null,
@@ -1410,7 +1413,7 @@ export const StudentView = (function () {
      (effectiveShowOverallGrade, shared/data-reflect.js). Missing is off. In the teacher's apps a
      signed-in class's switch is the server's (getCourseFeedbackOptions), so Preview as Student
      follows it too; the student's page reads its own settings (s/student-data.js). */
-  function learningOn(cid: string, sid: string | undefined) {
+  function learningOn(cid: string, sid?: string) {
     if (sid && typeof effectiveShowOverallGrade === 'function') return effectiveShowOverallGrade(cid, sid);
     var cfg = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
     if (cfg.show_my_learning === true) return true;
@@ -1500,7 +1503,7 @@ export const StudentView = (function () {
     if (n.top) return { top: true, text: '' };
     var bank = typeof CommentBank !== 'undefined' && CommentBank && CommentBank.bankEntry;
     var e = bank && bankId ? CommentBank.bankEntry(bankId) : null;
-    var text = e && e.steps ? sentence((e.steps as any)[n.key]) : '';
+    var text = e && e.steps ? sentence((e.steps as Record<string, string>)[n.key]) : '';
     return text ? { top: false, text: text } : null;
   }
 
@@ -1529,8 +1532,8 @@ export const StudentView = (function () {
         if (s.value > 0) comps.push({ skill: s, id: s.id, level: s.value, scores: s.pieces, bankId: s.bankId });
       });
     });
-    var c = CommentBank.nextStepOf(comps as any);
-    var s = c && (c as any).skill;
+    var c = CommentBank.nextStepOf(comps);
+    var s = c && c.skill;
     return s && s.next && !s.next.top && s.next.text ? { id: s.id, name: s.name, text: s.next.text } : null;
   }
 

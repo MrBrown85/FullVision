@@ -279,7 +279,7 @@ export function getCourseFeedback(cid: string) {
   return {
     course: demo ? _courseFeedbackOptions(cid) : { reflect_on_feedback: false, show_my_learning: false },
     markup: markup,
-    revisions: (_classRevisions(cid) as any[]).map(function (r) {
+    revisions: _classRevisions(cid).map(function (r) {
       return _revisionRow(cid, r);
     }),
     reflections: _classReflections(cid).map(_reflectionRow),
@@ -401,7 +401,7 @@ export function _answerReflectionLive(cid: string, reflectionId: string, answer:
   if (sent && sent.refused) return Promise.resolve({ result: 'failed' });
   _fbChanged(cid);
   _trackPendingSync(Promise.resolve(sent));
-  var late = new Promise(function (resolve) {
+  var late = new Promise<null>(function (resolve) {
     setTimeout(resolve, _MARKUP_SAVE_WAIT_MS, null);
   });
   return Promise.race([Promise.resolve(sent), late]).then(function (res) {
@@ -682,13 +682,13 @@ export function _spoRow(grade: unknown, pausedAt: unknown): B20SpoRow {
 /* The server's row: show_overall_grade as a word ('class', 'show' or
    'hide'). The enrollment column's own true, false or null (the class
    bundle's) reads the same. */
-export function _spoFromServer(r: Record<string, any>) {
+export function _spoFromServer(r: Record<string, unknown>) {
   var v = r.show_overall_grade;
   var g = v === true || v === 'show' ? 'show' : v === false || v === 'hide' ? 'hide' : 'class';
   return _spoRow(g, r.paused_at);
 }
 // A reply of either function: { ok: true, options: [...] }. A refusal is a raised error, never a reply.
-export function _spoReply(data: Record<string, any> | null) {
+export function _spoReply(data: Record<string, unknown> | null) {
   return !!data && data.ok !== false && (data.ok === true || Array.isArray(data.options));
 }
 export function _spoSet(row: B20SpoRow) {
@@ -735,7 +735,7 @@ export function _spoLay(
   });
 }
 // A queued payload as the change it makes.
-export function _spoPayloadChange(p: Record<string, any>) {
+export function _spoPayloadChange(p: Record<string, unknown>) {
   var change: Record<string, unknown> = {};
   if (typeof p.p_show_overall_grade === 'string') change.show_overall_grade = p.p_show_overall_grade;
   if (typeof p.p_paused === 'boolean') change.paused = p.p_paused;
@@ -754,10 +754,15 @@ export function getStudentPageOptions(cid: string): Record<string, B20SpoRow> {
     Object.keys(server).forEach(function (sid) {
       out[sid] = _spoRow(server[sid].show_overall_grade, server[sid].paused_at);
     });
-    _workQueued('set_student_page_options', function (p: Record<string, any>) {
+    _workQueued('set_student_page_options', function (p: Record<string, unknown>) {
       return p.p_course_id === cid;
     }).forEach(function (e: B20WorkQueued) {
-      _spoLay(out, e.payload.p_enrollment_ids, _spoPayloadChange(e.payload), String(e.created_at || ''));
+      _spoLay(
+        out,
+        e.payload.p_enrollment_ids as unknown[] | null | undefined,
+        _spoPayloadChange(e.payload),
+        String(e.created_at || ''),
+      );
     });
     (_spoHere[cid] || []).forEach(function (h) {
       _spoLay(out, h.ids, h.change, h.at);
@@ -807,7 +812,7 @@ export function loadStudentPageOptions(cid: string, force?: boolean) {
     // A change was sent or answered after this read began: its answer is newer than this list.
     if (read.state === 'ok' && (_spoWrites[cid] || 0) !== began) return true;
     var rows: Record<string, { show_overall_grade: string; paused_at: string | null }> = {};
-    (_rpcRows(data.options) as Record<string, any>[]).forEach(function (r) {
+    (_rpcRows(data.options) as Record<string, unknown>[]).forEach(function (r) {
       if (!_plainObject(r) || typeof r.enrollment_id !== 'string') return;
       var row = _spoFromServer(r);
       if (_spoSet(row)) rows[r.enrollment_id] = row;
@@ -906,7 +911,7 @@ export function _setStudentPageOptionsLive(
     var data = res && !res.error ? _rpcObject(res.data) : null;
     if (_spoReply(data)) {
       var server = _spoServer[cid] || (_spoServer[cid] = {});
-      (_rpcRows(data.options) as Record<string, any>[]).forEach(function (r) {
+      (_rpcRows(data.options) as Record<string, unknown>[]).forEach(function (r) {
         if (!_plainObject(r) || typeof r.enrollment_id !== 'string') return;
         var row = _spoFromServer(r);
         if (_spoSet(row)) server[r.enrollment_id] = row;

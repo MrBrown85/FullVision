@@ -53,7 +53,7 @@ export function _listSaveState(field: string, cid: string) {
  * before it has landed or failed, as `queues[cid]` always was.
  **/
 export function _runListSave<T>(
-  queues: Record<string, Promise<any>>,
+  queues: Record<string, Promise<unknown>>,
   cid: string,
   save: () => T | Promise<T>,
 ): Promise<T> {
@@ -104,7 +104,8 @@ export function _listSaveSettled(
   if (!ok) st.failed = true;
   if (!ok && mine && st.assumes.indexOf(turn) >= 0) {
     if (before !== undefined) _rememberServerState(field, cid, before);
-    else if (_serverState[field]) delete _serverState[field][cid];
+    else if ((_serverState as import('./data.ts').ServerStateByName)[field])
+      delete (_serverState as import('./data.ts').ServerStateByName)[field][cid];
     st.assumes = mine; // none of these has failed: one that had would have taken the baseline back past this save
   } else if (ok && st.failed && own !== undefined) {
     _rememberServerState(field, cid, own); // the server holds this list
