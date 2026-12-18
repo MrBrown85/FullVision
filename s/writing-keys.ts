@@ -18,7 +18,7 @@ export const WritingKeys = (function () {
     el.addEventListener('input', function () {
       if (h.writing()) h.changed(h.writing());
     });
-    el.addEventListener('beforeinput', function (e: any) {
+    el.addEventListener('beforeinput', function (e) {
       if (!/^insert/.test(e.inputType || '') || e.inputType === 'insertFromPaste') return;
       if (E.roughCount(el) < M.LIMITS.chars - 200) return;
       // Near the limit: the exact count. Past 60,000, typing stops.
@@ -27,7 +27,7 @@ export const WritingKeys = (function () {
         h.say('That’s as long as your writing can be: 60,000 characters.');
       }
     });
-    el.addEventListener('paste', function (e: any) {
+    el.addEventListener('paste', function (e) {
       e.preventDefault();
       var w = h.writing();
       if (!w) return;
@@ -43,7 +43,7 @@ export const WritingKeys = (function () {
       w.doc = E.insert(el, doc);
       h.changed(w);
     });
-    el.addEventListener('keydown', function (e: any) {
+    el.addEventListener('keydown', function (e) {
       var w = h.writing();
       if (!w) return;
       var k = (e.key || '').toLowerCase();

@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentWriting } from './student.ts'; // @ts-check
 /* writing-drafts.js — a student's Write Your Work drafts (W4; s/writing.js, s/send-writing.js).
 
    A draft lives on the server (the writing and writing-save routes, supabase/functions/student-submit/
@@ -92,7 +92,7 @@ export const WritingDrafts = (function () {
     drafts[keyOf(w)] = { doc: w.doc, rev: w.rev, chars: M.charCount(w.doc), waiting: !!(w.dirty || w.saving) };
   }
 
-  function draftOf(send: any) {
+  function draftOf(send: StudentSendJob | StudentWriting) {
     return send ? drafts[keyOf(send)] || null : null;
   }
 

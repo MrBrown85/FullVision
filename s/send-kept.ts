@@ -105,7 +105,7 @@ export const SendKept = (function () {
   /**
    * Not sent: a sentence on the card, which stays.
    **/
-  function refused(send: StudentSendJob, res: any) {
+  function refused(send: StudentSendJob, res: StudentRouteReply | null) {
     var e = (res && typeof res.error === 'string' && res.error) || 'network';
     send.busy = false;
     if (SESSION_OVER.indexOf(e) >= 0 && typeof StudentPage.sessionRefused === 'function') {

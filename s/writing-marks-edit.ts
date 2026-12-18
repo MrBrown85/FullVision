@@ -243,7 +243,7 @@ export const WritingMarkEdit = (function () {
   /**
    * The keys, from writing-keys.js: true when one was taken.
    **/
-  function key(e: any, sheet: any) {
+  function key(e: any, sheet: HTMLElement) {
     if (!MR.on() || !(e.metaKey || e.ctrlKey) || e.altKey) return false;
     var k = (e.key || '').toLowerCase();
     var said = '';

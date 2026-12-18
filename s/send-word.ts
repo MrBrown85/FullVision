@@ -38,7 +38,7 @@ export const SendWord = (function () {
    **/
   function split(files: File[], p: SvPiece) {
     var WW = window.WordWriting;
-    var isWord = function (f: any) {
+    var isWord = function (f: File) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
     };
     if (!SW.on(p)) return { word: [], rest: files };

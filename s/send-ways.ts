@@ -28,12 +28,13 @@
    s/send-ways-held.js. Loaded before s/send.js on the student page and in the teacher app, so both draw a piece
    through these same functions. */
 import { esc } from '../shared/html.ts';
+import type { StudentPageState } from './student.ts';
 
 export const SendWays = (function () {
   'use strict';
   var StudentPage = (window as any).StudentPage;
   var KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var SVG =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
   var LINK_ICON =

@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* The App Icon Count on the student page (docs/plans/badge-push-plan.md):
    everything new for the student on the home-screen icon, and its switch
    in Settings. shared/app-badge.js puts the number on the icon; this file
@@ -36,7 +36,7 @@
   var SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
-  var S: any = null; // the page's state (student.js)
+  var S: StudentPageState | null = null; // the page's state (student.js)
   var busy = false; // the permission is being asked
 
   /* On unless the student turned it off in this session, or null with

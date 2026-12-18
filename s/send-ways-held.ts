@@ -158,10 +158,10 @@ export const SendWaysHeld = (function () {
   function keep(send: StudentSendJob, files: File[]) {
     var p = W.piece(send);
     if (!p || !W.kinds(p)) return files;
-    var pdf = function (f: any) {
+    var pdf = function (f: File) {
       return /pdf/i.test(String(f.type || '')) || /\.pdf$/i.test(String(f.name || ''));
     };
-    var image = function (f: any) {
+    var image = function (f: File) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
     var word = function (f: any) {
