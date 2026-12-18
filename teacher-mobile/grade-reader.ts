@@ -12,37 +12,54 @@
    Everything it writes is the card's own write (MGrade.readerScore and
    readerMod: setCriterionScore, setScore and the ± of each), so the card
    under it, the progress line and the counts stay as they are. */
+/** One button of Full Screen's bar: a level and how it is drawn. */
+interface ReaderButton {
+  value: number;
+  code: string;
+  tone: number;
+  six: boolean;
+}
+
+/** What Full Screen scores while the paper is read (MGrade.readerModel). */
+interface ReaderModel {
+  name: string;
+  items: PhoneReaderItem[];
+  buttons: ReaderButton[];
+  act: () => string;
+}
+
 export const MGradeReader = (function () {
   'use strict';
 
   var W = window;
   var MC = W.MComponents;
 
-  var _s: { cid: string; sid: string; aid: string; at: number; opener: Element | null; model: any } | null = null;
-  var _advance: any = null;
+  var _s: { cid: string; sid: string; aid: string; at: number; opener: Element | null; model: ReaderModel } | null =
+    null;
+  var _advance: number | null = null;
 
   var PENCIL =
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>';
   var CLOSE =
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-  function _allScored(m: any) {
+  function _allScored(m: ReaderModel) {
     return (
       m.items.length > 0 &&
-      m.items.every(function (it: any) {
+      m.items.every(function (it) {
         return it.value > 0;
       })
     );
   }
 
   // The chosen level's code, with its ±: "PRF +".
-  function _code(m: any, it: any, b: any) {
+  function _code(m: ReaderModel, it: PhoneReaderItem, b: ReaderButton) {
     if (it.value !== b.value) return b.code;
     return b.six || !it.mod ? b.code : b.code + ' ' + scoreModSuffix(it.mod);
   }
 
-  function _chipText(m: any, it: any) {
-    var b = m.buttons.find(function (x: any) {
+  function _chipText(m: ReaderModel, it: PhoneReaderItem) {
+    var b = m.buttons.find(function (x) {
       return x.value === it.value;
     });
     return b ? _code(m, it, b) : '';
@@ -50,7 +67,7 @@ export const MGradeReader = (function () {
 
   // The bar: the criterion on view, its track, then the dots (or the strip) and the buttons.
   // html-safe: names go through esc; ids are ours; codes are fixed words
-  function _barHtml(m: any, at: number) {
+  function _barHtml(m: ReaderModel, at: number) {
     var it = m.items[at];
     if (!it) return m.act() ? '<div class="m-reader-act">' + m.act() + '</div>' : '';
     var six = !!(m.buttons[0] && m.buttons[0].six);
@@ -77,7 +94,7 @@ export const MGradeReader = (function () {
       })
       .join('');
     var track = m.buttons
-      .map(function (b: any) {
+      .map(function (b) {
         var on = it.value === b.value;
         return (
           '<button type="button" class="m-score-btn' +
@@ -97,7 +114,7 @@ export const MGradeReader = (function () {
       .join('');
     var done = _allScored(m);
     var marks = m.items
-      .map(function (x: any, i: number) {
+      .map(function (x, i) {
         var cur = i === at;
         if (done)
           return (
@@ -160,12 +177,12 @@ export const MGradeReader = (function () {
     var root = document.getElementById('m-reader');
     var bar = root && root.querySelector('.m-reader-bar');
     if (!s || !bar) return;
-    s.model = W.MGrade.readerModel(s.cid, s.sid, s.aid);
+    s.model = W.MGrade.readerModel(s.cid, s.sid, s.aid) as ReaderModel;
     if (!s.model) return;
     s.at = Math.max(0, Math.min(s.at, s.model.items.length - 1));
     // html-safe: _barHtml escapes every name; the buttons are MGrade's checked bar
     bar.innerHTML = _barHtml(s.model, s.at);
-    (bar as any).hidden = !s.model.items.length;
+    (bar as HTMLElement).hidden = !s.model.items.length;
   }
 
   /* Open Full Screen on a student's work: the pages, one under another, and
@@ -174,7 +191,7 @@ export const MGradeReader = (function () {
     var sub = W.MGradePhotos.work(cid, sid, aid);
     var files = (sub && sub.files) || [];
     var model = W.MGrade.readerModel(cid, sid, aid);
-    var st = getStudents(cid).find(function (x: any) {
+    var st = getStudents(cid).find(function (x: FvStudent) {
       return x.id === sid;
     });
     if (!files.length || !model || !st) return;
@@ -184,7 +201,7 @@ export const MGradeReader = (function () {
     // The first criterion not yet scored, else the first.
     var at = Math.max(
       0,
-      model.items.findIndex(function (it: any) {
+      model.items.findIndex(function (it: PhoneReaderItem) {
         return !it.value;
       }),
     );
@@ -259,25 +276,25 @@ export const MGradeReader = (function () {
   function _step(dir: number) {
     const to = _s && _s.model ? _s.at + dir : -1;
     if (!_s || to < 0 || to >= _s.model.items.length) return false;
-    clearTimeout(_advance);
+    clearTimeout(_advance!);
     _s.at = to;
     _draw();
     return true;
   }
 
   function close() {
-    clearTimeout(_advance);
+    clearTimeout(_advance!);
     var root = document.getElementById('m-reader');
     var back = _s && _s.opener;
     if (root) root.remove();
     _s = null;
-    if (back && back.isConnected && typeof (back as any).focus === 'function')
-      (back as any).focus({ preventScroll: true });
+    if (back && back.isConnected && typeof (back as HTMLElement).focus === 'function')
+      (back as HTMLElement).focus({ preventScroll: true });
     if (W.MGradePhotos) W.MGradePhotos.releaseUnused();
   }
 
   function onClick(e: MouseEvent) {
-    if (!_s || !e.target || typeof (e.target as any).closest !== 'function') return;
+    if (!_s || !e.target || typeof (e.target as Element).closest !== 'function') return;
     var root = document.getElementById('m-reader');
     var target = (e.target as Element).closest('[data-action]');
     if (!root || !target || !root.contains(target)) return;
@@ -285,7 +302,7 @@ export const MGradeReader = (function () {
     var action = target.getAttribute('data-action');
     if (action === 'm-reader-close') return close();
     if (action === 'm-reader-go') {
-      clearTimeout(_advance);
+      clearTimeout(_advance!);
       s.at = Number(target.getAttribute('data-idx')) || 0;
       return _draw();
     }
@@ -298,7 +315,7 @@ export const MGradeReader = (function () {
       // A level newly scored moves the bar on to the next criterion still unscored.
       if (!was && !_allScored(s.model)) {
         var from = s.at;
-        clearTimeout(_advance);
+        clearTimeout(_advance!);
         _advance = setTimeout(function () {
           if (!_s || _s !== s) return;
           var n = s.model.items.length;

@@ -60,7 +60,11 @@ export const HandoutViewer = (function () {
   /**
    *@returns an element (a button's type and disabled are set on it)
    */
-  function el(tag: string, cls: string, text?: string | null): any {
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    cls: string,
+    text?: string | null,
+  ): HTMLElementTagNameMap[K] {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
@@ -308,7 +312,7 @@ export const HandoutViewer = (function () {
     var host = opts.host || document.body;
     var title = String(opts.title || 'Handout');
     var urls: string[] = [];
-    var frame: any = null;
+    var frame: (HTMLIFrameElement & { _fvSend?: object | null }) | null = null;
     var where = { page: 0, pages: 0, chapter: 0, chapters: 0 };
     var savedBlob: Blob | null = null;
     var closed = false;
@@ -398,10 +402,10 @@ export const HandoutViewer = (function () {
       if (e.data.fv === 'handout-link' && typeof e.data.url === 'string') return askToOpen(e.data.url);
       if (e.data.fv !== 'handout-frame') return;
       var d = e.data;
-      if (d.ready === true && frame._fvSend) {
+      if (d.ready === true && frame!._fvSend) {
         var send = frame._fvSend;
         frame._fvSend = null;
-        frame.contentWindow.postMessage(send, '*');
+        frame.contentWindow!.postMessage(send, '*');
         return;
       }
       var whole = function (n: unknown) {
@@ -415,7 +419,7 @@ export const HandoutViewer = (function () {
 
     function sealed(message: object) {
       while (body.firstChild) body.removeChild(body.firstChild);
-      frame = document.createElement('iframe');
+      frame = document.createElement('iframe') as HTMLIFrameElement & { _fvSend?: object | null };
       frame.className = 'hv-frame';
       frame.setAttribute('sandbox', SANDBOX);
       frame.setAttribute('referrerpolicy', 'no-referrer');
