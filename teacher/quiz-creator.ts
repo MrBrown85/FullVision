@@ -36,10 +36,10 @@ export var QuizCreator = (function () {
     return S.ui!;
   }
   function _q(k: string) {
-    return _S().qs.find((x: any) => x.k === k) || null;
+    return _S().qs.find(x => x.k === k) || null;
   }
   function _ix(k: string) {
-    return _S().qs.findIndex((x: any) => x.k === k);
+    return _S().qs.findIndex(x => x.k === k);
   }
   function _draw(sel?: string) {
     api.draw(sel);
@@ -67,7 +67,7 @@ export var QuizCreator = (function () {
     if (!S.open) U.was = null;
     else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)!) };
     let T = window.QuizTries;
-    let answered = S.qs.some((x: any) => x.answered);
+    let answered = S.qs.some(x => x.answered);
     if (answered && T && S.aid && !asked.has(S)) {
       asked.add(S);
       U.reading = true;
@@ -130,7 +130,7 @@ export var QuizCreator = (function () {
     let R = (window as any).QuizResults;
     if (!R || !now.id || ui().reading || ui().unread) return null;
     let saved = (qs: any[]) => qs.map(_asSaved).filter(x => !!x.id);
-    let before = R.model(S.cid, S.aid, null, saved(S.qs.map((x: any) => (x.k === now.k ? was : x))));
+    let before = R.model(S.cid, S.aid, null, saved(S.qs.map(x => (x.k === now.k ? was : x))));
     let after = R.model(S.cid, S.aid, null, saved(S.qs));
     if (!before || !after) return null;
     let had: Record<string, number> = {};
@@ -227,7 +227,7 @@ export var QuizCreator = (function () {
     Object.assign(c, { k: 'n' + S.seq, id: null, answered: false, left: false });
     if (c.kind === 'choice') {
       let map: Record<string, string> = {};
-      c.choices.forEach((ch: any) => (ch.id = map[ch.id] = window.QuizData.newId()));
+      c.choices.forEach(ch => (ch.id = map[ch.id] = window.QuizData.newId()));
       c.answer = (c.answer as string[]).map((id: string) => map[id]);
     }
     S.qs.splice(_ix(k) + 1, 0, c);

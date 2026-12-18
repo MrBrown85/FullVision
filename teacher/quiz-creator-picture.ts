@@ -29,7 +29,7 @@ export const QuizCreatorPicture = (() => {
   }
   const on = () => BuildFlags.on('quizTypes');
   const store = () => window.QuizPictures as NonNullable<Window['QuizPictures']>;
-  const qOf = (k: string) => (api ? api.state().qs.find((x: any) => x.k === k) : null);
+  const qOf = (k: string) => (api ? api.state().qs.find(x => x.k === k) : null);
 
   /* ── The model ───────────────────────────────────────────────────────── */
 
@@ -251,7 +251,7 @@ export const QuizCreatorPicture = (() => {
    *  opens and nothing under it jumps when it comes (s/quiz-picture.js asks for each once).*/
   function askAll(S: QzForm) {
     if (!on() || !S || !S.qs) return;
-    S.qs.forEach((q: any) => q.picture && StudentQuizPicture.ask(q.picture, S.aid || '', S.cid));
+    S.qs.forEach(q => q.picture && StudentQuizPicture.ask(q.picture, S.aid || '', S.cid));
   }
 
   return { bind, fromSaved, toSave, stateOf, problems, beforeSave, read, addButton, block, preview, take, askAll, PIC };

@@ -166,10 +166,10 @@ export var QuizCreatorEdit = (function () {
   // html-safe: kinds' names through esc
   function _bar(q: any, i: number) {
     let U = _ui();
-    let kind = api.kinds().find((x: any) => x.kind === q.kind) || { label: 'Question' };
+    let kind = api.kinds().find(x => x.kind === q.kind) || { label: 'Question' };
     let items = api
       .kinds()
-      .map((x: any) => P.radio('kind', q.k, x.kind, QuizCreatorDraw.icon(x.kind), x.label, x.kind === q.kind))
+      .map(x => P.radio('kind', q.k, x.kind, QuizCreatorDraw.icon(x.kind), x.label, x.kind === q.kind))
       .join('');
     return (
       '<div class="qz-edit-bar"><span class="qz-edit-label" id="qz-e-' +
@@ -208,7 +208,7 @@ export var QuizCreatorEdit = (function () {
     let items =
       api
         .tags()
-        .map((t: any) => P.radio('tag', k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
+        .map(t => P.radio('tag', k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
         .join('') + P.radio('tag', k, '', I.tag, 'No Competency', !tag);
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-t-${k}">Competency</span><span class="qz-anchor">` +
@@ -302,9 +302,8 @@ export var QuizCreatorEdit = (function () {
   /* Preview as a Student: the questions as a student's phone shows them, nothing to press, no right answer. */
   // html-safe: prompts and choices through esc
   function preview(S: QzForm) {
-    let items = S.qs.map(function (q: any, i: number) {
-      let opts =
-        q.kind === 'true_false' ? ['True', 'False'] : q.kind === 'choice' ? q.choices.map((c: any) => c.text) : null;
+    let items = S.qs.map(function (q, i: number) {
+      let opts = q.kind === 'true_false' ? ['True', 'False'] : q.kind === 'choice' ? q.choices.map(c => c.text) : null;
       let answer =
         q.kind === 'blanks'
           ? QuizCreatorBlanks.preview(q)

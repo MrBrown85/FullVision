@@ -69,7 +69,7 @@ export const QuizCreatorLevel = (function () {
     if (on(q) && (q.levels || []).some((d: string) => !quizTrim(d) || [...quizTrim(d)].length > MAX))
       list.push({ field: 'levels', text: 'Write each level’s descriptor, up to 300 characters.' });
     // A level is evidence for a competency: with none, it would feed nothing.
-    if (on(q) && !api.tags().some((t: any) => t.id === q.tag))
+    if (on(q) && !api.tags().some(t => t.id === q.tag))
       list.push({ field: 'tag', text: 'By Level needs a competency. Choose one, or choose Points.' });
     // Kept By Level where it is not offered (Points scoring, or a Letter class), it would feed nothing: Points it is.
     if (on(q) && !_here())

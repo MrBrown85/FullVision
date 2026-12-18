@@ -91,7 +91,7 @@ export var QuizCreatorDraw = (function () {
 
   /* What is wrong with one field, once problems show: after a save was tried, or once the question was left. */
   function _problem(q: any, field: string) {
-    return S.tried || q.left ? api.problems(q).find((x: any) => x.field === field) : null;
+    return S.tried || q.left ? api.problems(q).find(x => x.field === field) : null;
   }
   function _err(q: any, field: string) {
     let p = _problem(q, field);
@@ -172,7 +172,7 @@ export var QuizCreatorDraw = (function () {
   /* ── A closed question ───────────────────────────────────────────────── */
 
   function _tag(id: string | null) {
-    return api.tagOn(id) ? api.tags().find((t: any) => t.id === id) || null : null;
+    return api.tagOn(id) ? api.tags().find(t => t.id === id) || null : null;
   }
   function _row(q: any, i: number) {
     let tag = _tag(q.tag);
@@ -210,7 +210,7 @@ export var QuizCreatorDraw = (function () {
     return _n(S.qs.length, 'Question', 'Questions') + ', ' + _n(api.total(), 'Point', 'Points');
   }
   function _head() {
-    let answered = S.qs.some((q: any) => q.answered);
+    let answered = S.qs.some(q => q.answered);
     let n = QuizCreator.answeredCount();
     let remove =
       '<button type="button" role="menuitem" class="qz-mi is-danger quiz-remove" data-quiz-act="answer" data-value="nothing">' +

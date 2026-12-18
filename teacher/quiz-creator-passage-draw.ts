@@ -98,7 +98,7 @@ export var QuizCreatorPassageDraw = (function () {
     const kinds = api.kinds();
     return under
       .map(([q, i]) => {
-        const kind = kinds.find((x: any) => x.kind === q.kind) || { label: '' };
+        const kind = kinds.find(x => x.kind === q.kind) || { label: '' };
         const pts = api.pts(q);
         return (
           '<li><button type="button" class="qz-ps-kid" data-qc="open" data-k="' +
@@ -182,7 +182,7 @@ export var QuizCreatorPassageDraw = (function () {
       else if (!done[p.k]) out += _group(S, p, drawQ);
       if (p) done[p.k] = true;
     });
-    (S.passages || []).forEach((p: any) => (out += done[p.k] ? '' : _group(S, p, drawQ)));
+    (S.passages || []).forEach(p => (out += done[p.k] ? '' : _group(S, p, drawQ)));
     return out;
   }
 

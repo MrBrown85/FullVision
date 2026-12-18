@@ -66,7 +66,7 @@ export var QuizCreatorSide = (function () {
     const comps = api.mode() === 'competencies';
     const rows = api
       .tags()
-      .map((t: any) => {
+      .map(t => {
         const qs = S.qs.filter(_matches(t.id));
         const need = comps && !qs.some(QuizCreatorLevel.on) ? api.minForSuggestion - qs.length : 0;
         return _evRow(S, U, t.id, t.name, qs, need);
@@ -92,7 +92,7 @@ export var QuizCreatorSide = (function () {
   // html-safe: the competency's name through esc
   function filterLine(S: QzForm, U: QzUi) {
     if (!U.ev || S.preview) return '';
-    const tag = api.tags().find((t: any) => t.id === U.ev);
+    const tag = api.tags().find(t => t.id === U.ev);
     const what = U.ev === 'none' ? 'Questions With No Competency' : tag ? tag.name : '';
     return (
       `<div class="qz-filter" role="status"><span>Showing ${esc(what)}</span>` +
