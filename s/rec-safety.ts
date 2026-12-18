@@ -32,13 +32,13 @@ export const RecSafety = (function () {
   var who = { student: '', turn: 0, swept: false };
 
   /** TakeSync, when the flag is on and it is there.*/
-  function T(): any {
+  function T(): TakeSyncApi | null {
     var w = window as any;
     return w.RecStudent && w.RecStudent.on() && w.TakeSync ? w.TakeSync : null;
   }
 
   /** Runs a call to TakeSync so nothing it does can reach the recorder.*/
-  function calm(fn: () => any) {
+  function calm<R>(fn: () => R): R | undefined {
     try {
       return fn();
     } catch (e) {
@@ -56,7 +56,7 @@ export const RecSafety = (function () {
   /** A take as TakeSync knows it, from a device key: { id, aid, student, mime } or null.*/
   function takeOfKey(key: string) {
     var m = /^fvrec:([^:]*):(.*):([^:]+)$/.exec(String(key || ''));
-    return m ? { id: m[3], aid: m[2], student: m[1], mime: '' } : null;
+    return m ? ({ id: m[3], aid: m[2], student: m[1], mime: '' } as TakeSyncTake) : null;
   }
 
   /**
@@ -68,7 +68,7 @@ export const RecSafety = (function () {
     live.batch = { blobs: [], bytes: 0 };
     live.sentMs = 0;
     live.seq = 0;
-    live.sync = t ? calm(() => t.begin(R.aid, { mime: (A && A.support().mime) || '' })) : null;
+    live.sync = t ? calm(() => t!.begin(R.aid, { mime: (A && A.support().mime) || '' })) : null;
     if (!live.sync) return '';
     open.push(live);
     return live.sync.id;
@@ -83,7 +83,7 @@ export const RecSafety = (function () {
     live.sentMs = b.ms || live.sentMs;
     live.batch = { blobs: [], bytes: 0 };
     var t = T();
-    if (t) calm(() => t.push(live.sync, live.seq!++, blob, ms));
+    if (t) calm(() => t!.push(live.sync!, live.seq!++, blob, ms));
   }
 
   /**
@@ -105,7 +105,7 @@ export const RecSafety = (function () {
     send(live);
     open = open.filter(l => l !== live);
     var t = T();
-    if (t && live.sync && !live.gone) calm(() => t.flush(live.sync));
+    if (t && live.sync && !live.gone) calm(() => t!.flush(live.sync!));
   }
 
   /** The page is hidden or closing: what is batched goes now, with keepalive. */
@@ -114,7 +114,7 @@ export const RecSafety = (function () {
     if (!t) return;
     open.forEach(function (live) {
       send(live);
-      if (live.sync && !live.gone) calm(() => t.closing(live.sync));
+      if (live.sync && !live.gone) calm(() => t!.closing(live.sync));
     });
   }
 
@@ -124,7 +124,7 @@ export const RecSafety = (function () {
     open = open.filter(l => l !== live);
     if (!live || !live.sync || live.gone) return;
     live.gone = true;
-    if (t) calm(() => t.dropped(live.sync));
+    if (t) calm(() => t!.dropped(live.sync!));
   }
 
   /**
@@ -139,14 +139,14 @@ export const RecSafety = (function () {
       if (l.sync && l.sync.id === id) l.gone = true;
     });
     open = open.filter(l => !l.gone);
-    calm(() => (kept ? t.kept(take) : t.dropped(take)));
+    calm(() => (kept ? t!.kept(take!) : t!.dropped(take!)));
   }
 
   /**
    * Resolves with what `p` gives, or `none` when it fails or takes longer than ASK_MS.
    **/
-  function inTime(p: Promise<any>, none: any) {
-    return new Promise(function (resolve) {
+  function inTime<V, N>(p: Promise<V>, none: N) {
+    return new Promise<V | N>(function (resolve) {
       var timer = setTimeout(() => resolve(none), ASK_MS);
       p.then(
         v => {
