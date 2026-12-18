@@ -22,7 +22,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
 
   function refresh(cid: string) {
     if (!_isUuid(cid)) return Promise.resolve(null);
-    return _rpcOrNoop('list_team_requests', { p_course_id: cid }).then(function (res: any) {
+    return _rpcOrNoop('list_team_requests', { p_course_id: cid }).then(function (res: RpcResult<'list_team_requests'>) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
       if (data && Array.isArray(data.teams)) teams[cid] = data.teams;
       return null;

@@ -437,7 +437,7 @@ export function _persistObservationDelete(cid: string, obId: string) {
   var sb = getSupabase();
   if (!sb) return;
   _trackPendingSync(
-    _writeRpc('delete_observation', { p_id: obId }).then(function (res: Record<string, any>) {
+    _writeRpc('delete_observation', { p_id: obId }).then(function (res: RpcResult<'delete_observation'>) {
       if (res.error) console.warn('delete_observation failed:', res.error);
     }),
   );
@@ -1206,7 +1206,7 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
       if (knownId && _isUuid(knownId)) {
         ops.push(
           _writeRpc('delete_custom_tag', { p_id: knownId })
-            .then(function (res: Record<string, any>) {
+            .then(function (res: RpcResult<'delete_custom_tag'>) {
               if (res.error) console.warn('delete_custom_tag failed:', res.error);
               else if (_customTagIds[cid]) delete _customTagIds[cid][label];
             })
@@ -1219,7 +1219,7 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
         // fallback so the canonical row is still removed.
         ops.push(
           _writeRpc('delete_custom_tag_by_label', { p_course_id: cid, p_label: label })
-            .then(function (res: Record<string, any>) {
+            .then(function (res: RpcResult<'delete_custom_tag'>) {
               if (res.error) console.warn('delete_custom_tag_by_label failed:', res.error);
             })
             .catch(function (err: unknown) {

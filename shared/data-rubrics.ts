@@ -23,7 +23,7 @@ export var _rubricSaveQueue: Record<string, Promise<any>> = {};
 export function _rubricName(rubric: FvRubric | null | undefined) {
   return (rubric && (rubric.name || rubric.title)) || '';
 }
-export function _rubricCriteriaPayload(rubric: FvRubric | null | undefined): any {
+export function _rubricCriteriaPayload(rubric: FvRubric | null | undefined) {
   // A rubric with level columns of its own (shared/rubric-scale.js) may
   // use slots 5 and 6 for descriptors and checkboxes.
   var six = _rubricScale(rubric).length > 0;
@@ -116,7 +116,7 @@ export function _commentsFromRow(value: unknown) {
 export var RUBRIC_STYLES = ['standard', 'advanced', 'single_point'];
 /* A rubric's own level columns as saved: [] for the four FullVision
    levels (rubric.scale, migrations/2026111901_rubric_levels.sql). */
-export function _rubricScale(rubric: FvRubric | null | undefined): any {
+export function _rubricScale(rubric: FvRubric | null | undefined) {
   var s = rubric && !rubric.kind && Array.isArray(rubric.scale) ? rubric.scale : [];
   if (s.length < 2) return [];
   return s

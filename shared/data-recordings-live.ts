@@ -242,7 +242,7 @@ export const RecordingDataLive = (function () {
         { p_course_id: cid },
         { suppressSessionExpiredModal: true },
       );
-      return Promise.resolve(asked).then(function (res: any) {
+      return Promise.resolve(asked).then(function (res: RpcResult<'list_course_recordings'>) {
         var data = res && !res.error ? (typeof _rpcObject === 'function' ? _rpcObject(res.data) : res.data) : null;
         if (!data || !Array.isArray(data.recordings)) return { changed: false };
         var was = cache[cid] ? JSON.stringify([cache[cid].recordings, cache[cid].links]) : null;
@@ -255,7 +255,7 @@ export const RecordingDataLive = (function () {
       var path = part && part.path;
       if (!client || !path) return Promise.reject(new Error('not_found'));
       return Promise.resolve(client.storage.from(BUCKET).createSignedUrl(path, 60))
-        .then(function (res: any) {
+        .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
           if (!res || res.error || !res.data || !res.data.signedUrl) throw new Error('not_found');
           return fetch(res.data.signedUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
         })

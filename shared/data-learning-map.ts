@@ -10,7 +10,7 @@ import { _builtInLearningMap, _createQueued, _registerLearningMapRows, _savedId 
 import { _isUuid, uid } from './data-utilities.ts';
 import { _listSaveSent, _runListSave } from './data-list-saves.ts';
 
-export function migrateLearningMap(map: FvLearningMap | null | undefined): any {
+export function migrateLearningMap(map: FvLearningMap | null | undefined) {
   if (!map || !map.sections || map._flatVersion >= 2) return map;
   // Build sectionId → tagId mapping for override/goal/reflection migration
   var sectionToTag: Record<string, string> = {};
@@ -139,7 +139,7 @@ export function saveLearningMap(cid: string, map: FvLearningMap) {
 /* A copy of a learning map with every subject, group, section and tag given a
    new local id (references follow), so saving it inserts new rows instead of
    updating the original's. Used when duplicating a class. */
-export function withFreshLearningMapIds(map: FvLearningMap | null | undefined): any {
+export function withFreshLearningMapIds(map: FvLearningMap | null | undefined) {
   var copy = structuredClone(map || { subjects: [], sections: [] });
   var fresh: Record<string, Record<string, string>> = { subject: {}, group: {}, section: {}, tag: {} };
   function next(kind: string, id: string) {

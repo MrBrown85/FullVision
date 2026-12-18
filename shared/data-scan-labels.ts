@@ -162,7 +162,7 @@ export function listScanLabels(cid: string) {
   var blocked = _scanLabelsBlocked(cid);
   if (blocked) return _scanLabelsAnswer(null, null, blocked);
   return _callRpcWithAuthGuard('list_scan_labels', { p_course_id: cid }, { suppressSessionExpiredModal: true }).then(
-    function (res: any) {
+    function (res: RpcResult<'list_scan_labels'>) {
       if (!res || res.error || res.data == null) return _scanLabelsFailed('list_scan_labels', res);
       return { data: { labels: _scanLabelRows(res.data, true) }, error: null, refused: null };
     },

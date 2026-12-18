@@ -205,7 +205,7 @@ export const RecentlyDeleted = {
     }
     const res = await sb.rpc('list_deleted_assessments', { p_course_id: cid });
     if (!res || res.error) return { rows: [], offline: true };
-    const rows = (Array.isArray(res.data) ? res.data : []).map(function (r: any) {
+    const rows = (Array.isArray(res.data) ? res.data : []).map(function (r: { id: string; title?: string; deleted_at: string; gone_after: string }) {
       return { id: r.id, title: r.title || '', deletedAt: r.deleted_at, goneAfter: r.gone_after };
     });
     _setCount(cid, rows.length);

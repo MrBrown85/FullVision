@@ -220,7 +220,7 @@ export const QuizPictureStore = (() => {
     const k = cid + ':' + aid;
     if (!reading[k]) {
       reading[k] = _callRpcWithAuthGuard('list_quiz_pictures', { p_assessment_id: aid }, QUIET)
-        .then((res: any) => {
+        .then((res: RpcResult<'list_quiz_pictures'>) => {
           const rows = !res || res.error ? null : (_rpcObject(res.data) || {}).pictures;
           if (!Array.isArray(rows)) return false;
           rows.forEach(row => fromServer(cid, row));
