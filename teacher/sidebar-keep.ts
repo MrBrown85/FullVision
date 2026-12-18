@@ -73,7 +73,7 @@ export const SidebarKeep = (function () {
     }
     window.KeepDom.patch(mount, t.content, KEEP);
     var search = document.getElementById('gb-roster-search') as HTMLInputElement | null;
-    var w = window as any;
+    var w = window;
     if (search && search.value && typeof w.filterRoster === 'function') w.filterRoster();
   }
 

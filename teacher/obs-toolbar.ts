@@ -35,7 +35,7 @@
 export type State = {
   cid: string;
   search: string;
-  students: any[];
+  students: FvStudent[];
   concerns: number | null;
   f: {
     students: string[];
@@ -115,7 +115,7 @@ export const ObsToolbar = (function () {
     var f = s.f;
     var out = [];
     if (f.students.length) {
-      var named = s.students.filter(function (st: any) {
+      var named = s.students.filter(function (st: FvStudent) {
         return st.id === f.students[0];
       })[0];
       out.push([

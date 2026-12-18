@@ -24,6 +24,18 @@
 import { DashInboxModel } from './dash-inbox-model.ts';
 import { DashInboxQuestions } from './dash-inbox-questions.ts';
 import { esc } from '../shared/html.ts';
+import type { InboxClassCounts, InboxQueue, InboxTaking } from './dash-inbox-queue.ts';
+
+/** One view of the Inbox tile, as each registers itself (addView). */
+export interface InboxView {
+  key: string;
+  label: string;
+  hint?: string;
+  html: (cid: string, model: InboxQueue, queue: InboxQueue) => string;
+  header?: (cid: string, model: InboxQueue, queue: InboxQueue) => string;
+  mount?: (root: HTMLElement, cid: string, model: InboxQueue, queue: InboxQueue) => void;
+  unmount?: () => void;
+}
 
 export const DashInbox = (function () {
   'use strict';
@@ -52,17 +64,17 @@ export const DashInbox = (function () {
     },
   };
 
-  var _views: any[] = [];
+  var _views: InboxView[] = [];
   /** The queue the tile drew (DashInboxQueue), or null.*/
-  var _queue: any = null;
+  var _queue: InboxQueue | null = null;
   var _cid: string | null = null;
-  var _pics: any = null;
+  var _pics: ReturnType<typeof WorkThumbs.holder> | null = null;
   // The list's scroll, kept across a draw.
   var _scroll = 0;
-  var _mounted: any = null;
+  var _mounted: InboxView | null = null;
   // The class whose tile is on the page now.
   var _drawn: string | null = null;
-  var _ringTimer: any = null;
+  var _ringTimer: ReturnType<typeof setTimeout> | null = null;
 
   function configure(o: { read?: any; write?: any }) {
     if (o && typeof o.read === 'function') _cfg.read = o.read;
@@ -70,15 +82,7 @@ export const DashInbox = (function () {
   }
 
   /* ── Views ─────────────────────────────────────────────── */
-  function addView(v: {
-    key: string;
-    label: string;
-    hint?: string;
-    html: Function;
-    header?: Function;
-    mount?: Function;
-    unmount?: Function;
-  }) {
+  function addView(v: InboxView) {
     if (!v || !v.key) return;
     var at = _views.findIndex(function (x) {
       return x.key === v.key;
@@ -98,7 +102,7 @@ export const DashInbox = (function () {
 
   /** The views the tile offers now.
    **/
-  function _offered(): any[] {
+  function _offered(): InboxView[] {
     return _views;
   }
 
@@ -164,7 +168,7 @@ export const DashInbox = (function () {
 
   /** A class with nothing to grade: DashInboxDrop's drop area (D5), else one line.
    **/
-  function emptyHtml(cid: string, model: any) {
+  function emptyHtml(cid: string, model: InboxQueue) {
     var drop = window.DashInboxDrop;
     if (drop) return drop.emptyHtml(cid, model);
     return '<li class="dash-inbox-caught" id="dash-inbox-caught">All Caught Up</li>';
@@ -174,7 +178,7 @@ export const DashInbox = (function () {
   /** Whether the tile takes the slot: the class's student page and Send Work.
    **/
   function shows(cid: string) {
-    return !!((window.GraderWork && window.GraderWork.workOnInClass(cid)) as any);
+    return !!(window.GraderWork && window.GraderWork.workOnInClass(cid));
   }
 
   function seenOf(cid: string) {
@@ -183,7 +187,10 @@ export const DashInbox = (function () {
 
   /**@param [ctx] the draw's shared count of the class's work, and whether Bulletins is drawn under the tile
    **/
-  function html(cid: string, ctx: { classCounts?: (cid: string, ids: string[]) => any; bulletins?: boolean }): string {
+  function html(
+    cid: string,
+    ctx: { classCounts?: (cid: string, ids: string[]) => InboxClassCounts; bulletins?: boolean },
+  ): string {
     _quiet = false;
     _cid = cid;
     var seen = seenOf(cid);
@@ -204,18 +211,18 @@ export const DashInbox = (function () {
 
   /** The targets file, when it is loaded.
    **/
-  function _T(): any {
+  function _T() {
     return window.DashInboxTargets;
   }
 
   /** The one-line tile.
    *@param rest the targets are the body */
-  function _quietHtml(cid: string, swtch: string, queue: any, rest: boolean) {
+  function _quietHtml(cid: string, swtch: string, queue: InboxQueue, rest: boolean) {
     var tick =
       '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.4 8.3 6.9 10.7 11.6 5.6" fill="none" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var chips = (queue.taking || [])
       .slice(0, 2)
-      .map(function (t: any) {
+      .map(function (t: InboxTaking) {
         // Each title whole when there is room, cut by the stylesheet when not; its full text is the chip's title.
         return `<button type="button" class="dash-inbox-chip" data-dash-inbox="chip" data-aid="${esc(t.aid)}" title="${esc(t.title)}" aria-label="${esc(t.title + ', ' + t.notin + ' Not In. See Who.')}"><span class="dash-inbox-chip-title">${esc(t.title)}</span><b>${t.notin} Not In</b></button>`;
       })
@@ -275,9 +282,9 @@ export const DashInbox = (function () {
    **/
   function _tileHtml(
     cid: string,
-    view: any,
-    queue: any,
-    ctx: { classCounts?: (cid: string, ids: string[]) => any; bulletins?: boolean } | undefined,
+    view: InboxView,
+    queue: InboxQueue,
+    ctx: { classCounts?: (cid: string, ids: string[]) => InboxClassCounts; bulletins?: boolean } | undefined,
   ): string {
     var list = _offered();
     var swtch =
@@ -416,14 +423,14 @@ export const DashInbox = (function () {
     _glideColumn(cid);
     var view = viewOf(cid);
     _mounted = view;
-    if (view.mount) view.mount(tile, cid, _queue, _queue);
+    if (view.mount) view.mount(tile, cid, _queue!, _queue!);
     // The new page's pictures are in, the view's own included (it fills them
     // from mount, through pics()); let go of any the old page held alone.
     if (_pics) _pics.sweep();
     // A drop of files anywhere on the tile, in both views (D5).
     // In To Grade the targets take the tile's drag and clicks; D5's page-wide refusal stays.
     var targets = !!(view.key === 'stacks' && _T());
-    if (window.DashInboxDrop) DashInboxDrop.mount(tile, cid, _queue, { own: targets });
+    if (window.DashInboxDrop) DashInboxDrop.mount(tile, cid, _queue!, { own: targets });
     if (targets)
       _T().mount(tile, cid, {
         quiet: _quiet && !tile.classList.contains('is-rest'),
@@ -461,7 +468,7 @@ export const DashInbox = (function () {
     _scroll = 0;
     _drawn = null;
     _queue = null;
-    clearTimeout(_ringTimer);
+    clearTimeout(_ringTimer!);
     if (_fitWatch) _fitWatch.disconnect();
     _fitWatch = null;
   }
@@ -476,7 +483,7 @@ export const DashInbox = (function () {
     tile.scrollIntoView({ block: 'nearest', behavior: _reduced() ? 'auto' : 'smooth' });
     tile.focus({ preventScroll: true });
     tile.classList.add('is-ring');
-    clearTimeout(_ringTimer);
+    clearTimeout(_ringTimer!);
     _ringTimer = setTimeout(function () {
       tile.classList.remove('is-ring');
     }, RING_MS);

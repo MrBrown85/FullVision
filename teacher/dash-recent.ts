@@ -18,19 +18,19 @@ export const DashRecent = (function () {
   /** The pieces newest first: by the date assigned, then the later one in
    * the class's list first.
    **/
-  function _newestFirst(cid: string): any[] {
+  function _newestFirst(cid: string): FvAssessment[] {
     var list = getAssignedAssessments(cid) || [];
     return list
-      .map(function (a: any, i: number) {
+      .map(function (a: FvAssessment, i: number) {
         return { a: a, i: i, d: String((a && (a.dateAssigned || a.date)) || '') };
       })
-      .filter(function (x: any) {
+      .filter(function (x: { a: FvAssessment; i: number; d: string }) {
         return x.a && x.a.id;
       })
-      .sort(function (x: any, y: any) {
+      .sort(function (x: { a: FvAssessment; i: number; d: string }, y: { a: FvAssessment; i: number; d: string }) {
         return x.d < y.d ? 1 : x.d > y.d ? -1 : y.i - x.i;
       })
-      .map(function (x: any) {
+      .map(function (x: { a: FvAssessment; i: number; d: string }) {
         return x.a;
       });
   }

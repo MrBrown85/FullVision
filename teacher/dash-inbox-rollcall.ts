@@ -18,6 +18,23 @@
    What must outlast a Dashboard redraw (the open menu, the filter, the
    focused student, the grid's scroll) is kept in this module. */
 import { esc } from '../shared/html.ts';
+import type { InboxPieceCount } from './dash-inbox-queue.ts';
+
+/** One student in the Roll Call's model of a piece. */
+export interface RollCallRow {
+  sid: string;
+  name: string;
+  full: string;
+  in: boolean;
+  mark: 'tograde' | 'returned' | 'notin' | 'in';
+  state: string;
+  status: string;
+  word: string;
+  paper: boolean;
+  late: boolean;
+  mates: string[];
+  said: string;
+}
 
 export const DashInboxRollCall = (function () {
   'use strict';
@@ -45,7 +62,7 @@ export const DashInboxRollCall = (function () {
   };
   var _undo: (() => void) | null = null;
   var _watch: ResizeObserver | null = null;
-  var _off: any = null;
+  var _off: ((e: Event) => void) | null = null;
 
   /** The grader is over the tile: what happens under it is not ours.
    **/
@@ -90,11 +107,11 @@ export const DashInboxRollCall = (function () {
         ? DashOverview.classWorkCounts(cid, ids)
         : GW.classWorkCounts(cid, ids);
     var waiting: Record<string, number> = {};
-    ((cc && cc.pieces) || []).forEach(function (c: any) {
+    ((cc && cc.pieces) || []).forEach(function (c: InboxPieceCount) {
       waiting[c.aid] = c.tograde || 0;
     });
     var out: { aid: string; title: string; toGrade: number; when: string }[] = [];
-    (getAssessments(cid) || []).forEach(function (a: any) {
+    (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
       if (!a || !a.id || !GW.workShown(cid, a)) return;
       out.push({
         aid: String(a.id),
@@ -129,7 +146,7 @@ export const DashInboxRollCall = (function () {
 
   /** One student's words, as the old Roll Call words them.
    **/
-  function _said(c: any) {
+  function _said(c: RollCallRow) {
     var bits = [c.word];
     if (c.state === 'returned' && c.status !== 'excused' && c.in) bits[0] += ', returned';
     if (c.paper) bits.push('On Paper');
@@ -148,7 +165,7 @@ export const DashInboxRollCall = (function () {
   ): {
     aid: string;
     title: string;
-    students: any[];
+    students: RollCallRow[];
     counts: { tograde: number; returned: number; notin: number; all: number };
     order: string[];
     notIn: string[];
@@ -157,12 +174,12 @@ export const DashInboxRollCall = (function () {
     var out = {
       aid: aid,
       title: '',
-      students: [] as any[],
+      students: [] as RollCallRow[],
       counts: { tograde: 0, returned: 0, notin: 0, all: 0 },
       order: [] as string[],
       notIn: [] as string[],
     };
-    var a = (getAssessments(cid) || []).filter(function (x: any) {
+    var a = (getAssessments(cid) || []).filter(function (x: FvAssessment) {
       return x && x.id === aid;
     })[0];
     if (!GW || !a) return out;
@@ -175,7 +192,7 @@ export const DashInboxRollCall = (function () {
     GW.workInIds(cid, aid, ids).forEach(function (id: string) {
       inSet[id] = true;
     });
-    var byId: Record<string, any> = {};
+    var byId: Record<string, FvStudent> = {};
     roster.forEach(function (s: FvStudent) {
       byId[s.id] = s;
     });
@@ -185,7 +202,7 @@ export const DashInboxRollCall = (function () {
       var st = typeof getAssignmentStatus === 'function' ? getAssignmentStatus(cid, s.id, aid) : '';
       var status = st === 'EXC' ? 'excused' : st === 'NS' && !isIn ? 'missing' : '';
       var subs = isIn && typeof getGroupSubmissions === 'function' ? getGroupSubmissions(cid, s.id, aid) : [];
-      var own = subs.filter(function (x: any) {
+      var own = subs.filter(function (x: FvWorkSubmission) {
         return x.enrollment_id === s.id;
       })[0];
       var mine = own || subs[0] || null;
@@ -215,7 +232,7 @@ export const DashInboxRollCall = (function () {
           : status === 'missing'
             ? 'Missing'
             : 'Not In Yet';
-      var c = {
+      var c: RollCallRow = {
         sid: s.id,
         name: displayNameWithLast(s) || displayName(s),
         full: displayName(s),
@@ -447,7 +464,7 @@ export const DashInboxRollCall = (function () {
         opener.focus();
         return;
       }
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       if (t && t.closest && (t.closest('.dash-inbox-rc-pop') || opener.contains(t))) return;
       _open = null;
       _closePop(root);
@@ -559,7 +576,7 @@ export const DashInboxRollCall = (function () {
         items[to].focus({ preventScroll: true });
         return;
       }
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       var item = t && t.closest && t.closest('.dash-inbox-rc-item');
       if (item && pop.contains(item)) {
         e.stopPropagation();
@@ -722,11 +739,11 @@ export const DashInboxRollCall = (function () {
   function _bind(root: HTMLElement, cid: string) {
     var aid = root.getAttribute('data-aid') || '';
     root.addEventListener('focusin', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       if (t && t.matches && t.matches('.dash-inbox-rc-st')) _rove(root, t);
     });
     root.addEventListener('click', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       var el = t && t.closest && t.closest('[data-dash-rc]');
       if (!el || !root.contains(el) || _graderOpen()) return;
       var what = el.getAttribute('data-dash-rc');
@@ -785,7 +802,7 @@ export const DashInboxRollCall = (function () {
     root.addEventListener('keydown', function (e) {
       if (_graderOpen()) return;
       var k = e.key;
-      var t = e.target as any;
+      var t = e.target as HTMLElement;
       if (!t || !t.closest) return;
       // The piece button opens its list on Down; inside a popup the arrows move between its items.
       var pop = t.closest('.dash-inbox-rc-pop');

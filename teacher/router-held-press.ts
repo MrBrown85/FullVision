@@ -16,7 +16,7 @@ export const RouterHeldPress = (function () {
 
   function onPress(e: MouseEvent) {
     if (!armed || !armed.current() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    var t = e.target as any;
+    var t = e.target as HTMLElement;
     var row = t && t.closest ? t.closest('#sidebar-mount .student-row[data-sid]') : null;
     if (!row) return;
     e.preventDefault();
@@ -29,7 +29,7 @@ export const RouterHeldPress = (function () {
     if (!sid) return;
     var rows = document.querySelectorAll('#sidebar-mount .student-row[data-sid]');
     for (var i = 0; i < rows.length; i++) {
-      if (rows[i].getAttribute('data-sid') === sid) return (rows[i] as any).click();
+      if (rows[i].getAttribute('data-sid') === sid) return (rows[i] as HTMLElement).click();
     }
   }
   // Capture, at the window: before the row's own handler and the link follower (shared/link-nav.js).

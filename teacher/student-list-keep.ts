@@ -7,7 +7,7 @@
    invisible, not taken out of the layout, so its order, the student picked
    and its scroll stay as they were: going back to Assess, leaving the page
    or switching class all find it where it was, with nothing to put back. A
-   reload starts the list at its top, as any reload does. Such a view is
+   reload starts the list at its top, reload does. Such a view is
    opened from the toolbar's view switch (assign-views.js), which then has
    the focus, so focus is never left in the hidden list.
 

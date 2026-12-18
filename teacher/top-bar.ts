@@ -93,7 +93,7 @@ export const TopBar = (function () {
       if (btn) btn.style.display = '';
       return;
     }
-    var w = window as any;
+    var w = window;
     if (typeof w._populateDockUser === 'function') w._populateDockUser();
     if (w.UI && typeof w.UI.refreshSyncStatusUI === 'function') w.UI.refreshSyncStatusUI();
   }

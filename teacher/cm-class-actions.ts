@@ -187,39 +187,39 @@ export const CmClassActions = (function () {
         backup = FVBackupRestore.parseBackup(text);
       } catch (err) {
         backup = null;
-        (summary as any).textContent = (err as Error).message;
-        (nameField as any).hidden = true;
-        (okBtn as any).disabled = true;
+        (summary as Element).textContent = (err as Error).message;
+        (nameField as HTMLElement).hidden = true;
+        (okBtn as HTMLButtonElement).disabled = true;
         return;
       }
       var info = backup.courseInfo || {};
-      var students = ((backup.students || []) as any as any).length;
-      var assessments = ((backup.assessments || []) as any).length;
+      var students = (backup.students || []).length;
+      var assessments = (backup.assessments || []).length;
       var saved = (backup as any).savedAt ? new Date((backup as any).savedAt) : null;
       var line = plural(students, 'Student') + ' · ' + plural(assessments, 'Assessment');
       if (saved && !isNaN(saved.getTime()))
         line += ' · Saved ' + saved.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
-      (summary as any).innerHTML =
+      (summary as Element).innerHTML =
         '<div>' +
         esc(line) +
         '</div>' +
         (backup.courseInfo
           ? ''
           : '<div class="cm-restore-note">This backup is from before November 2026 and has no class settings. Set the grade and grading style in Class Details after restoring.</div>');
-      (nameInput as any).value = info.name || '';
-      (nameField as any).hidden = false;
-      (okBtn as any).disabled = false;
-      (nameInput as any).focus();
+      (nameInput as HTMLInputElement).value = info.name || '';
+      (nameField as HTMLElement).hidden = false;
+      (okBtn as HTMLButtonElement).disabled = false;
+      (nameInput as HTMLElement).focus();
     }
     function restore() {
       if (!backup) return;
-      var name = (nameInput as any).value.trim() || 'Restored Class';
+      var name = (nameInput as HTMLInputElement).value.trim() || 'Restored Class';
       var restored: ReturnType<typeof FVBackupRestore.restoreClassFromBackup>;
       try {
         restored = FVBackupRestore.restoreClassFromBackup(backup, { name: name });
       } catch (err) {
         console.error('Restore from backup failed:', err);
-        (summary as any).textContent = "This backup couldn't be restored.";
+        (summary as Element).textContent = "This backup couldn't be restored.";
         return;
       }
       close();
@@ -229,8 +229,7 @@ export const CmClassActions = (function () {
       showSyncToast('Restored ' + name + '.', 'success');
       restored.sent.catch(function (err) {
         console.error('import_json_restore failed:', err);
-        if (window.Sentry && typeof (window.Sentry as any).captureException === 'function')
-          (window.Sentry as any).captureException(err);
+        if (window.Sentry && typeof window.Sentry.captureException === 'function') window.Sentry.captureException(err);
         if (state.cmSelectedCourse === restored.cid) state.cmSelectedCourse = getActiveCourse();
         renderClassManager();
         showSyncToast("Couldn't restore " + name + '. The backup file is unchanged; try again.', 'info');
@@ -238,20 +237,20 @@ export const CmClassActions = (function () {
     }
     document.addEventListener('keydown', onKey, true);
     overlay.addEventListener('click', function (e) {
-      if (e.target === overlay || (e.target as any).id === 'cm-restore-cancel') return close();
-      if ((e.target as any).id === 'cm-restore-ok') restore();
+      if (e.target === overlay || (e.target as Element).id === 'cm-restore-cancel') return close();
+      if ((e.target as Element).id === 'cm-restore-ok') restore();
     });
-    (nameInput as any).addEventListener('keydown', function (e: KeyboardEvent) {
+    (nameInput as HTMLElement).addEventListener('keydown', function (e: KeyboardEvent) {
       if (e.key === 'Enter') restore();
     });
-    (fileInput as any).addEventListener('change', function () {
-      var file = (fileInput as any).files && (fileInput as any).files[0];
+    (fileInput as Element).addEventListener('change', function () {
+      var file = (fileInput as HTMLInputElement).files && (fileInput as HTMLInputElement).files![0];
       if (!file) return;
       file.text().then(showFile, function () {
         showFile('');
       });
     });
-    (fileInput as any).focus();
+    (fileInput as HTMLElement).focus();
   }
 
   function cmDuplicateCourse(sourceCid: string) {
@@ -290,25 +289,25 @@ export const CmClassActions = (function () {
     }
     document.addEventListener('keydown', onKey, true);
     overlay.addEventListener('click', function (e) {
-      if (e.target === overlay || (e.target as any).id === 'cm-dup-cancel') return close();
-      var chip = (e.target as any).closest('[data-action="cmBlockChip"]');
+      if (e.target === overlay || (e.target as Element).id === 'cm-dup-cancel') return close();
+      var chip = (e.target as HTMLElement).closest<HTMLElement>('[data-action="cmBlockChip"]');
       if (chip) {
         e.stopPropagation();
         blockChipSelect(chip);
         return;
       }
-      if ((e.target as any).id === 'cm-dup-ok') {
+      if ((e.target as Element).id === 'cm-dup-ok') {
         var block = readBlockPicker('cm-dup-block');
         close();
         _cmDuplicateCourse(sourceCid, block);
       }
     });
     overlay.addEventListener('input', function (e) {
-      if ((e.target as any).classList.contains('cm-block-other'))
+      if ((e.target as Element).classList.contains('cm-block-other'))
         blockOtherInput(e.target as HTMLInputElement & { dataset: { picker: string } });
     });
     var first = overlay.querySelector('.cm-block-picker .seg-btn');
-    if (first) (first as any).focus();
+    if (first) (first as HTMLElement).focus();
   }
 
   function _cmDuplicateCourse(sourceCid: string, block: string) {

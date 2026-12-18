@@ -23,6 +23,7 @@
    shows the photo. */
 import { DashBulletinsStrip } from './dash-bulletins-strip.ts';
 import { esc } from '../shared/html.ts';
+import type { Bulletin } from '../shared/data-bulletins.ts';
 
 export const DashBulletins = (function () {
   'use strict';
@@ -56,11 +57,11 @@ export const DashBulletins = (function () {
   /**
    *@param today 'YYYY-MM-DD'
    */
-  function _stillPinned(b: any, today: string) {
+  function _stillPinned(b: Bulletin, today: string) {
     return !!b.pinned && !(b.pinned_until && String(b.pinned_until) < today);
   }
 
-  function _timeOf(b: any) {
+  function _timeOf(b: Bulletin) {
     return String((b && (b.posted_at || b.created_at)) || '');
   }
 
@@ -68,7 +69,7 @@ export const DashBulletins = (function () {
    * has run out is not a pin), then the latest. At most three.
    *@param today 'YYYY-MM-DD'
    **/
-  function pick(list: any[], today: string): any[] {
+  function pick(list: Bulletin[], today: string): Bulletin[] {
     var all = (list || []).filter(Boolean);
     var lead = all
       .filter(function (b) {
@@ -96,14 +97,14 @@ export const DashBulletins = (function () {
   }
 
   /** "Reminder", "Announcement" or "Photo of the Board".*/
-  function kindText(b: any) {
+  function kindText(b: Bulletin) {
     if (b.kind === 'reminder') return 'Reminder';
     var h = _helpers();
     return h ? h.kindLabel(b) : 'Announcement';
   }
 
   /** " · Until Thu" for a reminder that has an end day: the wide tile's card says it after Reminder.*/
-  function untilText(b: any) {
+  function untilText(b: Bulletin) {
     var h = _helpers();
     if (!b || b.kind !== 'reminder' || !b.pinned_until || !h) return '';
     return ' \u00b7 Until ' + String(h.dateLabel(String(b.pinned_until))).split(',')[0];
@@ -116,7 +117,7 @@ export const DashBulletins = (function () {
   }
 
   /** The first line of a bulletin's words, or what stands in for them.*/
-  function firstLine(b: any) {
+  function firstLine(b: Bulletin) {
     var lines = String(b.body || '').split(/\r?\n/);
     for (var i = 0; i < lines.length; i++) {
       var t = lines[i].trim();
@@ -128,7 +129,7 @@ export const DashBulletins = (function () {
     return 'A bulletin';
   }
 
-  function isFresh(b: any, nowMs: number) {
+  function isFresh(b: Bulletin, nowMs: number) {
     if (b.waiting) return !b.stalled;
     var at = new Date(_timeOf(b)).getTime();
     return !isNaN(at) && nowMs - at < JUST_NOW_MS && nowMs - at > -JUST_NOW_MS;
@@ -137,7 +138,7 @@ export const DashBulletins = (function () {
   /**
    * The time as the Dashboard artboard writes it: "Just Now", the time alone for today ("10:15"), the weekday alone for the last six days ("Mon"), "Yesterday", and "Nov 9" after that.
    **/
-  function timeText(b: any, now: Date) {
+  function timeText(b: Bulletin, now: Date) {
     if (isFresh(b, now.getTime())) return 'Just Now';
     var h = _helpers();
     var label = h ? h.timeLabel(_timeOf(b), now) : '';
@@ -149,7 +150,7 @@ export const DashBulletins = (function () {
   /**
    * The time with its full day and clock, for the accessible name: "Just Now", "10:15 a.m.", "Monday 8:42 a.m.".
    **/
-  function timeFull(b: any, now: Date) {
+  function timeFull(b: Bulletin, now: Date) {
     if (isFresh(b, now.getTime())) return 'Just Now';
     var h = _helpers();
     return h ? h.timeLabel(_timeOf(b), now) : '';
@@ -158,7 +159,7 @@ export const DashBulletins = (function () {
   /**
    * One row, as the tile draws it.
    **/
-  function rowModel(b: any, cid: string, now: Date) {
+  function rowModel(b: Bulletin, cid: string, now: Date) {
     var q = '/bulletins?course=' + encodeURIComponent(cid);
     var label = bulletinSeenText(Number(b.seen) || 0, Number(b.can_see) || 0);
     var split = label.indexOf(' · ');
@@ -326,7 +327,7 @@ export const DashBulletins = (function () {
     // A file is being dragged over the Inbox: its cover is up (dash-inbox-drop.js shows it by clearing `hidden`).
     if (row.querySelector('.dash-inbox-drop-cover:not([hidden])')) return true;
     // Keyboard focus on a control with an id is put back after the draw; on a text box or a control that cannot be found again, the draw waits.
-    var a = document.activeElement as any;
+    var a = document.activeElement as HTMLElement;
     if (
       a &&
       a !== document.body &&
@@ -403,7 +404,7 @@ export const DashBulletins = (function () {
     var cid = _cid;
     if (!cid || typeof getBulletinPage !== 'function') return;
     var list = getBulletins(cid);
-    t.querySelectorAll('img.dash-bulletins-pic:not([data-asked])').forEach(function (img: any) {
+    t.querySelectorAll<HTMLImageElement>('img.dash-bulletins-pic:not([data-asked])').forEach(function (img) {
       img.setAttribute('data-asked', '1');
       var b = list.filter(function (x) {
         return String(x.id) === img.getAttribute('data-bulletin-id');

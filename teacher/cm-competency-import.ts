@@ -1096,9 +1096,9 @@ export const CmCompetencyImport = (function () {
           ? '. For example, ' +
             (preview.example as any).name +
             ' goes from ' +
-            (preview.example as any).before +
+            (preview.example as Element).before +
             ' to ' +
-            (preview.example as any).after +
+            (preview.example as Element).after +
             '.'
           : '.') +
         ' Marks you\u2019ve already copied into MyEd won\u2019t change there.'

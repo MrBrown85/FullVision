@@ -33,6 +33,15 @@ import { esc } from '../shared/html.ts';
 
 export type CompRow = { id: string; name: string; n: number; tagIds: string[]; levels: Record<string, number> };
 
+/** What the Dashboard hands the competency tile (the draw's own options). */
+export interface CompOpts {
+  cid: string;
+  allStudents?: FvStudent[];
+  compPage?: string;
+  compSpan?: string;
+  todayStr?: string;
+}
+
 export const DashCompetencies = (function () {
   'use strict';
 
@@ -84,7 +93,7 @@ export const DashCompetencies = (function () {
    * dates hold today) or the year. A class with no terms, or today outside
    * every one, counts the year.
    **/
-  function periodOf(opts: any): { span: string; term: any; today: string } {
+  function periodOf(opts: CompOpts): { span: string; term: FvReportingTerm | null; today: string } {
     var cid = String(opts.cid);
     var today = String(opts.todayStr || (typeof courseToday === 'function' ? courseToday(cid) : '')).slice(0, 10);
     var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
@@ -97,7 +106,7 @@ export const DashCompetencies = (function () {
 
   /** The day an assessment is dated, as 'YYYY-MM-DD', or ''.
    **/
-  function _dayOf(a: any) {
+  function _dayOf(a: FvAssessment | null | undefined) {
     return String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
   }
 
@@ -105,15 +114,15 @@ export const DashCompetencies = (function () {
    * dated inside the term in the term (undated work is in no term). Drafts
    * are left out: they take no work.
    **/
-  function assessmentsIn(cid: string, period: { span: string; term: any }): any[] {
-    return getAssignedAssessments(cid).filter(function (a: any) {
+  function assessmentsIn(cid: string, period: { span: string; term: FvReportingTerm | null }): FvAssessment[] {
+    return getAssignedAssessments(cid).filter(function (a: FvAssessment) {
       if (period.span !== 'term') return true;
       var d = _dayOf(a);
-      return !!d && d >= period.term.starts_on && d <= period.term.ends_on;
+      return !!d && d >= period.term!.starts_on && d <= period.term!.ends_on;
     });
   }
 
-  function _words(opts: any) {
+  function _words(opts: CompOpts) {
     return periodOf(opts).span === 'term' ? 'This Term' : 'This Year';
   }
 
@@ -130,23 +139,23 @@ export const DashCompetencies = (function () {
    * outside a folder. A row has how many of the period's assessments carry
    * it and each student's level on it (0 for no mark).
    **/
-  function curricularModel(opts: any): {
+  function curricularModel(opts: CompOpts): {
     groups: { folder: string; rows: CompRow[] }[];
     none: { id: string; name: string; tagIds: string[] }[];
   } {
     var cid = String(opts.cid);
     var period = periodOf(opts);
     var students = opts.allStudents || [];
-    var ids = students.map(function (s: any) {
+    var ids = students.map(function (s: FvStudent) {
       return s.id;
     });
     var assessed = assessmentsIn(cid, period);
     var read = function () {
-      var rowOf = function (sec: any): CompRow {
-        var tagIds = (sec.tags || []).map(function (t: any) {
+      var rowOf = function (sec: FvSection): CompRow {
+        var tagIds = (sec.tags || []).map(function (t: FvTag) {
           return t.id;
         });
-        var n = assessed.filter(function (a: any) {
+        var n = assessed.filter(function (a: FvAssessment) {
           return (a.tagIds || []).some(function (t: string) {
             return tagIds.indexOf(t) >= 0;
           });
@@ -169,7 +178,7 @@ export const DashCompetencies = (function () {
         .concat([{ folder: '', secs: grouped.ungrouped }]);
       var groups: { folder: string; rows: CompRow[] }[] = [];
       var none: { id: string; name: string; tagIds: string[] }[] = [];
-      buckets.forEach(function (b: { folder: string; secs: unknown[] }) {
+      buckets.forEach(function (b: { folder: string; secs: FvSection[] }) {
         var rows: CompRow[] = [];
         b.secs.forEach(function (sec) {
           var r = rowOf(sec);
@@ -190,14 +199,14 @@ export const DashCompetencies = (function () {
       return { groups: groups, none: none };
     };
     return period.span === 'term' && typeof readAsOfTerm === 'function'
-      ? readAsOfTerm(cid, period.term.ordinal, read)
+      ? readAsOfTerm(cid, period.term!.ordinal, read)
       : read();
   }
 
   /** Each Core Competency tagged in the period with how many assessments
    * carry it, the most tagged first; and those not tagged.
    **/
-  function coreModel(opts: any): {
+  function coreModel(opts: CompOpts): {
     rows: { id: string; name: string; n: number }[];
     none: { id: string; name: string }[];
   } {
@@ -206,7 +215,7 @@ export const DashCompetencies = (function () {
     var rows: { id: string; name: string; n: number }[] = [];
     var none: { id: string; name: string }[] = [];
     CORE_COMPETENCIES.forEach(function (cc) {
-      var n = assessed.filter(function (a: any) {
+      var n = assessed.filter(function (a: FvAssessment) {
         return (a.coreCompetencyIds || []).indexOf(cc.id) >= 0;
       }).length;
       if (n) rows.push({ id: cc.id, name: cc.label, n: n });
@@ -232,7 +241,7 @@ export const DashCompetencies = (function () {
   /** Counted over: this term's name | Year. Drawn only where the class has a
    * term now.
    **/
-  function _spanSwitch(page: string, period: { span: string; term: any }) {
+  function _spanSwitch(page: string, period: { span: string; term: FvReportingTerm | null }) {
     if (!period.term) return '';
     var pick = function (key: string, label: string) {
       var on = period.span === key;
@@ -254,7 +263,7 @@ export const DashCompetencies = (function () {
     };
     return (
       '<div class="seg seg-sm dash-comp-span" role="group" aria-label="Counted over">' +
-      pick('term', period.term.label || 'Term') +
+      pick('term', period.term!.label || 'Term') +
       pick('year', 'Year') +
       '</div>'
     );
@@ -264,8 +273,8 @@ export const DashCompetencies = (function () {
    **/
   function _subhead(
     page: string,
-    opts: any,
-    period: { span: string; term: any },
+    opts: CompOpts,
+    period: { span: string; term: FvReportingTerm | null },
     linkText: string,
     href: string,
     head: string,
@@ -335,7 +344,7 @@ export const DashCompetencies = (function () {
   /** One student's tick: their level on the competency, the hollow one with
    * no mark. A button named for the student and the level.
    **/
-  function _tick(key: string, st: any, level: number) {
+  function _tick(key: string, st: FvStudent, level: number) {
     var word = level ? levelName(level) : 'No Mark Yet';
     var open = !!_open && _open.key === key && _open.level === level && _open.sid === st.id;
     return (
@@ -357,11 +366,11 @@ export const DashCompetencies = (function () {
     );
   }
 
-  function _row(cid: string, r: CompRow, students: any[]) {
+  function _row(cid: string, r: CompRow, students: FvStudent[]) {
     var key = 's:' + r.id;
     // The strongest first, those with no mark last; the class list's order within a level.
     var order = students
-      .map(function (st: any, i: number) {
+      .map(function (st: FvStudent, i: number) {
         return { st: st, i: i, level: r.levels[st.id] || 0 };
       })
       .sort(function (a, b) {
@@ -390,7 +399,7 @@ export const DashCompetencies = (function () {
     );
   }
 
-  function curricularPage(opts: any) {
+  function curricularPage(opts: CompOpts) {
     var cid = String(opts.cid);
     var period = periodOf(opts);
     var students = opts.allStudents || [];
@@ -424,7 +433,7 @@ export const DashCompetencies = (function () {
     );
   }
 
-  function corePage(opts: any) {
+  function corePage(opts: CompOpts) {
     var cid = String(opts.cid);
     var period = periodOf(opts);
     var m = coreModel(opts);
@@ -457,7 +466,7 @@ export const DashCompetencies = (function () {
   /** The tile. opts is what DashOverview.renderOverviewPanel was given,
    * with compPage and compSpan added.
    **/
-  function html(opts: any): string {
+  function html(opts: CompOpts): string {
     var page = pageOf(opts && opts.compPage);
     var tabs = PAGES.map(function (p) {
       var on = p.key === page;
@@ -557,7 +566,7 @@ export const DashCompetencies = (function () {
   var _open: { cid: string; key: string; level: number; sid: string } | null = null;
   /** What the last draw was given: the list is drawn from it without a redraw.
    **/
-  var _last: any = null;
+  var _last: CompOpts | null = null;
   /** Where focus was when the page was last drawn, to put it back after.
    **/
   var _refocus: { pop?: boolean; sid?: string; key?: string } | null = null;
@@ -571,14 +580,14 @@ export const DashCompetencies = (function () {
    * next step: what the old Level Mix bar's segment opened. '' when the
    * level is gone (another term, a removed score).
    **/
-  function popBody(opts: any, open: { key: string; level: number }) {
+  function popBody(opts: CompOpts, open: { key: string; level: number }) {
     var cid = String(opts.cid);
     var period = periodOf(opts);
     var read = function () {
       return DashInsights.popHtml(cid, opts.allStudents || [], { key: open.key, level: open.level });
     };
     return period.span === 'term' && typeof readAsOfTerm === 'function'
-      ? readAsOfTerm(cid, period.term.ordinal, read)
+      ? readAsOfTerm(cid, period.term!.ordinal, read)
       : read();
   }
 
