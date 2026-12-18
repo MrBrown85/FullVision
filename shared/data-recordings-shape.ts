@@ -20,7 +20,7 @@ export const RecordingShape = (function () {
     return v == null ? v : JSON.parse(JSON.stringify(v));
   }
 
-  function str(v: any, d: string) {
+  function str(v: string | undefined, d: string) {
     return typeof v === 'string' ? v : d;
   }
 
