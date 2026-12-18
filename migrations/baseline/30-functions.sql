@@ -722,6 +722,88 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.mark_clear_all(p_enrollment_ids uuid[], p_assessment_ids uuid[], p_at timestamp with time zone)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare _n int; _s record; _v boolean; _st boolean; _c boolean;
+begin
+    -- A score with no part newer than the Clear goes whole, as before (its Note for the Report with it).
+    delete from score s
+     where s.enrollment_id = any(p_enrollment_ids) and s.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'value', s.updated_at) > p_at)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'status', s.updated_at) > p_at)
+       and not (fv_private.mark_held(s.enrollment_id, s.assessment_id, 'comment', s.updated_at) > p_at);
+    get diagnostics _n = row_count;
+    -- One with a newer part keeps that part and loses the rest.
+    for _s in
+        select s.id, s.enrollment_id, s.assessment_id, s.updated_at from score s
+         where s.enrollment_id = any(p_enrollment_ids) and s.assessment_id = any(p_assessment_ids)
+    loop
+        _v := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'value', _s.updated_at) > p_at;
+        _st := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'status', _s.updated_at) > p_at;
+        _c := fv_private.mark_held(_s.enrollment_id, _s.assessment_id, 'comment', _s.updated_at) > p_at;
+        perform fv_private.mark_freeze_score(_s.enrollment_id, _s.assessment_id, _s.updated_at);
+        update score
+           set value = case when _v then value end,
+               modifier = case when _v then modifier else 0 end,
+               out_of = case when _v then out_of end,
+               status = case when _st then status end,
+               comment = case when _c then comment end,
+               updated_at = now()
+         where id = _s.id;
+        _n := _n + 1;
+    end loop;
+    delete from rubric_score r
+     where r.enrollment_id = any(p_enrollment_ids) and r.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(r.enrollment_id, r.assessment_id, 'crit:' || r.criterion_id::text, r.updated_at) > p_at);
+    delete from tag_score t
+     where t.enrollment_id = any(p_enrollment_ids) and t.assessment_id = any(p_assessment_ids)
+       and not (fv_private.mark_held(t.enrollment_id, t.assessment_id, 'tag:' || t.tag_id::text, t.updated_at) > p_at);
+    insert into mark_change (enrollment_id, assessment_id, part, changed_at)
+    select e, a, 'all', p_at
+      from unnest(p_enrollment_ids) as e, unnest(p_assessment_ids) as a
+     where fv_owns_score_cell(e, a)
+    on conflict (enrollment_id, assessment_id, part)
+    do update set changed_at = greatest(mark_change.changed_at, excluded.changed_at);
+    return _n;
+end; $function$;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_freeze_score(p_enrollment_id uuid, p_assessment_id uuid, p_row_at timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- The score row's three parts with no time of their own keep the one mark_held gives them, before a save moves
+    -- the row's updated_at.
+    insert into public.mark_change (enrollment_id, assessment_id, part, changed_at)
+    select p_enrollment_id, p_assessment_id, p.part, least(p_row_at, fv_private.mark_rule_since())
+      from unnest(array['value', 'status', 'comment']) as p(part)
+     where p_row_at is not null
+    on conflict (enrollment_id, assessment_id, part) do nothing;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_held(p_enrollment_id uuid, p_assessment_id uuid, p_part text, p_row_at timestamp with time zone)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- The part's own time, else its row's, but never later than this rule's start: a part with no time of its own
+    -- was last changed before it (a save since would have kept one), or never (a row made by a save of another part).
+    -- Never earlier than a Clear that covers it (the check boxes have none).
+    -- Row security keeps it to the caller's own marks.
+    select greatest(
+        coalesce((select m.changed_at from public.mark_change m
+                   where m.enrollment_id = p_enrollment_id and m.assessment_id = p_assessment_id and m.part = p_part),
+                 least(p_row_at, fv_private.mark_rule_since())),
+        (select max(m.changed_at) from public.mark_change m
+          where m.enrollment_id = p_enrollment_id and m.assessment_id = p_assessment_id
+            and (m.part = 'all' and p_part not like 'check:%'
+                 or m.part = 'marks' and (p_part = 'value' or p_part like 'crit:%' or p_part like 'tag:%'))));
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.mark_lock_first(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -751,6 +833,29 @@ begin
     -- Then the class.
     perform _grade_return_lock_first(_course);
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_rule_since()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Owner only by its table: no role can read the row but through this. It names no row of any teacher's.
+    select applied_at from public.fv_newer_wins_marker where name = 'marks';
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_stamp(p_enrollment_id uuid, p_assessment_id uuid, p_part text, p_at timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Nothing for a mark that is not the caller's own: the save that called this does with it what it did before.
+    insert into public.mark_change (enrollment_id, assessment_id, part, changed_at)
+    select p_enrollment_id, p_assessment_id, p_part, p_at
+     where public.fv_owns_score_cell(p_enrollment_id, p_assessment_id)
+    on conflict (enrollment_id, assessment_id, part)
+    do update set changed_at = greatest(public.mark_change.changed_at, excluded.changed_at);
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.newer_wins_since()
@@ -6088,23 +6193,22 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid)
+CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS integer
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int;
+declare _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
     perform fv_private.class_lock_first(array(select course_id from assessment where id = p_assessment_id));
-
-    delete from score        where assessment_id = p_assessment_id;
-    get diagnostics _n = row_count;
-    delete from rubric_score where assessment_id = p_assessment_id;
-    delete from tag_score    where assessment_id = p_assessment_id;
-    return _n;
+    -- The newer change wins (2026121801), its time read once the lock is held.
+    _at := fv_private.change_time(p_made_ms_ago);
+    return fv_private.mark_clear_all(
+        array(select en.id from assessment a join enrollment en on en.course_id = a.course_id where a.id = p_assessment_id),
+        array[p_assessment_id], _at);
 end; $function$;
 
 CREATE OR REPLACE FUNCTION public.clear_data()
@@ -6130,62 +6234,66 @@ begin
     return jsonb_build_object('courses', _c_count, 'students', _s_count);
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid)
+CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS integer
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int;
+declare _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
     perform fv_private.class_lock_first(array[p_course_id]);
+    -- The newer change wins (2026121801), its time read once the lock is held.
+    _at := fv_private.change_time(p_made_ms_ago);
     -- 2026121715: a piece in Recently Deleted keeps its marks, to come back whole.
-
-    delete from score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    get diagnostics _n = row_count;
-    delete from rubric_score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    delete from tag_score
-     where enrollment_id = p_enrollment_id
-       and assessment_id in (select id from assessment where course_id = p_course_id and deleted_at is null);
-    return _n;
+    return fv_private.mark_clear_all(
+        array[p_enrollment_id],
+        array(select id from assessment where course_id = p_course_id and deleted_at is null), _at);
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.clear_score(p_enrollment_id uuid, p_assessment_id uuid)
+CREATE OR REPLACE FUNCTION public.clear_score(p_enrollment_id uuid, p_assessment_id uuid, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _keep boolean;
+declare _id uuid; _keep boolean; _row_at timestamptz;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score or mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select id,
            status is not null
            or nullif(btrim(comment), '') is not null
-           or report_note is not null
-      into _id, _keep
+           or report_note is not null,
+           updated_at
+      into _id, _keep, _row_at
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
 
-    if _id is not null then
+    -- The newer change wins (2026121801): only what is no newer than this Clear is cleared.
+    if _id is not null and not (fv_private.mark_held(p_enrollment_id, p_assessment_id, 'value', _row_at) > _at) then
+        perform fv_private.mark_freeze_score(p_enrollment_id, p_assessment_id, _row_at);
         if _keep then
             update score set value = null, modifier = 0, updated_at = now() where id = _id;
         else
             delete from score where id = _id;
         end if;
     end if;
-    delete from rubric_score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
-    delete from tag_score    where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+    delete from rubric_score r
+     where r.enrollment_id = p_enrollment_id and r.assessment_id = p_assessment_id
+       and not (fv_private.mark_held(p_enrollment_id, p_assessment_id, 'crit:' || r.criterion_id::text, r.updated_at) > _at);
+    delete from tag_score t
+     where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment_id
+       and not (fv_private.mark_held(p_enrollment_id, p_assessment_id, 'tag:' || t.tag_id::text, t.updated_at) > _at);
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, 'marks', _at);
 end; $function$;
 
 CREATE OR REPLACE FUNCTION public.clear_section_override(p_enrollment_id uuid, p_section_id uuid)
@@ -14521,17 +14629,30 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text)
+CREATE OR REPLACE FUNCTION public.save_score_comment(p_enrollment_id uuid, p_assessment_id uuid, p_comment text, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid;
+declare _id uuid; _row_at timestamptz;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
-    select id into _id from score
-     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+    -- The piece, the student, then the class, before any score row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
+
+    select id, updated_at into _id, _row_at from score
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
+       for update;
+    -- The newer change wins (2026121801): one older than the comment held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, 'comment', _row_at) > _at then
+        return _id;
+    end if;
+    perform fv_private.mark_freeze_score(p_enrollment_id, p_assessment_id, _row_at);
 
     if _id is null then
         insert into score (enrollment_id, assessment_id, comment)
@@ -14540,6 +14661,7 @@ begin
     else
         update score set comment = p_comment, updated_at = now() where id = _id;
     end if;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, 'comment', _at);
     return _id;
 end; $function$;
 
@@ -15646,17 +15768,22 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean)
+CREATE OR REPLACE FUNCTION public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS boolean
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
+declare _row_at timestamptz; _found boolean;
+    _part text := 'check:' || p_check_id::text;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     -- The check must sit in the rubric the assessment uses. Row security on
     -- the joined tables keeps this to the teacher's own classes.
@@ -15671,15 +15798,25 @@ begin
             using errcode = '22023';
     end if;
 
+    select created_at, true into _row_at, _found from rubric_check_score
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and check_id = p_check_id
+       for update;
+    -- The newer change wins (2026121801): one older than the box held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, _part, _row_at) > _at then
+        return coalesce(_found, false);
+    end if;
+
     if coalesce(p_on, false) then
         insert into rubric_check_score (enrollment_id, assessment_id, check_id)
         values (p_enrollment_id, p_assessment_id, p_check_id)
         on conflict do nothing;
+        perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, _part, _at);
         return true;
     end if;
 
     delete from rubric_check_score
      where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and check_id = p_check_id;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, _part, _at);
     return false;
 end;
 $function$;
@@ -15731,24 +15868,33 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text)
+CREATE OR REPLACE FUNCTION public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_status text, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid;
+declare _id uuid; _row_at timestamptz;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
     if p_status is not null and p_status not in ('NS','EXC','LATE') then
         raise exception 'invalid status %', p_status using errcode = '22023';
     end if;
 
-    select id into _id
-      from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+    select id, updated_at into _id, _row_at
+      from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
+       for update;
+    -- The newer change wins (2026121801): one older than the status held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, 'status', _row_at) > _at then
+        return _id;
+    end if;
+    perform fv_private.mark_freeze_score(p_enrollment_id, p_assessment_id, _row_at);
 
     if _id is null then
         insert into score (enrollment_id, assessment_id, status)
@@ -15757,6 +15903,7 @@ begin
     else
         update score set status = p_status, updated_at = now() where id = _id;
     end if;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, 'status', _at);
     return _id;
 end; $function$;
 
@@ -17381,23 +17528,34 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint DEFAULT 0, p_comment text DEFAULT NULL::text, p_beyond text DEFAULT NULL::text, p_own_comment text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint DEFAULT 0, p_comment text DEFAULT NULL::text, p_beyond text DEFAULT NULL::text, p_own_comment text DEFAULT NULL::text, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _note text; _beyond text; _own text;
+declare _id uuid; _note text; _beyond text; _own text; _row_at timestamptz;
+    _part text := 'crit:' || p_criterion_id::text;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any mark row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
+
+    select id, comment, beyond, own_comment, updated_at into _id, _note, _beyond, _own, _row_at from rubric_score
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and criterion_id = p_criterion_id
+       for update;
+    -- The newer change wins (2026121801): one older than the mark held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, _part, _row_at) > _at then
+        return _id;
+    end if;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, _part, _at);
 
     if p_value is null or p_value = 0 then
         -- No level: keep the row only for its notes.
-        select comment, beyond, own_comment into _note, _beyond, _own from rubric_score
-         where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and criterion_id = p_criterion_id;
         if p_comment is not null then _note := nullif(p_comment, ''); end if;
         if p_beyond is not null then _beyond := nullif(p_beyond, ''); end if;
         if p_own_comment is not null then _own := nullif(p_own_comment, ''); end if;
@@ -17428,40 +17586,53 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint DEFAULT NULL::smallint, p_out_of numeric DEFAULT NULL::numeric)
+CREATE OR REPLACE FUNCTION public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint DEFAULT NULL::smallint, p_out_of numeric DEFAULT NULL::numeric, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
 declare
-    _id uuid; _old_v numeric; _old_m smallint; _old_o numeric;
+    _id uuid; _old_v numeric; _old_m smallint; _old_o numeric; _row_at timestamptz;
     _m smallint := coalesce(p_modifier, 0);
     _o numeric;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, then the class, before any score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
     if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
         raise exception 'bad_out_of' using errcode = '22023',
             detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
     end if;
-    -- A new row: its total is the one given (0 and a cleared score have none).
-    _o := case when p_value is null or p_out_of = 0 then null else p_out_of end;
 
-    insert into score (enrollment_id, assessment_id, value, modifier, out_of)
-    values (p_enrollment_id, p_assessment_id, p_value, _m, _o)
-    on conflict (enrollment_id, assessment_id) do nothing
-    returning id into _id;
-
-    if _id is not null then
-        return _id;
-    end if;
-
-    select id, value, modifier, out_of into _id, _old_v, _old_m, _old_o
+    select id, value, modifier, out_of, updated_at into _id, _old_v, _old_m, _old_o, _row_at
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
+    -- The newer change wins (2026121801): one older than the mark held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, 'value', _row_at) > _at then
+        return _id;
+    end if;
+    perform fv_private.mark_freeze_score(p_enrollment_id, p_assessment_id, _row_at);
+
+    if _id is null then
+        -- A new row: its total is the one given (0 and a cleared score have none).
+        _o := case when p_value is null or p_out_of = 0 then null else p_out_of end;
+        insert into score (enrollment_id, assessment_id, value, modifier, out_of)
+        values (p_enrollment_id, p_assessment_id, p_value, _m, _o)
+        on conflict (enrollment_id, assessment_id) do nothing
+        returning id into _id;
+        if _id is not null then
+            perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, 'value', _at);
+            return _id;
+        end if;
+        select id, value, modifier, out_of into _id, _old_v, _old_m, _old_o
+          from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
+           for update;
+    end if;
 
     -- Null keeps the row's total; 0 and a cleared score clear it; a number sets it.
     _o := case when p_value is null or p_out_of = 0 then null when p_out_of is null then _old_o else p_out_of end;
@@ -17470,6 +17641,7 @@ begin
         update score set value = p_value, modifier = _m, out_of = _o, scored_at = now(), updated_at = now()
          where id = _id;
     end if;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, 'value', _at);
     return _id;
 end; $function$;
 
@@ -17583,18 +17755,22 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_tag_score(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid, p_value integer, p_modifier smallint DEFAULT 0, p_comment text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.upsert_tag_score(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid, p_value integer, p_modifier smallint DEFAULT 0, p_comment text DEFAULT NULL::text, p_made_ms_ago bigint DEFAULT NULL::bigint)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _rubric uuid; _mode text; _note text;
+declare _id uuid; _rubric uuid; _mode text; _note text; _row_at timestamptz;
+    _part text := 'tag:' || p_tag_id::text;
+    _at timestamptz;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
     -- The piece, the student, the competency, then the class, before any mark or score row: the one order every writer of marks
     -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
     perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id, p_tag_id);
+    -- The change's time is read once the lock is held, so saves that waited on one another keep their order.
+    _at := fv_private.change_time(p_made_ms_ago);
 
     select rubric_id, score_mode into _rubric, _mode from assessment where id = p_assessment_id;
     if _rubric is not null then
@@ -17602,17 +17778,29 @@ begin
     end if;
 
     if _mode in ('points', 'complete') then
+        -- Checked before the competency rows go: an older save deletes nothing.
+        select id, updated_at into _id, _row_at from score
+         where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
+        if fv_private.mark_held(p_enrollment_id, p_assessment_id, 'value', _row_at) > _at then
+            return _id;
+        end if;
         delete from tag_score
          where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and tag_id = p_tag_id;
-        return upsert_score(p_enrollment_id, p_assessment_id, p_value);
+        return upsert_score(p_enrollment_id, p_assessment_id, p_value, p_made_ms_ago => p_made_ms_ago);
     end if;
+
+    select id, comment, updated_at into _id, _note, _row_at from tag_score
+     where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and tag_id = p_tag_id
+       for update;
+    -- The newer change wins (2026121801): one older than the mark held changes nothing.
+    if fv_private.mark_held(p_enrollment_id, p_assessment_id, _part, _row_at) > _at then
+        return _id;
+    end if;
+    perform fv_private.mark_stamp(p_enrollment_id, p_assessment_id, _part, _at);
 
     if p_value is null or p_value = 0 then
         -- No level: keep the row only for its comment.
-        if p_comment is null then
-            select comment into _note from tag_score
-             where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id and tag_id = p_tag_id;
-        else
+        if p_comment is not null then
             _note := nullif(p_comment, '');
         end if;
         if _note is null then
