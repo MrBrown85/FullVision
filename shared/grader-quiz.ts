@@ -12,6 +12,17 @@
    quizzes rules) over the quiz and tries this page has already loaded (QuizData.get,
    QuizTries.get). Nothing here is a rule of its own and nothing writes a score. Behind the quizCard
    build switch: with it off, work() answers null and every count is as it was. */
+/** One quiz piece's answers waiting to be graded (quizWork's answer). */
+interface QuizWorkRead {
+  waiting: Record<string, boolean>;
+  assessing: Record<string, boolean>;
+  sids: string[];
+  sent: number;
+  toAssess: number;
+  at: string;
+  from: string;
+}
+
 export const GraderQuiz = (function () {
   'use strict';
 
@@ -21,7 +32,7 @@ export const GraderQuiz = (function () {
   }
 
   // One pass (a draw, a count) reads each quiz once: the answers are kept until the page is next idle.
-  let _seen: Record<string, any> = {};
+  let _seen: Record<string, QuizWorkRead | null> = {};
   let _clear = false;
 
   /**
@@ -57,9 +68,9 @@ export const GraderQuiz = (function () {
   }
 
   function _readQuiz(cid: string, aid: string) {
-    const QR = (window as any).QuizResults;
+    const QR = (window as any).QuizResults; // model() asks for a third argument its callers here leave out
     // null until the quiz and its tries are read.
-    const m = QR ? QR.model(cid, aid) : null;
+    const m: ReturnType<typeof QuizResults.model> = QR ? QR.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
     const out: {
       waiting: Record<string, boolean>;
@@ -70,11 +81,11 @@ export const GraderQuiz = (function () {
       at: string;
       from: string;
     } = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '', from: '' };
-    m.students.forEach(function (s: any) {
+    m.students.forEach(function (s) {
       if (!s.sug.tries.length || s.locked || s.status === 'NS' || s.status === 'EXC') return;
       // Text answers not assessed, on any sent try: the results screen's own toAssess (call 2: every sent answer).
       let text = 0;
-      s.sug.tries.forEach(function (t: any) {
+      s.sug.tries.forEach(function (t) {
         text += t.waiting;
       });
       // A try nobody confirmed: none confirmed yet, or the one that counts is not the one confirmed. Same
@@ -91,7 +102,7 @@ export const GraderQuiz = (function () {
       out.waiting[s.sid] = true;
       out.sids.push(s.sid);
       let last = '';
-      s.sug.tries.forEach(function (t: any) {
+      s.sug.tries.forEach(function (t) {
         if (t.sent_at && String(t.sent_at) > last) last = String(t.sent_at);
       });
       if (last > out.at) out.at = last;
@@ -162,7 +173,7 @@ export const GraderQuiz = (function () {
         .then(function () {
           return QuizData.load(next.cid, next.aid);
         })
-        .then(function (reply: any) {
+        .then(function (reply) {
           // null: offline or refused, so nothing is learned.
           if (!reply) return false;
           _seenSet(next.cid, next.aid, reply.quiz ? 1 : 0);
@@ -195,14 +206,14 @@ export const GraderQuiz = (function () {
         if (!a || !a.id || a.isDraft || isDibelsScored(a) || !/^[0-9a-f-]{36}$/i.test(a.id)) return false;
         return getAssessmentStudentWork(cid, a.id).students_send === 'nothing';
       })
-      .sort(function (x: any, y: any) {
+      .sort(function (x: FvAssessment, y: FvAssessment) {
         return String(y.date || '') < String(x.date || '') ? -1 : String(y.date || '') > String(x.date || '') ? 1 : 0;
       });
-    const out: any[] = [];
-    const none: any[] = [];
+    const out: FvAssessment[] = [];
+    const none: FvAssessment[] = [];
     let fresh = 0;
     const newOk = !_newAt[cid] || now - _newAt[cid] >= NEW_EVERY_MS;
-    pieces.forEach(function (a: any) {
+    pieces.forEach(function (a: FvAssessment) {
       const k = cid + '|' + a.id;
       const was = seen[a.id];
       if (!was) {
@@ -226,7 +237,7 @@ export const GraderQuiz = (function () {
         out.push(a);
       });
     }
-    out.forEach(function (a: any) {
+    out.forEach(function (a: FvAssessment) {
       _readAt[cid + '|' + a.id] = now;
     });
     return out;
@@ -242,7 +253,7 @@ export const GraderQuiz = (function () {
       })
       .then(function (ok: boolean) {
         if (!ok) return;
-        _due(cid).forEach(function (a: any) {
+        _due(cid).forEach(function (a: FvAssessment) {
           _queue.push({ cid: cid, aid: a.id, changed: changed });
         });
         _pump();
