@@ -65,7 +65,7 @@ export const GraderAudioComments = (function () {
   /**
    * One comment's row; an earlier one says where it now falls.
    **/
-  function graRowHtml(s: AudioSession, c: any) {
+  function graRowHtml(s: AudioSession, c: RecComment) {
     var earlier = s.again && s.earlier && s.earlier.indexOf(c.id) >= 0;
     return H.graCommentHtml({
       id: c.id,

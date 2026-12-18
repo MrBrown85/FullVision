@@ -38,7 +38,7 @@ export const AssignAudioModel = (function () {
   }
 
   /** The first word of a member's name.*/
-  function firstName(member: any) {
+  function firstName(member: RecMember) {
     return String((member && member.name) || '')
       .trim()
       .split(/\s+/)[0];
@@ -51,9 +51,9 @@ export const AssignAudioModel = (function () {
   ): { id: string; text: string; who: string; text_colour: string; solid: string; soft: string }[] {
     var M = window.RecordingModel;
     var members = (rec && rec.members) || [];
-    return ((rec && rec.parts) || []).map(function (p: any, i: number) {
+    return ((rec && rec.parts) || []).map(function (p, i: number) {
       var who = (p.speakers && p.speakers[0]) || p.by;
-      var member = members.filter(function (m: any) {
+      var member = members.filter(function (m) {
         return m.id === who;
       })[0];
       var c = M.colour(members, who, null);
@@ -72,7 +72,7 @@ export const AssignAudioModel = (function () {
   /** Whose a recording is: "Priya Kaur", "Priya Kaur and Jordan Kim", "Priya Kaur and 2 more".
    */
   function whose(rec: Recording) {
-    var names = ((rec && rec.members) || []).map(function (m: any) {
+    var names = ((rec && rec.members) || []).map(function (m) {
       return String(m.name || '').trim();
     });
     if (names.length < 2) return names[0] || 'Recording';
@@ -119,7 +119,7 @@ export const AssignAudioModel = (function () {
   function boundaries(rec: Recording) {
     var RM = window.RecordingModel;
     var total = RM.total(rec.parts) || 1;
-    return rec.parts.slice(1).map(function (p: any) {
+    return rec.parts.slice(1).map(function (p) {
       return RM.offsetOf(rec.parts, p.id) / total;
     });
   }

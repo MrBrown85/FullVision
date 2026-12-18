@@ -220,9 +220,9 @@ export const AssignFormEachSave = (function () {
   }
   /* Undo for a member who took the group's mark on `row`: they had nothing on it, so the comments and checkboxes it
      brought come off too (Grader.undo puts back the level). A comment changed since stays. */
-  function clearCopied(cid: string, aid: string, sid: string, row: string, after: FvAssessment) {
-    var entryOf = function (scores: any) {
-      return (scores[sid] || []).find(function (e: any) {
+  function clearCopied(cid: string, aid: string, sid: string, row: string, after: Record<string, FvScoreEntry[]>) {
+    var entryOf = function (scores: Record<string, FvScoreEntry[]>) {
+      return (scores[sid] || []).find(function (e) {
         return e && e.assessmentId === aid && e.tagId === row;
       });
     };

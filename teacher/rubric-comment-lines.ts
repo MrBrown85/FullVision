@@ -36,7 +36,7 @@ export const RubricCommentLines = (function () {
   };
 
   function _entriesAt(c: FvCriterion, lv: number) {
-    return ((c && c.comments) || []).filter(function (x: any) {
+    return ((c && c.comments) || []).filter(function (x) {
       return x && Number(x.level) === Number(lv);
     });
   }
@@ -45,7 +45,7 @@ export const RubricCommentLines = (function () {
   }
 
   /* How often each saved comment has been used, once per card draw. None for a rubric not saved yet. */
-  function _usesFor(b: any, cid: string, c: any) {
+  function _usesFor(b: any, cid: string, c: FvCriterion | null) {
     if (!_usesMemo) _usesMemo = {};
     var key = c ? String(c.id) : 'overall';
     if (_usesMemo[key]) return _usesMemo[key];

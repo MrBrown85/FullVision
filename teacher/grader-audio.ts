@@ -106,7 +106,7 @@ export const GraderAudio = (function () {
   function peopleOf(rec: Recording) {
     var RM = window.RecordingModel;
     var time = RM.talkTime(rec.parts, rec.members);
-    return rec.members.map(function (m: any, i: number) {
+    return rec.members.map(function (m, i: number) {
       return { name: m.name, solid: RM.colour(rec.members, m.id, null).solid, time: RM.fmt(time[i].ms) };
     });
   }
@@ -218,7 +218,7 @@ export const GraderAudio = (function () {
    **/
   function newParts(key: string, rec: Recording) {
     var k = 'fv-rec-seen-' + key;
-    var ids = rec.parts.map((p: any) => p.id);
+    var ids = rec.parts.map(p => p.id);
     var seen: any = null;
     try {
       seen = JSON.parse(read(k) || 'null');

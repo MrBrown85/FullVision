@@ -210,10 +210,10 @@ export const WritingMarks = (function () {
       full stop, question or exclamation mark, or the end of its line or cell.*/
   function sentenceAt(box: HTMLElement, x: number, y: number) {
     var d = box.ownerDocument;
-    var r: any = null;
+    var r: Range | null = null;
     if (d.caretRangeFromPoint) r = d.caretRangeFromPoint(x, y);
     else if ((d as any).caretPositionFromPoint) {
-      var p = (d as any).caretPositionFromPoint(x, y);
+      var p = d.caretPositionFromPoint(x, y);
       if (p) {
         r = d.createRange();
         r.setStart(p.offsetNode, p.offset);

@@ -34,7 +34,7 @@ export const GraderAudioAgain = (function () {
     var firstParts =
       rec.first && Array.isArray(rec.first.parts)
         ? rec.first.parts
-        : rec.parts.filter((p: any) => !p.at || !firstAt || p.at <= firstAt);
+        : rec.parts.filter(p => !p.at || !firstAt || p.at <= firstAt);
     var states = M.compare(firstParts, rec.parts);
     if (!firstParts.length || states.every(st => st === 'same')) return null;
     return {
