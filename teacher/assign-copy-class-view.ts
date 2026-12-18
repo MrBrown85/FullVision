@@ -308,7 +308,7 @@ export const AssignCopyClassView = (function () {
       overlay.remove();
     };
     overlay.addEventListener('click', function (e) {
-      var b = (e.target as any).closest('[data-wording]');
+      var b = (e.target as HTMLElement).closest<HTMLElement>('[data-wording]');
       if (e.target === overlay || (b && b.dataset.wording === 'cancel')) return close();
       if (!b || b.dataset.wording !== 'save') return;
       var entries: { key: string; level: number; text: string }[] = [];

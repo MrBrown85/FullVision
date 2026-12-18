@@ -272,7 +272,7 @@ export const AssignCrud = (function () {
     };
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return close();
-      var b = (e.target as any).closest('[data-i]');
+      var b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (!b) return;
       var def = buttons[Number(b.dataset.i)];
       close();

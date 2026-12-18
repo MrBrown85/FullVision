@@ -281,7 +281,7 @@ export const AssignRevisions = (function () {
       });
     };
     back.addEventListener('click', function (e) {
-      var b = (e.target as any).closest('[data-rv]');
+      var b = (e.target as HTMLElement).closest<HTMLInputElement>('[data-rv]');
       if (!b || b.disabled) return;
       if (b.dataset.rv === 'cancel') close();
       else if (b.dataset.rv === 'send') send();

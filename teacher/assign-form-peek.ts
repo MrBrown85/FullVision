@@ -93,8 +93,8 @@ export const AssignFormPeek = (function () {
   }
 
   function light(e: Event, on: boolean) {
-    var t = e.target as any;
-    var kind = t && t.closest ? t.closest('.af-sw-kind') : null;
+    var t = e.target as HTMLElement;
+    var kind = t && t.closest ? t.closest<HTMLElement>('.af-sw-kind') : null;
     if (!kind) return;
     var btn = document.querySelector('.af-work-peek [data-peek="' + kind.dataset.value + '"]');
     if (btn) btn.classList.toggle('is-hot', on);
