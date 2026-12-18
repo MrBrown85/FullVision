@@ -30,15 +30,15 @@ type DataCache = {
   goalDates: Record<string, Record<string, Record<string, string>>>; // sid → section → ISO
   coreSelf: Record<string, Record<string, Record<string, Record<string, import('./strict/L5-29').CoreSelfEntry>>>>; // sid → term → core
   reflections: Record<string, Record<string, unknown>>;
-  overrides: Record<string, Record<string, Record<string, any>>>; // sid → section → override
+  overrides: Record<string, Record<string, Record<string, any>>>; // sid → section → override. any: the override's fields differ by section kind and are read by name in many files
   statuses: Record<string, Record<string, string>>; // cid → 'sid:aid' → status code
   observations: Record<string, Record<string, FvObservation[]>>;
-  termRatings: Record<string, Record<string, Record<string, any>>>; // sid → term → rating
+  termRatings: Record<string, Record<string, Record<string, any>>>; // sid → term → rating. any: as overrides
   customTags: Record<string, string[]>;
   observationTemplates: Record<string, FvObsTemplate[]>;
   notes: Record<string, Record<string, string>>;
   reportConfig: Record<string, Record<string, unknown> | null>;
-  studentProfileSummaries: Record<string, Record<string, any>>;
+  studentProfileSummaries: Record<string, Record<string, any>>; // any: the profile's fields are the server's and read by name
   withdrawn: Record<string, import('./strict/L5-29').WithdrawnEntry[]>;
   v2Gradebook: Record<string, FvGradebookPayload>;
 };
@@ -49,11 +49,11 @@ interface LocalWriteRecord {
   fields: Record<string, number>;
 }
 
-/** Any object whose keys are ids or names and whose values this file does not look into. */
 /** A click's target, which may be a node with no `closest` (a text node, the document): the code tests for it. */
 type ClickTarget = (Omit<HTMLElement, 'closest'> & { closest?: HTMLElement['closest'] }) | null;
 
-type AnyMap = Record<string, any>;
+/** Any object whose keys are ids or names and whose values this file does not look into. */
+type AnyMap = Record<string, any>; // any: the values are whatever the server or the caller stored; each reader names what it expects
 
 /** A class (an entry of COURSES). */
 interface FvCourse {
@@ -276,7 +276,7 @@ interface FvObservation {
   date?: string;
   modified?: string;
   dims?: string[];
-  sentiment?: any; // a sentiment key or null; any because teacher/export-all.ts indexes a map by it
+  sentiment?: any; // any: a sentiment key or null; typed open because teacher/export-all.ts indexes a map by it
   context?: string | null;
   competencyId?: string;
   level?: number;

@@ -411,8 +411,8 @@ export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIn
    copied (for reading only), by 'piece', 'student', 'sub' (its id) or 'file'
    (a page's id) under `key`, or by 'pair': piece `key`, student `sid`. [] at
    once when there are none. */
-// any: each reader (Mark Up, writing comments, the grader) takes these as its own submission type
 export function _workSentIn(cid: string, by: string, key: string, sid?: string): any[] {
+  // any: each reader (Mark Up, writing comments, the grader) takes these as its own submission type
   var ix = _workIndexOf(cid);
   var map =
     ix && (by === 'pair' ? ix.pair.get(key) : ((ix as Record<string, unknown>)[by] as Map<string, FvWorkSubmission[]>));
