@@ -40,7 +40,7 @@ type DataCache = {
   reportConfig: Record<string, Record<string, unknown> | null>;
   studentProfileSummaries: Record<string, Record<string, any>>;
   withdrawn: Record<string, import('./strict/L5-29').WithdrawnEntry[]>;
-  v2Gradebook: Record<string, any>;
+  v2Gradebook: Record<string, FvGradebookPayload>;
 };
 
 /** A course's local-edit counter (shared/data.ts `_localWrites`). */
@@ -483,3 +483,79 @@ type Loose<T> = T & Record<string, unknown>;
 
 /** T read by a slot name held in a variable: every slot of a sentence's context is a string. */
 type Slots<T> = T & Record<string, string>;
+
+/** One score row of a gradebook cell (get_gradebook, get_assessment_detail): the server's names. */
+interface FvGradebookScore {
+  value?: number | string | null;
+  comment?: string | null;
+  status?: string | null;
+  report_note?: string | null;
+  modifier?: number | string | null;
+  out_of?: number | null;
+}
+
+/** A competency's score in a cell. */
+interface FvGradebookTagScore {
+  tag_id?: string;
+  tagId?: string;
+  value?: number | string | null;
+  modifier?: number | string | null;
+  comment?: string | null;
+}
+
+/** A rubric criterion's score in a cell. */
+interface FvGradebookRubricScore {
+  criterion_id?: string;
+  criterionId?: string;
+  value?: number | string | null;
+  modifier?: number | string | null;
+  comment?: string | null;
+  beyond?: string | null;
+  own?: string | null;
+}
+
+/** One student's cell on one assessment: the server's snake case, or the camel case a saved copy holds. */
+interface FvGradebookCell {
+  enrollment_id?: string;
+  enrollmentId?: string;
+  score?: FvGradebookScore | null;
+  tag_scores?: FvGradebookTagScore[];
+  tagScores?: FvGradebookTagScore[];
+  rubric_scores?: FvGradebookRubricScore[];
+  rubricScores?: FvGradebookRubricScore[];
+}
+
+/** What get_gradebook answers, and what the class bundle's gradebook is rebuilt into (shared/data.ts _v2GradebookToCache). */
+interface FvGradebookPayload {
+  course?: { categories_version?: number | null } | null;
+  categories?: FvCategoryRow[];
+  students?: import('../shared/data.ts').RosterRow[];
+  assessments?: FvAssessmentRow[];
+  modules?: {
+    id: string;
+    name?: string;
+    color?: string | null;
+    display_order?: number | null;
+    sortOrder?: number;
+    created_at?: string;
+    created?: string;
+  }[];
+  cells?: Record<string, Record<string, FvGradebookCell>>;
+  row_summaries?: Record<string, unknown>;
+}
+
+/** What get_assessment_detail answers: the piece, its competencies and the cells. */
+interface FvAssessmentDetail {
+  assessment?: FvAssessmentRow & {
+    date_assigned?: string | null;
+    due_date?: string | null;
+    rubric_id?: string | null;
+    module_id?: string | null;
+    max_points?: number | string | null;
+    students_see_factored?: boolean | null;
+  };
+  linked_tags?: { id?: string }[];
+  linkedTags?: { id?: string }[];
+  cells?: FvGradebookCell[];
+  rubric?: unknown;
+}

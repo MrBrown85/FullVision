@@ -3063,9 +3063,9 @@ export function _canonicalRosterRowsToStudents(rows: RosterRow[] | null | undefi
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
-export function _assessmentFromDetail(existing: any, detail: any) {
-  existing = existing || {};
-  var a = (detail && detail.assessment) || {};
+export function _assessmentFromDetail(existing: FvAssessment | null | undefined, detail: FvAssessmentDetail) {
+  existing = existing || ({} as FvAssessment);
+  var a = ((detail && detail.assessment) || {}) as NonNullable<FvAssessmentDetail['assessment']>;
   var linkedTags =
     detail && Array.isArray(detail.linked_tags)
       ? detail.linked_tags
@@ -3073,10 +3073,10 @@ export function _assessmentFromDetail(existing: any, detail: any) {
         ? detail.linkedTags
         : [];
   var tagIds = linkedTags
-    .map(function (tag: any) {
+    .map(function (tag: { id?: string }) {
       return tag && tag.id;
     })
-    .filter(Boolean);
+    .filter(Boolean) as string[];
   var next = Object.assign({}, existing);
   if (a.id) next.id = a.id;
   if (a.title !== undefined) next.title = a.title || '';
@@ -3147,15 +3147,15 @@ export function _pushHydratedScore(scores: Record<string, FvScoreEntry[]>, sid: 
 
 export function _scoreEntryFromCanonical(
   cid: string,
-  assessment: Record<string, any>,
+  assessment: FvAssessment,
   tagId: string,
-  value: any,
-  comment: any,
-  modifier?: any,
-  criterionComment?: any,
-  criterionBeyond?: any,
-  reportNote?: any,
-  criterionOwn?: any,
+  value: number | string | null | undefined,
+  comment: string | null | undefined,
+  modifier?: number | string | null,
+  criterionComment?: string | null,
+  criterionBeyond?: string | null,
+  reportNote?: string | null,
+  criterionOwn?: string | null,
 ) {
   var entry: FvScoreEntry = {
     // Deterministic, so loading the same server data twice writes the same
@@ -3220,7 +3220,7 @@ export function _rubricCriterionById(cid: string, assessment: FvAssessment, crit
   var rubric = _rubricForAssessment(cid, assessment);
   if (!rubric || !criterionId) return null;
   return (
-    (rubric.criteria || []).find(function (criterion: any) {
+    (rubric.criteria || []).find(function (criterion: FvCriterion) {
       return criterion && criterion.id === criterionId;
     }) || null
   );
@@ -3276,7 +3276,7 @@ export async function _hydrateAssessmentDetails(cid: string) {
     return;
   }
 
-  var byId: Record<string, any> = {};
+  var byId: Record<string, FvAssessment> = {};
   assessments.forEach(function (assessment: FvAssessment) {
     if (assessment && assessment.id) byId[assessment.id] = assessment;
   });
@@ -3295,7 +3295,7 @@ export async function _hydrateAssessmentDetails(cid: string) {
       }),
     );
 
-    results.forEach(function (res: Record<string, any>, idx: number) {
+    results.forEach(function (res, idx: number) {
       if (!res || res.error) {
         if (res && res.error) console.warn('get_assessment_detail failed:', res.error);
         return;
@@ -3305,15 +3305,15 @@ export async function _hydrateAssessmentDetails(cid: string) {
       var merged = _assessmentFromDetail(batch[idx], detail);
       byId[merged.id] = merged;
 
-      (detail.cells || []).forEach(function (cell: any) {
-        var sid = cell.enrollment_id || cell.enrollmentId;
+      (detail.cells || []).forEach(function (cell: FvGradebookCell) {
+        var sid = (cell.enrollment_id || cell.enrollmentId) as string; // checked just below
         if (!sid) return;
         var comment = (cell.score && cell.score.comment) || '';
         var status = cell.score && cell.score.status;
         if (status) statuses[sid + ':' + merged.id] = status;
 
         var tagScores = isPointsScored(merged) ? [] : cell.tag_scores || cell.tagScores || [];
-        (tagScores || []).forEach(function (tagScore: Record<string, any>) {
+        (tagScores || []).forEach(function (tagScore: FvGradebookTagScore) {
           var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
           if (!tagId) return;
           _pushHydratedScore(
@@ -3323,7 +3323,7 @@ export async function _hydrateAssessmentDetails(cid: string) {
           );
         });
         var rubricScores = cell.rubric_scores || cell.rubricScores || [];
-        (rubricScores || []).forEach(function (rubricScore: any) {
+        (rubricScores || []).forEach(function (rubricScore: FvGradebookRubricScore) {
           var criterionId = rubricScore && (rubricScore.criterion_id || rubricScore.criterionId);
           if (!criterionId) return;
           _rubricCriterionTagIds(cid, merged, criterionId).forEach(function (tagId) {
@@ -3387,13 +3387,17 @@ export async function _hydrateCanonicalDetails(cid: string) {
   await _hydrateAssessmentDetails(cid);
 }
 
-export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessment[], cells: any) {
-  var byAssessment: Record<string, any> = {};
+export function _gradebookCellsToScoreCache(
+  cid: string,
+  assessments: FvAssessment[],
+  cells: Record<string, Record<string, FvGradebookCell>>,
+) {
+  var byAssessment: Record<string, FvAssessment> = {};
   (assessments || []).forEach(function (assessment: FvAssessment) {
     if (assessment && assessment.id) byAssessment[assessment.id] = assessment;
   });
   var scores: Record<string, FvScoreEntry[]> = {};
-  var statuses: Record<string, any> = {};
+  var statuses: Record<string, string> = {};
   Object.keys(cells || {}).forEach(function (sid) {
     var studentCells = cells[sid] || {};
     Object.keys(studentCells).forEach(function (aid) {
@@ -3402,7 +3406,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
       var comment = (cell.score && cell.score.comment) || '';
       var reportNote = (cell.score && cell.score.report_note) || '';
       if (cell.score && cell.score.status) statuses[sid + ':' + aid] = cell.score.status;
-      (cell.tag_scores || cell.tagScores || []).forEach(function (tagScore: Record<string, any>) {
+      (cell.tag_scores || cell.tagScores || []).forEach(function (tagScore: FvGradebookTagScore) {
         var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
         if (!tagId) return;
         _pushHydratedScore(
@@ -3421,7 +3425,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
           ),
         );
       });
-      (cell.rubric_scores || cell.rubricScores || []).forEach(function (rubricScore: any) {
+      (cell.rubric_scores || cell.rubricScores || []).forEach(function (rubricScore: FvGradebookRubricScore) {
         var criterionId = rubricScore && (rubricScore.criterion_id || rubricScore.criterionId);
         if (!criterionId) return;
         _rubricCriterionTagIds(cid, assessment, criterionId).forEach(function (tagId) {
@@ -3481,7 +3485,7 @@ export function _gradebookCellsToScoreCache(cid: string, assessments: FvAssessme
        cells: { enrollment_id → { assessment_id → {kind, value,
                                                    score:{value,status,comment}} } },
        row_summaries: { enrollment_id → {letter, overall_proficiency, counts} } } */
-export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
+export function _v2GradebookToCache(cid: string, payload: FvGradebookPayload) {
   payload = payload || {};
   var categories = (payload.categories || [])
     .map(function (c: FvCategoryRow) {
@@ -3493,7 +3497,7 @@ export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
         calcMode: categoryCalcMode(c),
       };
     })
-    .sort(function (a: any, b: any) {
+    .sort(function (a, b) {
       return a.displayOrder - b.displayOrder;
     });
   var students = _canonicalRosterRowsToStudents(payload.students || []).map(function (student: FvStudent) {
@@ -3695,7 +3699,7 @@ export async function _doInitData(cid: string) {
       return;
     }
     _clearLoadError(cid);
-    _v2GradebookToCache(cid, (gbRes.data || {}) as Record<string, any>);
+    _v2GradebookToCache(cid, (gbRes.data || {}) as FvGradebookPayload);
     // The class's settings too: get_gradebook's `course` is the whole course
     // row, as the bundle's is. This load used to take none of them.
     var olderRow = (_rpcObject(gbRes.data) || {}).course;
