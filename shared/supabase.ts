@@ -65,7 +65,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
 
   // Cache the one server auth-check per page load so subsequent requireAuth()
   // callers reuse the same promise instead of round-tripping again.
-  let _authCheckPromise: Promise<any> | null = null;
+  let _authCheckPromise: Promise<unknown> | null = null;
 
   /* ── Public API ──────────────────────────────────────────────── */
 
@@ -81,7 +81,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * Returns the currently logged-in user, or null.
    * @returns The Supabase user object, or null if not authenticated
    */
-  window.getCurrentUser = async function (): Promise<object | null> {
+  window.getCurrentUser = async function (): Promise<FvAuthUser | null> {
     const sb = getSupabase();
     if (!sb) return null;
     const {
@@ -97,7 +97,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param displayName - The user's display name stored in user metadata
    * @returns The Supabase sign-up data (user and session)
    */
-  window.signUp = async function (email: string, password: string, displayName: string): Promise<object> {
+  window.signUp = async function (email: string, password: string, displayName: string): Promise<FvAuthResult> {
     const sb = getSupabase();
     if (!sb) throw new Error('Supabase not initialized');
     const { data, error } = await sb.auth.signUp({
@@ -139,7 +139,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param password - The user's password
    * @returns The Supabase sign-in data (user and session)
    */
-  window.signIn = async function (email: string, password: string): Promise<object> {
+  window.signIn = async function (email: string, password: string): Promise<FvAuthResult> {
     const sb = getSupabase();
     if (!sb) throw new Error('Supabase not initialized');
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -275,7 +275,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   function _isPassingAuthError(error: B20AuthError) {
     if (_isNetworkAuthError(error)) return true;
     if (error.name === 'AuthUnknownError') return true;
-    return error.status === 429 || error.status >= 500;
+    return error.status === 429 || (error.status as number) >= 500;
   }
 
   /* requireAuth's waits between session checks that could not tell (another
@@ -286,15 +286,17 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   const _AUTH_CHECK_MS = 4000;
   const _AUTH_TOTAL_MS = 8000;
   // Resolves with the call's result, or { timedOut: true } after ms.
-  function _within(promise: Promise<any>, ms: number): Promise<{ timedOut?: boolean; data?: any; error?: any }> {
+  type TimedOut = { timedOut: true; data?: undefined; error?: undefined };
+  type Within<T> = (Awaited<T> & { timedOut?: undefined }) | TimedOut;
+  function _within<T>(promise: PromiseLike<T>, ms: number): Promise<Within<T>> {
     return Promise.race([
       promise,
-      new Promise(function (resolve: (v?: any) => void) {
+      new Promise(function (resolve: (v: TimedOut) => void) {
         setTimeout(function () {
           resolve({ timedOut: true });
         }, ms);
       }),
-    ]);
+    ]) as Promise<Within<T>>;
   }
 
   // `andSession`: the saved sign-in (sb-*) goes too.
@@ -318,7 +320,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   // Resolves once the database is gone, or after 2 s if another tab still
   // has it open (the delete then finishes when that tab lets go).
   function _deleteDatabase(name: string, what: string) {
-    return new Promise(function (resolve: (v?: any) => void) {
+    return new Promise(function (resolve: (v?: void) => void) {
       try {
         if (typeof indexedDB === 'undefined') return resolve();
         const req = indexedDB.deleteDatabase(name);
@@ -341,7 +343,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         Promise.resolve()
           .then(() => q.wipe())
           .catch(e => console.warn('Could not clear waiting photos:', e)),
-        new Promise((r: (v?: any) => void) => setTimeout(r, 2000)),
+        new Promise((r: (v?: void) => void) => setTimeout(r, 2000)),
       ]);
     }
     return _deleteDatabase('fv-photo-queue', 'waiting photos');
@@ -524,7 +526,9 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
    * @param callback - Called with (user, event) on each auth state change
    * @returns The Supabase auth subscription object, or undefined if client unavailable
    */
-  window.onAuthChange = function (callback: (user: object | null, event: string) => void): object | undefined {
+  window.onAuthChange = function (
+    callback: (user: FvAuthUser | null, event: string) => void,
+  ): FvAuthListener | undefined {
     const sb = getSupabase();
     if (!sb) return;
     try {
@@ -612,7 +616,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
       _authCheckPromise = (async function () {
         const waits = _AUTH_RETRY_WAITS_MS;
         const started = Date.now();
-        let saved: { timedOut?: boolean; data?: any; error?: any } | null = null; // what getSession said; null when it could not tell
+        let saved: Within<ReturnType<FvSupabaseAuth['getSession']>> | null = null; // what getSession said; null when it could not tell
         try {
           const read = await _within(sb.auth.getSession(), _AUTH_CHECK_MS);
           if (!read.timedOut && read.data) saved = read;
@@ -664,7 +668,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         }
       })();
     }
-    return _authCheckPromise;
+    return _authCheckPromise as Promise<void>; // set just above
   };
 
   // Listen for auth state changes — notify on mid-session expiry, and send

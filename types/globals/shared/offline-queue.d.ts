@@ -12,9 +12,9 @@ interface Window {
     dropBlockedOn(localId: string, opts?: unknown): number;
     remove(id: string, opts?: { untried?: boolean }): boolean;
     has(id: string): boolean;
-    deadLetter(): any[]; // any: its callers read fields QueueEntry lacks (data-quizzes.ts reads .error)
+    deadLetter(): QueueEntry[];
     dismissDeadLetter(id: string): void;
-    subscribe(listener: (evt: { kind: string; meta: any }) => void): () => void; // any: data-bulletins.ts and data-recently-deleted.ts read meta fields QueueEventMeta types as unknown
+    subscribe(listener: QueueListener): () => void;
     markReloaded(classId: string): number;
     // shared/data-categories.ts reads why waiting writes have not gone (queued, signedOut, owner).
     stats(): { queued: number; signedOut: boolean; owner: boolean; [k: string]: unknown };

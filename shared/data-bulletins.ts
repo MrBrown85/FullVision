@@ -816,7 +816,7 @@ export function getBulletinPage(
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb!.storage.from(BULLETIN_BUCKET).createSignedUrl(path, 300);
+      return sb!.storage!.from(BULLETIN_BUCKET).createSignedUrl(path, 300);
     })
     .then(function (res: { data: { signedUrl: string } | null; error: unknown }) {
       var link = res && !res.error && res.data && res.data.signedUrl;
@@ -997,7 +997,7 @@ export function _bltListen() {
   q.subscribe(function (evt) {
     var meta = evt && evt.meta;
     if (!meta || meta.endpoint !== 'post_bulletin') return;
-    var cid = meta.payload && meta.payload.p_course_id;
+    var cid = (meta.payload && meta.payload.p_course_id) as string;
     var key = String(meta.id || '');
     if (typeof _bltQueuedEvent === 'function' && _bltQueuedEvent(evt.kind, cid, key, meta)) return;
     if (!cid || !key || _bltFlows[key]) return; // this page's own post is handled where it was sent
@@ -1010,7 +1010,7 @@ export function _bltListen() {
       _bltReturn(
         cid,
         key,
-        meta.payload.p_bulletin,
+        meta.payload!.p_bulletin as BulletinPayload,
         _bltMessage(refused || { message: meta.error }, 'post_bulletin'),
         pend && pend.at,
       );

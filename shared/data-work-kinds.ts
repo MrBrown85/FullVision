@@ -107,7 +107,7 @@ export function workKindsKnown(cid: string): boolean {
   var rows = Array.isArray(srv.assessments) ? srv.assessments : [];
   return (
     srv.work_kinds === true ||
-    rows.some(function (r: FvAssessment) {
+    rows.some(function (r: FvWorkSettings) {
       return !!r && 'takes_photos' in r;
     })
   );

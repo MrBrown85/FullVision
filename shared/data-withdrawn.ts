@@ -124,16 +124,16 @@ export function _putStudentRecords(
   if (neverSent) return;
   var baseScores = _serverStateOr('scores', cid, null);
   if (baseScores && records.scores && records.scores.length && !baseScores[sid]) {
-    baseScores[sid] = _cloneValue(records.scores);
+    baseScores[sid] = _cloneValue(records.scores) as FvScoreEntry[];
   }
   var baseNotes = _serverStateOr('notes', cid, null);
   if (baseNotes && records.notes !== undefined && baseNotes[sid] === undefined) {
-    baseNotes[sid] = _cloneValue(records.notes);
+    baseNotes[sid] = _cloneValue(records.notes) as string;
   }
   var baseStatuses = _serverStateOr('statuses', cid, null);
   if (baseStatuses && records.statuses) {
     Object.keys(records.statuses).forEach(function (key) {
-      if (baseStatuses[key] === undefined) baseStatuses[key] = records.statuses![key];
+      if (baseStatuses![key] === undefined) baseStatuses![key] = records.statuses![key];
     });
   }
 }
@@ -317,12 +317,12 @@ export function forgetStudentServerState(cid: string, sid: string) {
   }
   ['scores', 'notes'].forEach(function (field) {
     var base = _serverStateOr(field, cid, null);
-    if (base) delete base[sid];
+    if (base) delete (base as Record<string, unknown>)[sid];
   });
   var statuses = _serverStateOr('statuses', cid, null);
   if (statuses) {
     Object.keys(statuses).forEach(function (key) {
-      if (key.indexOf(sid + ':') === 0) delete statuses[key];
+      if (key.indexOf(sid + ':') === 0) delete statuses![key];
     });
   }
 }

@@ -248,7 +248,7 @@ export const QuizPictures: typeof QuizPictureStore & {
     const type = TYPE[m[4]];
     return Promise.resolve(_signInWait)
       .then(() =>
-        sb.storage.from(BUCKET).upload(path, new Blob([blob], { type }), { contentType: type, upsert: false }),
+        sb.storage!.from(BUCKET).upload(path, new Blob([blob], { type }), { contentType: type, upsert: false }),
       )
       .then((res: { error: {} | null }) => ({ error: (res && res.error) || null }));
   }
@@ -269,7 +269,7 @@ export const QuizPictures: typeof QuizPictureStore & {
     const cid = m[1];
     const res = await _callRpcWithAuthGuard(
       'finish_quiz_picture_upload',
-      { p_picture_id: pid, p_idempotency_key: batch.key },
+      { p_picture_id: pid as string, p_idempotency_key: batch.key as string },
       QUIET,
     );
     if (!res || res.error) return { error: (res && res.error) || { message: 'no answer', status: 503 } };

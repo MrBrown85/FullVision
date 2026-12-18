@@ -139,17 +139,6 @@ export type QuizDemoQuiz = {
 };
 /** What the outbox and the server send about a failed save: the Postgres error's own fields. */
 export type QuizSaveError = { code?: string; message?: string; detail?: string; details?: string };
-/** A queue event about a save: kind, and the entry's endpoint, id, payload, answer or error. */
-export type QuizQueueEvent = {
-  kind: string;
-  meta: {
-    endpoint?: string;
-    id: string;
-    payload: { p_assessment_id?: string } | null;
-    data: unknown;
-    error: QuizSaveError;
-  } | null;
-};
 export type QuizReply = {
   quiz: QuizSettings | null;
   questions: QuizQuestion[];
@@ -605,8 +594,9 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
         delete all[keys[i]];
         continue;
       }
-      e.message = quizRefusalText(dead.last_error || dead.error || {});
-      e.stale = _quizIsStale(dead.last_error || dead.error || {});
+      // bug?: a dead-letter entry has no .error (last_error is its field), so the second choice is always undefined
+      e.message = quizRefusalText(dead.last_error || (dead as Loose<QueueEntry>).error || {});
+      e.stale = _quizIsStale(dead.last_error || (dead as Loose<QueueEntry>).error || {});
     }
     if (!best || String(e.at) > String(best.at)) {
       best = e;
@@ -678,15 +668,17 @@ export function _quizListen() {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.subscribe !== 'function' || _quizListening === q) return;
   _quizListening = q;
-  q.subscribe(function (evt: QuizQueueEvent) {
+  q.subscribe(function (evt: QueueEvent) {
     var kind = evt && evt.kind;
     var info = evt && evt.meta;
     if (!info || info.endpoint !== 'save_quiz') {
       if (kind === 'flush:success' || kind === 'rewrite') _quizTagsMoved();
       return;
     }
-    if (kind === 'flush:success') _quizLanded(info.id, info.payload, info.data);
-    else if (kind === 'flush:dead-letter') _quizRefused(info.id, info.error);
+    if (kind === 'flush:success')
+      _quizLanded(info.id as string, info.payload as { p_assessment_id?: string } | null, info.data);
+    // bug?: the outbox sends the entry's last_error, a text, so _quizRefused reads no code or message from it and every refusal shows the general quiz message (and is never taken as stale)
+    else if (kind === 'flush:dead-letter') _quizRefused(info.id as string, info.error as QuizSaveError);
   });
 }
 

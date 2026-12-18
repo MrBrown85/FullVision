@@ -95,10 +95,13 @@ function _listen() {
     const meta = evt && evt.meta;
     if (!evt || evt.kind !== 'flush:success' || !meta) return;
     if (meta.endpoint !== 'delete_assessment' && meta.endpoint !== 'restore_assessment') return;
-    const aid = meta.payload && meta.payload.p_id;
+    const aid = (meta.payload && meta.payload.p_id) as string;
     const cid = _classOf(aid);
     if (!cid) return;
-    const data = meta.data && typeof meta.data === 'object' ? meta.data : {};
+    const data = (meta.data && typeof meta.data === 'object' ? meta.data : {}) as {
+      deleted?: boolean;
+      restored?: boolean;
+    };
     const skipped = data.deleted === false || data.restored === false;
     if (skipped) delete _classVersion[cid];
     if (skipped || meta.endpoint === 'restore_assessment') _handleExternalCourseUpdate(cid, 'gradebook');
@@ -209,12 +212,11 @@ export const RecentlyDeleted = {
     }
     const res = await sb.rpc('list_deleted_assessments', { p_course_id: cid });
     if (!res || res.error) return { rows: [], offline: true };
-    const rows = (Array.isArray(res.data) ? res.data : []).map(function (r: {
-      id: string;
-      title?: string;
-      deleted_at: string;
-      gone_after: string;
-    }) {
+    const rows = (
+      Array.isArray(res.data)
+        ? (res.data as { id: string; title?: string; deleted_at: string; gone_after: string }[])
+        : []
+    ).map(function (r) {
       return { id: r.id, title: r.title || '', deletedAt: r.deleted_at, goneAfter: r.gone_after };
     });
     _setCount(cid, rows.length);

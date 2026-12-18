@@ -6988,7 +6988,7 @@ export const CommentBank = (function () {
         texts.push(l.text);
       });
       var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-      texts.push(course.lateWorkPolicy);
+      texts.push(course.lateWorkPolicy as string); // bug?: null or undefined when the class has no late work policy
     }
     var out: Record<string, boolean> = {};
     texts.forEach(function (t) {

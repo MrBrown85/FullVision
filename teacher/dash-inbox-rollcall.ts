@@ -27,7 +27,7 @@ export interface RollCallRow {
   full: string;
   in: boolean;
   mark: 'tograde' | 'returned' | 'notin' | 'in';
-  state: string;
+  state: string | null;
   status: string;
   word: string;
   paper: boolean;

@@ -517,7 +517,7 @@ window.v2.createReportIssue = function (params: B20ReportIssueParams) {
       };
     });
   var rpcParams = {
-    p_course_id: params.courseId,
+    p_course_id: params.courseId as string,
     p_term: Number(params.term) || 1,
     p_term_label: params.termLabel || null,
     p_paper: params.paper === 'legal' ? 'legal' : 'letter',

@@ -130,7 +130,7 @@ export function _fbCourseOptions(cid: string) {
 export function _fbWanted(cid: string) {
   if (!_fbOn(cid)) return false;
   if (_fbCourseOptions(cid).reflect_on_feedback) return true;
-  return _workServerView(cid).course.send_work === true;
+  return _workServerView(cid).course!.send_work === true;
 }
 
 // This device's unanswered writes among `endpoints`, oldest first.
@@ -364,7 +364,7 @@ export function _fbLook(cid: string) {
 
 // list_assessment_markup for one piece: { file id → row }, or null when the read failed.
 export async function _fetchAssessmentMarkup(aid: string): Promise<Record<string, FlRow> | null> {
-  var res;
+  var res: Partial<RpcResult<'list_assessment_markup'>> | undefined;
   try {
     res = await _callRpcWithAuthGuard(
       'list_assessment_markup',
@@ -372,7 +372,7 @@ export async function _fetchAssessmentMarkup(aid: string): Promise<Record<string
       { suppressSessionExpiredModal: true },
     );
   } catch (e) {
-    res = { error: e };
+    res = { error: e as RpcError };
   }
   var rows = res && !res.error ? _rpcRows(res.data) : null;
   if (!rows) {
@@ -423,7 +423,7 @@ export function refreshCourseFeedback(cid: string, opts: { force?: boolean }): P
 
 export async function _fetchCourseFeedback(cid: string): Promise<FlReadOut> {
   var writes = _fbWrites[cid] || 0;
-  var res;
+  var res: Partial<RpcResult<'list_course_feedback'>> | undefined;
   try {
     res = await _callRpcWithAuthGuard(
       'list_course_feedback',
@@ -431,7 +431,7 @@ export async function _fetchCourseFeedback(cid: string): Promise<FlReadOut> {
       { suppressSessionExpiredModal: true },
     );
   } catch (e) {
-    res = { error: e };
+    res = { error: e as RpcError };
   }
   var data = res && !res.error ? _rpcObject(res.data) : null;
   if (!data || !Array.isArray(data.markup) || !Array.isArray(data.reflections)) {

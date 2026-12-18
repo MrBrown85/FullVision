@@ -158,7 +158,7 @@ export const LateWork = (function () {
       if (value === 'until' && !day) return;
       if (value === 'term' && !termEnd(cid, _piece(cid, id))) return;
       var w = G.getAssessmentStudentWork(cid, id, true);
-      before[id] = { after_due: w.after_due, accept_until: w.accept_until || null };
+      before[id] = { after_due: w.after_due as string, accept_until: w.accept_until || null };
       _write(cid, id, { after_due: value, accept_until: day });
     });
     return before;

@@ -58,7 +58,7 @@ export const AssignListWork = (function () {
       });
       if (!a) return;
       var w = G.getAssessmentStudentWork(cid, id);
-      before[id] = w.students_send;
+      before[id] = w.students_send as string;
       var next = Object.assign({}, w, { students_send: value });
       if (!a.collaboration || a.collaboration === 'individual') next.group_work = 'each';
       G.saveAssessmentStudentWork(cid, id, next);

@@ -40,7 +40,7 @@ export function seedDemoKeptFile(cid: string) {
   if (!stored || !Array.isArray(stored.submissions)) return false;
   var id = 'demo-sub-' + DEMO_KEPT_STUDENT + '-kept';
   if (
-    stored.submissions.some(function (s: (typeof stored.submissions)[number]) {
+    stored.submissions.some(function (s: FvWorkSubmission) {
       return s.id === id || (s.assessment_id === DEMO_KEPT_PIECE && s.enrollment_id === DEMO_KEPT_STUDENT);
     })
   )

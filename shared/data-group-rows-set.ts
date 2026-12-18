@@ -376,7 +376,7 @@ export function _rekeyGroupRows(cid: string, kind: string, localId: string, serv
     });
     return hit;
   };
-  if (_applyingRemoteRekey) return void _rekeyField('assessments', cid, rowsSwapped);
+  if (_applyingRemoteRekey) return void _rekeyField('assessments', cid, rowsSwapped as (v: FvAssessment[]) => boolean);
   var list = _cloneValue(getAssessments(cid) || []);
   if (rowsSwapped(list)) saveAssessments(cid, list);
 }

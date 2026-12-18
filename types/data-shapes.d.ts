@@ -10,7 +10,7 @@
 /** The in-memory cache (shared/data.ts `_cache`): two global fields, then one object per course-keyed field. */
 type DataCache = {
   courses: Record<string, FvCourse> | null;
-  config: Record<string, any> | null;
+  config: Record<string, unknown> | null;
   // Every field below is keyed by course id.
   students: Record<string, FvStudent[]>;
   categories: Record<string, FvCategory[]>;
@@ -22,7 +22,7 @@ type DataCache = {
   rubrics: Record<string, FvRubric[]>;
   rubricChecks: Record<string, Record<string, string[]>>; // 'sid:aid' → checked check ids
   rubricPrints: Record<string, Record<string, { at: string; hash: string }>>; // 'sid:aid' → when printed
-  gradeReturns: Record<string, Record<string, Record<string, any>>>; // aid → sid → row
+  gradeReturns: Record<string, B20GradeRows>; // cid → aid → sid → row
   gradeReturnsNone: Record<string, boolean>;
   dibels: Record<string, Record<string, Record<string, Record<string, number | null>>>>; // 'sid:aid' → window
   flags: Record<string, Record<string, boolean>>;
@@ -31,7 +31,7 @@ type DataCache = {
   coreSelf: Record<string, Record<string, Record<string, Record<string, import('./strict/L5-29').CoreSelfEntry>>>>; // sid → term → core
   reflections: Record<string, Record<string, unknown>>;
   overrides: Record<string, Record<string, Record<string, any>>>; // sid → section → override
-  statuses: Record<string, Record<string, any>>;
+  statuses: Record<string, Record<string, string>>; // cid → 'sid:aid' → status code
   observations: Record<string, Record<string, FvObservation[]>>;
   termRatings: Record<string, Record<string, Record<string, any>>>; // sid → term → rating
   customTags: Record<string, string[]>;
@@ -40,7 +40,7 @@ type DataCache = {
   reportConfig: Record<string, Record<string, unknown> | null>;
   studentProfileSummaries: Record<string, Record<string, any>>;
   withdrawn: Record<string, import('./strict/L5-29').WithdrawnEntry[]>;
-  v2Gradebook: Record<string, any>;
+  v2Gradebook: Record<string, FvGradebookPayload>;
 };
 
 /** A course's local-edit counter (shared/data.ts `_localWrites`). */
@@ -66,6 +66,20 @@ interface FvCourse {
   block?: string;
   curriculumTags?: string[];
   gradeLevel?: string;
+  // What createCourse and _canonicalCoursesToBlob set.
+  description?: string;
+  color?: string;
+  archived?: boolean;
+  displayOrder?: number;
+  calcMethod?: string | null;
+  decayWeight?: number | string | null;
+  timezone?: string | null;
+  lateWorkPolicy?: string | null;
+  // The class's order of levels when the row carries one (levelOrder in shared/constants.ts reads either spelling).
+  levelOrder?: string;
+  level_order?: string;
+  /** The local id a class had before the server named it (the curriculum wizard finds the new id by it). */
+  __pendingLocalId?: string;
 }
 
 /** A student in a class: the enrollment's id is the student's id (shared/data.ts _canonicalRosterRowsToStudents). */
@@ -83,7 +97,7 @@ interface FvStudent {
   dateOfBirth?: string;
   designations?: string[];
   enrolledDate?: string;
-  attendance?: any[];
+  attendance?: unknown[]; // set to [] and never read
   sortName?: string;
   rosterPosition?: number;
   isFlagged?: boolean;
@@ -306,6 +320,16 @@ interface FvWorkFile {
   added_by?: string;
 }
 
+/** A page as the photo shrinker prepares it, before the photo queue holds it (shared/photo-shrink.ts prepare). */
+interface FvPreparedPage {
+  blob?: Blob;
+  thumb?: Blob;
+  hash?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+}
+
 /** A page the photo queue holds before it is sent (shared/photo-queue.ts pages()). */
 interface FvQueuedPage {
   id: string;
@@ -342,7 +366,10 @@ interface FvWorkSubmission {
   on_paper?: boolean;
   is_late?: boolean;
   note?: string | null;
-  followed_plan?: boolean;
+  followed_plan?: string | null; // 'yes', 'partly' or 'no' (the database holds text)
+  updated_at?: string;
+  /** Demo Mode: work a teacher added, shown with the student page off. */
+  demo_added?: boolean;
   created_at?: string;
   files?: FvWorkFile[];
   links?: Array<{ url?: string; title?: string; host?: string }>;
@@ -351,13 +378,31 @@ interface FvWorkSubmission {
   state?: string;
 }
 
+/** The stored work of one class, as _studentWorkStored gives it: Demo Mode's sample, or the server's answer. */
+interface FvStoredWork {
+  course?: { send_work?: boolean } & Record<string, unknown>;
+  assessments?: FvWorkSettings[];
+  submissions?: FvWorkSubmission[];
+  bucket?: string;
+}
+
 /** A class's Send Work switch and per-assessment settings (data-student-work.js). */
-interface FvWorkSettings {
+type FvWorkSettings = {
+  id?: string;
   students_send?: string;
   after_due?: string;
   accept_until?: string | null;
-  group_work?: any;
-}
+  group_work?: string;
+  students_see_markup?: boolean;
+  takes_photos?: boolean;
+  takes_writing?: boolean;
+  takes_recording?: boolean;
+  takes_link?: boolean;
+  recording_minutes?: number | null;
+  recording_minutes_per?: string | null;
+  self_groups?: string;
+  self_group_max?: number | null;
+};
 
 /** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.ts). */
 interface FvTag {
@@ -450,3 +495,79 @@ type Loose<T> = T & Record<string, unknown>;
 
 /** T read by a slot name held in a variable: every slot of a sentence's context is a string. */
 type Slots<T> = T & Record<string, string>;
+
+/** One score row of a gradebook cell (get_gradebook, get_assessment_detail): the server's names. */
+interface FvGradebookScore {
+  value?: number | string | null;
+  comment?: string | null;
+  status?: string | null;
+  report_note?: string | null;
+  modifier?: number | string | null;
+  out_of?: number | null;
+}
+
+/** A competency's score in a cell. */
+interface FvGradebookTagScore {
+  tag_id?: string;
+  tagId?: string;
+  value?: number | string | null;
+  modifier?: number | string | null;
+  comment?: string | null;
+}
+
+/** A rubric criterion's score in a cell. */
+interface FvGradebookRubricScore {
+  criterion_id?: string;
+  criterionId?: string;
+  value?: number | string | null;
+  modifier?: number | string | null;
+  comment?: string | null;
+  beyond?: string | null;
+  own?: string | null;
+}
+
+/** One student's cell on one assessment: the server's snake case, or the camel case a saved copy holds. */
+interface FvGradebookCell {
+  enrollment_id?: string;
+  enrollmentId?: string;
+  score?: FvGradebookScore | null;
+  tag_scores?: FvGradebookTagScore[];
+  tagScores?: FvGradebookTagScore[];
+  rubric_scores?: FvGradebookRubricScore[];
+  rubricScores?: FvGradebookRubricScore[];
+}
+
+/** What get_gradebook answers, and what the class bundle's gradebook is rebuilt into (shared/data.ts _v2GradebookToCache). */
+interface FvGradebookPayload {
+  course?: { categories_version?: number | null } | null;
+  categories?: FvCategoryRow[];
+  students?: import('../shared/data.ts').RosterRow[];
+  assessments?: FvAssessmentRow[];
+  modules?: {
+    id: string;
+    name?: string;
+    color?: string | null;
+    display_order?: number | null;
+    sortOrder?: number;
+    created_at?: string;
+    created?: string;
+  }[];
+  cells?: Record<string, Record<string, FvGradebookCell>>;
+  row_summaries?: Record<string, unknown>;
+}
+
+/** What get_assessment_detail answers: the piece, its competencies and the cells. */
+interface FvAssessmentDetail {
+  assessment?: FvAssessmentRow & {
+    date_assigned?: string | null;
+    due_date?: string | null;
+    rubric_id?: string | null;
+    module_id?: string | null;
+    max_points?: number | string | null;
+    students_see_factored?: boolean | null;
+  };
+  linked_tags?: { id?: string }[];
+  linkedTags?: { id?: string }[];
+  cells?: FvGradebookCell[];
+  rubric?: unknown;
+}

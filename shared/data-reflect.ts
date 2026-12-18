@@ -757,7 +757,12 @@ export function getStudentPageOptions(cid: string): Record<string, B20SpoRow> {
     _workQueued('set_student_page_options', function (p: Record<string, unknown>) {
       return p.p_course_id === cid;
     }).forEach(function (e: B20WorkQueued) {
-      _spoLay(out, e.payload.p_enrollment_ids, _spoPayloadChange(e.payload), String(e.created_at || ''));
+      _spoLay(
+        out,
+        e.payload.p_enrollment_ids as unknown[] | null | undefined,
+        _spoPayloadChange(e.payload),
+        String(e.created_at || ''),
+      );
     });
     (_spoHere[cid] || []).forEach(function (h) {
       _spoLay(out, h.ids, h.change, h.at);

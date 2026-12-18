@@ -336,7 +336,11 @@ export function _bltQueuedSend(cid: string, key: string) {
  **/
 /** What post_bulletin answered, or what the outbox's dead letter says of it. */
 /** What the outbox says of a post_bulletin entry in an event: its answer or its refusal. */
-export type BulletinQueueMeta = { data?: unknown; result?: { error?: BulletinAnswer['error'] } | null; error?: string };
+export type BulletinQueueMeta = {
+  data?: unknown;
+  result?: { error?: BulletinAnswer['error'] } | null;
+  error?: string | null;
+};
 export type BulletinAnswer = {
   data?: unknown;
   error?: { code?: string | null; message?: string | null; cancelled?: boolean } | null;
@@ -463,7 +467,7 @@ export function _bltQueueUpload(path: string, blob: Blob, info: { ids?: { course
   return Promise.resolve(_signInWait)
     .then(function () {
       var jpeg = blob && blob.type === 'image/jpeg' ? blob : new Blob([blob], { type: 'image/jpeg' });
-      return sb!.storage.from(BULLETIN_BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
+      return sb!.storage!.from(BULLETIN_BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', upsert: false });
     })
     .then(function (res: { error: { statusCode?: string | number; status?: number; message?: string } | null }) {
       var err = (res && res.error) || null;

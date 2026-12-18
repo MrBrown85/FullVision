@@ -99,7 +99,7 @@ export function _revisionWorking(cid: string, sid: string, aid: string) {
   )[sid];
   const quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
   return a && cell
-    ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries as FvScoreEntry[], cell.checks), quiz))
+    ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries as FvScoreEntry[], cell.checks as string[]), quiz))
     : null;
 }
 

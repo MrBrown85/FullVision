@@ -887,7 +887,7 @@ export const FVBackupRestore = (function () {
     var plan = planRestore(backup, opts);
     var cid = plan.cid;
     var courses = Object.assign({}, typeof COURSES !== 'undefined' ? COURSES : {});
-    courses[cid] = plan.course;
+    courses[cid] = plan.course as FvCourse;
     saveCourses(courses);
     Object.keys(plan.cache).forEach(function (field) {
       _persistLoadedField(cid, field, plan.cache[field]);

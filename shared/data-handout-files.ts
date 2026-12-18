@@ -131,7 +131,7 @@ export function _handoutFileKindOf(batch: HandoutBatch | null | undefined) {
 }
 
 export function _handoutFileFinishCall(finish: Record<string, unknown>, quiet: Record<string, unknown>) {
-  return _callRpcWithAuthGuard('finish_handout_file', finish, quiet);
+  return _callRpcWithAuthGuard('finish_handout_file', finish as RpcCallArgs<'finish_handout_file'>, quiet);
 }
 
 // finish_handout_file said ready: the row keeps the file's path and its stored size.
@@ -153,17 +153,7 @@ export var _HANDOUT_FILE_UPLOAD_TYPES: Record<string, string> = {
   epub: 'application/epub+zip',
   pdf: 'application/pdf',
 };
-export function _handoutFileUpload(
-  sb: {
-    storage: {
-      from: (bucket: string) => {
-        upload: (path: string, blob: Blob, options: object) => Promise<{ error?: unknown } | null | undefined>;
-      };
-    };
-  },
-  path: string,
-  blob: Blob,
-) {
+export function _handoutFileUpload(sb: { storage?: FvStorage }, path: string, blob: Blob) {
   var m = _HANDOUT_FILE_STORAGE_PATH.exec(String(path || ''));
   if (!m) return null;
   var kind = m[1];
@@ -172,7 +162,7 @@ export function _handoutFileUpload(
       // The type the bucket allows for this kind, on the bytes as kept (storage reads a Blob's own type).
       var type = _HANDOUT_FILE_UPLOAD_TYPES[kind];
       var typed = blob && blob.type === type ? blob : new Blob([blob], { type: type });
-      return sb.storage.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
+      return sb.storage!.from('handout-files').upload(path, typed, { contentType: type, upsert: false });
     })
     .then(function (res) {
       return { error: (res && res.error) || null };
@@ -219,7 +209,7 @@ export function openAssessmentHandoutFile(cid: string, rid: string) {
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb!.storage.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;
@@ -523,7 +513,7 @@ export function openAssessmentHandoutOriginal(cid: string, rid: string) {
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb!.storage.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('handout-files').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;
@@ -583,7 +573,7 @@ export function openAssessmentHandoutPage(cid: string, rid: string, i: number) {
   if (!sb || !sb.storage || typeof fetch !== 'function') return Promise.resolve(null);
   return Promise.resolve(_signInWait) // not signed before start-up's re-check has passed
     .then(function () {
-      return sb!.storage.from('student-photos').createSignedUrl(name, STUDENT_WORK_LINK_SECONDS);
+      return sb!.storage!.from('student-photos').createSignedUrl(name as string, STUDENT_WORK_LINK_SECONDS);
     })
     .then(function (res) {
       var link = res && !res.error && res.data && res.data.signedUrl;
