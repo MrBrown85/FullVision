@@ -257,7 +257,11 @@ export function reopenQuiz(cid: string, aid: string, sid: string) {
  * score: Grader.confirmQuiz writes those, and is the only caller. A Promise of
  * { ok }.
  **/
-export function confirmQuizMarks(cid: string, aid: string, marks: { attempt_id: string; marked: FvQuizTriesTry['marked'] }[]) {
+export function confirmQuizMarks(
+  cid: string,
+  aid: string,
+  marks: { attempt_id: string; marked: FvQuizTriesTry['marked'] }[],
+) {
   if (!marks || !marks.length) return Promise.resolve({ ok: true });
   var at = new Date().toISOString();
   var apply = function (students: { tries?: FvQuizTriesTry[] }[]) {
