@@ -64,7 +64,7 @@ export interface StudentWriting {
   /** A newer draft from another device, while the question is up. */
   other: { doc: import('../types/strict/L0-04').WritingDoc; rev: number } | null;
   message: string;
-  comments?: Array<{ id: string; start: number; end: number; text: string }>;
+  comments?: import('./writing-drafts.ts').DraftQuote[];
 }
 
 /** The writing See Your Work shows for a returned piece (s/writing-returned.ts). */

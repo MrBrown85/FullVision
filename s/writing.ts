@@ -24,6 +24,8 @@
    pressed marks change in place, without a paint. */
 import { BuildFlags } from '../shared/build-flags.ts';
 import type { StudentWriting } from './student.ts';
+import type { WritingPoint } from './writing-edit.ts';
+import type { WritingDoc } from '../types/strict/L0-04';
 
 (function () {
   'use strict';
@@ -39,8 +41,8 @@ import type { StudentWriting } from './student.ts';
 
   var S = null as AssignmentsUiState | null;
   var root: HTMLElement | null = null;
-  var sheet: any = null; // the page, kept across paints
-  var at: any = null; // the caret, as WritingEdit.caret gives it
+  var sheet: HTMLElement | null = null; // the page, kept across paints
+  var at: WritingPoint | null = null; // the caret, as WritingEdit.caret gives it
   var timer = 0;
   var firstUnsaved = 0;
 
@@ -78,8 +80,8 @@ import type { StudentWriting } from './student.ts';
   }
 
   /** The draft from the server (or Demo Mode's), into the editor.*/
-  function load(w: any) {
-    return D.fetch(S, w).then(function (got: import('../types/strict/L1-09').WritingFetched | null) {
+  function load(w: StudentWriting) {
+    return D.fetch(S, w).then(function (got) {
       if (!current(w)) return;
       if (!got) {
         w.status = 'unsaved';
@@ -153,10 +155,10 @@ import type { StudentWriting } from './student.ts';
     var mine = S;
     return D.save(S!, w, body, function () {
       return S === mine;
-    }).then(function (res: any) {
+    }).then(function (res) {
       w.saving = false;
       if (res && res.ok === true) {
-        w.rev = res.deleted ? 0 : res.rev;
+        w.rev = res.deleted ? 0 : res.rev!;
         w.savedText = text;
         if (!current(w)) {
           // Saved after the student went back: Check and Send's card and its send button are drawn again.
@@ -171,7 +173,7 @@ import type { StudentWriting } from './student.ts';
       status(w, 'unsaved');
       // Gone offline, too many saves, the server's trouble: it keeps trying. Signed out or closed: it stops.
       var later = res && res.error === 'too_many' && res.retry_after_s ? res.retry_after_s * 1000 : RETRY_MS;
-      if (!res || ['network', 'too_many', 'server'].indexOf(res.error) >= 0 || !res.error) {
+      if (!res || ['network', 'too_many', 'server'].indexOf(res.error as string) >= 0 || !res.error) {
         timer = window.setTimeout(function () {
           if (S && (S.writing === w || D.draftOf(w))) save(w);
         }, later);
@@ -182,7 +184,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question.
    **/
-  function otherDevice(w: StudentWriting, draft: any) {
+  function otherDevice(w: StudentWriting, draft: { body: WritingDoc; rev: number } | null | undefined) {
     var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
@@ -190,7 +192,7 @@ import type { StudentWriting } from './student.ts';
     if (current(w)) StudentPage.paint('#sp-wr-ask-title');
   }
 
-  function useOther(w: any, theirs: any) {
+  function useOther(w: StudentWriting, theirs: { doc: WritingDoc; rev: number }) {
     w.doc = theirs.doc;
     w.rev = theirs.rev;
     w.savedText = JSON.stringify(theirs.doc);
@@ -212,7 +214,7 @@ import type { StudentWriting } from './student.ts';
   /**
    * The sheet put back in its place after a paint, with the caret where it was.
    **/
-  function drawn(el: HTMLElement, state: any) {
+  function drawn(el: HTMLElement, state: StudentPageState) {
     var w = state.writing;
     var slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
     if (!slot) return;
@@ -225,7 +227,7 @@ import type { StudentWriting } from './student.ts';
       sheet.setAttribute('aria-multiline', 'true');
       sheet.setAttribute('aria-label', 'Your writing');
       sheet.setAttribute('spellcheck', 'true');
-      E.draw(sheet, w.doc, { line: 0, offset: 0 });
+      E.draw(sheet, w!.doc, { line: 0, offset: 0 });
       window.WritingKeys.listen(sheet, {
         writing: function () {
           return S && S.writing;
@@ -242,10 +244,10 @@ import type { StudentWriting } from './student.ts';
       }
     }
     var had = !fresh && at;
-    slot.replaceWith(sheet);
-    if (had && el.ownerDocument.activeElement !== sheet && !w.other) {
-      sheet.focus({ preventScroll: true });
-      E.place(sheet, at);
+    slot.replaceWith(sheet!);
+    if (had && el.ownerDocument.activeElement !== sheet && !w!.other) {
+      sheet!.focus({ preventScroll: true });
+      E.place(sheet!, at);
     }
     pressed();
   }
@@ -259,8 +261,8 @@ import type { StudentWriting } from './student.ts';
   /** The toolbar's Bold, Italic and Underline pressed as the caret's text is. */
   function pressed() {
     if (!root || !sheet) return;
-    root.querySelectorAll('.sp-wr-tool[aria-pressed]').forEach(function (b: any) {
-      b.setAttribute('aria-pressed', String(E.marked(sheet, b.getAttribute('data-tool'))));
+    root.querySelectorAll('.sp-wr-tool[aria-pressed]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(E.marked(sheet!, b.getAttribute('data-tool')!)));
     });
   }
 
@@ -272,8 +274,8 @@ import type { StudentWriting } from './student.ts';
     w.message = '';
     var msg = root && root.querySelector('.sp-wr-msg');
     if (msg) msg.textContent = '';
-    if (E.roughCount(sheet) >= SHOW_COUNT - 1000) {
-      w.doc = E.read(sheet);
+    if (E.roughCount(sheet!) >= SHOW_COUNT - 1000) {
+      w.doc = E.read(sheet!);
       var c = root && root.querySelector('.sp-wr-count');
       if (c) c.textContent = V.countWords(w);
     }
@@ -311,7 +313,7 @@ import type { StudentWriting } from './student.ts';
     });
     // A press on the toolbar keeps the caret in the page.
     document.addEventListener('mousedown', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLElement | null;
       if (t && t.closest && t.closest('.sp-wr-tool')) e.preventDefault();
     });
     document.addEventListener('visibilitychange', function () {
@@ -321,8 +323,8 @@ import type { StudentWriting } from './student.ts';
         if (w.dirty) save(w);
       } else if (w.real && !w.dirty && !w.saving && !w.other) {
         // Back to this tab: a draft saved on another device meanwhile is taken.
-        D.fetch(S, w).then(function (got: import('../types/strict/L1-09').WritingFetched | null) {
-          if (got && current(w) && got.rev > w!.rev && !w!.dirty && !w!.saving) useOther(w, got);
+        D.fetch(S, w).then(function (got) {
+          if (got && current(w) && got.rev > w!.rev && !w!.dirty && !w!.saving) useOther(w!, got);
         });
       }
     });
@@ -331,7 +333,7 @@ import type { StudentWriting } from './student.ts';
     document.addEventListener(
       'click',
       function (e) {
-        var t = e.target as any;
+        var t = e.target as HTMLElement | null;
         var w = S && S.writing;
         if (!w || !t || !t.closest || !t.closest('[data-act="card-done"]')) return;
         takeFromPage(w);
@@ -368,7 +370,7 @@ import type { StudentWriting } from './student.ts';
     }
   }
 
-  (window as any).Writing = {
+  window.Writing = {
     open: open,
     repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paint();

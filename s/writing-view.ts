@@ -103,7 +103,7 @@ export const WritingView = (function () {
     return (
       '<section class="sp-wr-tc" aria-labelledby="sp-wr-tc-title"><h2 class="sp-wr-tc-title" id="sp-wr-tc-title">Your Teacher’s Comments</h2><ol class="sp-wr-tc-list">' +
       list
-        .map(function (c: any) {
+        .map(function (c) {
           return (
             '<li class="sp-wr-c"><span class="sp-wr-c-num" aria-hidden="true">' +
             c.n +
@@ -118,8 +118,8 @@ export const WritingView = (function () {
     );
   }
 
-  function countWords(w: any) {
-    var n = M.charCount(w.doc);
+  function countWords(w: StudentWriting) {
+    var n = M.charCount(w.doc as WmDoc);
     return n >= SHOW_COUNT ? n.toLocaleString('en-CA') + ' of ' + M.LIMITS.chars.toLocaleString('en-CA') : '';
   }
 
