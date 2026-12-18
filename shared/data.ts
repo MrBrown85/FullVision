@@ -705,7 +705,7 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
     }
   }
   // These have no bulk save: each is copied across, and what StudentRecordsSync.replay names is then sent one by one,
-  // after the students and the map above. Level overrides and observations saved here are not sent yet.
+  // after the students and the map above.
   [
     'goals',
     'goalDates',

@@ -3239,7 +3239,7 @@ export function setSectionOverride(
     if (Object.keys(overrides[studentId]).length === 0) delete overrides[studentId];
   }
   saveOverrides(cid, overrides);
-  if (window.v2 && _isUuid && _isUuid(studentId)) {
+  if (window.v2) {
     if (level > 0 && reason) window.v2.saveSectionOverride(studentId, sectionId, level, reason);
     else window.v2.clearSectionOverride(studentId, sectionId);
   }
