@@ -11,7 +11,7 @@ import { esc } from '../shared/html.ts';
 export interface CritCommentDeps {
   course: () => string;
   groupRow: (aid: string, sid: string, rowId: string) => ReturnType<typeof AssignGroupLines.groupRow>;
-  criterion: (aid: string, critId: string) => FvCriterion | null | undefined;
+  criterion: (aid: string, critId: string) => FvCriterion | null;
   scrollIntoView: (el: HTMLElement | null, opts: ScrollIntoViewOptions) => void;
   level: (...args: unknown[]) => number;
   mine: (aid: string, sid: string, rowId: string) => boolean;
