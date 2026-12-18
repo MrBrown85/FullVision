@@ -4016,24 +4016,29 @@ export function _loadPersistedCourseFieldSnapshot(field: string, cid: string, fa
    curriculum_tags (migrations/20261102_course_curriculum_tags.sql). Null
    there means the link was never saved on the server, so a link this device
    kept from before (`prev`) stays, and _sendUpCurriculumTags saves it. */
-export function _canonicalCoursesToBlob(rows: any[], prev: any) {
-  var out: Record<string, any> = {};
-  var unsent: Record<string, any> = _unsentCourseChangesByClass();
+export function _canonicalCoursesToBlob(
+  rows: Partial<NonNullable<RpcResult<'list_teacher_courses'>['data']>[number]>[],
+  prev: Record<string, FvCourse> | null | undefined,
+) {
+  var out: Record<string, FvCourse> = {};
+  var unsent: Record<string, B20ServerRow> = _unsentCourseChangesByClass();
   (rows || []).forEach(function (r) {
     if (!r || !r.id) return;
-    var mine = prev && prev[r.id] && Array.isArray(prev[r.id].curriculumTags) ? prev[r.id].curriculumTags : [];
+    var mine = (
+      prev && prev[r.id] && Array.isArray(prev[r.id]!.curriculumTags) ? prev[r.id]!.curriculumTags : []
+    ) as string[];
     // A change made on this device and not yet sent (a name or grading
     // style changed offline) stays: the server's row is from before it.
     r = Object.assign({}, r, unsent[r.id]);
-    out[r.id] = {
-      id: r.id,
+    out[r.id as string] = {
+      id: r.id as string,
       name: r.name || 'Untitled Class',
       description: r.description || '',
       gradeLevel: r.grade_level || '',
       color: r.color || '',
       archived: !!r.is_archived,
       displayOrder: r.display_order != null ? r.display_order : 0,
-      gradingSystem: r.grading_system || null,
+      gradingSystem: (r.grading_system || null) as string, // null when the server has none yet
       calcMethod: r.calc_method || null,
       decayWeight: r.decay_weight,
       timezone: r.timezone || null,
@@ -4231,14 +4236,21 @@ export function _noteRubricsSet(cid: string) {
    none: getReturnedScores throws, so no draft is ever counted as returned.
    The class move (_migrateCourseDataLocalToCanonical) replays saveScores
    and must not run the rule while it does (_movingClass). */
-export var _returnedSets: Record<string, any> = {}; // cid → { working, slot, set }: the returned set for one working copy and one set of rows
+export var _returnedSets: Record<
+  string,
+  {
+    working: Record<string, FvScoreEntry[]>;
+    slot: B20GradeRows | undefined;
+    set: Record<string, import('./calc.ts').Score[]>;
+  }
+> = {}; // cid → { working, slot, set }: the returned set for one working copy and one set of rows
 export var _gradeReturnsLoadedFor = {}; // cid → true once _loadGradeReturns has run for the class
 // cid → true once the class's rows have been read from the server in this session (or since its
 // student page was turned on): a load that is not the first is redrawn by its own caller.
 export var _gradeReturnsReadThisSession = {};
 export var _gradeReturnsStale = {}; // cid → true when the rows must be read again whatever the class's version says
 export var _movingClass = false; // a class is being moved to its server id: its scores are replayed, not graded
-export var _serverStudentPage: Record<string, any> = {}; // cid → what the server last said of the class's switch (see _serverSaysStudentPage)
+export var _serverStudentPage: Record<string, boolean | undefined> = {}; // cid → what the server last said of the class's switch (see _serverSaysStudentPage)
 export var START_HOLDING_WAIT_MS = 3000; // how long a change that needs the server waits for unsent writes to go first
 export var RETURN_SETTINGS_ASK_MS = 15000; // how long an ask of the server (a change that starts holding, the count) waits for its answer
 
