@@ -264,8 +264,7 @@ window.v2.listCourseStudentProfiles = function (courseId) {
   return _rpcOrNoop('list_course_student_profiles', { p_course_id: courseId });
 };
 
-/* Notes: immutable add + delete (per ERD). Note body cannot be edited;
-   corrections mean delete + add. */
+/* Notes: immutable add + delete (per ERD). Note body cannot be edited; corrections mean delete + add. */
 window.v2.addNote = function (enrollmentId: string, body: string) {
   return _rpcOrNoop('upsert_note', {
     p_enrollment_id: enrollmentId,
@@ -281,8 +280,8 @@ window.v2.deleteNote = function (noteId) {
   return _rpcOrNoop('delete_note', { p_id: noteId });
 };
 
-/* A goal, a reflection and a self-assessment are sent for a student (and a section) the server has, or one whose
-   own save waits (held behind it, then re-keyed). For another id nothing is sent: these wrappers alone decide. */
+/* A goal, reflection, self-assessment or hand-set level is sent for a student (and section) the server has, or one
+   whose own save waits (held behind it, then re-keyed). For another id nothing is sent: these wrappers alone decide. */
 const _canName = (kind: string, id: string) => _isSendableId(_resolveKnownId(kind, id));
 const _notSent = () => Promise.resolve({ data: null, error: null });
 
@@ -346,9 +345,9 @@ window.v2.saveReflection = function (
   });
 };
 
-/* SectionOverride: teacher-judgment level override per (enrollment, section).
-   level ∈ 1..4; reason is optional free text. */
+/* SectionOverride: teacher-judgment level per (enrollment, section). level ∈ 1..4; reason is optional free text. */
 window.v2.saveSectionOverride = function (enrollmentId, sectionId, level, reason) {
+  if (!_canName('student', enrollmentId) || !_canName('section', sectionId)) return _notSent();
   return _rpcOrNoop('upsert_section_override', {
     p_enrollment_id: enrollmentId,
     p_section_id: sectionId,
@@ -357,6 +356,7 @@ window.v2.saveSectionOverride = function (enrollmentId, sectionId, level, reason
   });
 };
 window.v2.clearSectionOverride = function (enrollmentId, sectionId) {
+  if (!_canName('student', enrollmentId) || !_canName('section', sectionId)) return _notSent();
   return _rpcOrNoop('clear_section_override', {
     p_enrollment_id: enrollmentId,
     p_section_id: sectionId,

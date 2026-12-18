@@ -403,8 +403,7 @@ export function updateQuickOb(
    p_level smallint, p_template_id uuid) → uuid */
 export function _persistObservationCreate(cid: string, sid: string, entry: FvObservation) {
   if (!_isUuid(cid) || !_isSendableId(sid)) return;
-  // The observation's own local id is re-keyed when the create lands, so an
-  // edit or delete made before then waits for it instead of being dropped.
+  // Its own local id is re-keyed when the create lands; an edit or delete made before then waits for it.
   var rec = _registerPendingCreate(cid, 'observation', entry.id, 'create_observation');
   var ctxAsmt =
     entry.assignmentContext && _isUuid(entry.assignmentContext.assessmentId)
@@ -426,14 +425,15 @@ export function _persistObservationCreate(cid: string, sid: string, entry: FvObs
     p_dims: _observationDims(entry.dims),
     p_level: tagIds.length ? _observationLevel(entry.level) : null,
   };
-  // The starter counts toward Times Used once it has a server id; one still
-  // waiting for its own create is left out.
+  // The starter counts toward Times Used once it has a server id; one still waiting for its create is left out.
   var tplId = entry.templateId ? _resolveKnownId('observationTemplate', entry.templateId) : null;
   if (_isUuid(tplId)) params.p_template_id = tplId;
   _trackPendingSync(
     _writeRpc('create_observation', params, {
       retryKey: 'create_observation:' + entry.id,
       entryId: rec ? rec.entryId : undefined,
+      // Not the class's line in the outbox: there, one ahead of its student's create would wait on it for good.
+      key: 'observations:' + cid,
     }).then(function (res: RpcResult<'create_observation'>) {
       if (res.error) {
         if (res.error.handledSessionExpired || res.error.cancelled) return;
