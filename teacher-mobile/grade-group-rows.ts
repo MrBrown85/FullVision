@@ -35,7 +35,7 @@ export const MGroupRows = (function () {
     return W.MComponents.esc(s);
   }
   function _st(cid: string, sid: string) {
-    return (getStudents(cid) || []).find(function (x: any) {
+    return (getStudents(cid) || []).find(function (x: FvStudent) {
       return x.id === sid;
     });
   }
@@ -43,7 +43,7 @@ export const MGroupRows = (function () {
     return st ? displayNameFirst(st) || displayName(st) : '';
   }
   function _a(cid: string, aid: string) {
-    return (getAssessments(cid) || []).find(function (x: any) {
+    return (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
   }

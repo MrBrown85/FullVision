@@ -111,7 +111,7 @@ export function _demoSeedSample(cid: string) {
   _demoRecordingSettings(cid);
   if (data._has(cid)) return false;
   var roster = {};
-  getStudents(cid).forEach(function (s: any) {
+  getStudents(cid).forEach(function (s: FvStudent) {
     (roster as any)[s.id] = s;
   });
   var priya = (roster as any).st9;
@@ -344,8 +344,8 @@ export function seedDemoWaitingRecordings(cid: string) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('recordings') || !data || cid !== 'sci8') return false;
   if (typeof getStudents !== 'function' || typeof saveAssessments !== 'function' || !COURSES[cid]) return false;
   var byName: Record<string, any> = {};
-  getStudents(cid).forEach(function (s: any) {
-    byName[s.firstName] = s;
+  getStudents(cid).forEach(function (s: FvStudent) {
+    byName[s.firstName!] = s;
   });
   if (!DEMO_REC_GROUP_FIRST.concat(['Amara', 'Tyler']).every(n => byName[n])) return false;
   _demoAddWaitingPieces(cid, byName);

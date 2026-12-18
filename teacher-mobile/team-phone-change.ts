@@ -12,7 +12,7 @@ export const TeamPhoneChange = (function () {
   'use strict';
 
   function groupsOf(cid: string, aid: string): string[][] {
-    var a = (getAssessments(cid) || []).find(function (x: any) {
+    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     var lists = a ? (a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : []) : [];
@@ -22,7 +22,7 @@ export const TeamPhoneChange = (function () {
   }
 
   function nameOf(cid: string, sid: string) {
-    var st = (getStudents(cid) || []).find(function (s: any) {
+    var st = (getStudents(cid) || []).find(function (s: FvStudent) {
       return s.id === sid;
     });
     return st ? displayName(st) : 'A Student';

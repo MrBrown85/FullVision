@@ -105,7 +105,7 @@ export const GraderQuiz = (function () {
   /** Whether any quiz of the class has an answer waiting (the Inbox shows it where Send Work is off).
    **/
   function waitingInClass(cid: string) {
-    return (getAssessments(cid) || []).some(function (a: any) {
+    return (getAssessments(cid) || []).some(function (a: FvAssessment) {
       let w = a && a.id ? quizWork(cid, a.id) : null;
       return !!w && w.sids.length > 0;
     });
@@ -191,7 +191,7 @@ export const GraderQuiz = (function () {
     const now = Date.now();
     const seen = _seenLoad(cid);
     const pieces = (getAssessments(cid) || [])
-      .filter(function (a: any) {
+      .filter(function (a: FvAssessment) {
         if (!a || !a.id || a.isDraft || isDibelsScored(a) || !/^[0-9a-f-]{36}$/i.test(a.id)) return false;
         return getAssessmentStudentWork(cid, a.id).students_send === 'nothing';
       })

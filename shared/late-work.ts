@@ -44,7 +44,7 @@ export const LateWork = (function () {
   }
 
   function _piece(cid: string, aid: string) {
-    return (G.getAssessments(cid) || []).find(function (x: any) {
+    return (G.getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
   }
