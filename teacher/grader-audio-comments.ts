@@ -65,7 +65,7 @@ export const GraderAudioComments = (function () {
   /**
    * One comment's row; an earlier one says where it now falls.
    **/
-  function graRowHtml(s: AudioSession, c: RecComment) {
+  function graRowHtml(s: AudioSession, c: any) {
     var earlier = s.again && s.earlier && s.earlier.indexOf(c.id) >= 0;
     return H.graCommentHtml({
       id: c.id,
@@ -90,7 +90,7 @@ export const GraderAudioComments = (function () {
     var list = s.comments;
     if (!list.length) return graSection('Comments on the Recording', '');
     if (!s.again) return graSection('Comments on the Recording', list.map(c => graRowHtml(s, c)).join(''));
-    var isEarlier = (c: RecComment) => s.earlier!.indexOf(c.id) >= 0;
+    var isEarlier = (c: any) => s.earlier!.indexOf(c.id) >= 0;
     var old = list
       .filter(isEarlier)
       .map(c => graRowHtml(s, c))

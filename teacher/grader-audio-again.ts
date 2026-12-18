@@ -102,7 +102,7 @@ export const GraderAudioAgain = (function () {
   /**
    * Where an earlier comment now falls, in words: "In Part 2, Redone".
    **/
-  function stateOf(s: AudioSession, c: any) {
+  function stateOf(s: AudioSession, c: RecComment) {
     var now = s.fullParts;
     var at = M.whereNow({ at: c.at }, s.again!.firstParts, now, RM.partMs);
     var seen = M.compare(s.again!.firstParts, now)[at.part];

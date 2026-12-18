@@ -22,7 +22,7 @@ export const GraderAudioPlay = (function () {
   /**
    * The address of a part's sound, kept once per part; released with the recording.
    **/
-  function urlFor(s: AudioSession, part: any) {
+  function urlFor(s: AudioSession, part: RecPart) {
     if (!s.urls[part.id]) {
       s.urls[part.id] = window.RecordingData.openPart(s.cid, part).then(function (r: any) {
         s.releases.push(r.release);

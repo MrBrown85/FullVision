@@ -108,13 +108,13 @@ export const GraderAudioLink = (function () {
 
   function paintList() {
     var box = L.root.querySelector('[data-gra-list]');
-    var ids = L.comments.map((c: any) => c.id).join('|');
+    var ids = L.comments.map((c: RecComment) => c.id).join('|');
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
     // html-safe: GraderAudioHtml.graCommentHtml escapes every word
     box.innerHTML = L.comments
-      .map((c: any) => {
-        var crit = L.crits.find((x: any) => x.id === c.crit);
+      .map((c: RecComment) => {
+        var crit = L.crits.find((x: FvCriterion) => x.id === c.crit);
         return H.graCommentHtml({
           id: c.id,
           time: RM.fmt(c.at),

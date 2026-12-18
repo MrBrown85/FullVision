@@ -96,7 +96,7 @@ export const GraderAudioModel = (function () {
     return list.slice().sort((x, y) => x.at - y.at);
   }
 
-  function isMark(c: any) {
+  function isMark(c: RecComment | undefined) {
     return !!c && String(c.id).indexOf(MARK) === 0;
   }
 
@@ -107,12 +107,12 @@ export const GraderAudioModel = (function () {
   /**
    * The list with a comment added, in time order.
    **/
-  function add(list: any[], c: { at: number; crit?: string | null; text?: string; id?: string }) {
+  function add(list: RecComment[], c: { at: number; crit?: string | null; text?: string; id?: string }) {
     var row = { id: c.id || newId(), at: Math.max(0, Math.round(c.at)), crit: c.crit || null, text: c.text || '' };
     return sorted(list.concat([row]));
   }
 
-  function edit(list: any[], id: string, patch: { at?: number; crit?: string | null; text?: string }) {
+  function edit(list: RecComment[], id: string, patch: { at?: number; crit?: string | null; text?: string }) {
     return sorted(
       list.map(c => {
         if (c.id !== id) return c;
@@ -124,14 +124,14 @@ export const GraderAudioModel = (function () {
     );
   }
 
-  function remove(list: any[], id: string) {
+  function remove(list: RecComment[], id: string) {
     return list.filter(c => c.id !== id);
   }
 
   /**
    * The criterion marked with the moment `at` (a level was chosen then).
    **/
-  function mark(list: any[], crit: string, at: number) {
+  function mark(list: RecComment[], crit: string, at: number) {
     var id = MARK + crit;
     var rest = list.filter(c => c.id !== id);
     return add(rest, { id: id, at: at, crit: crit, text: '' });
@@ -140,7 +140,7 @@ export const GraderAudioModel = (function () {
   /**
    * Where a criterion's ▶ chip points: its mark, else its first comment; null when it has neither.
    **/
-  function momentFor(list: any[], crit: string) {
+  function momentFor(list: RecComment[], crit: string) {
     var mine = sorted(list.filter(c => c.crit === crit));
     var own = mine.find(isMark);
     var at = own || mine[0];
@@ -148,13 +148,13 @@ export const GraderAudioModel = (function () {
   }
 
   /** The criterion tagged last, for the picker to light.*/
-  function lastCrit(list: any[]) {
+  function lastCrit(list: RecComment[]) {
     for (var i = list.length - 1; i >= 0; i--) if (list[i].crit) return list[i].crit;
     return null;
   }
 
   /** Comments left worth keeping: a mark or a tagged moment keeps its place with no words, an untagged one needs some.*/
-  function kept(list: any[]) {
+  function kept(list: RecComment[]) {
     return list.filter(c => isMark(c) || c.crit || String(c.text || '').trim());
   }
 
