@@ -90,31 +90,9 @@ interface QnCtx extends CbCtx {
 type QnDraft = CbDraft;
 
 /** The record kept with a comment (term_rating.draft_meta, CommentBank.draftMeta). */
-interface QnMetaSentence {
-  id: string;
-  text: string;
-  step?: string;
-  edited?: boolean;
-  kept?: boolean;
-  class_line?: boolean;
-  earlier?: boolean;
-  values?: Record<string, unknown>;
-  sources?: Record<string, unknown>;
-}
-interface QnDraftMeta {
-  v?: number;
-  sentences?: QnMetaSentence[];
-  teacher_text?: string[];
-  name?: string;
-  pronouns?: QnPronouns | null;
-  pronoun_kept?: string[];
-  pronoun_ok?: string[];
-  name_kept?: string[];
-  grade_kept?: string[];
-  habit_choice?: unknown;
-  approved_at?: string;
-  facts_hash?: string;
-}
+type QnMetaSentence = CbMetaSentence;
+/** What the rating holds: a record from before a field was added lacks it. */
+type QnDraftMeta = Partial<CbMeta>;
 
 /** One change an approved comment or a draft row shows (staleness, pronounChanges, nameChanges, claimChanges). */
 interface QnChange {

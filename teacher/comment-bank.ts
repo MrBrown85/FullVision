@@ -2654,17 +2654,17 @@ export const CommentBank = (function () {
     var refl = (typeof getReflections === 'function' && (getReflections(cid) || {})[sid]) || {};
     var conf = (
       Object.keys(refl)
-      .map(function (secId) {
-        var sec = sections.find(function (s) {
-          return s.id === secId;
-        });
-        var c = refl[secId] && Number(refl[secId].confidence);
-        return sec && c > 0 ? { id: secId, name: sec.name, c: c } : null;
-      })
-      .filter(Boolean) as CbFacts['confidence']
+        .map(function (secId) {
+          var sec = sections.find(function (s) {
+            return s.id === secId;
+          });
+          var c = refl[secId] && Number(refl[secId].confidence);
+          return sec && c > 0 ? { id: secId, name: sec.name, c: c } : null;
+        })
+        .filter(Boolean) as CbFacts['confidence']
     ).sort(function (a, b) {
-        return b.c - a.c;
-      });
+      return b.c - a.c;
+    });
 
     var overall = getOverallProficiency(cid, sid);
     var mode = courseGradeMode(cid);
@@ -8087,7 +8087,9 @@ export const CommentBank = (function () {
         Object.keys(v)
           .sort()
           .filter(function (k) {
-            return (v as Record<string, unknown>)[k] !== undefined && typeof (v as Record<string, unknown>)[k] !== 'function';
+            return (
+              (v as Record<string, unknown>)[k] !== undefined && typeof (v as Record<string, unknown>)[k] !== 'function'
+            );
           })
           .map(function (k) {
             return JSON.stringify(k) + ':' + _stable((v as Record<string, unknown>)[k]);
@@ -8223,10 +8225,9 @@ export const CommentBank = (function () {
     // student's pronouns is found when the comment is next opened.
     var p = f && f.pronouns;
     if (p && p.subj) {
-      out.pronouns = {};
+      out.pronouns = {} as CbPronouns; // filled below from the facts' own pronouns
       ['subj', 'obj', 'poss', 'refl', 'verb', 'capSubj'].forEach(function (k) {
-        if ((p as CbValues)[k] != null)
-          (out.pronouns as CbValues)[k] = (p as CbValues)[k];
+        if ((p as CbValues)[k] != null) (out.pronouns as CbValues)[k] = (p as CbValues)[k];
       });
     }
     // The name it calls the student by, so a later change (a preferred
@@ -8245,7 +8246,7 @@ export const CommentBank = (function () {
   /* The approved sentence ids a draft for the next report leaves out
      (draft()'s exclude): the bank sentences in the record, as approved,
      not the teacher's own. */
-  function approvedIds(meta: CbMeta | null | undefined) {
+  function approvedIds(meta: Partial<CbMeta> | null | undefined) {
     return ((meta && meta.sentences) || [])
       .filter(function (x) {
         return x && x.id && !x.edited && !x.class_line && !/^(text|class):/.test(String(x.id));

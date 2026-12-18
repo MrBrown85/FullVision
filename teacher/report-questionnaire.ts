@@ -408,7 +408,7 @@ export const ReportQuestionnaire = (function () {
       st,
       'narrative' in data ? (data.narrative as string) : plainComment(rating.narrative || ''),
       data.approvedAt as string,
-    ) as any;
+    );
     clearTimeout(pageState._saveTimer as number | undefined);
     upsertTermRating(pageState._activeCourse, st.id, termId, data);
     pageState.tqNarrativeDirty = false;
@@ -649,9 +649,9 @@ export const ReportQuestionnaire = (function () {
     }
     var prev = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).draftMeta || null;
     var meta = CommentBank.draftMeta(rows, f, { approvedAt: at, prev: prev });
-    (meta as any).teacher_text = teacherText(rows);
-    if (prev && Array.isArray(prev.grade_kept)) (meta as any).grade_kept = prev.grade_kept.slice();
-    if (prev && prev.habit_choice) (meta as any).habit_choice = prev.habit_choice;
+    meta.teacher_text = teacherText(rows);
+    if (prev && Array.isArray(prev.grade_kept)) meta.grade_kept = prev.grade_kept.slice();
+    if (prev && prev.habit_choice) meta.habit_choice = prev.habit_choice;
     return meta;
   }
 
@@ -661,7 +661,7 @@ export const ReportQuestionnaire = (function () {
   function lastTermIds(cid: string, sid: string, termId: string) {
     var n = Number(String(termId).replace(/\D/g, ''));
     var mine = (getTermRatings(cid) || {})[sid] || {};
-    var best = null as { draftMeta?: any } | null;
+    var best = null as QnRating | null;
     var bestN = 0;
     Object.keys(mine).forEach(function (k) {
       if (!/^term-\d+$/.test(k)) return;
@@ -675,7 +675,7 @@ export const ReportQuestionnaire = (function () {
   }
 
   /* "Oct 28" */
-  function _shortDay(iso: string | undefined) {
+  function _shortDay(iso: string | null | undefined) {
     var d = new Date(iso as string);
     return isNaN(d as unknown as number) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
@@ -809,21 +809,20 @@ export const ReportQuestionnaire = (function () {
     var looks = students.filter(function (s) {
       return !!why[s.id];
     }).length;
-    var annotate: { (sid: string): { sub: string; mark: string; hidden: boolean | undefined }; top?: () => string } = function (
-      sid: string,
-    ) {
-      var ok = _approved(sid);
-      var flag = ok && _flagged(sid);
-      return {
-        sub: why[sid] || ReportWcLook.basic(sid),
-        mark: flag
-          ? '<span class="student-row-mark flag" role="img" aria-label="Approved, Something Changed" title="Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.">●</span>'
-          : ok
-            ? '<span class="student-row-mark ok" aria-label="Ready">✓</span>'
-            : '',
-        hidden: pageState._notReadyOnly && !why[sid] && !(cur && cur.id === sid),
+    var annotate: { (sid: string): { sub: string; mark: string; hidden: boolean | undefined }; top?: () => string } =
+      function (sid: string) {
+        var ok = _approved(sid);
+        var flag = ok && _flagged(sid);
+        return {
+          sub: why[sid] || ReportWcLook.basic(sid),
+          mark: flag
+            ? '<span class="student-row-mark flag" role="img" aria-label="Approved, Something Changed" title="Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.">●</span>'
+            : ok
+              ? '<span class="student-row-mark ok" aria-label="Ready">✓</span>'
+              : '',
+          hidden: pageState._notReadyOnly && !why[sid] && !(cur && cur.id === sid),
+        };
       };
-    };
     annotate.top = function () {
       var btn = function (filter: string, label: string, on: boolean) {
         return `<button type="button" class="seg-btn${on ? ' active' : ''}" data-action="tqRosterFilter" data-filter="${filter}" aria-pressed="${on}">${label}</button>`;
@@ -1524,7 +1523,7 @@ export const ReportQuestionnaire = (function () {
     });
     if (!twin) return null;
     var pairs = hit.pairs.map(function (pr: number[]) {
-      return (hit as any).a === student.id ? pr : [pr[1], pr[0]];
+      return (hit as { a: string }).a === student.id ? pr : [pr[1], pr[0]];
     });
     return { student: twin, shared: hit.shared, pairs: pairs };
   }
@@ -1691,11 +1690,11 @@ export const ReportQuestionnaire = (function () {
     var meet = meetingRowAt(rows, CommentBank.reportPath(f));
     if (meet >= 0 && !kept.ieMeeting) kept.ieMeeting = rows[meet].text;
     var order = _ordered[key]
-      ? rows
+      ? (rows
           .map(function (r) {
             return r.step;
           })
-          .filter(Boolean) as string[]
+          .filter(Boolean) as string[])
       : undefined;
     var d = CommentBank.draft(_bankContext(pageState._activeCourse, st, f), {
       seed: CommentBank.seedFor(st.id + '|' + termId) + n,
@@ -3363,7 +3362,7 @@ export const ReportQuestionnaire = (function () {
     var v = CommentBank.valuesIn(r.s, r.text);
     if (!v) return null;
     var toks = CommentRealiser.tokens(r.s.text, function (k: string) {
-      var x = (v as any)[k] == null ? '' : String((v as any)[k]);
+      var x = (v as CbValues)[k] == null ? '' : String((v as CbValues)[k]);
       // A title is read with its quotes; the realiser puts them back.
       return CommentRealiser.TITLE_SLOTS[k] ? x.replace(/^[“"]/, '').replace(/[”"]$/, '') : x;
     });
@@ -3379,7 +3378,7 @@ export const ReportQuestionnaire = (function () {
       if (r.edited || r.kept || r.classLine) return r;
       var toks = whoWas ? _writtenToks(r, whoWas) : null;
       if (!toks && r.raw && r.raw.toks) {
-        toks = r.raw.toks as any;
+        toks = r.raw.toks;
         if (ctxWas && r.s && JSON.stringify(CommentBank.sentenceTokens(r.s, ctxWas)) === JSON.stringify(toks))
           toks = CommentBank.sentenceTokens(r.s, ctx);
       }
@@ -3444,9 +3443,9 @@ export const ReportQuestionnaire = (function () {
     if (stored && stored.subj && approvedText === plain) return _samePronouns(stored, now) ? null : stored;
     var nowWords = _pronounWords(now);
     var cands = PRONOUN_SETS.map(function (s) {
-      return ReportBlocks.getPronouns({ pronouns: s } as any);
+      return ReportBlocks.getPronouns({ pronouns: s } as FvStudent);
     });
-    if (stored && stored.subj) cands.unshift(stored as any);
+    if (stored && stored.subj) cands.unshift(stored as (typeof cands)[number]);
     var best = null as QnPronouns | null;
     var bestN = -1;
     var cur = null as number | null;
@@ -3969,7 +3968,8 @@ export const ReportQuestionnaire = (function () {
 
   /* How many classmates have each bank sentence this report. */
   function _usage(cid: string, student: FvStudent) {
-    return CommentBank.classUsage(      COMMENT_BANK as CbBank,
+    return CommentBank.classUsage(
+      COMMENT_BANK as CbBank,
       _classmateComments(cid, student.id, getTermId()),
       cid,
       student.id,
@@ -4008,7 +4008,8 @@ export const ReportQuestionnaire = (function () {
     });
     return (bank || COMMENT_BANK).sentences
       .filter(function (s) {
-        if (s.id === row.id || s.part !== (step as any).part || (step as any).groups.indexOf(s.group) < 0) return false;
+        if (s.id === row.id || s.part !== (step as QnStep).part || (step as QnStep).groups.indexOf(s.group) < 0)
+          return false;
         if (cell && (s.habit !== cell.habit || s.level !== cell.level)) return false;
         // A sentence of the habits part for families: only its own group's
         // frames (the same slot fits), never a one-habit Habit Ratings frame.
@@ -4016,15 +4017,15 @@ export const ReportQuestionnaire = (function () {
           return false;
         if (taken[s.id] || !CommentBank.fits(s, ctx) || claims(s) !== same) return false;
         if (
-          (step as any).prefer &&
-          (ctx as Loose<QnCtx>)[(step as any).prefer] &&
-          (s.needs || []).indexOf((step as any).prefer) < 0
+          (step as QnStep).prefer &&
+          (ctx as Loose<QnCtx>)[(step as QnStep).prefer as string] &&
+          (s.needs || []).indexOf((step as QnStep).prefer as string) < 0
         )
           return false;
         if (
-          (step as any).never &&
+          (step as QnStep).never &&
           (s.needs || []).some(function (k: string) {
-            return (step as any).never.indexOf(k) >= 0;
+            return ((step as QnStep).never as string[]).indexOf(k) >= 0;
           })
         )
           return false;
@@ -4350,7 +4351,15 @@ export const ReportQuestionnaire = (function () {
       if (_isRequired(x.step as string, path)) return;
       var s = x.classLine ? null : _bankById(x.id);
       if (!x.classLine && !s) return;
-      out.push({ step: x.step as string, part: p.id, label: p.label, id: x.id, s: s, classLine: !!x.classLine, text: x.text });
+      out.push({
+        step: x.step as string,
+        part: p.id,
+        label: p.label,
+        id: x.id,
+        s: s,
+        classLine: !!x.classLine,
+        text: x.text,
+      });
     });
     return out;
   }
@@ -4475,7 +4484,7 @@ export const ReportQuestionnaire = (function () {
     });
     var out = [] as QnRow[];
     for (var i = 0; i < rows.length; i++) {
-      var hit = null as { end: number; w: any } | null;
+      var hit = null as { end: number; w: { a: QnWordsAnswer; k: number } } | null;
       var text = '';
       for (var j = i; j < rows.length && j < i + 6 && !hit && !rows[i].words; j++) {
         if (rows[j].words || rows[j].classLine || (rows[j].edited && !isTyped(rows[j]))) break;
@@ -4604,7 +4613,10 @@ export const ReportQuestionnaire = (function () {
     });
     if (!c || at < 0) return;
     var ctx = _bankContext(pageState._activeCourse, st, f);
-    var text = CommentBank.fill({ text: '{He} [is|are] close to ' + CommentBank.aOrAn(c.letter) + '.' } as CbSentence, ctx);
+    var text = CommentBank.fill(
+      { text: '{He} [is|are] close to ' + CommentBank.aOrAn(c.letter) + '.' } as CbSentence,
+      ctx,
+    );
     var row = Object.assign(typedRow(text), { step: 'grade', id: 'close:' + c.letter, derived: true, edited: false });
     _rows[key] = insertRow(rows, row, at + 1);
     _markAdded(st, row);
@@ -5508,7 +5520,12 @@ export const ReportQuestionnaire = (function () {
     var needs = (s.needs || []).filter(function (k: string) {
       return CASE_NEEDS.indexOf(k) >= 0;
     });
-    return { step: CommentBank.stepOf(s) as string, when: Object.assign({}, s.when || {}), needs: needs, group: s.group };
+    return {
+      step: CommentBank.stepOf(s) as string,
+      when: Object.assign({}, s.when || {}),
+      needs: needs,
+      group: s.group,
+    };
   }
   function _ownGeneral(bind: QnBind | null) {
     return !bind || (!Object.keys(bind.when || {}).length && !(bind.needs || []).length);
@@ -6497,16 +6514,16 @@ export const ReportQuestionnaire = (function () {
     }) {
       names[g.id] = g.name;
     });
-    var secs = {} as Record<string, { groupId: string }>;
-    (ReportBlocks.reportSections(cid) as any).forEach(function (s: { id: string; groupId: string }) {
+    var secs = {} as Record<string, FvSection>;
+    (ReportBlocks.reportSections(cid) as FvSection[]).forEach(function (s: FvSection) {
       secs[s.id] = s;
     });
     var foldered = (comps || []).some(function (c) {
-      return secs[c.id] && names[secs[c.id].groupId];
+      return secs[c.id] && names[secs[c.id].groupId as string];
     });
     var groups = [] as { label: string; items: QnComp[] }[];
     (comps || []).forEach(function (c) {
-      var g = secs[c.id] && names[secs[c.id].groupId];
+      var g = secs[c.id] && names[secs[c.id].groupId as string];
       var label = foldered ? g || 'Other Skills' : 'All Skills';
       var last = groups[groups.length - 1];
       if (!last || last.label !== label) groups.push((last = { label: label, items: [] }));

@@ -313,7 +313,7 @@ interface CbStepDef {
 }
 
 /** A realiser token: a word, a student reference, a verb in two forms or a slot's value. */
-type CbTok = import("../teacher/comment-realiser.ts").Token;
+type CbTok = import('../teacher/comment-realiser.ts').Token;
 
 /** The habits part for families (habitPlan). */
 interface CbHabitPlan {
@@ -459,9 +459,15 @@ interface CbMeta {
   facts_hash: string;
   marks: CbMarks;
   approved_at: string | null;
-  pronouns?: Partial<CbPronouns>;
+  pronouns?: CbPronouns;
   name?: string;
   class_seen?: Record<string, string>;
+  teacher_text?: string[];
+  pronoun_kept?: string[];
+  pronoun_ok?: string[];
+  name_kept?: string[];
+  grade_kept?: string[];
+  habit_choice?: unknown;
 }
 
 /** One of the six habits (HABITS): its names, and each `form` of its wording (build, does, do, and `say`). */
