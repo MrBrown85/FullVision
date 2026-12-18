@@ -22,7 +22,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   var TRIES_PER_HOUR = 10;
   var HOUR_MS = 60 * 60 * 1000;
   var MIN_MS = 60 * 1000;
-  var REFUSALS = [
+  var REFUSALS: TeamRefusal[] = [
     'wrong_code',
     'full',
     'closed',
@@ -86,7 +86,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     return (words[0].charAt(0) + last).toUpperCase();
   }
 
-  function offAnswer() {
+  function offAnswer(): TeamState {
     return {
       state: 'none',
       code: null,
@@ -143,7 +143,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     },
   };
 
-  (window as any).TeamData = api;
+  window.TeamData = api;
 
   // The page's state, handed over again at every sign-out: a new student starts from no group.
   var SP = window.StudentPage;

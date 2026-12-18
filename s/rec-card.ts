@@ -61,7 +61,7 @@ export const RecCard = (function () {
       StudentPage.paint('');
       if (y && window.scrollTo) window.scrollTo(0, y);
       var back = sel ? document.querySelector('#app ' + sel) : null;
-      if (back && (back as any).focus) (back as any).focus({ preventScroll: true });
+      if (back && (back as HTMLElement).focus) (back as HTMLElement).focus({ preventScroll: true });
     };
     if (!StudentPage.later(go)) go();
   }
@@ -114,8 +114,8 @@ export const RecCard = (function () {
     var X = window.RecCardModel;
     var row = (store.rows || []).filter(r => r.assessmentId === p.id)[0];
     var st = X.stateOf(rec, row && row.summary ? row.summary.newFromPartner : 0);
-    var V = window.RecCardView as any;
-    return V[st] ? '<div class="sp-rc" data-rc="' + st + '">' + V[st](ctxOf(p)) + '</div>' : '';
+    var V = window.RecCardView as Record<string, unknown>;
+    return V[st] ? '<div class="sp-rc" data-rc="' + st + '">' + (V[st] as (ctx: ReturnType<typeof ctxOf>) => string)(ctxOf(p)) + '</div>' : '';
   }
 
   /** What a partner added that the student has not opened: the Assignments badge. */
