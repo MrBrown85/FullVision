@@ -58,15 +58,23 @@ export const _JSONB_ESC: Record<string, string> = {
   '\r': '\\r',
   '\t': '\\t',
 };
+/** A jsonb value. */
+export type JsonbValue = string | number | boolean | null | JsonbValue[] | { [key: string]: JsonbValue };
+/** A try's question_order: the seed it draws with, and the order of each question's choices by question id. */
+export interface QuizTryOrder {
+  seed?: JsonbValue;
+  choices?: Record<string, string[]>;
+  [key: string]: JsonbValue | undefined;
+}
 /** A value as PostgreSQL writes a jsonb as text: an object's keys by length, then byte by byte, with ", " and ": "
    between.*/
-export function _quizJsonbText(v: string): string {
+export function _quizJsonbText(v: JsonbValue): string {
   if (Array.isArray(v)) return '[' + v.map(_quizJsonbText).join(', ') + ']';
   if (v && typeof v === 'object') {
     const keys = Object.keys(v)
       .map(k => [k, new TextEncoder().encode(k)] as [string, Uint8Array])
       .sort(([, a], [, b]) => a.length - b.length || a.reduce((d, n, i) => d || n - b[i], 0))
-      .map(([k]) => _quizJsonbText(k) + ': ' + _quizJsonbText(v[k]));
+      .map(([k]) => _quizJsonbText(k) + ': ' + _quizJsonbText((v as Record<string, JsonbValue>)[k]));
     return '{' + keys.join(', ') + '}';
   }
   if (typeof v !== 'string') return JSON.stringify(v);
@@ -76,9 +84,9 @@ export function _quizJsonbText(v: string): string {
 
 /** The seed a try's order draws with, as _quiz_questions takes it: the order's seed, or with none (a try started
    before 2026120506) the order itself as jsonb text. @param order the try's question_order */
-export function quizTrySeed(order: any) {
+export function quizTrySeed(order: QuizTryOrder | null | undefined) {
   const o = order && typeof order === 'object' ? order : {};
-  return o.seed != null && typeof o.seed !== 'object' ? String(o.seed) : _quizJsonbText(o);
+  return o.seed != null && typeof o.seed !== 'object' ? String(o.seed) : _quizJsonbText(o as JsonbValue);
 }
 
 /**
@@ -105,7 +113,7 @@ export function quizItemOrder(ids: string[], named: string[], seed: string): str
  **/
 export function quizTryChoices<C extends { id: string }>(
   q: { id: string; kind: string; choices?: C[] | null },
-  order: any,
+  order: QuizTryOrder | null | undefined,
 ): C[] | null {
   if (!Array.isArray(q.choices)) return null;
   const all = q.choices;

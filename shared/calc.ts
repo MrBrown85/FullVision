@@ -1027,8 +1027,8 @@ export function quizBlanksRight(
   const ids = parts.filter(p => p && p.id).map(p => String(p.id));
   const said = (ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {}) as Record<string, string | string[]>;
   const sp = (w: unknown) => (typeof w === 'string' ? quizSpelled(w, k.rules || {}) : '');
-  const keyed = (k.answer || {}) as Record<string, string | string[]>;
-  const want = (id: string) => ([] as unknown[]).concat(keyed[id] || []);
+  const want = (id: string) =>
+    ([] as unknown[]).concat(((k.answer || {}) as Record<string, string | string[]>)[id] || []);
   const fits = (id: string) => !!sp(said[id]) && want(id).some(w => sp(w) === sp(said[id]));
   const all = (x: CalcQuizValue | undefined) =>
     ids.every(id => sp(said[id]) === sp(((x || {}) as Record<string, string | string[]>)[id]));

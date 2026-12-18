@@ -6,20 +6,20 @@
 
 /** An answer as the server keeps it (fv_private.quiz_answer_of): every item's id once, in the student's order; null
    when it is not that.*/
-export function quizOrderForm(q: any, answer: unknown): string[] | null {
-  const ids = (Array.isArray(q.choices) ? q.choices : []).map((c: any) => c.id);
+export function quizOrderForm(q: Pick<CalcQuizQuestion, 'choices'>, answer: unknown): string[] | null {
+  const ids = (Array.isArray(q.choices) ? q.choices : []).map(c => c.id);
   if (!Array.isArray(answer) || !ids.length || answer.length !== ids.length) return null;
   return answer.every((id, i) => ids.indexOf(id) >= 0 && answer.indexOf(id) === i) ? answer.slice() : null;
 }
 
 /** An item's words, or a dash for an id the question does not have.*/
-export function quizOrderText(q: any, id: unknown): string {
-  return ((Array.isArray(q.choices) ? q.choices : []).find((c: any) => c.id === id) || { text: '—' }).text;
+export function quizOrderText(q: Pick<CalcQuizQuestion, 'choices'>, id: unknown): string {
+  return ((Array.isArray(q.choices) ? q.choices : []).find(c => c.id === id) || { text: '—' }).text;
 }
 
 /** An order as words, place by place: "1. Arrest; 2. Charge laid; 3. Trial". The key reads the same way.
  */
-export function quizOrderWords(q: any, answer: unknown) {
+export function quizOrderWords(q: Pick<CalcQuizQuestion, 'choices'>, answer: unknown) {
   return (Array.isArray(answer) ? answer : []).map((id, i) => i + 1 + '. ' + quizOrderText(q, id)).join('; ');
 }
 
