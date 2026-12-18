@@ -94,7 +94,7 @@ export const MGradeAudioPlayer = (function () {
   function onTime(ms: number) {
     if (!cur) return;
     cur.time = ms;
-    cur.playing = cur.p.playing();
+    cur.playing = !!cur.p.playing();
     var loc = window.RecordingModel.locate(cur.rec.parts, ms);
     var part = loc ? loc.index : -1;
     if (part !== cur.part) {

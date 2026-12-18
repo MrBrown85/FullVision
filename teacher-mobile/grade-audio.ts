@@ -288,7 +288,7 @@ export const MGradeAudio = (function () {
       return part ? seekTo(box, window.RecordingModel.offsetOf(s!.rec.parts, part.id)) : undefined;
     }
     if (w === 'comment') return openComment(box);
-    if (w === 'moment') return openComment(box, el.getAttribute('data-id') || undefined);
+    if (w === 'moment') return openComment(box, el.getAttribute('data-id')!);
   }
 
   function onClick(e: MouseEvent) {
@@ -301,7 +301,7 @@ export const MGradeAudio = (function () {
       (el.closest('.m-swiper-card') || document).querySelector<GaBox>('.m-ra[data-drawn]'))!;
     var s = box && sessionOf(box);
     if (!s) return;
-    if (pin) return openComment(box, pin.getAttribute('data-pin-id') || undefined);
+    if (pin) return openComment(box, pin.getAttribute('data-pin-id')!);
     if (el.getAttribute('data-mga') === 'wave') return seekTo(box, window.MGradeAudioWave.msAt(box, s, e.clientX));
     press(box, el);
   }

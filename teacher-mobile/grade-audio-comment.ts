@@ -194,8 +194,7 @@ export const MGradeAudioComment = (function () {
   }
 
   function onClick(e: Event) {
-    var t = e.target as Element | null;
-    var el = t && t.closest && t.closest<HTMLElement>('[data-mga]');
+    var el = e.target && (e.target as Element).closest && (e.target as Element).closest<HTMLElement>('[data-mga]');
     if (!el || !open || !el.closest('.m-ra-sheet')) return;
     var w = el.getAttribute('data-mga');
     if (w === 'cancel') return window.MComponents.dismissSheet();
