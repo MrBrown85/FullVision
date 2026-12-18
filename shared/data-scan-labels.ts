@@ -51,7 +51,17 @@ export var SCAN_LABEL_REFUSED = {
   failed: 'Sticker sheets are not available right now. Try again in a moment.',
 };
 
-export function _scanLabelsAnswer(data: any, error?: any, refused?: string) {
+/** One sticker code of a student, as the contract names it. */
+export interface ScanLabelRow {
+  enrollment_id: string;
+  code: string;
+  retired?: boolean;
+}
+/** What list_scan_labels and issue_scan_labels send: the codes. */
+export interface ScanLabelsPayload {
+  labels?: Record<string, unknown>[];
+}
+export function _scanLabelsAnswer<T>(data: T | null, error?: { message?: string } | null, refused?: string) {
   return Promise.resolve({ data: data == null ? null : data, error: error || null, refused: refused || null });
 }
 
@@ -70,42 +80,42 @@ export function _scanLabelsBlocked(cid: string, sid?: string) {
 
 /* A server row with only the fields of the contract, or null when it is
    not one. */
-export function _scanLabelRow(row: any, withRetired: boolean) {
+export function _scanLabelRow(row: Record<string, unknown> | null | undefined, withRetired: boolean) {
   if (!row || typeof row !== 'object' || typeof row.enrollment_id !== 'string' || !isScanLabelCode(row.code)) {
     return null;
   }
-  var out: { enrollment_id: string; code: string; retired?: boolean } = {
+  var out: ScanLabelRow = {
     enrollment_id: row.enrollment_id,
-    code: row.code,
+    code: row.code as string,
   };
   if (withRetired) out.retired = row.retired === true;
   return out;
 }
-export function _scanLabelRows(data: any, withRetired: boolean) {
+export function _scanLabelRows(data: ScanLabelsPayload | null | undefined, withRetired: boolean) {
   var list = data && Array.isArray(data.labels) ? data.labels : [];
   return list
-    .map(function (r: any) {
+    .map(function (r) {
       return _scanLabelRow(r, withRetired);
     })
-    .filter(Boolean);
+    .filter(Boolean) as ScanLabelRow[];
 }
-export function _scanLabelsFailed(name: string, res: RpcResult<'list_scan_labels'>) {
+export function _scanLabelsFailed(name: string, res: RpcResult<RpcName>) {
   if (res && res.error && !res.error.handledSessionExpired) console.warn(name + ' failed:', res.error);
   return { data: null, error: (res && res.error) || { message: 'no answer' }, refused: SCAN_LABEL_REFUSED.failed };
 }
 
 /* ── Demo Mode: the same answers, on this device ── */
 
-export function _demoScanLabels(cid: string): { enrollment_id: string; code: string; retired: boolean }[] {
+export function _demoScanLabels(cid: string): ScanLabelRow[] {
   var kept = _safeParseLS('gb-scan-labels-' + cid, []);
   if (!Array.isArray(kept)) return [];
   return kept
-    .map(function (r: any) {
+    .map(function (r: Record<string, unknown>) {
       return _scanLabelRow(r, true);
     })
-    .filter(Boolean) as any;
+    .filter(Boolean) as ScanLabelRow[];
 }
-export function _saveDemoScanLabels(cid: string, rows: any[]) {
+export function _saveDemoScanLabels(cid: string, rows: ScanLabelRow[]) {
   _safeLSSet('gb-scan-labels-' + cid, JSON.stringify(rows));
 }
 /* Every code this device holds, in every class: a new one is never one of them. */
@@ -164,7 +174,7 @@ export function listScanLabels(cid: string) {
   return _callRpcWithAuthGuard('list_scan_labels', { p_course_id: cid }, { suppressSessionExpiredModal: true }).then(
     function (res: RpcResult<'list_scan_labels'>) {
       if (!res || res.error || res.data == null) return _scanLabelsFailed('list_scan_labels', res);
-      return { data: { labels: _scanLabelRows(res.data, true) }, error: null, refused: null };
+      return { data: { labels: _scanLabelRows(res.data as ScanLabelsPayload, true) }, error: null, refused: null };
     },
   );
 }
@@ -196,9 +206,9 @@ export function issueScanLabels(cid: string) {
   var blocked = _scanLabelsBlocked(cid);
   if (blocked) return _scanLabelsAnswer(null, null, blocked);
   return _callRpcWithAuthGuard('issue_scan_labels', { p_course_id: cid, p_idempotency_key: _newEntryId() }).then(
-    function (res: any) {
+    function (res: RpcResult<'issue_scan_labels'>) {
       if (!res || res.error || res.data == null) return _scanLabelsFailed('issue_scan_labels', res);
-      return { data: { labels: _scanLabelRows(res.data, false) }, error: null, refused: null };
+      return { data: { labels: _scanLabelRows(res.data as ScanLabelsPayload, false) }, error: null, refused: null };
     },
   );
 }
@@ -219,9 +229,9 @@ export function reissueScanLabel(cid: string, sid: string) {
   var blocked = _scanLabelsBlocked(cid, sid);
   if (blocked) return _scanLabelsAnswer(null, null, blocked);
   return _callRpcWithAuthGuard('reissue_scan_label', { p_enrollment_id: sid, p_idempotency_key: _newEntryId() }).then(
-    function (res: any) {
+    function (res: RpcResult<'reissue_scan_label'>) {
       if (!res || res.error || res.data == null) return _scanLabelsFailed('reissue_scan_label', res);
-      return { data: { label: _scanLabelRow(res.data.label, false) }, error: null, refused: null };
+      return { data: { label: _scanLabelRow((res.data as { label?: Record<string, unknown> | null }).label, false) }, error: null, refused: null };
     },
   );
 }
