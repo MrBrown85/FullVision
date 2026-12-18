@@ -286,7 +286,13 @@ export function _localWriteCount(cid: string, field: string) {
 export let _syncStatus = 'idle';
 export let _pendingSyncs = 0;
 export let _lastSyncedAt: string | null = null;
-export let _longFormAuthContext: { active: boolean; kind: string; getDraftText: Function | null } | null = null;
+// What a long-form editor tells the data layer about itself (teacher/ui.ts setLongFormAuthContext callers).
+export interface LongFormAuthContext {
+  active: boolean;
+  kind: string;
+  getDraftText: (() => string) | null;
+}
+export let _longFormAuthContext: LongFormAuthContext | null = null;
 export let _longFormSessionExpired = false;
 
 export function getSyncStatus() {
@@ -305,7 +311,9 @@ export function isLongFormAuthContextActive() {
   return !!(_longFormAuthContext && _longFormAuthContext.active !== false);
 }
 
-export function setLongFormAuthContext(ctx: any) {
+export function setLongFormAuthContext(
+  ctx: { active?: boolean; kind?: string; getDraftText?: (() => string) | null } | null | undefined,
+) {
   if (!ctx) {
     _longFormAuthContext = null;
     _longFormSessionExpired = false;
@@ -350,7 +358,7 @@ window.markLongFormSessionExpired = markLongFormSessionExpired;
  * */
 export function waitForPendingSyncs(timeoutMs: number) {
   if (_pendingSyncs <= 0) return Promise.resolve();
-  return new Promise((resolve: (v?: any) => void) => {
+  return new Promise<void>(resolve => {
     const start = Date.now();
     let warned = false;
     const check = setInterval(() => {
@@ -917,11 +925,11 @@ export var _ECHO_SAFE_RPCS: Record<string, boolean> = {
 };
 export var _echoNeedsReload = false;
 
-export function _noteOutboxSend(info: any) {
+export function _noteOutboxSend(info: { endpoint: string; fromThisTab: boolean } | null | undefined) {
   if (!info || !info.fromThisTab || !_ECHO_SAFE_RPCS[info.endpoint]) _echoNeedsReload = true;
 }
 
-export function _isOwnChangeEcho(cid: string, row: Record<string, any>, version: number) {
+export function _isOwnChangeEcho(cid: string, row: CourseSyncRow | null | undefined, version: number) {
   var me = typeof window !== 'undefined' ? window.__fvClientId : null;
   if (!me || !row || row.last_client !== me) return false;
   if (_echoNeedsReload || _classVersion[cid] == null) return false;
@@ -991,7 +999,7 @@ export async function _subscribeCourseSyncCursor(cid: string) {
         table: 'course_sync_cursor',
         filter: 'course_id=eq.' + cid,
       },
-      function (payload: Record<string, any>) {
+      function (payload: FvChangePayload) {
         var next = (payload && payload.new) || {};
         var prev = _courseSyncState[cid] || {};
         _updateCourseSyncState(cid, next);
@@ -1570,10 +1578,16 @@ export var _SERVER_STATE_FIELDS: Record<string, boolean> = {
   // The class's settings: saveCourseConfig sends only what differs from it.
   courseConfigs: true,
 };
-export var _serverState: Record<string, any> = {}; // field → cid → value
+// What the server last held of each class's data, by field then class (the cache's own shapes). A field has an
+// entry once its first class is remembered: _hasServerState asks.
+type ServerBaselineField = Exclude<keyof DataCache, 'courses' | 'config' | 'v2Gradebook'>;
+export type ServerState = { [F in ServerBaselineField]: DataCache[F] };
+// The same, reached by a field name held in a variable.
+export type ServerStateByName = Record<string, Record<string, unknown>>;
+export var _serverState = {} as ServerState; // field → cid → value
 
-export function _cloneValue(value: any) {
-  if (value === undefined) return undefined;
+export function _cloneValue<T>(value: T): T {
+  if (value === undefined) return undefined as T;
   try {
     return structuredClone(value);
   } catch (e) {
@@ -1581,25 +1595,33 @@ export function _cloneValue(value: any) {
   }
 }
 
-export function _rememberServerState(field: string, cid: string, value: any) {
+export function _rememberServerState(field: string, cid: string, value: unknown) {
   if (!cid) return;
-  if (!_serverState[field]) _serverState[field] = {};
-  _serverState[field][cid] = _cloneValue(value);
+  if (!(_serverState as ServerStateByName)[field]) (_serverState as ServerStateByName)[field] = {};
+  (_serverState as ServerStateByName)[field][cid] = _cloneValue(value);
 }
 
 export function _hasServerState(field: string, cid: string) {
-  return !!(_serverState[field] && _serverState[field][cid] !== undefined);
+  return !!(
+    (_serverState as ServerStateByName)[field] && (_serverState as ServerStateByName)[field][cid] !== undefined
+  );
 }
 
-export function _serverStateOr(field: string, cid: string, fallback: any) {
-  return _hasServerState(field, cid) ? _serverState[field][cid] : fallback;
+export function _serverStateOr<F extends ServerBaselineField, T>(
+  field: F,
+  cid: string,
+  fallback: T,
+): DataCache[F][string] | T;
+export function _serverStateOr<T>(field: string, cid: string, fallback: T): unknown;
+export function _serverStateOr(field: string, cid: string, fallback: unknown): unknown {
+  return _hasServerState(field, cid) ? (_serverState as ServerStateByName)[field][cid] : fallback;
 }
 
 /* Drop every baseline for a course whose local data is being wiped, so the
    next save starts from the fallback (empty) copy. */
 export function _forgetServerState(cid: string) {
   Object.keys(_serverState).forEach(function (field) {
-    delete _serverState[field][cid];
+    delete (_serverState as ServerStateByName)[field][cid];
   });
   delete _keptText['gb-scores-' + cid];
   delete _keptText['gb-statuses-' + cid];
@@ -1631,11 +1653,11 @@ export function _keepText(key: string, text: string | null) {
 
 // The kept text read back, or `fallback` when nothing was kept or it can't
 // be read: then a save starts from the saved copy, as before.
-export function _keptValue(text: string, fallback: any) {
+export function _keptValue<T>(text: string, fallback: T): T {
   if (typeof text !== 'string') return fallback;
   try {
     var value = JSON.parse(text);
-    return value && typeof value === 'object' ? value : fallback;
+    return value && typeof value === 'object' ? (value as T) : fallback;
   } catch (e) {
     return fallback;
   }
@@ -1650,7 +1672,7 @@ export function _keptValue(text: string, fallback: any) {
    categories go up as one list and handle it in their own save. Other
    fields rely on the outbox's one retry on the next page load. In memory
    only: after a reload the baseline comes from the server again. */
-export var _baselineUndo: Record<string, any> = {}; // outbox entry id → { field, cid, match?, prev }
+export var _baselineUndo: Record<string, BaselineUndo> = {}; // outbox entry id → { field, cid, match?, prev }
 
 /* A score write this page sent that the server rejected stays in the dead
    letter, and the next page load sends it once more. If the teacher then
@@ -1658,31 +1680,35 @@ export var _baselineUndo: Record<string, any> = {}; // outbox entry id → { fie
    typed again), the save sends nothing for it, and that retry would undo the
    retyped score. A save that leaves such a cell as the server has it
    dismisses the rejected write. */
-export var _rejectedScoreWrites: Record<string, any> = {}; // dead-letter entry id → { cid, row: its payload }
+export var _rejectedScoreWrites: Record<string, { cid: string; row: Record<string, unknown> }> = {}; // dead-letter entry id → { cid, row: its payload }
 
 /* Every field a score write sets: the diff's fields and the Note for the
    Report, which save_score_report_note sends on its own. */
-export function _sameOnServer(a: any, b: any) {
+export function _sameOnServer(a: FvScoreEntry, b: FvScoreEntry) {
   return !_scoreEntryRemoteChanged(a, b) && (a.reportNote || '') === (b.reportNote || '');
 }
 
-export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: Record<string, FvScoreEntry[]>) {
+export function _dismissOverriddenScoreWrites(
+  cid: string,
+  baseline: Record<string, FvScoreEntry[]> | null | undefined,
+  next: Record<string, FvScoreEntry[]>,
+) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
   Object.keys(_rejectedScoreWrites).forEach(function (id) {
     var w = _rejectedScoreWrites[id];
     if (w.cid !== cid) return;
-    var sid = w.row.p_enrollment_id;
+    var sid = w.row.p_enrollment_id as string;
     var aid = w.row.p_assessment_id;
     var cell = function (blob: Record<string, FvScoreEntry[]>) {
-      var out: Record<string, any> = {};
+      var out: Record<string, FvScoreEntry> = {};
       ((blob && blob[sid]) || []).forEach(function (e) {
         if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e) as string] = e;
       });
       return out;
     };
-    var was: Record<string, any> = cell(baseline);
-    var now: Record<string, any> = cell(next);
+    var was: Record<string, FvScoreEntry> = cell(baseline as Record<string, FvScoreEntry[]>);
+    var now: Record<string, FvScoreEntry> = cell(next);
     var keys = Object.keys(was);
     var same =
       keys.length === Object.keys(now).length &&
@@ -1703,7 +1729,11 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
    server has it dismisses the rejected write. */
 export var _rejectedStatusWrites: Record<string, { cid: string; row: Record<string, unknown> }> = {}; // dead-letter entry id → { cid, row: its payload }
 
-export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next: Record<string, string>) {
+export function _dismissOverriddenStatusWrites(
+  cid: string,
+  baseline: Record<string, string> | null | undefined,
+  next: Record<string, string>,
+) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
   Object.keys(_rejectedStatusWrites).forEach(function (id) {
@@ -1717,10 +1747,26 @@ export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next:
 }
 
 /* Which baseline row a write sets, from its RPC name and params. */
-export function _baselineRowOf(
-  name: string,
-  params: Record<string, any>,
-): { field: string; match?: string; id?: string; sid?: string; aid?: string } | null {
+export interface BaselineParams {
+  p_id?: string | null;
+  p_enrollment_id?: string | null;
+  p_assessment_id?: string | null;
+}
+export interface BaselineRow {
+  field: string;
+  match?: string;
+  id?: string | null;
+  sid?: string | null;
+  aid?: string | null;
+}
+// Kept with an outbox entry: the baseline row its write was diffed against, to put back if the write is rejected.
+export interface BaselineUndo {
+  field: string;
+  cid: string;
+  match?: string;
+  prev: unknown;
+}
+export function _baselineRowOf(name: string, params: BaselineParams | null | undefined): BaselineRow | null {
   params = params || {};
   switch (name) {
     case 'update_assessment':
@@ -1749,14 +1795,17 @@ export function _baselineRowOf(
 
 /* The course whose baseline holds that row. Score and status writes carry
    no course id, so the course is the one whose assessments include it. */
-export function _baselineCidOf(row: Record<string, any>) {
-  var byCid = _serverState[row.field] || {};
+export function _baselineCidOf(row: BaselineRow) {
+  var byCid = (_serverState as ServerStateByName)[row.field] || {};
   var cids = Object.keys(byCid);
   for (var i = 0; i < cids.length; i++) {
     var value = byCid[cids[i]];
     if (row.match) {
       if (Array.isArray(value) && value.some(r => r && r[row.match as string] === row.id)) return cids[i];
-    } else if (_assessmentById(cids[i], row.aid) || (value && value[row.sid])) {
+    } else if (
+      _assessmentById(cids[i], row.aid as string) ||
+      (value && (value as Record<string, unknown>)[row.sid as string])
+    ) {
       return cids[i];
     }
   }
@@ -1764,16 +1813,16 @@ export function _baselineCidOf(row: Record<string, any>) {
 }
 
 /* What the baseline holds for the row now, before the save advances it. */
-export function _snapshotBaselineRow(name: string, params: Record<string, any>) {
+export function _snapshotBaselineRow(name: string, params: BaselineParams | null | undefined): BaselineUndo | null {
   var row = _baselineRowOf(name, params);
   if (!row || (row.match ? !row.id : !row.sid || !row.aid)) return null;
   var cid = _baselineCidOf(row);
   if (!cid) return null;
-  var value = _serverState[row.field][cid];
+  var value = (_serverState as ServerStateByName)[row.field][cid];
   var prev;
   if (row.match) {
     prev = _cloneValue(
-      value.find(
+      (value as Loose<FvScoreEntry>[]).find(
         (r: FvScoreEntry) =>
           r &&
           (r as Loose<FvScoreEntry>)[(row as NonNullable<typeof row>).match as string] ===
@@ -1782,12 +1831,12 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
     );
   } else if (row.field === 'scores') {
     prev = _cloneValue(
-      (value[row.sid as string] || []).filter(
+      ((value as Record<string, FvScoreEntry[]>)[row.sid as string] || []).filter(
         (e: FvScoreEntry) => e && e.assessmentId === (row as NonNullable<typeof row>).aid,
       ),
     );
   } else {
-    prev = value[row.sid + ':' + row.aid];
+    prev = (value as Record<string, unknown>)[row.sid + ':' + row.aid];
   }
   return { field: row.field, cid: cid, match: row.match, prev: prev };
 }
@@ -1795,35 +1844,39 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
 /* Put a rejected write's row back as it was before the write was diffed.
    The ids come from the entry as it is now, so a re-key since the snapshot
    is kept. */
-export function _revertBaselineRow(undo: Record<string, any>, name: string, params: Record<string, any>) {
+export function _revertBaselineRow(
+  undo: BaselineUndo | null | undefined,
+  name: string,
+  params: BaselineParams | null | undefined,
+) {
   if (!undo || !_hasServerState(undo.field, undo.cid)) return;
   var row = _baselineRowOf(name, params);
   if (!row) return;
-  var value = _serverState[undo.field][undo.cid];
+  var value = (_serverState as ServerStateByName)[undo.field][undo.cid];
   if (undo.match) {
     if (!Array.isArray(value) || !row.id) return;
-    var at = value.findIndex(r => r && r[undo.match] === (row as NonNullable<typeof row>).id);
+    var at = value.findIndex(r => r && r[undo.match as string] === (row as NonNullable<typeof row>).id);
     if (undo.prev === undefined) return;
-    var prev = _cloneValue(undo.prev);
+    var prev = _cloneValue(undo.prev) as Record<string, unknown>;
     prev[undo.match] = row.id;
     if (at >= 0) value[at] = prev;
     else value.push(prev);
     return;
   }
   if (undo.field === 'scores') {
-    var entries = (value[row.sid as string] || []).filter(
+    var entries = ((value as Record<string, FvScoreEntry[]>)[row.sid as string] || []).filter(
       (e: FvScoreEntry) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
     );
-    (undo.prev || []).forEach(function (e: FvScoreEntry) {
+    ((undo.prev || []) as FvScoreEntry[]).forEach(function (e: FvScoreEntry) {
       entries.push(Object.assign(_cloneValue(e), { assessmentId: (row as NonNullable<typeof row>).aid }));
     });
-    if (entries.length) value[row.sid as string] = entries;
-    else delete value[row.sid as string];
+    if (entries.length) (value as Record<string, FvScoreEntry[]>)[row.sid as string] = entries;
+    else delete (value as Record<string, FvScoreEntry[]>)[row.sid as string];
     return;
   }
   var key = row.sid + ':' + row.aid;
-  if (undo.prev === undefined) delete value[key];
-  else value[key] = undo.prev;
+  if (undo.prev === undefined) delete (value as Record<string, unknown>)[key];
+  else (value as Record<string, unknown>)[key] = undo.prev;
 }
 
 /* Pushes the outbox refused, counted so a save can tell its own write was
@@ -1844,9 +1897,9 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
     creates.forEach(function (rec) {
       var field = rec.kind === 'student' ? 'students' : rec.kind === 'assessment' ? 'assessments' : null;
       if (!field || !_hasServerState(field, rec.cid)) return;
-      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter(
-        (r: FvScoreEntry) => !r || r.id !== rec.localId,
-      );
+      (_serverState as ServerStateByName)[field][rec.cid] = (
+        (_serverState as ServerStateByName)[field][rec.cid] as FvScoreEntry[]
+      ).filter((r: FvScoreEntry) => !r || r.id !== rec.localId);
     });
   });
   if (!_outboxRefused) {
@@ -2232,7 +2285,7 @@ export function _rekeyField(field: string, cid: string, transform: (...args: any
       _broadcastChange(cid, field);
     }
   }
-  if (_hasServerState(field, cid)) transform(_serverState[field][cid]);
+  if (_hasServerState(field, cid)) transform((_serverState as ServerStateByName)[field][cid]);
   // This tab's own copy gets the change the baseline gets, unless the
   // write above just kept the new text.
   var kept = dataKey && !wrote && _keptValue(_keptText['gb-' + dataKey + '-' + cid], null);
