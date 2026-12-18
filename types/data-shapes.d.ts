@@ -344,7 +344,7 @@ interface FvWorkSubmission {
   on_paper?: boolean;
   is_late?: boolean;
   note?: string | null;
-  followed_plan?: boolean;
+  followed_plan?: boolean | null;
   created_at?: string;
   files?: FvWorkFile[];
   links?: Array<{ url?: string; title?: string; host?: string }>;
@@ -353,13 +353,31 @@ interface FvWorkSubmission {
   state?: string;
 }
 
+/** The stored work of one class, as _studentWorkStored gives it: Demo Mode's sample, or the server's answer. */
+interface FvStoredWork {
+  course?: { send_work?: boolean } & Record<string, unknown>;
+  assessments?: FvWorkSettings[];
+  submissions?: FvWorkSubmission[];
+  bucket?: string;
+}
+
 /** A class's Send Work switch and per-assessment settings (data-student-work.js). */
-interface FvWorkSettings {
+type FvWorkSettings = {
+  id?: string;
   students_send?: string;
   after_due?: string;
   accept_until?: string | null;
-  group_work?: any;
-}
+  group_work?: string;
+  students_see_markup?: boolean;
+  takes_photos?: boolean;
+  takes_writing?: boolean;
+  takes_recording?: boolean;
+  takes_link?: boolean;
+  recording_minutes?: number | null;
+  recording_minutes_per?: string | null;
+  self_groups?: string;
+  self_group_max?: number | null;
+};
 
 /** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.ts). */
 interface FvTag {

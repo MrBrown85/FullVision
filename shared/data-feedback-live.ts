@@ -130,7 +130,7 @@ export function _fbCourseOptions(cid: string) {
 export function _fbWanted(cid: string) {
   if (!_fbOn(cid)) return false;
   if (_fbCourseOptions(cid).reflect_on_feedback) return true;
-  return _workServerView(cid).course.send_work === true;
+  return _workServerView(cid).course!.send_work === true;
 }
 
 // This device's unanswered writes among `endpoints`, oldest first.

@@ -73,7 +73,7 @@ export var _STUDENT_WORK_DEFAULTS = {
   group_work: 'each',
   students_see_markup: true,
 };
-export var _studentWork: Record<string, any> = {}; // cid → { raw, value }: the stored sample work (Demo Mode) as last read
+export var _studentWork: Record<string, { raw: string | null; value: FvStoredWork | null }> = {}; // cid → { raw, value }: the stored sample work (Demo Mode) as last read
 
 export function _studentWorkStored(cid: string) {
   // A signed-in class with its student page on: the server's (S5-W1, below).
@@ -99,13 +99,14 @@ export function _studentWorkStored(cid: string) {
 }
 
 export function _studentWorkCopy(value: any) {
+  // any: a JSON deep copy of whatever the caller holds, handed back as that same thing
   return value == null ? value : JSON.parse(JSON.stringify(value));
 }
 
 /* Demo Mode's sample work for a class (seed-data.js), in the shape
    getCourseSubmissions answers; bucket and uploads are left out. Refused
    (false) outside Demo Mode and for a submission of more than 30 pages. */
-export function saveDemoStudentWork(cid: string, work: Record<string, any>) {
+export function saveDemoStudentWork(cid: string, work: FvStoredWork) {
   if (!cid || !_isDemoSession() || !_plainObject(work)) return false;
   var subs = Array.isArray(work.submissions) ? work.submissions : [];
   var tooMany = subs.some(function (s) {
@@ -131,8 +132,10 @@ export function getCourseSendWork(cid: string) {
 
 export function getAssessmentStudentWork(cid: string, aid: string, stored?: boolean) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
-  var own = ix && (ix.settings as Map<string, any>).get(aid); // set above: settings was asked for
-  var out = workKindsStored(Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}));
+  var own = ix && ix.settings!.get(aid); // set above: settings was asked for
+  var out: FvWorkSettings = workKindsStored(
+    Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}),
+  );
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
   return stored || out.after_due !== 'until' ? out : untilNotBeforeDue(cid, aid, out);
@@ -141,21 +144,21 @@ export function getAssessmentStudentWork(cid: string, aid: string, stored?: bool
 export function _studentWorkSubmissions(cid: string) {
   var stored = _studentWorkStored(cid);
   if (!stored) return [];
-  var aids: Record<string, any> = {};
+  var aids: Record<string, boolean> = {};
   (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
     if (a && a.id) aids[a.id] = true;
   });
   // The server takes an assessment's work with it when it is deleted.
   return (stored.submissions || [])
-    .filter(function (s: any) {
-      return s && s.state === 'sent' && aids[s.assessment_id];
+    .filter(function (s) {
+      return s && s.state === 'sent' && aids[s.assessment_id as string];
     })
-    .map(function (s: any) {
+    .map(function (s) {
       return _studentWorkReadable(s);
     });
 }
 // One stored submission as the readers give it: a copy, its pages in order.
-export function _studentWorkReadable(s: any) {
+export function _studentWorkReadable(s: FvWorkSubmission) {
   var out = _studentWorkCopy(s);
   out.files = _workPagesInOrder(out);
   // Who added each page (the contract's added_by); the sample's pages
@@ -176,7 +179,7 @@ export function getCourseSubmissions(cid: string) {
       .filter(function (a: FvAssessment) {
         return a && a.id;
       })
-      .map(function (a: any) {
+      .map(function (a: FvAssessment) {
         return getAssessmentStudentWork(cid, a.id);
       }),
     submissions: _studentWorkSubmissions(cid),
@@ -202,7 +205,7 @@ export function studentWorkGradingStarted(cid: string, sid: string, aid: string)
 /* The window for sending, by the class's own date, as the server's
    _work_window works it out: an assessment's `date` is its date_assigned
    and `dueDate` its due_date. */
-export function _studentWorkWindow(cid: string, a: FvAssessment, settings: any) {
+export function _studentWorkWindow(cid: string, a: FvAssessment, settings: FvWorkSettings) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
   var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term
@@ -220,18 +223,18 @@ export function getStudentWork(cid: string, sid: string) {
     .map(function (a: FvAssessment, i: number) {
       return { a: a, i: i };
     })
-    .filter(function (x: any) {
+    .filter(function (x: { a: FvAssessment; i: number }) {
       return x.a && x.a.id;
     })
     // Undated first, then oldest first; the class's own order within a day.
-    .sort(function (x: any, y: any) {
+    .sort(function (x: { a: FvAssessment; i: number }, y: { a: FvAssessment; i: number }) {
       var p = x.a.date ? String(x.a.date).slice(0, 10) : '';
       var q = y.a.date ? String(y.a.date).slice(0, 10) : '';
       if (p !== q) return p < q ? -1 : 1;
       return x.i - y.i;
     });
   var out: any[] = [];
-  listed.forEach(function (x: any) {
+  listed.forEach(function (x: { a: FvAssessment; i: number }) {
     var a = x.a;
     var settings = getAssessmentStudentWork(cid, a.id);
     var w = _studentWorkWindow(cid, a, settings);
@@ -307,7 +310,7 @@ export function getStudentWorkGroup(cid: string, sid: string, aid: string) {
   if (!a || getAssessmentStudentWork(cid, aid).group_work !== 'group') return null;
   var group = getCollabGroupOf(a, sid);
   if (!group) return null;
-  var roster: Record<string, any> = {};
+  var roster: Record<string, boolean> = {};
   (getStudents(cid) || []).forEach(function (s: FvStudent) {
     if (s && s.id) roster[s.id] = true;
   });
@@ -326,14 +329,14 @@ export function getStudentWorkGroup(cid: string, sid: string, aid: string) {
    seconds a draw in a class with 600 pieces of work in.) */
 export type DataStudentWorkIndex = {
   cid: string | null;
-  stored: any;
-  by: Record<string, any>;
-  settings?: Map<string, any>;
-  piece: Map<string, any[]>;
-  pair: Map<string, Map<string, any[]>>;
-  student: Map<string, any[]>;
-  sub: Map<string, any[]>;
-  file: Map<string, any[]>;
+  stored: FvStoredWork | null;
+  by: Record<string, FvWorkSubmission>;
+  settings?: Map<string, FvWorkSettings>;
+  piece: Map<string, FvWorkSubmission[]>;
+  pair: Map<string, Map<string, FvWorkSubmission[]>>;
+  student: Map<string, FvWorkSubmission[]>;
+  sub: Map<string, FvWorkSubmission[]>;
+  file: Map<string, FvWorkSubmission[]>;
 };
 export var _workByPiece: Partial<DataStudentWorkIndex> = { cid: null, stored: null, by: {} };
 /* The same index serves the other readers (Mark Up, revisions, reflections):
@@ -347,9 +350,9 @@ export function _workIndexOf(cid: string, settings?: boolean): DataStudentWorkIn
   if (_workByPiece.cid !== cid || _workByPiece.stored !== stored) _workByPiece = { cid: cid, stored: stored };
   var ix = _workByPiece;
   if (settings && !ix.settings) {
-    var own = new Map();
-    (stored.assessments || []).forEach(function (a: FvAssessment) {
-      if (a && !own.has(a.id)) own.set(a.id, a);
+    var own = new Map<string, FvWorkSettings>();
+    (stored.assessments || []).forEach(function (a: FvWorkSettings) {
+      if (a && !own.has(a.id as string)) own.set(a.id as string, a);
     });
     ix.settings = own;
   }
@@ -966,7 +969,7 @@ export var _workCourseHere: Record<string, any> = {}; // cid → a change of Sen
 export var _workAssessHere: Record<string, any> = {}; // aid → a change of an assessment's settings on its way
 export var _workRead: Record<string, WorkReadState> = {}; // cid → { running, at, writes }
 export var _workWrites: Record<string, number> = {}; // cid → how many of this device's work writes have landed
-export var _workViewMemo: Record<string, any> = {}; // cid → this turn's view (cleared at the end of the turn)
+export var _workViewMemo: Record<string, FvStoredWork> = {}; // cid → this turn's view (cleared at the end of the turn)
 export var _workViewClearing = false;
 export var _workQueueWired = false;
 export var _workSweepTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1066,7 +1069,7 @@ export function _workAssessmentOfClass(cid: string, aid: string) {
    saveDemoStudentWork keeps ({ course, assessments, submissions }), from
    the server's last answer with this device's unanswered writes laid over
    it. Worked out once a turn. */
-export function _workServerView(cid: string) {
+export function _workServerView(cid: string): FvStoredWork {
   if (_workViewMemo[cid]) return _workViewMemo[cid];
   var srv = _workServer[cid] || null;
   // The outbox read once for the four endpoints below, not once for each.
@@ -1098,7 +1101,7 @@ export function _workServerView(cid: string) {
     if (_workAssessmentOfClass(cid, aid)) byId[aid] = Object.assign(byId[aid] || { id: aid }, _workAssessHere[aid]);
   });
 
-  var subs = _studentWorkCopy((srv && srv.submissions) || []);
+  var subs: FvWorkSubmission[] = _studentWorkCopy((srv && srv.submissions) || []);
   // Deleted here, not answered yet.
   var deleted: Record<string, any> = {};
   queuedTo('delete_submission', function () {
@@ -1106,8 +1109,8 @@ export function _workServerView(cid: string) {
   }).forEach(function (e: any) {
     deleted[e.payload.p_submission_id] = true;
   });
-  subs = subs.filter(function (s: any) {
-    return s && !deleted[s.id];
+  subs = subs.filter(function (s) {
+    return s && !deleted[s.id as string];
   });
   var sentFor = function (sid: string, aid: string) {
     return subs.find(function (s: FvWorkSubmission) {
