@@ -248,7 +248,7 @@ export const ReportWcAct = (function () {
     toastIf(st, snap);
   }
 
-  var _snap = null as any;
+  var _snap = null as QnSnapshot | null;
   function dragHost() {
     return {
       card: function () {
