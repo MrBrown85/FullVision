@@ -8,6 +8,8 @@ interface TakeSyncTake {
   startedAt: number;
   // this device's id (TakeSync.deviceId): random, made once, kept on the device
   device?: string;
+  // a take carried over from an earlier visit (TakeSync.carry)
+  carried?: boolean;
 }
 interface TakeSyncUnfinished {
   takeId: string;
@@ -39,8 +41,8 @@ interface TakeSyncApi {
   signedOut(): void;
   kick(): void;
   useDemo(on: boolean | null): void;
-  lose(): Promise<void>;
-  device: any;
+  lose(): Promise<unknown[]>;
+  device: ReturnType<typeof import('../../../s/take-sync-device.ts').TakeSyncDevice.make>;
   deviceId: string;
   limits: {
     intervalMs: number;

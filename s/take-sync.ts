@@ -28,6 +28,18 @@
    fingerprint of the device; every take and every call to a half carries it, so `elsewhere` (a piece landed in the
    last 60 seconds) is said only to ANOTHER device: the same phone reopening after the app dropped gets its own take
    back at once (Colin, Dec 1 2026). */
+/** What one TakeSync keeps: who is signed in, the queue and the device it works through. */
+interface TsCtx {
+  student: string;
+  /** Demo or live, when a spec or the page has said; null to go by the address. */
+  forced: boolean | null;
+  carrying: Promise<void> | null;
+  devId: string;
+  readonly deviceId: string;
+  device: ReturnType<typeof window.TakeSyncDevice.make>;
+  engine: ReturnType<typeof window.TakeSyncQueue.create>;
+}
+
 (function () {
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEVICE_KEY = 'fv-take-device';
@@ -69,7 +81,7 @@
   }
 
   /** @param c the context: { student, forced, carrying, device, engine, o } */
-  function tsIsDemo(c: any) {
+  function tsIsDemo(c: TsCtx) {
     if (c.forced !== null) return c.forced;
     try {
       return /^#demo-card/i.test(location.hash || '');
@@ -79,7 +91,7 @@
   }
 
   /** The half in use, or null when there is none (queue only).*/
-  function tsHalf(c: any) {
+  function tsHalf(c: TsCtx) {
     var w = window;
     return tsIsDemo(c) ? (w.TakeSyncDemo && w.TakeSyncDemo.half) || null : w.TakeSyncLive || null;
   }
@@ -93,7 +105,7 @@
     }
   }
 
-  function tsBegin(c: any, aid: string, opt: { mime?: string }) {
+  function tsBegin(c: TsCtx, aid: string, opt: { mime?: string }) {
     var take = {
       id: uuid(),
       aid: String(aid),
@@ -106,7 +118,7 @@
     return take;
   }
 
-  function tsPush(c: any, take: any, seq: number, blob: Blob, ms: number) {
+  function tsPush(c: TsCtx, take: TakeSyncTake, seq: number, blob: Blob, ms: number) {
     quiet(function () {
       if (!take || !take.id || !(seq >= 0) || Math.floor(seq) !== seq || !blob || typeof blob.size !== 'number') return;
       c.engine.push(take, seq, blob, ms && ms > 0 ? Math.round(ms) : 0);
@@ -116,7 +128,7 @@
   /**
    * Waits for a carry in progress, asks the half, and turns a failure into one of the seam's codes.
    **/
-  function tsAsk(c: any, aid: string, call: 'list' | 'read', shape: (r: any) => any) {
+  function tsAsk(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => any) {
     return (c.carrying || Promise.resolve()).then(function () {
       var h = tsHalf(c);
       if (!h) return null;
@@ -131,7 +143,7 @@
   }
 
   /** Reads the device's unsent pieces and sorts them into wipe or send.*/
-  async function tsCarryRows(c: any) {
+  async function tsCarryRows(c: TsCtx) {
     var rows = await c.device.scan();
     var cut = Date.now() - DAY_MS;
     var out = { queued: 0, wiped: 0 };
@@ -165,7 +177,7 @@
     return out;
   }
 
-  function tsCarry(c: any) {
+  function tsCarry(c: TsCtx) {
     var p = tsCarryRows(c).catch(() => ({ queued: 0, wiped: 0 }));
     c.carrying = p.then(function () {
       c.carrying = null;
@@ -173,13 +185,13 @@
     return p;
   }
 
-  function tsAs(c: any, id: string) {
+  function tsAs(c: TsCtx, id: string) {
     var next = String(id || '');
     if (next !== c.student) c.engine.stopAll();
     c.student = next;
   }
 
-  function tsLose(c: any) {
+  function tsLose(c: TsCtx) {
     c.engine.stopAll();
     return c.device.scan().then((rows: any[]) => Promise.all(rows.map(r => c.device.forgetRow(r))));
   }
@@ -189,30 +201,30 @@
     var c = {
       student: String(o.student || ''),
       forced: o.demo === undefined ? null : o.demo,
-      carrying: null,
-    } as any;
+      carrying: null as Promise<void> | null,
+    } as TsCtx;
     // Made the first time it is needed, not as the page loads: a page that never records keeps nothing.
     c.devId = '';
     Object.defineProperty(c, 'deviceId', { get: () => c.devId || (c.devId = tsDeviceId(o)) });
     c.device = window.TakeSyncDevice.make(() => o.store || window.AudioRecStore);
     c.engine = window.TakeSyncQueue.create({ half: () => tsHalf(c), device: c.device });
-    var kept = (take: any) => quiet(() => c.engine.drop(take));
+    var kept = (take: TakeSyncTake) => quiet(() => c.engine.drop(take));
     return {
       as: (id: string) => tsAs(c, id),
       begin: (aid: string, opt: any) => tsBegin(c, aid, opt),
-      push: (t: any, seq: number, b: Blob, ms: number) => tsPush(c, t, seq, b, ms),
-      flush: (take: any) =>
+      push: (t: TakeSyncTake, seq: number, b: Blob, ms: number) => tsPush(c, t, seq, b, ms),
+      flush: (take: TakeSyncTake) =>
         Promise.resolve(quiet(() => c.engine.flush(take))).then(
           n => n || 0,
           () => 0,
         ),
-      closing: (take: any) => void quiet(() => c.engine.closing(take)),
+      closing: (take: TakeSyncTake) => void quiet(() => c.engine.closing(take)),
       kept: kept,
       dropped: kept,
       unfinished: (aid: string) => tsAsk(c, aid, 'list', r => r || null),
       recover: (aid: string) => tsAsk(c, aid, 'read', tsJoined),
       carry: () => tsCarry(c),
-      status: (take: any) => c.engine.status(take),
+      status: (take: TakeSyncTake) => c.engine.status(take),
       signedOut: () => c.engine.stopAll(),
       kick: () => c.engine.kickAll(),
       useDemo: (on: boolean | null) => {

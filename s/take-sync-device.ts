@@ -131,10 +131,10 @@ export const TakeSyncDevice = (function () {
       return p;
     };
     return {
-      save: function (take: any, seq: number, blob: Blob, ms: number) {
+      save: function (take: TakeSyncTake, seq: number, blob: Blob, ms: number) {
         return use(s => s.put(keyOf(take, seq), 0, blob, take.mime, ms), false);
       },
-      forget: function (take: any, seq: number) {
+      forget: function (take: TakeSyncTake, seq: number) {
         return use(s => s.clear(keyOf(take, seq)), undefined);
       },
       /** Every unsent piece on the device, of any student. */

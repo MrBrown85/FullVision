@@ -6,6 +6,7 @@ import type { RecScreen } from './rec.ts';
    Microphone Is Blocked (artboard 6). Pure drawing. */
 import { esc } from '../shared/html.ts';
 
+import type { RecTake } from './rec-flow.ts';
 export const RecListen = (function () {
   'use strict';
   var U = window.RecUi;
@@ -14,7 +15,7 @@ export const RecListen = (function () {
   /**
    * The play button, the bars and the time of a take, on the artboard's voice note.
    **/
-  function bubble(take: any, key: string, name: string) {
+  function bubble(take: RecTake, key: string, name: string) {
     var one = window.RecPlay.rate() === 1;
     return (
       '<div class="sp-rec-voice"><button type="button" class="sp-rec-play sp-rec-play-white" data-act="rec-play" data-play="' +
