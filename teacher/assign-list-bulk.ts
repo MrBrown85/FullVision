@@ -24,6 +24,7 @@
    (assign-views.js). Bulk Edit's page (.alv-page, data-hides-student-list)
    hides the student list, which keeps its place
    (teacher/student-list-keep.js). */
+import type { AssessmentDates } from '../shared/data-assessment-dates.ts';
 export const AssignListBulk = (function () {
   'use strict';
 
@@ -59,7 +60,7 @@ export const AssignListBulk = (function () {
     var list = G.getAssessments(cid) || [];
     return ids
       .map(function (id) {
-        return list.find(function (x: any) {
+        return list.find(function (x: FvAssessment) {
           return x && x.id === id;
         });
       })
@@ -206,7 +207,7 @@ export const AssignListBulk = (function () {
      which sends the dates and Late Work in the order the server takes them.
      Signed in, a Late Work write that must follow the dates is queued a
      step later, so the page is drawn again once all are queued. */
-  function _move(cid: string, to: Record<string, any>) {
+  function _move(cid: string, to: Record<string, AssessmentDates>) {
     var all = Object.keys(to).map(function (id) {
       return G.moveAssessmentDates(cid, id, to[id]);
     });
@@ -216,7 +217,7 @@ export const AssignListBulk = (function () {
   }
 
   /* Puts every piece back exactly: its dates and its Late Work. */
-  function _undoTo(cid: string, before: Record<string, any>) {
+  function _undoTo(cid: string, before: Record<string, AssessmentDates>) {
     return function () {
       _move(cid, before);
     };
@@ -224,8 +225,8 @@ export const AssignListBulk = (function () {
 
   function setDue(cid: string, day: string) {
     var pieces = _pieces(cid, _ids);
-    var before: Record<string, any> = {};
-    var to: Record<string, any> = {};
+    var before: Record<string, AssessmentDates> = {};
+    var to: Record<string, AssessmentDates> = {};
     pieces.forEach(function (a: FvAssessment) {
       before[a.id] = _now(cid, a);
       to[a.id] = { dueDate: day };
@@ -240,15 +241,15 @@ export const AssignListBulk = (function () {
   function moveDates(cid: string, n: number) {
     var pieces = _pieces(cid, _ids);
     if (!pieces.length) return;
-    var before: Record<string, any> = {};
-    var to: Record<string, any> = {};
+    var before: Record<string, AssessmentDates> = {};
+    var to: Record<string, AssessmentDates> = {};
     var assigned: Record<string, string> = {};
     pieces.forEach(function (a: FvAssessment) {
       var now = _now(cid, a);
       before[a.id] = now;
       to[a.id] = { dateAssigned: shift(now.dateAssigned, n), dueDate: now.dueDate ? shift(now.dueDate, n) : null };
       if (now.afterDue === 'until' && now.acceptUntil) to[a.id].acceptUntil = shift(now.acceptUntil, n);
-      assigned[a.id] = to[a.id].dateAssigned;
+      assigned[a.id] = to[a.id].dateAssigned!;
     });
     var s = SHIFTS.filter(function (x) {
       return x.days === n;

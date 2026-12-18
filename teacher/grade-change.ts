@@ -212,7 +212,7 @@ export const GradeChange = (function () {
      for each of `fields`. */
   function restore(cid: string, aid: string, before: FvAssessment, fields: string[]) {
     var list = G.getAssessments(cid);
-    var a = list.find(function (x: any) {
+    var a = list.find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     if (!a) return false;

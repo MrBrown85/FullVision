@@ -90,7 +90,7 @@ export const AssignDraft = (function () {
   function unassign(cid: string, aid: string) {
     if (hasWork(cid, aid)) return false;
     var list = G.getAssessments(cid) || [];
-    var a = list.find(function (x: any) {
+    var a = list.find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     if (!a || isDraft(a)) return false;

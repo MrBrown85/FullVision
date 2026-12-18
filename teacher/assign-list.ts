@@ -253,7 +253,7 @@ export const AssignList = (function () {
 
   /* Sets one field on each of `ids`; returns what each held before. */
   function setField(cid: string, ids: string[], field: string, value: string) {
-    var before: Record<string, any> = {};
+    var before: Record<string, string | number> = {};
     _write(cid, ids, function (a) {
       before[a.id] = _getField(a, field);
       _setField(a, field, value);
@@ -801,18 +801,18 @@ export const AssignList = (function () {
     };
   }
 
-  function _keepUndo(cid: string, text: string, before: Record<string, any>, field: string) {
+  function _keepUndo(cid: string, text: string, before: Record<string, string | number>, field: string) {
     var ids = Object.keys(before);
     _undo = {
       text: text,
       undo: function () {
         if (field === 'send')
           ids.forEach(function (id) {
-            G.AssignListWork.setSend(cid, [id], before[id]);
+            G.AssignListWork.setSend(cid, [id], before[id] as string);
           });
         else
           _write(cid, ids, function (a) {
-            _setField(a, field, before[a.id]);
+            _setField(a, field, before[a.id] as string);
           });
       },
     };

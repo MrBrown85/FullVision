@@ -50,10 +50,10 @@ export const AssignListWork = (function () {
   /* What students send for each of `ids`, as the form's Student Work card
      saves it (Who Sends is Each Student for individual work). */
   function setSend(cid: string, ids: string[], value: string) {
-    var before: Record<string, any> = {};
+    var before: Record<string, string> = {};
     var list = G.getAssessments(cid);
     ids.forEach(function (id) {
-      var a = list.find(function (x: any) {
+      var a = list.find(function (x: FvAssessment) {
         return x && x.id === id;
       });
       if (!a) return;
