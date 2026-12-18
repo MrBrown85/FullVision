@@ -338,7 +338,11 @@ import { RecordingModel } from './recording-model.ts';
       if (!wasWarm) await prepare(me);
       var lines = await writeOut(me, list, o.lang || 'en');
       if (current === me) keepWarm(me.worker);
-      return { by: (o.by === 'teacher' ? 'teacher' : 'students') as 'teacher' | 'students', lang: o.lang || 'en', lines: lines };
+      return {
+        by: (o.by === 'teacher' ? 'teacher' : 'students') as 'teacher' | 'students',
+        lang: o.lang || 'en',
+        lines: lines,
+      };
     } catch (err) {
       if (me.worker && current === me) me.worker.terminate();
       throw err && (err as { code?: string }).code ? err : fail('failed', String(err));

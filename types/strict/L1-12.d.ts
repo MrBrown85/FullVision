@@ -41,7 +41,7 @@ export interface CmCompCardsHandover {
   cmIcanMove: (secId: string, from: number, to: number) => void;
   renderClassManager: () => void;
   state: CmState;
-  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void;
+  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void; // any: same as CeAddListener
   _currentId: (kind: string, id: string) => string;
 }
 

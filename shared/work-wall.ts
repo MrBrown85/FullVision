@@ -458,7 +458,11 @@ export const WorkWall = (function () {
     if (!a || !GraderWork.workShown(w.cid, a)) return close();
     if (window.WorkRubricCard) WorkRubricCard.hide();
     var m = _wallModel(w);
-    var drawn = _wallHtml(w, m, !!(w.onGrade || (window.PageAssignments && (PageAssignments as Partial<typeof PageAssignments>).openGrader)));
+    var drawn = _wallHtml(
+      w,
+      m,
+      !!(w.onGrade || (window.PageAssignments && (PageAssignments as Partial<typeof PageAssignments>).openGrader)),
+    );
     var focus = document.activeElement;
     var keep =
       focus && w.overlay.contains(focus) && focus.getAttribute

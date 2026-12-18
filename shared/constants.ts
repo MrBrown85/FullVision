@@ -412,6 +412,7 @@ export function rubricCriterionScoreKeys(criterion: { id?: string } | null | und
  *@returns a list of keys; left open because shared/data-group-rows.js hands it on with null
  */
 export function scoreTagIds(assessment: AssessmentFields | null | undefined, cid?: string | null): any {
+  // any: callers in data-group-rows-set and assign-form-each-save hand the result on with null; a true type is for those files
   var ids = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
   // A competency removed from the class keeps its link to the assessment
   // (so Re-link can put it back) but is no longer scored or counted

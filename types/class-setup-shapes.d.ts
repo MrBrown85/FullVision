@@ -209,7 +209,7 @@ interface CePreview {
 /** DashClassManager's document listener helper. */
 type CeAddListener = (
   type: string,
-  handler: (e: any) => void,
+  handler: (e: any) => void, // any: teacher/cm-edit-actions.ts reads e.target.closest and e.dataTransfer unchecked; typing it is an edit there
   options?: boolean | AddEventListenerOptions | undefined,
 ) => void;
 

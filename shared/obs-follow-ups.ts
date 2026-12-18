@@ -539,7 +539,8 @@ export const ObsFollowUps = (function () {
       var sid = block ? block.getAttribute('data-fu-sid') : null;
       // On the phone a card's + Follow Up opens the observation's sheet
       // first; the follow-up is its second page, as its pickers are.
-      if (W.MObserve && W.MComponents && !_el('m-obs-edit-picker')) W.MObserve.presentEditObsSheet(cid, sid as string, obId);
+      if (W.MObserve && W.MComponents && !_el('m-obs-edit-picker'))
+        W.MObserve.presentEditObsSheet(cid, sid as string, obId);
       open(cid, obId, sid, el.getAttribute('data-fu-id'), el);
     } else if (a === 'kind' && _ed) {
       var k = el.getAttribute('data-fu-kind');
