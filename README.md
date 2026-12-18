@@ -211,10 +211,6 @@ Use the docs in this order if you need to understand the current repository quic
 4. [docs/ROADMAP.md](docs/ROADMAP.md)
 5. [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/decisions/](docs/decisions/README.md)
 
-Additional references:
-
-- [docs/history/diagrams/README.md](docs/history/diagrams/README.md) for the April 2026 diagrams, kept for history
-
 ## Operational notes
 
 - Production availability can be affected by Netlify quota exhaustion.

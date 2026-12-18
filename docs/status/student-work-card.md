@@ -1,7 +1,7 @@
-# The Student Work card on the assessment form
+# The Student Work Card on the Assessment Form
 
-Redrawn from Colin's approved board (Dec 1 2026; `docs/plans/student-work-card-plan.md`), slices F1 and F2 (#2213): at rest one row, "Do Students Send You Their Work?" No / Yes; on Yes, What Can They Send? (Photos, Files, Text Editor, Recording, Link), Maximum Length under a recording, Can Students Send It Late? with Assignment Close Date (optional), and Can Students Read Your Feedback?. Who Sends the Work? is off the form (new pair and group pieces are shared; a stored Each Student is kept). The quiz answer left the card: a quiz starts from New Quiz and Remove Quiz takes it off. Students make their own groups from switches in the top card's Students row.
+Plan: `docs/plans/student-work-card-plan.md`. Slices D1, F1, F2, F3, P1 and P2 are built and released (#2213, #2222); migration `2026120205_work_kinds.sql` is applied. Maximum Length warns and never stops (`docs/decisions/2026-12-02-recording-length-warns.md`).
 
-Photos off, Text Editor off and a Link with no Recording are saved for real: the data slice D1 is live (`docs/status/student-work-kinds.md`), and the student page follows the ticks (`docs/status/student-page-kinds.md`). A piece set to Until End of Term shows its term's last day in the close-date box. Released Dec 2 2026 (#2222). Not built: slice D2, and the items under "Waiting on Colin" in the plan.
+Not built: slice D2, the server refusing a file sent as it is and a Word file's original when Text Editor is off.
 
-Maximum Length warns and never stops (Colin, Dec 2; `docs/decisions/2026-12-02-recording-length-warns.md`): on Record Here a line beside the timer, a 20-second countdown and an orange timer past the limit (`s/rec-limit.js`); for the teacher "6:40 (1:40 over)" in the grader, the Assignments player and the phone grader (`shared/recording-over.js`). Not released.
+Waits on Colin: whether Students Make Their Own Groups shows on a piece that takes no work (today only when Student Work is Yes).
