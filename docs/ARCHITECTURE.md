@@ -118,6 +118,7 @@ Shared runtime modules load before the page modules, in this order on the deskto
 - `shared/app-level.ts`: this copy's version, sent with every call
 - `shared/supabase.ts`: auth, session, sign-out wipe
 - `shared/constants.ts`: scales, labels, BC designations
+- `shared/points-typed.ts`: says why a typed number was not saved as a score
 - `shared/line-icons-more.ts`
 - `shared/reporting-term-presets.ts`
 - `shared/data-utilities.ts`: names, dates, colours, ids

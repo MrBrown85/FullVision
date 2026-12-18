@@ -2450,7 +2450,7 @@ export function dismissUndoToast() {
 /* ── Sync Toast ──────────────────────────────────────────── */
 export let _syncToastTimer: number | null = null;
 
-export function showSyncToast(message: string, type: string) {
+export function showSyncToast(message: string, type: string, durationMs?: number) {
   dismissSyncToast();
   const toast = document.createElement('div');
   // A failed class load and paused cloud sync show only on the sync dot
@@ -2463,7 +2463,7 @@ export function showSyncToast(message: string, type: string) {
     toast.innerHTML = `<span>${esc(message)}</span><button class="sync-toast-btn" data-action="retry-sync">Retry Now</button>`;
   } else {
     toast.innerHTML = `<span>${esc(message)}</span>`;
-    _syncToastTimer = setTimeout(dismissSyncToast, 3000);
+    _syncToastTimer = setTimeout(dismissSyncToast, durationMs || 3000);
   }
   document.body.appendChild(toast);
 }

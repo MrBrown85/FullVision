@@ -6,6 +6,7 @@ import { FactorField } from './factor-field.ts';
 import { Grader } from '../shared/grader.ts';
 import { canFillBlank } from '../shared/data-quiz-later.ts';
 import { formatPointsPercent, medianOf, pieceTotal, pointsPossibleFor } from '../shared/calc.ts';
+import { tellRefusedPoints } from '../shared/points-typed.ts';
 
 export const AssignLedger = (function () {
   'use strict';
@@ -20,7 +21,6 @@ export const AssignLedger = (function () {
     _ledgerStatusOrNoteHtml: AssignLedgerHandover['_ledgerStatusOrNoteHtml'],
     _overallCommentFieldHtml: AssignLedgerHandover['_overallCommentFieldHtml'],
     _returnMarkHtml: AssignLedgerHandover['_returnMarkHtml'],
-    _showFillUndo: AssignLedgerHandover['_showFillUndo'],
     _statusLockAttrs: AssignLedgerHandover['_statusLockAttrs'],
     _workIconHtml: AssignLedgerHandover['_workIconHtml'],
     syncModRow: AssignLedgerHandover['syncModRow'];
@@ -34,7 +34,6 @@ export const AssignLedger = (function () {
     if ('_ledgerStatusOrNoteHtml' in h) _ledgerStatusOrNoteHtml = h._ledgerStatusOrNoteHtml;
     if ('_overallCommentFieldHtml' in h) _overallCommentFieldHtml = h._overallCommentFieldHtml;
     if ('_returnMarkHtml' in h) _returnMarkHtml = h._returnMarkHtml;
-    if ('_showFillUndo' in h) _showFillUndo = h._showFillUndo;
     if ('_statusLockAttrs' in h) _statusLockAttrs = h._statusLockAttrs;
     if ('_workIconHtml' in h) _workIconHtml = h._workIconHtml;
     if ('syncModRow' in h) syncModRow = h.syncModRow;
@@ -501,14 +500,15 @@ export const AssignLedger = (function () {
     var sid = inp.dataset.sid;
     var aid = inp.dataset.aid;
     var max = parseFloat(inp.dataset.max) || 100;
-    // A typo that isn't a number puts the saved score back; only a blank
-    // box clears.
+    // A typo, or a number that can't be a score, puts the saved score back;
+    // only a blank box clears.
     var prev = getPointsScore(cid, sid, aid);
-    var over = _pointsOverLimit(inp.value, max);
+    var refused = tellRefusedPoints(cid, sid as string, inp.value, max, prev);
     var raw = parsePointsInput(inp.value, max, prev);
     inp.value = raw != null ? formatPoints(raw) : '';
     // Leaving a field without changing it saves nothing; an untouched blank
     // field used to write a 0. A typed 0 is a score; blank clears.
+    if (refused) livePointsUpdate(inp);
     if (raw === prev) return;
     // Grader.setPoints saves the one score, as the gradebook and phone do. A
     // second write under the assessment's own id left a stray entry and
@@ -516,42 +516,6 @@ export const AssignLedger = (function () {
     Grader.setPoints(cid, sid, aid, raw);
     livePointsUpdate(inp); // the % and the factored score, from the box as saved
     refreshLedgerSummary(inp.closest('.ldg-grid'));
-    if (over != null) _sayPointsCapped(cid, sid, aid, over, raw, max, prev);
-  }
-  /* Extra credit goes up to twice the maximum (D4), and a score typed above
-     that is saved at the limit. That used to happen without a word, so a
-     typo such as 45 for 4.5 became a perfect double score (Nov 3 sweep).
-     The toast says what was saved, and Undo puts back the score before. */
-  function _pointsOverLimit(text: string, max: number): number | null {
-    var n = parseFloat(
-      String(text == null ? '' : text)
-        .trim()
-        .replace(',', '.'),
-    );
-    return max > 0 && isFinite(n) && n > max * POINTS_EXTRA_CREDIT_FACTOR ? n : null;
-  }
-  function _sayPointsCapped(
-    cid: string,
-    sid: string,
-    aid: string,
-    typed: number,
-    saved: number | null,
-    max: number,
-    prev: number | null,
-  ) {
-    _showFillUndo(
-      formatPoints(typed) +
-        ' is more than twice the ' +
-        formatPoints(max) +
-        '-point maximum, so it was saved as ' +
-        formatPoints(saved) +
-        '.',
-      function () {
-        Grader.setPoints(cid, sid, aid, prev);
-        render();
-        refreshSidebarGrades(sid);
-      },
-    );
   }
   // The next (or previous) score box that is open for typing.
   function focusPointsBox(row: Element | null, dir: number) {
@@ -718,9 +682,7 @@ export const AssignLedger = (function () {
   return {
     configure: configure,
     _CLASS_RESULTS_ICON: _CLASS_RESULTS_ICON,
-    _pointsOverLimit: _pointsOverLimit,
     _refreshClassResultsSoon: _refreshClassResultsSoon,
-    _sayPointsCapped: _sayPointsCapped,
     commitPointsScore: commitPointsScore,
     confirmFillCompletion: confirmFillCompletion,
     confirmFillNotSubmitted: confirmFillNotSubmitted,

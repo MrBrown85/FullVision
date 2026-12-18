@@ -37,7 +37,9 @@ describe('extra credit on points work', () => {
   it('accepts a typed score up to twice the maximum', () => {
     expect(parsePointsInput('12', 10)).toBe(12);
     expect(parsePointsInput('20', 10)).toBe(20);
-    expect(parsePointsInput('25', 10)).toBe(20);
+    // Above the limit is a slip, never saved as the limit (2026-12-18-a-score-over-the-limit-is-not-saved.md).
+    expect(parsePointsInput('25', 10)).toBeNull();
+    expect(parsePointsInput('25', 10, 7)).toBe(7);
   });
 
   it('counts the bonus points in the course %', () => {

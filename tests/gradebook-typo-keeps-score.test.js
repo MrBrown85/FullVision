@@ -74,6 +74,11 @@ function typeBlank(inp) {
   Object.defineProperty(inp, 'validity', { value: { badInput: false } });
   inp.dispatchEvent(new win.Event('blur'));
 }
+function typeNumber(inp, text) {
+  inp.value = text;
+  Object.defineProperty(inp, 'validity', { value: { badInput: false } });
+  inp.dispatchEvent(new win.Event('blur'));
+}
 function editScore(aid) {
   const cell = document.querySelector('.gb-scores-cell[data-aid="' + aid + '"][data-sid="s1"]');
   cell.dispatchEvent(new win.Event('contextmenu', { bubbles: true, cancelable: true }));
@@ -104,6 +109,19 @@ describe('a typo in a gradebook number box', () => {
   it('leaves the score in the Competencies points box', () => {
     typeTypo(pointsBox());
     expect(scoreOf('qz')).toEqual([7]);
+  });
+
+  // 155 typed for 15.5 was saved as 200% without a word, and -3 as 0 (Dec 18 2026).
+  it.each(['45', '-3'])('leaves the score when %s is typed on a 10-point piece, in both views', typed => {
+    typeNumber(editScore('qz'), typed);
+    expect(scoreOf('qz')).toEqual([7]);
+    typeNumber(pointsBox(), typed);
+    expect(scoreOf('qz')).toEqual([7]);
+  });
+
+  it('still saves extra credit, up to twice the total', () => {
+    typeNumber(editScore('qz'), '20');
+    expect(scoreOf('qz')).toEqual([20]);
   });
 
   it('is not a blank box, which still clears', () => {

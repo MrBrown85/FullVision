@@ -210,3 +210,53 @@ test('the focused criterion card keeps focus on the next student', async ({ page
   );
   expect(levels).toEqual([2, 3]);
 });
+
+// 155 typed for 15.5 was saved as twice the total, so the student showed 200%; in the gradebook nothing said so
+// (Dec 18 2026). Every box now keeps the saved score and says why.
+const REFUSED = /^Alice: 45 was not saved\. This is out of 10, and extra credit stops at 20\.$/;
+
+test('gradebook cell: a number over the limit is not saved, and a message says why', async ({ page }) => {
+  await setup(page, '/gradebook');
+  const cell = page.locator('.gb-scores-cell[data-sid="stu-001"][data-aid="assess-pk"]');
+  await page.locator('[data-action="setView"][data-mode="scores"]').click();
+  await cell.click({ button: 'right' });
+  await page.locator('[data-ctx="editCell"]').click();
+  await expect(cell.locator('.gb-scores-input')).toBeFocused();
+  await page.keyboard.type('45');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sync-toast')).toHaveText(REFUSED);
+  // White words on a dark pill: a plain message had no background of its own.
+  await expect(page.locator('#sync-toast')).toHaveCSS('background-color', 'rgb(29, 29, 31)');
+  expect(await saved(page, 'stu-001')).toBe(6);
+  await expect(cell).toContainText('6');
+
+  // Extra credit within the limit still saves.
+  await page.keyboard.press('Escape');
+  await cell.click({ button: 'right' });
+  await page.locator('[data-ctx="editCell"]').click();
+  await page.keyboard.type('12');
+  await page.keyboard.press('Enter');
+  expect(await saved(page, 'stu-001')).toBe(12);
+});
+
+test('dialog and class list: a number over the limit is not saved, and a message says why', async ({ page }) => {
+  await setup(page, '/dashboard');
+  const dialog = await openDialog(page, 'stu-001');
+  const input = dialog.locator('.grdp-input');
+  await input.fill('45');
+  await input.press('Enter');
+  await expect(page.locator('#sync-toast')).toHaveText(REFUSED);
+  expect(await saved(page, 'stu-001')).toBe(6);
+  await dialog.locator('.grader-done').click();
+
+  await page.evaluate(() => window.Router.navigate('/assignments'));
+  const card = page.locator('#ac-assess-pk');
+  if (!(await card.evaluate(el => el.classList.contains('open')))) await card.locator('.assess-title').click();
+  const row = card.locator('.ldg-row[data-status-student="stu-001"]');
+  await row.locator('.ldg-pts-input').fill('45');
+  await row.locator('.ldg-pts-input').press('Tab');
+  await expect(row.locator('.ldg-pts-input')).toHaveValue('6');
+  await expect(row.locator('.gb-pts-live-pct')).toHaveText('60%');
+  await expect(page.locator('#sync-toast')).toHaveText(REFUSED);
+  expect(await saved(page, 'stu-001')).toBe(6);
+});
