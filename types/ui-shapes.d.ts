@@ -99,12 +99,18 @@ interface QuizConfirmLevel {
   suggested?: number | null;
 }
 
+/** A quiz try's marking as it is stored: each question's result ('waiting' while it needs the teacher). */
+interface QuizMarkedAttempt {
+  questions?: Record<string, { result?: string; [field: string]: unknown }>;
+  [field: string]: unknown;
+}
+
 /** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
 interface QuizConfirmRow {
   sid: string;
   attemptId?: string;
-  marked?: any;
-  prior?: { attempt_id?: string; marked?: any } | null;
+  marked?: QuizMarkedAttempt;
+  prior?: { attempt_id?: string; marked?: QuizMarkedAttempt } | null;
   levels?: QuizConfirmLevel[];
   points?: number | null;
   outOf?: number;
@@ -136,8 +142,8 @@ interface QuizPlanCell {
 interface QuizPlanMark {
   sid: string;
   always: boolean;
-  mark: { attempt_id: string; marked: any };
-  undo: { attempt_id: string; marked: any };
+  mark: { attempt_id: string; marked: QuizMarkedAttempt | undefined };
+  undo: { attempt_id: string; marked: QuizMarkedAttempt | null | undefined };
 }
 
 /** What quizConfirmPlan works out. */

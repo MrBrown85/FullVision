@@ -485,7 +485,7 @@ export const Grader = (function () {
       var waits =
         !!row.waiting ||
         Object.keys(row.marked.questions || {}).some(function (q) {
-          return row.marked.questions[q].result === 'waiting';
+          return row.marked!.questions![q].result === 'waiting';
         });
       // Stored only beside a score it agrees with, or for a first Confirm with nothing waiting.
       var first = !row.prior && !waits;

@@ -14,7 +14,7 @@ interface PhoneCollabGroup {
 interface PhoneGroupView {
   group: PhoneCollabGroup;
   members: string[];
-  linked: any;
+  linked: string[];
 }
 
 /** One card on the grader's strip: a student, or a group shown once under its first member. */
@@ -23,7 +23,7 @@ interface PhoneGradeUnit {
   label: string;
   thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: any;
+  separateFrom?: string | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */

@@ -399,13 +399,13 @@ export var LearnerProfile = (function () {
         });
         html += '</div></div>';
       } else if (q.kind === 'scale4') {
-        var j = (v && v.json) || {};
+        var j = ((v && v.json) || {}) as import('../types/strict/L1-09').SvJsonObject;
         var levels = j.levels || {};
         var why = j.why;
         var cores = ((q.core_ids || []).length ? q.core_ids : [null]) as Array<string | null>;
         html += '<div class="qw-group"><h3>Self-Assessment</h3><div class="qw-pair">';
         cores.forEach(function (k) {
-          var lv = k ? levels[k] : v && v.num;
+          var lv = (k ? levels[k] : v && v.num) as number | null | undefined;
           var w = k && why && typeof why === 'object' ? why[k] : typeof why === 'string' ? why : k ? '' : text(v);
           html +=
             '<div class="gl-card">' +

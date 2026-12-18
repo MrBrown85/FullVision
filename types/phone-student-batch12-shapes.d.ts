@@ -18,7 +18,7 @@ interface SdQuestion {
 interface SdAnswer {
   text?: string | null;
   num?: number | null;
-  json?: any;
+  json?: string[] | import('./strict/L1-09').SvJsonObject | null;
 }
 
 /** One question with the answer to it (null when skipped). */
@@ -224,7 +224,7 @@ interface FbReply {
   reflect_on_feedback?: boolean;
   show_my_learning?: boolean;
   assessments: FbEntry[];
-  last_plan: { assessment_id: string; plan: any; sent_at: any } | null;
+  last_plan: { assessment_id: string; plan: unknown; sent_at: string | null } | null;
 }
 
 /** The `feedback` reply kept on the page's state, with the student it is for. */
@@ -371,7 +371,7 @@ interface SdSrvReply {
   rubrics?: SdSrvRubric[];
   assessments?: SdSrvRow[];
   show_my_learning?: boolean;
-  learning?: Record<string, any>;
+  learning?: Record<string, unknown>;
   tags?: Record<string, SdSrvTag> | null;
   classes?: SdSrvClass[];
 }
