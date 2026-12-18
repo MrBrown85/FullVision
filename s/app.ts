@@ -1802,7 +1802,7 @@ export interface StudentAppState {
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      (pageState.S as unknown as Record<string, unknown>)[k] = (out as any).ui[k];
+      (pageState.S as unknown as Record<string, unknown>)[k] = out.ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
