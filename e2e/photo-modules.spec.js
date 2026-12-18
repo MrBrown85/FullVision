@@ -12,6 +12,8 @@
  */
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { codeOf } from '../scripts/source-code.mjs';
 
 const SHRINK = path.resolve(__dirname, '../shared/photo-shrink.ts');
 const QUEUE = path.resolve(__dirname, '../shared/photo-queue.ts');
@@ -135,9 +137,10 @@ async function openBlank(page) {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Photo modules</title>' }),
   );
   await page.goto('/photo-modules-blank');
-  // Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
-  await page.addScriptTag({ path: SHRINK, type: 'module' });
-  await page.addScriptTag({ path: QUEUE, type: 'module' });
+  /* Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
+     They are TypeScript, which a browser cannot run: each goes in with its types taken out (scripts/source-code.mjs). */
+  for (const file of [SHRINK, QUEUE])
+    await page.addScriptTag({ content: codeOf(file, readFileSync(file, 'utf-8')), type: 'module' });
   await page.waitForFunction(() => window.PhotoShrink && window.PhotoQueue);
   await page.evaluate(pageHelpers);
 }
