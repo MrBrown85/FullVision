@@ -271,6 +271,8 @@ interface BackupFile {
   termRatings?: Record<string, Record<string, BackupTermRating>>;
   customTags?: string[];
   reportConfig?: BackupReportConfig | null;
+  /** When the file was saved, when the writer recorded it (older files do not). */
+  savedAt?: string;
 }
 
 /** What remapBackup returns: the backup with new ids, and the old id to new id map. */

@@ -288,7 +288,7 @@ interface McSheetOpts {
 
 /** What showToast takes. */
 interface McToastOpts {
-  onUndo?: () => void;
+  onUndo?: (() => void) | null;
   low?: boolean;
   duration?: number;
 }

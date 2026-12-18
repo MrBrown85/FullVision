@@ -22,7 +22,7 @@ import { esc } from '../shared/html.ts';
 export const GradingSetupCopyDialog = (function () {
   'use strict';
 
-  var G = (window as any).GradingSetupCopy;
+  var G = (window as any).GradingSetupCopy; // any: GradingSetupCopy plus the openDialog this file adds; typed, three reads of its results fail here (calcMethod is any in its shape)
   var M = CmPtsModel;
 
   // A picture of a class's markers: the four bands, a tick for every step.

@@ -1863,7 +1863,7 @@ export const MGrade = (function () {
        (stored as 0) is reached by tapping the chosen level off, and reads as
        no level chosen, as a fresh card does (every layer treats `score > 0`
        alike). */
-    function _tagState(cid: string, sid: string, assessment: FvAssessment, tid: string, stScores?: FvScoreEntry[]) {
+    function _tagState(cid: string, sid: string, assessment: FvAssessment, tid: string, stScores?: FvScoreEntry[] | null) {
       var rowState = _rubricRowState(cid, sid, assessment, tid);
       if (rowState)
         return { level: rowState.level ? roundLevel(rowState.level) : 0, mod: rowState.mod, mixed: !!rowState.mixed };
@@ -1936,8 +1936,8 @@ export const MGrade = (function () {
       st: FvStudent,
       assessment: FvAssessment,
       tid: string,
-      stScores: FvScoreEntry[],
-      more?: boolean,
+      stScores: FvScoreEntry[] | null,
+      more?: string,
     ) {
       var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
       var info = _tagInfo(cid, assessment, tid);
@@ -2435,7 +2435,7 @@ export const MGrade = (function () {
       assessment: FvAssessment,
       rubric: FvRubric,
       crit: PhoneCriterion,
-      more?: boolean,
+      more?: string,
     ) {
       var state = _critState(cid, st.id, assessment.id, crit);
       // A Six-Point criterion: six scores, no ±, an Advanced checklist.

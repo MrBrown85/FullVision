@@ -197,7 +197,7 @@ export const MSweep = (function () {
   }
 
   function _starters(cid: string): SweepStarter[] {
-    return (MObserve as any).quickStarters(cid).items;
+    return (MObserve.quickStarters as (cid: string) => ReturnType<typeof MObserve.quickStarters>)(cid).items; // quickStarters ignores the argument
   }
 
   /* Starters with the chosen type's first, otherwise in bank order. */
@@ -628,7 +628,7 @@ export const MSweep = (function () {
         ? function () {
             undo(cid, sid, saved.id);
           }
-        : null) as any,
+        : null),
     });
     _advance(sid);
   }

@@ -53,8 +53,8 @@ export const CmEditActions = (function () {
       if (inputEl) {
         inputEl.style.border = '2px solid var(--score-1)';
         inputEl.placeholder = 'Class name is required';
-        inputEl.oninput = function (this: any) {
-          this.style.border = '';
+        inputEl.oninput = function (this: GlobalEventHandlers) {
+          (this as HTMLElement).style.border = '';
         };
         inputEl.focus();
       }
@@ -698,7 +698,7 @@ export const CmEditActions = (function () {
         return;
       }
       if (CmPtsEdit.editing(cid)) CmPtsEdit.handleAction('cmPtsCancel', null); // nothing changed: the edit closes
-      (window as any).GradingSetupCopy.openDialog(
+      (GradingSetupCopy as typeof GradingSetupCopy & { openDialog: typeof GradingSetupCopyDialog.openDialog }).openDialog(
         cid,
         Object.assign({}, opts, {
           onDone: function (cids: string[] | null | undefined) {

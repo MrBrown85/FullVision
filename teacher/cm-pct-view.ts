@@ -26,7 +26,7 @@ export type CatRow = {
 export const CmPctView = (function () {
   'use strict';
 
-  function A(): any {
+  function A(): any {  // any: the CmEditActions facade; typed, its category and notice shapes disagree with this file's in several places
     return window.CmEditActions;
   }
   function editing(cid: string | null) {

@@ -53,18 +53,18 @@ interface SscCrop {
 /** One student's row in the check step (teacher/add-work-stage.ts, as the phone reads it). */
 interface SscRow {
   sid: string;
-  pieces: { id: string; from: string; pages: unknown[] }[];
-  choice?: string;
+  pieces: { id: string; from?: string; pages: unknown[] }[];
+  choice?: string | null;
   note?: string;
 }
 
 /** The staging model the phone's check step draws and runs. */
 interface SscStage {
   rows(): SscRow[];
-  row(sid: string): SscRow | undefined;
+  row(sid: string): SscRow | null | undefined;
   choices(sid: string): string[];
   choose(sid: string, choice: string): boolean;
-  counts(): { ready: boolean };
+  counts(): { ready: number };
   buttonLabel(): string;
 }
 

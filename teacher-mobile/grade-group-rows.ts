@@ -14,7 +14,19 @@ export const MGroupRows = (function () {
   'use strict';
 
   var W = window;
-  var _deps: any = {
+  /** What tab-grade lends: how one criterion row and one competency row are drawn. */
+  type GroupRowsDeps = {
+    critRow: (
+      cid: string,
+      st: FvStudent,
+      a: FvAssessment,
+      rubric: FvRubric,
+      crit: FvCriterion,
+      more?: string,
+    ) => string;
+    tagRow: (cid: string, st: FvStudent, a: FvAssessment, rowId: string, scores: FvScoreEntry[] | null, more?: string) => string;
+  };
+  var _deps: GroupRowsDeps = {
     critRow: function () {
       return '';
     },
@@ -22,9 +34,9 @@ export const MGroupRows = (function () {
       return '';
     },
   };
-  function configure(deps: any) {
+  function configure(deps: Partial<GroupRowsDeps>) {
     Object.keys(deps || {}).forEach(function (k) {
-      _deps[k] = deps[k];
+      (_deps as Record<string, unknown>)[k] = (deps as Record<string, unknown>)[k];
     });
   }
 
