@@ -1,3 +1,4 @@
+import type { QuizPayload } from './data-quizzes.ts';
 // @ts-check
 /* A quiz's passages for shared/data-quizzes.js (Quiz Answers Board, Stage 4, slice T7;
    docs/decisions/2026-12-05-quiz-type-storage.md 7). A passage is a title and a text that questions sit under; it
@@ -50,7 +51,7 @@ export function quizPassageOf(reply: { passages?: any[] } | null, q: any) {
 
 /** A saved quiz's passages as Demo Mode keeps them, trimmed as save_quiz trims them; none (undefined) when it has
    none, so a quiz with no passage is kept as it always was.*/
-export function quizPassagesKept(payload: any) {
+export function quizPassagesKept(payload: QuizPayload) {
   const all = payload.passages || [];
   if (!all.length) return undefined;
   return all.map((e: any) => ({ id: e.id, title: _quizText(e.title), text: _quizText(e.text) }));
@@ -63,7 +64,7 @@ export function quizPassagesKept(payload: any) {
  * @param reply the source @param payload the copy, its questions in
  *   the source's order
  */
-export function quizPassagesCopied(reply: { passages?: any[]; questions: any[] }, payload: any) {
+export function quizPassagesCopied(reply: { passages?: any[]; questions: any[] }, payload: QuizPayload) {
   const ids: Record<string, string> = {};
   if (!(reply.passages || []).length) return payload;
   payload.passages = (reply.passages || []).map(p => {
