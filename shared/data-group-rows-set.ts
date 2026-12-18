@@ -243,7 +243,6 @@ export function withEachStudentRows(srcCid: string, a: FvAssessment, dstCid: str
    there when it lands, and _rekeyGroupRows re-keys the piece the same way. */
 export function _collabStudentIds<T>(obj: T, each: (kind: string, id: string) => unknown): T {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
-  var src = obj as Record<string, unknown>;
   var changed = false;
   var one = function (v: string) {
     var out = each('student', v) as string;
@@ -256,23 +255,26 @@ export function _collabStudentIds<T>(obj: T, each: (kind: string, id: string) =>
   // A key that becomes one already there keeps the one already there.
   var keyed = function (o: unknown) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
-    var map = o as Record<string, unknown>;
     var out: Record<string, unknown> = {};
     Object.keys(o).forEach(function (sid) {
       var to = one(sid);
-      out[to] = to !== sid && map[to] !== undefined ? map[to] : map[sid];
+      out[to] =
+        to !== sid && (o as Record<string, unknown>)[to] !== undefined
+          ? (o as Record<string, unknown>)[to]
+          : (o as Record<string, unknown>)[sid];
     });
     return out;
   };
-  var next: Record<string, unknown> = Object.assign({}, src);
+  var next: Record<string, unknown> = Object.assign({}, obj as Record<string, unknown>);
   ['pairs', 'groups'].forEach(function (k) {
-    if (Array.isArray(src[k])) next[k] = (src[k] as unknown[]).map(list);
+    if (Array.isArray((obj as Record<string, unknown>)[k]))
+      next[k] = ((obj as Record<string, unknown>)[k] as unknown[]).map(list);
   });
   ['excludedStudents', 'gradedSeparately'].forEach(function (k) {
-    if (Array.isArray(src[k])) next[k] = list(src[k]);
+    if (Array.isArray((obj as Record<string, unknown>)[k])) next[k] = list((obj as Record<string, unknown>)[k]);
   });
   ['groupGradeAside', 'apart'].forEach(function (k) {
-    if (src[k]) next[k] = keyed(src[k]);
+    if ((obj as Record<string, unknown>)[k]) next[k] = keyed((obj as Record<string, unknown>)[k]);
   });
   return changed ? (next as T) : obj;
 }

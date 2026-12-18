@@ -120,7 +120,13 @@ export function _serverTeacherWriting(cid: string, sid: string, aid: string, doc
   );
 }
 
-export function addStudentWorkWriting(cid: string, sid: string, aid: string, doc: TeacherWritingDoc, opts: { mode?: string }) {
+export function addStudentWorkWriting(
+  cid: string,
+  sid: string,
+  aid: string,
+  doc: TeacherWritingDoc,
+  opts: { mode?: string },
+) {
   var mode = opts && opts.mode === 'add' ? 'add' : 'new';
   var server = _workOnServer(cid);
   if (!server && (!cid || !_isDemoSession())) return Promise.resolve({ result: 'not_available' });
@@ -201,7 +207,10 @@ export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
     );
 }
 
-export function studentWorkOriginal(sub: { id?: string | number } | null | undefined, got: { original?: number } | null | undefined) {
+export function studentWorkOriginal(
+  sub: { id?: string | number } | null | undefined,
+  got: { original?: number } | null | undefined,
+) {
   var id = sub && String(sub.id);
   if (id && _demoOriginals[id]) return { bytes: _demoOriginals[id].blob.size };
   return got && (got.original as number) > 0 ? { bytes: got.original as number } : null;

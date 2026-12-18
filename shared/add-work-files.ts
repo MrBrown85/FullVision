@@ -131,10 +131,9 @@ export const AddWorkFiles = (function () {
   /* New work from what prepare gave: the writing, then its pages added to it. */
   function hand(cid: string, sid: string, aid: string, got: AddWorkPrepared) {
     if (!got.writing) return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
-    return addStudentWorkWriting(cid, sid, aid, got.writing as Parameters<typeof addStudentWorkWriting>[3], { mode: 'new' }).then(function (res: {
-      result: string;
-      submission?: { id?: unknown } | null;
-    }) {
+    return addStudentWorkWriting(cid, sid, aid, got.writing as Parameters<typeof addStudentWorkWriting>[3], {
+      mode: 'new',
+    }).then(function (res: { result: string; submission?: { id?: unknown } | null }) {
       if (res.result !== 'sent') return res;
       // The Word file itself, kept for the teacher (Colin, Dec 1 2026): quietly, beside the rest.
       if (got.original && res.submission && res.submission.id)
