@@ -2019,12 +2019,11 @@ export const PageReports = (function () {
 
   // The CSP blocks inline on* attributes, so the comment box's typing is heard here.
   function _handleNarrativeInput(e: FvDomEvent<InputEvent>) {
-    var t = e.target as HTMLInputElement; // the ids below are inputs
-    if (t && t.id === 'tq-narrative') RQ.tqNarrativeInput();
-    else if (t && t.id === 'tq-browse-search') RQ.tqSentences('search', t);
-    else if (t && t.id === 'tq-own-input') RQ.tqSentences('ownInput', t);
-    else if (t && t.id === 'tq-obs-search') RQ.tqObsSearch(t.value);
-    else if (t && t.id === 'wc-search') ReportWc.search(t.value);
+    if (e.target && e.target.id === 'tq-narrative') RQ.tqNarrativeInput();
+    else if (e.target && e.target.id === 'tq-browse-search') RQ.tqSentences('search', e.target as HTMLInputElement);
+    else if (e.target && e.target.id === 'tq-own-input') RQ.tqSentences('ownInput', e.target as HTMLInputElement);
+    else if (e.target && e.target.id === 'tq-obs-search') RQ.tqObsSearch((e.target as HTMLInputElement).value);
+    else if (e.target && e.target.id === 'wc-search') ReportWc.search((e.target as HTMLInputElement).value);
   }
 
   /* Escape on Progress Reports closes the Parts panel opened over the pages
