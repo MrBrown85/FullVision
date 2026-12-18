@@ -46,7 +46,7 @@ export const RecReviseView = (function () {
   /**
    * "Redone Today" on a part recorded since it came back.
    **/
-  function redoneTag(H: any, p: any) {
+  function redoneTag(H: any, p: RecPart) {
     var ret = H.rec.revise && H.rec.revise.returnedAt;
     if (!X().redone(p, ret)) return '';
     var day = X().dayIn(p.at, H.zone) === X().dayIn(H.now, H.zone) ? 'Today' : X().shortDay(X().dayIn(p.at, H.zone));
@@ -56,7 +56,7 @@ export const RecReviseView = (function () {
   /**
    * What the student can do to a part that has comments.
    **/
-  function actions(H: any, p: any) {
+  function actions(H: any, p: RecPart) {
     var rec = H.rec;
     if (p.by !== rec.me) {
       var who = rec.members.length === 2 ? 'Your partner' : U.who(rec, p.by);
@@ -74,7 +74,7 @@ export const RecReviseView = (function () {
   /**
    * One part.
    **/
-  function part(H: any, p: any, i: number) {
+  function part(H: any, p: RecPart, i: number) {
     var rec = H.rec;
     var mine = X().onPart(H.comments, rec.parts, p.id);
     var name = M().label(p, i + 1);
@@ -112,7 +112,7 @@ export const RecReviseView = (function () {
       '</h1>' +
       notice(H) +
       '<ol class="sp-rcr-parts">' +
-      H.rec.parts.map((p: any, i: number) => part(H, p, i)).join('') +
+      H.rec.parts.map((p: RecPart, i: number) => part(H, p, i)).join('') +
       '</ol><div class="sp-rec-foot-plain">' +
       (H.msg ? '<p class="sp-msg" role="alert">' + esc(H.msg) + '</p>' : '') +
       U.btn('primary', 'rcr-send', 'send', 'Send Again') +

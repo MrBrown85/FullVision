@@ -73,7 +73,7 @@ export const RecEdit = (function () {
   function open(o: { aid: string; partId: string }) {
     var R = S && S.rec;
     if (!R || !R.rec || R.aid !== o.aid) return;
-    var i = R.rec.parts.findIndex((p: any) => p.id === o.partId);
+    var i = R.rec.parts.findIndex((p: RecPart) => p.id === o.partId);
     var p = R.rec.parts[i];
     if (!p || p.by !== R.rec.me) return;
     window.RecPlay.stop();

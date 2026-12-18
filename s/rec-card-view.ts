@@ -12,17 +12,17 @@ export const RecCardView = (function () {
   const X = U.X;
 
   /** "2 Parts · 4:52".*/
-  function length(rec: any) {
+  function length(rec: Recording) {
     return U.plural(rec.parts.length, 'Part', 'Parts') + ' · ' + M().fmt(M().total(rec.parts));
   }
 
   /** The length bar of the parts, one colour per person (artboard 23).*/
-  function bar(rec: any) {
+  function bar(rec: Recording) {
     return (
       '<div class="sp-rc-bar" aria-hidden="true">' +
       rec.parts
         .map(
-          (p: any) =>
+          (p: RecPart) =>
             '<span style="flex:' +
             Math.max(1, M().partMs(p)) +
             ';background:' +
@@ -36,7 +36,7 @@ export const RecCardView = (function () {
 
   /** The newest part's time, "Last recorded Wed, 7:40 p.m.".*/
   function lastLine(c: any) {
-    var at = c.rec.parts.reduce((m: string, p: any) => (p.at > m ? p.at : m), '');
+    var at = c.rec.parts.reduce((m: string, p: RecPart) => (p.at > m ? p.at : m), '');
     return at
       ? 'Last recorded ' +
           X()
@@ -63,7 +63,7 @@ export const RecCardView = (function () {
    * "Your partner", or a first name in a bigger group.
    *
    */
-  function whoWords(rec: any, id: string, lower?: boolean) {
+  function whoWords(rec: Recording, id: string, lower?: boolean) {
     var w = id === rec.me ? 'You' : rec.members.length === 2 ? 'Your Partner' : U.who(rec, id);
     return lower ? w.charAt(0) + w.slice(1).toLowerCase() : w;
   }
@@ -85,7 +85,7 @@ export const RecCardView = (function () {
   /** A partner added a part (artboard 18).*/
   function partner(c: any) {
     var rec = c.rec;
-    var fresh = rec.parts.filter((p: any) => p.isNew && p.by !== rec.me);
+    var fresh = rec.parts.filter((p: RecPart) => p.isNew && p.by !== rec.me);
     var last = fresh[fresh.length - 1] || rec.parts[rec.parts.length - 1];
     var who = whoWords(rec, last.by, true);
     var head =
@@ -116,7 +116,7 @@ export const RecCardView = (function () {
   /**
    * One part, in the list of what was sent.
    **/
-  function partRow(rec: any, p: any, i: number) {
+  function partRow(rec: Recording, p: RecPart, i: number) {
     var name = M().label(p, i + 1);
     return (
       '<li class="sp-rc-part">' +
@@ -144,7 +144,7 @@ export const RecCardView = (function () {
       '</span><span class="sp-rc-news-s">' +
       esc(when + length(rec)) +
       '</span></span></button><ol class="sp-rc-parts">' +
-      rec.parts.map((p: any, i: number) => partRow(rec, p, i)).join('') +
+      rec.parts.map((p: RecPart, i: number) => partRow(rec, p, i)).join('') +
       '</ol><div class="sp-rc-two"><button type="button" class="sp-btn sp-btn-tint sp-rc-all" data-act="rc-play" data-play="all:' +
       esc(c.p.id) +
       '" data-key="all:' +

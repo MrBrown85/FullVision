@@ -44,7 +44,7 @@ export const RecActions = (function () {
     }
     var t = (key === 'take' ? R.take : R.saved) as RecTake;
     var keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
-    return P.oneSource({ id: key, ms: t.ms, keep: keep }, { [key]: t.url });
+    return P.oneSource({ id: key, ms: t.ms, keep: keep } as RecPart, { [key]: t.url });
   }
 
   function play(R: RecScreen, key: string) {
@@ -127,7 +127,7 @@ export const RecActions = (function () {
     if (window.RecordingModel.uploading(R.rec.parts)) return Promise.resolve(said(R, { code: 'uploading' }));
     var opts = window.RecTranscript ? window.RecTranscript.sendOpts(R) : {};
     return window.RecData.send(R.aid, opts).then(
-      function (rec: any) {
+      function (rec: Recording) {
         if (window.RecTranscript) window.RecTranscript.clear(R);
         R.rec = rec;
         R.step = 'done';

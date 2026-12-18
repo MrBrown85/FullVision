@@ -48,7 +48,7 @@ export const RecGlide = (function () {
     }
   }
 
-  function order(parts: any[], id: string, before: string | null) {
+  function order(parts: RecPart[], id: string, before: string | null) {
     var p = parts.filter(x => x.id === id)[0];
     if (!p) return parts.slice();
     var out = parts.filter(x => x.id !== id);

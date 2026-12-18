@@ -75,7 +75,7 @@ export const RecDataLive = (function () {
   /**
    *@param [after] parts by someone else made after this are new
    **/
-  function part(p: any, after?: string, me?: string): RecPart {
+  function part(p: RecPart, after?: string, me?: string): RecPart {
     return {
       id: p.id,
       name: p.name || '',
@@ -94,8 +94,8 @@ export const RecDataLive = (function () {
   /**
    * When this student last made a part: '' when they have made none.
    **/
-  function lastMine(parts: any[], me: string) {
-    return (parts || []).reduce((m: string, p: any) => (p.by === me && p.at > m ? p.at : m), '');
+  function lastMine(parts: RecPart[], me: string) {
+    return (parts || []).reduce((m: string, p: RecPart) => (p.by === me && p.at > m ? p.at : m), '');
   }
 
   function settings(s: any) {
@@ -125,7 +125,7 @@ export const RecDataLive = (function () {
     return {
       assessmentId: r.assessment_id,
       title: '',
-      parts: (r.parts || []).map((p: any) => part(p, after, r.me)),
+      parts: (r.parts || []).map((p: RecPart) => part(p, after, r.me)),
       members: (r.members || []).map((m: any) => ({
         id: m.id,
         name: m.name || '',

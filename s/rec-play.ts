@@ -56,10 +56,10 @@ export const RecPlay = (function () {
     show(c.key, 0, false);
   }
 
-  function oneSource(part: any, urls: Record<string, string>) {
+  function oneSource(part: RecPart, urls: Record<string, string>) {
     return {
       segments: window.RecordingModel.segments([part]),
-      urlOf: function (p: any) {
+      urlOf: function (p: RecPart) {
         return urls[p.id];
       },
     };
@@ -69,7 +69,7 @@ export const RecPlay = (function () {
    * Starts or pauses the source with this key. `source()` gives { segments, urlOf }, and is called only to start. `from` (ms) is where a new start begins.
    *
    */
-  function toggle(key: string, source: () => { segments: any[]; urlOf: (p: any) => string }, from?: number) {
+  function toggle(key: string, source: () => { segments: any[]; urlOf: (p: RecPart) => string }, from?: number) {
     if (cur && cur.key === key) {
       cur.player.toggle();
       show(key, cur.player.time(), cur.player.playing());
@@ -115,7 +115,7 @@ export const RecPlay = (function () {
   /**
    * Plays the source with this key from `ms` (the transcript's line pressed): started, or moved and kept playing.
    **/
-  function playFrom(key: string, source: () => { segments: any[]; urlOf: (p: any) => string }, ms: number) {
+  function playFrom(key: string, source: () => { segments: any[]; urlOf: (p: RecPart) => string }, ms: number) {
     if (!cur || cur.key !== key) return toggle(key, source, ms);
     cur.player.seek(ms);
     if (!cur.player.playing()) Promise.resolve(cur.player.play()).then(null, function () {});

@@ -83,7 +83,7 @@ export const RecCard = (function () {
         return Promise.all(
           takes.map(r =>
             window.RecData.load(r.assessmentId).then(
-              (rec: any) => {
+              (rec: Recording) => {
                 store.recs[r.assessmentId] = rec;
               },
               () => {},
@@ -159,7 +159,7 @@ export const RecCard = (function () {
       window.RecPlay.toggle(key, function () {
         var M = window.RecordingModel;
         if (key.indexOf('all:') === 0)
-          return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: any) => urls[p.id] };
+          return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: RecPart) => urls[p.id] };
         var part = rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });

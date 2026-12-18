@@ -109,7 +109,7 @@ export const RecCardModel = (function () {
    * 'revise' (22), 'returned' (My Learning's Your Feedback has it).
    *@param [fromPartner] parts new from someone else
    */
-  function stateOf(rec: { status: string; window?: string; parts: any[]; link?: any }, fromPartner: number) {
+  function stateOf(rec: { status: string; window?: string; parts: RecPart[]; link?: any }, fromPartner: number) {
     if (!rec) return 'none';
     if (rec.status === 'returned') return 'returned';
     if (rec.status === 'revise') return 'revise';
@@ -165,7 +165,7 @@ export const RecCardModel = (function () {
   /**
    * The comments that fall inside one part.
    **/
-  function onPart(comments: any[], parts: any[], id: string) {
+  function onPart(comments: any[], parts: RecPart[], id: string) {
     var M = window.RecordingModel;
     var from = M.offsetOf(parts, id);
     var part = parts.filter(p => p.id === id)[0];

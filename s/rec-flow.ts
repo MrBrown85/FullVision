@@ -369,12 +369,12 @@ export const RecFlow = (function () {
           },
         ),
       )
-      .then(function (part: any) {
+      .then(function (part: RecPart) {
         // Saved: once the page's list has this part, the length limit counts it there, not here (s/rec-limit.js).
         up.partId = part && part.id;
         return window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part;
       })
-      .then(function (part: any) {
+      .then(function (part: RecPart) {
         if (!up.replaces) return part;
         return window.RecData.movePart(R.aid, part.id, up.replaces).then(() =>
           window.RecData.deletePart(R.aid, up.replaces),

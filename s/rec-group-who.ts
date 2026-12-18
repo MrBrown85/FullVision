@@ -18,7 +18,7 @@ export const RecGroupWho = (function () {
   /**
    * One person: their circle, their name, a real checkbox over the round box.
    **/
-  function personRow(rec: Recording, p: any, id: string) {
+  function personRow(rec: Recording, p: RecPart, id: string) {
     var on = G.speakersOf(p).indexOf(id) >= 0;
     var recorder = id === p.by;
     var name = G.fullName(rec, id);

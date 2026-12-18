@@ -30,10 +30,10 @@ export const RecHearView = (function () {
   }
 
   /** The whole recording's bars, a share for each part by its length: { peaks, spans:[{ n, by }] }.*/
-  function peaksOf(rec: any) {
+  function peaksOf(rec: Recording) {
     var total = Math.max(1, M().total(rec.parts));
     var peaks: number[] = [];
-    var spans = rec.parts.map(function (p: any) {
+    var spans = rec.parts.map(function (p: RecPart) {
       var n = Math.max(2, Math.round((BARS * M().partMs(p)) / total));
       peaks = peaks.concat(resample(p.peaks, n));
       return { n: n, by: p.by };
@@ -44,17 +44,17 @@ export const RecHearView = (function () {
   /**
    * Who a part is by, short: You, Partner, or a first name.
    **/
-  function byWord(rec: any, id: string) {
+  function byWord(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     return rec.members.length === 2 ? 'Partner' : U.who(rec, id);
   }
 
   /** The parts, named by person, one coloured label each, as wide as the part is long.*/
-  function strip(rec: any) {
+  function strip(rec: Recording) {
     return (
       '<div class="sp-rcl-strip">' +
       rec.parts
-        .map(function (p: any, i: number) {
+        .map(function (p: RecPart, i: number) {
           var c = M().colour(rec.members, p.by, rec.me);
           var name = M().label(p, i + 1) + ' · ' + byWord(rec, p.by);
           return (

@@ -38,7 +38,7 @@ export const RecGroup = (function () {
   /**
    * One person's circle: their colour, their initials.
    **/
-  function face(rec: any, id: string) {
+  function face(rec: Recording, id: string) {
     var c = M().colour(rec.members, id, rec.me);
     return '<span class="sp-rec-face" style="background:' + c.solid + '">' + esc(G.initials(rec, id)) + '</span>';
   }
@@ -258,7 +258,7 @@ export const RecGroup = (function () {
   /**
    * The Who's Speaking row of a part's sheet.
    **/
-  function sheetAction(R: RecScreen, p: any) {
+  function sheetAction(R: RecScreen, p: RecPart) {
     void p;
     return (
       '<button type="button" class="sp-rec-act" data-act="rec-group-who">' + peopleIcon(20) + 'Who’s Speaking</button>'
@@ -275,7 +275,7 @@ export const RecGroup = (function () {
     var fresh = G.newParts(R.rec);
     window.RecPlay.toggle('new', () => ({
       segments: M().segments(fresh),
-      urlOf: (p: any) => R.urls[p.id],
+      urlOf: (p: RecPart) => R.urls[p.id],
     }));
   }
 

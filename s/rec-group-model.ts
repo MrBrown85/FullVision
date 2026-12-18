@@ -48,7 +48,7 @@ export const RecGroupModel = (function () {
 
   /** Parts someone else added that the student has not looked at yet.*/
   function newParts(rec: Recording) {
-    return (rec.parts || []).filter((p: any) => p.isNew && p.by !== rec.me);
+    return (rec.parts || []).filter((p: RecPart) => p.isNew && p.by !== rec.me);
   }
 
   /** The banner's words, or null when nothing is new: { count, title, from }.*/
@@ -56,7 +56,7 @@ export const RecGroupModel = (function () {
     var fresh = newParts(rec);
     if (!fresh.length) return null;
     var seen: string[] = [];
-    fresh.forEach(function (p: any) {
+    fresh.forEach(function (p: RecPart) {
       if (seen.indexOf(p.by) < 0) seen.push(p.by);
     });
     return {
@@ -68,7 +68,7 @@ export const RecGroupModel = (function () {
 
   /** The parts the student recorded.*/
   function mine(rec: Recording) {
-    return (rec.parts || []).filter((p: any) => p.by === rec.me);
+    return (rec.parts || []).filter((p: RecPart) => p.by === rec.me);
   }
 
   /**
@@ -77,12 +77,12 @@ export const RecGroupModel = (function () {
    */
   function view(rec: Recording, mode: string) {
     return (rec.parts || [])
-      .map((p: any, i: number) => ({ p: p, i: i }))
+      .map((p: RecPart, i: number) => ({ p: p, i: i }))
       .filter((x: any) => mode !== 'mine' || x.p.by === rec.me);
   }
 
   /** Everyone who talks in a part, its recorder first; a part nobody was named in is its recorder's.*/
-  function speakersOf(p: any) {
+  function speakersOf(p: RecPart) {
     var out: string[] = p.by ? [p.by] : [];
     (p.speakers || []).forEach(function (id: string) {
       if (out.indexOf(id) < 0) out.push(id);
@@ -93,7 +93,7 @@ export const RecGroupModel = (function () {
   /**
    * The words under a part's name, without its length: the recorder alone is a name; two who include the recorder are "A and B"; anyone else is "Recorded by A · A, B, C".
    **/
-  function whoLine(rec: Recording, p: any) {
+  function whoLine(rec: Recording, p: RecPart) {
     var who = speakersOf(p);
     if (who.length <= 1 && (!who[0] || who[0] === p.by)) return fullName(rec, p.by);
     if (who.length === 2 && who.indexOf(p.by) >= 0) return fullName(rec, who[0]) + ' and ' + fullName(rec, who[1]);

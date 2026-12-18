@@ -42,7 +42,7 @@ export const RecTranscriptModel = (function () {
   }
 
   /** A part's sound and cuts as one string: when it changes, a transcript made before it no longer fits.*/
-  function signature(parts: any[]) {
+  function signature(parts: RecPart[]) {
     return JSON.stringify((parts || []).map(p => [p.id, p.keep, p.ms]));
   }
 
@@ -68,7 +68,7 @@ export const RecTranscriptModel = (function () {
    * Words for the second row: "Writing Out Interview" over "Part 2 of 3".
    *@param parts parts the engine was given
    **/
-  function writing(st: any, parts: any[], title: string) {
+  function writing(st: any, parts: RecPart[], title: string) {
     var part = parts[(st.index || 1) - 1];
     var name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return {
@@ -90,7 +90,7 @@ export const RecTranscriptModel = (function () {
    */
   function sections(rec: Recording, t: RecTranscript, M: any) {
     var lines = (t && t.lines) || [];
-    return rec.parts.map(function (part: any, i: number) {
+    return rec.parts.map(function (part: RecPart, i: number) {
       return {
         part: part,
         n: i + 1,

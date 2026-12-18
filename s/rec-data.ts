@@ -207,7 +207,7 @@ export const RecData = (function () {
 
   function summary(s: any) {
     var r = s.rec;
-    var last = r.parts.reduce(function (m: string, p: any) {
+    var last = r.parts.reduce(function (m: string, p: RecPart) {
       return p.at > m ? p.at : m;
     }, '');
     return {
@@ -215,7 +215,7 @@ export const RecData = (function () {
       parts: r.parts.length,
       ms: M.total(r.parts),
       lastAt: r.sentAt || last || null,
-      newFromPartner: r.parts.filter(function (p: any) {
+      newFromPartner: r.parts.filter(function (p: RecPart) {
         return p.isNew && p.by !== r.me;
       }).length,
     };
@@ -223,11 +223,11 @@ export const RecData = (function () {
 
   const copy = window.RecDataSplit.copy;
 
-  function editable(rec: any) {
+  function editable(rec: Recording) {
     if (rec.status === 'sent' || rec.status === 'returned') throw new Error('locked');
   }
 
-  function partOf(rec: any, id: string) {
+  function partOf(rec: Recording, id: string) {
     var p = rec.parts.filter(function (x: any) {
       return x.id === id;
     })[0];
@@ -308,11 +308,11 @@ export const RecData = (function () {
     urls: function (aid: string) {
       var parts = need(aid).rec.parts;
       var urls = need(aid).urls;
-      return Promise.all(parts.map((p: any) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(function (
+      return Promise.all(parts.map((p: RecPart) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(function (
         list: string[],
       ) {
         var out: Record<string, string> = {};
-        parts.forEach((p: any, i: number) => (out[p.id] = list[i]));
+        parts.forEach((p: RecPart, i: number) => (out[p.id] = list[i]));
         return out;
       });
     },
@@ -326,7 +326,7 @@ export const RecData = (function () {
       s.rec.canUnsend = true;
       // Sent again: the revision is in.
       s.rec.revise = null;
-      s.rec.parts.forEach((p: any) => delete p.isNew);
+      s.rec.parts.forEach((p: RecPart) => delete p.isNew);
       var t = opts && opts.transcript;
       s.rec.transcript = t ? Object.assign({ by: 'students', lang: 'en', lines: [] }, copy(t)) : null;
       return copy(s.rec);

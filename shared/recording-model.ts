@@ -32,7 +32,7 @@ export const RecordingModel = (function () {
   /**
    * The kept ranges of a part, sorted, clipped to the file, empty ones dropped.
    **/
-  function ranges(part: any): number[][] {
+  function ranges(part: RecPart): number[][] {
     var ms = Math.max(0, num(part && part.ms));
     var raw = part && Array.isArray(part.keep) && part.keep.length ? part.keep : [[0, ms]];
     var out: number[][] = [];
@@ -53,7 +53,7 @@ export const RecordingModel = (function () {
     }, 0);
   }
 
-  function total(parts: any[]) {
+  function total(parts: RecPart[]) {
     return (parts || []).reduce(function (sum, p) {
       return sum + partMs(p);
     }, 0);
@@ -80,7 +80,7 @@ export const RecordingModel = (function () {
   }
 
   /** Every kept range in play order: { part, from, to, offset } (from, to in the file; offset in the recording).*/
-  function segments(parts: any[]) {
+  function segments(parts: RecPart[]) {
     var out: { part: RecPart; from: number; to: number; offset: number }[] = [];
     var at = 0;
     (parts || []).forEach(function (p) {
@@ -93,14 +93,14 @@ export const RecordingModel = (function () {
   }
 
   /** The parts that can be played: a part still going up (state 'uploading') is left out.*/
-  function ready(parts: any[]) {
+  function ready(parts: RecPart[]) {
     return (parts || []).filter(function (p) {
       return !p || p.state !== 'uploading';
     });
   }
 
   /** Whether any part is still going up, so the recording cannot be sent yet.*/
-  function uploading(parts: any[]) {
+  function uploading(parts: RecPart[]) {
     return (parts || []).some(function (p) {
       return !!p && p.state === 'uploading';
     });
@@ -109,7 +109,7 @@ export const RecordingModel = (function () {
   /**
    * Where ms falls: { index, part, within, at }. Past the end is the end of the last part; no parts is null.
    **/
-  function locate(parts: any[], ms: number) {
+  function locate(parts: RecPart[], ms: number) {
     var list = parts || [];
     if (!list.length) return null;
     var want = Math.max(0, num(ms));
@@ -128,7 +128,7 @@ export const RecordingModel = (function () {
   /**
    * The file's time for ms into a part's kept length.
    **/
-  function fileTime(part: any, within: number) {
+  function fileTime(part: RecPart, within: number) {
     var left = within;
     var rs = ranges(part);
     for (var i = 0; i < rs.length; i++) {
@@ -142,7 +142,7 @@ export const RecordingModel = (function () {
   /**
    * Where a part starts in the recording; -1 when it is not there.
    **/
-  function offsetOf(parts: any[], id: string) {
+  function offsetOf(parts: RecPart[], id: string) {
     var at = 0;
     var list = parts || [];
     for (var i = 0; i < list.length; i++) {
@@ -155,7 +155,7 @@ export const RecordingModel = (function () {
   /**
    * A new array with the part one place earlier (-1 or 'up') or later (1 or 'down').
    **/
-  function move(parts: any[], id: string, dir: number | string) {
+  function move(parts: RecPart[], id: string, dir: number | string) {
     var list = (parts || []).slice();
     var i = list.findIndex(function (p) {
       return p.id === id;
@@ -172,7 +172,7 @@ export const RecordingModel = (function () {
   /**
    * Each person's talk time: [{ id, ms, parts }]. A part with n speakers gives each ms/n; no speakers means whoever recorded it.
    **/
-  function talkTime(parts: any[], members: { id: string }[]) {
+  function talkTime(parts: RecPart[], members: { id: string }[]) {
     var by: Record<string, { id: string; ms: number; parts: number }> = {};
     var out = (members || []).map(function (m) {
       by[m.id] = { id: m.id, ms: 0, parts: 0 };
@@ -210,14 +210,14 @@ export const RecordingModel = (function () {
     return PALETTE[1 + ((n < 0 ? 0 : n) % (PALETTE.length - 1))];
   }
 
-  function withKeep(part: any, keep: number[][]) {
+  function withKeep(part: RecPart, keep: number[][]) {
     return Object.assign({}, part, { keep: keep });
   }
 
   /**
    * Remove [a, b] (file time) from what is kept. Returns a new part.
    **/
-  function cut(part: any, a: number, b: number) {
+  function cut(part: RecPart, a: number, b: number) {
     var lo = Math.min(a, b);
     var hi = Math.max(a, b);
     var out: number[][] = [];
@@ -234,7 +234,7 @@ export const RecordingModel = (function () {
   /**
    * Keep only [a, b] (file time) of what is kept. Returns a new part.
    **/
-  function trim(part: any, a: number, b: number) {
+  function trim(part: RecPart, a: number, b: number) {
     var lo = Math.min(a, b);
     var hi = Math.max(a, b);
     var out: number[][] = [];
@@ -249,7 +249,7 @@ export const RecordingModel = (function () {
   /**
    * Split at `at` (file time) into [first, second]. The first keeps the id and name; the second is `<id>~2`, unnamed and marked isNew. A split outside what is kept gives [part] unchanged.
    **/
-  function split(part: any, at: number) {
+  function split(part: RecPart, at: number) {
     var first = trim(part, 0, at);
     var second = trim(part, at, Math.max(num(part.ms), at));
     if (!first.keep.length || !second.keep.length) return [part];

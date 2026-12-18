@@ -261,7 +261,7 @@ export const RecTranscript = (function () {
       moved(aid, v);
     });
     let sig = X.signature(R.rec.parts);
-    Run.go(heard, lang, function (p: any) {
+    Run.go(heard, lang, function (p: RecPart) {
       Object.assign(v, X.fold(v, p));
       moved(aid, v);
     }).then(
@@ -282,7 +282,7 @@ export const RecTranscript = (function () {
   function lineTap(R: RecScreen, el: Element) {
     let at = Number(el.getAttribute('data-at')) || 0;
     let M = window.RecordingModel;
-    let src = () => ({ segments: M.segments(R.rec.parts), urlOf: (p: any) => R.urls[p.id] });
+    let src = () => ({ segments: M.segments(R.rec.parts), urlOf: (p: RecPart) => R.urls[p.id] });
     if (el.classList.contains('is-lit') && window.RecPlay.playingKey() === 'all') {
       return window.RecPlay.toggle('all', src);
     }

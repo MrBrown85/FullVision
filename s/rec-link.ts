@@ -144,7 +144,7 @@ export const RecLink = (function () {
     }
     R.linkErr = '';
     return window.RecData.sendLink(R.aid, r.url).then(
-      function (rec: any) {
+      function (rec: Recording) {
         R.rec = rec;
         R.step = 'linkdone';
         window.RecStudent.paint('#sp-rec-title');

@@ -41,7 +41,7 @@ export const RecWide = (function () {
   }
 
   /** A part's small waveform, in its row (s/rec-home.js asks; the phone's CSS hides it).*/
-  function wave(p: any) {
+  function wave(p: RecPart) {
     return (
       '<span class="sp-rec-wave-small sp-rec-mini-wave" data-pbars="part:' +
       esc(p.id) +
@@ -56,7 +56,7 @@ export const RecWide = (function () {
     var M = window.RecordingModel;
     var text = (STATUS as any)[rec.status] || STATUS.draft;
     if (rec.targetMs) {
-      var used = rec.targetPer === 'each' ? rec.parts.filter((p: any) => p.by === rec.me) : rec.parts;
+      var used = rec.targetPer === 'each' ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
       text += ' · ' + M.fmt(M.total(used)) + ' of ' + Math.round(rec.targetMs / 60000) + ' Min';
     }
     return '<span class="sp-rec-chip">' + esc(text) + '</span>';

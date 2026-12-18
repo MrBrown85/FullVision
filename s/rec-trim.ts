@@ -54,7 +54,7 @@ export const RecTrim = (function () {
   /**
    * A part has just gone up: its trim is saved. Resolves with the part either way.
    **/
-  function apply(aid: string, take: any, part: any) {
+  function apply(aid: string, take: any, part: RecPart) {
     var t = of(take);
     if (!t) return Promise.resolve(part);
     return window.RecData.updatePart(aid, part.id, { keep: t.keep }).then(

@@ -27,7 +27,7 @@ type Boost = {
   set: (value: boolean, els: HTMLMediaElement[]) => boolean;
   close: () => void;
 };
-export type Segment = { part: any; from: number; to: number; offset: number };
+export type Segment = { part: RecPart; from: number; to: number; offset: number };
 
 export const AudioPlayer = (function () {
   var DRIFT = 150;

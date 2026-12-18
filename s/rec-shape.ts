@@ -79,7 +79,7 @@ export const RecShape = (function () {
     return typeof v === 'string' ? v : d;
   }
 
-  function part(p: any) {
+  function part(p: RecPart) {
     var ms = Number(p && p.ms) || 0;
     return {
       id: String(p.id),

@@ -84,11 +84,11 @@ export const RecHome = (function () {
   function lengthCard(rec: Recording) {
     if (!rec.targetMs) return '';
     var each = rec.targetPer === 'each';
-    var mine = each ? rec.parts.filter((p: any) => p.by === rec.me) : rec.parts;
+    var mine = each ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
     var used = M().total(mine);
     var segs = mine
       .map(
-        (p: any) =>
+        (p: RecPart) =>
           '<span style="flex:' +
           Math.max(1, M().partMs(p)) +
           ';background:' +
@@ -113,7 +113,7 @@ export const RecHome = (function () {
     );
   }
 
-  function rowWords(R: RecScreen, p: any, i: number) {
+  function rowWords(R: RecScreen, p: RecPart, i: number) {
     var rec = R.rec;
     var c = M().colour(rec.members, p.by, rec.me);
     var line =

@@ -35,7 +35,7 @@ export const RecTranscriptRun = (function () {
     d.addPart = function (aid: string, file: any) {
       var out = add.apply(d, arguments);
       Promise.resolve(out).then(
-        function (part: any) {
+        function (part: RecPart) {
           if (part && part.id && file && file.blob) blobs[part.id] = file.blob;
         },
         function () {

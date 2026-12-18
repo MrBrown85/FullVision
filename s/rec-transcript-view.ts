@@ -123,7 +123,7 @@ export const RecTranscriptView = (function () {
    * Making it (artboard 36).
    * @param v the run's state
    **/
-  function making(v: any, parts: any[], title: string) {
+  function making(v: any, parts: RecPart[], title: string) {
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);
     return (
@@ -160,7 +160,7 @@ export const RecTranscriptView = (function () {
   /**
    * Puts the run's state on the making screen without drawing it again.
    **/
-  function update(root: ParentNode, v: any, parts: any[], title: string) {
+  function update(root: ParentNode, v: any, parts: RecPart[], title: string) {
     let q = (s: string) => root.querySelector(s) as HTMLElement | null;
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);

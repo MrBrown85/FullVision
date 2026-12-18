@@ -18,11 +18,11 @@ export const RecEditMath = (function () {
   /**
    *@returns the kept ranges, sorted, clipped to the file
    */
-  function ranges(part: any): number[][] {
+  function ranges(part: RecPart): number[][] {
     var M = window.RecordingModel;
     var ms = Math.max(0, Number(part && part.ms) || 0);
     var raw = part && Array.isArray(part.keep) && part.keep.length ? part.keep : [[0, ms]];
-    var out = M ? M.segments([{ id: 'x', ms: ms, keep: raw }]).map(s => [s.from, s.to]) : raw;
+    var out = M ? M.segments([{ id: 'x', ms: ms, keep: raw } as RecPart]).map(s => [s.from, s.to]) : raw;
     return out;
   }
 
@@ -86,7 +86,9 @@ export const RecEditMath = (function () {
   function cutOut(keep: number[][], ms: number, a: number, b: number) {
     var M = window.RecordingModel;
     // The model reads an empty keep as the whole file, so look at the ranges it gives back, not at its length.
-    var next: number[][] = M.cut({ id: 'x', ms: ms, keep: keep }, a, b).keep.filter((r: number[]) => r[1] > r[0]);
+    var next: number[][] = M.cut({ id: 'x', ms: ms, keep: keep } as RecPart, a, b).keep.filter(
+      (r: number[]) => r[1] > r[0],
+    );
     return length(next) < MIN ? null : next;
   }
 

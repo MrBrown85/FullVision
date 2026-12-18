@@ -28,7 +28,7 @@ export const RecDataSplit = (function () {
 
   /** Demo Mode's split. `s` is RecData's Demo state, `p` the part (in s.rec.parts), `key` the request's id.
    **/
-  function demo(s: any, p: any, at: number, key: string) {
+  function demo(s: any, p: RecPart, at: number, key: string) {
     s.splits = s.splits || {};
     var done = key ? s.splits[key] : null;
     var again = done && s.rec.parts.filter((x: any) => x.id === done)[0];
