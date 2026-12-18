@@ -455,9 +455,9 @@ interface B20GradeCopy {
   out_of?: number;
   modifier: number;
   comment: string | null;
-  tags: Record<string, any>;
-  criteria: Record<string, any>;
-  checks: any[];
+  tags: Record<string, B20GradePart>;
+  criteria: Record<string, B20GradePart>;
+  checks: string[];
 }
 
 /** One student's score entries and ticks on one piece of work (_gradeCells). */
@@ -468,9 +468,9 @@ interface B20GradeCell {
 
 /** What _gradeBefore keeps of the grades before a save: the ticks, one cell, or the whole scores. */
 interface B20GradeBefore {
-  checks?: any; // the saved ticks, as read back
+  checks?: Record<string, string[]>; // the saved ticks, as read back
   cells?: { sid: string; aid: string; entries: FvScoreEntry[] }[];
-  scores?: any; // the saved scores, as read back
+  scores?: Record<string, FvScoreEntry[]>; // the saved scores, as read back
 }
 
 // ── data-reflect ──

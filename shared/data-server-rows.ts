@@ -208,17 +208,9 @@ export function _gradeReturnsLoaded(cid: string) {
 export function _gradeOf(
   a: FvAssessment,
   entries: FvScoreEntry[] | null | undefined,
-  checks: any[] | null | undefined,
+  checks: string[] | null | undefined,
 ) {
-  var grade: {
-    value: number | null;
-    out_of?: number;
-    modifier: number;
-    comment: string | null;
-    tags: Record<string, any>;
-    criteria: Record<string, any>;
-    checks: any[];
-  } = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
+  var grade: B20GradeCopy = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
   var points = isPointsScored(a);
   var onRubric = !points && !!(a.rubricId || a.rubric_id);
   (entries || []).forEach(function (e) {
@@ -335,7 +327,11 @@ export function _gradeBefore(
 }
 /* The same writer, once its save is done: `was` is what _gradeBefore gave,
    `next` the scores or ticks just saved. Never throws. */
-export function _gradeAfter(cid: string, was: B20GradeBefore | null, next: Record<string, any> | null | undefined) {
+export function _gradeAfter(
+  cid: string,
+  was: B20GradeBefore | null,
+  next: Record<string, FvScoreEntry[]> | Record<string, string[]> | null | undefined,
+) {
   delete (_returnedSets as AnyMap)[cid];
   if (!was) return;
   try {
@@ -344,13 +340,20 @@ export function _gradeAfter(cid: string, was: B20GradeBefore | null, next: Recor
     _gradeStateFailed('keeping which grades are returned', e);
   }
 }
-export function _gradeRule(cid: string, was: B20GradeBefore, next: Record<string, any>) {
+export function _gradeRule(
+  cid: string,
+  was: B20GradeBefore,
+  next: Record<string, FvScoreEntry[]> | Record<string, string[]>,
+) {
   var klass = getReturnSettings(cid);
-  var scores = was.scores || was.cells ? next : getScores(cid);
-  var checks = was.checks ? next : getRubricChecks(cid);
+  var scores = (was.scores || was.cells ? next : getScores(cid)) as Record<string, FvScoreEntry[]>;
+  var checks = (was.checks ? next : getRubricChecks(cid)) as Record<string, string[]>;
   // Both are empty only when was.cells is set, and they are read only in the branch where it is not.
-  var now = (was.cells ? null : _gradeCells(scores, checks)) as Record<string, any>;
-  var before = (was.cells ? null : _gradeCells(was.scores || scores, was.checks || checks)) as Record<string, any>;
+  var now = (was.cells ? null : _gradeCells(scores, checks)) as Record<string, Record<string, B20GradeCell>>;
+  var before = (was.cells ? null : _gradeCells(was.scores || scores, was.checks || checks)) as Record<
+    string,
+    Record<string, B20GradeCell>
+  >;
   var rows = getGradeReturns(cid);
   var out = Object.assign({}, rows);
   var at = new Date().toISOString();
@@ -538,7 +541,7 @@ export function _gradeCopyEntries(
   cid: string,
   sid: string,
   aid: string,
-  copy: Record<string, any> | null | undefined,
+  copy: B20GradeCopy | null | undefined,
   own: FvScoreEntry[] | null | undefined,
   working: Record<string, FvScoreEntry[]>,
 ) {
@@ -691,10 +694,10 @@ export function _dropGradeReturnsNotIn(cid: string, validIds: Set<string>) {
 // A withdrawn student was deleted for good: their rows go too.
 export function _dropGradeReturnsOf(cid: string, sid: string) {
   var rows = getGradeReturns(cid);
-  var out: Record<string, any> | null = null;
+  var out: typeof rows | null = null;
   Object.keys(rows).forEach(function (aid) {
     if (!rows[aid] || rows[aid][sid] === undefined) return;
-    out = out || (Object.assign({}, rows) as Record<string, any>);
+    out = out || Object.assign({}, rows);
     out[aid] = Object.assign({}, rows[aid]);
     delete out[aid][sid];
     if (!Object.keys(out[aid]).length) delete out[aid];
