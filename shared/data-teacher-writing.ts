@@ -17,15 +17,26 @@
    submission it answers into the class's list; it is not queued, so offline it answers 'offline' and nothing is
    kept. One write at a time per class, with the photos' (_teacherWorkQueued). */
 
+/** A writing document, as the Writing Model reads it. */
+export type TeacherWritingDoc = Parameters<typeof WritingModel.plainText>[0];
+
+/** What the student-submit edge function answers a teacher's call with. */
+interface TeacherEdgeAnswer {
+  ok?: boolean;
+  upload_url?: string;
+  url?: string;
+  name?: string;
+}
+
 /** The writing as a submission carries it: its length in characters and its first 280 of plain text.
  */
-export function _teacherWritingSummary(doc: any) {
+export function _teacherWritingSummary(doc: TeacherWritingDoc) {
   var M = window.WritingModel;
   var plain = M.plainText(doc);
   return { chars: M.cpLength(plain), start: Array.from(plain).slice(0, 280).join('') };
 }
 
-export function _teacherWritingOk(doc: any) {
+export function _teacherWritingOk(doc: TeacherWritingDoc) {
   var w = window;
   return !!(
     w.WritingRule &&
@@ -37,7 +48,7 @@ export function _teacherWritingOk(doc: any) {
 }
 
 /** Demo Mode: the answers the server gives, from what the class holds. */
-export function _demoTeacherWriting(cid: string, sid: string, aid: string, doc: any, mode: string) {
+export function _demoTeacherWriting(cid: string, sid: string, aid: string, doc: TeacherWritingDoc, mode: string) {
   var draft = _studentWorkDraft(cid);
   var sent = _teacherWorkSent(draft, sid, aid);
   if (mode === 'new' && sent) return { result: 'already_sent', submission: getStudentSubmission(cid, sid, aid) };
@@ -76,7 +87,7 @@ export function _demoTeacherWriting(cid: string, sid: string, aid: string, doc: 
 }
 
 /** A signed-in class: add_student_writing, at once. */
-export function _serverTeacherWriting(cid: string, sid: string, aid: string, doc: any, mode: string) {
+export function _serverTeacherWriting(cid: string, sid: string, aid: string, doc: TeacherWritingDoc, mode: string) {
   var sent = getStudentSubmission(cid, sid, aid);
   if (mode === 'new' && sent) return Promise.resolve({ result: 'already_sent', submission: sent });
   if (mode === 'add' && !sent) return Promise.resolve({ result: 'nothing_sent' });
@@ -88,7 +99,7 @@ export function _serverTeacherWriting(cid: string, sid: string, aid: string, doc
       { suppressSessionExpiredModal: true },
     ),
   ).then(
-    function (res: any) {
+    function (res: RpcResult<'add_student_writing'>) {
       if (!res || res.error) {
         var code = String((res && res.error && res.error.code) || '');
         if (code === 'P0002') return { result: 'not_found' };
@@ -109,7 +120,7 @@ export function _serverTeacherWriting(cid: string, sid: string, aid: string, doc
   );
 }
 
-export function addStudentWorkWriting(cid: string, sid: string, aid: string, doc: any, opts: { mode?: string }) {
+export function addStudentWorkWriting(cid: string, sid: string, aid: string, doc: TeacherWritingDoc, opts: { mode?: string }) {
   var mode = opts && opts.mode === 'add' ? 'add' : 'new';
   var server = _workOnServer(cid);
   if (!server && (!cid || !_isDemoSession())) return Promise.resolve({ result: 'not_available' });
@@ -134,7 +145,7 @@ export var _demoOriginals: Record<string, { blob: Blob; name: string }> = {}; //
 export var _DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /** One call to the student-submit edge function as the signed-in teacher. → Promise of its answer, or null. */
-export function _teacherEdge(route: string, body: any) {
+export function _teacherEdge(route: string, body: Record<string, unknown>): Promise<TeacherEdgeAnswer | null> {
   var sb = typeof getSupabase === 'function' ? getSupabase() : null;
   var w = window;
   var base = ((w.__ENV && w.__ENV.SUPABASE_URL) || '').replace(/\/$/, '');
@@ -167,7 +178,7 @@ export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
     return Promise.resolve({ result: 'kept' });
   }
   return _teacherEdge('teacher-original-start', { submission_id: sub, bytes: file.size })
-    .then(function (r: any) {
+    .then(function (r) {
       if (!r || r.ok !== true || typeof r.upload_url !== 'string' || !/^https:\/\//.test(r.upload_url)) return null;
       return fetch(r.upload_url, {
         method: 'PUT',
@@ -181,7 +192,7 @@ export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
       });
     })
     .then(
-      function (r: any) {
+      function (r) {
         return { result: r && r.ok === true ? 'kept' : 'failed' };
       },
       function () {
@@ -190,18 +201,18 @@ export function keepStudentWorkOriginal(cid: string, sub: string, file: File) {
     );
 }
 
-export function studentWorkOriginal(sub: any, got: any) {
+export function studentWorkOriginal(sub: { id?: string | number } | null | undefined, got: { original?: number } | null | undefined) {
   var id = sub && String(sub.id);
   if (id && _demoOriginals[id]) return { bytes: _demoOriginals[id].blob.size };
-  return got && got.original > 0 ? { bytes: got.original } : null;
+  return got && (got.original as number) > 0 ? { bytes: got.original as number } : null;
 }
 
-export function studentWorkOriginalLink(cid: string, sub: any) {
+export function studentWorkOriginalLink(cid: string, sub: { id?: string | number } | null | undefined) {
   var id = sub && String(sub.id);
   var demo = id ? _demoOriginals[id] : null;
   if (demo) return Promise.resolve({ url: URL.createObjectURL(demo.blob), name: demo.name, local: true });
   if (!_workOnServer(cid)) return Promise.resolve(null);
-  return _teacherEdge('teacher-original-link', { submission_id: id }).then(function (r: any) {
+  return _teacherEdge('teacher-original-link', { submission_id: id }).then(function (r) {
     return r && r.ok === true && typeof r.url === 'string' && /^https:\/\//.test(r.url)
       ? { url: r.url, name: String(r.name || 'Writing.docx') }
       : null;

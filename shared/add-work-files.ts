@@ -131,7 +131,7 @@ export const AddWorkFiles = (function () {
   /* New work from what prepare gave: the writing, then its pages added to it. */
   function hand(cid: string, sid: string, aid: string, got: AddWorkPrepared) {
     if (!got.writing) return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
-    return addStudentWorkWriting(cid, sid, aid, got.writing, { mode: 'new' }).then(function (res: {
+    return addStudentWorkWriting(cid, sid, aid, got.writing as Parameters<typeof addStudentWorkWriting>[3], { mode: 'new' }).then(function (res: {
       result: string;
       submission?: { id?: unknown } | null;
     }) {
