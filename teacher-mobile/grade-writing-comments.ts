@@ -16,7 +16,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
 
 /** A comment on a stretch of the writing: the characters [start, end) and what it says. */
-interface WcComment {
+export interface WcComment {
   id: string;
   start: number;
   end: number;
@@ -30,7 +30,7 @@ interface WcRange {
 }
 
 /** The writing box's sheet, which keeps the writing it drew. */
-type WcSheet = HTMLElement & { _writingBody?: Parameters<typeof WritingModel.plainText>[0] };
+export type WcSheet = HTMLElement & { _writingBody?: Parameters<typeof WritingModel.plainText>[0] };
 
 /** The Comment sheet while it is open. */
 interface WcOpen {
@@ -203,20 +203,20 @@ export const MGradeWritingComments = (function () {
     getWritingComments(got.cid, got.sub).then(function (row) {
       var comments = (row && row.comments) || [];
       var c = id
-        ? comments.find(function (x: any) {
+        ? comments.find(function (x: WcComment) {
             return x.id === id;
           })
         : null;
       if (id && !c) return;
       var where = (c ? { start: c.start, end: c.end } : at)!;
       var sorted = comments.concat(c ? [] : [{ id: NEW, start: where.start, end: where.end, text: '' }]).sort(function (
-        a: any,
-        b: any,
+        a: WcComment,
+        b: WcComment,
       ) {
         return a.start - b.start || a.end - b.end;
       });
       var n =
-        sorted.findIndex(function (x: any) {
+        sorted.findIndex(function (x: WcComment) {
           return x.id === (c ? c.id : NEW);
         }) + 1;
       open = {
@@ -243,14 +243,14 @@ export const MGradeWritingComments = (function () {
   function save(text: string | null) {
     if (!open) return;
     var o = open;
-    var list = o.comments.filter(function (x: any) {
+    var list = o.comments.filter(function (x: WcComment) {
       return x.id !== o.id;
     });
     if (text) {
       var id = o.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       list.push({ id: id, start: o.at.start, end: o.at.end, text: text.slice(0, 1000) });
     }
-    list.sort(function (a: any, b: any) {
+    list.sort(function (a: WcComment, b: WcComment) {
       return a.start - b.start || a.end - b.end;
     });
     var key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36);
@@ -321,18 +321,18 @@ export const MGradeWritingComments = (function () {
       r.commonAncestorContainer &&
       ((r.commonAncestorContainer.nodeType === 1
         ? r.commonAncestorContainer
-        : r.commonAncestorContainer.parentNode) as any);
+        : r.commonAncestorContainer.parentNode) as Element | null);
     var inSheet = sheet && sheet.closest && sheet.closest('.m-wr-sheet');
     if (!inSheet) return;
     var at = window.WritingMarks.offsetsOf(inSheet, r);
-    if (at) offer(inSheet.closest('.m-wr'), at, r);
+    if (at) offer(inSheet.closest('.m-wr') as HTMLElement, at, r);
   }
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', onClick);
     document.addEventListener('selectionchange', function () {
-      clearTimeout((onSelection as any)._t);
-      (onSelection as any)._t = setTimeout(onSelection, 250);
+      clearTimeout((onSelection as { _t?: number })._t);
+      (onSelection as { _t?: number })._t = setTimeout(onSelection, 250);
     });
   }
 
