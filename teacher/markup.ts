@@ -19,9 +19,9 @@ export const MarkUp = (function () {
   'use strict';
 
   var D = (window as any).MarkupDraw;
-  var _s: any = null; // the tools, while they are down
+  var _s: MuState | null = null; // the tools, while they are down
   var _ctx: MuCtx | null = null; // the piece and student the pane shows: { cid, aid, sid, version }
-  var _dialog: any = null;
+  var _dialog: HTMLElement | null = null;
 
   var NOTE_MAX = typeof MARKUP_NOTE_MAX === 'number' ? MARKUP_NOTE_MAX : 500;
 
@@ -78,12 +78,12 @@ export const MarkUp = (function () {
   // The page's marks as Undo and Redo know them, read once from the data layer.
   function _hist(fileId: string): MuHist {
     var s = _s;
-    if (!s.hists[fileId]) {
-      var row = getPageMarkup(s.cid, fileId);
-      s.revs[fileId] = row ? row.rev : 0;
-      s.hists[fileId] = D.history(row ? row.marks : D.empty());
+    if (!s!.hists[fileId]) {
+      var row = getPageMarkup(s!.cid, fileId);
+      s!.revs[fileId] = row ? row.rev : 0;
+      s!.hists[fileId] = D.history(row ? row.marks : D.empty());
     }
-    return s.hists[fileId];
+    return s!.hists[fileId];
   }
 
   /* ── Down and up ─────────────────────────────────────────── */
@@ -107,7 +107,7 @@ export const MarkUp = (function () {
         _drawSurfaces();
       });
     }
-    var pen = _dialog.querySelector('[data-mk-tool="' + s.tool + '"]');
+    var pen = _dialog.querySelector<HTMLElement>('[data-mk-tool="' + s.tool + '"]');
     if (pen) pen.focus({ preventScroll: true });
     return true;
   }
@@ -118,8 +118,8 @@ export const MarkUp = (function () {
     _s = null;
     _drawTray();
     _drawSurfaces();
-    var btn = _dialog && _dialog.querySelector('[data-grader="work-markup"]');
-    if (btn && _dialog.contains(document.activeElement)) btn.focus({ preventScroll: true });
+    var btn = _dialog && _dialog.querySelector<HTMLElement>('[data-grader="work-markup"]');
+    if (btn && _dialog!.contains(document.activeElement)) btn.focus({ preventScroll: true });
   }
 
   /* ── The tray ────────────────────────────────────────────── */
@@ -154,38 +154,38 @@ export const MarkUp = (function () {
      slides it (teacher/grader.css); Mark Up's own button fills blue. */
   function _drawTray() {
     var d = _dialog;
-    var work = d && d.querySelector('.grader-work');
+    var work = d && d.querySelector<HTMLElement>('.grader-work');
     if (!work) return;
-    var tray = work.querySelector('.grader-markup-tray');
+    var tray = work.querySelector<HTMLElement>('.grader-markup-tray');
     var s = _s;
     work.classList.toggle('is-marking', !!s);
-    var scroll = work.querySelector('.grader-work-scroll');
+    var scroll = work.querySelector<HTMLElement>('.grader-work-scroll');
     if (scroll) scroll.dataset.tool = s ? s.tool : '';
-    var btn = d.querySelector('[data-grader="work-markup"]');
+    var btn = d!.querySelector('[data-grader="work-markup"]');
     if (btn) {
       btn.classList.toggle('is-on', !!s);
       btn.setAttribute('aria-expanded', String(!!s));
     }
     if (!s) return;
     // html-safe: built by GraderTools.trayHtml from fixed words and icons
-    if (!tray.firstChild) tray.innerHTML = GraderTools.trayHtml(D);
-    tray.hidden = false;
+    if (!tray!.firstChild) tray!.innerHTML = GraderTools.trayHtml(D);
+    tray!.hidden = false;
     _compact(work);
-    (tray.querySelectorAll('[data-mk-tool]') as NodeListOf<HTMLElement>).forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.mkTool === s.tool));
+    (tray!.querySelectorAll('[data-mk-tool]') as NodeListOf<HTMLElement>).forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mkTool === s!.tool));
     });
-    (tray.querySelectorAll('[data-mk-color]') as NodeListOf<HTMLElement>).forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.mkColor === s.color));
+    (tray!.querySelectorAll('[data-mk-color]') as NodeListOf<HTMLElement>).forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mkColor === s!.color));
     });
     var h = s.at ? _hist(s.at) : null;
-    tray.querySelector('[data-mk="undo"]').disabled = !(h && h.canUndo());
-    tray.querySelector('[data-mk="redo"]').disabled = !(h && h.canRedo());
+    tray!.querySelector<HTMLInputElement>('[data-mk="undo"]')!.disabled = !(h && h.canUndo());
+    tray!.querySelector<HTMLInputElement>('[data-mk="redo"]')!.disabled = !(h && h.canRedo());
     var sees = _sees(s);
-    tray.querySelector('.markup-sees-text').textContent = sees.chip;
-    tray.querySelector('.markup-sees').title = sees.line;
-    var msg = tray.querySelector('.markup-msg');
-    msg.textContent = s.msg || '';
-    msg.hidden = !s.msg;
+    tray!.querySelector('.markup-sees-text')!.textContent = sees.chip;
+    tray!.querySelector<HTMLElement>('.markup-sees')!.title = sees.line;
+    var msg = tray!.querySelector<HTMLElement>('.markup-msg');
+    msg!.textContent = s.msg || '';
+    msg!.hidden = !s.msg;
   }
 
   /* The tools' names go when the bar would not fit the pane: icons only. */
@@ -324,12 +324,12 @@ export const MarkUp = (function () {
 
   function _changed(fileId: string): void {
     var s = _s;
-    s.edited = true;
-    s.msg = '';
-    s.at = fileId;
+    s!.edited = true;
+    s!.msg = '';
+    s!.at = fileId;
     _drawSurfaces();
     _drawTray();
-    _save(s, fileId, _hist(fileId).now());
+    _save(s!, fileId, _hist(fileId).now());
   }
 
   function _answerLine(res: { result: string }): string {
@@ -376,16 +376,16 @@ export const MarkUp = (function () {
 
   function _saveNote(): void {
     var s = _s;
-    var input = _dialog.querySelector('.markup-note-input');
+    var input = _dialog!.querySelector<HTMLInputElement>('.markup-note-input');
     var text = input ? input.value.trim().slice(0, NOTE_MAX) : '';
-    if (!s.pending || !text) return void (input && input.focus({ preventScroll: true }));
-    var at = s.pending;
-    s.pending = null;
-    _commit(at.fileId, D.plus(_hist(at.fileId).now(), D.place('note', s.color, at, text)));
+    if (!s!.pending || !text) return void (input && input.focus({ preventScroll: true }));
+    var at = s!.pending;
+    s!.pending = null;
+    _commit(at.fileId, D.plus(_hist(at.fileId).now(), D.place('note', s!.color, at, text)));
   }
 
   function _cancelNote(): void {
-    _s.pending = null;
+    _s!.pending = null;
     _drawSurfaces();
   }
 
@@ -440,12 +440,12 @@ export const MarkUp = (function () {
     var p = _place(e, d.surface);
     var now = _hist(d.fileId).now();
     if (d.line) {
-      if (D.extend(d.line, p)) drawSurface(d.surface, s.cid, d.fileId, D.plus(now, d.line));
+      if (D.extend(d.line, p)) drawSurface(d.surface, s!.cid, d.fileId, D.plus(now, d.line));
     } else if (d.erased) {
       var hit = D.hitTest(D.without(now, d.erased), p, _aspect(d.surface));
       if (hit) {
         d.erased.push(hit);
-        drawSurface(d.surface, s.cid, d.fileId);
+        drawSurface(d.surface, s!.cid, d.fileId);
       }
     }
   }
@@ -454,11 +454,11 @@ export const MarkUp = (function () {
     var s = _s;
     var d = s && s.drag;
     if (!d) return;
-    s.drag = null;
+    s!.drag = null;
     var now = _hist(d.fileId).now();
     if (d.line) _commit(d.fileId, D.plus(now, d.line));
     else if (d.erased && d.erased.length) _commit(d.fileId, D.without(now, d.erased));
-    else drawSurface(d.surface, s.cid, d.fileId);
+    else drawSurface(d.surface, s!.cid, d.fileId);
   }
 
   // A pointer the browser takes back, or a second finger landing (GraderPan): the stroke is dropped.
@@ -466,8 +466,8 @@ export const MarkUp = (function () {
     var s = _s;
     var d = s && s.drag;
     if (!d) return;
-    s.drag = null;
-    drawSurface(d.surface, s.cid, d.fileId);
+    s!.drag = null;
+    drawSurface(d.surface, s!.cid, d.fileId);
   }
 
   /* The pane and the tray are drawn once a dialog: their listeners too. */
@@ -490,13 +490,13 @@ export const MarkUp = (function () {
     var b = s && (e.target as Element).closest('button');
     if (!b || b.disabled || !b.closest('.grader-markup-tray, .grader-work-scroll')) return;
     if (b.dataset.mkTool) {
-      s.tool = b.dataset.mkTool;
-      if (s.tool !== 'note') s.pending = null;
+      s!.tool = b.dataset.mkTool;
+      if (s!.tool !== 'note') s!.pending = null;
       _drawSurfaces();
       return _drawTray();
     }
     if (b.dataset.mkColor) {
-      s.color = b.dataset.mkColor;
+      s!.color = b.dataset.mkColor;
       return _drawTray();
     }
     var what = b.dataset.mk;
@@ -504,8 +504,8 @@ export const MarkUp = (function () {
     else if (what === 'note-save') _saveNote();
     else if (what === 'note-cancel') _cancelNote();
     else if (what === 'remove-note') {
-      var surface = b.closest('.grader-work-surface');
-      if (surface) _commit(surface.dataset.fileId, D.without(_hist(surface.dataset.fileId).now(), [b.dataset.id]));
+      var surface = b.closest<HTMLElement>('.grader-work-surface');
+      if (surface) _commit(surface.dataset.fileId!, D.without(_hist(surface.dataset.fileId!).now(), [b.dataset.id!]));
     }
   }
 
