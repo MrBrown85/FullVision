@@ -33,7 +33,7 @@ export var QuizCardDraw = (function () {
     return [_unscaled(n - t, dp), _unscaled(n + t, dp)];
   }
 
-  function make(api: any) {
+  function make(api: QzReaders) {
     var S: QzForm = null!;
     /* When the quiz closes, as the setting shown says it. */
     function _closesText() {

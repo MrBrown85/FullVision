@@ -346,7 +346,7 @@ export var QuizCreatorDraw = (function () {
    * The drawing the builder asks for: the same four as QuizCardDraw.make's,
    * today's when the switch is off.
    **/
-  function make(readers: any) {
+  function make(readers: QzReaders) {
     api = readers;
     old = QuizCardDraw.make(readers);
     QuizCreator.bind(readers);

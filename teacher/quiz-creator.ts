@@ -274,7 +274,7 @@ export var QuizCreator = (function () {
   }
 
   return {
-    bind: function (readers: any) {
+    bind: function (readers: QzReaders) {
       api = readers;
       _wire();
     },
