@@ -1,5 +1,5 @@
 {
-  "lines": 2463,
+  "lines": 2468,
   "functions": {
     "renderBlockAcademicSummaryBare": 70,
     "renderBlockCompetencyTableBare": 59,
@@ -12,6 +12,6 @@
     "renderBlockSectionOutcomesBare": 104,
     "renderBlockSectionOutcomesBare > forEach callback 1": 94,
     "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 68,
-    "renderBlockSelfAssessmentBare": 69
+    "renderBlockSelfAssessmentBare": 74
   }
 }

@@ -1,6 +1,7 @@
 {
   "functions": {
-    "_canonicalLearningMapToCache": 93,
-    "_canonicalLearningMapToCache > forEach callback 1": 52
-  }
+    "_canonicalLearningMapToCache": 97,
+    "_canonicalLearningMapToCache > forEach callback 1": 56
+  },
+  "lines": 413
 }

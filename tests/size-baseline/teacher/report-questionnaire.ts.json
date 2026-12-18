@@ -1,5 +1,5 @@
 {
-  "lines": 7361,
+  "lines": 7377,
   "functions": {
     "_browseRowsHtml": 117,
     "_obsDrawerHtml": 70,
@@ -10,6 +10,7 @@
     "browseList": 97,
     "claimChanges": 93,
     "handleKey": 116,
+    "insertChoices": 53,
     "recoverRows": 111,
     "recoverRows > map callback 3": 68,
     "staleFor": 69,
