@@ -40,6 +40,13 @@ export interface StudentSlip extends SqData {
   preview?: import('../types/strict/L1-09').SlipPart[];
 }
 
+/** What matched on a slip or card: the birthday, student number or password typed. */
+export type StudentIdent = {
+  birthday: string | null;
+  student_number: string | null;
+  password: string | null;
+};
+
 export interface StudentPageState {
   screen: string;
   code: string;
@@ -52,17 +59,17 @@ export interface StudentPageState {
   demo: boolean;
   demoSend: boolean;
   send: StudentSendJob | null;
-  demoSent: Record<string, any>;
-  realWork: any;
+  demoSent: Record<string, StudentDemoSent>;
+  realWork: { student: string; reply: StudentRouteReply } | null;
   demoReflect: boolean;
   demoGroup: boolean;
   demoReflections: any;
   demoRevise: boolean;
-  demoRevisions: any;
+  demoRevisions: Record<string, FbDemoRevision> | null;
   compare: boolean;
   reflect: RflState | null;
   sendAsk: StudentSendAsk | null;
-  ident: any;
+  ident: StudentIdent | null;
   number: string;
   bday: { m: string; d: string; y: string };
   page: StudentDataPage | null;
@@ -90,19 +97,19 @@ export interface StudentPageState {
   handoutPages: any;
   form: string;
   back: string;
-  realForms: any;
-  cardForm: any;
+  realForms: { student: string; questionnaires: StudentFormRow[] } | null;
+  cardForm: { student: string; id: string } | null;
   calm?: boolean;
   demoRec?: boolean;
   demoFail?: any;
   reflectOn?: string | null;
-  realFeedback?: any;
-  realGroups?: any;
-  realRevisionPages?: any;
+  realFeedback?: FbHeld | null;
+  realGroups?: { student: string; reply: FbGroups } | null;
+  realRevisionPages?: FbPagesHeld | null;
   preview?: any;
-  otherOn?: any;
-  demoParts?: any;
-  demoContext?: any;
+  otherOn?: Record<string, boolean>;
+  demoParts?: SqPart[];
+  demoContext?: SqData['context'];
 }
 export var StudentPage = (function () {
   'use strict';
@@ -580,7 +587,7 @@ export var StudentPage = (function () {
     }
   }
   function cardDraftId() {
-    return S.cardForm.student + ':' + S.cardForm.id;
+    return S.cardForm!.student + ':' + S.cardForm!.id;
   }
   function draftKey() {
     return 'fv-s-draft-' + S.code;
@@ -991,10 +998,10 @@ export var StudentPage = (function () {
     var y = ((root.querySelector('#sp-by') || {}) as HTMLInputElement).value || '';
     S.number = typed;
     S.bday = { m: m, d: dd, y: y };
-    var ident = {
-      birthday: null as string | null,
-      student_number: null as string | null,
-      password: null as string | null,
+    var ident: StudentIdent = {
+      birthday: null,
+      student_number: null,
+      password: null,
     };
     /* On a card, a message leaves the focus on the field it is about: the
        one typed in, or the first. The screen was drawn again, so without

@@ -926,8 +926,8 @@ import { esc } from '../shared/html.ts';
     S.sending = true;
     S.message = '';
     paint();
-    var body = { questionnaire_id: form.id, answers: answers };
-    return (StudentPage as StudentPageFull).askClass('answer', body, form.student).then(function (res) {
+    var body = { questionnaire_id: form!.id, answers: answers };
+    return (StudentPage as StudentPageFull).askClass('answer', body, form!.student).then(function (res) {
       if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
       S.sending = false;
       if ((res && res.ok === true) || (res && res.error === 'already_sent')) {
@@ -935,7 +935,7 @@ import { esc } from '../shared/html.ts';
         S.screen = 'sent';
         S.message = '';
         paint();
-        (StudentPage as StudentPageFull).formSent(form, res);
+        (StudentPage as StudentPageFull).formSent(form!, res);
         return;
       }
       if ((StudentPage as StudentPageFull).formSessionOver('answer', res))
