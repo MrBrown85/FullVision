@@ -2,7 +2,7 @@
 
 /** A kept range of one part's file, placed on the whole timeline (RecordingModel.segments). */
 interface AudioSegment {
-  part: any;
+  part: RecPart;
   from: number;
   to: number;
   offset: number;

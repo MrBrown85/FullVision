@@ -13,7 +13,7 @@
 export const MGroupRows = (function () {
   'use strict';
 
-  var W: any = window;
+  var W = window;
   var _deps: any = {
     critRow: function () {
       return '';
@@ -35,15 +35,15 @@ export const MGroupRows = (function () {
     return W.MComponents.esc(s);
   }
   function _st(cid: string, sid: string) {
-    return (getStudents(cid) || []).find(function (x: any) {
+    return (getStudents(cid) || []).find(function (x: FvStudent) {
       return x.id === sid;
     });
   }
-  function _first(st: any) {
+  function _first(st: FvStudent) {
     return st ? displayNameFirst(st) || displayName(st) : '';
   }
   function _a(cid: string, aid: string) {
-    return (getAssessments(cid) || []).find(function (x: any) {
+    return (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
   }
@@ -62,19 +62,19 @@ export const MGroupRows = (function () {
   }
 
   /* True on a group's card when a row of the piece is graded for each student or a member is apart on one. */
-  function on(cid: string, a: FvAssessment, unit: any) {
+  function on(cid: string, a: FvAssessment, unit: PhoneGradeUnit) {
     if (!unit || !unit.view || !a) return false;
     var rows = groupRowIds(cid, a);
     return (
       !!rows &&
       rows.some(function (r: string) {
-        return isRowForEachStudent(cid, a, r) || _apartOn(cid, a, unit.view.linked, r).length > 0;
+        return isRowForEachStudent(cid, a, r) || _apartOn(cid, a, unit.view!.linked, r).length > 0;
       })
     );
   }
 
   /* A row's name: its criterion's, or its competency's. */
-  function rowName(cid: string, a: any, rowId: string) {
+  function rowName(cid: string, a: FvAssessment, rowId: string) {
     var info = scoreKeyInfo(cid, a, rowId);
     return (info && info.label) || '';
   }
@@ -103,7 +103,7 @@ export const MGroupRows = (function () {
     if (!st) return '';
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
     if (!rubric) return _deps.tagRow(cid, st, a, rowId, null, more);
-    var crit = (rubric.criteria || []).find(function (c: any) {
+    var crit = (rubric.criteria || []).find(function (c: FvCriterion) {
       return c && c.id === rowId;
     });
     return crit ? _deps.critRow(cid, st, a, rubric, crit, more) : '';
@@ -112,7 +112,7 @@ export const MGroupRows = (function () {
   /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word (calc.js
      levelWord, none in a Letter class) and the figure calc.js gives it in the class's grading style ("Proficient
      (3.0)"); Missing or Excused; nothing yet. */
-  function _overall(cid: string, a: any, sid: string) {
+  function _overall(cid: string, a: FvAssessment, sid: string) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.kind === 'status') {
       // A score kept under Missing or Excused follows it (teacher/held-score.js).
@@ -128,7 +128,7 @@ export const MGroupRows = (function () {
 
   // A part's head: The Group's faces, or a member's face, name and grade.
   // html-safe: names go through _esc; colours through cssColor; ids are ours
-  function _face(st: any) {
+  function _face(st: FvStudent) {
     return (
       '<span class="m-gr-av" style="background:' +
       cssColor(W.MComponents.avatarColor(st.id)) +
@@ -168,7 +168,7 @@ export const MGroupRows = (function () {
      first), then each member with rows of their own. `today` (the card's marks as always) when the piece is not
      split; with a sentence above them when its rubric is not loaded. */
   // html-safe: _head, _row and _moreBtn are checked; names go through _esc
-  function marks(cid: string, st: FvStudent, a: FvAssessment, unit: any, today: string) {
+  function marks(cid: string, st: FvStudent, a: FvAssessment, unit: PhoneGradeUnit, today: string) {
     if (unit && unit.view && blocked(cid, a))
       return (
         '<p class="m-gr-note">' +
@@ -178,7 +178,7 @@ export const MGroupRows = (function () {
       );
     if (!on(cid, a, unit)) return today;
     var rows = groupRowIds(cid, a) as string[];
-    var linked = unit.view.linked as string[];
+    var linked = unit.view!.linked as string[];
     var order = [st.id].concat(linked.filter((m: string) => m !== st.id));
     var group = rows
       .filter(r => !isRowForEachStudent(cid, a, r))
@@ -213,7 +213,7 @@ export const MGroupRows = (function () {
     var ctx = W.MGrade && W.MGrade.moreContext();
     if (!ctx) return;
     document.querySelectorAll('#m-swiper .m-gr-overall').forEach(function (el) {
-      var now = _overall(ctx.cid, ctx.a, el.getAttribute('data-sid') || '');
+      var now = _overall(ctx!.cid, ctx!.a, el.getAttribute('data-sid') || '');
       if (el.textContent !== now.text) el.textContent = now.text;
       el.setAttribute('data-tone', now.tone);
     });

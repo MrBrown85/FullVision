@@ -105,14 +105,12 @@ export const KeptFile = (function () {
   }
 
   /** Download pressed: the file saved, never shown. @param b the button */
-  function download(b: any) {
+  function download(b: HTMLButtonElement) {
     var k = b.getAttribute('data-kept-kind');
     var says = KINDS[k as 'doc' | 'pages'];
     if (!says || b.disabled) return;
     b.disabled = true;
-    link(b.getAttribute('data-kept-cid') || '', b.getAttribute('data-kept-sub') || '', k || '').then(function (
-      got: any,
-    ) {
+    link(b.getAttribute('data-kept-cid') || '', b.getAttribute('data-kept-sub') || '', k || '').then(function (got) {
       b.disabled = false;
       var label = b.querySelector('span');
       if (label) label.textContent = got ? says.button : 'It Didn’t Download. Try Again';
@@ -124,7 +122,7 @@ export const KeptFile = (function () {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      if (got.local)
+      if ((got as { local?: boolean }).local)
         window.setTimeout(function () {
           URL.revokeObjectURL(got.url);
         }, 60000);
@@ -133,8 +131,8 @@ export const KeptFile = (function () {
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', function (e) {
-      var t = e.target as any;
-      var b = t && t.closest ? t.closest('.kept-file-get') : null;
+      var t = e.target as Element | null;
+      var b = (t && t.closest ? t.closest('.kept-file-get') : null) as HTMLButtonElement | null;
       if (b) download(b);
     });
   }

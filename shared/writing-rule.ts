@@ -199,8 +199,8 @@ export const WritingRule = (function () {
     });
   }
 
-  function chunks(list: any[], size: number) {
-    var out = [];
+  function chunks<T>(list: T[], size: number) {
+    var out: T[][] = [];
     for (var i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
     return out;
   }
@@ -225,7 +225,7 @@ export const WritingRule = (function () {
     return { v: 1, blocks: blocks };
   }
 
-  function offset(n: any) {
+  function offset(n: unknown) {
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 999999;
   }
 

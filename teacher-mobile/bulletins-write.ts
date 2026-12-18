@@ -5,13 +5,41 @@
 
    One sheet, two uses: a new bulletin (Write a Bulletin: Announcement or Reminder, Add a File, Post) and a sent one
    (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
+import type { BulletinNewFile } from '../shared/data-bulletin-files.ts';
+
+/** Write a Bulletin's words and choices while its sheet is open (tab-bulletins.ts builds it, bulletins-edit.ts fills one from a sent bulletin). */
+export interface BulletinDraft {
+  kind: string;
+  body: string;
+  until: string;
+  assessmentId: string;
+  linkOn: boolean;
+  linkUrl: string;
+  linkTitle: string;
+  reactions: boolean;
+  files: BulletinNewFile[];
+  msg: string;
+  busy: boolean;
+  editId?: string;
+  removed?: string[];
+}
+
+/** What the sheet is drawn from: the draft, the bulletin being edited (or null), the ones not posted, the class's date, the assessments offered. */
+export interface BulletinSheetInput {
+  d: BulletinDraft;
+  eb: Bulletin | null;
+  returned: string;
+  today: string;
+  assessments: FvAssessment[];
+}
+
 export const MBulletinsWrite = (function () {
   'use strict';
   const W = window;
   const MAX_WORDS = 2000;
   const esc: (s: string) => string = W.MComponents.esc;
 
-  function seg(d: any, kind: string, label: string) {
+  function seg(d: BulletinDraft, kind: string, label: string) {
     const onNow = d.kind === kind;
     return (
       '<button type="button" class="m-seg-btn' +
@@ -27,7 +55,7 @@ export const MBulletinsWrite = (function () {
   }
 
   /** Cancel, the title, and for a new bulletin the ones not posted and the kind.*/
-  function head(o: any) {
+  function head(o: BulletinSheetInput) {
     return (
       '<div class="m-bulletin-sheet-head"><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Cancel</button>' +
       '<h2 class="m-bulletin-sheet-title" id="m-bulletin-write-title">' +
@@ -43,7 +71,7 @@ export const MBulletinsWrite = (function () {
   }
 
   /** A reminder's Stays Pinned Until and Linked To.*/
-  function reminderRows(o: any) {
+  function reminderRows(o: BulletinSheetInput) {
     const d = o.d;
     if (d.kind !== 'reminder') return '';
     return (
@@ -59,7 +87,7 @@ export const MBulletinsWrite = (function () {
       '<label class="m-bulletin-row m-bulletin-row-pick" for="m-bulletin-linked"><span>Linked To</span>' +
       '<select id="m-bulletin-linked"><option value="">None</option>' +
       o.assessments
-        .map(function (a: any) {
+        .map(function (a) {
           return (
             '<option value="' +
             esc(a.id) +
@@ -75,7 +103,7 @@ export const MBulletinsWrite = (function () {
     );
   }
 
-  function linkRows(d: any) {
+  function linkRows(d: BulletinDraft) {
     if (!d.linkOn) return '';
     return (
       '<label class="m-sheet-label m-bulletin-label" for="m-bulletin-link-url">Link</label>' +
@@ -90,13 +118,13 @@ export const MBulletinsWrite = (function () {
   }
 
   /** A sent bulletin's own files, then the new ones, each with Remove.*/
-  function files(o: any) {
+  function files(o: BulletinSheetInput) {
     return (o.eb ? W.MBulletinsEdit.filesHtml(o.eb, o.d.removed) : '') + newFiles(o.d);
   }
 
-  function newFiles(d: any) {
+  function newFiles(d: BulletinDraft) {
     return d.files
-      .map(function (f: any, i: number) {
+      .map(function (f, i) {
         return (
           '<div class="m-bulletin-file-row"><span>' +
           esc(
@@ -115,7 +143,7 @@ export const MBulletinsWrite = (function () {
   }
 
   /** Add a Link (until there is one) and Add a File.*/
-  function adds(o: any) {
+  function adds(o: BulletinSheetInput) {
     const link = o.d.linkOn
       ? ''
       : '<button type="button" class="m-bulletin-btn" data-m-bulletin="add-link">Add a Link</button>';
@@ -128,7 +156,7 @@ export const MBulletinsWrite = (function () {
   }
 
   /** Let Students React, the sheet's sentence, then Post or Save.*/
-  function foot(o: any) {
+  function foot(o: BulletinSheetInput) {
     const d = o.d;
     return (
       '<label class="m-bulletin-switch" for="m-bulletin-react"><span>Let Students React</span>' +
@@ -154,7 +182,7 @@ export const MBulletinsWrite = (function () {
    * @param o
    *   the draft, the bulletin being edited (or null), the ones not posted, the class's date, the assessments offered
    */
-  function html(o: { d: any; eb: any; returned: string; today: string; assessments: any[] }) {
+  function html(o: BulletinSheetInput) {
     return (
       head(o) +
       '<label class="m-sheet-label m-bulletin-label" for="m-bulletin-words">Words</label>' +

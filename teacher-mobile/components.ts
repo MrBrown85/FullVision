@@ -421,7 +421,7 @@ export const MComponents = (function () {
     var hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
     // Past a day, the day as every list words it (bulletins-model.js): Yesterday, the weekday, then "Fri, Dec 4".
-    return (window as any).MBulletinsModel.dayLabel(isoStr);
+    return window.MBulletinsModel.dayLabel(isoStr);
   }
 
   function dateGroupLabel(dateStr: string): string {

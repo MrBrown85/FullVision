@@ -48,6 +48,24 @@
  *
  * Everything here is window.ScanLabelRead.*; no other globals (the look is
  * window.ScanLabelLook). */
+/** jsQR, the library's one call. */
+type JsQr = (data: Uint8ClampedArray, width: number, height: number) => unknown;
+
+/** A sticker read: its code (and how the page sat), or a bare code. */
+type ScanRead = ScanFound | string | null | undefined;
+
+/** A sticker of the class: whose, and whether it is retired. */
+interface ScanLabelRow {
+  code?: unknown;
+  enrollment_id?: unknown;
+  retired?: boolean;
+}
+
+/** An error the reader raises, with why. */
+type ScanError = Error & { reason?: string };
+
+import type { ScanFound, ScanJob, ScanPicture } from './scan-label-pool.ts';
+
 export const ScanLabelRead = (function () {
   'use strict';
 
@@ -62,7 +80,7 @@ export const ScanLabelRead = (function () {
   /* ── jsQR, fetched once ── */
 
   function _scriptLoad() {
-    return new Promise(function (resolve, reject) {
+    return new Promise<JsQr>(function (resolve, reject) {
       var w = window as any;
       if (typeof w.jsQR === 'function') return resolve(w.jsQR);
       var el = document.createElement('script');
@@ -78,8 +96,8 @@ export const ScanLabelRead = (function () {
       document.head.appendChild(el);
     });
   }
-  var _load: () => Promise<any> = _scriptLoad;
-  var _lib: Promise<any> | null = null;
+  var _load: () => Promise<JsQr | { default: JsQr }> = _scriptLoad;
+  var _lib: Promise<JsQr> | null = null;
 
   /* The library, fetched once. A failed fetch is forgotten, so the next read tries again. */
   function library() {
@@ -95,7 +113,7 @@ export const ScanLabelRead = (function () {
       })
       .catch(function (err) {
         _lib = null;
-        var e = new Error('The sticker reader could not load: ' + (err && err.message)) as any;
+        var e = new Error('The sticker reader could not load: ' + (err && err.message)) as ScanError;
         e.reason = 'no_reader';
         throw e;
       });
@@ -119,13 +137,13 @@ export const ScanLabelRead = (function () {
     });
   }
   function _stopped() {
-    var e = new Error('The sticker read was stopped') as any;
+    var e = new Error('The sticker read was stopped') as ScanError;
     e.reason = 'stopped';
     return e;
   }
 
   /* A page read on the page's own thread: before the worker, every read was this. */
-  async function _readHere(picture: any, signal: AbortSignal) {
+  async function _readHere(picture: ScanPicture, signal: AbortSignal) {
     var jsQR = await library();
     var px: { width: number; height: number; data: Uint8ClampedArray };
     try {
@@ -138,14 +156,14 @@ export const ScanLabelRead = (function () {
     });
   }
 
-  function read(picture: any, opts: { signal?: AbortSignal }) {
+  function read(picture: ScanPicture, opts: { signal?: AbortSignal }): Promise<ScanFound | null> {
     var signal = opts && opts.signal;
     if (signal && signal.aborted) return Promise.reject(_stopped());
     var msg = Pool().usable() && _load === _scriptLoad ? Pool().message(picture) : null;
     if (!msg) return _readHere(picture, signal!);
     return new Promise(function (resolve, reject) {
       var job = {
-        msg: msg,
+        msg: msg!,
         picture: picture,
         resolve: resolve,
         reject: reject,
@@ -168,7 +186,7 @@ export const ScanLabelRead = (function () {
 
   /* ── Which student each piece names ── */
 
-  function resolve(reads: any[], labels: any[], students: any[]) {
+  function resolve(reads: ScanRead[], labels: ScanLabelRow[], students: (FvStudent | string)[]) {
     var listed: Record<string, boolean> = {};
     (students || []).forEach(function (st) {
       var id = st && typeof st === 'object' ? st.id : st;
@@ -199,7 +217,7 @@ export const ScanLabelRead = (function () {
         sid: null as string | null,
         why: WHY.NONE as string | null,
         code: code || null,
-        upsideDown: !!(code && r && r.upsideDown === true),
+        upsideDown: !!(code && r && (r as ScanFound).upsideDown === true),
       };
       if (!code) return out;
       var label = byCode[code];
@@ -220,7 +238,11 @@ export const ScanLabelRead = (function () {
   /* Swap how jsQR is fetched (tests, the read trial; a swapped jsQR is used on the
      page's own thread), the worker's address (null: no worker, as in a browser without one),
      or how many workers read at once (null: the machine's spare cores). */
-  function configure(opts: { load?: () => Promise<any>; worker?: string | null; workers?: number | null }) {
+  function configure(opts: {
+    load?: () => Promise<JsQr | { default: JsQr }>;
+    worker?: string | null;
+    workers?: number | null;
+  }) {
     if (opts && 'load' in opts) {
       _load = opts.load || _scriptLoad;
       _lib = null;
@@ -237,7 +259,7 @@ export const ScanLabelRead = (function () {
     stickerCode: function (text: unknown) {
       return Look().stickerCode(text);
     },
-    turnOf: function (loc: any) {
+    turnOf: function (loc: unknown) {
       return Look().turnOf(loc);
     },
     library: library,

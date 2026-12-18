@@ -6,12 +6,32 @@
    lets go of the files when it stops, and stops when the card goes: a swipe to the next student, a tab left, the
    screen closed. It never stops for the screen locking, so a recording plays on with the phone in a pocket.
    One recording plays at a time; opening another stops the first. Nothing here is drawn. */
+/** One opened sound file: its address and how to let it go. */
+interface GaRel {
+  url: string;
+  release: () => void;
+}
+
+/** The recording open on the phone: its player and where it is (a card paints from stateOf). */
+interface GaCurrent {
+  key: string;
+  rec: Recording;
+  p: AudioPlayerApi;
+  rels: GaRel[];
+  total: number;
+  time: number;
+  rate: number;
+  playing: boolean;
+  part: number;
+  meta: { student: string; piece: string };
+}
+
 export const MGradeAudioPlayer = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
-  var cur: any = null; // { key, rec, p, rels, total, time, rate, playing, part, meta }
-  var pending: { key: string; promise: Promise<any> } | null = null;
+  var cur: GaCurrent | null = null;
+  var pending: { key: string; promise: Promise<GaCurrent> } | null = null;
   var listeners: Array<() => void> = [];
 
   function keyOf(cid: string, aid: string, sid: string) {
@@ -50,7 +70,7 @@ export const MGradeAudioPlayer = (function () {
 
   /** The lock screen's next button goes to the next part (artboard 13); AudioPlayer's own are play, pause and back 10 s. */
   function nextPartKey() {
-    var ms = (navigator as any).mediaSession;
+    var ms = navigator.mediaSession;
     if (!ms || !ms.setActionHandler) return;
     try {
       ms.setActionHandler('nexttrack', nextPart);
@@ -66,8 +86,8 @@ export const MGradeAudioPlayer = (function () {
   }
 
   function seekNow(ms: number) {
-    cur.time = M.clamp(ms, 0, cur.total);
-    cur.p.seek(cur.time);
+    cur!.time = M.clamp(ms, 0, cur!.total);
+    cur!.p.seek(cur!.time);
     emit();
   }
 
@@ -90,7 +110,7 @@ export const MGradeAudioPlayer = (function () {
     var c = cur;
     cur = null;
     try {
-      var ms = (navigator as any).mediaSession;
+      var ms = navigator.mediaSession;
       if (ms && ms.setActionHandler) ms.setActionHandler('nexttrack', null);
     } catch (e) {
       /* nothing to clear */
@@ -101,7 +121,7 @@ export const MGradeAudioPlayer = (function () {
     } catch (e) {
       /* already gone */
     }
-    c.rels.forEach(function (r: any) {
+    c.rels.forEach(function (r) {
       try {
         r.release();
       } catch (e) {
@@ -114,14 +134,14 @@ export const MGradeAudioPlayer = (function () {
   /**
    * The player over the opened files, and the state the card reads.
    **/
-  function start(key: string, rec: any, rels: any[], meta: any) {
+  function start(key: string, rec: Recording, rels: GaRel[], meta: { student: string; piece: string }) {
     var urls = {} as Record<string, string>;
-    rec.parts.forEach(function (part: any, i: number) {
+    rec.parts.forEach(function (part, i) {
       urls[part.id] = rels[i].url;
     });
     var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments(rec.parts),
-      urlOf: function (part: any) {
+      urlOf: function (part) {
         return urls[part.id];
       },
     });
@@ -140,14 +160,14 @@ export const MGradeAudioPlayer = (function () {
   /**
    * Open a recording for playing (or find it open already). `meta`: { student, piece }.
    **/
-  function open(cid: string, aid: string, sid: string, rec: any, meta: { student: string; piece: string }) {
+  function open(cid: string, aid: string, sid: string, rec: Recording, meta: { student: string; piece: string }) {
     var key = keyOf(cid, aid, sid);
     if (cur && cur.key === key) return Promise.resolve(cur);
     // A second press while the files are still opening waits for the same opening, not a second player.
     if (pending && pending.key === key) return pending.promise;
     release();
     var opening = Promise.all(
-      rec.parts.map(function (part: any) {
+      rec.parts.map(function (part) {
         return window.RecordingData.openPart(cid, part);
       }),
     ).then(function (rels) {
@@ -167,16 +187,16 @@ export const MGradeAudioPlayer = (function () {
 
   function play() {
     ready(function () {
-      cur.p.play();
-      cur.playing = true;
+      cur!.p.play();
+      cur!.playing = true;
       emit();
     });
   }
 
   function pause() {
     ready(function () {
-      cur.p.pause();
-      cur.playing = false;
+      cur!.p.pause();
+      cur!.playing = false;
       emit();
     });
   }
@@ -189,14 +209,14 @@ export const MGradeAudioPlayer = (function () {
 
   function skip(ms: number) {
     ready(function () {
-      seek(cur.time + ms);
+      seek(cur!.time + ms);
     });
   }
 
   function cycleSpeed() {
     ready(function () {
-      cur.rate = M.nextSpeed(cur.rate);
-      cur.p.rate(cur.rate);
+      cur!.rate = M.nextSpeed(cur!.rate);
+      cur!.p.rate(cur!.rate);
       emit();
     });
   }
@@ -204,8 +224,8 @@ export const MGradeAudioPlayer = (function () {
   /** Play from `w.from` to `w.to`, then go back to where it was (AudioPlayer.preview).*/
   function hear(w: { from: number; to: number }) {
     ready(function () {
-      cur.p.preview(w.from, w.to);
-      cur.playing = true;
+      cur!.p.preview(w.from, w.to);
+      cur!.playing = true;
       emit();
     });
   }

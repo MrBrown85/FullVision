@@ -20,9 +20,15 @@ export const MGroupRowBack = (function () {
     ['critBeyond', 'Went Beyond note'],
   ];
 
+  /** What a student holds on one row: a copy of the entry and the ticked boxes. */
+  interface HeldRow {
+    entry: FvScoreEntry | null;
+    ticks: string[];
+  }
+
   /* What `sid` holds on row `row`: a copy of the entry and the row's ticked boxes (G1's _groupCheckRow). */
-  function held(cid: string, a: any, sid: string, row: string) {
-    var e = (getScores(cid)[sid] || []).find(function (x: any) {
+  function held(cid: string, a: FvAssessment, sid: string, row: string): HeldRow {
+    var e = (getScores(cid)[sid] || []).find(function (x: FvScoreEntry) {
       return x && x.assessmentId === a.id && x.tagId === row;
     });
     var ticks = getRubricCheckIds(cid, sid, a.id).filter(function (id: string) {
@@ -33,13 +39,13 @@ export const MGroupRowBack = (function () {
 
   /* The member the group's mark comes from when it would change what `sid` holds on the row; null when putting
      them back moves nothing (then it is not asked). */
-  function source(cid: string, a: any, sid: string, row: string) {
+  function source(cid: string, a: FvAssessment, sid: string, row: string) {
     var from = backToGroupOnRowSource(cid, a.id, sid, row);
     if (!from || _groupRowValue(cid, a, sid, row) === _groupRowValue(cid, a, from, row)) return null;
     return from;
   }
 
-  function _level(cid: string, a: any, h: any) {
+  function _level(cid: string, a: FvAssessment, h: HeldRow) {
     var e = h.entry;
     if (!e || !isScoreEntered(a, e)) return '';
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
@@ -49,7 +55,7 @@ export const MGroupRowBack = (function () {
 
   /* The question's sentence, one clause for each thing that moves: "Noor’s Developing on Simulation becomes Group
      1’s Proficient. Noor takes Group 1’s comment there." The question's title names the piece (title()). */
-  function sentence(cid: string, a: any, st: any, row: string, mine: any, theirs: any) {
+  function sentence(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: HeldRow, theirs: HeldRow) {
     var first = R._first(st);
     var group = collabGroupLabel(getCollabGroupOf(a, st.id));
     var named = false;
@@ -88,14 +94,14 @@ export const MGroupRowBack = (function () {
 
   /* Undo: `sid` is apart on the row again and holds `mine` (held() before they went back). False when the Grader
      refused; the caller says so. */
-  function restore(cid: string, aid0: string, sid0: string, row0: string, mine: any) {
+  function restore(cid: string, aid0: string, sid0: string, row0: string, mine: HeldRow) {
     var aid = _now('assessment', aid0);
     var sid = _now('student', sid0);
     var row = _now('tag', _now('criterion', row0));
     var a = R._a(cid, aid);
     if (!a || !W.Grader.apartOnRow(cid, aid, sid, row, true)) return false;
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    var crit = ((rubric && rubric.criteria) || []).some(function (c: any) {
+    var crit = ((rubric && rubric.criteria) || []).some(function (c: FvCriterion) {
       return c && c.id === row;
     });
     var was = mine.entry || {};
@@ -114,7 +120,7 @@ export const MGroupRowBack = (function () {
     var entry = mine.entry ? Object.assign({}, mine.entry, { assessmentId: aid, tagId: row }) : null;
     if (entry) entry.id = sid + ':' + aid + ':' + row;
     after[sid] = (after[sid] || [])
-      .filter(function (e: any) {
+      .filter(function (e: FvScoreEntry) {
         return !(e && e.assessmentId === aid && e.tagId === row);
       })
       .concat(entry ? [entry] : []);
@@ -132,7 +138,7 @@ export const MGroupRowBack = (function () {
     return true;
   }
   /* The question, naming the row and the piece, in the desktop's words (G3). */
-  function title(cid: string, a: any, row: string) {
+  function title(cid: string, a: FvAssessment, row: string) {
     return 'Back to Group Grade on ' + R.rowName(cid, a, row) + ' in ' + (a.title || 'This Assignment') + '?';
   }
 

@@ -10,6 +10,7 @@
    its paragraph, as a student's phone shows returned writing. The comments are the teacher's working list
    (getWritingComments, shared/data-writing-comments.js), so the phone shows what the desktop grader shows.
    Nothing here writes. */
+import type { WcComment, WcSheet } from './grade-writing-comments.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
 
 export const MGradeWriting = (function () {
@@ -26,16 +27,16 @@ export const MGradeWriting = (function () {
   /**
    * The writing's place on a card, before the photos; '' with no writing.
    **/
-  function html(cid: string, sub: any) {
+  function html(cid: string, sub: Parameters<typeof WritingWork.has>[0]) {
     if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
     if (!on() || !window.WritingWork || !WritingWork.has(sub)) return '';
     return (
       '<div class="m-wr" data-cid="' +
       esc(cid) +
       '" data-aid="' +
-      esc(String(sub.assessment_id)) +
+      esc(String(sub!.assessment_id)) +
       '" data-sid="' +
-      esc(String(sub.enrollment_id)) +
+      esc(String(sub!.enrollment_id)) +
       '"><div class="m-wr-sheet" role="article" aria-label="Writing"><p class="m-wr-wait" role="status">Opening the writing…</p></div></div>'
     );
   }
@@ -47,27 +48,27 @@ export const MGradeWriting = (function () {
   }
 
   /** One place filled: the writing, its passages tinted and numbered, each comment under its paragraph.*/
-  function fill(box: any) {
+  function fill(box: HTMLElement) {
     box.setAttribute('data-drawn', '1');
-    var cid = box.getAttribute('data-cid');
-    var sub = getStudentSubmission(cid, box.getAttribute('data-sid'), box.getAttribute('data-aid'));
-    var sheet = box.querySelector('.m-wr-sheet');
+    var cid = box.getAttribute('data-cid')!;
+    var sub = getStudentSubmission(cid, box.getAttribute('data-sid')!, box.getAttribute('data-aid')!);
+    var sheet = box.querySelector<WcSheet>('.m-wr-sheet');
     if (!sub || !sheet) return;
     Promise.all([WritingWork.load(cid, sub), getWritingComments(cid, sub)]).then(function (got) {
       if (!box.isConnected) return;
       if (!got[0]) {
         // html-safe: fixed words
-        sheet.innerHTML =
+        sheet!.innerHTML =
           '<p class="m-wr-wait" role="status">The writing didn’t open. Check your connection, then open it again.</p>';
         return;
       }
-      sheet._writingBody = got[0].body;
-      var comments = ((got[1] && got[1].comments) || []).slice().sort(function (a: any, b: any) {
+      sheet!._writingBody = got[0].body as WcSheet['_writingBody'];
+      var comments = ((got[1] && got[1].comments) || []).slice().sort(function (a: WcComment, b: WcComment) {
         return a.start - b.start || a.end - b.end;
       });
-      window.WritingMarks.draw(sheet, comments, null);
-      comments.forEach(function (c: any, i: number) {
-        var m = window.WritingMarks.firstMark(sheet, c.id);
+      window.WritingMarks.draw(sheet!, comments, null);
+      comments.forEach(function (c: WcComment, i: number) {
+        var m = window.WritingMarks.firstMark(sheet!, c.id);
         var card = document.createElement('div');
         card.className = 'm-wr-c';
         card.setAttribute('role', 'note');
@@ -78,11 +79,11 @@ export const MGradeWriting = (function () {
         card.innerHTML = cardHtml(i + 1, c.text);
         var block = m && m.closest('p, h1, h2, table, ul, ol');
         while (block && block.parentElement !== sheet) block = block.parentElement;
-        var after = block || sheet.lastElementChild;
+        var after = block || sheet!.lastElementChild;
         while (after && after.nextElementSibling && after.nextElementSibling.classList.contains('m-wr-c'))
           after = after.nextElementSibling;
         if (after) after.after(card);
-        else sheet.appendChild(card);
+        else sheet!.appendChild(card);
       });
     });
   }
@@ -90,7 +91,7 @@ export const MGradeWriting = (function () {
   /** Every place on the page not yet filled.*/
   function fillAll(root: Document) {
     if (!on() || !root || !root.querySelectorAll) return;
-    root.querySelectorAll('.m-wr:not([data-drawn])').forEach(fill);
+    root.querySelectorAll<HTMLElement>('.m-wr:not([data-drawn])').forEach(fill);
   }
 
   // A card drawn anywhere (the grading screen draws its cards as it goes): its writing filled as it appears.
@@ -101,7 +102,7 @@ export const MGradeWriting = (function () {
   }
 
   /** A card's writing drawn again, after its comments changed.*/
-  function redraw(box: any) {
+  function redraw(box: HTMLElement) {
     if (!box || !box.isConnected) return;
     box.removeAttribute('data-drawn');
     fill(box);

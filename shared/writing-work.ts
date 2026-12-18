@@ -18,6 +18,8 @@
    (WritingHtml). */
 export const WritingWork = (function () {
   'use strict';
+  /** A submission whose writing is read (its id may be a number from the grader). */
+  type WorkSub = Omit<FvWorkSubmission, 'id'> & { id?: string | number };
   var BASE_PX = 16;
   var loaded: Record<string, import('../types/strict/L0-04').WrittenWork> = {}; // submission id → { body } | { failed: true }, held while the class is open
   var asked: Record<string, Promise<import('../types/strict/L0-04').WrittenWork | null>> = {}; // submission id → the promise of its writing
@@ -27,7 +29,7 @@ export const WritingWork = (function () {
   }
 
   /** Whether a submission carries writing.*/
-  function has(sub: GraderWorkSub | FvWorkSubmission | undefined | null) {
+  function has(sub: GraderWorkSub | FvWorkSubmission | WorkSub | undefined | null) {
     return !!(sub && sub.writing && sub.writing.chars > 0);
   }
 
@@ -81,7 +83,7 @@ export const WritingWork = (function () {
   /**
    * The See the Work glance's first page: its first lines on a sheet `w` × `h` px.
    **/
-  function glanceHtml(sub: any, w: number, h: number) {
+  function glanceHtml(sub: FvWorkSubmission, w: number, h: number) {
     return (
       '<span class="ww-glance-writing" style="width:' +
       Math.round(w) +
@@ -107,7 +109,7 @@ export const WritingWork = (function () {
 
   /** The pages the grader's pane shows: the writing's sheet and the photos. Notes on `w` how many are photos
       (w.photoPages), for the tool bar's Rotate.*/
-  function pages(sub: GraderWorkSub | null, w: any) {
+  function pages(sub: GraderWorkSub | null, w: GraderWorkView | null | undefined) {
     var n = ((sub && sub.files) || []).length;
     if (w) {
       w.photoPages = n;
@@ -119,7 +121,7 @@ export const WritingWork = (function () {
   /**
    * The whole writing of a submission: a promise of { body } or null when it cannot be had.
    **/
-  function load(cid: string, sub: any) {
+  function load(cid: string, sub: WorkSub) {
     var id = String(sub.id);
     if (loaded[id]) return Promise.resolve(loaded[id].failed ? null : loaded[id]);
     if (sub.writing && sub.writing.body) {
@@ -133,7 +135,7 @@ export const WritingWork = (function () {
         { p_submission_id: id },
         { suppressSessionExpiredModal: true },
       ).then(
-        function (res: any) {
+        function (res) {
           var data = res && !res.error ? _rpcObject(res.data) : null;
           delete asked[id];
           if (!data || !data.body) return null; // asked again the next time it is shown
@@ -159,33 +161,38 @@ export const WritingWork = (function () {
   /**
    * The writing drawn into the grader's sheet in `pane`, once it is in.
    **/
-  function fill(pane: any, cid: string, sub: any) {
-    var box = has(sub) && pane ? pane.querySelector('.grader-work-writing') : null;
-    if (!box || box.dataset.drawn === String(sub.id)) return;
-    load(cid, sub).then(function (got) {
+  function fill(pane: HTMLElement | null | undefined, cid: string, sub: WorkSub | null) {
+    var box = has(sub) && pane ? pane.querySelector<HTMLElement>('.grader-work-writing') : null;
+    if (!box || box.dataset.drawn === String(sub!.id)) return;
+    load(cid, sub!).then(function (got) {
       // The pane moved on (another student or version): this sheet is not on screen.
-      if (!box.isConnected || box.dataset.sub !== String(sub.id)) return;
+      if (!box!.isConnected || box!.dataset.sub !== String(sub!.id)) return;
       if (!got) {
-        box.innerHTML =
+        box!.innerHTML =
           '<p class="grader-writing-wait" role="status">The writing didn’t open. Check your connection, then open it again.</p>';
         return;
       }
-      box.dataset.drawn = String(sub.id);
+      box!.dataset.drawn = String(sub!.id);
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
-      box.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
+      box!.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
       // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
-      if (window.WritingComments) window.WritingComments.mount(box, cid, sub, got.body);
-      originalButton(box, cid, sub, got);
+      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as GraderWorkSub, got.body);
+      originalButton(box!, cid, sub!, got);
     });
   }
 
   /** Download the Word File, above the sheet, when the Word file the writing came from is kept (Colin, Dec 1
       2026). It saves the file; the writing stays what is graded.*/
-  function originalButton(box: any, cid: string, sub: any, got: any) {
+  function originalButton(
+    box: HTMLElement,
+    cid: string,
+    sub: WorkSub,
+    got: import('../types/strict/L0-04').WrittenWork,
+  ) {
     var w = window;
     var page = box.closest && box.closest('.grader-work-page');
     if (!page || typeof w.studentWorkOriginal !== 'function' || !w.studentWorkOriginal(sub, got)) return;
-    var old = page.parentNode.querySelector('.grader-original');
+    var old = page.parentNode!.querySelector('.grader-original');
     if (old) old.remove();
     var b = document.createElement('button');
     b.type = 'button';
@@ -193,7 +200,7 @@ export const WritingWork = (function () {
     b.textContent = 'Download the Word File';
     b.addEventListener('click', function () {
       b.disabled = true;
-      w.studentWorkOriginalLink(cid, sub).then(function (link: any) {
+      w.studentWorkOriginalLink(cid, sub).then(function (link) {
         b.disabled = false;
         if (!link) {
           b.textContent = 'The Word File Didn’t Download. Try Again';
@@ -206,14 +213,14 @@ export const WritingWork = (function () {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        if (link.local)
+        if ((link as { local?: boolean }).local)
           window.setTimeout(function () {
             URL.revokeObjectURL(link.url);
           }, 60000);
         b.textContent = 'Download the Word File';
       });
     });
-    page.parentNode.insertBefore(b, page);
+    page.parentNode!.insertBefore(b, page);
   }
 
   /** The words' size at a zoom (1 is 100%): a reading size, 16 px at 100%. Writing reflows to its sheet rather

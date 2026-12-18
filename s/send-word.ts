@@ -175,7 +175,7 @@ export const SendWord = (function () {
     var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
-        return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
+        return w.WordWriting ? w.WordWriting.convert(file) : { ok: false as const, reason: 'no_reader' };
       })
       .then(function (res: any) {
         if (!res.ok || !host.current(send)) return res;

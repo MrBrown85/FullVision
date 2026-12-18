@@ -55,7 +55,7 @@ export type LoadEvent = keyof typeof LOAD_EVENTS;
 const capped = (n: number) => Math.min(CAP, Math.max(0, Math.round(n) || 0));
 const kb = (chars: number) => capped(Math.ceil(chars / 1000));
 
-function win(): any {
+function win() {
   return window;
 }
 

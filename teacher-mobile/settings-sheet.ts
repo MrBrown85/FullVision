@@ -15,7 +15,7 @@
 
   /** html-safe: the name, email, time and version go through MComponents.esc; the rest is fixed markup.
    **/
-  function html(o: { name?: string; email?: string; syncedAt?: any; version: string }) {
+  function html(o: { name?: string; email?: string; syncedAt?: string | number | Date; version: string }) {
     var MC = w.MComponents;
     var syncRow = o.syncedAt
       ? '<div class="m-form-row m-set-row"><span>Last Synced</span><span class="m-set-value">' +

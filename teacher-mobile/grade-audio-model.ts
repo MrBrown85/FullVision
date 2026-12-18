@@ -30,11 +30,11 @@ export const MGradeAudioModel = (function () {
   /**
    * Who spoke a part, by first name: its speakers, else whoever recorded it.
    **/
-  function whoOf(rec: any, part: any) {
+  function whoOf(rec: Recording, part: RecPart) {
     var ids = part.speakers && part.speakers.length ? part.speakers : part.by ? [part.by] : [];
     return ids
       .map(function (id: string) {
-        var m = (rec.members || []).find(function (x: any) {
+        var m = (rec.members || []).find(function (x) {
           return x.id === id;
         });
         return m ? firstName(m.name) : '';
@@ -46,7 +46,7 @@ export const MGradeAudioModel = (function () {
   /**
    * The part's own name: "Opening", or '' while it is still "Part 3".
    **/
-  function ownName(part: any, n: number) {
+  function ownName(part: RecPart, n: number) {
     var name = String(part.name || '').trim();
     return name && name !== 'Part ' + n ? name : '';
   }
@@ -55,8 +55,8 @@ export const MGradeAudioModel = (function () {
    * The parts as rows (artboard 61): "2 · Interview" over "Jordan · 4:05", "Playing" added on the one playing.
    *@param playingIndex  -1 when none
    */
-  function partRows(rec: any, playingIndex: number) {
-    return (rec.parts || []).map(function (part: any, i: number) {
+  function partRows(rec: Recording, playingIndex: number) {
+    return (rec.parts || []).map(function (part, i) {
       var n = i + 1;
       var name = ownName(part, n);
       var who = whoOf(rec, part);
@@ -76,7 +76,7 @@ export const MGradeAudioModel = (function () {
    * "Part 2 · Interview · Jordan" for the comment sheet (artboard 62); an unnamed part is "Part 2 · Jordan".
    *@param at ms into the whole recording
    */
-  function whereText(rec: any, at: number) {
+  function whereText(rec: Recording, at: number) {
     var loc = window.RecordingModel.locate(rec.parts || [], at);
     if (!loc || !loc.part) return '';
     var n = loc.index + 1;
@@ -121,8 +121,8 @@ export const MGradeAudioModel = (function () {
   /**
    * Comments by criterion, each list in time order; General (no criterion) under ''.
    **/
-  function byCriterion(comments: { id: string; at: number; crit: string | null; text: string }[]) {
-    var out: Record<string, any[]> = {};
+  function byCriterion(comments: RecComment[]) {
+    var out: Record<string, RecComment[]> = {};
     (comments || [])
       .slice()
       .sort(function (a, b) {
@@ -139,7 +139,7 @@ export const MGradeAudioModel = (function () {
    * Bars for the whole recording, n of them, 0-100 each: the loudest of the part's own peaks under each slice,
    * with the part's kept ranges laid end to end as they play.
    **/
-  function peaksOf(parts: any[], n: number) {
+  function peaksOf(parts: RecPart[], n: number) {
     var segs = window.RecordingModel.segments(parts || []);
     var total = window.RecordingModel.total(parts || []);
     var out = [];
@@ -156,14 +156,14 @@ export const MGradeAudioModel = (function () {
   /**
    * The part's peak under timeline time t, 0 when the part has none.
    **/
-  function peakAt(segs: any[], t: number) {
-    var seg = segs.find(function (s: any) {
+  function peakAt(segs: AudioSegment[], t: number) {
+    var seg = segs.find(function (s) {
       return t >= s.offset && t <= s.offset + (s.to - s.from);
     });
     var peaks = seg && seg.part.peaks;
-    if (!peaks || !peaks.length || !(seg.part.ms > 0)) return 0;
-    var file = seg.from + (t - seg.offset);
-    return Number(peaks[clamp(Math.floor((file / seg.part.ms) * peaks.length), 0, peaks.length - 1)]) || 0;
+    if (!peaks || !peaks.length || !(seg!.part.ms > 0)) return 0;
+    var file = seg!.from + (t - seg!.offset);
+    return Number(peaks[clamp(Math.floor((file / seg!.part.ms) * peaks.length), 0, peaks.length - 1)]) || 0;
   }
 
   /** The speed after this one: 1×, 1.5×, 2×, round again.*/

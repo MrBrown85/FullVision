@@ -64,6 +64,9 @@ interface GraderWorkView {
   msg?: string;
   sid?: string | null;
   canUnsubmit?: boolean;
+  /** How many pages are photos, and whether the first is writing (shared/writing-work.ts pages). */
+  photoPages?: number;
+  hasWriting?: boolean;
 }
 
 /** The grader dialog while it is open (pageState._grader, made in assign-grader-dialog.js). Fields only one file sets are left to the index. */

@@ -20,7 +20,7 @@ export var DEMO_RECORDING_PARTS = [
   [2, 10475, 4],
 ];
 
-export function _demoMember(s: any) {
+export function _demoMember(s: FvStudent) {
   var name = (s.firstName || '') + (s.lastName ? ' ' + s.lastName : '');
   var initials = (s.firstName || '?').charAt(0) + (s.lastName ? s.lastName.charAt(0) : '');
   return { id: s.id, name: name, initials: initials };
@@ -29,11 +29,11 @@ export function _demoMember(s: any) {
 export function _demoRecordingOf(
   cid: string,
   aid: string,
-  s: any,
-  parts: any[],
-  link: any,
-  members?: any[] | undefined,
-) {
+  s: FvStudent,
+  parts: RecPart[],
+  link: Recording['link'],
+  members?: RecMember[] | undefined,
+): Recording {
   return {
     assessmentId: aid,
     parts: parts,
@@ -64,7 +64,7 @@ export function _demoRecordingParts(sid: string) {
       peaks: RecordingModel.samplePeaks(i + 7, Math.round(ms / 400)),
       mime: 'audio/wav',
       at: '2026-12-03T22:0' + row[2] + ':00.000Z',
-      state: 'ready',
+      state: 'ready' as const,
       sample: row[0],
     };
   });
@@ -76,7 +76,7 @@ export function _demoRecordingSettings(cid: string) {
   var stored = JSON.parse(
     JSON.stringify(peekStudentWork(cid) || { course: { send_work: false }, assessments: [], submissions: [] }),
   );
-  var own = (stored.assessments || []).filter(function (a: any) {
+  var own = (stored.assessments || []).filter(function (a: { id: string }) {
     return a.id === DEMO_RECORDING_PIECE;
   })[0];
   if (own && own.takes_recording === true) return;
@@ -110,12 +110,12 @@ export function _demoSeedSample(cid: string) {
     return false;
   _demoRecordingSettings(cid);
   if (data._has(cid)) return false;
-  var roster = {};
-  getStudents(cid).forEach(function (s: any) {
-    (roster as any)[s.id] = s;
+  var roster: Record<string, FvStudent> = {};
+  getStudents(cid).forEach(function (s: FvStudent) {
+    roster[s.id] = s;
   });
-  var priya = (roster as any).st9;
-  var liam = (roster as any).st4;
+  var priya = roster.st9;
+  var liam = roster.st4;
   if (!priya || !liam) return false;
   var a = DEMO_RECORDING_PIECE;
   var comments = [
@@ -150,7 +150,7 @@ export function _demoSeedSample(cid: string) {
 export var DEMO_REC_SOLO = 'sci8a22';
 export var DEMO_REC_GROUP = 'sci8a23';
 // Plate Boundaries Explainer: [student, [[sample file, seconds, part name], ...]]; Amara has three parts, Tyler two.
-export var DEMO_REC_SOLO_ROWS: any[] = [
+export var DEMO_REC_SOLO_ROWS: [string, [number, number, string][]][] = [
   [
     'Amara',
     [
@@ -170,7 +170,7 @@ export var DEMO_REC_SOLO_ROWS: any[] = [
 // The group of eight (artboards 55 and 57): the eleven parts and who spoke on each, the first speaker recorded it.
 // They add to 18:20. Fatima has no part. Ali Hassan is not in Science 8, so Anisa takes his parts.
 export var DEMO_REC_GROUP_FIRST = ['Priya', 'Jordan', 'Sam', 'Ines', 'Anisa', 'Noor', 'Mateo', 'Fatima'];
-export var DEMO_REC_GROUP_PARTS: any[] = [
+export var DEMO_REC_GROUP_PARTS: [string, string[], number][] = [
   ['Opening', ['Priya', 'Jordan'], 110],
   ['Mackenzie King', ['Sam'], 125],
   ['Quebec Responds', ['Ines'], 100],
@@ -192,7 +192,7 @@ export function _demoRecDay(n: number) {
 /**
  * One of the two pieces, not graded and taking work.
  **/
-export function _demoWaitingPiece(id: string, title: string, more: any) {
+export function _demoWaitingPiece(id: string, title: string, more: Partial<FvAssessment>) {
   return Object.assign(
     {
       id: id,
@@ -214,7 +214,7 @@ export function _demoWaitingPiece(id: string, title: string, more: any) {
   );
 }
 
-export function _demoAddWaitingPieces(cid: string, byName: Record<string, any>) {
+export function _demoAddWaitingPieces(cid: string, byName: Record<string, FvStudent>) {
   var list = (getAssessments(cid) || []).slice();
   var has = function (id: string) {
     return list.some((a: CalcAssessment) => a && a.id === id);
@@ -261,13 +261,13 @@ export function _demoWaitingSubmission(aid: string, sid: string, by: string) {
 /**
  * The pieces' Student Work answers and the sent rows, each added once.
  **/
-export function _demoAddWaitingWork(cid: string, byName: Record<string, any>) {
+export function _demoAddWaitingWork(cid: string, byName: Record<string, FvStudent>) {
   if (typeof peekStudentWork !== 'function' || typeof saveDemoStudentWork !== 'function') return;
   var work = JSON.parse(JSON.stringify(peekStudentWork(cid) || { course: { send_work: false }, assessments: [] }));
   work.assessments = work.assessments || [];
   work.submissions = work.submissions || [];
-  var ask = function (id: string, more: any) {
-    if (work.assessments.some((a: any) => a.id === id)) return;
+  var ask = function (id: string, more: Record<string, string | number | boolean | null>) {
+    if (work.assessments.some((a: { id: string }) => a.id === id)) return;
     work.assessments.push(
       Object.assign(
         { id: id, students_send: 'photos', after_due: 'keep', accept_until: null },
@@ -289,7 +289,7 @@ export function _demoAddWaitingWork(cid: string, byName: Record<string, any>) {
   ]);
   rows.forEach(function (r) {
     var id = 'demo-sub-' + r[1] + '-' + r[0];
-    if (!work.submissions.some((s: any) => s.id === id))
+    if (!work.submissions.some((s: { id: string }) => s.id === id))
       work.submissions.push(_demoWaitingSubmission(r[0], r[1], r[2]));
   });
   saveDemoStudentWork(cid, work);
@@ -298,7 +298,12 @@ export function _demoAddWaitingWork(cid: string, byName: Record<string, any>) {
 /**
  *@param spec [file, seconds, name]
  **/
-export function _demoWaitingParts(aid: string, s: any, spec: any[], who: string[]) {
+export function _demoWaitingParts(
+  aid: string,
+  s: FvStudent,
+  spec: [number, number, string][],
+  who: string[][],
+): RecPart[] {
   return spec.map(function (row, i) {
     var ms = row[1] * 1000;
     return {
@@ -318,14 +323,14 @@ export function _demoWaitingParts(aid: string, s: any, spec: any[], who: string[
 }
 
 /** The items for the store: two single recordings and the group's.*/
-export function _demoWaitingItems(byName: Record<string, any>) {
+export function _demoWaitingItems(byName: Record<string, FvStudent>) {
   var items = DEMO_REC_SOLO_ROWS.map(function (r) {
     var s = byName[r[0]];
     var rec = _demoRecordingOf('sci8', DEMO_REC_SOLO, s, _demoWaitingParts(DEMO_REC_SOLO, s, r[1], []), null);
     rec.sentAt = _demoRecDay(-3) + 'T17:40:00.000Z';
     return { aid: DEMO_REC_SOLO, sid: s.id, rec: rec, comments: [], transcript: null };
   });
-  var spec = DEMO_REC_GROUP_PARTS.map(p => [(p[1].length % 2) + 1, p[2], p[0]]);
+  var spec = DEMO_REC_GROUP_PARTS.map((p): [number, number, string] => [(p[1].length % 2) + 1, p[2], p[0]]);
   var who = DEMO_REC_GROUP_PARTS.map(p => p[1].map((n: string) => byName[n].id));
   var members = DEMO_REC_GROUP_FIRST.map(n => _demoMember(byName[n]));
   var sender = byName.Priya;
@@ -343,9 +348,9 @@ export function seedDemoWaitingRecordings(cid: string) {
   var data = window.RecordingData;
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('recordings') || !data || cid !== 'sci8') return false;
   if (typeof getStudents !== 'function' || typeof saveAssessments !== 'function' || !COURSES[cid]) return false;
-  var byName: Record<string, any> = {};
-  getStudents(cid).forEach(function (s: any) {
-    byName[s.firstName] = s;
+  var byName: Record<string, FvStudent> = {};
+  getStudents(cid).forEach(function (s: FvStudent) {
+    byName[s.firstName!] = s;
   });
   if (!DEMO_REC_GROUP_FIRST.concat(['Amara', 'Tyler']).every(n => byName[n])) return false;
   _demoAddWaitingPieces(cid, byName);

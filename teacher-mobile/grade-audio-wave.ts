@@ -3,6 +3,8 @@
    the pins are AudioWave's (shared/audio-wave.js): drawn once from the parts' peaks laid end to end, then only the
    playhead and the pins change, so nothing redraws while a recording plays. A pin is a button; a tap on the bars
    seeks to where it fell. This file only fits AudioWave to the card. */
+import type { GaBox, GaSession } from './grade-audio.ts';
+
 export const MGradeAudioWave = (function () {
   'use strict';
 
@@ -14,7 +16,7 @@ export const MGradeAudioWave = (function () {
    * The wave in its place on the card.
    *@param s the card's session
    */
-  function mount(box: any, s: any) {
+  function mount(box: GaBox, s: GaSession) {
     var el = box.querySelector('.m-ra-wave');
     if (!el || !window.AudioWave) return;
     el.innerHTML = window.AudioWave.html(M.peaksOf(s.rec.parts, BARS), { height: HEIGHT }); // html-safe: AudioWave's bars, numbers only
@@ -24,7 +26,7 @@ export const MGradeAudioWave = (function () {
   /**
    * The pins drawn again from the card's comments.
    **/
-  function pins(box: any, s: any) {
+  function pins(box: GaBox, s: GaSession) {
     var el = box.querySelector('.m-ra-wave');
     if (el && window.AudioWave) {
       window.AudioWave.paint(el, { pins: window.MGradeAudioMoments.pinList(s.comments, s.total, s.names) });
@@ -34,7 +36,7 @@ export const MGradeAudioWave = (function () {
   /**
    * The playhead at `ms`.
    **/
-  function head(box: any, s: any, ms: number) {
+  function head(box: GaBox, s: GaSession, ms: number) {
     var el = box.querySelector('.m-ra-wave');
     if (el && window.AudioWave) window.AudioWave.paint(el, { played: s.total > 0 ? ms / s.total : 0 });
   }
@@ -42,7 +44,7 @@ export const MGradeAudioWave = (function () {
   /**
    * Where a tap fell, as ms into the recording.
    **/
-  function msAt(box: any, s: any, clientX: number) {
+  function msAt(box: GaBox, s: GaSession, clientX: number) {
     var el = box.querySelector('.m-ra-wave');
     return el && window.AudioWave ? window.AudioWave.at(el, clientX) * s.total : 0;
   }
