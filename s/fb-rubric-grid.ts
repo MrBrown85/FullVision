@@ -11,10 +11,10 @@ export const FbRubricGrid = (function () {
 
   /* Shared with the cards (s/fb-rubric.js), handed over on each call: the level's colour class and the boxes. */
   let lvClass: (level: unknown) => number = (): number => 0;
-  let checksHtml: (checks: any[]) => string = (): string => '';
+  let checksHtml: (checks: SvCheck[]) => string = (): string => '';
 
   // The column heads: the level names of the first row, highest first.
-  function headHtml(rows: any[]) {
+  function headHtml(rows: SvRow[]) {
     let levels = (rows[0] && rows[0].whole) || [];
     return (
       '<thead><tr><th scope="col" class="sp-fbg-corner"><span class="sp-vh">Criterion</span></th>' +
@@ -29,7 +29,7 @@ export const FbRubricGrid = (function () {
     );
   }
 
-  function cellHtml(row: SvRow, l: any, o: any) {
+  function cellHtml(row: SvRow, l: import('../types/strict/L1-09').SvWhole, o: any) {
     let four = (row.whole || []).length === 4;
     return (
       '<td class="sp-fbg-cell sp-fbr-c' +
@@ -92,18 +92,18 @@ export const FbRubricGrid = (function () {
 
   /* The table, or nothing for a rubric whose rows do not share one set of columns. */
   function html(
-    p: any,
+    p: SvPiece,
     o: {
       fixing: string[];
       sign: (s: string) => string;
       signOf: (t: string) => string;
       lvClass: (level: unknown) => number;
-      checksHtml: (checks: any[]) => string;
+      checksHtml: (checks: SvCheck[]) => string;
     },
   ) {
     lvClass = o.lvClass;
     checksHtml = o.checksHtml;
-    let rows = p.rubric.rows || [];
+    let rows = p.rubric!.rows || [];
     let span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
     if (
       !span ||
@@ -115,7 +115,7 @@ export const FbRubricGrid = (function () {
     return (
       '<table class="sp-fbg">' +
       '<caption class="sp-vh">' +
-      esc(p.rubric.name || 'Your Rubric') +
+      esc(p.rubric!.name || 'Your Rubric') +
       '</caption>' +
       headHtml(rows) +
       '<tbody>' +

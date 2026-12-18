@@ -16,6 +16,9 @@
    A list row: { assessmentId, title, window, settings, summary: { status, parts, ms, lastAt, newFromPartner } }.
 
    Refusals reject with an Error whose message is one of REFUSALS; s/rec-words.js has a sentence for each. */
+/** A refusal on its way: an Error that may carry the server's code and when to try again. */
+type RecRefusal = Error & { code?: string; retryAfter?: number };
+
 export const RecShape = (function () {
   var REFUSALS = [
     'locked', // sent already: Unsend to change it
@@ -58,20 +61,20 @@ export const RecShape = (function () {
   };
 
   /** The seam's name for a refusal.*/
-  function code(err: any) {
+  function code(err: RecRefusal | string | null | undefined) {
     var c = typeof err === 'string' ? err : String((err && (err.code || err.message)) || '');
     c = FROM[c] || c;
     return REFUSALS.indexOf(c) >= 0 ? c : 'network';
   }
 
   /** The refusal as the screens get it: an Error named by the seam's code.*/
-  function refusal(err: any) {
-    var e = new Error(code(err)) as any;
+  function refusal(err: RecRefusal | string | null | undefined) {
+    var e: RecRefusal = new Error(code(err));
     // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
     var W = (window as any).SendWaysHeld;
     if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
-    if (err && err.retryAfter) e.retryAfter = err.retryAfter;
+    if (err && (err as RecRefusal).retryAfter) e.retryAfter = (err as RecRefusal).retryAfter;
     return e;
   }
 
