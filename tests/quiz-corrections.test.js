@@ -19,12 +19,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 
 const run = f => runInThisContext(appScript(f), { filename: f });
-run('shared/offline-queue.js');
-run('s/quiz-model.js');
-run('s/quiz-view.js');
-run('s/quiz-later.js');
-run('s/quiz-fix.js');
-run('s/quiz-fix-demo.js');
+run('shared/offline-queue.ts');
+run('s/quiz-model.ts');
+run('s/quiz-view.ts');
+run('s/quiz-later.ts');
+run('s/quiz-fix.ts');
+run('s/quiz-fix-demo.ts');
 
 const LIGHT = 'sci8-quiz-light-review';
 const ALL = ['quizzes', 'quizCard', 'quizBlocks'];
@@ -123,7 +123,7 @@ describe('Demo Mode: Light and Growth Review returned, with two students’ fixe
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    run('teacher/quiz-card-grade.js');
+    run('teacher/quiz-card-grade.ts');
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ALL.includes(name) || realOn(name);

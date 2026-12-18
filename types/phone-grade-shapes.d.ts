@@ -1,4 +1,4 @@
-// Shapes for teacher-mobile/tab-grade.js (the phone's Grade tab), written so that file passes
+// Shapes for teacher-mobile/tab-grade.ts (the phone's Grade tab), written so that file passes
 // `tsc --strict`. They list the fields the tab reads and writes; the shared client shapes
 // (FvAssessment, FvStudent, FvScoreEntry, FvRubric) are in data-shapes.d.ts. Where the tab
 // passes an object on to code that is not typed yet, the object keeps an index signature.
@@ -8,14 +8,13 @@
 interface PhoneCollabGroup {
   kind: string;
   index: number;
-  [field: string]: any;
 }
 
 /** The group a card stands for: its members' ids, and the link that makes them one card. */
 interface PhoneGroupView {
   group: PhoneCollabGroup;
   members: string[];
-  linked: any;
+  linked: string[];
 }
 
 /** One card on the grader's strip: a student, or a group shown once under its first member. */
@@ -24,7 +23,7 @@ interface PhoneGradeUnit {
   label: string;
   thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: any;
+  separateFrom?: import('../shared/data-scoring.ts').GradingGroup | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
@@ -48,7 +47,10 @@ type PhoneFilterKind = keyof PhoneFilterState;
 interface PhoneListContext {
   cid: string;
   recentCutoff?: Date | null;
-  [field: string]: any;
+  students: FvStudent[];
+  allScores: Record<string, FvScoreEntry[]>;
+  dateCutoffs: Record<string, Date>;
+  term: PhoneReportingTerm | null;
 }
 
 /** One chip of the filter sheet's Category or Module group. */
@@ -61,6 +63,8 @@ interface PhoneFilterOption {
 interface PhoneReportingTerm {
   ordinal: number;
   label: string;
+  starts_on: string;
+  ends_on: string;
 }
 
 /** A level and ± as a criterion or competency row shows them. */
@@ -74,7 +78,17 @@ interface PhoneLevelState {
 interface PhoneCriterion {
   id: string;
   name?: string;
-  [field: string]: any;
+  levels?: Record<string, string>;
+}
+
+/** One mark in the Full Screen reader's list: a criterion's or a competency's. */
+interface PhoneReaderItem {
+  kind: 'crit' | 'tag';
+  id: string;
+  name: string | undefined;
+  value: number;
+  mod: number;
+  level: number;
 }
 
 /** A criterion found in an assessment's own rubric (_findCriterion). */
@@ -100,22 +114,8 @@ interface PhoneUndoEntry {
   multi?: PhoneUndoStep[];
 }
 
-/** What Full Screen scores while the paper is read: one criterion or competency row. */
-interface PhoneReaderItem {
-  kind: 'crit' | 'tag';
-  id: string;
-  name: string;
-  value: number;
-  mod: number;
-  level: number;
-}
-
-/** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.js reads it too). */
-interface PhoneReturnArea {
-  kind: string;
-  revise?: any;
-  [field: string]: any;
-}
+/** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */
+type PhoneReturnArea = AssignReturnArea;
 
 /** The bar's two halves, and the For Revision button ahead of them. */
 interface PhoneBarParts {
@@ -127,17 +127,16 @@ interface PhoneBarParts {
 /** What Grader.returnForRevision and Grader.cancelRevision answer. */
 interface PhoneRevisionReply {
   result?: string;
-  [field: string]: any;
 }
 
 /** How a grading screen is opened (renderSwiper's `opts`). */
 interface PhoneSwiperOpts {
   keep?: boolean;
-  pinned?: string[];
+  pinned?: (string | null)[] | null;
   student?: string;
   aids?: string[];
   kinds?: string[];
-  only?: string;
+  only?: string | null;
   ids?: string[];
 }
 

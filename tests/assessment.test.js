@@ -183,7 +183,7 @@ describe('assessment-category-share', () => {
 
 describe('assessment-copy', () => {
   /**
-   * One assessment in several classes (teacher/assessment-copy.js,
+   * One assessment in several classes (teacher/assessment-copy.ts,
    * migrations/20261018_assessment_copy_group.sql). A teacher with two
    * sections of the same course creates an assessment once and adds it to the
    * other class. Category, competencies, rubric and module are matched by name;
@@ -528,9 +528,9 @@ describe('assessment-copy', () => {
 
     it('says a linked copy stays in the Gradebook delete dialog too', () => {
       // DECISIONS "One assessment in several classes" 9: every delete confirmation.
-      // Both pages ask through teacher/recently-deleted-ui.js (Recently Deleted), whose question adds the sentence.
-      expect(appSource('teacher/page-gradebook.js')).toContain('RecentlyDeletedUi.ask(cid, aid');
-      const ask = appSource('teacher/recently-deleted-ui.js');
+      // Both pages ask through teacher/recently-deleted-ui.ts (Recently Deleted), whose question adds the sentence.
+      expect(appSource('teacher/page-gradebook.ts')).toContain('RecentlyDeletedUi.ask(cid, aid');
+      const ask = appSource('teacher/recently-deleted-ui.ts');
       expect(ask).toContain('AssessmentCopy.deleteNote(cid, a)');
       expect(ask).toMatch(/for 30 days\.' \+\s+copy,/);
     });

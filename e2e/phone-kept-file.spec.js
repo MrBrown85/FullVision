@@ -1,7 +1,7 @@
 /**
- * A .doc or Pages file a student handed in as it is, on the phone's grading card (teacher-mobile/grade-kept.js;
+ * A .doc or Pages file a student handed in as it is, on the phone's grading card (teacher-mobile/grade-kept.ts;
  * Colin, Dec 1 2026), in Demo Mode: Marcus Lee's older Word file on KMT & States of Matter Lab
- * (shared/seed-kept-file.js, seeded with the build flag keepFile on; with it off, put in by hand, as a server would
+ * (shared/seed-kept-file.ts, seeded with the build flag keepFile on; with it off, put in by hand, as a server would
  * list it). The card says what it is, that it can't be marked up, and downloads it; its line says "Older Word File",
  * never "0 photos". At 375 × 812, and in a wide font.
  */

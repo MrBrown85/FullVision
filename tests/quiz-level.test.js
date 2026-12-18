@@ -1,6 +1,6 @@
 /**
  * Text Assessed by Level (slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md): the grade rules in
- * shared/calc.js, with the worked examples the pull request gives Colin. A level-assessed question is worth no
+ * shared/calc.ts, with the worked examples the pull request gives Colin. A level-assessed question is worth no
  * points; a competency's suggestion is the average of its given levels and, from three points questions, the level
  * their percent reaches, a half up; one level-assessed question is enough; a blank one gives no evidence; it waits
  * until assessed; By Level is offered on Competencies scoring outside a Letter class only.

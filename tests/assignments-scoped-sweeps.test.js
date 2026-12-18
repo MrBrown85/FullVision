@@ -443,7 +443,7 @@ describe('Assignments: a key brings up to date the row it wrote to', () => {
     openAssignments(withWork, CID, { open: ESSAY });
     await settled();
     expect(mark(ESSAY, BEN)).toBe('');
-    // In the app the router says this page is up, so the dialog opens over it (shared/work-wall.js).
+    // In the app the router says this page is up, so the dialog opens over it (shared/work-wall.ts).
     vi.spyOn(Router, 'getCurrentPage').mockReturnValue(window.PageAssignments);
     click(card(ESSAY).querySelector('[data-action="openWorkWall"]'));
     click(document.querySelector('#work-wall-overlay .ww-grade'));

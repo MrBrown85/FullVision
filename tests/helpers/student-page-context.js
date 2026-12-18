@@ -1,8 +1,8 @@
 /**
  * The student page as a browser loads it: a context of its own holding the
  * scripts s/index.html runs (its classic tags, then its entry's files), in its order, and nothing else. tests/setup.js
- * loads shared/data.js for every test file; this context has no data layer,
- * so shared/calc.js runs here on s/student-data.js alone, as it does on a
+ * loads shared/data.ts for every test file; this context has no data layer,
+ * so shared/calc.ts runs here on s/student-data.ts alone, as it does on a
  * student's phone.
  *
  * A module the page imports later (an import() in its files, docs/plans/
@@ -58,7 +58,7 @@
  *
  * watchGlobals(files) finds every global name those files read that the
  * page does not define (a reader the teacher's apps get from
- * shared/data.js, say) and returns a Set that fills with each such name as
+ * shared/data.ts, say) and returns a Set that fills with each such name as
  * the page's code reaches for it, behind a `typeof` guard or not.
  * spyGlobals(names) returns a Set that fills with each of those globals as
  * the page's code reads it.
@@ -70,6 +70,7 @@ import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
 import { entryImports, isEntryTag } from '../../scripts/modules/entry-list.mjs';
 import { moduleGraph, staticImports } from '../../scripts/modulepreload.mjs';
 import { appSource } from './app-source.js';
@@ -94,7 +95,7 @@ function withImports(text, rel, module) {
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 function asScript(file) {
-  const module = sourceTypeOf(readFileSync(file, 'utf8')) === 'module';
+  const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
   return module ? '{' + text + '\n}' : text;
 }
@@ -154,7 +155,7 @@ export function entryWithLine(line, read = rel => readFileSync(resolve(ROOT, rel
 
 /** Every name a script reads that it does not declare itself, at any depth. */
 export function freeNames(file) {
-  const source = readFileSync(resolve(ROOT, file), 'utf8');
+  const source = codeOf(file, readFileSync(resolve(ROOT, file), 'utf8'));
   const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   const read = new Set();
   const declared = new Set();
@@ -307,21 +308,21 @@ export function openStudentPage(opts = {}) {
   if (opts.objectUrls) {
     let made = 0;
     sandbox.URL = { createObjectURL: () => 'blob:page/' + ++made, revokeObjectURL() {} };
-    // A page's picture, as the browser holds it (s/handouts.js makes a JPEG of each).
+    // A page's picture, as the browser holds it (s/handouts.ts makes a JPEG of each).
     sandbox.Blob = Blob;
-    // A handout file's text is read as a browser reads it (shared/handout-viewer.js).
+    // A handout file's text is read as a browser reads it (shared/handout-viewer.ts).
     sandbox.TextDecoder = TextDecoder;
   }
   // openStudentPage({ device }): what the browser offers beyond the page (navigator, Notification,
   // PushManager, matchMedia for the installed app), as the App Icon Count reads it.
   Object.assign(sandbox, opts.device || {});
   // Every browser the page runs in has it: a quiz try's order is drawn from md5 of UTF-8 bytes
-  // (shared/quiz-try-rules.js).
+  // (shared/quiz-try-rules.ts).
   sandbox.TextEncoder = TextEncoder;
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   pageNow = () => vm.runInContext('Date.now()', ctx);
-  /* The file at `src`: a path from s/ ('../shared/calc.js'), or from the site's root ('/vendor/pdfjs/pdf.min.js'). */
+  /* The file at `src`: a path from s/ ('../shared/calc.ts'), or from the site's root ('/vendor/pdfjs/pdf.min.js'). */
   const fileOf = src => (src.startsWith('/') ? resolve(ROOT, '.' + src) : resolve(ROOT, 's', src));
   /* Fetch the file at `src`, then run it in the page. → 'ran'; 'failed' when the fetch fails (net.fail, or no such
      file: the server's 404); or the error the file threw as it ran. Never throws from its timer. */
@@ -359,7 +360,7 @@ export function openStudentPage(opts = {}) {
   /* import(address) in the file at `from`: one run per address, kept once it ran (a module runs once) or threw (a
      browser keeps a module that threw, and every import of it rejects with that error); a failed fetch is not kept,
      so the next import fetches it again. Either way the import rejects, as in a browser. A retry's address
-     (?retry=1, s/app.js) is the same file on `fetched`, and a module of its own. */
+     (?retry=1, s/app.ts) is the same file on `fetched`, and a module of its own. */
   const modules = new Map();
   sandbox.__pageImport = (from, address) => {
     const path = address.replace(/\?.*$/, '');
@@ -378,7 +379,7 @@ export function openStudentPage(opts = {}) {
   };
   // A module in a block (asScript): what it offers reaches the page through its bridge (window.X = X), which a test
   // can take away again.
-  // openStudentPage({ leaveOut: ['s/app.js'] }): a copy of index.html without those tags.
+  // openStudentPage({ leaveOut: ['s/app.ts'] }): a copy of index.html without those tags.
   studentPageScripts()
     .filter(f => !(opts.leaveOut || []).includes(f))
     .forEach(f => vm.runInContext(asScript(resolve(ROOT, f)), ctx, { filename: f }));

@@ -1,5 +1,5 @@
 /**
- * scripts/audit-innerhtml.mjs and shared/html.js's html`…` (docs/screens.md): HTML built with html`…` is safe without
+ * scripts/audit-innerhtml.mjs and shared/html.ts's html`…` (docs/screens.md): HTML built with html`…` is safe without
  * a baseline entry, and raw(), its one way round the escaping, is checked like any innerHTML.
  */
 import { describe, expect, it } from 'vitest';

@@ -1,0 +1,22 @@
+{
+  "lines": 5327,
+  "functions": {
+    "_assessmentFromDetail": 65,
+    "_callRpcWithAuthGuard": 87,
+    "_doInitData": 116,
+    "_gradebookCellsToScoreCache": 88,
+    "_gradebookCellsToScoreCache > forEach callback 2": 75,
+    "_gradebookCellsToScoreCache > forEach callback 2 > forEach callback 1": 72,
+    "_hydrateAssessmentDetails": 103,
+    "_hydrateAssessmentDetails > forEach callback 2": 63,
+    "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
+    "_initClassData": 55,
+    "_moveCourseDataLocalToCanonical": 167,
+    "_rekey": 179,
+    "_subscribeCourseSyncCursor": 78,
+    "_v2GradebookToCache": 117,
+    "_writeRpc": 52,
+    "readReturnedScores": 90,
+    "window.v2.saveTermRating": 58
+  }
+}

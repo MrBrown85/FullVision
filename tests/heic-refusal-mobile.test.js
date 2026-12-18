@@ -1,7 +1,7 @@
 /**
  * Add Work on the phone (S7-F3) and a student's To Grade list and the
  * Grade tab's count (S7-F4), on Demo Mode's sample work (Science 8, Cell
- * Microscope Lab). teacher-mobile/add-work.js and grade-photos.js; the data
+ * Microscope Lab). teacher-mobile/add-work.ts and grade-photos.js; the data
  * functions are tests/teacher-work.test.js's.
  */
 import { appSource } from './helpers/app-source.js';

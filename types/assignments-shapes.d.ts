@@ -1,4 +1,4 @@
-// Shapes for the Assignments pieces that PageAssignments hands handles to: teacher/assign-returns.js,
+// Shapes for the Assignments pieces that PageAssignments hands handles to: teacher/assign-returns.ts,
 // assign-past.js, assign-form-work.js and assign-rubric-grading.js, written so those files pass
 // `tsc --strict`. The data getters are untyped, so the files cast what they read to these at the call
 // site. Types only; no running code reads this.
@@ -32,14 +32,13 @@ interface AssignHeldRubric extends FvRubric {
   _heldCopy?: boolean;
 }
 
-/** What GraderWork.returnArea says of the row under a grade (shared/grader.js). */
+/** What GraderWork.returnArea says of the row under a grade (shared/grader.ts). */
 interface AssignReturnArea {
   kind: string;
   returnedAt?: string | null;
   given?: { returnedAt?: string | null } | null;
   revise?: boolean;
   revision?: GraderRevision | null;
-  [field: string]: any;
 }
 
 /** One stop's piece of the page: an element that remembers what it drew (assign-returns.js _seedReturns, _refreshReturns). */
@@ -130,7 +129,7 @@ interface AssignPastHandover {
   onRubricSelect: (rubricId: string) => void;
   pageState: AssignPageState;
   render: () => void;
-  renderAssessForm: (cid: string, assess?: FvAssessment | null) => string;
+  renderAssessForm: (cid: string, assess: FvAssessment | null) => string;
   setScoreMode: (mode: string) => void;
   showNewForm: () => void;
   _getAssessmentCategoryId: (assessment: FvAssessment | null | undefined) => string;
@@ -147,6 +146,10 @@ interface AssignFormWorkState {
   students_see_markup: boolean;
   _collabWas: string | null;
   _dueWas: string;
+  _sendWas?: string;
+  _untilBad?: string;
+  recording_minutes?: number | null;
+  self_group_max?: number | null;
   [field: string]: unknown;
 }
 

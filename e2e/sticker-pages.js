@@ -1,5 +1,5 @@
 /* Made-up pages for comparing sticker readers (e2e/scan-label-worker.spec.js). Each helper runs in the
- * page, after vendor/qrcode.js and shared/photo-shrink.js: installStickerPages(page) puts them on
+ * page, after vendor/qrcode.js and shared/photo-shrink.ts: installStickerPages(page) puts them on
  * window.StickerPages. Nothing here is a real scan.
  *
  *   StickerPages.unit()                  the unit tests' pages (tests/scan-label-read.test.js), as raw pixels

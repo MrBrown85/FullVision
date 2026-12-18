@@ -1,7 +1,7 @@
-// What teacher/add-work-split.js, assessment-copy.js, cm-reflect-builder.js and cm-questionnaires.js hold, for the type check.
+// What teacher/add-work-split.ts, assessment-copy.js, cm-reflect-builder.js and cm-questionnaires.js hold, for the type check.
 // Types only: nothing here runs.
 
-/* ── Split the Scan (teacher/add-work-split.js) ── */
+/* ── Split the Scan (teacher/add-work-split.ts) ── */
 
 /** What the split page asks of a file: a PDF by its type or its name. */
 interface AwsFileLike {
@@ -42,7 +42,7 @@ interface AwsReadOpts {
   alive?: () => boolean;
   onProgress?: (p: { page: number; pages: number; step: 'read' | 'blank' }) => void;
   openPdf?: (blob: Blob, o?: unknown) => Promise<AwsPdfDoc>;
-  shrink?: (file: unknown, opts?: unknown) => Promise<any>;
+  shrink?: (file: unknown, opts?: unknown) => Promise<any>; // any: a test seam; PhotoShrink.prepare's answer is read by the caller (teacher/add-work-split.ts)
   measure?: (page: AwsPage) => Promise<number | null>;
 }
 
@@ -94,7 +94,7 @@ interface AwsHanded {
   pages: AwsPage[];
 }
 
-/** The model (teacher/add-work-split-model.js): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
+/** The model (teacher/add-work-split-model.ts): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
 interface AwsModel {
   pages(): AwsSlot[];
   page(no: number): AwsSlot | null;
@@ -198,7 +198,7 @@ interface AwsOpenOpts {
   cids?: string[];
 }
 
-/* ── One assessment in several classes (teacher/assessment-copy.js) ── */
+/* ── One assessment in several classes (teacher/assessment-copy.ts) ── */
 
 /** A class in a list of chips: its id and name. */
 interface AcRow {
@@ -210,7 +210,6 @@ interface AcRow {
 interface AcModule {
   id: string;
   name?: string;
-  [field: string]: any;
 }
 
 /** A competency read for matching by name: its id, short label, full text and the section it sits in. */
@@ -246,7 +245,7 @@ interface AcDates {
   dueDate?: string;
 }
 
-/** What copying a quiz answers (shared/data-quizzes.js copy). */
+/** What copying a quiz answers (shared/data-quizzes.ts copy). */
 interface AcQuizReply {
   copied: boolean;
   unmatched: number;
@@ -313,7 +312,7 @@ interface AcDialogOpts {
   onOpen?: (root: HTMLElement) => void;
 }
 
-/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.js, cm-questionnaires.js) ── */
+/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.ts, cm-questionnaires.js) ── */
 
 /** What a question asks for beyond its words; each kind reads the ones it takes. */
 interface RfOptions {
@@ -345,7 +344,7 @@ interface RfQuestion {
   prompt_translations?: Record<string, string>;
 }
 
-/** A questionnaire (shared/questionnaires.js): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
+/** A questionnaire (shared/questionnaires.ts): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
 interface RfQuestionnaire {
   id: string;
   kind: string;
@@ -384,7 +383,6 @@ interface RfCard {
   high: string;
   statements: string[];
   columns: string[];
-  [field: string]: any;
 }
 
 /** One step on the draft's Undo list: the cards, the open card, and what was done. */
@@ -412,7 +410,6 @@ interface RfDraft {
   base: string;
   wasOn: boolean;
   answered: boolean;
-  [field: string]: any;
 }
 
 /** What stops a save, in words beside the problem. */
@@ -489,7 +486,7 @@ interface RfCardOpts {
   child?: RfQuestionnaire | null;
 }
 
-/** The answers view the Reflect tab hands off to (teacher/cm-reflect-answers.js); a member it lacks is not called. */
+/** The answers view the Reflect tab hands off to (teacher/cm-reflect-answers.ts); a member it lacks is not called. */
 interface RfAnswersView {
   render(cid: string, qid: string): string;
   handleAction?(action: string, el: HTMLElement): boolean | void;

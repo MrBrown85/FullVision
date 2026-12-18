@@ -9,6 +9,7 @@ import { analyze as scopes } from 'eslint-scope';
 import { parse } from '../split/analyze.mjs';
 import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
+import { codeOf, isCodeFile } from '../source-code.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import { guardedBridgeOf } from './rules.mjs';
 import { ENTRY_ATTR, entryImports } from './entry-list.mjs';
@@ -52,11 +53,11 @@ export function overlay(repo, edits) {
   return { root: repo.root, list: () => files, read: rel => (edits.has(rel) ? edits.get(rel) : repo.read(rel)) };
 }
 
-export const isAppFile = rel => rel.endsWith('.js') && DIRS.some(d => rel.startsWith(d + '/'));
+export const isAppFile = rel => isCodeFile(rel) && DIRS.some(d => rel.startsWith(d + '/'));
 export const isPage = rel => rel.endsWith('.html') && !rel.startsWith('docs/');
 export const WINDOW = new Set(['window', 'globalThis', 'self']);
 export const SETUPS = ['tests/setup.js', 'tests/setup-mobile.js'];
-export const dtsOf = rel => 'types/globals/' + rel.replace(/\.js$/, '.d.ts');
+export const dtsOf = rel => 'types/globals/' + rel.replace(/\.(js|ts)$/, '.d.ts');
 
 /** A module's path as an import from `from`: './x.js', '../shared/x.js'. */
 export function importPath(from, to) {
@@ -321,8 +322,8 @@ export function readPages(repo) {
 
 /* ── Files the router loads on demand ───────────────────────── */
 
-export const ROUTER = 'teacher/router.js';
-export const ROUTER_IMPORTS = 'teacher/router-imports.js';
+export const ROUTER = 'teacher/router.ts';
+export const ROUTER_IMPORTS = 'teacher/router-imports.ts';
 
 /** The router's _onDemand lists (Reports' scripts, Assignments' rubric scripts, the scripts one button uses): key →
     the app files it runs, in order. Read by running the table's own text, as tests/reports-on-demand.test.js does. */
@@ -339,13 +340,13 @@ export function onDemandLists(repo) {
   );
 }
 
-/** The files teacher/router-imports.js has the router load with import(). Each entry must be
+/** The files teacher/router-imports.ts has the router load with import(). Each entry must be
     `'/teacher/x.js': () => import('./x.js')`, its key the very file its literal path names; anything else throws. */
 export function routerImports(repo) {
   const src = repo.read(ROUTER_IMPORTS);
   const out = new Set();
   if (src === null) return out;
-  walk.simple(parse(src).ast, {
+  walk.simple(parse(codeOf(ROUTER_IMPORTS, src)).ast, {
     Property(p) {
       const key = p.key.type === 'Literal' && typeof p.key.value === 'string' ? p.key.value : null;
       if (!key || !key.startsWith('/')) return;

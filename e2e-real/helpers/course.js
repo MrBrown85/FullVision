@@ -81,7 +81,7 @@ export async function cleanupTestCourses(page) {
 
 /**
  * Open a class the way a screen does before it shows it: the class's
- * roster, work and scores load into the page (loadClass, shared/data.js).
+ * roster, work and scores load into the page (loadClass, shared/data.ts).
  * After a sign-in only the class the teacher last had open is loaded;
  * the app's writers find nothing to change on a class that isn't, so a
  * test that writes after recycleSession opens the class first.

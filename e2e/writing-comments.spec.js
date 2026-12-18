@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* Comments pinned to passages of a student's writing, in the grader (Write Your Work, W6; teacher/writing-comments.js,
+/* Comments pinned to passages of a student's writing, in the grader (Write Your Work, W6; teacher/writing-comments.ts,
    the artboard "Pinned Comments on Student Writing"), in Demo Mode with the build flag studentWriting on: Fatima's
    KMT lab report (shared/seed-data.js). Select words and press Comment; or press Comment on the bar with nothing
    selected and click a sentence; the card opens level with the words; From the Bank fills its field; Enter saves;

@@ -7,7 +7,7 @@
  * their total: 8 of their 9 is 8 / 9 (88.9%), never 8 / 10 (80%) and never
  * scaled to 8.889 / 10.
  *
- * Golden cases for every path in shared/calc.js that turns points into a
+ * Golden cases for every path in shared/calc.ts that turns points into a
  * percent, a level, a letter or a course total, each beside the same score
  * with no own total, so a regression shows as the two reading the same.
  * tests/golden-grades.test.js (no own totals anywhere) stays unchanged.

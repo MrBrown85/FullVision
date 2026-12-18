@@ -1,5 +1,5 @@
 /**
- * A quiz on the phone's Grade tab (G8; teacher-mobile/grade-quiz.js), on Demo Mode's sample class with the quizCard
+ * A quiz on the phone's Grade tab (G8; teacher-mobile/grade-quiz.ts), on Demo Mode's sample class with the quizCard
  * switch on. The phone counts quizzes in To Grade as the desktop does (Demo To Grade was 7 on the phone and 30 on
  * the desktop), lists a quiz with answers waiting under To Grade, and its sheet says it is graded in its card on
  * Assignments, on a computer, with Grade Everyone; it never offers Grade the N Waiting on a quiz.

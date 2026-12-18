@@ -2,7 +2,7 @@
 
 /** A kept range of one part's file, placed on the whole timeline (RecordingModel.segments). */
 interface AudioSegment {
-  part: any;
+  part: RecPart;
   from: number;
   to: number;
   offset: number;
@@ -11,7 +11,7 @@ interface AudioSegment {
 type AudioRecErrorCode = 'blocked' | 'none' | 'busy';
 
 interface AudioRecHandle {
-  readonly state: 'starting' | 'recording' | 'paused' | 'stopped';
+  readonly state: 'starting' | 'ready' | 'recording' | 'paused' | 'stopped';
   readonly mime: string;
   /** ms recorded so far, not counting pauses. */
   time(): number;
@@ -56,7 +56,10 @@ interface AudioPlayerApi {
   boost(on: boolean): boolean;
   loop(a: number | null, b?: number): number[] | null;
   preview(a: number, b: number): void;
-  on(name: 'time' | 'part' | 'end' | 'error', fn: (...args: any[]) => void): () => void;
+  on(name: 'time', fn: (ms: number) => void): () => void;
+  on(name: 'part', fn: (index: number, segment: AudioSegment) => void): () => void;
+  on(name: 'end', fn: () => void): () => void;
+  on(name: 'error', fn: (err: unknown) => void): () => void;
   mediaSession(info: { title: string; artist?: string }): void;
   destroy(): void;
 }

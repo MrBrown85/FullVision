@@ -1,7 +1,7 @@
 /**
  * Grade From Paper on the phone's not-in card (S7-F3 follow-up): Set Logan
  * To, on Demo Mode's sample work (Science 8, Cell Microscope Lab). The rule
- * is the desktop's, GraderWork.setToFromPaper in shared/grader.js
+ * is the desktop's, GraderWork.setToFromPaper in shared/grader.ts
  * (tests/grader-work-pane.test.js holds it); these hold the phone's card,
  * its sheet and what a tap does.
  */
@@ -218,7 +218,7 @@ describe('with the student page and Send Work on', () => {
 
 describe('the phone dispatches Set Logan To', () => {
   it('from the card’s button and the sheet’s levels', () => {
-    const shell = appSource('teacher-mobile/shell.js');
+    const shell = appSource('teacher-mobile/shell.ts');
     expect(shell).toContain("action === 'm-work-setto-menu'");
     expect(shell).toContain('MGrade.openSetTo(');
     expect(shell).toContain("action === 'm-work-setto'");

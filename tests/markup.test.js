@@ -14,7 +14,7 @@ import { syntheticClass } from './eval-fixture.js';
 
 describe('markup-draw', () => {
   /**
-   * S9-F1: shared/markup-draw.js, Mark Up's drawing and hit-testing, kept
+   * S9-F1: shared/markup-draw.ts, Mark Up's drawing and hit-testing, kept
    * apart from any screen so the phone's Mark Up (S9-F2) can use it too.
    */
 
@@ -186,7 +186,7 @@ describe('markup-draw', () => {
 describe('markup-reflect-server', () => {
   /**
    * Mark Up and Reflect on Feedback for a signed-in teacher (S9-W1, S10-W1;
-   * shared/data.js, "Mark Up and Reflect on Feedback for a signed-in
+   * shared/data.ts, "Mark Up and Reflect on Feedback for a signed-in
    * teacher"). The server is tests/helpers/fake-supabase.js with a stand-in
    * for Batch C's teacher RPCs (migrations/2026111120_markup_reflect_revise.sql).
    *
@@ -206,8 +206,8 @@ describe('markup-reflect-server', () => {
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 
   const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -757,7 +757,7 @@ describe('markup-reflect-server', () => {
         p_enrollment_id: NOOR,
         p_request: { what_to_fix: 'Label the graph.', revise_by: '2026-11-20', criterion_ids: [], keep_grade: true },
         p_idempotency_key: key,
-        p_made_ms_ago: expect.any(Number), // its age (shared/change-age.js), since Take Back (2026121701)
+        p_made_ms_ago: expect.any(Number), // its age (shared/change-age.ts), since Take Back (2026121701)
       });
       // The work was returned first, as Return returns it: one student, one call, no return_grades.
       expect(callsTo('return_work').map(p => p.p_enrollment_ids)).toEqual([[NOOR]]);

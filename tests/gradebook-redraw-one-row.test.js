@@ -267,13 +267,13 @@ describe('a sort by grade redraws the whole grid, as the order may change', () =
 describe('closing the grader opened from the gradebook', () => {
   function openFromGradebook(seed, sid) {
     mount(seed, { course: CID });
-    runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appScript('teacher/crit-bank.ts'), { filename: 'teacher/crit-bank.ts' });
     if (!window.CritComment)
-      runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
-      filename: 'teacher/rubric-comment-lines.js',
+      runInThisContext(appScript('teacher/crit-comment.ts'), { filename: 'teacher/crit-comment.ts' });
+    runInThisContext(appScript('teacher/rubric-comment-lines.ts'), {
+      filename: 'teacher/rubric-comment-lines.ts',
     });
-    runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appScript('teacher/page-assignments.ts'), { filename: 'teacher/page-assignments.ts' });
     click(scoresCell(LAB, sid));
     expect(document.getElementById('grader-overlay')).not.toBeNull();
   }

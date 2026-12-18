@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { reportPagesStill } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
-/* A reflection's questions edited where they print (teacher/report-one-words.js),
+/* A reflection's questions edited where they print (teacher/report-one-words.ts),
    in Demo Mode's Science 8, One Student view: Edit Questions puts the
    cursor in the first statement; typing changes it for the class; ⋯ moves
    a statement under another heading; ⌘Z steps back; the grip drags a

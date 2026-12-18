@@ -1,5 +1,5 @@
 /**
- * What the Inbox keeps of its first model (teacher/dash-inbox-model.js): the
+ * What the Inbox keeps of its first model (teacher/dash-inbox-model.ts): the
  * order a student's work is graded in, oldest send first, a pair by the
  * mate's send. And, on built classes (the busy day, taking work, "new"),
  * DashInboxQueue's stacks: the old model's cases that are still true of the

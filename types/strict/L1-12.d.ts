@@ -1,7 +1,7 @@
-// Shapes for teacher/cm-competency-edit.js and teacher/cm-competency-cards.js (Class Settings' competency cards)
-// and teacher/assign-rubric-editor.js (the Assignments rubric editor). Types only; no running code reads this file.
+// Shapes for teacher/cm-competency-edit.ts and teacher/cm-competency-cards.ts (Class Settings' competency cards)
+// and teacher/assign-rubric-editor.ts (the Assignments rubric editor). Types only; no running code reads this file.
 
-type CmState = import('../../teacher/dash-class-manager.js').CmState;
+type CmState = import('../../teacher/dash-class-manager.ts').CmState;
 
 /** An open "Write Your Own" Levels form on a competency card: what the teacher typed, and what each field was filled with. */
 export interface CmLevelsForm {
@@ -16,7 +16,7 @@ export interface CmStdEntry {
   tag: FvTag;
 }
 
-/** What teacher/cm-competency-edit.js is handed by DashClassManager (configure), in several calls. */
+/** What teacher/cm-competency-edit.ts is handed by DashClassManager (configure), in several calls. */
 export interface CmCompEditHandover {
   _cmFloatOverScroll: (menu: HTMLElement, btn: HTMLElement) => void;
   _cmLevelsEdit: Record<string, CmLevelsForm>;
@@ -27,7 +27,7 @@ export interface CmCompEditHandover {
   _currentId: (kind: string, id: string) => string;
 }
 
-/** What teacher/cm-competency-cards.js is handed by DashClassManager (configure), in several calls. */
+/** What teacher/cm-competency-cards.ts is handed by DashClassManager (configure), in several calls. */
 export interface CmCompCardsHandover {
   CM_GROUP_COLORS: string[];
   _UUID_RE_CM: RegExp;
@@ -41,7 +41,14 @@ export interface CmCompCardsHandover {
   cmIcanMove: (secId: string, from: number, to: number) => void;
   renderClassManager: () => void;
   state: CmState;
-  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void;
+  _addDocListener: {
+    <K extends keyof DocumentEventMap>(
+      type: K,
+      handler: (e: DocumentEventMap[K]) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions): void;
+  };
   _currentId: (kind: string, id: string) => string;
 }
 
@@ -66,6 +73,8 @@ export interface RubricEditorBlank {
   host?: string;
   isNew?: boolean;
   forForm?: boolean;
+  /** The criterion (its id) or 'overall' whose comments are open (rubric-comment-lines.ts). */
+  cmOpen?: string | null;
 }
 
 /** The Assignments page's state as assign-rubric-editor.js reads it: the blank rubric card and the rubric being edited are typed. */
@@ -79,9 +88,9 @@ export type RubricEditorPageState = Omit<
   _editingRubric: RubricEditorDraft | null;
 };
 
-/** What teacher/assign-rubric-editor.js is handed by PageAssignments (configure). */
+/** What teacher/assign-rubric-editor.ts is handed by PageAssignments (configure). */
 export interface RubricEditorHandover {
-  _blankCardHtml: (cid: string, inPlace?: boolean) => string;
+  _blankCardHtml: (cid: string, inPlace: boolean) => string;
   _blankSizeCells: () => void;
   _blankState: (draft: RubricEditorDraft, touched: boolean) => RubricEditorBlank;
   _newBlankDraft: () => RubricEditorDraft;

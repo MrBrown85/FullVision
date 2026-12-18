@@ -1,5 +1,5 @@
 /**
- * Open as PDF (migration 2026112408, the route `handout-original`; s/handouts.js).
+ * Open as PDF (migration 2026112408, the route `handout-original`; s/handouts.ts).
  *
  * - The route is asked once per handout when the Save or Print sheet opens, and its answer kept:
  *   a handout with no original shows two rows (Save to Phone, Print), one with an original shows

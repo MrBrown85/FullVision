@@ -1,5 +1,5 @@
 /**
- * The outbox when storage fills while a write is out (shared/offline-queue.js,
+ * The outbox when storage fills while a write is out (shared/offline-queue.ts,
  * _settleInStorage). Before, a write that landed while localStorage was full
  * threw inside _settle: its caller never heard back and every write waiting
  * on it (a new record's server id) stalled until a reload.
@@ -12,8 +12,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const Q = window.v2Queue;

@@ -1,4 +1,4 @@
-// Shapes for teacher/report-sheets.js (the report form as sides of rows), written so that file
+// Shapes for teacher/report-sheets.ts (the report form as sides of rows), written so that file
 // passes `tsc --strict`. Students are FvStudent (data-shapes.d.ts) and what a block is drawn for is
 // ReportBlockCtx (report-blocks-shapes.d.ts). No running code reads this file.
 
@@ -320,7 +320,7 @@ interface RsNow {
   ctx: ReportBlockCtx;
   paper: string;
   set: unknown;
-  model: { perStudent: Record<string, unknown>; [k: string]: unknown };
+  model: ROModel | { perStudent: Record<string, unknown>; [k: string]: unknown };
   day: unknown;
 }
 
@@ -330,9 +330,9 @@ interface RsKept {
   r: RsLaid;
 }
 
-// ── s/questionnaire.js: the questionnaire on the student page ──────────────────────────────────
+// ── s/questionnaire.ts: the questionnaire on the student page ──────────────────────────────────
 // What the `form` route gives the page, and what its screens pass between their own functions.
-// The page's state is StudentPageState (s/student.js); its pieces that stay `any` there are read
+// The page's state is StudentPageState (s/student.ts); its pieces that stay `any` there are read
 // here through these shapes.
 
 /** What a question's builder set on it (each kind reads its own). */
@@ -377,7 +377,7 @@ interface SqPart {
 interface SqData {
   ok?: boolean;
   token?: string;
-  check?: string;
+  check?: string | null;
   student?: { first_name?: string };
   course: { name: string; block?: string };
   parts: SqPart[];
@@ -419,12 +419,12 @@ interface SqDraft {
   description?: unknown;
 }
 
-/** What s/questionnaire.js adds to StudentPage beyond StudentPageExtras. */
+/** What s/questionnaire.ts adds to StudentPage beyond StudentPageExtras. */
 interface SqPageExtras {
   demoCustom: () => SqData;
 }
 
-// ── teacher/export-all.js: Download All My Data ────────────────────────────────────────────────
+// ── teacher/export-all.ts: Download All My Data ────────────────────────────────────────────────
 // `rows()` returns plain sheets; `workbook()` turns them into an ExcelJS workbook. The sheet and
 // option shapes below are what those two hand each other.
 
@@ -518,7 +518,7 @@ interface ExQuizTry {
 /** A piece's quiz and its tries, as read once for the file. */
 interface ExQuizRead {
   quiz: QuizReply | null;
-  tries: { students?: { enrollment_id: string; tries?: ExQuizTry[] }[] } | null;
+  tries: QuizTriesReply | null;
 }
 
 /** What `rows()` is asked. */
@@ -578,13 +578,13 @@ interface ExAnswerJson {
   [k: string]: unknown;
 }
 
-// ── teacher/page-observations.js: the Observations page ────────────────────────────────────────
+// ── teacher/page-observations.ts: the Observations page ────────────────────────────────────────
 
 /** A document listener the page added, kept so destroy() can take it off. */
 interface ObListener {
   type: string;
   /** The handlers read different event kinds (click, input, key, a custom event), so each is typed by its own. */
-  handler: (e: any) => void;
+  handler(e: Event): void;
   options?: boolean | AddEventListenerOptions;
 }
 
@@ -648,7 +648,7 @@ interface ObParams {
   ob?: string;
 }
 
-/** The one custom event on document that carries a typed detail: a saved record took its server id (shared/data.js _rekeyEverywhere). */
+/** The one custom event on document that carries a typed detail: a saved record took its server id (shared/data.ts _rekeyEverywhere). */
 interface DocumentEventMap {
   'fv:id-rekeyed': CustomEvent<ObRekey>;
 }

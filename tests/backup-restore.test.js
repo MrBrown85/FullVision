@@ -1,5 +1,5 @@
 /**
- * Restore Class from Backup (shared/backup-restore.js).
+ * Restore Class from Backup (shared/backup-restore.ts).
  *
  * A class is loaded the way get_class_bundle delivers it, downloaded with
  * Download Class Backup, and turned back into import_json_restore's payload.

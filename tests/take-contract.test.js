@@ -1,6 +1,6 @@
 /**
- * TakeSync's contract (tests/helpers/take-contract.js), run against the Demo half (s/take-sync-demo.js) through the
- * real queue (s/take-sync-queue.js), plus the queue's own behaviour that no half decides: with no live half present
+ * TakeSync's contract (tests/helpers/take-contract.js), run against the Demo half (s/take-sync-demo.ts) through the
+ * real queue (s/take-sync-queue.ts), plus the queue's own behaviour that no half decides: with no live half present
  * nothing is sent and nothing throws, and a device whose own store fails still sends. The live half runs the same
  * suite over the real handler when it lands.
  */
@@ -10,7 +10,7 @@ import { runInThisContext } from 'vm';
 import { STUDENT, describeTakeContract } from './helpers/take-contract.js';
 
 const load = file => runInThisContext(appSource(file), { filename: file });
-['s/take-sync-device.js', 's/take-sync-queue.js', 's/take-sync.js', 's/take-sync-demo.js'].forEach(load);
+['s/take-sync-device.ts', 's/take-sync-queue.ts', 's/take-sync.ts', 's/take-sync-demo.ts'].forEach(load);
 
 const D = () => window.TakeSyncDemo;
 const dev = () => window.TakeSyncDevice;

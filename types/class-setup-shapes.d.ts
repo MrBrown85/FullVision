@@ -1,7 +1,7 @@
-// What teacher/cm-terms.js, grading-setup-copy.js, rubric-library.js and cm-edit-actions.js hold, for the type check.
+// What teacher/cm-terms.ts, grading-setup-copy.js, rubric-library.js and cm-edit-actions.js hold, for the type check.
 // Types only: nothing here runs.
 
-/* ── Reporting Terms (teacher/cm-terms.js) ── */
+/* ── Reporting Terms (teacher/cm-terms.ts) ── */
 
 /** One term row in the editor. A row typed in by hand has no number until it is saved. */
 interface CtTerm {
@@ -33,7 +33,7 @@ interface CtOwnSet {
   also: string[];
 }
 
-/** What the New Class wizard hands CmTerms for the class being made (teacher/cm-terms-start.js). */
+/** What the New Class wizard hands CmTerms for the class being made (teacher/cm-terms-start.ts). */
 interface CtDraft {
   key: string;
   active: () => boolean;
@@ -56,7 +56,7 @@ interface CtTermNumbered extends CtTerm {
   ordinal: number;
 }
 
-/* ── Copy Grading Setup (teacher/grading-setup-copy.js) ── */
+/* ── Copy Grading Setup (teacher/grading-setup-copy.ts) ── */
 
 /** What one category in the new list would be, and what it was in the target (null when it is new). */
 interface CgPlanRow {
@@ -139,7 +139,7 @@ interface CgCopyNote {
   rest: boolean;
 }
 
-/* ── Class Settings edit actions (teacher/cm-edit-actions.js) ── */
+/* ── Class Settings edit actions (teacher/cm-edit-actions.ts) ── */
 
 /** One category row in the Class Settings form, in the server's spelling. A new row has no id yet; `key` marks one in a list sent with no answer. */
 interface CeCatRow {
@@ -184,7 +184,7 @@ interface CeCatState {
   typed?: CeCatRow[] | null;
   moving?: { idx: number } | null;
   /** Assessment id → the category it moves to when Save is pressed. */
-  moves?: Record<string, string>;
+  moves?: Record<string, string> | null;
   saving?: Promise<unknown>;
 }
 
@@ -207,13 +207,13 @@ interface CePreview {
 }
 
 /** DashClassManager's document listener helper. */
-type CeAddListener = (
+type CeAddListener = <E>(
   type: string,
-  handler: (e: any) => void,
+  handler: (e: E) => void,
   options?: boolean | AddEventListenerOptions | undefined,
 ) => void;
 
-/* ── Rubric Library (teacher/rubric-library.js) ── */
+/* ── Rubric Library (teacher/rubric-library.ts) ── */
 
 /** One criterion in a copy plan: the competencies that matched in the target class and the labels left off. */
 interface RlPlanCriterion {

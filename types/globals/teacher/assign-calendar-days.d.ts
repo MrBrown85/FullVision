@@ -1,3 +1,3 @@
-// What teacher/assign-calendar-days.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/assign-calendar-days.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AssignCalendarDays: typeof import('../../../teacher/assign-calendar-days.js').AssignCalendarDays;
+declare var AssignCalendarDays: typeof import('../../../teacher/assign-calendar-days.ts').AssignCalendarDays;

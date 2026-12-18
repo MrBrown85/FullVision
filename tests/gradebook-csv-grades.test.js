@@ -54,7 +54,7 @@ describe('the CSV export’s grade columns', () => {
     URL.createObjectURL = () => 'blob:csv';
     URL.revokeObjectURL = () => {};
     document.createElement = tag => Object.assign(real.element.call(document, tag), { click() {} });
-    runInThisContext(appScript('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
+    runInThisContext(appScript('teacher/gradebook-csv.ts'), { filename: 'teacher/gradebook-csv.ts' });
   });
   afterEach(() => {
     globalThis.Blob = real.Blob;

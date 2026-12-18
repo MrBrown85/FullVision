@@ -4,7 +4,7 @@
  * types/globals.d.ts was one list every pull request that added a module
  * appended to, so two of them collided at its end. Since 2026-12-01 what a file
  * sets is declared in types/globals/ at that file's own path
- * (types/globals/teacher/grader-view.d.ts for teacher/grader-view.js), and
+ * (types/globals/teacher/grader-view.d.ts for teacher/grader-view.ts), and
  * types/globals.d.ts keeps only what no one file owns
  * (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
  */
@@ -39,7 +39,8 @@ describe('types/globals/', () => {
 
   it('has one .d.ts per source file, at that file’s own path', () => {
     const bad = files.filter(
-      f => !f.endsWith('.d.ts') || !fs.existsSync(path.join(root, f.replace(/\.d\.ts$/, '.js'))),
+      f =>
+        !f.endsWith('.d.ts') || !['.js', '.ts'].some(ext => fs.existsSync(path.join(root, f.replace(/\.d\.ts$/, ext)))),
     );
     expect(bad).toEqual([]);
   });

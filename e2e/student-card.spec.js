@@ -14,7 +14,7 @@ import { builtFile } from '../scripts/e2e-build.mjs';
    the student is in. */
 function gradeScripts(page) {
   // Where the build under test serves each: its source address, or its chunk on the Vite build.
-  const files = { calc: builtFile('/shared/calc.js'), constants: builtFile('/shared/constants.js') };
+  const files = { calc: builtFile('/shared/calc.ts'), constants: builtFile('/shared/constants.ts') };
   const asked = [];
   page.on('request', req => {
     const path = new URL(req.url()).pathname;
@@ -196,7 +196,7 @@ test.describe('student card: the card’s password and the lock', () => {
   test('when calc.js can’t be fetched the list opens without results and says so', async ({ page }) => {
     const errors = [];
     page.on('pageerror', err => errors.push(String(err)));
-    const calc = '**' + builtFile('/shared/calc.js');
+    const calc = '**' + builtFile('/shared/calc.ts');
     await page.route(calc, route => route.abort());
     await page.goto('/s/#demo-card');
     await page.getByRole('button', { name: 'Continue' }).tap();

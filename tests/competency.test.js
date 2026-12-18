@@ -94,7 +94,7 @@ describe('competency-bucket-reload', () => {
 describe('competency-descriptors', () => {
   /**
    * A teacher's own wording for a competency's rubric levels
-   * (shared/data.js, migrations/20261018_competency_descriptor.sql): kept per
+   * (shared/data.ts, migrations/20261018_competency_descriptor.sql): kept per
    * teacher, offline-first, written through the outbox, never overwritten by
    * an older server copy while a save is still queued.
    */
@@ -192,7 +192,7 @@ describe('competency-descriptors', () => {
 describe('competency-evidence', () => {
   /**
    * The evidence drawer on a student page competency card —
-   * teacher/competency-evidence.js.
+   * teacher/competency-evidence.ts.
    *
    * The merged list (scores and linked observations, newest first), term
    * scoping, the row's count wording, the explanation line, and the drawer in

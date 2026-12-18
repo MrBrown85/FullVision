@@ -1,6 +1,6 @@
 // scripts/modules/types-check.mjs: the CALLER_TYPES check for convert.mjs --survey --types. A converted file's
 // declaration points at the module's real types (declarations.mjs), and those can be stricter than what its
-// callers were checked against: shared/grader.js raised about 25 errors in its callers that way (#2575). This runs
+// callers were checked against: shared/grader.ts raised about 25 errors in its callers that way (#2575). This runs
 // the type check CI runs (tsconfig.json, strict since #2785) on a copy of the app with the conversion written in,
 // and names each file whose error count rises.
 import fs from 'node:fs';

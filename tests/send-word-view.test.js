@@ -1,5 +1,5 @@
 /**
- * The Word screens' words (s/send-word-view.js), as the board's artboards 64, 65 and 67 have them: the one line
+ * The Word screens' words (s/send-word-view.ts), as the board's artboards 64, 65 and 67 have them: the one line
  * that always starts "All", a locked file and one too long, and Replace Your Writing?'s date written by hand
  * ("Dec 3", never "Dec. 3"), on the device's own day in any time zone (run once with TZ=UTC).
  */
@@ -23,7 +23,7 @@ function load(touch) {
       icon: paths => '<svg>' + paths + '</svg>',
     },
   };
-  runInNewContext(appSource('s/send-word-view.js'), { window, esc, Date, isNaN, String });
+  runInNewContext(appSource('s/send-word-view.ts'), { window, esc, Date, isNaN, String });
   return window.SendWordView;
 }
 const text = html =>
@@ -118,5 +118,29 @@ describe('Replace Your Writing? (67)', () => {
   it('leaves the day out when there is none', () => {
     expect(ask('')).toContain('You already have writing here. My Letter Final (2).docx would take its place.');
     expect(ask('not a date')).toContain('You already have writing here. My Letter');
+  });
+});
+
+describe('Paste It Here, when the piece has left the page', () => {
+  function loadWord() {
+    const opened = [];
+    const window = {
+      SendWriting: {},
+      SendWordView: {},
+      SendWordKeep: {},
+      StudentPage: { paint() {} },
+      Writing: { open: (send, p) => opened.push(p.title) },
+    };
+    runInNewContext(appSource('s/send-word.ts'), { window, Promise, Date, isNaN, String, RegExp, Object });
+    return { word: window.SendWord, opened };
+  }
+  const press = (piece, word) => word.press('word-paste', { id: 'p1' }, { pieceOf: () => piece });
+
+  it('opens the editor for a piece that is there, and does nothing for one that is gone', () => {
+    const { word, opened } = loadWord();
+    expect(press({ title: 'Letter' }, word)).toBe(true);
+    expect(opened).toEqual(['Letter']);
+    expect(() => press(null, word)).not.toThrow();
+    expect(opened).toEqual(['Letter']);
   });
 });

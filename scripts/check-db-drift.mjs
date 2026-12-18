@@ -16,6 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { isCodeFile } from './source-code.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -69,7 +70,7 @@ function sourceFiles(entry) {
   if (!existsSync(full)) return [];
   if (statSync(full).isFile()) return [full];
   return readdirSync(full)
-    .filter(f => f.endsWith('.js'))
+    .filter(f => isCodeFile(f))
     .map(f => join(full, f));
 }
 

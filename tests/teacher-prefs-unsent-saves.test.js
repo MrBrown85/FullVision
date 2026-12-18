@@ -1,12 +1,12 @@
 /**
  * Start-up lays this device's preference saves still in the outbox back over
- * bootstrap_teacher's answer (shared/data-teacher-prefs.js), merged as
+ * bootstrap_teacher's answer (shared/data-teacher-prefs.ts), merged as
  * patch_teacher_preferences merges them
  * (migrations/2026112404_teacher_preferences_patch.sql).
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { _configFromTeacher, _notePrefSaves } from '../shared/data-teacher-prefs.js';
+import { _configFromTeacher, _notePrefSaves } from '../shared/data-teacher-prefs.ts';
 
 let original;
 let waiting; // what the stand-in outbox holds of patch_teacher_preferences

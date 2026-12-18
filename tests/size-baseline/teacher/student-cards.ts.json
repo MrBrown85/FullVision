@@ -1,0 +1,10 @@
+{
+  "lines": 1634,
+  "functions": {
+    "_makeAndPrint": 109,
+    "_makeAndPrint > then callback 1": 68,
+    "_rowHtml": 57,
+    "handleAction": 55,
+    "render": 130
+  }
+}

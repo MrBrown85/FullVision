@@ -1,6 +1,6 @@
 /**
  * A teacher's saved Customize Card config, read back (getCardWidgetConfigFromRaw,
- * shared/data.js). A save names every widget there was at the time; a widget
+ * shared/data.ts). A save names every widget there was at the time; a widget
  * added since (the To Grade widget, PR 1058, on by default) must show for a
  * teacher who saved before it existed, at its place in the registry, and a
  * widget the teacher turned off stays off.

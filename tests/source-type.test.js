@@ -29,14 +29,14 @@ describe('sourceTypeOf', () => {
     const files = ['shared/sentry-init.js', 'shared/motion-safety.js', 'shared/device.js'];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
     for (const f of [
-      'shared/html.js',
-      'teacher/dash-bulletins-strip.js',
-      'shared/calc.js',
-      'shared/constants.js',
-      's/student.js',
-      'shared/data.js',
-      'teacher-mobile/shell.js',
-      'teacher/router.js',
+      'shared/html.ts',
+      'teacher/dash-bulletins-strip.ts',
+      'shared/calc.ts',
+      'shared/constants.ts',
+      's/student.ts',
+      'shared/data.ts',
+      'teacher-mobile/shell.ts',
+      'teacher/router.ts',
     ])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
@@ -76,8 +76,8 @@ describe('the tools on a small module', () => {
 
   it('globals lint: a bridge of plain functions, Object.assign(window, { … }), offers each name', () => {
     pageGlobals(process.cwd());
-    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'html', 'icon16', 'raw', 'setHtml']);
-    expect(definedBy('teacher/dash-bulletins-strip.js')).toEqual(['DashBulletinsStrip']);
+    expect(definedBy('shared/html.ts').sort()).toEqual(['ICON16_GRIP', 'esc', 'html', 'icon16', 'raw', 'setHtml']);
+    expect(definedBy('teacher/dash-bulletins-strip.ts')).toEqual(['DashBulletinsStrip']);
   });
 });
 
@@ -110,11 +110,11 @@ describe('loadModule', () => {
   });
 
   it('tests/setup.js imports the pilot modules: the globals every classic file reads are their exports', async () => {
-    const html = await loadModule('shared/html.js');
+    const html = await loadModule('shared/html.ts');
     expect(globalThis.esc).toBe(html.esc);
     expect(globalThis.icon16).toBe(html.icon16);
     expect(globalThis.ICON16_GRIP).toBe(html.ICON16_GRIP);
-    const strip = await loadModule('teacher/dash-bulletins-strip.js');
+    const strip = await loadModule('teacher/dash-bulletins-strip.ts');
     expect(globalThis.DashBulletinsStrip).toBe(strip.DashBulletinsStrip);
   });
 });

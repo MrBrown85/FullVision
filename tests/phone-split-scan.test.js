@@ -1,6 +1,6 @@
 /**
  * Split a Scan on the phone (Add Work for the Class, B7): the parts with no
- * DOM (teacher-mobile/split-scan-model.js). The scan's model, the
+ * DOM (teacher-mobile/split-scan-model.ts). The scan's model, the
  * name matching, the staging and the run are the desktop's own modules,
  * tested in tests/add-work-split.test.js and tests/add-work-class.test.js;
  * here, what the phone adds: which assessment comes first, what Return in
@@ -18,7 +18,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const load = rel => runInThisContext(appSource(resolve(root, rel)), { filename: rel });
 
 beforeAll(() => {
-  load('teacher-mobile/split-scan-model.js');
+  load('teacher-mobile/split-scan-model.ts');
 });
 
 const fakePage = n => ({

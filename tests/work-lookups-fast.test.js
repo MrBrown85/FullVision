@@ -7,7 +7,7 @@
  * ask, and one draw of a page asks for each student on each piece: counting
  * the class's work took about two seconds, and every page that shows work
  * was slow. The lookups now go through an index made once for each stored
- * copy of the work (shared/data-student-work.js, _newestSubmissionsOf).
+ * copy of the work (shared/data-student-work.ts, _newestSubmissionsOf).
  *
  * This file holds the two halves: the answers are what the old way gave, and
  * a draw's lookups make no whole-class copy (counted, not timed, so the test
@@ -248,8 +248,8 @@ describe('a draw makes no copy of the whole class’s work', { timeout: 120000 }
 
   it('the Dashboard draw with Roll Call counts the class once and reads only the chosen piece', () => {
     seed();
-    runInThisContext(appSource('teacher/dash-inbox-rollcall.js'), {
-      filename: 'teacher/dash-inbox-rollcall.js',
+    runInThisContext(appSource('teacher/dash-inbox-rollcall.ts'), {
+      filename: 'teacher/dash-inbox-rollcall.ts',
     });
     const ids = getStudents(CID).map(s => s.id);
     const calls = { workCounts: 0, classWorkCounts: 0, workInIds: 0, workStateOf: 0 };

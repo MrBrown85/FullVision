@@ -8,7 +8,7 @@
  *
  * One failed file: with one entry, a file that does not download stops every file, so shared/entry-guard.js turns
  * the hopping logo into This Page Could Not Open with Try Again, in a student's words (its tag says
- * data-fv-words="student"). Its screen is its own, over the first frame: s/student.js draws over #app, and a file
+ * data-fv-words="student"). Its screen is its own, over the first frame: s/student.ts draws over #app, and a file
  * after it that throws must not leave the half-loaded page on top. A file blocked, a file that throws as it runs,
  * a file that never arrives (45 s with nothing), and a load slower than two minutes in all that keeps arriving
  * (never the screen); Try Again reloads, and with the file back the page opens. The student page loads no Sentry
@@ -25,7 +25,7 @@ import { posix } from 'node:path';
 const FILES = entryImports(readFileSync('s/entry.js', 'utf-8'), 's/entry.js');
 /* Every module the page runs, in the order the browser runs them: each file's imports first, in the order written,
    then the file (scripts/modules/entry-checks.mjs runOrder, which this spec cannot import: it reads import.meta). */
-const IMPORT = /^[ \t]*(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/gm;
+const IMPORT = /^[ \t]*(?:import|export)(?!\s+type\s*[{*])\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])(\.{1,2}\/[^'"\n]+)\1/gm;
 function runOrder(roots) {
   const done = new Set();
   const order = [];
@@ -40,14 +40,18 @@ function runOrder(roots) {
   return order;
 }
 const ORDER = runOrder(FILES);
-const MODULES = new Set(ORDER);
+/* The names the browser asks for, back to the source files (the old build serves each app .ts as the .js it was). */
+const sourceNames = () => new Map(ORDER.map(f => [builtFile(f), f]));
 
 /* The file a test fails to download. On a build it is inside the entry's own file (builtFile gives none), so there
    the entry's file is the one that fails, read from the built page's tag. */
 const gone = rel => '**/' + (builtFile(rel) || entryFile('s/index.html').slice(1));
 /* The file a test adds a throw to or holds back. A build has it inside a bigger file, so there the test takes
-   the first chunk the entry imports, the one the build names for shared/html.js. */
-const part = rel => (builtFile(rel) === rel ? rel : builtFile('shared/html.js'));
+   the first chunk the entry imports, the one the build names for shared/html.ts. */
+const part = rel => {
+  const file = builtFile(rel);
+  return file === rel || file === rel.replace(/\.ts$/, '.js') ? file : builtFile('shared/html.ts');
+};
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -61,9 +65,11 @@ test.beforeEach(async ({ page, browserName }) => {
 /* Each module, as it starts to run, adds its path to window.__fvRan. A file the page imports later (its grade files,
    Send Work) is not one of them. */
 async function markModules(page) {
+  const SOURCE = sourceNames();
   await page.route(/\.js(\?.*)?$/, async route => {
-    const rel = new URL(route.request().url()).pathname.slice(1);
-    if (!MODULES.has(rel)) return route.continue();
+    const asked = new URL(route.request().url()).pathname.slice(1);
+    const rel = SOURCE.get(asked);
+    if (!rel) return route.continue();
     const res = await route.fetch();
     const body = `(globalThis.__fvRan ||= []).push(${JSON.stringify(rel)});\n` + (await res.text());
     await route.fulfill({ response: res, body });
@@ -78,7 +84,7 @@ async function oldPage(page) {
     const html = await res.text();
     const block = /<script[^>]*entry-guard\.js"[^>]*><\/script>\s*<script[^>]*data-fv-entry><\/script>/;
     expect(html).toMatch(block);
-    const tags = FILES.map(f => `<script type="module" src="/${f}"></script>`).join('\n    ');
+    const tags = FILES.map(f => `<script type="module" src="/${builtFile(f)}"></script>`).join('\n    ');
     await route.fulfill({ response: res, body: html.replace(block, tags) });
   });
 }
@@ -141,7 +147,7 @@ async function expectCouldNotOpen(page, hint, urls, browserName) {
   });
   expect(top).toBe(true);
   // The page behind it is quiet: #app inert and its live region off, so neither Tab nor a screen reader reaches what
-  // s/student.js may have drawn there.
+  // s/student.ts may have drawn there.
   await expect(page.locator('#app')).toHaveAttribute('inert', '');
   await expect(page.locator('#app')).toHaveAttribute('aria-live', 'off');
   const stops = [];
@@ -171,7 +177,7 @@ test('a file that does not download: This Page Could Not Open, and Try Again ope
 }) => {
   const urls = watchRequests(page);
   let blocked = true;
-  await page.route(gone('s/rec-data.js'), route => (blocked ? route.abort() : route.continue()));
+  await page.route(gone('s/rec-data.ts'), route => (blocked ? route.abort() : route.continue()));
   await page.goto('/s/#demo-card');
   await expectCouldNotOpen(page, WAIT, urls, browserName);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-fv-entry-ran'))).toBe(false);
@@ -190,10 +196,10 @@ test('a file after student.js that throws as it runs: the screen stays on top wh
   const urls = watchRequests(page);
   const thrown = [];
   page.on('pageerror', e => thrown.push(e.message));
-  // The real file, with a throw after it: it loads and links, then stops as it runs. s/app.js comes after
-  // s/student.js, whose DOMContentLoaded draws the page into #app. (On a build the throw is in the first chunk.)
-  expect(FILES.indexOf('s/app.js')).toBeGreaterThan(FILES.indexOf('s/student.js'));
-  await page.route('**/' + part('s/app.js'), async route => {
+  // The real file, with a throw after it: it loads and links, then stops as it runs. s/app.ts comes after
+  // s/student.ts, whose DOMContentLoaded draws the page into #app. (On a build the throw is in the first chunk.)
+  expect(FILES.indexOf('s/app.ts')).toBeGreaterThan(FILES.indexOf('s/student.ts'));
+  await page.route('**/' + part('s/app.ts'), async route => {
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + "\nthrow new Error('a file that breaks');\n" });
   });
@@ -246,7 +252,7 @@ test('a load slower than two minutes that keeps arriving: the logo the whole way
   page,
 }) => {
   needsSourceFiles(test, 'it holds module files back one at a time');
-  const files = ['s/rec-data.js', 's/student.js', 'shared/student-view.js', 's/app.js'];
+  const files = ['s/rec-data.ts', 's/student.ts', 'shared/student-view.ts', 's/app.ts'].map(f => builtFile(f));
   const release = await openHolding(page, files);
   // A file every 40 s, four of them: 160 s in all, and never 45 s with nothing.
   for (const rel of files) {
@@ -263,7 +269,7 @@ test('a file that never arrives: the screen after 45 s with nothing, and the pag
   browserName,
 }) => {
   const urls = watchRequests(page);
-  const late = part('s/rec-data.js');
+  const late = part('s/rec-data.ts');
   const release = await openHolding(page, [late]);
   await page.clock.runFor(30_000);
   await expect(screenOf(page)).toHaveCount(0);

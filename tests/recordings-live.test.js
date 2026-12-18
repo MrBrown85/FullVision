@@ -1,9 +1,9 @@
 /**
- * The live halves of the recordings seam (audio submissions, slice A9): s/rec-data-live.js (RecDataLive, the
- * student page's rec-* routes) and shared/data-recordings-live.js (RecordingDataLive, the teacher's four calls),
+ * The live halves of the recordings seam (audio submissions, slice A9): s/rec-data-live.ts (RecDataLive, the
+ * student page's rec-* routes) and shared/data-recordings-live.ts (RecordingDataLive, the teacher's four calls),
  * with a stand-in edge function and database.
  *
- * - Every route RecDataLive asks is in the student page's allow-list (CLASS_ROUTES in s/app.js) and served by the
+ * - Every route RecDataLive asks is in the student page's allow-list (CLASS_ROUTES in s/app.ts) and served by the
  *   edge function (RECORDING_ROUTES).
  * - A part: started with its base type (no codec), uploaded to the link with that type, finished; a refusal
  *   rejects with the server's code.
@@ -15,9 +15,9 @@ import { runInThisContext } from 'vm';
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
 
 const load = file => runInThisContext(appSource(file), { filename: file });
-load('shared/recording-model.js');
-load('s/rec-data-live.js');
-load('shared/data-recordings-live.js');
+load('shared/recording-model.ts');
+load('s/rec-data-live.ts');
+load('shared/data-recordings-live.ts');
 
 const PART = {
   id: 'p1',
@@ -64,11 +64,11 @@ beforeEach(() => {
 
 describe('RecDataLive', () => {
   it('asks only routes the page allows and the edge function serves', async () => {
-    const app = appSource('s/app.js');
-    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {');
+    const app = appSource('s/app.ts');
+    expect(app).toMatch(/var CLASS_ROUTES = Object\.assign\(\{\}, window\.RecDataLive\?\.ROUTES, \{/);
     expect(Object.keys(window.RecDataLive.ROUTES).length).toBe(13); // rec-part-split (2026120203) made it 13
-    const src = appSource('s/rec-data-live.js');
-    const routes = [...new Set([...src.matchAll(/ask\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();
+    const src = appSource('s/rec-data-live.ts');
+    const routes = [...new Set([...src.matchAll(/ask(?:<[^(]*>)?\s*\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();
     expect(routes.length).toBe(13);
     for (const r of routes) {
       expect(Object.hasOwn(RECORDING_ROUTES, r), r).toBe(true);

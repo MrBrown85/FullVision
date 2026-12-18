@@ -1,6 +1,6 @@
 /**
  * A view that takes the student list's room (the Assignments calendar, Bulk Edit: data-hides-student-list;
- * teacher/student-list-keep.js). In such a view the toolbar's class picker always shows, whatever the saved
+ * teacher/student-list-keep.ts). In such a view the toolbar's class picker always shows, whatever the saved
  * sidebar preference (teacher/assignments.css), and the app's sidebar button is dimmed and does nothing: it
  * is aria-disabled, kept in its place, named "The Student List Is Hidden Here", and ui.js does not toggle
  * through it. Leaving the view gives it back, and the list follows the preference again. Switching class in
@@ -38,7 +38,7 @@ function dock() {
 }
 
 /* What ui.js's click handler does with the button: toggle unless a view holds the list. */
-const ui = appSource(new URL('../teacher/ui.js', import.meta.url));
+const ui = appSource(new URL('../teacher/ui.ts', import.meta.url));
 const css = readFileSync(new URL('../teacher/assignments.css', import.meta.url), 'utf-8');
 
 beforeEach(async () => {

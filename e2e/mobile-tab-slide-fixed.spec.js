@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* A tapped tab slides the page (teacher-mobile/tab-slide.js), and what the page holds fixed on screen stays where it
+/* A tapped tab slides the page (teacher-mobile/tab-slide.ts), and what the page holds fixed on screen stays where it
    is while it slides: Observe's + button comes in at its own height above the tab bar, never low in it, and does
    not jump when the move ends (Colin, Dec 6 2026: it "starts clipped into the bottom menu bar then jumps above
    it"); and Bulletins' two buttons slid in at the top before the feed had loaded: "jarring"). In Safari the screens run on under the toolbar, taller than what fixed measures from, so a copy's fixed

@@ -1,5 +1,5 @@
 /**
- * Grading a recording, A5: the pure parts (teacher/grader-audio-model.js, grader-audio-keymap.js) —
+ * Grading a recording, A5: the pure parts (teacher/grader-audio-model.ts, grader-audio-keymap.js) —
  * comments at a moment, the mark a level click leaves, the part strip's shares, a typed time and the keys.
  */
 import { appSource } from './helpers/app-source.js';
@@ -7,8 +7,8 @@ import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 for (const f of ['grader-audio-model', 'grader-audio-keymap']) {
-  runInThisContext(appSource(new URL(`../teacher/${f}.js`, import.meta.url)), {
-    filename: `teacher/${f}.js`,
+  runInThisContext(appSource(new URL(`../teacher/${f}.ts`, import.meta.url)), {
+    filename: `teacher/${f}.ts`,
   });
 }
 const M = window.GraderAudioModel;

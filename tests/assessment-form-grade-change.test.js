@@ -1,6 +1,6 @@
 /**
  * The assessment form asks before a save that moves grades, and offers
- * Undo after it (teacher/grade-change.js; Colin, Nov 16: "when doing things
+ * Undo after it (teacher/grade-change.ts; Colin, Nov 16: "when doing things
  * that change grade math, give teachers a warning prompt before making
  * changes, provide undo as well"). The same rule as the Assignments List:
  * a Factor always; a Category in a Letter or Both class, or into or out of

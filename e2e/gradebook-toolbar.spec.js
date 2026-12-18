@@ -1,6 +1,6 @@
 /**
  * The Gradebook's toolbar and filter panel, in the Assignments toolbar's
- * "Three Things" style (teacher/gradebook-toolbar.js; Colin, Nov 25): Search
+ * "Three Things" style (teacher/gradebook-toolbar.ts; Colin, Nov 25): Search
  * with Filter in its end, Show (All, To Grade, To Return, Questions), a chip
  * for each filter that is on, ⋯ (Print Grades, Export) and + New Assessment;
  * the filter panel (Category, Competencies with folders, Modules) floating over

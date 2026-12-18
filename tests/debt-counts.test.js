@@ -7,6 +7,7 @@ import {
   countTwoSpellings,
   countCacheClears,
   countLoadChecks,
+  countLooseTypes,
   countVar,
   countImportant,
   countBridged,
@@ -46,6 +47,18 @@ describe('debt counts', () => {
     const src =
       'el.innerHTML = s; el.innerHTML += t; el.outerHTML = u; el.insertAdjacentHTML("beforeend", v); el.textContent = w; x = el.innerHTML;';
     expect(countInnerHtml(parse(src))).toBe(4);
+  });
+
+  it('counts any written as a type, in a label, a .ts file and a .d.ts file, and not the word in a sentence', () => {
+    const js = [
+      '/** Takes any score. @param {any} a @param {{ b: any, c: string }} d @returns {Record<string, any>} any of them */',
+      'function f(a, d) { return /** @type {any[]} */ (a); } // {any}',
+      "const s = '{any}';",
+    ].join('\n');
+    expect(countLooseTypes(js, 'shared/x.js')).toBe(4);
+    const ts = "// any\nfunction f(a: any, b = 'any'): any[] { const any = 1; return a as any; }";
+    expect(countLooseTypes(ts, 'shared/x.ts')).toBe(3);
+    expect(countLooseTypes('/* any */ interface X { a: any; any_b: string; c: "any" }', 'types/x.d.ts')).toBe(1);
   });
 
   it('counts a field read in both spellings once per chain', () => {

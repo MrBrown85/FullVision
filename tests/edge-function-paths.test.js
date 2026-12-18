@@ -77,7 +77,7 @@ function helpSlugs() {
 }
 
 function routerRoutes() {
-  const block = read('teacher/router.js').match(/var _routes = \{([\s\S]*?)\};/);
+  const block = read('teacher/router.ts').match(/var _routes(?:: [^=]+)? = \{([\s\S]*?)\};/);
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
 }
 
@@ -110,7 +110,7 @@ describe('the edge function runs on pages only', () => {
       '/teacher/app.html',
       '/s/index.html',
       '/teacher-mobile/index.html',
-      '/shared/data.js',
+      '/shared/data.ts',
       '/sw.js',
       '/manifest.json',
       '/vendor/supabase.min.js',
@@ -146,7 +146,7 @@ describe('the edge function runs on pages only', () => {
   });
 
   it('"*" in an excluded path crosses folders (URLPattern), and an exclusion never swallows a page', () => {
-    expect(runs('/shared/data.js')).toBe(false);
+    expect(runs('/shared/data.ts')).toBe(false);
     expect(runs('/vendor/pdfjs/cmaps/H.bcmap')).toBe(false);
     expect(runs('/sw.js')).toBe(false);
     expect(runs('/help/img/create-a-class.jpg')).toBe(false);

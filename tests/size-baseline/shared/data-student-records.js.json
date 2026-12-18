@@ -1,7 +1,0 @@
-{
-  "lines": 422,
-  "functions": {
-    "_persistModulesToCanonical": 61,
-    "_persistModulesToCanonical > _runListSave callback 1": 54
-  }
-}

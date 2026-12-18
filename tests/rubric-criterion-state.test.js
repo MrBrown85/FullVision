@@ -1,16 +1,16 @@
 /**
  * What one rubric criterion shows for one student, on the desktop
- * (_criterionState in teacher/assign-card-list.js) and the phone (_critState
- * in teacher-mobile/tab-grade.js). A criterion is saved under one key, so
+ * (_criterionState in teacher/assign-card-list.ts) and the phone (_critState
+ * in teacher-mobile/tab-grade.ts). A criterion is saved under one key, so
  * neither ever reports "mixed". Both functions sit inside larger modules, so
  * each is cut out of its file and run with the same three helpers it uses.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 
 function cutOut(file, name) {
-  const src = readFileSync(file, 'utf-8');
+  const src = appSource(file);
   const start = src.indexOf('function ' + name + '(');
   if (start < 0) throw new Error(name + ' not found in ' + file);
   let depth = 0;
@@ -52,25 +52,25 @@ describe('a rubric criterion never reads as mixed', () => {
     'another assessment only': { level: 0, mod: 0, mixed: false },
   };
   it.each(cases)('desktop, %s', (label, rows) => {
-    const state = build('teacher/assign-card-list.js', '_criterionState', { s1: rows });
+    const state = build('teacher/assign-card-list.ts', '_criterionState', { s1: rows });
     expect(state('c', 's1', 'a1', CRIT)).toEqual(desktop[label]);
   });
   it.each(cases)('phone, %s', (label, rows) => {
-    const state = build('teacher-mobile/tab-grade.js', '_critState', { s1: rows });
+    const state = build('teacher-mobile/tab-grade.ts', '_critState', { s1: rows });
     const want = { ...desktop[label] };
     // The phone passes + and - through normalizeScoreMod; the desktop shows them raw.
     if (want.level) want.mod = normalizeScoreMod(want.level, want.mod);
     expect(state('c', 's1', 'a1', CRIT)).toEqual(want);
   });
   it('a criterion without an id has no state', () => {
-    expect(build('teacher/assign-card-list.js', '_criterionState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual(
+    expect(build('teacher/assign-card-list.ts', '_criterionState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual(
       {
         level: 0,
         mod: 0,
         mixed: false,
       },
     );
-    expect(build('teacher-mobile/tab-grade.js', '_critState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual({
+    expect(build('teacher-mobile/tab-grade.ts', '_critState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual({
       level: 0,
       mod: 0,
       mixed: false,

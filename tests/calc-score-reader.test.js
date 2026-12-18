@@ -1,5 +1,5 @@
 /**
- * shared/calc.js reads scores in one place (student page build plan 1.3,
+ * shared/calc.ts reads scores in one place (student page build plan 1.3,
  * S0-T1). Every score, status, points score, Complete/Incomplete mark,
  * Overall Comment and DIBELS number goes through the _scoreRead object, and the
  * set of scores in use is part of every cache key, so the scores a student
@@ -21,11 +21,11 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
-const SOURCE = appSource(join(ROOT, 'shared/calc.js'));
+const SOURCE = appSource(join(ROOT, 'shared/calc.ts'));
 
 /* ── The source guard ────────────────────────────────────────── */
 
-/* Every function in shared/data.js that reads a score, a status, a comment,
+/* Every function in shared/data.ts that reads a score, a status, a comment,
    a tick or a DIBELS number without writing one. calc.js may not name any
    of them outside _scoreRead: not to call it, not through window or
    globalThis, not to keep it under another name. */

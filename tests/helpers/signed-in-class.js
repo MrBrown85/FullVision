@@ -8,8 +8,8 @@ import { makeFakeSupabase, settle } from './fake-supabase.js';
 import { syntheticClass } from '../eval-fixture.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Production loads the outbox next to shared/data.js; so do these tests.
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), { filename: 'shared/offline-queue.js' });
+// Production loads the outbox next to shared/data.ts; so do these tests.
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), { filename: 'shared/offline-queue.ts' });
 
 // The page's toast needs a document these tests do not have; a save cut off by a test's end may raise it.
 globalThis.showSyncToast = () => {};

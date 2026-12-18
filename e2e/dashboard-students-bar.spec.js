@@ -1,6 +1,6 @@
 /**
  * The Dashboard's toolbar and Students bar, in the Assignments bar's style
- * (teacher/dash-overview.js; Colin, Nov 25): the page toolbar holds the class
+ * (teacher/dash-overview.ts; Colin, Nov 25): the page toolbar holds the class
  * picker and Class Settings (a tinted button) and no count label; the
  * Students bar runs Students N, Cards | Grid, Search, Show (All, Flagged with
  * its count badge), a gap and the sort menu. Demo Mode, Science 8.

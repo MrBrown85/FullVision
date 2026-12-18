@@ -9,7 +9,7 @@
 // shared/sentry-init.js. Sentry is in the EU; student data stays in Canada.
 
 // The sealed frame a teacher's web page or EPUB handout opens in
-// (shared/handout-frame.html, shared/handout-viewer.js; Colin's call of Nov
+// (shared/handout-frame.html, shared/handout-viewer.ts; Colin's call of Nov
 // 17 2026). Its scripts must run, so it gets a policy of its own, and
 // `sandbox` without allow-same-origin gives it an origin of its own even if
 // the address is opened alone: nothing in it reaches a page's storage,
@@ -102,7 +102,7 @@ export default async function handler(request, context) {
     `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'unsafe-inline'`,
     "img-src 'self' data: blob:",
-    // Recordings play only object URLs the page fetched itself (shared/audio-player.js).
+    // Recordings play only object URLs the page fetched itself (shared/audio-player.ts).
     "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self'${supabaseSources(supabaseUrl)} ${SENTRY_INGEST}${github}`,

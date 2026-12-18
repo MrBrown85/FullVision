@@ -1,5 +1,5 @@
 /**
- * Sending work from a real card (S5-W1; s/send.js): `work` beside `page`,
+ * Sending work from a real card (S5-W1; s/send.ts): `work` beside `page`,
  * then send-start or replace, each page and thumbnail put to its upload
  * link, send-finish, unsend and file-links.
  *
@@ -11,7 +11,7 @@
  * own rules and every page is read and checked by the route before it is
  * handed in, so the pages here are real JPEGs. The shrinking is a stand-in
  * for PhotoShrink.prepare; the device's store is a stand-in for IndexedDB
- * with the same shape as shared/photo-queue.js's.
+ * with the same shape as shared/photo-queue.ts's.
  */
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -52,7 +52,7 @@ async function logOut(page) {
   await page.click('.sp-logout [data-act="card-done"]');
 }
 
-// shared/photo-queue.js's store, kept in memory: the same five calls, the same shapes.
+// shared/photo-queue.ts's store, kept in memory: the same five calls, the same shapes.
 function memoryStore() {
   const rows = new Map();
   return {
@@ -161,7 +161,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     expect(page.root().innerHTML).toBe(drawn);
     expect(drawn).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
     expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
-    expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
+    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
     expect(page.storageCalls).toEqual([]);
   });
 });

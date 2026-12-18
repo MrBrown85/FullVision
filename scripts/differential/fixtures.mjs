@@ -26,7 +26,7 @@ const CAT = ['ca700000-0000-4000-8000-000000000001', 'ca700000-0000-4000-8000-00
 
 // The learning map of e2e/helpers.js with ids as the server makes them, so a
 // competency score and a hand-set level are sent as they are live
-// (shared/data.js sends a tag score only for a tag id the server could know).
+// (shared/data.ts sends a tag score only for a tag id the server could know).
 const SUBJECT = '5c180000-0000-4000-8000-000000000001';
 const SECTIONS = [1, 2, 3].map(n => '5ec00000-0000-4000-8000-' + hex(n));
 const TAGS = [1, 2, 3].map(n => '7a600000-0000-4000-8000-' + hex(n));

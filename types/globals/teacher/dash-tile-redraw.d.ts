@@ -1,3 +1,3 @@
-// What teacher/dash-tile-redraw.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/dash-tile-redraw.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var DashTileRedraw: typeof import('../../../teacher/dash-tile-redraw.js').DashTileRedraw;
+declare var DashTileRedraw: typeof import('../../../teacher/dash-tile-redraw.ts').DashTileRedraw;

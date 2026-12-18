@@ -8,6 +8,6 @@ interface TeamRow {
   canRemove: boolean;
 }
 interface Window {
-  /** s/team.js: the hooks s/send.js and s/app.js call. */
-  TeamSend: { blockHtml(send: any, p: any): string; demoHash(hash: string): string };
+  /** s/team.ts: the hooks s/send.ts and s/app.ts call. */
+  TeamSend: { blockHtml(send: StudentSendJob, p: SvPiece): string; demoHash(hash: string): string };
 }

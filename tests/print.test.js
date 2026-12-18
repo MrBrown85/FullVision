@@ -184,7 +184,7 @@ describe('print-mode', () => {
 
 describe('print-sheet', () => {
   /**
-   * The eight-to-a-page print sheet in teacher/qr-slips.js
+   * The eight-to-a-page print sheet in teacher/qr-slips.ts
    * (docs/plans/student-page-build-plan.md, S3-T1): sheetPages lays any list
    * out as letter pages of eight cells, printSheet prints them, and student
    * cards are drawn through both.
@@ -314,7 +314,7 @@ describe('print-sheet', () => {
 describe('print-file-names', () => {
   /**
    * Save as PDF names the file from document.title as print() runs, so each
-   * print names itself (teacher/ui.js printFileName, setPrintTitle,
+   * print names itself (teacher/ui.ts printFileName, setPrintTitle,
    * printThen): what was printed, then the student, class and term.
    */
   const DASH = ' – ';
@@ -451,22 +451,22 @@ describe('print-file-names', () => {
     });
 
     it('student cards pass their names to the print', () => {
-      const slips = appSource('teacher/qr-slips.js');
+      const slips = appSource('teacher/qr-slips.ts');
       expect(slips).toMatch(/\}, titleParts\);/);
-      expect(appSource('teacher/student-cards.js')).toMatch(
+      expect(appSource('teacher/student-cards.ts')).toMatch(
         /QrSlips\.sheetTitle\('Student Card', items, '', printClassName\(course\)\)/,
       );
     });
 
     it('the DIBELS sheet names its frame and the page while it prints', () => {
-      const src = appSource('teacher/assign-dibels.js');
+      const src = appSource('teacher/assign-dibels.ts');
       const body = src.slice(src.indexOf('function printDibels('), src.indexOf('frame.remove();'));
       expect(body.replace(/\s+/g, ' ')).toContain(
         "printFileName([ a.title || 'DIBELS 8 Benchmark', printClassName(course), DIBELS_PERIOD_NAMES[period], ])",
       );
       expect(body).toContain('esc(fileName)');
       // (the type cast around frame.contentWindow puts a ")" before ".print()")
-      expect(body.indexOf('setPrintTitle([fileName])')).toBeLessThan(body.indexOf('contentWindow).print()'));
+      expect(body.indexOf('setPrintTitle([fileName])')).toBeLessThan(body.search(/contentWindow\s*\)\.print\(\)/));
       expect(body).toContain('restoreTitle();');
     });
   });

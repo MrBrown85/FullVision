@@ -1,5 +1,5 @@
 /**
- * The Dashboard's Bulletins tile (teacher/dash-bulletins.js): which three
+ * The Dashboard's Bulletins tile (teacher/dash-bulletins.ts): which three
  * bulletins show and in what order, the kind label, the Seen by line, the
  * empty, not-offered and Student Page off tiles, and Just Now. The drawing and
  * its height are tried in a browser (e2e/dashboard-bulletins-tile.spec.js).

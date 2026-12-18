@@ -9,7 +9,7 @@
  * 3. Signed in: a day goes out as set_quiz_write_later with a key made here, and wins over a bundle read before the
  *    server answers.
  * 4. The student's page: a card dated by the student's day and "Opens <day>", and a quiz given back while the answers
- *    wait (s/quiz-later.js, StudentQuizModel.resultFrom, StudentQuizView), and the same in Preview as Student.
+ *    wait (s/quiz-later.ts, StudentQuizModel.resultFrom, StudentQuizView), and the same in Preview as Student.
  */
 import { appScript } from './helpers/app-source.js';
 import './setup.js';
@@ -23,10 +23,10 @@ import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } fro
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const run = f => runInThisContext(appScript(resolve(root, f)), { filename: f });
-run('shared/offline-queue.js');
-run('s/quiz-model.js');
-run('s/quiz-view.js');
-run('s/quiz-later.js');
+run('shared/offline-queue.ts');
+run('s/quiz-model.ts');
+run('s/quiz-view.ts');
+run('s/quiz-later.ts');
 
 const PLANT = 'sci8-quiz-plant-growth';
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -45,8 +45,8 @@ describe('Writes Later in Demo Mode', () => {
     doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
-    run('teacher/quiz-card-grade.js');
-    run('teacher/quiz-card-later.js');
+    run('teacher/quiz-card-grade.ts');
+    run('teacher/quiz-card-later.ts');
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = flags;

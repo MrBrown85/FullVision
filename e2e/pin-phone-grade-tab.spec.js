@@ -1,6 +1,6 @@
 /**
  * Pins what the phone's Grade tab does today, before any split of
- * teacher-mobile/tab-grade.js. Demo Mode, Science 8, 375 x 667: a level, +
+ * teacher-mobile/tab-grade.ts. Demo Mode, Science 8, 375 x 667: a level, +
  * and clear on one competency; Missing, Excused and Late on one student;
  * Complete and Incomplete; the Set To toast's Undo; an Overall Comment and
  * a criterion comment kept after a reload; and a level and a status set on

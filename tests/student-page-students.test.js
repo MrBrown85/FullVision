@@ -1,8 +1,8 @@
 /**
  * Per-student options on the Student Page (docs/plans/per-student-options-plan.md,
- * Layout A): the data layer (shared/data-reflect.js, getStudentPageOptions,
+ * Layout A): the data layer (shared/data-reflect.ts, getStudentPageOptions,
  * setStudentPageOptions, loadStudentPageOptions, effectiveShowOverallGrade)
- * and the Students list's additions (teacher/student-page-students.js).
+ * and the Students list's additions (teacher/student-page-students.ts).
  *
  * - On this device (Demo Mode): kept in gb-student-page-options-<cid>,
  *   nothing sent.

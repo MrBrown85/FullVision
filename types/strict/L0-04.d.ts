@@ -12,6 +12,9 @@ export interface WritingRun {
   sub?: boolean;
 }
 
+/** The marks a run carries, as the paste cleaner gathers them (a run without its words). */
+export type PasteMarks = Omit<WritingRun, 'x'>;
+
 /** One list item. */
 export interface WritingItem {
   c: WritingRun[];
@@ -35,7 +38,7 @@ export interface PasteLine {
   space: boolean;
 }
 
-/** The paste builder (shared/writing-paste-lines.js): text in, a document out. */
+/** The paste builder (shared/writing-paste-lines.ts): text in, a document out. */
 export interface PasteBuilder {
   cell: boolean;
   blocks: WritingBlock[];
@@ -46,6 +49,13 @@ export interface PasteBuilder {
   lastList: WritingBlock | null;
   pre: boolean;
   cellRuns(): WritingRun[];
+  text(s: string, marks: PasteMarks): void;
+  br(): void;
+  block(kind: string, isPre: boolean, fn: () => void): void;
+  list(tag: string, fn: () => void): void;
+  listItem(lvl: number | null, fn: () => void): void;
+  wordItem(it: { t: string; lvl: number }, fn: () => void): void;
+  table(el: Element, cellFn: (cell: Element, b: PasteBuilder) => void): void;
   done(trim: boolean): { v: 1; blocks: WritingBlock[] };
 }
 
@@ -58,7 +68,7 @@ export interface WritingDoc {
   blocks: WritingBlock[];
 }
 
-/** One submission's writing as the grader holds it (shared/writing-work.js). */
+/** One submission's writing as the grader holds it (shared/writing-work.ts). */
 export interface WrittenWork {
   body?: WritingDoc;
   comments?: unknown[];
@@ -143,7 +153,7 @@ export interface SentryEvent {
   sdk?: { settings?: Record<string, unknown> };
 }
 
-/** The four drafted descriptors for a competency, keyed 4 to 1 (shared/rubric-draft.js). */
+/** The four drafted descriptors for a competency, keyed 4 to 1 (shared/rubric-draft.ts). */
 export interface LevelDraft {
   generic: boolean;
   levels: Record<string, string>;
@@ -153,7 +163,7 @@ export interface LevelDraft {
 /** A teacher's saved wording for a competency: level number to text. */
 export type SavedWording = Record<string, string>;
 
-/** One column of a rubric's scale (shared/rubric-scale.js): its number, name and the step it counts as. */
+/** One column of a rubric's scale (shared/rubric-scale.ts): its number, name and the step it counts as. */
 export interface RubricColumn {
   k: number;
   name: string;

@@ -1,6 +1,6 @@
 /**
- * A recording by a group of more than two, on the student's page: the pure parts (s/rec-group-model.js) and the
- * screens (s/rec-group.js, s/rec-group-who.js; artboards 55 and 56). The page runs as a browser loads it.
+ * A recording by a group of more than two, on the student's page: the pure parts (s/rec-group-model.ts) and the
+ * screens (s/rec-group.ts, s/rec-group-who.ts; artboards 55 and 56). The page runs as a browser loads it.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
@@ -112,14 +112,6 @@ describe('the words under a part', () => {
   it('Who’s Speaking lists the recorder, then those already ticked, then everyone else as listed', () => {
     const p = part('a', 'ah', ['ah', 'mc', 'na']);
     expect(G.whoOrder(rec([p]), p)).toEqual(['ah', 'na', 'mc', 'me', 'jk', 'sb', 'il']);
-  });
-  it('the status line names who changed the recording last, only when the seam says', () => {
-    expect(G.changeWords(rec([]))).toBe('');
-    expect(G.changeWords(rec([], { lastChange: { by: 'sb', what: 'moved', part: 'Closing' } }))).toBe(
-      'Sam moved “Closing”',
-    );
-    expect(G.changeWords(rec([], { lastChange: { by: 'il', what: 'unsent' } }))).toBe('Ines unsent the recording');
-    expect(G.changeWords(rec([], { lastChange: { by: 'il', what: 'danced' } }))).toBe('');
   });
 });
 

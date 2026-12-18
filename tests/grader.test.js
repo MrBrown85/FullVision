@@ -1,6 +1,6 @@
 /**
- * shared/grader.js and shared/grade-state.js as they start (S0-T2): every
- * Grader action is a pass-through to one writer in shared/data.js, with the
+ * shared/grader.ts and shared/grade-state.ts as they start (S0-T2): every
+ * Grader action is a pass-through to one writer in shared/data.ts, with the
  * arguments the grader dialog passed before, and gives back what the writer
  * gives back; GradeState calls every save Returned and keeps nothing.
  *
@@ -30,7 +30,7 @@ function standIn(name, answer) {
 
 /* ── S1-T1: the gradebook's and Class Results' actions ──────────────────
    The same check for the actions the gradebook and Class Results brought
-   (shared/grader.js, "The gradebook and Class Results"). Some call two
+   (shared/grader.ts, "The gradebook and Class Results"). Some call two
    writers, so a row lists them in order:
    [action, its arguments, [[writer, its arguments], …], what GradeState
    hears]. The action gives back the answer of the writer marked `true`.

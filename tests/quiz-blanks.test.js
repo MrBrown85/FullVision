@@ -1,6 +1,6 @@
 /**
  * Fill in the Blanks (Quiz Answers Board, Stage 4, slice T2; docs/decisions/2026-12-05-quiz-type-storage.md, 3):
- * the body and key as save_quiz checks them (shared/data-quiz-kinds.js), Count As Right's form, Demo Mode's store
+ * the body and key as save_quiz checks them (shared/data-quiz-kinds.ts), Count As Right's form, Demo Mode's store
  * and a copied quiz keeping the body, the card's rows and Class Results' most missed word, what the edge function
  * passes to a student (the body, the answer object; the key only once returned, never the rules), how the student's
  * page reads it, and Demo Mode's sample quiz. The marking: tests/quiz-overrides-golden.test.js. The Quiz Creator:
@@ -185,7 +185,7 @@ describe('a returned or open Fill in the Blanks, as the edge function sends it',
 });
 
 describe('a Fill in the Blanks on the student’s page', () => {
-  runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+  runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'blanks', prompt: 'Fill in the blanks.', points: 2, multiple: false };
 

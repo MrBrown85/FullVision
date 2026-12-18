@@ -1,9 +1,11 @@
 # Check and Hand In
 
-The student page's send screen (`s/send*.js`, `s/send.css`, `s/writing-view.js`), as the board approved on Dec 4 2026: `docs/decisions/2026-12-04-check-and-hand-in.md`.
+The student page's Hand In screens and cards (`docs/decisions/2026-12-04-check-and-hand-in.md`, `docs/decisions/2026-12-04-handed-in-stays.md`). Built and released in #2363.
 
-Released in #2363 (`docs/releases/2026-12-04-2363.md`), from #2362: the title Check and Hand In; Hand It In and Hand It In Late with an upload icon; one Help button in the header opening "Where Is Your Work?" (Google Docs, Word, Pages), in place of the two It's in … buttons; a Done button on Write It Here; Hand It In the only filled button once something is added; Handed In with the time as "p.m." and Back to Assignments with a list icon.
+Not built:
 
-Also built: line icons before Use the Camera, Choose a File, Write It Here, Retake, Choose Another File, Choose a PDF Instead and Hand In a PDF (the others already had one); the failure screens follow the verb ("Hand In Page 2 Again", "Hand It In Again", "Not Handed In", "Not Handed In Yet", "Page 2 Wasn’t Handed In", "Keep It Handed In", "Not handed in, page 1").
+- The long sentences on these screens still say "send" and "sent" (for example "Finish by 4:12, or you'll need to send both pages again").
+- The Chromebook's pinned Hand In bar (`Chromebook.dc.html`).
+- Motion between the student page's tabs and screens (lane C of the board). Unsure: built since?
 
-Not built: the long sentences on these screens still say "send" and "sent" (Colin's ruled words, for example "Finish by 4:12, or you’ll need to send both pages again", "There’s nothing sent to replace"); the Chromebook's pinned Hand In bar (`Chromebook.dc.html`); the recording screens' own buttons (the recording lane).
+Waits on Colin: My Learning's row for work waiting still says Sent. The front page's picture of the student page still shows Send My Work until the pictures are retaken.

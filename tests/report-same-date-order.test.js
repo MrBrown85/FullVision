@@ -1,6 +1,6 @@
 /**
  * The report's list of a competency's work puts same-date pieces in the
- * order the grades count them in (S0-F1e): teacher/report-blocks.js
+ * order the grades count them in (S0-F1e): teacher/report-blocks.ts
  * _sectionWork asks calc.js (samePieceDateOrder) and keeps no order of its
  * own. Next Steps' "Latest" line, Progress in One Area's "Latest", "Best"
  * and list, and Ways to Support at Home read that list.

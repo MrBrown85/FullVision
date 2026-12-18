@@ -3,7 +3,7 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(appSource(file), { filename: file });
-load('s/rec-link-check.js');
+load('s/rec-link-check.ts');
 const C = t => window.RecLinkCheck.check(t);
 
 describe('a pasted link', () => {

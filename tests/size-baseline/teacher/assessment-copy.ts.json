@@ -1,0 +1,15 @@
+{
+  "lines": 1344,
+  "functions": {
+    "_dialog": 74,
+    "describePatch": 55,
+    "offerLinkedEdit": 86,
+    "offerLinkedEdit > then callback 1": 83,
+    "offerLinkedEdit > then callback 1 > then callback 1": 76,
+    "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 60,
+    "planCopy": 68,
+    "planLinkedEdit": 81,
+    "reviewPlans": 88,
+    "reviewPlans > Promise callback 1": 82
+  }
+}

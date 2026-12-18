@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import * as appLevel from '../shared/app-level.js';
+import * as appLevel from '../shared/app-level.ts';
 
-// shared/supabase.js imports these; run as text here, it reads them as globals.
+// shared/supabase.ts imports these; run as text here, it reads them as globals.
 Object.assign(globalThis, appLevel);
-import { ClassCopies, sweepDatabase } from '../shared/class-copies.js';
+import { ClassCopies, sweepDatabase } from '../shared/class-copies.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DB = 'fv-class-copies';
@@ -77,7 +77,7 @@ describe('the saved class copies database is deleted', () => {
   });
 });
 
-describe('shared/supabase.js', () => {
+describe('shared/supabase.ts', () => {
   const saved = { localStorage: globalThis.localStorage, location: globalThis.location };
   let getUser;
 
@@ -100,7 +100,7 @@ describe('shared/supabase.js', () => {
         },
       }),
     };
-    runInThisContext(appSource(resolve(root, 'shared/supabase.js')), { filename: 'shared/supabase.js' });
+    runInThisContext(appSource(resolve(root, 'shared/supabase.ts')), { filename: 'shared/supabase.ts' });
   }
   afterEach(() => {
     globalThis.localStorage = saved.localStorage;

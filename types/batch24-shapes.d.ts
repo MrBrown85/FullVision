@@ -1,6 +1,6 @@
-// Shapes for the strict-typing batch 24: shared/obs-card.js, teacher/competency-evidence.js,
-// teacher/markup.js, shared/photo-shrink.js, shared/data-student-cards.js, shared/data-feedback-live.js,
-// teacher/student-page-students.js and teacher/report-scores.js.
+// Shapes for the strict-typing batch 24: shared/obs-card.ts, teacher/competency-evidence.ts,
+// teacher/markup.ts, shared/photo-shrink.ts, shared/data-student-cards.ts, shared/data-feedback-live.ts,
+// teacher/student-page-students.ts and teacher/report-scores.ts.
 // Types only; no running code reads this.
 
 /** Term ratings as the observation card reads them: student id, then term id, then the observations a rating quotes. */
@@ -117,7 +117,7 @@ interface CevDrawerOpts {
   later?: boolean;
 }
 
-/** The piece and student the grader's work pane shows (teacher/markup.js). */
+/** The piece and student the grader's work pane shows (teacher/markup.ts). */
 interface MuCtx {
   cid: string;
   aid: string;
@@ -127,18 +127,19 @@ interface MuCtx {
 
 /** A set of marks on one page. */
 interface MuMarks {
+  v?: number;
   marks: MkMark[];
 }
 
 /** One page's Undo and Redo history (MarkupDraw.history). */
 interface MuHist {
   now(): MuMarks;
-  push(next: MuMarks): void;
-  reset(marks: MuMarks): void;
+  push(next: MuMarks): MuMarks;
+  reset(marks: MuMarks | null | undefined): void;
   canUndo(): boolean;
   canRedo(): boolean;
-  undo(): boolean;
-  redo(): boolean;
+  undo(): MuMarks | null;
+  redo(): MuMarks | null;
 }
 
 /** A pen or eraser drag in progress. */
@@ -333,7 +334,7 @@ interface ScError {
   [field: string]: unknown;
 }
 
-/** A card as kept and handed out: never a code or a password (shared/data-student-cards.js). */
+/** A card as kept and handed out: never a code or a password (shared/data-student-cards.ts). */
 interface ScCard {
   id: string;
   enrollment_id: string;
@@ -475,7 +476,7 @@ interface FlReflection {
 }
 
 /** A write's own parameters, which differ for each endpoint (open: the server's names). */
-type FlPayload = Record<string, any>;
+type FlPayload = Record<string, any>; // any: each endpoint has its own parameters; read by name in shared/data-feedback-live.ts
 
 /** One waiting entry of the outbox, as the feedback code reads it. */
 interface FlEntry {

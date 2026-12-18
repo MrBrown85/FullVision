@@ -1,7 +1,7 @@
 /**
  * Add Work for the Class: where each piece goes (B6, docs/plans/add-work-for-class-plan.md).
  *
- * The targets (teacher/add-work-targets.js): one class and one assessment
+ * The targets (teacher/add-work-targets.ts): one class and one assessment
  * each, with its own staging model. Every test asserts who got which page,
  * in which class, in which assessment, through the data layer's calls as
  * the run makes them (stubbed here, one api per target).

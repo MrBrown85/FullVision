@@ -157,7 +157,7 @@ test.describe('the Quiz Creator’s finish', () => {
 const PARTS = '.qz-main > .qz-list > li, .qz-add, .qz-undo';
 
 /** From now until stop: where each part is before the change, each glide the page asks for (Element.animate, as
- *  teacher/quiz-glide.js asks), and every frame drawn. The glides are read as they are asked, so a slow machine that
+ *  teacher/quiz-glide.ts asks), and every frame drawn. The glides are read as they are asked, so a slow machine that
  *  draws no frame in the middle of one (GitHub's runners with the CPU slowed 4x) still shows what moved and how. */
 function record(page) {
   return page.evaluate(parts => {

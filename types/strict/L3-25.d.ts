@@ -1,6 +1,6 @@
 /** Shapes shared by batch L3-25 (the handouts and links file, and its neighbours). */
 
-/** A handout or link as the class's store keeps it (shared/data-resources.js, _resFromServer). */
+/** A handout or link as the class's store keeps it (shared/data-resources.ts, _resFromServer). */
 export interface ResRow {
   id: string;
   assessment_id: string;
@@ -23,7 +23,7 @@ export interface ResStore {
   gone: string[];
 }
 
-/** One handout upload on its way (shared/data-resources.js, _handoutStart). */
+/** One handout upload on its way (shared/data-resources.ts, _handoutStart). */
 export interface ResUploadRec {
   key: string;
   cid: string;
@@ -117,30 +117,21 @@ export type GroupLineDraw = (sid: string, row: GroupLineRow) => string;
 
 /** What the Class Manager hands Points and Proficiency's edit (CmPtsEdit.configure). */
 export interface CmPtsEditHost {
-  state: import('../../teacher/dash-class-manager.js').CmState;
+  state: import('../../teacher/dash-class-manager.ts').CmState;
   render: () => void;
-  refreshCheck?: typeof import('../../teacher/cm-grading.js').CmGrading.refreshCheck;
-  endedTerm: typeof import('../../teacher/cm-grading.js').CmGrading._cmEndedTerm;
+  refreshCheck?: typeof import('../../teacher/cm-grading.ts').CmGrading.refreshCheck;
+  endedTerm: typeof import('../../teacher/cm-grading.ts').CmGrading._cmEndedTerm;
   openCopy: (opts: { only: string }) => void;
 }
 
 /** The scale the draft and the ruler hold (the Class Manager's grading scale). */
 export type CmPtsScale = import('./L2-22.js').ModelScale;
 
-/** What bootstrap_teacher and list_teacher_courses answered (shared/data-landing.js). */
+/** What bootstrap_teacher and list_teacher_courses answered (shared/data-landing.ts). */
 export interface BootstrapData {
   teacher?: { id?: string; [field: string]: unknown };
   courseRows?: { id: string; is_archived?: boolean; [field: string]: unknown }[];
 }
 
-/** A group piece's collab_config as save_collab carries it (shared/data-group-rows-set.js). */
-export interface CollabConfig {
-  pairs?: unknown[];
-  groups?: unknown[];
-  excludedStudents?: unknown;
-  gradedSeparately?: unknown;
-  groupGradeAside?: Record<string, unknown>;
-  eachStudent?: unknown;
-  apart?: Record<string, unknown>;
-  [field: string]: unknown;
-}
+/** A group piece's collab_config as save_collab carries it (shared/data-group-rows-set.ts). */
+export type CollabConfig = B20CollabConfig;

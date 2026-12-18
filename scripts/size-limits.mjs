@@ -8,7 +8,7 @@
 // hold the code to them.
 //
 // The baseline is one small file per source file, in tests/size-baseline/ at
-// the source's own path plus .json (tests/size-baseline/teacher/ui.js.json):
+// the source's own path plus .json (tests/size-baseline/teacher/ui.ts.json):
 // { "lines": the file's limit, "functions": { name: limit } }, either part
 // left out when it has none. Two pull requests that change limits in two
 // different source files never touch the same file here
@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isCodeFile, codeOf } from './source-code.mjs';
 import { isGeneratedList } from './modules/entry-list.mjs';
 
 export const FILE_LIMIT = 400;
@@ -51,7 +52,7 @@ export function sourceFiles(root = ROOT) {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = dir + '/' + entry.name;
       if (entry.isDirectory()) walk(rel);
-      else if (entry.name.endsWith('.js') && !EXEMPT.some(re => re.test(rel))) out.push(rel);
+      else if (isCodeFile(entry.name) && !EXEMPT.some(re => re.test(rel))) out.push(rel);
     }
   };
   DIRS.forEach(walk);
@@ -177,7 +178,7 @@ export function measure(root = ROOT) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     files[rel] = lineCount(src);
     if (isGeneratedList(src)) generated.push(rel);
-    for (const [name, f] of Object.entries(longFunctions(src)))
+    for (const [name, f] of Object.entries(longFunctions(codeOf(rel, src))))
       functions[rel + ' :: ' + name] = { ...f, file: rel, name };
   }
   return { files, functions, generated };
@@ -193,7 +194,7 @@ export function readBaselines(root = ROOT) {
     for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
       const sub = rel ? rel + '/' + entry.name : entry.name;
       if (entry.isDirectory()) walk(sub);
-      else if (entry.name.endsWith('.js.json')) {
+      else if (/\.(js|ts)\.json$/.test(entry.name)) {
         const src = sub.slice(0, -'.json'.length);
         const one = JSON.parse(fs.readFileSync(path.join(dir, sub), 'utf8'));
         if (one.lines !== undefined) files[src] = one.lines;
@@ -233,7 +234,7 @@ export function writeBaselines(files, functions, root = ROOT) {
     for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
       const sub = rel ? rel + '/' + entry.name : entry.name;
       if (entry.isDirectory()) walk(sub);
-      else if (entry.name.endsWith('.js.json')) have.push(sub);
+      else if (/\.(js|ts)\.json$/.test(entry.name)) have.push(sub);
     }
   };
   walk('');

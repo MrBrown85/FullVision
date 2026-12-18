@@ -1,6 +1,6 @@
 /**
- * The Assignments calendar's changes (teacher/assign-calendar-edit.js) for a signed-in teacher, saved
- * through moveAssessmentDates (shared/data-assessment-dates.js). The harness and the fake server are
+ * The Assignments calendar's changes (teacher/assign-calendar-edit.ts) for a signed-in teacher, saved
+ * through moveAssessmentDates (shared/data-assessment-dates.ts). The harness and the fake server are
  * tests/data-assessment-dates.test.js's: the server refuses an Until day before the due date and turns a
  * piece to Yes, Marked Late when its due date moves past the Until day, so a write sent in the wrong order
  * shows as the wrong Until day on the server. Each case: a drag's change, then its Undo.
@@ -25,8 +25,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';

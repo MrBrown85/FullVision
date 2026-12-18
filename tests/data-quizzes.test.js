@@ -1,5 +1,5 @@
 /**
- * Quizzes' data layer (shared/data-quizzes.js, slice Q2b of
+ * Quizzes' data layer (shared/data-quizzes.ts, slice Q2b of
  * docs/plans/quizzes-plan.md), built to the Q1 contract
  * (migrations/local-test/quizzes-contract.md on the quizzes-q1 branch).
  *
@@ -25,8 +25,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = U(1);
@@ -322,11 +322,11 @@ describe('in Demo Mode', () => {
     look(); // assigned
     // Nothing the student page's code reads opens the quiz stores.
     for (const file of [
-      'shared/student-view.js',
-      's/app.js',
-      's/student-data.js',
-      's/page-view.js',
-      'teacher/preview-student.js',
+      'shared/student-view.ts',
+      's/app.ts',
+      's/student-data.ts',
+      's/page-view.ts',
+      'teacher/preview-student.ts',
     ]) {
       const src = readFileSync(resolve(root, file), 'utf-8');
       expect(src, file).not.toMatch(/gb-quiz|QuizData|quiz_key|list_quiz/);
@@ -483,6 +483,29 @@ describe('signed in', () => {
     expect(session.fake.count('list_quiz', p => p.p_assessment_id === AID)).toBe(1);
     expect(QuizData.get(CID, AID).quiz.updated_at).toBe(THEIRS);
     expect(QuizData.unsent(CID, AID)).toMatchObject({ payload: mine, stale: true });
+  });
+
+  it('after a reload, a stale refusal is still recognised from what the outbox kept', async () => {
+    session.fake.on('list_quiz', () => ({ data: null, error: { code: 'P0002', message: 'not found' } }));
+    session.fake.on('save_quiz', () => ({
+      data: null,
+      error: { code: '22023', message: 'stale', details: 'This quiz was changed somewhere else.' },
+    }));
+    await probeQuizzes(CID);
+    QuizData.save(CID, AID, payload({ updated_at: '2026-11-18 17:00:00+00' }), [T1, T2]);
+    for (let i = 0; i < 4; i++) {
+      await window.v2Queue.flush();
+      await settle();
+    }
+    // A fresh page has only the kept save, not the words this page worked out from the answer.
+    const key = 'gb-quiz-unsent-' + CID;
+    const all = JSON.parse(localStorage.getItem(key));
+    Object.values(all).forEach(e => {
+      delete e.message;
+      delete e.stale;
+    });
+    localStorage.setItem(key, JSON.stringify(all));
+    expect(QuizData.unsent(CID, AID)).toMatchObject({ stale: true });
   });
 
   it('a refused save keeps the questions and says why, in the teacher’s words', async () => {

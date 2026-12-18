@@ -31,9 +31,9 @@ export const GUARD_WORDS = { 's/index.html': 'student' };
     own short list (earlyRelOf), instead of after every file has arrived (docs/plans/es-modules-plan.md, "Early
     files"). The desktop's and the phone's: the loading line (loading-screen.js), the outbox's IndexedDB
     (outbox-store.js) and the session's restore (supabase.js). A page not named has none: the student page starts
-    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.js draws, and it has
+    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.ts draws, and it has
     no outbox or session); the sign-in and health pages load five files and two, and draw nothing until the last. */
-export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.js', 'teacher/app.html': 'shared/supabase.js' };
+export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.ts', 'teacher/app.html': 'shared/supabase.ts' };
 /** The early list beside a page's entry: teacher-mobile/entry-early.js. */
 export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */
@@ -58,12 +58,13 @@ export const BLOCK_NOTE =
   'entry-guard.js says so if it cannot open. -->';
 
 /** A page's entry: `entry.js` in the page's own folder, which is an app folder for the three app pages. A page at
-    the root (login.html, health.html) is not in one, so its entry goes in shared/ under the page's name. */
+    the root (login.html, health.html) is not in one, so its entry goes in shared/ under the page's name (a .ts file;
+    the three app pages' entries stay .js, on the rename's KEEP list). */
 export function entryRelOf(page) {
   const dir = path.posix.dirname(page);
   return isAppFile(dir + '/entry.js')
     ? dir + '/entry.js'
-    : 'shared/' + path.posix.basename(page, '.html') + '-entry.js';
+    : 'shared/' + path.posix.basename(page, '.html') + '-entry.ts';
 }
 
 const CLASSIC_TYPES = new Set(['', 'text/javascript', 'application/javascript']);

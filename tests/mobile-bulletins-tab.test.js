@@ -1,5 +1,5 @@
 /**
- * Bulletins on the phone (teacher-mobile/tab-bulletins.js, slice B1f): the
+ * Bulletins on the phone (teacher-mobile/tab-bulletins.ts, slice B1f): the
  * feed's model (kind, time, the Seen line, newest first), and the fourth tab,
  * on since B1g whatever an old `fv-build-bulletins` key on the device says.
  */
@@ -13,8 +13,8 @@ import { parseHTML } from 'linkedom';
 import { phoneFiles } from './helpers/entry-files.js';
 
 const root = resolve(__dirname, '..');
-runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
-  filename: 'teacher-mobile/tab-bar.js',
+runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.ts')), {
+  filename: 'teacher-mobile/tab-bar.ts',
 });
 const MB = globalThis.MBulletins;
 const MTabBar = globalThis.MTabBar;
@@ -166,14 +166,14 @@ describe('the fourth tab', () => {
   });
 
   it('the shell draws it through one call, and the phone loads the Bulletins files before the shell', () => {
-    const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
+    const shell = appSource(resolve(root, 'teacher-mobile/shell.ts'));
     expect(shell).toContain('if (window.MBulletins) html = MBulletins.tab(tab, _cid, html);');
     // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
     const files = phoneFiles();
-    for (const f of ['data-bulletins.js', 'bulletins-refusals.js', 'data-bulletins-demo.js', 'data-bulletins-queue.js'])
+    for (const f of ['data-bulletins.ts', 'bulletins-refusals.ts', 'data-bulletins-demo.ts', 'data-bulletins-queue.ts'])
       expect(files.indexOf('shared/' + f)).toBeGreaterThan(-1);
-    expect(files.indexOf('teacher-mobile/tab-bulletins.js')).toBeGreaterThan(-1);
-    expect(files.indexOf('teacher-mobile/tab-bulletins.js')).toBeLessThan(files.indexOf('teacher-mobile/shell.js'));
+    expect(files.indexOf('teacher-mobile/tab-bulletins.ts')).toBeGreaterThan(-1);
+    expect(files.indexOf('teacher-mobile/tab-bulletins.ts')).toBeLessThan(files.indexOf('teacher-mobile/shell.ts'));
   });
 
   it('a tab draw leaves Bulletins, and with the flag off returns the shell’s own screen untouched', () => {

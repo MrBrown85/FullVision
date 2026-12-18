@@ -1,3 +1,3 @@
-// What teacher/cm-import-pronouns.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/cm-import-pronouns.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var CmImportPronouns: typeof import('../../../teacher/cm-import-pronouns.js').CmImportPronouns;
+declare var CmImportPronouns: typeof import('../../../teacher/cm-import-pronouns.ts').CmImportPronouns;

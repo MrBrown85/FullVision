@@ -1,0 +1,15 @@
+{
+  "lines": 1647,
+  "functions": {
+    "_assemble": 53,
+    "_cols": 56,
+    "_entries": 85,
+    "_feedbackPagesBare": 117,
+    "_fitPx": 55,
+    "_summaryHtmlBare": 93,
+    "_tableHtml": 73,
+    "listPartBare": 87,
+    "packColumns": 51,
+    "rowsBare": 81
+  }
+}

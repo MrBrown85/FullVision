@@ -8,10 +8,10 @@ import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from 
  *
  * Production write path:
  *   Class Settings' drag to reorder → saveCategories with the list in its new
- *     order (shared/data-categories.js), sent through the outbox; the page waits
+ *     order (shared/data-categories.ts), sent through the outbox; the page waits
  *     until the outbox has sent it.
  *   Assignments' Delete Module → saveModules without the module
- *     (shared/data-student-records.js) → delete_module, then saveAssessments
+ *     (shared/data-student-records.ts) → delete_module, then saveAssessments
  *     for the work that sat in it.
  *
  * Not tested here, because no screen calls them: delete_category (Save

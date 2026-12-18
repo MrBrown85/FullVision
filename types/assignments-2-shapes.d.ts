@@ -1,5 +1,5 @@
 // Shapes for the grader's notes and queue parts and the Assignments page's levels, ledger, form tips,
-// collaboration and criterion-comment parts (teacher/assign-grader-notes.js, assign-grader-queue.js,
+// collaboration and criterion-comment parts (teacher/assign-grader-notes.ts, assign-grader-queue.js,
 // assign-levels.js, assign-ledger.js, assign-form-tips.js, assign-collab.js, crit-comment.js), written so
 // those files pass `tsc --strict`. The data getters are untyped, so the files cast what they read to
 // these at the call site. Types only; no running code reads this.
@@ -19,7 +19,14 @@ interface AssignReflectAnswer {
 /** What AssignGraderNotes asks the Assignments page for (configure). */
 interface AssignGraderNotesHandover {
   pageState: GraderPageState;
-  _addDocListener: (type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions) => void;
+  _addDocListener: {
+    <K extends keyof DocumentEventMap>(
+      type: K,
+      handler: (e: DocumentEventMap[K]) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions): void;
+  };
   _graderReleasePage: (g: GraderState) => void;
   _checklistKey: (aid: string, sid: string, critId: string) => string;
   _checklistMode: () => string;
@@ -63,7 +70,7 @@ interface AssignGraderQueueHandover {
     cid: string,
     aid: string,
     sid: string,
-    opts: { show?: string; overPage?: boolean; onClose?: (lastSid: string | null) => void; [field: string]: any },
+    opts: { show?: string; overPage?: boolean; onClose?: (lastSid: string | null) => void },
   ) => void;
   pageState: AssignPageState;
   render: () => void;

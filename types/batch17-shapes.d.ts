@@ -1,7 +1,7 @@
 // Shapes for batch 17 of the strict-types work: the Learner Profile's student-voice parts
-// (teacher/learner-profile.js), the student's evidence page (teacher/student-evidence.js), the
-// personal comment writer (teacher/comment-personal.js) and Returns on the Assignments page
-// (teacher/assign-returns.js). They list the fields those files read, written so they pass
+// (teacher/learner-profile.ts), the student's evidence page (teacher/student-evidence.ts), the
+// personal comment writer (teacher/comment-personal.ts) and Returns on the Assignments page
+// (teacher/assign-returns.ts). They list the fields those files read, written so they pass
 // `tsc --strict`. The data getters are untyped, so each file casts what it reads to these at the
 // call site. Types only; no running code reads this file.
 
@@ -284,7 +284,7 @@ interface CpRow {
 /** What a compose() sentence is bound to: a row, or a part and case. */
 interface CpBind {
   row?: CpRow | null;
-  step?: string;
+  step?: string | null;
   when?: Record<string, string | number | boolean>;
   needs?: string[];
   claims?: string[];

@@ -1,5 +1,5 @@
 /**
- * My Learning on a real card (S13-W1; s/student-data.js, shared/student-view.js),
+ * My Learning on a real card (S13-W1; s/student-data.ts, shared/student-view.ts),
  * from `page` as my-learning-contract.md writes it (Batch E, E9): with Show My
  * Learning on, `show_my_learning: true` and `learning` (the class's settings,
  * categories, folders and learning map, in the class bundle's shapes), and
@@ -17,11 +17,11 @@ import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 
 const WATCHED = [
-  'shared/calc.js',
-  'shared/constants.js',
-  'shared/student-view.js',
-  's/student-data.js',
-  's/assignments.js',
+  'shared/calc.ts',
+  'shared/constants.ts',
+  'shared/student-view.ts',
+  's/student-data.ts',
+  's/assignments.ts',
 ];
 
 /* The sample class's page as the server sends it with Show My Learning

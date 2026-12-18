@@ -38,7 +38,7 @@ export interface RefusedPayload {
 /** Row ids as a set. */
 export type RowSet = Record<string, boolean>;
 
-/** A group piece's split rows (shared/data-group-rows.js _groupRowSplit): the Each Student rows, and each student's own rows. */
+/** A group piece's split rows (shared/data-group-rows.ts _groupRowSplit): the Each Student rows, and each student's own rows. */
 export interface GroupSplit {
   unknown?: boolean;
   each: RowSet;
@@ -52,11 +52,7 @@ export type GroupEntry = FvScoreEntry & { tagId: string };
 export type GroupScores = Record<string, GroupEntry[]>;
 
 /** The two group-row keys, and the group grade set aside, as collab_config carries them. */
-export interface CollabKeys {
-  groupGradeAside?: unknown;
-  eachStudent?: unknown;
-  apart?: Record<string, unknown>;
-}
+export type CollabKeys = B20CollabConfig;
 
 /** A rubric row that carries the competencies it feeds (the rubric rows that _rubricLegacyKeyIndex keeps). */
 export type FeedingCriterion = FvCriterion & { tagIds: string[] };

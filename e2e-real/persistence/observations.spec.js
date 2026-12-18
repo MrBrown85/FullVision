@@ -12,7 +12,7 @@ import { makeStudent, makeObservation } from '../helpers/fixtures.js';
  * tables; tests verify both the row and the join records.
  *
  * Sentiment is strength, growth, concern or note, and context one of
- * OBS_CONTEXTS (shared/constants.js): the observation row's check
+ * OBS_CONTEXTS (shared/constants.ts): the observation row's check
  * constraint refuses anything else (migrations/20261020_observation_note_type.sql).
  *
  * Quick observations (legacy, addQuickOb) flow through the same RPC chain

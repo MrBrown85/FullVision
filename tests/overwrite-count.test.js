@@ -1,6 +1,6 @@
 /**
  * Counting how often a score that waited in the outbox meets a newer one on
- * the server (shared/overwrite-count.js). The count is measured only: it
+ * the server (shared/overwrite-count.ts). The count is measured only: it
  * reads, reports one line to Sentry, and must never change what the outbox
  * sends. The last test runs the same offline-then-online scenario with and
  * without the counter and compares every call the fake server saw.
@@ -13,18 +13,18 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
-// Production loads the outbox next to shared/data.js; so do these tests.
+// Production loads the outbox next to shared/data.ts; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
-const COUNTER_SOURCE = appSource(resolve(root, 'shared/overwrite-count.js'));
+const COUNTER_SOURCE = appSource(resolve(root, 'shared/overwrite-count.ts'));
 
 // A page load of the counter: fresh state, attached to the outbox. The file is a module, so its text declares
 // `const OverwriteCount`; each load runs it in its own block, as each page load is its own module, and the bridge
 // line puts it on window.
 function loadCounter() {
-  runInThisContext('{' + COUNTER_SOURCE + '\n}', { filename: 'shared/overwrite-count.js' });
+  runInThisContext('{' + COUNTER_SOURCE + '\n}', { filename: 'shared/overwrite-count.ts' });
 }
 function unloadCounter() {
   if (window.OverwriteCount) window.OverwriteCount.detach();

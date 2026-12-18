@@ -24,7 +24,7 @@ if (!file || !existsSync(file)) {
   console.error('Usage: node scripts/sticker-read-file.mjs <scan.pdf | page.jpg | page.png> [other-ref]');
   process.exit(1);
 }
-const READER = ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'];
+const READER = ['shared/scan-label-look.js', 'shared/scan-label-pool.ts', 'shared/scan-label-read.ts'];
 const fromGit = f => execFileSync('git', ['-C', root, 'show', otherRef + ':' + f], { encoding: 'utf-8' });
 const readers = {
   this: READER.map(f => readFileSync(resolve(root, f), 'utf-8')),
@@ -56,7 +56,7 @@ for (const [name, sources] of Object.entries(readers)) {
     });
   });
   await page.goto('https://reader.localhost/');
-  for (const f of ['vendor/jsqr/jsQR.js', 'shared/photo-readers.js', 'shared/photo-shrink.js'])
+  for (const f of ['vendor/jsqr/jsQR.js', 'shared/photo-readers.ts', 'shared/photo-shrink.ts'])
     await page.addScriptTag({ content: readFileSync(resolve(root, f), 'utf-8') });
   for (const src of sources) await page.addScriptTag({ content: src });
   const bytes = readFileSync(file).toString('base64');

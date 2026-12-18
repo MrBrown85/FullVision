@@ -28,32 +28,25 @@ export interface SplitSetupNote {
   set: SplitSetupSet;
 }
 
-/** One sticker code on this class's sheet (listScanLabels). */
-export interface StickerLabel {
-  enrollment_id: string;
-  code: string;
-  retired?: boolean;
-}
+/** One sticker code on this class's sheet (listScanLabels): the server's own row, so its fields are read with a check. */
+export type StickerLabel = import('../../shared/scan-label-read.ts').ScanLabelRow;
 
 /** What listScanLabels answers. */
 export interface StickerListAnswer {
-  refused?: boolean;
+  refused?: string | null;
   error?: unknown;
   data?: { labels?: StickerLabel[] } | null;
 }
 
 /** What reading one page's sticker came to: its code, and the turn it was read at. */
-export interface StickerRead {
-  code: string;
-  turn?: number;
-  upsideDown?: boolean;
-}
+export type StickerRead = import('../../shared/scan-label-pool.ts').ScanFound;
 
 /** One piece as ScanLabelRead.resolve answers it. */
 export interface StickerResolved {
-  code?: string;
-  sid?: string;
-  why?: string;
+  sid: string | null;
+  why: string | null;
+  code: string | null;
+  upsideDown: boolean;
 }
 
 /** The sticker reading's own state on the open page (s.stk). */
@@ -94,7 +87,7 @@ export interface TwoClassesState {
   pick: string;
 }
 
-/** What PageAssignments hands to AssignCards (teacher/assign-cards.js). */
+/** What PageAssignments hands to AssignCards (teacher/assign-cards.ts). */
 export interface AssignCardsHandover {
   _NOT_SCORED_ICON: string;
   _criterionState(
@@ -111,13 +104,13 @@ export interface AssignCardsHandover {
   _holdsGrades(cid: string): boolean;
 }
 
-/** What PageAssignments hands to AssignCardOpen (teacher/assign-card-open.js). */
+/** What PageAssignments hands to AssignCardOpen (teacher/assign-card-open.ts). */
 export interface AssignCardOpenHandover {
   _afterCardsDrawn(root: HTMLElement): void;
   _hideAfTip(): void;
   _hideChipTip(): void;
   _scrollIntoViewIfNeeded(el: HTMLElement | null, opts: ScrollIntoViewOptions, soon?: boolean): void;
-  _toolbarState(cid: string): Parameters<typeof import('../../teacher/assign-toolbar.js').AssignToolbar.syncMore>[0];
+  _toolbarState(cid: string): Parameters<typeof import('../../teacher/assign-toolbar.ts').AssignToolbar.syncMore>[0];
   pageState: AssignPageState;
   render(): void;
   _cardBodyHtml(

@@ -56,7 +56,7 @@ function page(prep, open) {
     '<!DOCTYPE html><html><body><div id="page-toolbar-mount"></div><div id="page-layout"><div id="sidebar-mount"></div><main id="main"></main></div></body></html>',
   ).document;
   globalThis.document = doc;
-  // Bulletins' change event (shared/data-bulletins.js), made by this document's window, as a browser makes it.
+  // Bulletins' change event (shared/data-bulletins.ts), made by this document's window, as a browser makes it.
   const realEvent = globalThis.CustomEvent;
   globalThis.CustomEvent = doc.defaultView.CustomEvent;
   globalThis.getComputedStyle = () => ({ paddingLeft: '0', paddingRight: '0' });
@@ -91,7 +91,7 @@ function withDashboard(prep, during) {
   return page(prep, doc => {
     setActiveCourse(CID);
     DashClassManager.resetState();
-    runInThisContext(appScript('teacher/page-dashboard.js'), { filename: 'teacher/page-dashboard.js' });
+    runInThisContext(appScript('teacher/page-dashboard.ts'), { filename: 'teacher/page-dashboard.ts' });
     PageDashboard.init({});
     let out;
     try {

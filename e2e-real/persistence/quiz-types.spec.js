@@ -10,9 +10,9 @@ import { turnStudentPageOn, studentLogin, studentAsk } from '../helpers/student.
  *
  * Production write path:
  *   a picture made ready as the Quiz Creator makes one (QuizPictureShrink.prepare, then QuizPictures.hold and
- *     describe), then saveQuiz (shared/data-quizzes.js) → save_quiz, after probeQuizzes has found list_quiz; the
+ *     describe), then saveQuiz (shared/data-quizzes.ts) → save_quiz, after probeQuizzes has found list_quiz; the
  *     picture then goes through the photo queue: start_quiz_picture_upload, the file into the quiz-pictures bucket,
- *     finish_quiz_picture_upload (shared/data-quiz-pictures-send.js).
+ *     finish_quiz_picture_upload (shared/data-quiz-pictures-send.ts).
  *   The student's side as the student page does it: a printed card, then the quiz, quiz-save, quiz-send and
  *     quiz-picture routes of the student-submit function (helpers/student.js).
  *
@@ -462,7 +462,7 @@ test.describe('Quiz question types — persistence across sign-out', () => {
 
   // Sign Out straight after a save that adds a picture: the picture waits in the photo queue until
   // start_quiz_picture_upload names its path, which runs only once save_quiz has answered. Sign Out's drain
-  // (shared/supabase.js, QuizPictures.drain) waits for that save, starts the picture and sends it before it counts.
+  // (shared/supabase.ts, QuizPictures.drain) waits for that save, starts the picture and sends it before it counts.
   test('race-immediate-signOut — a new picture must drain', async ({ page }) => {
     test.setTimeout(180_000);
     const ctx = await setup(page, 'race-pic');

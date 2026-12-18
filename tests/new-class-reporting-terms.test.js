@@ -1,7 +1,7 @@
 /**
  * New Class › Reporting Terms (Colin, 2026-11-27: "just reuse this"). Change
  * on the row draws Class Settings' own Reporting Terms section for the class
- * being made (teacher/cm-terms-start.js), and Create Class saves exactly the
+ * being made (teacher/cm-terms-start.ts), and Create Class saves exactly the
  * terms it holds: the default school's, another school's, a semester's,
  * the teacher's own, another class's, or none. A row with a problem keeps
  * Create Class off.

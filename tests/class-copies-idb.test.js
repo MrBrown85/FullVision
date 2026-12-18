@@ -6,14 +6,14 @@
 import './setup.js';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClassCopies, sweepDatabase } from '../shared/class-copies.js';
-import { ClassCache } from '../shared/class-copies-idb.js';
+import { ClassCopies, sweepDatabase } from '../shared/class-copies.ts';
+import { ClassCache } from '../shared/class-copies-idb.ts';
 import {
   CACHED_CLASS_COPIES,
   CACHED_PARTS_NAME as PARTS_NAME,
   COPIES,
   PLAIN_CLASS_COPIES,
-} from '../shared/storage-kinds.js';
+} from '../shared/storage-kinds.ts';
 
 const DB = 'fv-class-copies';
 const CID = 'c0000000-0000-4000-8000-000000000001';

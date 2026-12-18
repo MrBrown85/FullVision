@@ -17,8 +17,8 @@ globalThis.esc = s =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 globalThis.StudentQuestionKinds = {};
-runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
-runInThisContext(appSource('s/quiz-view.js') + '\nglobalThis.StudentQuizView = StudentQuizView;');
+runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-view.ts') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 const M = globalThis.StudentQuizModel;
 const V = globalThis.StudentQuizView;
 

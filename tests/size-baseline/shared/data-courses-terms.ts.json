@@ -1,0 +1,8 @@
+{
+  "lines": 670,
+  "functions": {
+    "_clearCourseLocalState": 55,
+    "createCourse": 75,
+    "updateCourse": 51
+  }
+}

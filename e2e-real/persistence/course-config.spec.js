@@ -8,7 +8,7 @@ import { cleanupTestCourses, createTestCourse, makeCourseName } from '../helpers
  * course row itself (grading_system, calc_method, late_work_policy, etc.)
  * rather than a separate table, so assertions query the course row directly.
  *
- * calc_method takes the app's own names (teacher/cm-grading.js
+ * calc_method takes the app's own names (teacher/cm-grading.ts
  * CM_METHOD_ORDER: mostRecent, highest, decayingAvg, average, median, mode);
  * the course row's check constraint refuses anything else.
  *

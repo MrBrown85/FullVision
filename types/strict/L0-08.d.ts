@@ -1,4 +1,4 @@
-// Shapes of the Write Comments boxes (teacher/report-wc-boxes-more.js), strict batch L0-08. Types only.
+// Shapes of the Write Comments boxes (teacher/report-wc-boxes-more.ts), strict batch L0-08. Types only.
 
 /** A button of a fact row (ReportWcBoxes.btn). */
 /** A footer link to another page: it has an address and no action. */

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PHONE, TODAY, serve, routes } from './student-card-fake.js';
 import { fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
 
-/* The student's page read again when they look back (s/page-reread.js; Colin, Dec 4 2026;
+/* The student's page read again when they look back (s/page-reread.ts; Colin, Dec 4 2026;
    docs/decisions/2026-12-04-student-page-reads-again.md): coming back to the browser tab, or pressing Assignments or
    My Learning, asks for the page again once what is on screen is older than 20 seconds, and draws it where the
    student is. A real card against the fake function; the 20 seconds is lowered to 0 where a test needs a read. */

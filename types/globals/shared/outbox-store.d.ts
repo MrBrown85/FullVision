@@ -1,8 +1,8 @@
-// What shared/outbox-store.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/outbox-store.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var OutboxStore: typeof import('../../../shared/outbox-store.js').OutboxStore;
+declare var OutboxStore: typeof import('../../../shared/outbox-store.ts').OutboxStore;
 
-/** One small write to the outbox's store (see Writes at the top of shared/outbox-store.js). */
+/** One small write to the outbox's store (see Writes at the top of shared/outbox-store.ts). */
 interface OutboxWrite {
   store: 'q' | 'dead' | 'meta';
   /** take: a new entry at the place of `expect` if that place still holds it, else at the end (never lost for that). */

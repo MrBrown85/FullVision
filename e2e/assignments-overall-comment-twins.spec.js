@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* A student's two Overall Comment boxes on the Assignments page are one comment (teacher/assign-inputs.js,
+/* A student's two Overall Comment boxes on the Assignments page are one comment (teacher/assign-inputs.ts,
    _overallCommentChanged).
 
    Demo Mode's Science 8, with a new piece on the lab rubric and a competency outside it: the class list draws two

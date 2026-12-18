@@ -1,6 +1,6 @@
 /**
  * Mark Up on the client (S9): marks on a page of student work, in Demo
- * Mode (shared/data.js, "Mark Up"; shared/seed-data.js, seedDemoMarkup).
+ * Mode (shared/data.ts, "Mark Up"; shared/seed-data.js, seedDemoMarkup).
  *
  * The answers have the server's shapes (batch-c-contract.md, PR 1043, not
  * applied): save_markup, list_assessment_markup, return_work, and the

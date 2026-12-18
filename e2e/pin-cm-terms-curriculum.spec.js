@@ -4,7 +4,7 @@ import { appBooted } from './app-booted.js';
 
 /* Pins what Class Settings' Reporting Terms and Competencies tabs do today
    in Demo Mode on Science 8 (S19 handoff review, before any split of
-   teacher/dash-class-manager.js). Terms: add, typed dates, span, delete,
+   teacher/dash-class-manager.ts). Terms: add, typed dates, span, delete,
    a preset, Cancel and reload, and the gradebook print dialog's term list.
    Competencies: a new folder, a competency moved into it, the folder
    deleted, wording edited and restored, an I Can deleted, kept after a

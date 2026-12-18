@@ -1,7 +1,7 @@
 /**
  * The BC rules table: tests/bc-rules/cases.md, one grading case a row, each
  * answer worked out by hand from the Ministry's letter bands and the recorded
- * decisions. Every row is run through shared/calc.js's own functions.
+ * decisions. Every row is run through shared/calc.ts's own functions.
  *
  * tests/golden-grades.test.js pins grades to calc.js's own past output, so a
  * rule that was wrong stays pinned as right. This table doesn't come from

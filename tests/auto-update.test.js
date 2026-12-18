@@ -1,6 +1,6 @@
 /**
  * A tab left open picks up a new deploy by reloading itself quietly
- * (shared/auto-update.js), but only at a safe moment: the tab is hidden or
+ * (shared/auto-update.ts), but only at a safe moment: the tab is hidden or
  * was just shown again, nothing is waiting in the outbox, no write has failed,
  * and the teacher isn't typing, in a dialog, or holding unsaved text.
  */
@@ -12,7 +12,7 @@ import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = appSource(resolve(root, 'shared/auto-update.js'));
+const source = appSource(resolve(root, 'shared/auto-update.ts'));
 
 describe('quiet reload after a deploy', () => {
   var originalDocument;
@@ -43,7 +43,7 @@ describe('quiet reload after a deploy', () => {
       configurable: true,
       writable: true,
     });
-    runInThisContext(source, { filename: 'shared/auto-update.js' });
+    runInThisContext(source, { filename: 'shared/auto-update.ts' });
   }
 
   function newVersionTakesOver() {
@@ -257,7 +257,7 @@ describe('quiet reload after a deploy', () => {
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
 
-  // A screen would not open because this page's release is gone: shared/stale-release.js says so on window
+  // A screen would not open because this page's release is gone: shared/stale-release.ts says so on window
   // (docs/plans/vite-plan.md, slice 3). The tab's own listener is called as the event would call it.
   let releaseGone;
   function openTabListening() {

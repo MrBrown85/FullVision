@@ -36,7 +36,7 @@ async function demo(page) {
 }
 const notLoaded = page =>
   page.evaluate(() => {
-    // The data layer's own refusal, with its code (shared/data.js, RETURNED_NOT_LOADED).
+    // The data layer's own refusal, with its code (shared/data.ts, RETURNED_NOT_LOADED).
     window.getReturnedScores = function () {
       throw Object.assign(
         new Error(
@@ -163,7 +163,7 @@ async function walk(page, list) {
     await notLoaded(page);
     errors.length = 0;
     await go(page, address);
-    // A page that fails its first draw is a page error (teacher/router.js throws it again, outside the navigation).
+    // A page that fails its first draw is a page error (teacher/router.ts throws it again, outside the navigation).
     check(address, 'not loaded', 'page errors ' + JSON.stringify(errors), errors.length === 0);
     check(address, 'not loaded', 'busy ' + JSON.stringify(await busy(page)), (await busy(page)).length === 0);
     if (address.indexOf('/reports') === 0) {

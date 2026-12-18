@@ -1,5 +1,5 @@
 /**
- * The words on the Bulletins page that come from rules (teacher/page-bulletins.js):
+ * The words on the Bulletins page that come from rules (teacher/page-bulletins.ts):
  * the day headings, the kind label and the title line's notes. The drawing itself is tried in a browser (e2e/bulletins-teacher.spec.js).
  */
 import { appSource } from './helpers/app-source.js';
@@ -7,7 +7,7 @@ import './setup.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
 
-runInThisContext(appSource('teacher/page-bulletins.js'), { filename: 'teacher/page-bulletins.js' });
+runInThisContext(appSource('teacher/page-bulletins.ts'), { filename: 'teacher/page-bulletins.ts' });
 const H = window.PageBulletins._helpers;
 const now = new Date(2026, 10, 17, 12, 0, 0); // Tue, Nov 17, 2026
 

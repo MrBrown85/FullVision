@@ -1,5 +1,5 @@
 /**
- * Grade Individually on the assessment form, G2 (docs/plans/graded-for-plan.md; teacher/assign-form-each.js). The
+ * Grade Individually on the assessment form, G2 (docs/plans/graded-for-plan.md; teacher/assign-form-each.ts). The
  * tick under each row of a pair or group piece: what it draws, what the form holds, and what Save writes through the
  * group-row writers (rule 5: ticking changes no score; rule 6: unticking asks first when a member would take the
  * group's mark, and Undo puts the row and the marks back; members who only keep their own are named after Save, with
@@ -169,7 +169,7 @@ describe('the tick', () => {
     draw();
     press(SIM);
     expect(AssignFormEach.snapshot(ps)).not.toBe('[]');
-    // What the page's init and Edit do (teacher/page-assignments.js: _resetCollabState, loadCollabData).
+    // What the page's init and Edit do (teacher/page-assignments.ts: _resetCollabState, loadCollabData).
     AssignFormEach.reset(ps);
     draw();
     expect(tick(SIM).getAttribute('aria-checked')).toBe('false');
@@ -207,7 +207,7 @@ describe('the tick', () => {
   });
 });
 
-/* Save Changes as teacher/assign-past.js runs it: ask first, on the piece as the form will save it; then save that
+/* Save Changes as teacher/assign-past.ts runs it: ask first, on the piece as the form will save it; then save that
    piece; then its rows. `change` edits the piece as the form would (its groups, say). The result's `out` is what
    save() gave back, once the save has run (a Yes to the question runs it again). */
 function saveForm(change = () => {}, redraw = () => {}, aid = LAB) {

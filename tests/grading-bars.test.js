@@ -1,5 +1,5 @@
 /**
- * Class Settings › Grading (teacher/cm-grading-bars.js): the sentence beside
+ * Class Settings › Grading (teacher/cm-grading-bars.ts): the sentence beside
  * each Points and Proficiency preset, and the Course Percentage bar whose
  * lines between categories drag. A drag types into the weight boxes, so it
  * saves what typing the same two numbers saves.

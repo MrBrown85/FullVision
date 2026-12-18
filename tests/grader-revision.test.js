@@ -1,7 +1,7 @@
 /**
  * Revisions on the teacher's desktop (S11-F1, S11-F3; the boards "Teacher:
  * Return for Revision" and "Teacher: Grading a Revision, Both Versions"),
- * and what the one grader makes of them (shared/grader.js).
+ * and what the one grader makes of them (shared/grader.ts).
  *
  * 1. The counts: a revision sent in is To Grade again, one being graded is
  *    To Return, one asked for and not in is neither (it went back: Returned).
@@ -15,7 +15,7 @@
  * 4. Off (Send Work off, or signed in): nothing new shows and nothing new
  *    is written.
  *
- * Demo Mode's data layer does the work (shared/data.js, "Revisions"); these
+ * Demo Mode's data layer does the work (shared/data.ts, "Revisions"); these
  * tests go through it, never a stand-in.
  */
 import './setup.js';

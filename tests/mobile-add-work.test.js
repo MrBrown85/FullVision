@@ -1,7 +1,7 @@
 /**
  * Add Work on the phone (S7-F3) and a student's To Grade list and the
  * Grade tab's count (S7-F4), on Demo Mode's sample work (Science 8, Cell
- * Microscope Lab). teacher-mobile/add-work.js and grade-photos.js; the data
+ * Microscope Lab). teacher-mobile/add-work.ts and grade-photos.js; the data
  * functions are tests/teacher-work.test.js's.
  */
 import { appSource } from './helpers/app-source.js';
@@ -141,7 +141,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   MAddWork.close();
-  WorkThumbs.forget(); // the pages' thumbnails are kept for the page (shared/work-kept.js)
+  WorkThumbs.forget(); // the pages' thumbnails are kept for the page (shared/work-kept.ts)
   globalThis.document = stubDocument;
   vi.restoreAllMocks();
 });
@@ -190,7 +190,7 @@ describe('with the student page and Send Work on', () => {
 
   it('says how many days late, by the class’s day', () => {
     const a = { id: 'x', dueDate: '2026-01-10' };
-    // Set, not spyOn: courseToday is a getter and setter on window (shared/data.js's module bridge), and only the
+    // Set, not spyOn: courseToday is a getter and setter on window (shared/data.ts's module bridge), and only the
     // setter reaches the module's own calls too (rules.mjs, TEST_SEAMS).
     const real = courseToday;
     const spy = vi.fn();
@@ -285,7 +285,7 @@ describe('with the student page and Send Work on', () => {
       MAddWork.configure({ prepare: async () => ({ ok: false, reason: R.OFFICE, office: 'word' }) });
       await MAddWork.addFiles([photo('essay.docx')]);
       expect(screen().querySelector('.m-addwork-msg').textContent).toBe('Save it as a PDF first.');
-      // A PDF is read by shared/photo-readers.js: the reader is handed to PhotoShrink.prepare.
+      // A PDF is read by shared/photo-readers.ts: the reader is handed to PhotoShrink.prepare.
       let asked;
       MAddWork.configure({
         prepare: async (f, o) => {
@@ -687,11 +687,11 @@ describe('the Advanced Rubric, all in a list (ruling 145)', () => {
 describe('the phone loads Add Work', () => {
   it('in its page, its offline copy and its tests', () => {
     // The page runs it from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(phoneFiles()).toContain('teacher-mobile/add-work.js');
+    expect(phoneFiles()).toContain('teacher-mobile/add-work.ts');
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
-      '/teacher-mobile/add-work.js',
+      '/teacher-mobile/add-work.ts',
     );
-    expect(phoneTestFiles()).toContain('teacher-mobile/add-work.js');
+    expect(phoneTestFiles()).toContain('teacher-mobile/add-work.ts');
   });
 });

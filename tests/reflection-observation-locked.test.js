@@ -24,11 +24,11 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.js')), {
-  filename: 'teacher/page-observations.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.ts')), {
+  filename: 'teacher/page-observations.ts',
 });
-runInThisContext(appSource(resolve(__dirname, '../teacher/export-all.js')), {
-  filename: 'teacher/export-all.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/export-all.ts')), {
+  filename: 'teacher/export-all.ts',
 });
 
 const CID = 'f1111111-1111-4111-8111-1111111111cc';

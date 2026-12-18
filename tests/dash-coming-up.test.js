@@ -1,5 +1,5 @@
 /**
- * Coming Up (teacher/dash-coming-up.js): the next assignments not yet due,
+ * Coming Up (teacher/dash-coming-up.ts): the next assignments not yet due,
  * as rows (Send Work off) and cards (Send Work on).
  */
 import './setup.js';

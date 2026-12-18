@@ -7,7 +7,7 @@ import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
  * Quizzes and pair or group work.
  *
  * Production write path:
- *   saveQuiz (the quiz builder's Save; shared/data-quizzes.js) → save_quiz,
+ *   saveQuiz (the quiz builder's Save; shared/data-quizzes.ts) → save_quiz,
  *     after probeQuizzes has found list_quiz, as the Assignments page does;
  *   saveAssessments with a piece's collaboration, pairs and groups (the
  *     Pairs and Groups panel) → save_collab.

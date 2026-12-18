@@ -1,6 +1,6 @@
 /**
  * Characterization test for Q2a (docs/plans/quizzes-plan.md): moving Reflect's
- * question-card drawing into teacher/question-cards.js must change nothing.
+ * question-card drawing into teacher/question-cards.ts must change nothing.
  * tests/fixtures/question-cards-move.json holds what render(cid) and
  * previewHtml returned on the code before the move. Every string must match
  * exactly. Never regenerate the fixture after the move
@@ -29,8 +29,8 @@ import { runInThisContext } from 'vm';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = resolve(ROOT, 'tests/fixtures/question-cards-move.json');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
-    filename: 'teacher/cm-reflect-builder.js',
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.ts')), {
+    filename: 'teacher/cm-reflect-builder.ts',
   });
 
 const CID = 'course-qc';

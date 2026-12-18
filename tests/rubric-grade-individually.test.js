@@ -16,8 +16,8 @@ import { U, seedClass, clearClass, click, openAssignments, closePages } from './
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (!window.v2Queue)
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 
 const CID = U(1);

@@ -5,12 +5,12 @@
 // files have; the entry imports them first too, and the browser runs each file once (docs/plans/es-modules-plan.md,
 // "Early files"). scripts/modules/entry.mjs writes it from entry-page.mjs EARLY; never edit it by hand.
 
-import '../shared/html.js';
-import '../shared/seg-glide.js';
-import '../shared/open-glide.js';
-import '../shared/build-flags.js';
-import '../shared/outbox-store.js';
+import '../shared/html.ts';
+import '../shared/seg-glide.ts';
+import '../shared/open-glide.ts';
+import '../shared/build-flags.ts';
+import '../shared/outbox-store.ts';
 import '../shared/link-nav.js';
-import '../shared/loading-screen.js';
-import '../shared/app-level.js';
-import '../shared/supabase.js';
+import '../shared/loading-screen.ts';
+import '../shared/app-level.ts';
+import '../shared/supabase.ts';

@@ -1,3 +1,3 @@
-// What teacher/assign-group-lines.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/assign-group-lines.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AssignGroupLines: typeof import('../../../teacher/assign-group-lines.js').AssignGroupLines;
+declare var AssignGroupLines: typeof import('../../../teacher/assign-group-lines.ts').AssignGroupLines;

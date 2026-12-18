@@ -1,6 +1,6 @@
 // Shapes shared by the files of strict-labels batch L0-06.
 
-/** One row read from a roster file (teacher/cm-guardians.js GRow), as the Import Roster helpers see it. */
+/** One row read from a roster file (teacher/cm-guardians.ts GRow), as the Import Roster helpers see it. */
 export interface RosterImportRow {
   firstName?: string;
   lastName?: string;
@@ -99,7 +99,7 @@ export type BoxFocusEv = FocusEvent & { target: HTMLInputElement | HTMLTextAreaE
 
 /** What AssignDragEvents asks the Assignments page for (configure). */
 export interface AssignDragEventsHandover {
-  AC: typeof import('../../teacher/assign-collab.js').AssignCollab;
+  AC: typeof import('../../teacher/assign-collab.ts').AssignCollab;
   _canStack: (dragId: string, targetId: string) => boolean;
   _clearDropMarker: () => void;
   _clearMergeState: () => void;

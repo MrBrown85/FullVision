@@ -100,7 +100,7 @@ test.describe('desktop, flag on', () => {
 
 test('desktop, flag off: Demo Mode has none of it', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
-  // Keep Pages and .doc adds one older Word file a student handed in as it is (shared/seed-kept-file.js), so it is off
+  // Keep Pages and .doc adds one older Word file a student handed in as it is (shared/seed-kept-file.ts), so it is off
   // on this device too: 19 sent pieces of work are the sample as it was.
   await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
   await open(page, false);
@@ -125,7 +125,7 @@ test.describe('phone', () => {
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/teacher-mobile\//);
     await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
-    // The phone counts the sample quizzes too since G8 (teacher-mobile/grade-quiz.js): the work pieces alone, as here.
+    // The phone counts the sample quizzes too since G8 (teacher-mobile/grade-quiz.ts): the work pieces alone, as here.
     await dropSampleQuizzes(page);
     await page.reload();
     await page.waitForFunction(() => getAssessments('sci8').length > 0);

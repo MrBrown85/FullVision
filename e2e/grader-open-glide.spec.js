@@ -1,5 +1,5 @@
 /**
- * The grader grows out of what was pressed to open it (shared/open-glide.js):
+ * The grader grows out of what was pressed to open it (shared/open-glide.ts):
  * from a gradebook cell, it starts at the cell's row and grows to its own size
  * in 220 ms. The dialog itself is drawn in place at once (held out of sight
  * while a plain card grows over it), so a click in that moment lands where it
@@ -17,8 +17,8 @@ const NET = {
   scan: timer('shared/motion-safety.js', 'SCAN_MS'),
   margin: timer('shared/motion-safety.js', 'MARGIN'),
   confirm: timer('shared/motion-safety.js', 'CONFIRM'),
-  glide: timer('shared/open-glide.js', 'MS'),
-  glideMargin: timer('shared/open-glide.js', 'MARGIN'),
+  glide: timer('shared/open-glide.ts', 'MS'),
+  glideMargin: timer('shared/open-glide.ts', 'MARGIN'),
 };
 
 test.use({ viewport: { width: 1440, height: 860 } });

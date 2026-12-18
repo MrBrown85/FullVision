@@ -45,7 +45,7 @@ beforeEach(() => {
   globalThis.CSS = { escape: s => String(s) };
   globalThis.getComputedStyle = () => ({});
   PageAssignments.graderOpen = () => false;
-  runInThisContext(appScript('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+  runInThisContext(appScript('teacher/page-gradebook.ts'), { filename: 'teacher/page-gradebook.ts' });
   _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
   _cache.assessments[CID] = [quiz, lab];
   _cache.scores[CID] = { s1: [entry('qz', 7), entry('lv', 3)] };

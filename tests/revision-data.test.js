@@ -1,5 +1,5 @@
 /**
- * Revisions on the client (S11), in Demo Mode (shared/data.js,
+ * Revisions on the client (S11), in Demo Mode (shared/data.ts,
  * "Revisions"; shared/seed-data.js, seedDemoRevisions).
  *
  * The plan's test (docs/plans/student-page-build-plan.md, S11): the old
@@ -9,7 +9,7 @@
  * 75% after, and both show on Before and After.
  *
  * A revision is graded in the same score rows as the first version, so the
- * Draft and Returned rule (shared/grade-state.js) and calc.js do this with
+ * Draft and Returned rule (shared/grade-state.ts) and calc.js do this with
  * no change: these tests go through the real writers (Grader), the real
  * rule and the real returned set (getReturnedScores), never a stand-in.
  *
@@ -908,11 +908,11 @@ describe('signed in: nothing yet', () => {
 
   it('no family-facing file reads the teacher’s requests', () => {
     const family = [
-      'teacher/report-blocks.js',
-      'teacher/report-questionnaire.js',
-      'teacher/page-reports.js',
+      'teacher/report-blocks.ts',
+      'teacher/report-questionnaire.ts',
+      'teacher/page-reports.ts',
       'teacher/myed-input.js',
-      'shared/student-view.js',
+      'shared/student-view.ts',
     ];
     family.forEach(f => {
       let src = '';

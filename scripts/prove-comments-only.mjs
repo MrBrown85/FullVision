@@ -14,6 +14,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
+import { isCodeFile, codeOf as strippedOf } from './source-code.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POSITIONS = new Set(['range', 'loc', 'start', 'end']);
@@ -42,8 +43,21 @@ export function classify(rel, existedBefore, existsNow) {
   return (isAppFile(rel) ? 'fail-' : 'skip-') + kind;
 }
 
-export function sameCode(oldSource, newSource) {
-  return codeOf(oldSource) === codeOf(newSource);
+// The type syntax of a .ts file: the characters stripping its types blanked, less comments. Types are code too, so a
+// .ts file is comments-only only when its types are the same as well as the code left after stripping them.
+function typesOf(source) {
+  const stripped = strippedOf('x.ts', source);
+  let residue = '';
+  for (let i = 0; i < source.length; i++) if (source[i] !== stripped[i]) residue += source[i];
+  return residue
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+export function sameCode(oldSource, newSource, rel = 'x.js') {
+  if (rel.endsWith('.ts') && typesOf(oldSource) !== typesOf(newSource)) return false;
+  return codeOf(strippedOf(rel, oldSource)) === codeOf(strippedOf(rel, newSource));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -57,7 +71,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const base = git('merge-base', ref, 'HEAD').trim();
   const files = (listed.length ? listed : git('diff', '--name-only', base, 'HEAD').split('\n'))
     .map(f => f.trim())
-    .filter(f => f.endsWith('.js'));
+    .filter(f => isCodeFile(f));
   const bad = [];
   const unchecked = [];
   for (const f of files) {
@@ -72,7 +86,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     } catch {}
     const what = classify(rel, old !== null, now !== null);
     if (what === 'compare') {
-      if (sameCode(old, now)) console.log(`comments only: ${rel}`);
+      if (sameCode(old, now, rel)) console.log(`comments only: ${rel}`);
       else bad.push(`${rel} (code changed)`);
     } else if (what.startsWith('fail-')) bad.push(`${rel} (${what.slice(5)}: a code change)`);
     else unchecked.push(`${rel} (${what.slice(5)})`);

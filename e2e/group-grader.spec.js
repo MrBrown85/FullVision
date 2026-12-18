@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* Group grading in the grader dialog (Group grading, shared/data.js).
+/* Group grading in the grader dialog (Group grading, shared/data.ts).
    Demo Mode, Science 8: the Science Fair Proposal (a rubric) is made Group
    work with three groups of four. A member's gradebook cell opens their
    group; grading it fills every member; Grade Separately takes one member

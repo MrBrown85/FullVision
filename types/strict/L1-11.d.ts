@@ -1,13 +1,13 @@
 // Shapes shared by the teacher/assign-*.js files labelled in strict batch L1-11. Types only.
 
-/** What teacher/assign-competency-picker.js is handed on every call (configure). */
+/** What teacher/assign-competency-picker.ts is handed on every call (configure). */
 export interface L111CompPickerHandover {
   activeCourse: string;
   onTagChange: (cb: HTMLInputElement, section: string | undefined) => void;
   _hideAfTip: () => void;
   _refreshCompHint: () => void;
-  _rubricTagIds: (rubric: FvRubric | null) => string[];
-  _formChosenRubric: () => FvRubric | null;
+  _rubricTagIds: (rubric: FvRubric | null | undefined) => string[];
+  _formChosenRubric: () => FvRubric | null | undefined;
   _renderRubricView: () => void;
   _renderTagRubric: () => void;
   _afSecTagIds: (secs: FvSection[] | null | undefined) => string;
@@ -33,7 +33,7 @@ export interface L111DialogButton {
   run?: () => void;
 }
 
-/** What teacher/assign-copy-class.js is handed by PageAssignments (configure). */
+/** What teacher/assign-copy-class.ts is handed by PageAssignments (configure). */
 export interface L111CopyClassHandover {
   _blankState: (draft: import('./L1-12.js').RubricEditorDraft, touched: boolean) => L111BlankState;
   _focusRubricCard: (action: string) => void;
@@ -61,7 +61,7 @@ export type L111CopyPageState = Omit<AssignPageState, '_copy' | '_blank' | '_pen
   _pendingFormRubric: import('./L1-12.js').RubricEditorDraft | null;
 };
 
-/** What teacher/assign-revisions.js is handed by PageAssignments (configure). */
+/** What teacher/assign-revisions.ts is handed by PageAssignments (configure). */
 export interface L111RevisionsHandover {
   _criterionState: (cid: string, sid: string, aid: string, crit: FvCriterion) => GraderTagState;
   _refreshGraderChrome: () => void;
@@ -100,7 +100,7 @@ export type L111CriteriaPageState = Omit<AssignPageState, '_blank' | '_editingRu
   _rubricBefore: FvRubric | null;
 };
 
-/** What teacher/assign-rubric-criteria.js is handed by PageAssignments (configure). */
+/** What teacher/assign-rubric-criteria.ts is handed by PageAssignments (configure). */
 export interface L111CriteriaHandover {
   _cancelBlank: () => void;
   _holdFormRubric: (held: FvRubric) => void;

@@ -1,5 +1,5 @@
 /**
- * The outbox (shared/offline-queue.js) through its copy and store (shared/outbox-mirror.js, shared/outbox-store.js):
+ * The outbox (shared/offline-queue.ts) through its copy and store (shared/outbox-mirror.ts, shared/outbox-store.ts):
  *
  * 1. Every save stores exactly the list the queue asked for, in its order, byte for byte, as the queue's direct write
  *    did before the store. Seeded runs of two tabs queueing, holding, dropping, removing, sending, rejecting, queueing
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const KEYS = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1' };
 
 function setOnline(v) {
@@ -42,7 +42,7 @@ describe('the outbox through its store', () => {
     window.v2Queue = undefined;
     if (wrap && wrap.mirror) window.OutboxMirror.open = wrap.mirror;
     if (wrap && wrap.store) window.OutboxStore.open = wrap.store;
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     window.OutboxMirror.open = realMirror;
     window.OutboxStore.open = realStore;
     tabs.push(window.v2Queue);

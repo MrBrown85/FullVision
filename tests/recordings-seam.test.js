@@ -5,10 +5,10 @@ import { runInThisContext } from 'vm';
 
 // In a block: a module's const can be declared again when a test loads its file a second time.
 const load = file => runInThisContext('{' + appSource(file) + '\n}', { filename: file });
-load('s/rec-data-files.js');
-load('s/rec-data-split.js');
-load('s/rec-data.js');
-load('shared/seed-recordings.js');
+load('s/rec-data-files.ts');
+load('s/rec-data-split.ts');
+load('s/rec-data.ts');
+load('shared/seed-recordings.ts');
 
 describe('RecData in Demo Mode', () => {
   const R = () => window.RecData;
@@ -86,12 +86,12 @@ describe('RecData outside Demo Mode', () => {
   it('rejects not_ready, then delegates to RecDataLive', async () => {
     const real = window.RecData;
     delete window.RecData;
-    load('s/rec-data.js');
-    load('s/rec-shape.js');
+    load('s/rec-data.ts');
+    load('s/rec-shape.ts');
     try {
       await expect(window.RecData.list()).rejects.toThrow('not_ready');
       window.RecDataLive = { list: () => [{ assessmentId: 'x' }] };
-      // Through the seam's shape (s/rec-shape.js): every field the screens read is there.
+      // Through the seam's shape (s/rec-shape.ts): every field the screens read is there.
       const rows = await window.RecData.list();
       expect(rows).toEqual([
         {
@@ -159,7 +159,7 @@ describe('RecData in Demo Mode: Sent Again and marks', () => {
     const aid = window.RecData.demo('revise');
     const rec = await window.RecData.load(aid);
     expect(rec.status).toBe('revise');
-    // The shape the screens read (s/rec-card-view.js, s/rec-revise-view.js): rec.revise = { sendBy, fix, returnedAt }.
+    // The shape the screens read (s/rec-card-view.ts, s/rec-revise-view.ts): rec.revise = { sendBy, fix, returnedAt }.
     expect(rec.revise.sendBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(rec.revise.fix.length).toBeGreaterThan(0);
     expect(rec.revise.returnedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);

@@ -1,5 +1,5 @@
 /**
- * withReturnedOnly (student page build plan 1.3, S0-F1): shared/calc.js
+ * withReturnedOnly (student page build plan 1.3, S0-F1): shared/calc.ts
  * works a grade out from returned grades only while a function runs, then
  * puts the set of scores in use back.
  *
@@ -172,7 +172,7 @@ describe('returned grades fail closed', () => {
 
   it.each(Object.keys(READS))('with nothing to give the returned set, %s throws', name => {
     installed.remove();
-    // shared/data.js has its own builder since S0-F2: it is taken away too.
+    // shared/data.ts has its own builder since S0-F2: it is taken away too.
     globalThis.getReturnedScores = undefined;
     expect(typeof getReturnedScores).toBe('undefined');
     expect(() => withReturnedOnly(READS[name])).toThrow(/Returned grades were asked for.*No grade was worked out/);

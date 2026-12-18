@@ -1,5 +1,5 @@
 /**
- * A real sign-in ends Demo Mode — shared/supabase.js :: window.signIn().
+ * A real sign-in ends Demo Mode — shared/supabase.ts :: window.signIn().
  *
  * Nov 2 2026: a teacher who had opened Try Demo Mode on her browser signed in
  * with her real account and saw only the Demo class. The demo flags survived
@@ -56,8 +56,8 @@ function loadSupabase() {
     },
   };
 
-  const code = appSource(resolve(root, 'shared/supabase.js'));
-  runInThisContext(code, { filename: 'shared/supabase.js' });
+  const code = appSource(resolve(root, 'shared/supabase.ts'));
+  runInThisContext(code, { filename: 'shared/supabase.ts' });
 }
 
 loadSupabase();

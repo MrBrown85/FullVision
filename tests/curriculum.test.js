@@ -296,8 +296,8 @@ describe('curriculum-fresh-ids', () => {
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-    filename: 'shared/offline-queue.js',
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+    filename: 'shared/offline-queue.ts',
   });
 
   const A = '11111111-1111-4111-8111-1111111111aa';

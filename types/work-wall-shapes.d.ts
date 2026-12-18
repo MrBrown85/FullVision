@@ -1,4 +1,4 @@
-// Shapes for shared/work-wall.js, written so that file passes `tsc --strict`. Types only; no running code reads this.
+// Shapes for shared/work-wall.ts, written so that file passes `tsc --strict`. Types only; no running code reads this.
 
 /** What one student's piece shows on a card (work-wall.js _mark): its text, its 1–4 band (0 for none) and the level to sort by. */
 interface WorkWallMark {
@@ -29,7 +29,7 @@ interface WorkWallRow {
   order: number;
   sub: FvWorkSubmission | null | undefined;
   pages: FvWorkFile[];
-  state: string;
+  state: string | null;
   mark: WorkWallMark;
   unit: string | null;
 }

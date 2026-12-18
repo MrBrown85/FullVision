@@ -322,13 +322,13 @@ describe('answering', () => {
 
 describe('Demo Mode on the teacher side', () => {
   it('Reset Demo Data clears the sample quiz progress on the student page', () => {
-    expect(appSource('shared/data-demo.js')).toContain("localStorage.removeItem('gb-student-quiz-demo')");
+    expect(appSource('shared/data-demo.ts')).toContain("localStorage.removeItem('gb-student-quiz-demo')");
   });
 });
 
 describe('the key', () => {
   it('no file the student page loads names the teacher’s answer key store', () => {
-    for (const f of ['s/quiz.js', 's/quiz-model.js', 's/quiz-view.js']) {
+    for (const f of ['s/quiz.ts', 's/quiz-model.ts', 's/quiz-view.ts']) {
       expect(readFileSync(f, 'utf8')).not.toMatch(/gb-quiz-keys|gb-quizzes-/);
     }
   });

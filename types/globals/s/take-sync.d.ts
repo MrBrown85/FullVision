@@ -1,5 +1,5 @@
-// What s/take-sync.js, s/take-sync-queue.js, s/take-sync-device.js and s/take-sync-demo.js set for other files to use,
-// as the type check sees it. TakeSyncLive (s/take-sync-live.js, the database slice) is a TakeSyncHalf.
+// What s/take-sync.ts, s/take-sync-queue.ts, s/take-sync-device.ts and s/take-sync-demo.ts set for other files to use,
+// as the type check sees it. TakeSyncLive (s/take-sync-live.ts, the database slice) is a TakeSyncHalf.
 interface TakeSyncTake {
   id: string;
   aid: string;
@@ -8,6 +8,8 @@ interface TakeSyncTake {
   startedAt: number;
   // this device's id (TakeSync.deviceId): random, made once, kept on the device
   device?: string;
+  // a take carried over from an earlier visit (TakeSync.carry)
+  carried?: boolean;
 }
 interface TakeSyncUnfinished {
   takeId: string;
@@ -39,8 +41,8 @@ interface TakeSyncApi {
   signedOut(): void;
   kick(): void;
   useDemo(on: boolean | null): void;
-  lose(): Promise<void>;
-  device: any;
+  lose(): Promise<unknown[]>;
+  device: ReturnType<typeof import('../../../s/take-sync-device.ts').TakeSyncDevice.make>;
   deviceId: string;
   limits: {
     intervalMs: number;
@@ -74,5 +76,10 @@ interface TakeSyncHalf {
 }
 interface Window {
   TakeSync: TakeSyncApi;
-  TakeSyncMake(opts?: { store?: any; student?: string; demo?: boolean | null; deviceId?: string }): TakeSyncApi;
+  TakeSyncMake(opts?: {
+    store?: import('../../../s/take-sync-device.ts').DeviceStore;
+    student?: string;
+    demo?: boolean | null;
+    deviceId?: string;
+  }): TakeSyncApi;
 }

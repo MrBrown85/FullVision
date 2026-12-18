@@ -1,3 +1,3 @@
-// What s/row-owner.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What s/row-owner.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var RowOwner: typeof import('../../../s/row-owner.js').RowOwner;
+declare var RowOwner: typeof import('../../../s/row-owner.ts').RowOwner;

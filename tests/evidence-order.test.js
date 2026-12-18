@@ -5,7 +5,7 @@
  * same competency have the same date, they count in the order they were
  * made, whatever order they were graded in.
  *
- * Before, shared/calc.js sorted evidence by date alone and a tie fell to
+ * Before, shared/calc.ts sorted evidence by date alone and a tie fell to
  * where each score sat in the student's score list, so re-entering a score
  * (which moves it to the end of that list) could change Most Recent, Mode's
  * tie, Decaying Average and the trend.

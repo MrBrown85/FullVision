@@ -25,7 +25,7 @@
  * 5 The surfaces left on all work (Print Grades, Export) are the same in a
  *   holding class with drafts as in a class that returns at once.
  * 6 Delete Rubric counts the students whose scores it deletes: all work,
- *   drafts included (teacher/rubric-bank.js deleteImpact).
+ *   drafts included (teacher/rubric-bank.ts deleteImpact).
  * 7 The handout's Printed and Changed Since Printed marks never throw and
  *   never stop a page: with the Draft and Returned rows not loaded there is
  *   no mark, and once they load the marks are drawn again.
@@ -335,7 +335,7 @@ describe('a holding class full of drafts', { timeout: 240000 }, () => {
       host.innerHTML = RubricPrint.markHtml(cid, lab.id, st.id);
       doc.body.appendChild(host);
       const real = window.getReturnedScores;
-      // What shared/data.js does for a signed-in holding class whose rows have not loaded.
+      // What shared/data.ts does for a signed-in holding class whose rows have not loaded.
       window.getReturnedScores = () => {
         throw Object.assign(
           new Error(

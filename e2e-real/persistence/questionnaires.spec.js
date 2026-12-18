@@ -5,7 +5,7 @@ import { cleanupTestCourses, createTestCourse, makeCourseName } from '../helpers
 /**
  * Term questionnaires and reflections — the ones a teacher turns on for a
  * class (Reflections, and the Term Questionnaire's own forms). Production
- * write path is window.Questionnaires (shared/questionnaires.js): saveCustom
+ * write path is window.Questionnaires (shared/questionnaires.ts): saveCustom
  * and save → upsert_questionnaire, turnOn (creates from a template, or
  * turns an existing one on), setOn → set_questionnaire_on, remove →
  * delete_questionnaire. The teacher reads them back through

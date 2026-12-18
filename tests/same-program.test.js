@@ -411,14 +411,14 @@ describe('same-program: size limits follow a proved file (review finding 4)', ()
 
 describe('same-program: which changed files it can prove', () => {
   it('sorts each path', () => {
-    expect(kindOf('teacher/ui.js')).toBe('js');
+    expect(kindOf('teacher/ui.ts')).toBe('js');
     expect(kindOf('scripts/x.mjs')).toBe('js');
     expect(kindOf('scripts/x.cjs')).toBe('js');
     expect(kindOf('types/globals/teacher/ui.d.ts')).toBe('declarations');
     expect(kindOf('docs/status/type-check-the-rest.md')).toBe('document');
-    expect(kindOf('tests/size-baseline/teacher/ui.js.json')).toBe('size limit');
+    expect(kindOf('tests/size-baseline/teacher/ui.ts.json')).toBe('size limit');
     expect(kindOf('sw.js')).toBe('protected');
-    expect(kindOf('shared/constants.js')).toBe('protected');
+    expect(kindOf('shared/constants.ts')).toBe('protected');
     for (const other of [
       'teacher/app.html',
       'teacher/styles.css',
@@ -449,7 +449,7 @@ describe('same-program: which changed files it can prove', () => {
     'docs/status/x.md': { before: 'a', after: 'b' },
     'teacher/app.html': { before: '<p>', after: '<p>!' },
     'sw.js': { before: 'self.x = 1;\n', after: '// @ts-check\nself.x = 1;\n' },
-    'shared/constants.js': { before: 'var A = 1;\n', after: '/** @type {number} */\nvar A = 1;\n' },
+    'shared/constants.ts': { before: 'var A = 1;\n', after: '/** @type {number} */\nvar A = 1;\n' },
     'teacher/link.js': { before: null, after: 'x', special: 'a symbolic link' },
   };
   const read = (file, side) => files[file][side];
@@ -473,7 +473,7 @@ describe('same-program: which changed files it can prove', () => {
     expect(r.ok).toBe(false);
     const failed = Object.fromEntries(r.results.filter(x => x.problem).map(x => [x.file, x.problem]));
     expect(Object.keys(failed).sort()).toEqual([
-      'shared/constants.js',
+      'shared/constants.ts',
       'sw.js',
       'teacher/app.html',
       'teacher/b.js',
@@ -487,7 +487,7 @@ describe('same-program: which changed files it can prove', () => {
     expect(failed['teacher/app.html']).toMatch(/cannot cover it/);
     // review finding 7: the build reads these as text
     expect(failed['sw.js']).toMatch(/build rewrites sw\.js/);
-    expect(failed['shared/constants.js']).toMatch(/KEYBOARD_SHORTCUTS/);
+    expect(failed['shared/constants.ts']).toMatch(/KEYBOARD_SHORTCUTS/);
     expect(failed['teacher/link.js']).toMatch(/symbolic link/);
   });
 });

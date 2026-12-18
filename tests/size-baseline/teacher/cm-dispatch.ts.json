@@ -1,0 +1,11 @@
+{
+  "lines": 1044,
+  "functions": {
+    "_handleChange": 112,
+    "configure": 161,
+    "handleAction": 341,
+    "handleBlur": 80,
+    "handleInput": 64,
+    "handleKeydown": 68
+  }
+}

@@ -1,0 +1,277 @@
+// @ts-check
+/* The Quiz Creator's Matching (docs/plans/quiz-board-build-plan.md, Stage 4, slice T3; board Types2): the pairs, each
+   a Prompt → its Match, Add Pair; Extra Matches, which match no prompt; Matches Can Repeat; and Scoring, Each Pair (the
+   points shared among the pairs, "0.5 Points per Pair") or All or Nothing. Saved as save_quiz takes it
+   (docs/decisions/2026-12-05-quiz-type-storage.md 4): the matches, Extra Matches last, as choices; body { items,
+   reuse }; the key each item's id to its match's id; rules { score }. A pair's prompt and match keep their ids while
+   they are reworded; with Matches Can Repeat, pairs whose matches read the same share one. Part of the open question
+   (teacher/quiz-creator-edit.js); its clicks come through teacher/quiz-creator-keys.js and its typing through the
+   builder. Typed words reach the HTML only through esc. */
+import { QuizCreatorEdit } from './quiz-creator-edit.ts';
+import { esc, icon16 } from '../shared/html.ts';
+import { quizMatchItems } from '../shared/quiz-match.ts';
+
+export const QuizCreatorMatch = (function () {
+  'use strict';
+
+  const K: { api: QzReaders; I: QzIcons; P: QzPieces } = { api: null!, I: {}, P: null! }; // the builder's readers, the board's icons, the drawing's shared pieces
+
+  const TEXT_MAX = 300;
+  const PAIRS_MAX = 20;
+  const MATCHES_MAX = 20;
+  const ARROW = icon16('<path d="M2.5 8h11M9.5 4l4 4-4 4"></path>');
+
+  function bind(kit: { api: QzReaders; I: QzIcons; P: QzPieces }) {
+    Object.assign(K, kit);
+  }
+
+  const newId = () => window.QuizData.newId();
+  const pair = (l: string, r: string) => ({ id: newId(), l: l, m: newId(), r: r });
+
+  /* A new one: two empty pairs, no Extra Matches, matches used once, Each Pair. */
+  function fresh(q: QzQuestion) {
+    Object.assign(q, { pairs: [pair('', ''), pair('', '')], decoys: [], reuse: false, score: 'each' });
+  }
+
+  /* From list_quiz's question: each item with the match its key gives it; the matches no item has are Extra Matches. */
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
+    const key = ((r.key && r.key.answer) || {}) as Record<string, string>;
+    const all = (r.choices || []) as { id: string; text: string }[];
+    const text = (id: string) => (all.find(c => c.id === id) || { text: '' }).text;
+    // was: the match the pair had when saved, which Matches Can Repeat may share with other pairs. Only the first pair
+    // with a shared match keeps its id; the others have their own, so one reworded later is a match of its own, while
+    // pairs whose matches read the same still go out as one (_matches).
+    const seen: string[] = [];
+    q.pairs = quizMatchItems(r.body).map(x => {
+      const was = key[x.id] || '';
+      const m = was && seen.indexOf(was) < 0 ? was : newId();
+      seen.push(was);
+      return { id: x.id, l: x.text, m: m, r: text(was), was: was };
+    });
+    const used = Object.keys(key).map(k => key[k]);
+    q.decoys = all.filter(c => used.indexOf(c.id) < 0).map(c => ({ id: c.id, text: c.text }));
+    q.reuse = !!(r.body && r.body.reuse);
+    q.score = r.key && r.key.rules && r.key.rules.score === 'all' ? 'all' : 'each';
+    q.saved = _ids(q);
+  }
+
+  /* The matches as saved: each pair's (one per wording with Matches Can Repeat, else one per pair), then the Extra
+     Matches; and each item's match. Each pair has a match id of its own (fromSaved), so no two matches ever go out
+     with one id. */
+  function _matches(q: QzQuestion) {
+    const list: { id: string; text: string }[] = [];
+    const answer: Record<string, string> = {};
+    q.pairs.forEach(p => {
+      const t = quizTrim(p.r);
+      let hit = q.reuse ? list.find(m => m.text === t) : null;
+      if (!hit) list.push((hit = { id: p.m, text: t }));
+      answer[p.id] = hit.id;
+    });
+    q.decoys.forEach(d => list.push({ id: d.id, text: quizTrim(d.text) }));
+    return { list: list, answer: answer };
+  }
+
+  /** The ids a save would keep, items then matches, for "added or removed" once answered.*/
+  const _ids = (q: QzQuestion) =>
+    JSON.stringify([
+      q.pairs.map(p => p.id).sort(),
+      _matches(q)
+        .list.map(m => m.id)
+        .sort(),
+    ]);
+
+  /** Once answered: two pairs that shared one match when saved and now read differently, named by their places, or
+   * ''. Students' answers name that match, so it can be reworded only for both.*/
+  function _split(q: QzQuestion) {
+    const at = (p: QzPair) => q.pairs.indexOf(p) + 1;
+    for (const p of q.pairs) {
+      const o = q.pairs.find(x => x !== p && x.was && x.was === p.was && quizTrim(x.r) !== quizTrim(p.r));
+      if (o)
+        return (
+          'Students have answered this question, so pairs ' +
+          at(p) +
+          ' and ' +
+          at(o) +
+          ' keep the match they share. Word both matches the same.'
+        );
+    }
+    return '';
+  }
+
+  /* What is wrong, beside the field it is about. */
+  function problems(q: QzQuestion, list: { field: string; text: string }[]) {
+    const pairs = (text: string) => list.push({ field: 'pairs', text: text });
+    const decoys = (text: string) => list.push({ field: 'decoys', text: text });
+    const rights = q.pairs.map(p => quizTrim(p.r));
+    const extras = q.decoys.map(d => quizTrim(d.text));
+    const long = (t: string) => [...t].length > TEXT_MAX;
+    if (q.pairs.some(p => !quizTrim(p.l) || !quizTrim(p.r))) pairs('Write each prompt and its match.');
+    else if (q.pairs.some(p => long(quizTrim(p.l))) || rights.some(long))
+      pairs('A prompt or a match can be up to 300 characters.');
+    else if (!q.reuse && rights.some((t: string, i: number) => rights.indexOf(t) !== i))
+      pairs('Each match is used once. Turn on Matches Can Repeat to use one for two prompts.');
+    else if (q.answered && _ids(q) !== q.saved)
+      pairs(_split(q) || 'Students have answered this question, so a pair or a match can’t be added or removed.');
+    if (extras.some((t: string) => !t)) decoys('Write each extra match, or remove it.');
+    else if (extras.some(long)) decoys('An extra match can be up to 300 characters.');
+    else if (extras.some((t: string) => rights.indexOf(t) >= 0)) decoys('An extra match can’t be the same as a match.');
+    else if (_matches(q).list.length > MATCHES_MAX)
+      decoys('A question can have up to 20 matches, extra matches included.');
+  }
+
+  /* As save_quiz takes it: the matches, the body, the key's answer and its rules, into the question given, which it
+     returns (a card question as calc.js reads it, for the Undo bar). */
+  function toSave(q: QzQuestion, into: QzOut) {
+    const m = _matches(q);
+    into.choices = m.list;
+    into.body = {
+      items: q.pairs.map(p => ({ id: p.id, text: quizTrim(p.l) })),
+      reuse: !!q.reuse,
+    };
+    Object.assign(into.key, { answer: m.answer, why: null, rules: { score: q.score } });
+    return into;
+  }
+
+  /** "0.5 Points per Pair", or nothing with All or Nothing.*/
+  function _per(q: QzQuestion) {
+    if (q.score !== 'each') return '';
+    const each = formatPoints((K.api.pts(q) || 0) / Math.max(1, q.pairs.length));
+    return each + (each === '1' ? ' Point' : ' Points') + ' per Pair';
+  }
+
+  /* One row: a box, and its trash can. */
+  function _box(q: QzQuestion, f: string, j: number, value: string, name: string, rm: string, off: boolean) {
+    return (
+      `<input type="text" class="qz-field" maxlength="${TEXT_MAX}" data-quiz-f="${f}" data-k="${q.k}" ` +
+      `data-j="${j}" value="${esc(value)}" aria-label="${esc(name)}"` +
+      (j === 0 ? K.P.bad(q, f === 'decoy' ? 'decoys' : 'pairs') : '') +
+      '>' +
+      (rm
+        ? `<button type="button" class="qz-icon" data-qc="${rm}" data-k="${q.k}" data-v="${j}" ` +
+          `aria-label="Remove ${f === 'decoy' ? 'extra match' : 'pair'} ${j + 1}"${off ? ' disabled' : ''}>` +
+          `${K.I.trash}</button>`
+        : '')
+    );
+  }
+
+  /* The open Matching, below its question. */
+  // html-safe: the prompts and matches through esc
+  function body(q: QzQuestion) {
+    const k = q.k;
+    const few = q.pairs.length <= 2;
+    const pairs = q.pairs
+      .map(
+        (p, j: number) =>
+          `<li class="qz-pair">${_box(q, 'pairL', j, p.l, 'Prompt ' + (j + 1), '', false)}` +
+          `<span class="qz-arrow">${ARROW}</span>${_box(q, 'pairR', j, p.r, 'Match for prompt ' + (j + 1), 'rmPair', few)}</li>`,
+      )
+      .join('');
+    const decoys = q.decoys
+      .map(
+        (d, j: number) =>
+          `<li class="qz-ans-row">${_box(q, 'decoy', j, d.text, 'Extra match ' + (j + 1), 'rmDecoy', false)}</li>`,
+      )
+      .join('');
+    const add = (qc: string, label: string, room: boolean) =>
+      room
+        ? `<button type="button" class="qz-quiet qz-ans-add" data-qc="${qc}" data-k="${k}">${K.I.plus}${label}</button>`
+        : '';
+    const scoring = [
+      ['each', 'Each Pair'],
+      ['all', 'All or Nothing'],
+    ]
+      .map(x => QuizCreatorEdit.seg('score', k, x[0], q.score === x[0]) + '>' + x[1] + '</button>')
+      .join('');
+    const per = _per(q);
+    return (
+      `<div class="qz-fld"><div class="qz-pair-head" aria-hidden="true"><span class="qz-label">Prompt</span><span>` +
+      `</span><span class="qz-label">Match</span><span></span></div><ul class="qz-ans-list">${pairs}</ul>` +
+      `${add('addPair', 'Add Pair', q.pairs.length < PAIRS_MAX)}${K.P.err(q, 'pairs')}</div>` +
+      `<div class="qz-fld"><span class="qz-label" id="qz-x-${k}">Extra Matches</span>` +
+      (decoys ? `<ul class="qz-ans-list" aria-labelledby="qz-x-${k}">${decoys}</ul>` : '') +
+      `${add('addDecoy', 'Add Extra Match', _matches(q).list.length < MATCHES_MAX)}${K.P.err(q, 'decoys')}</div>` +
+      `<div class="qz-rules"><div class="qz-line"><span class="qz-line-name" id="qz-re-${k}">Matches Can Repeat</span>` +
+      `<button type="button" class="qz-switch" role="switch" aria-checked="${!!q.reuse}" aria-labelledby="qz-re-${k}" ` +
+      `data-qc="reuse" data-k="${k}"><span></span></button></div></div><div class="qz-line qz-score">` +
+      `<span class="qz-line-name" id="qz-sc-${k}">Scoring</span>` +
+      (per ? `<span class="qz-chip" id="qz-per-${k}">${per}</span>` : '') +
+      `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-sc-${k}">${scoring}</div></div>`
+    );
+  }
+
+  /* A click on one of its own controls; false when it is not one. */
+  function edit(qc: string, q: QzQuestion, v: string, draw: (sel?: string) => void) {
+    const at = '.quiz-edit[data-k="' + q.k + '"] ';
+    const j = Number(v);
+    if (qc === 'addPair') {
+      q.pairs.push(pair('', ''));
+      draw(at + '.qz-pair:last-child .qz-field');
+    } else if (qc === 'rmPair' && q.pairs.length > 2) {
+      q.pairs.splice(j, 1);
+      draw(at + '.qz-pair:nth-child(' + Math.max(1, j) + ') [data-quiz-f="pairR"]');
+    } else if (qc === 'addDecoy') {
+      q.decoys.push({ id: newId(), text: '' });
+      draw(at + '[data-quiz-f="decoy"][data-j="' + (q.decoys.length - 1) + '"]');
+    } else if (qc === 'rmDecoy') {
+      q.decoys.splice(j, 1);
+      draw(
+        q.decoys.length
+          ? at + '[data-quiz-f="decoy"][data-j="' + Math.max(0, j - 1) + '"]'
+          : at + '[data-qc="addDecoy"]',
+      );
+    } else if (qc === 'reuse') {
+      q.reuse = !q.reuse;
+      draw(at + '[data-qc="reuse"]');
+    } else if (qc === 'score' && (v === 'each' || v === 'all')) {
+      q.score = v;
+      draw(at + '[data-qc="score"][data-v="' + v + '"]');
+    } else return qc === 'rmPair';
+    return true;
+  }
+
+  /* Typing (the builder's input): a prompt, a match or an Extra Match is kept; Points changes the share each pair
+     earns. */
+  function typed(q: QzQuestion, f: string, v: string, el: HTMLElement) {
+    const j = Number(el.dataset.j);
+    if (f === 'pairL' && q.pairs[j]) q.pairs[j].l = v;
+    if (f === 'pairR' && q.pairs[j]) q.pairs[j].r = v;
+    if (f === 'decoy' && q.decoys[j]) q.decoys[j].text = v;
+    const per = document.getElementById('qz-per-' + q.k);
+    if (per && f === 'points') per.textContent = _per(q);
+  }
+
+  /* Preview as a Student: each prompt with a closed drop-down. */
+  // html-safe: the prompts through esc
+  function preview(q: QzQuestion) {
+    const rows = q.pairs
+      .map(p => `<li><span>${esc(quizTrim(p.l) || ' ')}</span><span class="qz-pv-sel">Choose${K.I.chev}</span></li>`)
+      .join('');
+    return '<ul class="qz-pv-match">' + rows + '</ul>';
+  }
+
+  /** What the key is, for the Undo bar's "the key changed".*/
+  function keyOf(q: QzQuestion) {
+    const m = _matches(q);
+    return [m.list, m.answer, q.pairs.map(p => quizTrim(p.l)), !!q.reuse, q.score];
+  }
+
+  /** Something written in it.*/
+  const written = (q: QzQuestion) =>
+    q.pairs.some(p => quizTrim(p.l) || quizTrim(p.r)) || q.decoys.some(d => quizTrim(d.text));
+
+  return {
+    bind: bind,
+    fresh: fresh,
+    fromSaved: fromSaved,
+    problems: problems,
+    toSave: toSave,
+    body: body,
+    edit: edit,
+    typed: typed,
+    preview: preview,
+    keyOf: keyOf,
+    written: written,
+  };
+})();
+
+window.QuizCreatorMatch = QuizCreatorMatch; // bridge until the classic files that read it import it

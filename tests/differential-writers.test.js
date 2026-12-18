@@ -1,7 +1,7 @@
 /**
  * The differential run's list of mark writers (scripts/differential/writers.mjs)
- * is read from the code: every exported function of shared/data.js, the
- * shared/data-*.js files and shared/grader.js whose name looks like a
+ * is read from the code: every exported function of shared/data.ts, the
+ * shared/data-*.js files and shared/grader.ts whose name looks like a
  * writer's is on it, as a writer or as not one, and every name on it exists.
  * A new writer cannot be added without the run's ledger counting it.
  */
@@ -24,9 +24,9 @@ const ROOT = new URL('..', import.meta.url).pathname;
    every key of the object window.Grader is made from. */
 function exportedNames() {
   const files = [
-    'shared/data.js',
+    'shared/data.ts',
     ...readdirSync(ROOT + 'shared')
-      .filter(f => /^data-.*\.js$/.test(f))
+      .filter(f => /^data-.*\.ts$/.test(f))
       .map(f => 'shared/' + f),
   ];
   const names = new Set();
@@ -37,7 +37,7 @@ function exportedNames() {
     ))
       names.add(m[1] || m[2] || m[3]);
   }
-  const grader = appSource(ROOT + 'shared/grader.js');
+  const grader = appSource(ROOT + 'shared/grader.ts');
   const exported = grader.slice(grader.lastIndexOf('\n  return {'));
   for (const m of exported.matchAll(/^\s+([A-Za-z]\w*):/gm)) names.add('Grader.' + m[1]);
   return names;

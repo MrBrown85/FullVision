@@ -15,15 +15,17 @@ import { readArticles } from '../scripts/build-help.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+const isCode = f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts');
+
 function sourceFiles() {
   const files = [];
   const add = (dir, test) =>
     readdirSync(join(root, dir))
       .filter(test)
       .forEach(f => files.push(join(root, dir, f)));
-  add('teacher', f => f.endsWith('.js') || f.endsWith('.html'));
-  add('teacher-mobile', f => f.endsWith('.js') || f === 'index.html');
-  add('shared', f => f.endsWith('.js'));
+  add('teacher', f => isCode(f) || f.endsWith('.html'));
+  add('teacher-mobile', f => isCode(f) || f === 'index.html');
+  add('shared', f => isCode(f));
   files.push(join(root, 'login.html'));
   return files;
 }

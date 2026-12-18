@@ -8,9 +8,20 @@
     "moduleResolution": "bundler",
     "lib": ["es2023", "dom", "dom.iterable"],
     "strict": true,
-    "skipLibCheck": true,
-    "types": []
+    "skipLibCheck": false,
+    "types": [],
+    "allowImportingTsExtensions": true
   },
-  "include": ["types/**/*.d.ts", "shared/**/*.js", "teacher/**/*.js", "teacher-mobile/**/*.js", "s/**/*.js"],
+  "include": [
+    "types/**/*.d.ts",
+    "shared/**/*.js",
+    "teacher/**/*.js",
+    "teacher-mobile/**/*.js",
+    "s/**/*.js",
+    "shared/**/*.ts",
+    "teacher/**/*.ts",
+    "teacher-mobile/**/*.ts",
+    "s/**/*.ts"
+  ],
   "exclude": ["shared/bank-*.js", "shared/comment-bank.js", "shared/seed-data.js", "**/*.min.js"]
 }

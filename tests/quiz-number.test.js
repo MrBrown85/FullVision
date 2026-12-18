@@ -1,7 +1,7 @@
 /**
  * Number With a Unit (Quiz Answers Board, Stage 4, slice T5; docs/decisions/2026-12-05-quiz-type-storage.md, 6): a
- * number typed as text read the same way on both sides (shared/quiz-number.js), the body and rules as save_quiz checks
- * them (shared/data-quiz-kinds.js), Count As Right's form, how the student's page reads, draws and keeps it (the unit
+ * number typed as text read the same way on both sides (shared/quiz-number.ts), the body and rules as save_quiz checks
+ * them (shared/data-quiz-kinds.ts), Count As Right's form, how the student's page reads, draws and keeps it (the unit
  * beside the box, the "= 2.25" read-back, the keyboard), and Demo Mode's sample quizzes with their rows, the points
  * given by hand To Assess, and Class Results. The marking: tests/quiz-overrides-golden.test.js. The edge function:
  * tests/student-submit-quiz-routes.test.js. The Quiz Creator: tests/quiz-creator.test.js.
@@ -156,9 +156,9 @@ describe('the body and rules, as save_quiz checks them', () => {
 
 describe('a Number With a Unit on the student’s page', () => {
   for (const [file, name] of [
-    ['s/quiz-model.js', 'StudentQuizModel'],
-    ['s/question-kinds.js', 'StudentQuestionKinds'],
-    ['s/quiz-view.js', 'StudentQuizView'],
+    ['s/quiz-model.ts', 'StudentQuizModel'],
+    ['s/question-kinds.ts', 'StudentQuestionKinds'],
+    ['s/quiz-view.ts', 'StudentQuizView'],
   ])
     runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
@@ -293,7 +293,7 @@ describe('Demo Mode’s sample quiz with Numbers With a Unit', () => {
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    runInThisContext(appSource('teacher/quiz-card-grade.js'), { filename: 'teacher/quiz-card-grade.js' });
+    runInThisContext(appSource('teacher/quiz-card-grade.ts'), { filename: 'teacher/quiz-card-grade.ts' });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

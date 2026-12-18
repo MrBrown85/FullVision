@@ -1,4 +1,4 @@
-// Shapes for s/send.js (the student's Send Work flow), written so that file passes
+// Shapes for s/send.ts (the student's Send Work flow), written so that file passes
 // `tsc --strict`. A send is one object, kept in `StudentPage`'s state as `S.send`; the
 // server's replies are read as `StudentRouteReply` (student-page-shapes.d.ts). No running
 // code reads this file.
@@ -47,7 +47,7 @@ interface StudentSendJob {
   note: string;
   /** Did You Do It?: '' | yes | partly | no. */
   followed: string;
-  /** check | blurry | sending | notsent | pagefailed | expired | sent (and word, set by s/send-word.js). */
+  /** check | blurry | sending | notsent | pagefailed | expired | sent (and word, set by s/send-word.ts). */
   step: string;
   message: string;
   busy: boolean;
@@ -63,12 +63,53 @@ interface StudentSendJob {
   /** Files the piece does not take, left out as they were chosen. */
   leftOut?: string;
   blurryKey?: string;
-  /** Set by s/send-note.js and s/send-word.js. */
+  /** Set by s/send-note.ts and s/send-word.ts. */
   about?: boolean;
-  word?: unknown;
+  /** A Word file read into writing, on Check Your Writing (s/send-word.ts). */
+  word?: StudentSendWord | null;
+  /** The Word file kept to go with the send. */
+  wordFile?: File | null;
+  /** A Word file that can not become writing: its name, why, and the file. */
+  wordCant?: { name: string; reason: string; file: File } | null;
+  /** The name of the file being read, while it is read. */
+  reading?: string;
+  /** Where the writing came from (a Google Doc, Word, Pages): the key s/send-word-from.ts reads. */
+  wordFrom?: string | null;
+  /** The question over a Word file that would replace saved writing. */
+  wordAsk?: { file: File; name: string; savedAt?: string } | null;
+  /** The message and request a kept (unsent) send holds (s/send-kept.ts). */
+  keptMessage?: string;
+  keptRequest?: string;
+  /** Pages the piece no longer takes, set aside (s/send-ways-held.ts), and the kinds it took when they were. */
+  held?: StudentSendPage[];
+  blocked?: string;
+  /** The writing editor for the piece has been asked for (s/send-writing.ts). */
+  writingAsked?: boolean;
 }
 
-/** What a page is made into by shared/photo-shrink.js, before the send keeps it. */
+/** A Word file read into writing, as s/send-word.ts keeps it while the student checks it. */
+interface StudentSendWord {
+  name: string;
+  file: File;
+  saving: boolean;
+  saved: boolean;
+  message: string;
+  doc: import('./strict/L0-04').WritingDoc;
+  chars: number;
+  words: number;
+  /** The pictures that go along, as pages. */
+  pages: StudentSendPage[];
+  /** Counts of what was left out or changed. */
+  left: number;
+  tracked: number;
+  comments: number;
+  highlight: number;
+  notes: number;
+  equations: number;
+  backAfter?: boolean;
+}
+
+/** What a page is made into by shared/photo-shrink.ts, before the send keeps it. */
 interface StudentShrunkPage {
   blob: Blob;
   thumb: Blob;
@@ -78,7 +119,7 @@ interface StudentShrunkPage {
   blurry?: boolean;
 }
 
-/** shared/photo-shrink.js's answer for one file. */
+/** shared/photo-shrink.ts's answer for one file. */
 interface StudentShrinkReply {
   ok?: boolean;
   pages: StudentShrunkPage[];
@@ -86,9 +127,9 @@ interface StudentShrinkReply {
 }
 
 /** The shrinking a send uses: PhotoShrink.prepare, or a test's own. */
-type StudentPrepareFn = (file: File, opts: { maxPages: number; openPdf: unknown }) => Promise<StudentShrinkReply>;
+type StudentPrepareFn = (file: File, opts?: PsOpts | null) => Promise<PsDone | PsRefusal>;
 
-/** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.js's store). */
+/** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.ts's store). */
 interface StudentKeptRow {
   id: string;
   kind: string;
@@ -110,7 +151,7 @@ interface StudentKeptRow {
   saved_at: number;
 }
 
-/** The device's store of kept pages (shared/photo-queue.js's indexedDbStore, or a test's). */
+/** The device's store of kept pages (shared/photo-queue.ts's indexedDbStore, or a test's). */
 interface StudentSendStore {
   list: () => Promise<StudentKeptRow[]>;
   remove: (ids: string[]) => Promise<unknown>;
@@ -122,7 +163,10 @@ interface StudentSendStore {
 
 /** One file link the `file-links` and `send-start` routes give. */
 interface StudentSendFileLink {
-  file_id?: string;
+  file_id: string;
+  url?: string;
+  mine?: boolean;
+  submission_id?: string;
   page?: number;
   version?: number;
   upload_url?: string;
@@ -146,12 +190,15 @@ interface StudentDemoSent {
   followedPlan: string | null;
   pages: Array<{ url: string; thumbUrl: string }>;
   teacherPages: number;
-  writing?: unknown;
+  /** The writing sent with it: the draft's doc and its length (SendWriting.demoTake). */
+  writing?: { doc: import('./strict/L0-04').WritingDoc; chars: number } | null;
+  /** A file kept as it is (Send Just the File): its kind, as s/send-kept.ts names it. */
+  kept?: string;
   teacherOnly?: boolean;
   grading?: boolean;
 }
 
-/** A piece returned for revision in Demo Mode (s/feedback.js demoRevisions). */
+/** A piece returned for revision in Demo Mode (s/feedback.ts demoRevisions). */
 interface StudentDemoRevision {
   returned: boolean;
   revise_by?: string;
@@ -166,14 +213,14 @@ interface StudentDemoRevision {
   } | null;
 }
 
-/** A returned piece with pages in, in Demo Mode (s/feedback.js demoHandedIn). */
+/** A returned piece with pages in, in Demo Mode (s/feedback.ts demoHandedIn). */
 interface StudentDemoHandedIn {
   sent_at: string;
   sent_by: string;
   pages: number;
 }
 
-/** What s/feedback.js, s/assignments.js and the other student-page files add to StudentPage for sending. */
+/** What s/feedback.ts, s/assignments.ts and the other student-page files add to StudentPage for sending. */
 interface StudentPageExtras {
   demoRevisions: (state: StudentPageState) => Record<string, StudentDemoRevision> | null;
   demoHandedIn: (state: StudentPageState) => Record<string, StudentDemoHandedIn>;
@@ -181,10 +228,10 @@ interface StudentPageExtras {
   placeThumbs: (piece: SvPiece | null) => boolean;
   workChanged: (id: string, change: Record<string, unknown> | null) => void;
   workOf: (state: StudentPageState | null) => StudentRouteReply | null;
-  sendDialog: (state: StudentPageState) => string;
+  sendDialog: (state: StudentSendDialogState) => string;
 }
 
-/** What s/send.js hands s/send-word.js (its `wordHost`). */
+/** What s/send.ts hands s/send-word.ts (its `wordHost`). */
 interface StudentSendHost {
   whenReady: () => Promise<unknown>;
   pageOf: (send: StudentSendJob, pg: StudentShrunkPage, from: string) => StudentSendPage;
@@ -227,3 +274,11 @@ interface StudentSendAsk {
   title?: string;
   text?: string;
 }
+
+/** A file chosen inside the Word flow is marked so (s/send-ways.ts), each file, as it is chosen. */
+interface File {
+  fvFrom?: string;
+}
+
+/** What the Unsend or Replace dialog reads of the page's state (the teacher's preview passes a stand-in with these). */
+type StudentSendDialogState = Pick<StudentPageState, 'screen' | 'sendAsk'>;

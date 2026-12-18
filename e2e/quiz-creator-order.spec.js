@@ -97,7 +97,7 @@ test.describe('the Quiz Creator’s Ordering', () => {
     await page.locator('[data-qc="preview"]').click();
     const q1 = page.locator('.qz-pv-q').first();
     const shown = await q1.locator('.qz-pv-ord-t').allTextContents();
-    // The items as a try draws them (md5 of the seed and each id, shared/quiz-try-rules.js), not the teacher's order;
+    // The items as a try draws them (md5 of the seed and each id, shared/quiz-try-rules.ts), not the teacher's order;
     // the demo's ids are new each load, so the draw is read for them rather than written here.
     const drawn = await page.evaluate(() => {
       const c = QuizBuilder._payload().questions[0].choices;

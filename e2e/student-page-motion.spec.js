@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* The student page's motion (s/motion.js, s/motion-swipe.js, s/motion.css;
+/* The student page's motion (s/motion.ts, s/motion-swipe.ts, s/motion.css;
    docs/decisions/2026-12-04-student-page-motion.md), in Demo Mode with Send
    Work on. A tab slides the page, a segment slides the list, a screen opened
    from a card slides in and Back slides it out, a sheet rises; a sideways swipe
@@ -131,7 +131,7 @@ test.describe('the student page moves (phone)', () => {
     const parts = await moving(page);
     expect(parts).toEqual(expect.arrayContaining(['div.sp-sheet.sp-logout', 'button.sp-sheet-back.sp-set-back']));
     await settled(page);
-    // Sign Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
+    // Sign Out? ignores presses for its first 400 ms (s/app.ts, LOGOUT_SETTLE_MS).
     await page.waitForTimeout(450);
     await page.locator('.sp-logout [data-act="logout-cancel"]').click();
     await expect(page.locator('.sp-logout')).toHaveCount(0);

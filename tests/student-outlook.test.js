@@ -1,5 +1,5 @@
 /**
- * The Gradebook's card on a student's name (teacher/student-outlook.js).
+ * The Gradebook's card on a student's name (teacher/student-outlook.ts).
  *
  * The card used to list every competency's level, which teachers did not
  * read (Colin, Nov 25: "they'd rather have a view of what's been submitted,

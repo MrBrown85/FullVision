@@ -1,0 +1,77 @@
+// @ts-check
+/* team-data-live.js — Work Together for a real card: TeamData's live half (s/team-data.js asks it whenever the page
+   is not in Demo Mode). Each call is one student-submit route (supabase/functions/student-submit/team-routes.ts:
+   team, team-start, team-join, team-leave, team-remove), asked through StudentPage.askClass for the
+   student on screen. The reply's team is turned into TeamData.get's shape: camelCase names, isMe and initials made
+   here. A refusal rejects with an Error whose `code` is the route's error (signed_out when there is no answer). */
+export const TeamDataLive = (function () {
+  'use strict';
+
+  const refuse = window.TeamData.refuse;
+
+  function me() {
+    return window.TeamData.me();
+  }
+
+  function member(m: TeamServerMember, mine: string) {
+    var TD = window.TeamData;
+    return {
+      id: String(m.id),
+      name: String(m.name || ''),
+      initials: TD.initials(m.name),
+      joinedAt: m.joined_at || null,
+      isMe: !!mine && String(m.id) === mine,
+      startedIt: m.started_it === true,
+    };
+  }
+
+  /** The route's team as TeamData.get answers it.*/
+  function fromServer(t: TeamServerState) {
+    var mine = me();
+    var TD = window.TeamData;
+    return {
+      state: t.state,
+      code: t.code || null,
+      members: (Array.isArray(t.members) ? t.members : []).map(function (m: TeamServerMember) {
+        return member(m, mine);
+      }),
+      canStart: t.can_start === true,
+      needsOk: t.needs_ok === true,
+      max: typeof t.max === 'number' ? t.max : null,
+      byTeacher: t.by_teacher === true,
+      alreadySent: t.already_sent === true,
+    };
+  }
+
+  function ask(route: string, aid: string, extra?: Record<string, unknown>) {
+    var SP = window.StudentPage;
+    if (!SP || typeof SP.askClass !== 'function') return refuse('signed_out');
+    return Promise.resolve(SP.askClass(route, Object.assign({ assessment_id: aid }, extra || {}))).then(function (r) {
+      if (!r || r.ok !== true || !r.team) return refuse((r && r.error) || 'signed_out');
+      return fromServer(r.team);
+    });
+  }
+
+  return {
+    // The routes s/app.js lets askClass ask (its CLASS_ROUTES takes these when it loads, after this file).
+    ROUTES: { team: 1, 'team-start': 1, 'team-join': 1, 'team-leave': 1, 'team-remove': 1 },
+    get: function (aid: string) {
+      return ask('team', aid);
+    },
+    start: function (aid: string) {
+      return ask('team-start', aid);
+    },
+    join: function (aid: string, code: string) {
+      return ask('team-join', aid, { code: window.TeamData.cleanCode(code) });
+    },
+    leave: function (aid: string) {
+      return ask('team-leave', aid);
+    },
+    remove: function (aid: string, memberId: string) {
+      return ask('team-remove', aid, { member_id: memberId });
+    },
+    fromServer: fromServer,
+  };
+})();
+
+window.TeamDataLive = TeamDataLive; // bridge until the classic files that read it import it

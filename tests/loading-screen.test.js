@@ -1,5 +1,5 @@
 /**
- * The loading screen (shared/loading-screen.js): one copy for the desktop,
+ * The loading screen (shared/loading-screen.ts): one copy for the desktop,
  * the phone and the student page. A page's empty <div data-fv-loading>
  * fills in with the logo and a line; the student page draws it with its
  * own lines, which stay kind and never mention marks.
@@ -11,8 +11,8 @@ import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(__dirname, '..');
-const SRC = appSource(resolve(ROOT, 'shared/loading-screen.js'));
-// tests/setup.js has loaded shared/html.js and shared/loading-screen.js.
+const SRC = appSource(resolve(ROOT, 'shared/loading-screen.ts'));
+// tests/setup.js has loaded shared/html.ts and shared/loading-screen.ts.
 const FVLoading = globalThis.FVLoading;
 
 describe('FVLoading', () => {
@@ -55,7 +55,7 @@ describe('FVLoading', () => {
 });
 
 describe('the student page while it opens a link', () => {
-  ['s/grow-box.js', 's/student.js'].forEach(f => runInThisContext(appSource(resolve(ROOT, f))));
+  ['s/grow-box.ts', 's/student.ts'].forEach(f => runInThisContext(appSource(resolve(ROOT, f))));
   const T = globalThis.StudentPage._test;
 
   it('shows the loading screen with student lines', () => {

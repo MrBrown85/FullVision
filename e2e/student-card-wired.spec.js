@@ -495,10 +495,10 @@ test.describe('a real card: what stops it, and what each one says', () => {
   test('when calc.js can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
     page,
   }) => {
-    // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.js).
+    // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.ts).
     // On the Vite build calc.js is a chunk, which runs only through the import() the build wrote: the same address.
-    const calc = builtFile('/shared/calc.js');
-    const again = calc === '/shared/calc.js' ? '?retry=1' : '';
+    const calc = builtFile('/shared/calc.ts');
+    const again = calc === '/shared/calc.ts' ? '?retry=1' : '';
     const fn = school();
     const posts = await serve(page, fn);
     const asked = [];

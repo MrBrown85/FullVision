@@ -225,10 +225,9 @@ test.describe('Desktop app offline after one visit (guard)', () => {
 
     // Where the build under test serves each module. A chunk of the Vite build runs only through the file that
     // imports it, so there the proof is that its saved copy answers with the network off.
-    const SOURCES = 'bank-sets bank-core-competencies writing-paste-lines writing-paste word-writing word-equations';
-    const at = Object.fromEntries(
-      SOURCES.split(' ').map(name => [`/shared/${name}.js`, builtFile(`/shared/${name}.js`)]),
-    );
+    const SOURCES =
+      'bank-sets.js bank-core-competencies.js writing-paste-lines.ts writing-paste.ts word-writing.ts word-equations.ts';
+    const at = Object.fromEntries(SOURCES.split(' ').map(name => [`/shared/${name}`, builtFile(`/shared/${name}`)]));
     const loaded = await page.evaluate(async at => {
       function load(src, ready) {
         return new Promise(resolve => {
@@ -249,10 +248,10 @@ test.describe('Desktop app offline after one visit (guard)', () => {
         proficiency: await RubricPrint.loadBankLevels(),
         sentences: await CommentBank.loadBank(),
         core: await imported('/shared/bank-core-competencies.js', () => !!window.BANK_CORE_COMPETENCIES),
-        pasteLines: await imported('/shared/writing-paste-lines.js', () => !!window.WritingPasteLines),
-        paste: await imported('/shared/writing-paste.js', () => !!window.WritingPaste),
-        word: await imported('/shared/word-writing.js', () => !!window.WordWriting),
-        equations: await imported('/shared/word-equations.js', () => !!window.WordEquations),
+        pasteLines: await imported('/shared/writing-paste-lines.ts', () => !!window.WritingPasteLines),
+        paste: await imported('/shared/writing-paste.ts', () => !!window.WritingPaste),
+        word: await imported('/shared/word-writing.ts', () => !!window.WordWriting),
+        equations: await imported('/shared/word-equations.ts', () => !!window.WordEquations),
         excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
       };
     }, at);

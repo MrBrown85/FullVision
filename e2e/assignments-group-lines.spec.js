@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* The Assignments page's grading list on group work whose rows split (teacher/assign-group-lines.js;
+/* The Assignments page's grading list on group work whose rows split (teacher/assign-group-lines.ts;
    docs/plans/graded-for-plan.md). Found Dec 2 in Demo Mode on Light Refraction Lab, Aiden and Olivia's pair piece:
    a row ticked Grade Individually was drawn as one row for the pair, and a level chosen there was saved for Aiden
    alone. Now each member has their own line on such a row, and on a row one member is apart on; the group's line

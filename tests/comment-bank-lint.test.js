@@ -2,10 +2,10 @@
  * The vocabulary lint (plan PR 9). Reads every word Generate can write:
  * the whole bank (shared/comment-bank.js), the competency-to-skill table,
  * the built-in support checklist, and the habit and evidence phrases the
- * engine puts into sentences (teacher/comment-bank.js). It fails on any
+ * engine puts into sentences (teacher/comment-bank.ts). It fails on any
  * phrasal verb, idiom, person-praise word, comparison with classmates,
  * sentence over 20 words, or evaluative word outside the controlled
- * vocabulary (teacher/comment-lint.js), and on the template rules the
+ * vocabulary (teacher/comment-lint.ts), and on the template rules the
  * realiser relies on.
  *
  * Teacher-typed text (a class's own support lines, closing sentence and
@@ -14,13 +14,13 @@
  * in") and is built by the engine, not the bank.
  *
  * To add wording: if the lint flags a word that is right for the bank, add
- * it to CONTROLLED in teacher/comment-lint.js with a reason; never to the
+ * it to CONTROLLED in teacher/comment-lint.ts with a reason; never to the
  * lists of what is banned.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
 
-/* What is banned lives in teacher/comment-lint.js, where the personal bank
+/* What is banned lives in teacher/comment-lint.ts, where the personal bank
    (plan PR 10) runs the same lint on a teacher's own sentences. */
 const { EVALUATIVE, CONTROLLED, plain } = CommentLint;
 

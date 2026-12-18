@@ -1,5 +1,5 @@
 /**
- * signOut() and the offline write queue — shared/supabase.js.
+ * signOut() and the offline write queue — shared/supabase.ts.
  *
  * The queue (fv-sync-queue-v1 / fv-sync-dead-letter-v1) holds student names
  * and observation text, so a sign-out clears it. But clearing it throws
@@ -13,9 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import * as appLevel from '../shared/app-level.js';
+import * as appLevel from '../shared/app-level.ts';
 
-// shared/supabase.js imports these; run as text here, it reads them as globals.
+// shared/supabase.ts imports these; run as text here, it reads them as globals.
 Object.assign(globalThis, appLevel);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,7 +52,7 @@ function loadSupabase(queueStats) {
     },
   };
   globalThis.addEventListener = () => {};
-  // teacher/ui.js (loaded by the test setup) closes the Undo toast; no toast here.
+  // teacher/ui.ts (loaded by the test setup) closes the Undo toast; no toast here.
   globalThis.dismissUndoToast = () => {};
   try {
     globalThis.location = { pathname: '/teacher/app.html', hostname: 'fullvision.ca', href: '' };
@@ -78,7 +78,7 @@ function loadSupabase(queueStats) {
       };
     },
   };
-  runInThisContext(appSource(resolve(root, 'shared/supabase.js')), { filename: 'shared/supabase.js' });
+  runInThisContext(appSource(resolve(root, 'shared/supabase.ts')), { filename: 'shared/supabase.ts' });
 
   globalThis.v2Queue = {
     stats: () => queueStats,
@@ -155,7 +155,7 @@ describe('signOut and unsent offline changes', () => {
   });
 
   // A full or stale device now keeps what is only here and the copies with device-only data
-  // (shared/saved-copy-cleanup.js, Dec 15 2026); signing out still takes every one (FOIPPA, shared computers).
+  // (shared/saved-copy-cleanup.ts, Dec 15 2026); signing out still takes every one (FOIPPA, shared computers).
   it('leaves no gb- key, including the ones a full or stale device keeps', async () => {
     loadSupabase({ queued: 0, deadLettered: 0 });
     const cid = '11111111-1111-4111-8111-111111111111';

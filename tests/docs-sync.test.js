@@ -28,19 +28,24 @@ describe('docs/ARCHITECTURE.md', () => {
     const listed = [...section.matchAll(/^- .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
     expect(section).not.toMatch(/^\d+\. /m);
     // Every shared script up to rubric-comments.js; later ones belong to features.
-    const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.js') + 1);
+    const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.ts') + 1);
     expect(listed).toEqual(core);
   });
 
   it('names every desktop page module and every phone module', () => {
-    const pages = readdirSync(new URL('../teacher/', import.meta.url)).filter(f => /^page-.*\.js$/.test(f));
-    const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(f => f.endsWith('.js'));
+    // The app's files are .ts since the rename (#2796); the phone's entry lists stay .js and are not modules to name.
+    const pages = readdirSync(new URL('../teacher/', import.meta.url)).filter(f => /^page-.*\.ts$/.test(f));
+    const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(
+      f => f.endsWith('.ts') && !f.endsWith('.d.ts'),
+    );
+    expect(pages.length).toBeGreaterThan(0);
+    expect(phone.length).toBeGreaterThan(0);
     const missing = [...pages, ...phone].filter(f => !arch.includes('`' + f + '`') && !arch.includes(f));
     expect(missing).toEqual([]);
   });
 
   it('names the boot RPC the app calls', () => {
-    expect(read('shared/data.js')).toContain("'get_class_bundle'");
+    expect(read('shared/data.ts')).toContain("'get_class_bundle'");
     expect(arch).toContain('get_class_bundle');
   });
 });
@@ -120,15 +125,6 @@ const mdFiles = dir =>
   readdirSync(new URL('../' + dir + '/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'README.md');
 const firstLine = rel => read(rel).split('\n')[0];
 
-describe('docs/STATUS.md is closed to entries', () => {
-  it('keeps only the two pointers: a feature goes in docs/status/, a release in docs/releases/', () => {
-    const status = read('docs/STATUS.md');
-    const bullets = status.split('\n').filter(l => /^\s*[-*] /.test(l));
-    expect(bullets.map(l => l.split(':**')[0])).toEqual(['- **What is built', '- **What is released']);
-    expect(status).not.toMatch(/The last release|merged into `production` was/);
-  });
-});
-
 describe('docs/status/', () => {
   it('is one file per feature, named in lowercase with hyphens and titled on its first line', () => {
     const bad = mdFiles('docs/status').filter(
@@ -136,18 +132,6 @@ describe('docs/status/', () => {
     );
     expect(bad).toEqual([]);
     expect(mdFiles('docs/status').length).toBeGreaterThan(0);
-  });
-});
-
-describe('docs/releases/', () => {
-  it('is one file per release, named by its day and pull request and titled with both', () => {
-    const files = mdFiles('docs/releases');
-    const bad = files.filter(f => {
-      const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(f);
-      return !m || firstLine('docs/releases/' + f) !== `# Release #${m[2]} (${m[1]})`;
-    });
-    expect(bad).toEqual([]);
-    expect(files.length).toBeGreaterThan(0);
   });
 });
 

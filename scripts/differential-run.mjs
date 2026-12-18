@@ -481,7 +481,7 @@ function phonePick(kind, rng, view) {
 async function phoneRun(page, kind, args) {
   return page.evaluate(
     ({ kind, args }) => {
-      // teacher-mobile/tab-grade.js setScore and undoLastScore, through the
+      // teacher-mobile/tab-grade.ts setScore and undoLastScore, through the
       // phone's own Grader actions, with the phone's undo list kept here.
       const cid = getActiveCourse();
       window.__diffPhoneUndo = window.__diffPhoneUndo || [];

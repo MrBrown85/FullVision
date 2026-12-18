@@ -1,6 +1,6 @@
-// Shapes shared by teacher/cm-competency-import.js and teacher/cm-curriculum.js (strict batch L1-13). Types only.
+// Shapes shared by teacher/cm-competency-import.ts and teacher/cm-curriculum.ts (strict batch L1-13). Types only.
 
-import type { CmState } from '../../teacher/dash-class-manager.js';
+import type { CmState } from '../../teacher/dash-class-manager.ts';
 
 /** An incoming competency: a CSV row (code, label, text, icans, folder) or a curriculum one (which also has the rest). */
 export interface CmCand {

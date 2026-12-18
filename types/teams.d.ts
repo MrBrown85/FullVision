@@ -1,6 +1,6 @@
 // Globals for the teams slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
 
-/** A member of the student's own group (s/team-data.js). */
+/** A member of the student's own group (s/team-data.ts). */
 interface TeamMember {
   id: string;
   name: string;
@@ -33,6 +33,24 @@ type TeamRefusal =
   | 'changed'
   | 'off'
   | 'signed_out';
+/** One member of a group as the team routes send it (supabase/functions/student-submit/team-routes.ts). */
+interface TeamServerMember {
+  id: string | number;
+  name?: string | null;
+  joined_at?: string | null;
+  started_it?: boolean;
+}
+/** A group as the team routes send it, before s/team-data-live.ts turns it into a TeamState. */
+interface TeamServerState {
+  state: TeamState['state'];
+  code?: string | null;
+  members?: TeamServerMember[];
+  can_start?: boolean;
+  needs_ok?: boolean;
+  max?: number | null;
+  by_teacher?: boolean;
+  already_sent?: boolean;
+}
 interface TeamDataApi {
   get(aid: string): Promise<TeamState>;
   start(aid: string): Promise<TeamState>;
@@ -40,7 +58,7 @@ interface TeamDataApi {
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
 }
-/** A group asking for the teacher's OK (shared/data-teams.js). */
+/** A group asking for the teacher's OK (shared/data-teams.ts). */
 interface TeamAsk {
   id: string;
   code: string;
@@ -80,16 +98,17 @@ interface TeamRequestsApi {
 }
 
 interface Window {
-  // The student's own group (s/team-data.js) and its live half (s/team-data-live.js).
+  // The student's own group (s/team-data.ts) and its live half (s/team-data-live.ts).
   TeamData: TeamDataApi & {
     REFUSALS: TeamRefusal[];
     LETTERS: string;
     cleanCode(text: string): string;
-    initials(name: string): string;
+    initials(name: unknown): string;
     me(): string;
+    refuse(code: string): Promise<never>;
     demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
-  // Change Groups' rules, with no data (shared/team-groups.js).
+  // Change Groups' rules, with no data (shared/team-groups.ts).
   TeamGroups: {
     plan(
       before: string[][],

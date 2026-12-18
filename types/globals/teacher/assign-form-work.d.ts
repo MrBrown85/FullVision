@@ -1,3 +1,3 @@
-// What teacher/assign-form-work.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/assign-form-work.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var AssignFormWork: typeof import('../../../teacher/assign-form-work.js').AssignFormWork;
+declare var AssignFormWork: typeof import('../../../teacher/assign-form-work.ts').AssignFormWork;

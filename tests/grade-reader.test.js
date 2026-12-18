@@ -1,6 +1,6 @@
 /**
  * Full Screen scoring on the phone grader (docs/plans/phone-look-plan.md, L4):
- * teacher-mobile/grade-reader.js on Demo Mode's Light Refraction Lab, which
+ * teacher-mobile/grade-reader.ts on Demo Mode's Light Refraction Lab, which
  * has work waiting. The paper on a black page, one white bar with one
  * criterion, its track and a dot for each criterion; the dots become a strip
  * of the levels given once every criterion is scored, and the bar takes

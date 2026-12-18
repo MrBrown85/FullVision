@@ -1,5 +1,5 @@
 /**
- * The teacher sees how far a recording ran past the piece's Maximum Length (shared/recording-over.js): a recording
+ * The teacher sees how far a recording ran past the piece's Maximum Length (shared/recording-over.ts): a recording
  * is never stopped at the limit on the student's page (Colin, Dec 2: "Yes, warn only"). Demo Mode, Science 8:
  * Plate Boundaries Explainer (sci8a22) has a 3-minute limit, Each Student; Amara sent 5:05 and Tyler 4:20, each on
  * their own. The group's Conscription Crisis (sci8a23) has 20 minutes In All and runs 18:20, so it says nothing more.

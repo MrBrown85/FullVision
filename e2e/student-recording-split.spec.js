@@ -4,7 +4,7 @@ import { chromiumArgs } from './chromium-args.js';
 /* Split Here on a part recorded on an earlier visit (Colin, Dec 1 2026: "to be able to split something they recorded
    yesterday ... other kids can add their parts in the middles"). Demo Mode with the `recordings` flag on, Chromium's
    fake microphone: record a part, leave Your Recording, come back, split that part (nothing is uploaded again: the
-   second half plays the same file, s/rec-data-split.js), record a new part, move it between the halves, and Play All
+   second half plays the same file, s/rec-data-split.ts), record a new part, move it between the halves, and Play All
    plays the three parts in that order, each half its own stretch of the one file. Again with the CPU slowed 4x and 6x, and with the page held busy at each
    press that changes the recording. */
 

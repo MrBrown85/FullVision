@@ -6,7 +6,7 @@ import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js'
 import { appBooted } from './app-booted.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
-   P1; s/send-ways.js, s/send-ways-held.js): a real card against the student-submit function's own handler,
+   P1; s/send-ways.ts, s/send-ways-held.ts): a real card against the student-submit function's own handler,
    whose `work` carries each piece's `takes` (migration 2026120205), and Preview as Student in Demo Mode, which
    draws the same screen through the same code from the ticks saved in the form.
 
@@ -30,7 +30,7 @@ const only = on => ({ photos: false, files: false, writing: false, recording: fa
 const WORD =
   ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
 /* The one difference from the released markup, and only on the Word flow's two PDF choosers: data-from="word",
-   which says their pages are the Word file's (s/send-word-view.js). Nothing a student sees. */
+   which says their pages are the Word file's (s/send-word-view.ts). Nothing a student sees. */
 const unmarked = got => {
   const out = {};
   for (const [k, v] of Object.entries(got)) out[k] = v.replace(/ data-from="word"/g, '');
@@ -38,7 +38,7 @@ const unmarked = got => {
 };
 const RELEASED = send => JSON.parse(readFileSync(`e2e/fixtures/send-released/${send}.json`, 'utf8'));
 
-// A list row for a piece that takes a recording or a link, as rec-list answers it (s/rec-data-live.js).
+// A list row for a piece that takes a recording or a link, as rec-list answers it (s/rec-data-live.ts).
 const recList = takes => ({
   ok: true,
   recordings: [

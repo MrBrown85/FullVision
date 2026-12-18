@@ -1,0 +1,8 @@
+{
+  "lines": 404,
+  "functions": {
+    "_buildQueue": 125,
+    "open": 93,
+    "open > forEach callback 3": 53
+  }
+}

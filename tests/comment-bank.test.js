@@ -1,5 +1,5 @@
 /**
- * The Term Questionnaire's Comment Bank (teacher/comment-bank.js, the bank
+ * The Term Questionnaire's Comment Bank (teacher/comment-bank.ts, the bank
  * in shared/comment-bank.js). Ported from auto-narrative-grammar.test.js:
  * the old generator's grammar cases ("a student who are capable", singular
  * they) now hold for every bank sentence, and nothing is generated.

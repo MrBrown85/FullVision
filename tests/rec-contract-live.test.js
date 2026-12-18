@@ -1,9 +1,9 @@
 /**
  * The seams' contract (tests/helpers/rec-contract.js) run against the live halves, end to end without a database:
- * the student page's RecData (s/rec-data.js, s/rec-shape.js) over s/rec-data-live.js, asking the real student-submit
+ * the student page's RecData (s/rec-data.ts, s/rec-shape.ts) over s/rec-data-live.ts, asking the real student-submit
  * handler (supabase/functions/student-submit/handler.ts, recording-routes.ts, rec-shape.ts) whose database answers
- * as migrations/2026120102_audio_routes.sql does; and the teacher's RecordingData (shared/data-recordings.js,
- * shared/data-recordings-shape.js) over shared/data-recordings-live.js, with list_course_recordings answered as
+ * as migrations/2026120102_audio_routes.sql does; and the teacher's RecordingData (shared/data-recordings.ts,
+ * shared/data-recordings-shape.ts) over shared/data-recordings-live.ts, with list_course_recordings answered as
  * migrations/2026120104_audio_teacher.sql does. Every field and refusal code the screens read comes back in the
  * seam's shape; the audit's Dec 1 findings are each held here (newest version, link-only work, members named,
  * minutes once and not for returned work, a wordless comment left out, revise and closesOn, part files as object
@@ -26,7 +26,7 @@ import {
 const load = file => runInThisContext(appSource(file), { filename: file });
 // The player's file registry (AudioPlayer.remember / AudioOutput.blobOf), so the fallback for a device that cannot
 // play Opus can decode what the live halves hand over.
-['shared/audio-timeline.js', 'shared/audio-output.js', 'shared/audio-player.js'].forEach(load);
+['shared/audio-timeline.ts', 'shared/audio-output.ts', 'shared/audio-player.ts'].forEach(load);
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
 const URL_ = 'https://x.supabase.co/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
 const PHONE = 's'.repeat(64);
@@ -157,11 +157,11 @@ function studentWorld() {
 describe('RecData over the live half and the real edge function', () => {
   let fetched;
   beforeAll(() => {
-    load('s/rec-data-split.js');
-    load('s/rec-data.js'); // a fresh copy: not in Demo Mode
-    load('s/rec-shape.js');
-    load('s/rec-words.js');
-    load('s/rec-data-live.js');
+    load('s/rec-data-split.ts');
+    load('s/rec-data.ts'); // a fresh copy: not in Demo Mode
+    load('s/rec-shape.ts');
+    load('s/rec-words.ts');
+    load('s/rec-data-live.ts');
   });
   beforeEach(() => {
     location.hash = '';
@@ -316,7 +316,7 @@ describe('RecordingData over the live half', () => {
     kept: true,
   });
   beforeAll(() => {
-    load('shared/data-recordings-live.js');
+    load('shared/data-recordings-live.ts');
   });
   const swapped = {};
   /** A page global swapped for the test, put back after. */

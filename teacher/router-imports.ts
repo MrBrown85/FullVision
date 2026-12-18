@@ -1,0 +1,55 @@
+// @ts-check
+/* router-imports.js: the files teacher/router.js loads on demand that are modules (docs/plans/es-modules-plan.md,
+   slice 9). Each has its own import() with a literal path, so a build that follows imports finds every one. The
+   router still runs a list's files in its own order (_onDemand in router.js), one after the other: a file named
+   here is loaded with its import(), any other with a script tag. scripts/modules/convert.mjs writes these lines
+   when it converts a file the router loads, in the router's order; tests/reports-on-demand.test.js checks that
+   each key is the file its import() names. */
+export const RouterImports: Record<string, () => Promise<unknown>> = {
+  '/teacher/report-sheets.ts': () => import('./report-sheets.ts'),
+  '/teacher/report-issues.ts': () => import('./report-issues.ts'),
+  '/teacher/report-qn-browse-cases.ts': () => import('./report-qn-browse-cases.ts'),
+  '/teacher/report-qn-voice-observations.ts': () => import('./report-qn-voice-observations.ts'),
+  '/teacher/report-qn-motion.ts': () => import('./report-qn-motion.ts'),
+  '/teacher/report-wc-parts.ts': () => import('./report-wc-parts.ts'),
+  '/teacher/report-wc-look.ts': () => import('./report-wc-look.ts'),
+  '/teacher/report-wc-boxes-more.ts': () => import('./report-wc-boxes-more.ts'),
+  '/teacher/report-wc-boxes.ts': () => import('./report-wc-boxes.ts'),
+  '/teacher/report-wc-habits.ts': () => import('./report-wc-habits.ts'),
+  '/teacher/report-wc-draw.ts': () => import('./report-wc-draw.ts'),
+  '/teacher/report-wc-comment.ts': () => import('./report-wc-comment.ts'),
+  '/teacher/report-wc-class.ts': () => import('./report-wc-class.ts'),
+  '/teacher/report-wc-card.ts': () => import('./report-wc-card.ts'),
+  '/teacher/report-wc-host.ts': () => import('./report-wc-host.ts'),
+  '/teacher/report-wc-env.ts': () => import('./report-wc-env.ts'),
+  '/teacher/report-wc-act.ts': () => import('./report-wc-act.ts'),
+  '/teacher/report-wc.ts': () => import('./report-wc.ts'),
+  '/teacher/report-questionnaire.ts': () => import('./report-questionnaire.ts'),
+  '/teacher/grade-report.ts': () => import('./grade-report.ts'),
+  '/teacher/report-preview.ts': () => import('./report-preview.ts'),
+  '/teacher/report-feedback.ts': () => import('./report-feedback.ts'),
+  '/teacher/report-feedback-cards.ts': () => import('./report-feedback-cards.ts'),
+  '/teacher/report-feedback-recording.ts': () => import('./report-feedback-recording.ts'),
+  '/teacher/report-one.ts': () => import('./report-one.ts'),
+  '/teacher/report-one-panel.ts': () => import('./report-one-panel.ts'),
+  '/teacher/report-one-page.ts': () => import('./report-one-page.ts'),
+  '/teacher/report-one-comment.ts': () => import('./report-one-comment.ts'),
+  '/teacher/report-one-word-ops.ts': () => import('./report-one-word-ops.ts'),
+  '/teacher/report-one-words.ts': () => import('./report-one-words.ts'),
+  '/teacher/report-one-copy.ts': () => import('./report-one-copy.ts'),
+  '/teacher/report-one-undo.ts': () => import('./report-one-undo.ts'),
+  '/teacher/report-one-zoom.ts': () => import('./report-one-zoom.ts'),
+  '/teacher/report-one-head.ts': () => import('./report-one-head.ts'),
+  '/teacher/report-one-opts.ts': () => import('./report-one-opts.ts'),
+  '/teacher/report-print-paper.ts': () => import('./report-print-paper.ts'),
+  '/teacher/report-print-box.ts': () => import('./report-print-box.ts'),
+  '/teacher/report-toolbar.ts': () => import('./report-toolbar.ts'),
+  '/teacher/page-reports.ts': () => import('./page-reports.ts'),
+  '/teacher/rubric-library.ts': () => import('./rubric-library.ts'),
+  '/teacher/rubric-bank.ts': () => import('./rubric-bank.ts'),
+  '/teacher/grades-print.ts': () => import('./grades-print.ts'),
+  '/teacher/grading-setup-copy.ts': () => import('./grading-setup-copy.ts'),
+  '/teacher/grading-setup-copy-dialog.ts': () => import('./grading-setup-copy-dialog.ts'),
+};
+
+window.RouterImports = RouterImports; // bridge until teacher/router.js imports it

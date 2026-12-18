@@ -1,0 +1,9 @@
+{
+  "lines": 1144,
+  "functions": {
+    "_cmRenderReportingTermsField": 94,
+    "_cmRenderSchoolPreset": 97,
+    "_cmTermKeptHtml": 56,
+    "_cmTermStripHtml": 73
+  }
+}

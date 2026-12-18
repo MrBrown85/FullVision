@@ -1,6 +1,6 @@
 /**
- * Stickers name the pieces of a scan (teacher/add-work-split-stickers.js, B4
- * phase 2), over Split the Scan's model (teacher/add-work-split-model.js).
+ * Stickers name the pieces of a scan (teacher/add-work-split-stickers.ts, B4
+ * phase 2), over Split the Scan's model (teacher/add-work-split-model.ts).
  *
  * The worst fault is a page under the wrong student, so every test says who
  * gets which piece: a sticker names a piece only from that piece's first
@@ -27,9 +27,9 @@ const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
 for (const f of [
   'shared/scan-label-look.js',
-  'shared/scan-label-pool.js',
-  'shared/scan-label-read.js',
-  'teacher/add-work-split-stickers.js',
+  'shared/scan-label-pool.ts',
+  'shared/scan-label-read.ts',
+  'teacher/add-work-split-stickers.ts',
 ])
   runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 

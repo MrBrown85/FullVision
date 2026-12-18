@@ -1,5 +1,5 @@
 /**
- * My Learning, built from the teacher's cache (shared/student-view.js,
+ * My Learning, built from the teacher's cache (shared/student-view.ts,
  * learning(); docs/plans/student-page-build-plan.md S13-T1).
  *
  * 1. Off unless the class's Show My Learning is on; missing is off.
@@ -288,7 +288,7 @@ describe('the parts of My Learning', () => {
   });
 });
 
-describe('the My Learning screens (s/page-view.js)', () => {
+describe('the My Learning screens (s/page-view.ts)', () => {
   const DOC = parseHTML('<!doctype html><html><body></body></html>').document;
   const drawn = (view, ui) => {
     const box = DOC.createElement('div');

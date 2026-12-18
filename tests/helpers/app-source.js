@@ -8,6 +8,10 @@
 import { readFileSync } from 'node:fs';
 import * as acorn from 'acorn';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { codeOf } from '../../scripts/source-code.mjs';
+
+/* A .ts file's text with its types blanked (positions hold), so it runs as JavaScript. */
+const readApp = file => codeOf(String(file), readFileSync(file, 'utf-8'));
 
 const blank = text => text.replace(/[^\n]/g, '');
 const WINDOW = new Set(['window', 'globalThis', 'self']);
@@ -34,7 +38,7 @@ function sharedBridges(text) {
 }
 
 export function appSource(file) {
-  const text = readFileSync(file, 'utf-8');
+  const text = readApp(file);
   if (sourceTypeOf(text) === 'script') return text;
   let out = text;
   for (const [start, end] of sharedBridges(text).reverse())
@@ -52,5 +56,5 @@ export function appSource(file) {
    bridge lines put the fresh objects on window, as running the classic script again did. */
 export function appScript(file) {
   const text = appSource(file);
-  return sourceTypeOf(readFileSync(file, 'utf-8')) === 'script' ? text : '{' + text + '\n}';
+  return sourceTypeOf(readApp(file)) === 'script' ? text : '{' + text + '\n}';
 }

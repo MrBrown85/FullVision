@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 import { fits, contrast } from './student-card-fake.js';
 
-/* The teacher's Maximum Length on Record Here warns and never stops (Colin, Dec 2: "Yes, warn only"; s/rec-limit.js).
+/* The teacher's Maximum Length on Record Here warns and never stops (Colin, Dec 2: "Yes, warn only"; s/rec-limit.ts).
    Demo Mode's sample recording piece has an 8-minute limit, In All. The page's clock is Playwright's: the timer is
    the recorder's performance.now() and the page's own 200 ms tick, both moved by page.clock, never by waiting.
 
@@ -27,7 +27,7 @@ const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 const MIN = 60_000;
 
-/** AudioRecorder.start answers a handle timed by performance.now(), as shared/audio-rec-session.js's is. */
+/** AudioRecorder.start answers a handle timed by performance.now(), as shared/audio-rec-session.ts's is. */
 function standInRecorder() {
   let real;
   Object.defineProperty(window, 'AudioRecorder', {
@@ -39,7 +39,7 @@ function standInRecorder() {
         start() {
           let done = 0;
           let since = performance.now();
-          let on = false; // armed: nothing is recorded until go(), as shared/audio-rec-session.js's handle
+          let on = false; // armed: nothing is recorded until go(), as shared/audio-rec-session.ts's handle
           const time = () => done + (on ? performance.now() - since : 0);
           window.__recTime = time;
           return Promise.resolve({

@@ -1,6 +1,6 @@
 /**
- * Revisions and group work from a real card (S11-W1, S12-W1; s/feedback.js
- * and s/send.js, with s/app.js's CLASS_ROUTES), against the routes as
+ * Revisions and group work from a real card (S11-W1, S12-W1; s/feedback.ts
+ * and s/send.ts, with s/app.ts's CLASS_ROUTES), against the routes as
  * phase2-routes-contract.md writes them: `feedback`'s `revision`, then
  * revise-start, each page to its link, revise-finish and revise-unsend;
  * `group-work` once `feedback` has answered, and `group-links` for a group

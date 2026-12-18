@@ -1,5 +1,5 @@
 // Download All My Data in Demo Mode: the account menu's button downloads one
-// Excel workbook; its sheets are the ones teacher/export-all.js lists, the
+// Excel workbook; its sheets are the ones teacher/export-all.ts lists, the
 // Science 8 gradebook sheet reads as the Scores view does, and the Summary
 // names every student. The file is read back in the page with the vendored
 // ExcelJS build the button loaded, so the test needs no package of its own.

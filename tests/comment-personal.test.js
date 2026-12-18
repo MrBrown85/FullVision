@@ -1,5 +1,5 @@
 /**
- * The personal bank (plan PR 10, teacher/comment-personal.js): after a
+ * The personal bank (plan PR 10, teacher/comment-personal.ts): after a
  * comment is approved, each sentence the teacher wrote or changed is split
  * out, the student's details become slots, and the template is bound to the
  * condition that was true. Filters leave out another student's name, a
@@ -248,7 +248,7 @@ describe('the filters', () => {
     expect(reason('His counsellor and I agreed on a lighter load this month.')).toBe('private: counsellor');
     expect(reason('Gabriel has an IEP goal for reading longer sources this term.')).toBe('private: IEP');
     expect(reason('His anxiety before tests has eased as the term went on.')).toBe('private: anxiety');
-    // The BC designations' names (shared/constants.js).
+    // The BC designations' names (shared/constants.ts).
     expect(reason('Gabriel works with his learning disability by using the class notes.')).toBe(
       'private: learning disability',
     );
@@ -600,7 +600,7 @@ describe('the bank on the device and the server', () => {
     expect(COMMENT_BANK.sentences.some(x => x.id === PB.currentId(drawn))).toBe(true);
     // Browse Sentences' Use looks the row's id up this way.
     const src = require('node:fs').readFileSync(
-      require('node:path').join(__dirname, '../teacher/report-questionnaire.js'),
+      require('node:path').join(__dirname, '../teacher/report-questionnaire.ts'),
       'utf8',
     );
     expect(src).toMatch(/PersonalBank\.currentId\(id\)/);
@@ -871,7 +871,7 @@ describe('Suggested for Your Bank', () => {
   });
 
   it('is wired into approval: suggestions are noted on Approve and Next and offered after the last one', () => {
-    const src = appSource('teacher/report-questionnaire.js');
+    const src = appSource('teacher/report-questionnaire.ts');
     const approve = src.slice(src.indexOf('function tqApproveNext'), src.indexOf('function _noteForBank'));
     expect(approve).toMatch(/_noteForBank\(st, true\);[\s\S]*_nextUnapproved\(\);[\s\S]*_offerBank\(true\);/);
     expect(src).toMatch(/PersonalBank\.load\(\);/);

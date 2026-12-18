@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isCodeFile } from './source-code.mjs';
 
 export const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
 export const EXEMPT = [
@@ -25,7 +26,7 @@ export const EXEMPT = [
   /\.min\.js$/,
 ];
 // tsconfig.json's "include" and "exclude", the same folders and exempt files as above.
-export const TSCONFIG_INCLUDE = ['types/**/*.d.ts', ...DIRS.map(d => d + '/**/*.js')];
+export const TSCONFIG_INCLUDE = ['types/**/*.d.ts', ...DIRS.map(d => d + '/**/*.js'), ...DIRS.map(d => d + '/**/*.ts')];
 export const TSCONFIG_EXCLUDE = ['shared/bank-*.js', 'shared/comment-bank.js', 'shared/seed-data.js', '**/*.min.js'];
 
 const hasTsCheck = firstLine => firstLine.replace(/^﻿/, '').trim() === '// @ts-check';
@@ -45,7 +46,8 @@ export function findProblems({ files, tsconfig }) {
   }
 
   for (const { path: file, firstLine } of files) {
-    if (EXEMPT.some(re => re.test(file)) || hasTsCheck(firstLine)) continue;
+    // A .ts file is checked by its extension; the first-line comment is for .js files.
+    if (file.endsWith('.ts') || EXEMPT.some(re => re.test(file)) || hasTsCheck(firstLine)) continue;
     problems.push(
       `${file} does not start with // @ts-check. Put // @ts-check on its first line: every app file is type-checked.`,
     );
@@ -57,7 +59,7 @@ function walk(root, dir, out) {
   for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = dir + '/' + entry.name;
     if (entry.isDirectory()) walk(root, rel, out);
-    else if (entry.name.endsWith('.js')) {
+    else if (isCodeFile(entry.name)) {
       const text = fs.readFileSync(path.join(root, rel), 'utf-8');
       out.push({ path: rel, firstLine: text.split('\n', 1)[0].replace(/\r$/, '') });
     }

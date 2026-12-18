@@ -1,4 +1,4 @@
-// Shapes for teacher/report-blocks.js (the report's blocks), written so that file passes
+// Shapes for teacher/report-blocks.ts (the report's blocks), written so that file passes
 // `tsc --strict`. Students, assessments, sections, tags and scores are the shapes in
 // data-shapes.d.ts; these are what the blocks pass between their own functions, and what
 // a report asks of a block. No running code reads this file.
@@ -68,7 +68,7 @@ interface ReportWordingItem {
 interface ReportWording {
   title: string;
   intro: string;
-  [field: string]: any;
+  [field: string]: any; // any: left open: three forms with different fields, edited by field name (teacher/report-one-*.ts); closing it needs a union per form
 }
 
 /** A BC Core Competency (CORE_COMPETENCIES). */
@@ -103,7 +103,6 @@ interface ReportTermRating {
   ieDeadline?: string;
   focusSectionId?: string;
   habits?: Record<string, number>;
-  [field: string]: any;
 }
 
 /** One work habit (CommentBank.HABITS). */

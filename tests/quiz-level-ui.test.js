@@ -195,9 +195,9 @@ describe('the Quiz Creator’s Text question', () => {
 
 describe('the student’s Text question', () => {
   for (const [file, name] of [
-    ['s/quiz-model.js', 'StudentQuizModel'],
-    ['s/question-kinds.js', 'StudentQuestionKinds'],
-    ['s/quiz-view.js', 'StudentQuizView'],
+    ['s/quiz-model.ts', 'StudentQuizModel'],
+    ['s/question-kinds.ts', 'StudentQuestionKinds'],
+    ['s/quiz-view.ts', 'StudentQuizView'],
   ])
     runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
@@ -259,7 +259,7 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-level.js'])
+    for (const f of ['teacher/quiz-card-grade.ts', 'teacher/quiz-card-level.ts'])
       runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;

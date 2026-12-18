@@ -1,5 +1,5 @@
 /**
- * Returned-only grades in the parts of shared/calc.js nobody tested there
+ * Returned-only grades in the parts of shared/calc.ts nobody tested there
  * (S0-F1b, after the independent review of S0-F1):
  *
  * 1. The preview functions (what a change to the calculation method, the
@@ -12,9 +12,9 @@
  *    ENTRIES THE CALLER PASSES BYPASS THE SET: calc.js uses them as given.
  *    That is pinned here so it is seen when it is fixed. The callers today,
  *    both reading every score themselves (getScores) and passing it in:
- *      - teacher/report-blocks.js, the Score Distribution block
+ *      - teacher/report-blocks.ts, the Score Distribution block
  *        (`rawScores` into getRubricAssessmentScore): a family-facing report;
- *      - teacher/page-gradebook.js, the gradebook's rubric cell
+ *      - teacher/page-gradebook.ts, the gradebook's rubric cell
  *        (a teacher's view, all work by design).
  *    S2-T1 ("reports choose their score set in one place") moves the report
  *    one. Until then a report run inside withReturnedOnly would still count
@@ -232,7 +232,7 @@ describe('a whole-rubric competency in returned-only grades', () => {
   });
 
   it('PINNED: entries the caller passes bypass the set (wholeRubricLevel)', () => {
-    // What teacher/report-blocks.js and teacher/page-gradebook.js do: read
+    // What teacher/report-blocks.ts and teacher/page-gradebook.ts do: read
     // every score themselves, then hand the entries to calc.js.
     const everyScore = getScores(CID).s1;
     const inReturned = withReturnedOnly(() => wholeRubricLevel(CID, 's1', LAB, everyScore));

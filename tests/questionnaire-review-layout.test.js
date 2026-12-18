@@ -1,5 +1,5 @@
 /**
- * The Term Questionnaire's review screen (teacher/report-questionnaire.js,
+ * The Term Questionnaire's review screen (teacher/report-questionnaire.ts,
  * fullvision-generate-plan PR 11a): the header's grade, At a Glance's
  * best piece, not-handed-in work and skill tags, the Voice rows, and the
  * page drawn for a Demo Mode student with the old controls gone.

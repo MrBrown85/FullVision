@@ -302,7 +302,7 @@ for (const size of [
   }
 }
 
-/* The chip rule (teacher/dash-inbox.js fitChips), for any data and font: the chips share the row. A title is whole
+/* The chip rule (teacher/dash-inbox.ts fitChips), for any data and font: the chips share the row. A title is whole
    whenever the row has room for it; short of room the longer title is cut with an ellipsis, down to a floor of about
    nine letters, before a chip is left out; the count ("16 Not In") is never cut or wrapped; every chip shown lies inside
    the row and nothing overflows. (Before Dec 1 2026 this was "two chips at 1700 wide", which was a fact about the old

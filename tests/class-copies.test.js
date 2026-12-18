@@ -1,7 +1,7 @@
-/* The saved copies' doorway (shared/class-copies.js) on localStorage: the same keys and text as before it, answered
+/* The saved copies' doorway (shared/class-copies.ts) on localStorage: the same keys and text as before it, answered
    at once, and read from storage each time because another tab writes there too. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ClassCopies } from '../shared/class-copies.js';
+import { ClassCopies } from '../shared/class-copies.ts';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -159,7 +159,7 @@ describe('the data layer saves a copy as it saves any value', () => {
     localStorage.setItem('gb-bundle-meta-' + CID, '{"owner":"teacher-a","version":3,"noSendUp":true}');
     expect(withFullStorage(() => _saveCopy('scores', CID, '{}', 'copy'))).toBe(false);
     expect(_storageFullKeys.has('gb-scores-' + CID)).toBe(false);
-    // No owner or version to open it from; the lock a discarded save left stays (shared/data-class-bundle.js).
+    // No owner or version to open it from; the lock a discarded save left stays (shared/data-class-bundle.ts).
     expect(JSON.parse(localStorage.getItem('gb-bundle-meta-' + CID))).toEqual({ noSendUp: true });
     expect(withFullStorage(() => _saveCopy('scores', CID, '{}'))).toBe(false);
     expect(_storageFullKeys.has('gb-scores-' + CID)).toBe(true);

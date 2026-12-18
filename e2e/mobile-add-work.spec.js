@@ -2,7 +2,7 @@
  * Add Work on the phone (S7-F3) and a student's To Grade list and the Grade
  * tab's count (S7-F4): Demo Mode, Science 8, Cell Microscope Lab, 375 x 812.
  * A real JPEG goes through the camera's file input, is shrunk in the browser
- * (shared/photo-shrink.js) and kept on the phone (shared/photo-queue.js,
+ * (shared/photo-shrink.ts) and kept on the phone (shared/photo-queue.ts,
  * IndexedDB); nothing is sent.
  */
 import { test, expect } from '@playwright/test';
@@ -63,7 +63,7 @@ async function openPhone(page, { on = true, clear = [] } = {}) {
     },
     { on, clear, LAB },
   );
-  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.js); they have their own specs.
+  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.ts); they have their own specs.
   await dropSampleQuizzes(page);
   await page.reload();
   await expect(page.locator('.m-card-stack-item').first()).toBeVisible();

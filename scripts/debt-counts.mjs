@@ -1,4 +1,4 @@
-// scripts/debt-counts.mjs: counts of the eight code-quality debts on the Board
+// scripts/debt-counts.mjs: counts of the nine code-quality debts on the Board
 // (cq-helpers, cq-html-strings, cq-data-simplify, cq-typecheck,
 // cq-calc-caches, cq-modules, cq-css-important, cq-modern-syntax), and of the
 // names modules still put on window. Each count
@@ -21,11 +21,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import * as eslintScope from 'eslint-scope';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { codeOf, isCodeFile, readCode } from './source-code.mjs';
 import { bridgeOf } from './modules/repo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,6 +42,12 @@ export const COUNTS = [
   },
   { key: 'twoSpellings', card: 'cq-data-simplify', label: 'Fields read in both spellings (course_id || courseId)' },
   { key: 'strictTypeErrors', card: 'cq-typecheck', label: 'Errors strict type checking would raise' },
+  {
+    key: 'looseTypes',
+    card: 'cq-typecheck',
+    label: 'Types that say any (the checker looks no further)',
+    fix: 'Name the real type; for data from outside use unknown and check it before use. ',
+  },
   { key: 'cacheClears', card: 'cq-calc-caches', label: 'Places that must remember clearProfCache()' },
   { key: 'loadChecks', card: 'cq-modules', label: 'typeof checks for a name from another file' },
   { key: 'important', card: 'cq-css-important', label: 'CSS !important' },
@@ -177,6 +185,30 @@ export function countLoadChecks(ast) {
   return n;
 }
 
+// `any` written as a type, in a `.js` file's JSDoc labels (`@param {any} x`, `@type {Record<string, any>}`), in a
+// `.ts` file's own types and in a `.d.ts` file. The word in a sentence does not count.
+export function countLooseTypes(source, file) {
+  const word = text => (text.match(/(?<![\w$.'"-])any(?![\w$'"-])/g) || []).length;
+  if (file.endsWith('.ts')) {
+    // Node blanks the types out and leaves the rest where it was, so the types are what went; a .d.ts file is
+    // nothing but types. A comment inside a type goes with it, and is not one.
+    const code = file.endsWith('.d.ts') ? '' : codeOf(file, source);
+    const types = source.replace(/\S/g, (c, at) => (code[at] === c ? ' ' : c));
+    return word(types.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' '));
+  }
+  let n = 0;
+  for (const [comment] of source.matchAll(/\/\*\*[\s\S]*?\*\//g)) {
+    for (const tag of comment.matchAll(/@[a-z]+\s*\{/gi)) {
+      const from = tag.index + tag[0].length;
+      let depth = 1;
+      let to = from;
+      for (; to < comment.length && depth; to++) depth += { '{': 1, '}': -1 }[comment[to]] || 0;
+      n += word(comment.slice(from, to));
+    }
+  }
+  return n;
+}
+
 export function countVar(ast) {
   let n = 0;
   for (const x of nodes(ast)) if (x.type === 'VariableDeclaration' && x.kind === 'var') n++;
@@ -224,8 +256,8 @@ function filesUnder(root, ext) {
 // Every app file but a minified one. The bridge is counted in all of them: the banks and the sample class, left
 // out of the other counts, are modules with bridges too.
 export function allAppJsFiles(root) {
-  return filesUnder(root, '.js')
-    .filter(f => DIRS.some(d => f.startsWith(d + '/')) && !f.endsWith('.min.js'))
+  return [...filesUnder(root, '.js'), ...filesUnder(root, '.ts')]
+    .filter(f => isCodeFile(f) && DIRS.some(d => f.startsWith(d + '/')) && !f.endsWith('.min.js'))
     .sort();
 }
 
@@ -260,6 +292,7 @@ export function countAll(root) {
     innerHtml: 0,
     twoSpellings: 0,
     strictTypeErrors: 0,
+    looseTypes: 0,
     cacheClears: 0,
     loadChecks: 0,
     important: 0,
@@ -271,12 +304,13 @@ export function countAll(root) {
   for (const f of allAppJsFiles(root)) {
     let ast;
     try {
-      ast = parse(fs.readFileSync(path.join(root, f), 'utf8'));
+      ast = parse(readCode(path.join(root, f)));
     } catch (e) {
       throw new Error(`${f} did not parse: ${e.message}`);
     }
     counts.bridgedNames += countBridged(ast);
     if (!counted.has(f)) continue;
+    counts.looseTypes += countLooseTypes(fs.readFileSync(path.join(root, f), 'utf8'), f);
     functions.push(...namedFunctions(ast));
     counts.innerHtml += countInnerHtml(ast);
     counts.twoSpellings += countTwoSpellings(ast);
@@ -286,6 +320,9 @@ export function countAll(root) {
   }
   counts.copiedHelpers = countCopies(functions);
   for (const f of cssFiles(root)) counts.important += countImportant(fs.readFileSync(path.join(root, f), 'utf8'));
+  // types/database.d.ts is generated, so no one writes an any there.
+  for (const f of filesUnder(root, '.d.ts').filter(x => x.startsWith('types/') && x !== 'types/database.d.ts'))
+    counts.looseTypes += countLooseTypes(fs.readFileSync(path.join(root, f), 'utf8'), f);
   counts.strictTypeErrors = strictTypeErrors(root);
   return counts;
 }

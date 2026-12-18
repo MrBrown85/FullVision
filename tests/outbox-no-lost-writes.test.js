@@ -1,5 +1,5 @@
 /**
- * Two ways the outbox lost a write (shared/offline-queue.js), each written the way it should pass. On IndexedDB, the
+ * Two ways the outbox lost a write (shared/offline-queue.ts), each written the way it should pass. On IndexedDB, the
  * store since slice 2 of docs/plans/outbox-indexeddb-plan.md (here on tests/helpers/fake-indexeddb.js), both pass.
  * The same two still fail on the localStorage store, which a device keeps with the outboxIdb switch off or without
  * IndexedDB, and are marked it.fails there, as tests/write-path-audit.test.js does.
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const QUEUE_KEY = 'fv-sync-queue-v1';
 const CELL = n => ({ p_enrollment_id: 'e' + n, p_assessment_id: 'a1', p_value: n });
 
@@ -44,7 +44,7 @@ describe('the outbox loses no write', () => {
   async function openTab() {
     window.v2Queue = undefined;
     setOnline(false);
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     tabs.push(window.v2Queue);
     const tab = window.v2Queue;
     await tab.ready();

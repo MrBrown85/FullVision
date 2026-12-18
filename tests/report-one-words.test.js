@@ -1,8 +1,7 @@
 /**
- * The reflections' wording edited where it prints (teacher/report-one-words.js):
+ * The reflections' wording edited where it prints (teacher/report-one-words.ts):
  * the changes to the wording (pure), and what the page gets: words to type
  * in and controls, only in One Student view, never anything that prints.
- * docs/plans/edit-on-page-mockup.html.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -11,11 +10,11 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-word-ops.js')), {
-  filename: 'teacher/report-one-word-ops.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-word-ops.ts')), {
+  filename: 'teacher/report-one-word-ops.ts',
 });
-runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-words.js')), {
-  filename: 'teacher/report-one-words.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-words.ts')), {
+  filename: 'teacher/report-one-words.ts',
 });
 
 const O = ReportOneWords.ops;

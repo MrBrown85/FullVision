@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { appBooted } from './app-booted.js';
 
-/* Printing on Legal paper (teacher/print-legal.js). A page can only
+/* Printing on Legal paper (teacher/print-legal.ts). A page can only
    suggest its paper: Chrome and Edge open their print box on Letter and
    shrink a Legal page onto it, and teachers thought the app was broken
    (Colin, 2026-11-25). On Legal, the Print box shows which setting to

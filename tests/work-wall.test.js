@@ -140,7 +140,7 @@ afterEach(() => {
   WorkWall.close(true);
   WorkWall.unmountTab(true);
   if (window.PageStudent && PageStudent.destroy) PageStudent.destroy();
-  WorkThumbs.forget(); // nothing kept for the next test (shared/work-kept.js)
+  WorkThumbs.forget(); // nothing kept for the next test (shared/work-kept.ts)
   globalThis.openStudentWorkPage = realOpen;
   window.PageAssignments = realPA;
   globalThis.document = stubDocument;
@@ -246,7 +246,7 @@ describe('the wall', () => {
     answers.forEach(answer => answer({ url: '/x.jpg', release }));
     await settle();
     expect(img.getAttribute('src')).toBe(null);
-    // In memory for the next draw (shared/work-kept.js), not on any screen.
+    // In memory for the next draw (shared/work-kept.ts), not on any screen.
     expect(release).not.toHaveBeenCalled();
     expect(WorkThumbs.kept().idle).toBe(answers.length);
     WorkThumbs.forget();
@@ -638,8 +638,8 @@ describe("work on the teacher's other screens", () => {
 describe("the Work tab on the teacher's student page", () => {
   function openStudent(sid) {
     runInThisContext(
-      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
-      { filename: 'teacher/page-student.js' },
+      '{' + appSource('teacher/page-student.ts') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.ts' },
     );
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
@@ -804,7 +804,7 @@ describe("the Work tab on the teacher's student page", () => {
     expect(release).not.toHaveBeenCalled();
     expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 0 });
     PageStudent.destroy();
-    // No screen shows them: kept in memory for the way back (shared/work-kept.js), within its limits.
+    // No screen shows them: kept in memory for the way back (shared/work-kept.ts), within its limits.
     expect(release).not.toHaveBeenCalled();
     expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 2 });
     WorkThumbs.forget();
@@ -815,8 +815,8 @@ describe("the Work tab on the teacher's student page", () => {
 describe('the rubric card: how a piece was scored, by its card', () => {
   function openStudent(sid) {
     runInThisContext(
-      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
-      { filename: 'teacher/page-student.js' },
+      '{' + appSource('teacher/page-student.ts') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.ts' },
     );
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
@@ -912,7 +912,7 @@ describe('the rubric card: how a piece was scored, by its card', () => {
 
 describe('no server', () => {
   it('names no server function', () => {
-    const src = appSource(new URL('../shared/work-wall.js', import.meta.url));
+    const src = appSource(new URL('../shared/work-wall.ts', import.meta.url));
     expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
   });
 });

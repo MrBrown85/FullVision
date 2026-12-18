@@ -42,7 +42,7 @@ async function open(page) {
     list: [POINTS],
     cid: CID,
   });
-  await page.route('**/' + builtFile('teacher/rubric-bank.js'), async route => {
+  await page.route('**/' + builtFile('teacher/rubric-bank.ts'), async route => {
     await new Promise(r => setTimeout(r, 1500));
     await route.continue();
   });

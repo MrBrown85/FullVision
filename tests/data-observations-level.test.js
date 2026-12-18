@@ -92,7 +92,7 @@ describe('observation level never changes a grade', () => {
 
   it('calc.js does not read observations at all', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const src = appSource(resolve(here, '../shared/calc.js'));
+    const src = appSource(resolve(here, '../shared/calc.ts'));
     expect(src).not.toMatch(/QuickOb|getObservations|competencyId/);
   });
 });

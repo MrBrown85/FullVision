@@ -1,6 +1,6 @@
 /**
  * What saveAssessmentStudentWork sends for a signed-in teacher when the form holds the five kinds of work
- * (shared/data-work-kinds.js; migrations/2026120205_work_kinds.sql). The harness is tests/assign-form-rec-save.test.js's.
+ * (shared/data-work-kinds.ts; migrations/2026120205_work_kinds.sql). The harness is tests/assign-form-rec-save.test.js's.
  *
  * - A server that has shown it keeps the kinds (its list says work_kinds, or a row carries takes_photos): Photos
  *   and Text Editor are sent when they differ from what it holds, and Recording and Link go in the same
@@ -21,8 +21,8 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
@@ -191,7 +191,7 @@ describe('a server that knows the kinds (its list says work_kinds, its rows carr
       takes_link: true,
     });
     // The outbox's key for the call: the piece's own (`id:<piece>`), so it is sent in order with the piece's other
-    // writes (shared/data-assessment-dates.js).
+    // writes (shared/data-assessment-dates.ts).
     const keys = [];
     const push = window.v2Queue.push;
     window.v2Queue.push = function (endpoint, payload, opts) {
@@ -264,7 +264,7 @@ describe('a server from before the kinds (its rows have no takes_photos)', () =>
     expect(WorkKinds.known(CID)).toBe(false);
   });
 
-  it('is not sent them by a form whose own row keys hand them back (teacher/assign-form-rec.js after slice F1)', async () => {
+  it('is not sent them by a form whose own row keys hand them back (teacher/assign-form-rec.ts after slice F1)', async () => {
     const real = AssignFormRec.rowKeys;
     AssignFormRec.rowKeys = () => ({ takes_photos: false, takes_writing: false });
     try {

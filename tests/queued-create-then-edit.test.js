@@ -11,7 +11,7 @@
  * edit cancelled the queued create, and the writes waiting on the rubric
  * went with it.
  *
- * The rule (shared/data-map-helpers.js, _createQueued): while a record's create waits in
+ * The rule (shared/data-map-helpers.ts, _createQueued): while a record's create waits in
  * the outbox, its entry is never written to again. A later save of the
  * record is its own entry, with its own idempotency key, naming the record
  * by its local id; it waits on that id and is re-keyed when the create lands.
@@ -31,9 +31,9 @@ import { runInThisContext } from 'vm';
 import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 // The read-back of a rubric's new rows keeps the reads in flight in its module's own memory: a reload starts it anew.
-const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
+const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.ts')) + '\n})();';
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR_Y = '22222222-2222-4222-8222-222222222222';
@@ -333,7 +333,7 @@ var TABS = [];
 // takes it. New memory, the same localStorage; offline until the test says.
 function loadQueueModule() {
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   TABS.push(window.v2Queue);
   return window.v2Queue;
 }
@@ -370,7 +370,7 @@ function resetSession() {
   _serverState = {};
   Object.keys(_listSaves).forEach(key => delete _listSaves[key]);
   // A new page owes no read-backs: the module's own memory starts anew.
-  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
+  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.ts' });
   _idRekeys = {};
   _localWrites = {};
   _refreshState = {};
@@ -1782,7 +1782,7 @@ describe('a second save of a list made in the same page while the first still wa
        for was), so it said the server held the second's edit, and no later
        save sent it. Each save now remembers which saves the baseline before it
        took as landed, and a refused save puts the baseline back to that one
-       (shared/data-list-saves.js, _listSaveSettled). */
+       (shared/data-list-saves.ts, _listSaveSettled). */
     describe('a second save refused while another is still on its way', () => {
       // The outbox at its limit: a write is refused, and nothing reaches the failed list. Filling it
       // writes the whole list 500 times, which is slow on a busy machine: those tests get FULL ms.

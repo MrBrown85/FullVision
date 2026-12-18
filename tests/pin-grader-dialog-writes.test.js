@@ -1,6 +1,6 @@
 /**
- * Pin: what the desktop grader dialog writes (teacher/page-assignments.js),
- * S0-P1. S0-T2 moves these writes onto shared/grader.js.
+ * Pin: what the desktop grader dialog writes (teacher/page-assignments.ts),
+ * S0-P1. S0-T2 moves these writes onto shared/grader.ts.
  *
  * The dialog is opened over the gradebook on a linkedom document
  * (PageAssignments.openGrader) and worked the way a teacher works it: a

@@ -1,5 +1,5 @@
 /**
- * Progress Reports as they print (One Report: teacher/report-one.js and its
+ * Progress Reports as they print (One Report: teacher/report-one.ts and its
  * panel and page, report-sheets.js, report-blocks.js, grade-report.js,
  * page-reports.js). Demo Mode's Science 8 class, 27 students. What a
  * report prints, the class's Quick Report choices and a Page Studio form

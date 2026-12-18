@@ -1,7 +1,7 @@
 /**
  * A copy of the app that is too old for the database (docs/plans/old-app-version-check-plan.md): the number it sends,
- * the refusal it hears (shared/app-level.js), the outbox that holds (shared/offline-queue.js), and when the page
- * reloads (shared/app-old.js). The card itself is e2e/app-old.spec.js's.
+ * the refusal it hears (shared/app-level.ts), the outbox that holds (shared/offline-queue.ts), and when the page
+ * reloads (shared/app-old.ts). The card itself is e2e/app-old.spec.js's.
  */
 import './setup.js';
 import { appScript, appSource } from './helpers/app-source.js';
@@ -12,13 +12,13 @@ import { runInThisContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const LEVEL = Number(/FV_APP_LEVEL = (\d+);/.exec(readFileSync(resolve(root, 'shared/app-level.js'), 'utf-8'))[1]);
+const LEVEL = Number(/FV_APP_LEVEL = (\d+);/.exec(readFileSync(resolve(root, 'shared/app-level.ts'), 'utf-8'))[1]);
 const N = LEVEL + 1;
-const QUEUE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE = appScript(resolve(root, 'shared/offline-queue.ts'));
 /* The three files as one page runs them, with what app-level.js and app-old.js keep to themselves handed out. */
 const PAGE =
   '(function () {' +
-  ['app-level', 'auto-update', 'app-old'].map(f => appSource(resolve(root, `shared/${f}.js`))).join('\n') +
+  ['app-level', 'auto-update', 'app-old'].map(f => appSource(resolve(root, `shared/${f}.ts`))).join('\n') +
   '\nreturn { AppLevel, appFetch, appSending, appOldDotState, countSend, reloadedForLevel, cardWords, pressReload };})()';
 
 /* What PostgREST answers when fv_app_too_old raises (migrations/2026121720_app_too_old.sql). */
@@ -103,7 +103,7 @@ describe('the number', () => {
   });
 
   it('goes with every call the client makes, which go through appFetch', () => {
-    const text = readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8');
+    const text = readFileSync(resolve(root, 'shared/supabase.ts'), 'utf-8');
     expect(text).toContain("'x-fv-app-level': String(FV_APP_LEVEL)");
     expect(text).toContain('fetch: appFetch,');
   });

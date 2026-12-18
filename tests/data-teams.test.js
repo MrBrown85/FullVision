@@ -1,6 +1,6 @@
 /**
- * Groups students make, as the teacher sees them (shared/data-teams.js, shared/data-teams-demo.js,
- * shared/team-groups.js; docs/plans/audio-submissions-plan.md, "The teams seam"). Demo Mode's three
+ * Groups students make, as the teacher sees them (shared/data-teams.ts, shared/data-teams-demo.ts,
+ * shared/team-groups.ts; docs/plans/audio-submissions-plan.md, "The teams seam"). Demo Mode's three
  * groups asking on Light Refraction Lab (artboard 71), OK and Say No through the piece's own groups so
  * grading units follow, Change Groups' rules (artboard 58), and the flag off.
  */

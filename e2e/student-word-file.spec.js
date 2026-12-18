@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-fake.js';
 
-/* Word files become writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js, s/send-word-keep.js,
-   shared/word-writing.js; docs/plans/word-files-plan.md), as Colin approved them after the student reviews of
+/* Word files become writing (s/send-word.ts, s/send-word-view.ts, s/send-word-from.ts, s/send-word-keep.ts,
+   shared/word-writing.ts; docs/plans/word-files-plan.md), as Colin approved them after the student reviews of
    Dec 1 2026 (the board's artboards 63 to 67), in Demo Mode with Send Work on (#demo-card-send), against the built
    site with the live site's CSP. Nothing leaves the browser.
 
@@ -358,7 +358,7 @@ for (const width of [320, 430]) {
   });
 }
 
-/* Keep Pages and .doc (s/send-kept.js, behind the build flag keepFile; Colin, Dec 1 2026): the card for a Pages or
+/* Keep Pages and .doc (s/send-kept.ts, behind the build flag keepFile; Colin, Dec 1 2026): the card for a Pages or
    older Word file says the teacher gets the file, with Paste It Here first and Hand In Just the File second, and Send
    Just the File hands it in as it is (Demo Mode: nothing leaves the device). With the flag off the card is as it
    was (the .doc test above, and the line below). */

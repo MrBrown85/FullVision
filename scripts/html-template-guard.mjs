@@ -1,4 +1,4 @@
-// scripts/html-template-guard.mjs: new screen code builds its HTML with html`…` (shared/html.js, docs/screens.md),
+// scripts/html-template-guard.mjs: new screen code builds its HTML with html`…` (shared/html.ts, docs/screens.md),
 // not with strings joined around esc() and put in innerHTML.
 //
 // An app file "builds HTML by hand" when it calls esc() (esc, _esc, or a member such as MC.esc), or puts anything
@@ -21,11 +21,12 @@ import * as acorn from 'acorn';
 import { simple as walkSimple } from 'acorn-walk';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
 import { sourceTypeOf } from './source-type.mjs';
+import { isCodeFile, readCode } from './source-code.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = 'tests/html-template-baseline.json';
 // The file that defines esc and setHtml.
-const OWN = new Set(['shared/html.js']);
+const OWN = new Set(['shared/html.ts']);
 const ESC_NAMES = new Set(['esc', '_esc']);
 
 const propName = m =>
@@ -63,7 +64,7 @@ function walk(dir, out) {
     const rel = dir + '/' + e.name;
     if (e.isDirectory()) {
       if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(rel, out);
-    } else if (e.name.endsWith('.js')) out.push(rel);
+    } else if (isCodeFile(e.name)) out.push(rel);
   }
 }
 
@@ -84,7 +85,7 @@ export function check(files = appFiles(), listed = readBaseline()) {
   const known = new Set(listed);
   const byHand = new Map();
   for (const f of files) {
-    const found = handBuilt(fs.readFileSync(path.join(ROOT, f), 'utf-8'));
+    const found = handBuilt(readCode(path.join(ROOT, f)));
     if (found.length) byHand.set(f, found);
   }
   const fresh = [...byHand].filter(([f]) => !known.has(f)).map(([f, where]) => ({ file: f, where }));
@@ -116,7 +117,7 @@ function main() {
   }
   if (fresh.length) {
     console.log(
-      "\nBuild a screen's HTML with html`…` and put it in the page with setHtml(el, view) (shared/html.js, " +
+      "\nBuild a screen's HTML with html`…` and put it in the page with setHtml(el, view) (shared/html.ts, " +
         'docs/screens.md). Fixed text in innerHTML is fine.',
     );
   }

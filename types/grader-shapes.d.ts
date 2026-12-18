@@ -1,5 +1,5 @@
-// Shapes for the grader's work pane and parts (teacher/assign-grader-work.js, assign-grader-parts.js)
-// and the DIBELS grading on the Assignments page (teacher/assign-dibels.js), written so those files
+// Shapes for the grader's work pane and parts (teacher/assign-grader-work.ts, assign-grader-parts.js)
+// and the DIBELS grading on the Assignments page (teacher/assign-dibels.ts), written so those files
 // pass `tsc --strict`. The data getters (getStudentSubmission, getScores and the rest) are untyped, so
 // the files cast what they read to these at the call site. Types only; no running code reads this.
 
@@ -27,7 +27,12 @@ interface GraderRevision {
   revision_sent_at?: string | null;
   first_submission_id?: string | null;
   first_returned_at?: string | null;
-  [field: string]: any;
+  revise_by?: string | null;
+  id?: string;
+  first_grade?: Record<string, any> | null; // any: a grade copy; GsCopy needs a value-nullable GsPart that teacher/assign-revisions.ts _revisionLevelRows reads as a number
+  what_to_fix?: string | null;
+  revision_note?: string | null;
+  criterion_ids?: string[];
 }
 
 /** The chips on the grader's top bar: what came in, and a second for lateness. */
@@ -40,7 +45,6 @@ interface GraderWorkChip {
 interface GraderWorkFor {
   label: string;
   noPaper?: boolean;
-  [field: string]: any;
 }
 
 /** The work pane's view: what GraderView.fresh() makes, and what the work actions add to it. */
@@ -52,20 +56,25 @@ interface GraderWorkView {
   focus: boolean;
   widths: Record<string, number | null>;
   place: 'beside' | 'over';
-  /** The dialog's pictures (teacher/grader-pages.js). */
-  pages?: import('../teacher/grader-pages.js').GraderPagesState | null;
+  /** The dialog's pictures (teacher/grader-pages.ts). */
+  pages?: import('../teacher/grader-pages.ts').GraderPagesState | null;
   version?: string | null;
   setTo?: string | null;
   busy?: boolean;
   msg?: string;
   sid?: string | null;
   canUnsubmit?: boolean;
+  /** How many pages are photos, and whether the first is writing (shared/writing-work.ts pages). */
+  photoPages?: number;
+  hasWriting?: boolean;
 }
 
 /** The grader dialog while it is open (pageState._grader, made in assign-grader-dialog.js). Fields only one file sets are left to the index. */
 interface GraderState {
   overlay: HTMLElement;
   aid: string;
+  /** The member whose rows a split group piece shows (grader-group-rows-act.ts). */
+  rowsMember?: string | null;
   studentIds: string[];
   work: GraderWorkView;
   workShell?: boolean;
@@ -87,7 +96,25 @@ interface GraderState {
   workHtml?: string | null;
   workLineHtml?: string | null;
   workToolsHtml?: string | null;
-  [field: string]: any;
+  reflectDrafts: Record<string, string>;
+  reflectBusy: string | null;
+  reflectMsg: { id: string; text: string } | null;
+  reflectHtml?: string | null;
+  returnHtml?: string | null;
+  showHtml?: string | null;
+  revisionHtml?: string | null;
+  moreHtml?: string | null;
+  pageListeners: AssignPageListener[] | null;
+  page: {
+    open: AssignPageState['openAssessIds'];
+    focus: string | null;
+    expanded: AssignPageState['_allExpanded'];
+    collapsed: AssignPageState['_collapsedIds'];
+    rubricViews: AssignPageState['rubricViewStates'];
+  } | null;
+  onClose: ((lastSid: string | null) => void) | null;
+  rowsNotice?: string;
+  rowsMenu?: { row: string; sid: string | null } | null;
 }
 
 /** The Assignments page's state with the grader open on it: a student is in focus and the dialog's state is set. */

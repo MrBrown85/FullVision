@@ -1,5 +1,5 @@
 /**
- * The reader of sent work takes a group (S12-T1; shared/data.js, "Student
+ * The reader of sent work takes a group (S12-T1; shared/data.ts, "Student
  * work" › "Group work").
  *
  * First a pin: what single students get from the readers and the counts on

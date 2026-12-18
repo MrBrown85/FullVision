@@ -557,7 +557,7 @@ describe('the Sentences rows recover from the record (recoverRows)', () => {
   });
 });
 
-describe('saving the record (shared/data.js)', () => {
+describe('saving the record (shared/data.ts)', () => {
   it('sends draft_meta with the approval, and a server without the column ignores it', async () => {
     const meta = { sentences: [{ id: 'gr01' }], slots: {}, class_sentences: {}, facts_hash: 'h1.2' };
     expect(_termRatingPatch({ approvedAt: APPROVED_AT, draftMeta: meta })).toEqual({ approved: true, draftMeta: meta });

@@ -7,8 +7,8 @@
  *    holds the dialog as main drew it (commit 66d93c95, before S0-F2) for
  *    every kind of work, ungraded, graded, and after a level, a status and a
  *    step to the next student. It was written by this file's own walk run
- *    over main's shared/data.js, shared/grade-state.js, shared/grader.js
- *    and teacher/page-assignments.js:
+ *    over main's shared/data.ts, shared/grade-state.ts, shared/grader.ts
+ *    and teacher/page-assignments.ts:
  *      UPDATE_GRADER_SNAPSHOT=1 npx vitest run tests/grader-dialog-return.test.js
  *    Run that only on code from before a change the dialog is meant to
  *    keep out; never to make a failing comparison pass. Written again on
@@ -289,7 +289,7 @@ describe('with the build switch off the dialog is what it was', () => {
   });
 
   // As before S0-W1: the two settings on this device alone are not the
-  // server's word (shared/data.js _serverSaysStudentPage), and draw nothing.
+  // server's word (shared/data.ts _serverSaysStudentPage), and draw nothing.
   it('byte for byte for a signed-in teacher, even with both settings on this device', async () => {
     const session = signIn();
     try {

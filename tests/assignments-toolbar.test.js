@@ -1,5 +1,5 @@
 /**
- * The Assignments toolbar, option C "Three Things" (teacher/assign-toolbar.js;
+ * The Assignments toolbar, option C "Three Things" (teacher/assign-toolbar.ts;
  * Colin, Nov 25): Search with Filter in its end, Show, a chip for each filter,
  * ⋯ and + New Assessment with its ▾. What each part draws, by the page's state;
  * Show's own rules are in tests/assignments-show-bar.test.js, the layout in

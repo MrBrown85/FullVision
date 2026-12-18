@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appBooted } from './app-booted.js';
 
-/* One Report (teacher/report-one.js; DECISIONS, "One Report", 2026-11-12):
+/* One Report (teacher/report-one.ts; DECISIONS, "One Report", 2026-11-12):
    Progress Reports as one list of parts, the screen for every class. Demo
    Mode's Science 8. The student is picked by name: in One Student view the canvas
    otherwise moves to whichever report the class fit finds longest, and

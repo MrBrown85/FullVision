@@ -4,1963 +4,1416 @@ Settled product decisions made up to 2026-11-30. This file is no longer added to
 
 ## The Dashboard row fits the screen (2026-11-28)
 
-Colin, 2026-11-28, on the board "Dashboard Row, Revised After Review" (real sizes for a 1366 × 640 laptop, the same Dell at 150% zoom, a 1536 × 740 Dell at 125%, a 1920 × 950 monitor and an iPad sideways, for four classes: a new one, most classes, a quiet Send Work class and a busy one): approved, "build it". It replaces the 60 / 40 split and the 510 px floor. His rules:
-
-- **The row fits the window.** Its height is the window less where it starts less 12 px, never under 420 px (was 510). In a window under 760 px tall the top bar's cards are two short lines (the name, then the number and the line under it, 64 px tall) instead of the tall card; Next Report's line keeps only the date ("ends Jun 30"). One line, 56 px, cut the words on a 1366 px Dell and was changed after the release.
-- **The row always fills the window** (corrected Nov 28 after the release: Colin, "the student cards and its picker/organizer bar are 'below the fold' regardless of window size"). It never shrinks to its tiles. Bulletins keeps its natural height (notes up to 168 px) where the screen allows and at least 164 px where it does not; the Inbox takes the rest, as a second row of stacks (each at least 140 px of page) when one row cannot hold them all, or as bigger stacks (up to 288 px) when every stack fits, so the spare height never becomes an empty Bulletins tile. On a short screen the stacks keep at least 112 px of page and the row runs past the bottom, so the page scrolls. Only whole cards show: the rest are behind "+ N More" in the head, a link to To Grade on Assignments; the cards never scroll or fade inside the tile. No grade is affected.
-- **Competencies' width follows its content.** Until the class has anything assessed this term (this year when it has no term) the tile is narrow, 22% of the row between 260 and 340 px; once something is assessed it is a third of the row. The width changes only on that switch, never with Term | Year or a class loading.
-- **Inbox stacks fill the row.** A stack's steady size comes from the height (stack 100 to 220 px wide); the columns are as many whole steady-size stacks as fit, and they share the spare width so the row runs edge to edge (a stack only grows, never shrinks to squeeze one more in). A long word in a title breaks with a hyphen. Gaps are 16 px under 720 px of row, 24 px above. Fewer stacks than columns keep the steady size.
-- **Coming Up.** After the stacks to grade and the piles to return, the class's next assignments that take work and are not yet due (nearest first) fill the empty columns as pale solid cards, never dashed (dashed means a drop target), behind a 1 px line with a Coming Up label. A card says "N of M in" over a 4 px bar, the title and "Due Fri, Dec 4"; a click opens the assignment. In a class with Send Work off, Recent Assessments gets a Coming Up list under its rows (title at the left, due date at the right) and its rows fill the tile.
-- **Bulletins.** Nothing posted (or the Student Page off): one 56 px strip, "Bulletins Nothing Posted Yet [Write a Bulletin] Open Bulletins →", and the Inbox or Recent takes the rest. With notes: each at least 240 px across, as many columns as fit, at least two lines of words, the ones that do not fit behind "+ N More" beside the title, Write a Bulletin one more equal column beside them (each up to 420 px), never a wide empty box; the tile keeps at least 164 px. Words are 15 px on Windows, 14 px elsewhere. Under 580 px across the tile stays in rows, as before.
-- **Question lines follow the height.** Two lines while the stacks keep 112 px of page, else one line and "+ N More Questions", and if one line would leave under 88 px, no lines, only "N Questions From Students →". The Inbox's share is 70% of the column with questions, 60% without, then limited by its content.
-- **The 4 px grid.** The tiles' heads are 32 px, controls 32 px, rows 40 px, badges 24 px; a stack's corner is 4 px (was 7), its gap 8 (was 7); type 12 to 18 px from the app's tokens.
-
-Where the board and the code differ in a detail it does not decide, the live component is kept. `teacher/dash-row-fit.js` holds the arithmetic (pure, tested in `tests/dash-row-fit.test.js`), `dash-row-size.js` reads the page and writes the sizes, `dash-coming-up.js` makes the cards and rows. Not built: under 900 px and on an iPad (`html.fv-tablet`) the tiles still stack at the old heights (450 / 300 / 520); the board's sideways iPad is a laptop-width layout and is fitted the same way only where the row is two columns.
+Colin approved the revised board. The row always fills the window, never under 420 px, so the student cards sit below the fold; on a short screen the page scrolls. In a window under 760 px tall the top bar's cards are two short lines. Competencies is narrow until something is assessed this term, then a third of the row. Inbox stacks fill the row edge to edge. Only whole cards show, the rest behind "+ N More", a link to To Grade; cards never scroll inside the tile. After the stacks, Coming Up shows the next assignments not yet due as pale solid cards, never dashed (dashed means a drop target). Bulletins with nothing posted is one strip with Write a Bulletin; with notes, each note is at least 240 px wide and Write a Bulletin is one more column, never a wide empty box. Question lines shrink with the height, down to "N Questions From Students →". No grade is affected.
 
 ## Points and Proficiency locks until Edit (2026-11-27)
 
-Colin, 2026-11-27: "Users are accidentally dragging things and then forgetting where they had set them. What's a solution? It's too easy to do, right now. Maybe have it faded out a little and un-dragable unless you hit the edit button. Then after you do, prompt an 'are you sure?' Screen. Users also want to save and apply their markers to their other classes." On the Copy Grading Setup dialog, the same day: "well THAT is janky. it should match the fullvision menu aesthetic elsewhere on the page." He asked for a board (https://claude.ai/artifact/S42hn7jeFeEBZrLRFZxBSH), saw it, and said to build. Before this, every drag, arrow key, typed value and preset on the ruler saved at once.
-
-- **Locked at rest.** The header has the label, **Use in Other Classes…** and **Edit**. The markers and % tabs are labels, not buttons: they do not drag, take arrow keys or get picked, and there are no presets or pick-and-type row. A pull on a locked marker makes it give up to 8px and spring back, and Edit pulses twice (with Reduce Motion, a still ring and no movement).
-- **Editing works on a draft in memory.** Edit opens it; nothing is saved until Save. Drag, arrow keys, pick-and-type and the three presets change the draft with the rules they always had and the same refusal messages. Cancel, leaving the Grading tab, closing Class Settings or switching class drops the draft. Save is filled and disabled until the draft differs from what is saved (a step or band start that differs as the teacher sees it).
-- **Ghosts.** Every step whose value differs from the saved one leaves a mark where it was saved, on the row it had then: a dashed hollow pill when the teacher set that step and no live marker on that row is within 4.2%, otherwise a small ring; a dotted tether joins a ghost to its marker on the same row; a moved band start leaves a dashed line and tab. Clicking a ghost puts that marker back. Pointing at or focusing a preset previews it (the markers glide, about 200 ms); leaving puts them back; clicking takes it into the draft.
-- **Check With a Student reads the draft** while editing: "Was B 78.9%" under Overall Grade when it differs, and "Letter Grades That Change · N of M", first six, then "and N more". Every number is calc.js's: `withGradingScale` (`teacher/calc-scale.js`) works grades out under a scale that is not saved, with the same formulas, throws away the caches it fills and puts the old ones back (`tests/points-scale-draft.test.js` holds that nothing leaks and nothing is written). calc.js reads the scale through `_scaleOf`, which is the only change in it.
-- **Save asks only when a course % would change:** "Change the Course %?", one row for each step that moved (pill, old → new), a line for each band start, "N students get a new letter grade.", and, only when a reporting term has ended, the sentence that every term changes and printed report cards won't match. Cancel sends nothing. When no course % moves (a band start that changes nothing shown) it saves without asking. After a save the Undo toast "Markers saved" puts the previous scale back. The save goes through `saveCourseConfig` as before. A Proficiency class shows no course %, so it never asks.
-- **Copy Grading Setup copies the markers** (`gradingScale`, the whole scale) in a group after Calculation Method; its lines read `3: 75% → 80%.` and `Proficient starts at 73% → 70%.`, "Already the same." when equal, and the check step adds the ended-term sentence for a class whose course % would change and has a term that ended. **Use in Other Classes…** opens the dialog with only that group on. Unsaved edits block it, as before; so does an open Points and Proficiency draft. The dialog is redrawn to the board (Title Case; classes and groups as one-line rows in a `cm-method-list` with a switch on the right, tinted when on; a picture of each class's markers on its row and before → after pictures in the check step; Import From Another Class picks its source from round-button rows). Every behaviour it had stays. Other dialogs built on `AssessmentCopy.dialog` keep their look.
-- **A scale from another device is never written over, and a draft is never lost silently** (review round, 2026-11-27; the pattern of "class settings on two computers", Class Settings' categories). A draft remembers the saved scale it was opened over. If a different one has arrived by the next redraw, by Save, or by Save in the question, nothing is written. With nothing typed the draft starts again from the new scale, with no line. With something typed the ruler shows the saved markers and the categories' line says: "Points and Proficiency changed on another device, so nothing was saved. These are the current ones. What you typed is below.", with **What You Typed** (the steps and band starts, as in Copy Grading Setup) and **Dismiss**. At rest the new scale is simply shown. **Undo** puts the previous scale back only while what is saved is still exactly what its Save wrote; otherwise it does nothing and the toast goes. A class with no saved scale gets a copy of the defaults back (the server takes a scale, not "none", as Reset to Defaults saves); `DEFAULT_GRADING_SCALE` itself is never stored by reference. This was chosen by recommendation in review, not ruled by Colin, and is easy to reverse: the data layer is left as it is, so "unset" is never sent.
-- **Pointing at a preset never moves the presets** (review round, CI `e2e (5)`). Editing always keeps the room for the ruler's second row of markers, so a preview or a drag that needs it does not lengthen the ruler, push the preset buttons down and take the one under the pointer away: on a slow computer that made the preview flicker on and off and lost the press (a bug in the app, CLAUDE.md rule 8).
-- **A grade preview beside the pick-and-type box** (Colin, 2026-11-27, "Yes, add it"), so the answer to a drag is in view without scrolling up to Check With a Student: the student picked there, "Cece Adeyemi B 81.6%, was B 78.9%", and "2 letter grades change" ("1 letter grade changes"; each part absent when it is nothing); the whole line absent when the draft moves no grade shown. Same calc path as the Check card and refreshed on the same 90 ms pause, also during a drag. Its wording is a draft for Colin, with "Use in Other Classes…", "Letter Grades That Change" and "Was …".
-- **Choices made by recommendation, not ruled by Colin** (easy to reverse): the rule is full colour at rest, not faded; the question comes at Save, with what moved, not on pressing Edit; a draft is dropped on leaving the tab; Points and Proficiency is ticked by default in Copy Grading Setup, as the other grading groups are; and these words are drafts for him to change: "Use in Other Classes…", "Letter Grades That Change", "Was …", "Markers saved".
-- **No grade math changed.** No stored grade moves without the teacher's Save or Copy; a saved change to Counts As moves course %, as it always did.
+Colin: "Users are accidentally dragging things and then forgetting where they had set them." The ruler is locked until Edit: markers don't drag, take keys or get picked. Edit opens a draft; nothing saves until Save, and Cancel or leaving the tab drops it. While editing, a moved step leaves a ghost where it was saved, and Check With a Student and a line beside pick-and-type preview the grade change through calc.js. Save asks only when a course % would change ("Change the Course %?", with what moved and how many letters change), and offers Undo. Use in Other Classes… copies the markers. A scale changed on another device is never overwritten (by recommendation, not Colin's ruling). No grade math changed.
 
 ## The Term Questionnaire is named Write Comments (2026-11-26)
 
-Colin, Nov 26: "Write Comments". The Reporting page's first tab reads **Write Comments**, beside **Print Reports**: two verbs, two steps. Nothing on the page is a questionnaire any more, the students' reflections were also called questionnaires, and "Term" went against the year-to-date rule ("The comment says the year, not the term").
-
-- **What changed:** every place a teacher reads the name: the tab, the student page's button back to it, the Progress Reports note that a changed comment saves there too, two tooltips, and the help articles.
-- **What did not:** the page's address (`/reports?tab=questionnaire`), the help article's address (`fill-in-the-term-questionnaire`), file and function names, and older plans and decisions, which still say Term Questionnaire. They mean this page.
+Colin: "Write Comments", beside Print Reports: two verbs, two steps. Nothing on the page is a questionnaire, and "Term" went against the year-to-date rule. Every name a teacher reads changed; addresses, code names and older docs still say Term Questionnaire and mean this page.
 
 ## Moves that touch marks may travel grouped by area (2026-11-26)
 
-Context: the Nov 12 ruling below ("Marks may be moved; Colin and Karen must see no change") says every piece that touches marks is its own move-only pull request. `teacher/page-assignments.js` splits into about 20 pieces, about 14 of which read or save marks. Since Nov 12 the moves are made and proved by scripts kept in the repo (`scripts/split/`): `state.mjs` puts a page file's changing variables on one object, and `cut.mjs` moves lines as text; each has a `--prove` that fails on any other difference. Colin was asked whether to keep one pull request per piece or to group them, and chose: "Group by area (Recommended)".
+Colin: "Group by area (Recommended)". Pieces that touch marks may share one pull request per area, replacing step 1 of the Nov 12 method for moves made with `scripts/split/cut.mjs`. Each piece keeps its own commit and proof; the side-by-side run against main, the independent reviewer, the full browser suite and small releases stay. A rename of a marks file's variables is not a move and goes to Colin first.
 
-- **Rule:** pieces that touch marks may be grouped into one pull request per area (for Assignments: the form, the list and its handlers, scoring, the grader, returns and work). This replaces step 1 of the Nov 12 method for moves made with `scripts/split/cut.mjs`.
-- **What stays, per pull request:** every piece is its own commit with its own proof (`cut.mjs --prove`), so a fault still points at one piece; the side-by-side run against `main` (`scripts/differential-run.mjs`, three seeds); an independent reviewer who runs it with different seeds and tries to break the change; the full browser suite on GitHub before merge; small releases; and anything that cannot be shown identical stops and goes to Colin.
-- **A rename is not a move.** Putting a file's changing variables on one object (`state.mjs`) on a file that saves marks still goes to Colin first, with its proof, an independent review and the side-by-side run. He approved it for `teacher/dash-class-manager.js` on Nov 25 and for `teacher/page-assignments.js` on Nov 26.
 - Still needs Colin: changing how a mark is saved, queued, synced, returned or deleted.
 
 ## Size limits for new code (2026-11-26)
 
-Colin asked what would impress a senior development team taking FullVision over, and then: "Write the lint for it." No line count impresses on its own; what a team checks first is whether each part has one job and whether its functions are short. The limits below hold new code to that and stop old code growing while it is split.
-
-- **A file may have 400 lines; a function 50,** counted as ESLint's `max-lines` and `max-lines-per-function` count them (every line, comments included). A function invoked where it is written (the closure that wraps a page file) does not count. The numbers are in `scripts/size-limits.mjs`.
-- **Code already longer is listed with its length today** in `tests/file-size-baseline.json` (161 files) and `tests/function-size-baseline.json` (771 functions, named by file and place, such as `teacher/page-assignments.js :: _handleClick`). A listed file or function may not grow. When it shrinks, `node scripts/size-limits.mjs --update` lowers its number, so it cannot grow back; the tests fail until it is lowered. `--update` never raises a number, and it follows a function cut to another file. It lists a new file over 400 lines only when the listed files shrank by nearly as much in the same change (within a quarter, for the wiring a cut writes): that file holds code that moved, not new code (2026-11-26, later).
-- **Raising a number is an edit to a baseline file by hand,** seen in the pull request, with the reason in its description. A rename of a page file's changing variables onto one object (`scripts/split/state.mjs`) is the expected case: it makes lines longer before the split shrinks them.
-- `tests/file-size.test.js` and `tests/function-size.test.js` enforce both, in `test-and-format`. This replaces the 1,500-line file limit of 2026-11-12.
-- Not yet enforced: layers (screens call the app logic, which calls the data layer). That needs browser modules first, so that a lint rule can read each file's imports.
+Colin: "Write the lint for it." A file may have 400 lines, a function 50, counted as ESLint counts them. Longer code is listed with its length and may not grow; a shrink lowers its limit, and a test fails until it is lowered. Raising one is a hand edit with a reason. This replaces the 1,500-line limit.
 
 ## Approve and Next is always on (2026-11-25)
 
-Colin, on the Term Questionnaire page: "Teachers should be able to approve and next regardless of the comment- don't grey it out. That will confuse users." Then: "Always on".
+Colin: "don't grey it out. That will confuse users." This reverses the "I checked this" ticks.
 
-This reverses the "I checked this" ticks of the Generate plan (PR 3 and PR 11c), which kept the button off until the missing-work row, an IE's Problem row and a low grade's row were ticked.
-
-1. **The ticks are gone**, everywhere: the missing-work row, the IE Problem row and the grade row of a low grade. The code is deleted, not hidden.
-2. **The button is never disabled and never greyed.** Where approving would print something wrong, pressing it does not approve. It scrolls to that box, focuses its control and draws the box's attention ring once (180 ms; no motion under Reduce Motion). The second press, after the teacher fixes it, approves and opens the next student. Today's two blockers: an IE with no deadline picked (the Deadline box, Pick a Date) and a sentence that no longer matches the gradebook (its row, Use the New Sentence / Keep as Written, or Keep as Approved on an approved comment).
-3. **The grey text that explained why it was off is gone** ("Approve and Next is off until…", "Tick “I checked this” first.", "Approve and Next stays off until you pick a date."). Where a box needs a word, it says what to pick: the Deadline row reads "Pick the date by which the IE must become a grade."
-4. **The button's tooltip is always its usual words.** `approveBlockers` now names only what would print wrong ('deadline', 'deadlineRange', 'claims'); `ReportToolbar.setApprove` keeps a flag so the button does not turn into Print Reports while a comment still waits.
+1. **The ticks are gone**, code included.
+2. **The button is never disabled and never greyed.** Where approving would print something wrong, a press scrolls to that box; the next press approves.
+3. **The grey text that explained why it was off is gone.** Where a box needs a word, it says what to pick: "Pick the date by which the IE must become a grade."
+4. **The button's tooltip is always its usual words.** Only what would print wrong (an IE with no deadline, a sentence that no longer matches the gradebook) stops a press.
 
 ## New Class in two steps (2026-11-25)
 
-Colin chose the shape on the Course Tabs Board ("Yes, two steps"), then "Build it now".
+Colin: "Yes, two steps".
 
-1. **Choose Courses, then Name Your Class.** Step 1 asks "What Do You Teach in This Class?": a grade, then every course of that grade in one list (no Subject step; a find box and a heading for each subject when a grade has more than 12 courses). Humanities 8 is still the one-tick preset. Step 2 holds Class Name, Block, This Class Runs and Grades Show As. A Your Class panel beside both shows the class as it is made.
-2. **What Create Class sets on its own is under Already Set for You, each behind Change.** Competencies (all ticked; this replaces the Choose Competencies step in "The BC curriculum bank" item 4), Overall (Each Course Counts Equally and Folders Count as One, which the Review step used to show; taken out on 2026-11-27, item 6), Calculation (Mean, "New class defaults"), Reporting Terms and, for Grades 10 to 12, Counts As. The Review step is gone.
-3. **Description and Late Work Policy are left out of the wizard** (Colin: "Yes, leave out"). They stay on the class's Details tab in Class Settings. Read-only count that day: of 12 live classes with students, 1 had a description and 1 a late work policy.
+1. **Choose Courses, then Name Your Class.** Step 1 picks a grade, then its courses in one list (Humanities 8 is a one-tick preset). Step 2 holds Class Name, Block, This Class Runs and Grades Show As.
+2. **What Create Class sets on its own is under Already Set for You, each behind Change.** All competencies are ticked, replacing "The BC curriculum bank" 4's Choose Competencies step. The Review step is gone.
+3. **Description and Late Work Policy are left out of the wizard** (Colin: "Yes, leave out"). They stay on Class Settings' Details tab.
 4. **A custom class goes straight to step 2**, where its Grade Level is typed.
-5. **Reporting Terms is set in the wizard (2026-11-27).** Item 2 put it behind Change, but its Change opened only a read-only line saying to change the dates once the class was made. Colin: "that's certainly janky as hell. teachers can't set reporting terms in setup? what the heck?", then, of Class Settings' Reporting Terms section, "just reuse this". Change now opens that same section for the class being made (`teacher/cm-terms-start.js` keeps it under a draft key): Dates From (Your Classes, Surrey Schools), Create New, the tiles, Edit Dates and its rows. Step 2's This Class Runs drives its span, so the section leaves its own out, and Create Class is its save, so it has no Save Terms or Also Use In. A school's terms follow This Class Runs; the teacher's own dates stay as typed. The row names what was chosen ("Grandview Heights Secondary, 2 terms", "Your own dates, 3 terms", "Same as Art 9, 3 terms", "None"). Create Class saves exactly the terms shown, and stays off while a term row has a problem, which the row marks. Inside the wizard the section drops its own Reporting Terms heading; its Cancel goes back to what Edit Dates or Create New opened from; Start With's first choice is named by what the class being made holds ("Grandview Heights Secondary’s Dates", or "Current Dates" for dates the teacher changed) and is left out when it holds none; and a Start With layout (4 Terms, 3 Terms, 2 Semesters) follows This Class Runs as a school's terms do (Colin, "Yes, fix them").
-6. **New Class no longer asks how the overall counts (2026-11-27).** Colin: "the overall folders count as one makes almost no sense to someone signing up, at all, even." The Overall row and its two switches are gone from Already Set for You. Create Class sets the same defaults it did: one course counts its folders as one, a combined class counts each course equally. Teachers change both later on the Grading tab.
+5. **Reporting Terms is set in the wizard (2026-11-27).** Colin: "teachers can't set reporting terms in setup? what the heck?" Change opens Class Settings' Reporting Terms section ("just reuse this"), and Create Class saves exactly the terms shown.
+6. **New Class no longer asks how the overall counts (2026-11-27).** Colin: it "makes almost no sense to someone signing up". Defaults stand: one course counts its folders as one, a combined class counts each course equally. Teachers change them on the Grading tab.
 
 ## Slips and phone report links are removed (2026-11-24)
 
-Colin: "get rid of it. no students actually got them." Reflect reaches questionnaires from the card sign-in with no slips (Nov 16), and phone reports left the student page on Nov 14.
+Colin: "get rid of it. no students actually got them."
 
-1. **Gone from the database and the code.** The printed questionnaire slip, the phone report link and everything that served them: the `phone_report`, `phone_report_student`, `student_access_code` and `student_submit.session` tables, their functions, the edge functions' slip and report routes, and the student page's slip screens. `migrations/2026112414_remove_slips_phone_reports.sql` deletes their rows (1 report, 30 report copies, 126 codes) and cannot be undone.
-2. **Cards and Reflect are untouched.** A card's sign-in, its session, a questionnaire's list, form and answer, Bulletins, Send Work and quizzes work as before. A six-character code now answers "That code didn't work."
+1. **Gone from the database and the code**: the printed questionnaire slip, the phone report link, their tables and routes, and their rows. It cannot be undone.
+2. **Cards and Reflect are untouched.** Card sign-in, questionnaires, Bulletins, Send Work and quizzes work as before. A six-character code now answers "That code didn't work."
 
 ## Per-student options on the Student Page (2026-11-17)
 
-Colin: "More options in 'manage cards' for teachers. As of now, they have none. … i should be able to show/hide grades for individual students, thiings like that." He chose Layout A, Student List and Side Panel, from the mockup (https://claude.ai/artifact/QdCnUwwVGYb4ncaq4Y9UKL). The contract is `docs/plans/per-student-options-plan.md`. Built in `teacher/student-page-students.js`, `teacher/student-cards.js`, `teacher/cm-student-page.js`, the data layer's per-student options in `shared/data-reflect.js`, and `migrations/2026111720_student_page_per_student.sql` (not applied until Colin's OK).
+Colin: teachers "should be able to show/hide grades for individual students".
 
-1. **Two options per student, each a class setting's exception.** Overall Grade: Use Class Setting (was Same as Class), Show or Hide (this narrows "The student page from the student's side" 12, Show Overall Grade, which stays the class's default). Student Page: Open or Paused; paused, no card of theirs opens anything until the teacher chooses Open, and nothing is reprinted. No reason is kept for either (privacy). Return Grades, Send Work and Reflect on Feedback stay per class.
-2. **Hidden means the server never sends it.** The student's effective value is their own Show or Hide, else the class's switch, read by `student_submit` and by Preview as Student (`effectiveShowOverallGrade`), so Preview shows exactly what one student sees. Preview as a paused student shows, in the phone, what their card shows: "The student page is turned off for this class. Ask your teacher."
-3. **The card list is Students.** Columns: Student, Card, Status, Work Sent ("5 · 1 late": each piece once, late as its newest version says, as the grader reads it; work handed in on paper or added by the teacher counts as sent), Overall Grade (Shown · Class, Hidden · Class, Hidden, Shown, Page Paused). Filters: All, Questions (with Reflect on Feedback on), Exceptions, Not Printed, Locked, Never Opened, each coloured only when it holds any. Unlock stays on a locked row; Print New Card moved to the student's panel. Manage Cards keeps its name.
-4. **Feedback Opened is off until Colin rules.** The plan had a Feedback Opened column ("12 of 14"), a Feedback Not Opened filter and the panel's list of pieces not opened. The server sends a teacher no `seen_at` (it is the student's own), and whether a teacher sees what a student opened is still open (Wave 0 rulings 6 against "Student page build rulings (2026-11-10)" 10). So all three are off everywhere, Demo Mode included, behind `TEACHER_SEES_OPENED` in `teacher/student-page-students.js`; the counting stays, with its tests, for a later server change. Missing and Excused pieces never count as not opened.
-5. **A name opens a side panel** (a 200 ms slide from the right; Escape closes it and the focus goes back to the name): when they last opened their page, Preview as them, What They See (the two options, each with a sentence saying what it does), What They Have Done (work sent and late, reflections answered, questions waiting) and their Card.
-6. **Ticked rows get a bar:** Overall Grade (Show, Hide, Use Class Setting), Student Page (Pause, Resume), Replace Card (renamed by Colin, Nov 24 2026: "Print New Cards" hid that the old card stops; the bar is in FullVision’s selection colours, not black) (asks first, then the cards' own make-and-print for just those students; the ticks clear on Yes) and Clear. Choosing another filter clears the ticks, so the bar never acts on students off screen. A button changes only the students not already at that value; with none, nothing happens. Every option change shows a toast with Undo for 5 seconds, which puts each student back to their own value before it.
+1. **Two options per student, each a class setting's exception:** Overall Grade (Use Class Setting, Show, Hide) and Student Page (Open, Paused). A paused student's card opens nothing until the teacher chooses Open. No reason is kept (privacy). Return Grades, Send Work and Reflect on Feedback stay per class.
+2. **Hidden means the server never sends it.** The student's own Show or Hide wins, else the class's switch. Preview shows what that student sees.
+3. **The card list is Students.** Columns: Student, Card, Status, Work Sent ("5 · 1 late"), Overall Grade. Filters: All, Questions, Exceptions, Not Printed, Locked, Never Opened. Unlock stays on a locked row; Print New Card is in the student's panel.
+4. **Feedback Opened is off until Colin rules** (Wave 0 rulings 6 against "Student page build rulings (2026-11-10)" 10). The column, the filter and the panel's not-opened list are hidden everywhere, Demo Mode included.
+5. **A name opens a side panel**: when they last opened their page, Preview as them, What They See (the two options), What They Have Done (work sent and late, reflections answered, questions waiting) and their Card.
+6. **Ticked rows get a bar:** Overall Grade, Student Page (Pause, Resume), Replace Card (Colin's name, Nov 24, since the old card stops; asks first) and Clear. Another filter clears the ticks, so the bar never acts on students off screen. Every change has Undo for 5 seconds.
 7. **Show Overall Grade names its exceptions** ("Hidden for Jordan and Priya", or "Shown for Liam" with the class switch off); the line narrows the list to Exceptions.
-8. **Until the server has `list_student_page_options`, a signed-in class offers neither option** (no column, filter, panel section or bar button) and sends nothing. A student the server skips (no longer active in the class) shows what the server has; the rest of the change stands. A list read begun before a change was sent or answered is dropped. Demo Mode keeps them on the device with the sample class, and Reset Demo Data and deleting the class remove them.
-9. **Show and Hide are offered only where the class's Show Overall Grade row is**; Pause and Open are offered wherever the options are. The panel closes with Class Settings. Demo Mode's student page (`s/app.js`) honours the sample card's student's options (Cece, `st1` in `sci8`) as the server does: Hide, no overall grade; Paused, the card and the page are refused as closed. Undo of Open Pages pauses again from that moment; the first pause time is not kept.
+8. **Until the server has `list_student_page_options`, a signed-in class offers neither option** and sends nothing. Demo Mode keeps them on the device.
+9. **Show and Hide are offered only where the class's Show Overall Grade row is**; Pause and Open wherever the options are.
 
 ## Photos stay with the class (2026-11-17)
 
-Colin: "Don't give teachers a choice on when to keep photos until. It's unnecessary for the user and confusing. Always keep them for as long as the course exists, including if it's archived. If the course is deleted, delete the images. If the course has not been opened for a year, delete the images." He answered "Yes, build it" to the plan below. This replaces the rulings on Keep Photos Until: "Wave 0 rulings" 6 (it follows the photos; the reminder and the removal whether Send Work is on or off), "Grades, photos and sign-in on the student page" 5 (End of Year by default, End of Term offered, the reminder a week before), "Student page build answers" 8 (per class only; the backups part stands), and the parts of "Student page build rulings (2026-11-10, late night)" 20 on the one-week reminder and Delete Photos Now?. The open question there, a teacher who turns Send Work off getting no reminder, goes with it. Those entries are left as they were. Built in `teacher/cm-student-page.js`, `shared/data-courses-terms.js` and `migrations/2026111704_photos_stay_with_class.sql` (applied to gradebook-prod on Nov 17 on Colin's word). A class picked or opened in Class Settings counts as opened too, archived or not: an archived class is never the class on screen (review of PR 1514).
+Colin: "Always keep them for as long as the course exists… If the course has not been opened for a year, delete the images." This replaces Keep Photos Until ("Wave 0 rulings" 6, "Grades, photos and sign-in on the student page" 5, "Student page build answers" 8 but its backups part, and "Student page build rulings (2026-11-10, late night)" 20's reminder).
 
-1. **No choice to make.** Keep Photos Until, its Delete Photos Now? question, the one-week reminder (on the Dashboard and the Student Page tab) and the assessment form's line about when photos go are removed. Where the row was, while Send Work is on or the class has photos kept, Class Settings › Student Page says: "Photos stay as long as this class exists. They're deleted when the class is deleted, or after a year without being opened."
+1. **No choice to make.** Keep Photos Until, Delete Photos Now?, the one-week reminder and the form's line about when photos go are removed. Class Settings › Student Page says: "Photos stay as long as this class exists. They're deleted when the class is deleted, or after a year without being opened."
 2. **Kept with the class, archived included.** Nothing deletes a class's photos by date any more.
-3. **Class deleted:** the photos go at the 30-day permanent purge, as before (`fv_retention_cleanup`).
-4. **Not opened for a year:** the nightly job deletes every page of the class's handed-in work once the class has gone 365 days without being opened, archived or not. A class in the trash is left to the purge. What goes and what stays is what Keep Photos Until did: the pages and their files go for good (no second copy, "Grades, photos and sign-in" 6); grades, comments, the record that the work was handed in and Mark Up (copied to `markup_kept`) stay. Handouts are never deleted by it.
-5. **"Opened"** is a teacher opening the class on a computer or a phone: the class on screen once its load has answered, or when the teacher comes back to it. A class loaded in the background (preloading, copying between classes) is not opened. The app sends `note_course_opened` at most once a day per class per device, through the outbox (a failure shows only on the sync dot). Every class that exists when the migration is applied counts as opened then, so no photo goes early; a class made later, and never opened, counts from when it was made.
-6. **Choices made in building it, not ruled by Colin** (easy to reverse):
-   - The stamp is a table of its own, `course_opened`, not a column on `course` as the plan said: every update of a course row moves the class's sync cursor, which would make every other device with the class open load it again, once a day per device.
-   - `course.keep_photos_until` and `photo_keep_check` stay, unused, so the app in teachers' browsers until the release can still send the setting (`set_course_send_work` still accepts it) and the undo is one function. The nightly step keeps `photo_keep_check` current so an undo does not catch up on nights it skipped.
-   - The year is 365 days from the last open, by the clock, not by the class's calendar.
-   - The privacy page says how long photos of student work are kept, and that the class's last-opened time is stored. It promises teachers an email before a change to how student data is stored takes effect: Colin sends it before the release that carries this.
-7. **A warning before the year runs out, and a restored class counts as opened (Nov 17, the review's two gaps; Colin: "Resume the still-open jobs").** In the 30 days before a class's photos go for a year unopened, the Dashboard and the phone's Students screen show one line per such class, at most three, then "And N more classes.": "Photos in Social Studies 10 will be deleted on Dec 17 because the class hasn't been opened for a year. Open it to keep them." with Open Class (an archived class opens in Class Settings). Opening the class clears it; there is no Dismiss and no email. The date is the first nightly run after 365 days, the server's own count. The app learns which classes from `list_course_photo_expiry` (`migrations/2026111705_photo_expiry_warning.sql`, not applied until Colin's OK), asked once per page load; without it there is no line and nothing on the sync dot. A class restored from the trash is stamped as opened by a trigger on `course`, since a restore is one UPDATE (by the operator, or a teacher's own update), not a function. Built in `shared/photo-expiry.js`. Choices made in building it, not ruled by Colin: the wording, the 30 days, the 300-day window the server answers for, the phone's line on the Students screen.
+3. **Class deleted:** photos go at the 30-day purge.
+4. **Not opened for a year:** after 365 days unopened, archived or not, the nightly job deletes every page of the class's handed-in work for good. Grades, comments, the handed-in record and Mark Up stay; handouts are never deleted. A class in the trash is left to the purge.
+5. **"Opened"** is a teacher opening the class on a computer or phone, or picking it in Class Settings; background loads don't count. Every class that existed when this shipped counts as opened then.
+6. **Choices made in building it, not ruled by Colin:** a table of its own for the stamp; a year is 365 days by the clock; Colin emails teachers before the release.
+7. **A warning before the year runs out, and a restored class counts as opened.** In the last 30 days the Dashboard and the phone's Students screen show "Photos in Social Studies 10 will be deleted on Dec 17 because the class hasn't been opened for a year. Open it to keep them." with Open Class; opening it clears the line. No Dismiss, no email. A class restored from the trash counts as opened.
 
 ## Grading tab: each preset says what it does, and the Course Percentage bar drags (2026-11-17)
 
-Colin: "In Points and Proficiency slider, there should be a better explanation of what BC Letter Bands and Match Columns means. And let users grab the edges of the course percentage visualizer so they can adjust them graphically, too." (Colin, 2026-11-17.) The Points and Proficiency % tabs and markers already dragged and took the arrow keys; nothing on screen said so. (2026-11-27: they drag and take the arrow keys only after Edit; see "Points and Proficiency locks until Edit".) The bar under the Course Percentage heading, the categories' weights, did not drag. Colin saw the mockup (https://claude.ai/artifact/5CadFs5nBM3FzNEFzwdwUP) and answered "Yes, build it" to its recommendation: the Course Percentage bar is the one that drags, and Points and Proficiency gets a line saying its own bar drags.
-
-- **Each preset button has a sentence beside it** with the numbers it would save for this class: BC Letter Bands (Extending 100% (A), Proficient 80% (B), Proficient + 86% (A), Developing 63% (C), Emerging 45% (F); the bands don't move), Match Columns (each marker where its band starts, from the class's own bands; Extending halfway to 100%), and Reset to Defaults. A line under the label says the markers are what a score counts as in the course % and the bands are the proficiency a points score shows as. Letters come from `percentageToLetter`.
-- **A line between two categories drags** (mouse, pen or touch) or moves by the arrow keys (Shift: 5%), in whole percents from 0, moving weight between those two categories only, so the total stays. A drag types both numbers into their boxes through `cmCatWeightLive`: nothing saves until Save Categories, which saves what typing them would (`tests/grading-bars.test.js`). Typing a weight moves the bar.
-- **No grade math changes.** Match Columns' formula moved unchanged to `teacher/cm-grading-bars.js`; what each preset and band produces is as before.
-- Smaller choices made by the recommendation, not ruled by Colin (Handoff review rulings 4; easy to reverse): the sentences' wording; the button keeps the name Match Columns; the bar is 32px tall with each category's name and % on it; its shades changed so the text on each passes 4.5:1; a drag can take a category to 0%.
+Colin: "Yes, build it". Each preset (BC Letter Bands, Match Columns, Reset to Defaults) has a sentence with the numbers it would save for this class, and a line says what markers and bands mean. A line between two categories drags or takes the arrow keys, in whole percents, moving weight between those two only so the total stays; nothing saves until Save Categories. Typing a weight moves the bar. No grade math changes.
 
 ## Start-up draws the saved class list first (2026-11-13)
 
-Before anything drew on a repeat visit, three requests ran one after another: the sign-in re-check (`sb.auth.getUser()`, which stops a forged or revoked session), `bootstrap_teacher`, then `list_teacher_courses`. Decision 23 of the handoff review plan (`plans/handoff-review-plan.md`) asked whether the re-check may run beside the class load instead of before it. Colin consulted the council (OWASP and the privacy commissioner's office are the members for this one).
-
-- **Colin ruled on 2026-11-13:** run the three requests side by side, and draw this device's saved class list while they answer. His conditions:
-  - The server still refuses every request without a valid sign-in. Nothing changed there: row-level security and the session token.
-  - If the re-check fails, or names a user other than the one this device's saved session names, the app removes the device's saved class data and goes to Sign In exactly as it did, at once, whatever is on screen. Nothing a signed-out person could not already read from the device is shown, and nothing from the server is shown until the re-check has passed.
-  - Nothing is written until the re-check has passed: no outbox send, no save.
-  - Offline, start-up is as it was.
-- **This changes D9 of `class-loading-plan.md`** ("Cached class list renders after `requireAuth`, never before"). The new order is in that plan, under "Start-up order".
-- **What is drawn early, and when.** Only when this device holds a class list this same teacher saved (`gb-owner` is the saved session's user), the browser is online, and saved copies are on (`FV_CACHE_FIRST`). The saved list and the last class open on this device are drawn, locked the way a class is locked while it is checked. A device with no list for this teacher waits for the re-check first, as before: `bootstrap_teacher` makes a new teacher's rows, and nothing is written before the re-check. With a saved list those rows were made on an earlier visit and it only reads them. The one case it would write early: a teacher whose rows were purged (30 days after the account was deleted) signing in again on a device that still holds their old list.
-- **While the re-check has not answered** the outbox is paused, a write waits to be sent, photos left by an earlier visit wait, and no answer from the server is handed to the page: the class list waits, and so does the answer to any request that goes through the data layer's one sender (`_callRpcWithAuthGuard`), the class's own check among them. The page unlocks when both the re-check and the class's own check have answered.
-- **A re-check that cannot reach the server** (offline, the Auth server down) stands aside after its retries, as it always has: the page stays, and what waited goes. Only the server saying the session is gone, or naming someone else, is a sign-out.
-- **A session that names someone else** is new to check: the saved session's user is compared with the user the server names. Its saved sign-in is removed with the class data, or Sign In would come straight back in with it. The outbox stays in both cases, as before.
-- **The class on screen stays open** when the server's settings name another class as the last one open (the teacher used another device since). It used to switch to the server's.
-- **`bootstrap_teacher` and `list_teacher_courses` are still two requests**, now asked together everywhere, the phone included: neither needs the other's answer. Making them one request (S19-C8) is a database change and waits for its SQL to be shown to Colin.
-- **The phone is otherwise unchanged.** Its start-up has never had the re-check: it reads the saved session and asks the server for the class list. Drawing first there would mean adding the re-check to the phone, which is a change to its sign-in and Colin's to rule on.
-- **Colin ruled on 2026-11-14,** on the independent review's four choices:
-  1. A revoked session whose token has not yet run out shows the saved class, locked, until `getUser` answers. Accepted; no change.
-  2. "Gate them": the reads that skip the data layer's sender wait for the re-check too, and on a failed one never run. DIBELS scores, the rubric bank's tables, storage links to photos of student work and handout pages, photo uploads, the class's change counter and its realtime channel, and the two edge functions (`student-submit`'s sweep, `teacher-cards`) each wait on the same hold the sender uses (`_signInWait`).
-  3. "Drop on failure": a write queued while the re-check has not passed is held in the outbox (`v2Queue.hold`); no tab sends it, a second tab that owns the outbox included. A re-check that fails or names another user removes those writes unsent (`dropHeld`), as does the page leaving first. Writes queued on an earlier visit stay, as before.
-  4. "This device's": the class on screen stays the open one, as built. No change.
-- Held by `tests/boot-saved-list-first.test.js`, `tests/outbox-sign-in-hold.test.js` and `tests/session-hardening.test.js`.
+- **Colin ruled on 2026-11-13:** run the sign-in re-check beside the class load and draw this teacher's saved class list, locked, meanwhile. A failed re-check or another user's session wipes the device's class data and goes to Sign In. Nothing from the server shows, and nothing is written, until it passes. This changes D9 of `class-loading-plan.md`.
+- **Colin ruled on 2026-11-14,** on the review's four choices:
+  1. A revoked, unexpired session shows the saved class, locked, until the re-check answers.
+  2. "Gate them": reads outside the data layer's sender wait too.
+  3. "Drop on failure": writes queued before the re-check are dropped if it fails.
+  4. "This device's": the class on screen stays open.
 
 ## Older scores landing over newer ones: measured before anything is built (2026-11-13)
 
-The server keeps no version for a score: the last write to arrive wins. A laptop offline with scores waiting, while the same cells are scored on the phone, sends its older scores over the newer ones when it reconnects. The design for a time on every score (draft PR 1361) was reviewed independently. It holds only with nine changes. Six sequences would be worse than today, and seven of its claims about the code were wrong. Nobody had measured whether the problem happens to a real teacher.
-
-- **Colin ruled on 2026-11-13:** measure first.
-- **What is counted.** When the outbox starts sending, scores that waited at least a minute are compared with one read of the server's current values for those cells. A cell counts when the server holds something other than what this device last knew and other than what it is about to send. A proficiency 0 is no score. Counted: a competency's or criterion's level, +/− and notes, the score of points, Complete/Incomplete and unlinked work, the Overall Comment, and Missing, Excused and Late. Not measured, because what the device last knew can't be told: Clear Score, Advanced Rubric checks, the Note for the Report, a score on work scored by competency or rubric sent as one value, scores from another tab, and scores queued before the page was last loaded.
-- **The blind spot is counted too.** A laptop whose browser was closed or reloaded while offline, or a phone's app that reloaded, has scores waiting that can't be measured. Those cells are counted as not measured, so the size of the blind spot is known and a report of 0 can't be read as "never happens".
-- **What is sent.** One Sentry warning, `Overwrite count: <n> of <m> waiting cells changed on the server, <k> not measured (waited <bucket>)`, where the bucket is `1-10 min`, `10-60 min`, `1-24 h` or `over 24 h` for the oldest waiting score, measured or not. It is sent when n is 0 too, and when only k has anything (then nothing is read), at most once per bucket per page load. It carries nothing from the scores: no ids, names, class, scores or comments. Nothing shows on screen, and Demo Mode never reports.
-- **It can read low, never high.** The read does not hold up the sending. A waiting score that lands before the read returns shows the server holding this device's own value, so that cell does not count.
-- **What happens next.** If the count stays near zero, the design is not needed. If not, it comes back with the nine changes.
+An offline laptop can overwrite newer phone scores when it reconnects. **Colin ruled on 2026-11-13:** measure first. When the outbox sends scores that waited a minute or more, it counts cells the server changed meanwhile, and cells it couldn't measure, in one Sentry warning with nothing from the scores. If it stays near zero, no versioning is built; if not, the design comes back with its nine changes.
 
 ## A refused score is not resent; refusals are counted first (2026-11-13)
 
-When the browser's outbox cannot take a score (it holds 500 waiting changes, or the browser's storage is full), the score is refused and can be lost at the next class load. The design for resending it (step 5 of `plans/one-mark-save-design.md`, draft PR 1329) was reviewed twice. It can put an older score over a newer one when the same cell is scored on another device. An independent review of a redesign found it still worse than today in three rare cases.
-
-- **Colin ruled on 2026-11-13:** do not build the resend.
-- **Count refusals first.** Each refused write sends one warning to Sentry, once per page load for each function and reason, for example `Write refused: upsert_score (queue_full)`. It carries nothing from the write: no ids, names, scores or comments.
-- **Design the lasting fix.** A version number on each score, checked by the server, so an older score can never replace a newer one.
+**Colin ruled on 2026-11-13:** do not build the resend, since it could put an older score over a newer one. A score is refused when the outbox holds 500 changes or storage is full. Count refusals in Sentry, once per page load per function and reason, with nothing from the write. The lasting fix is a server-checked version on each score.
 
 ## The signed-out and signed-in roles can no longer create objects in schema public (2026-11-13)
 
-The security rule tests' read of the catalogs showed that the two roles the browser uses (`anon` when signed out, `authenticated` when signed in) held CREATE on schema `public`, a grant from the project's first setup. Nothing in FullVision uses it: the browser reaches the database only through the API, and no function creates an object there. Colin was shown the one statement and said yes on 2026-11-13.
-
-- **Applied to `gradebook-prod` on 2026-11-13:** `revoke create on schema public from anon, authenticated;` (`migrations/2026111302_public_schema_no_create.sql`).
-- **Checked on live.** Before: both roles could create; neither owned any table or function in `public`. After: neither can create, both keep USAGE, and `service_role` is unchanged.
-- **Rehearsed first** on a local PostgreSQL 17 rebuilt from the repo: 12 of 12 tries to create a table or a function were refused, and every security rule test passed.
-- **Kept fixed** by a fifth part of the security rule tests (`tests/db/run.mjs`), which runs on every PR.
-- **Undo:** `grant create on schema public to anon, authenticated;`
+Colin said yes: `revoke create on schema public from anon, authenticated;`, applied 2026-11-13. Nothing used the grant, so nothing breaks.
 
 ## Test-only code is deleted; code that tests use to reach real features stays (2026-11-13)
 
-This records decision 15 of the handoff review plan, which the plan's list approved but this file never carried. Code that only tests call is deleted, with its tests: 6 functions and 18 export keys that nothing called, 5 functions only tests called, and `tagScoresByAssessment` in `shared/calc.js`, the averaging Colin ruled against on Nov 3 (PRs 1350, 1351, 1354). "Only tests call it" is not enough on its own: each candidate is sorted first, because some code exists so a test can reach a real feature. That code stays: `GradeState.afterSeen`, `GradeState.studentCopy`, `isRubricCheckOn`, `PhotoQueue.isLocalId`, `GradesPrint.statusText`, `ReportQuestionnaire.skillTags`, `ReportQuestionnaire.iePending` and the `StudentCards` test hooks. `undoLastScore`, `getSyncStatus` and `setStudentPageSwitch` stay by ruling, and `DashClassManager.reorderCategory` is a live feature.
+Code only tests call is deleted with its tests, including `tagScoresByAssessment`, the averaging Colin ruled against on Nov 3. Each candidate is sorted first: code that lets a test reach a real feature stays.
 
 ## Grade math may be touched; Colin's and Karen's scores must not break (2026-11-13)
 
-Context: during the alignment build ([`plans/alignment-plan.md`](plans/alignment-plan.md)) Colin wrote:
-
 > i approve things that touch grade math, but don't break colin or karen's scores
 
-- **Rule:** a change that touches `shared/calc.js` or other grade math no longer waits for Colin's review, on one condition: no grade, level or percent that Colin or Karen sees in a real class changes.
-- **Each such PR shows it.** The golden-grade tests pass untouched. Where the change could reach a number, the PR gives a proof: an identical syntax tree for a comment-only change, or a before-and-after comparison on data shaped like their classes.
-- **If a number would move, the PR stops and goes to Colin.**
-- **Still Colin's:** every release, SQL on the live database, and anything that deletes data. This narrows rule 2 of `CLAUDE.md` for this build; it does not replace it.
+A grade-math change no longer waits for Colin if no grade, level or percent Colin or Karen sees in a real class changes. Each such PR shows it: golden-grade tests pass untouched, with a proof where a number could move. If one would move, it goes to him. Releases, live SQL and deletion stay his.
 
 ## The same-teacher rule was applied (2026-11-13)
 
-The security rule tests found that the database checked which class a row belongs to and not the other records the row names. Colin was told what it was, that the live data held no such link (69 read-only checks, 0 rows), and that the fix was rehearsed with a tested undo. His answer: "Approved". `migrations/2026111301_same_teacher_links.sql` was applied the same night; PR 1337 records it and PR 1338 tests it on every PR. He approved it without reading the SQL, which is in that file.
+The database checks that every record a row names belongs to the same teacher. Colin: "Approved".
 
 ## Wave 0 rulings (2026-11-13)
 
-Context: the alignment plan ([`plans/alignment-plan.md`](plans/alignment-plan.md)) began with a list of decisions waiting for Colin ("Wave 0"). Asked for them, he answered:
+Colin: "you make the best practice decisions for Wave 0". The orchestrator's rulings; Colin can reverse any.
 
-> you make the best practice decisions for Wave 0
-
-So these are the orchestrator's rulings, made on what the council's members have published and on the rules already recorded here. Colin can reverse any of them. Three things do not change: nothing is released without his word, SQL is shown to him before it is applied to the live database, and anything that would delete a student's or a teacher's data goes to him.
-
-1. **One mark saves one mark** (S19-C9, with B4, B5, C10 and the on-save hooks). The design is written first and reviewed by an independent reviewer who tries to break it. If the review holds, the design is approved under this entry. It is built in small steps under "Marks may be moved; Colin and Karen must see no change", and released on its own, on Colin's word.
-2. **A criterion's level with mixed keys** (handoff review decision 17). Every screen shows the level `calc.js` counts, as rule 3 of `CLAUDE.md` already asks. Desktop and phone list students in one order when grading: the order the teacher chose for the roster.
-3. **The review of `87ed0faa`** (decision 11). The order was Colin's on Nov 10 ("The one made later"); what was owed was a check that the commit does that. An independent review makes the check. If it passes, S19-B6 goes ahead.
-4. **The phone gets an Undo button** (decision 16). `undoLastScore` stays. One tap grades a student on the phone, so a wrong tap must be one tap to take back.
-5. **The two `.xlsx` files stay where they are** (decision 1), with the scripts that build them. `CLAUDE.md` rule 10 stands.
-6. **The student page.**
-   - **Opened** (S4). A teacher sees whether a returned piece was opened, as Opened and the date, nothing finer. It counts when the student opens Your Feedback, not when the piece shows in a list. The privacy page says so before the first class uses it.
-   - **iPhone photos** (S5). No HEIC decoder is added: its licence and patent terms are not ones to take on for a free tool. The phone's own change to JPEG is used; a file the browser cannot read gets "Take the photo here, or save it as a JPEG first."
-   - **Keep Photos Until** (S8) follows the photos, not the switch. The reminder and the removal happen whether Send Work is on or off.
-   - **Mark Up counts as started grading** (S9). A student cannot unsend a page the teacher has marked up. The server's rule changes in its own migration.
-   - **"Only Mr. Brown sees this." is kept** (S10, S18-F2). A student's reflection is never quoted in anything a family reads, and an observation made from one stays out of reports. In Their Words (S18-F2) is not built. It can come back only with a choice on each reflection, in the student's hands, such as "My teacher can share this".
-   - **A regrade that is still a draft** (S11) shows in the teacher's own views, marked Draft, as every draft does. Students and reports keep the returned grade until the regrade is returned. The held S11 screens may merge after their independent review.
-   - **My Learning's math** (S13). Nothing is owed: PR 1081 merged on Nov 11.
-   - **Passkeys and MyEdBC Input** (S15, S16) stay as they are: not built, and paused.
-7. **Left for later:** who owns a class, and retiring the per-table load. Neither is needed until the work reaches them.
+1. **One mark saves one mark.** Reviewed, built in steps, released alone.
+2. **A criterion's level with mixed keys.** Every screen shows calc.js's level; both apps grade in roster order.
+3. **The review of `87ed0faa`.** It must do "the one made later".
+4. **The phone gets an Undo button.** One tap grades a student on the phone, so a wrong tap must be one tap to take back.
+5. **The two `.xlsx` files stay where they are,** with the scripts that build them; CLAUDE.md rule 10 stands.
+6. **The student page.** Rulings S4 to S16:
+   - **Opened.** A teacher sees Opened and the date, nothing finer. It counts when the student opens Your Feedback, not when a piece shows in a list.
+   - **iPhone photos.** No HEIC decoder (its licence terms). The phone's own JPEG is used; a file the browser can't read gets "Take the photo here, or save it as a JPEG first."
+   - **Keep Photos Until.** _Replaced by "Photos stay with the class"._
+   - **Mark Up counts as started grading.** Marked-up work can't be unsent.
+   - **"Only Mr. Brown sees this." is kept.** A reflection is never quoted in anything a family reads, and an observation made from one stays out of reports. In Their Words is not built.
+   - **A regrade that is still a draft** shows in the teacher's views, marked Draft. Students and reports keep the returned grade until the regrade is returned.
+   - **My Learning's math.** Nothing owed.
+   - **Passkeys and MyEdBC Input** stay unbuilt and paused.
+7. **Left for later:** class ownership and the per-table load.
 
 ## Marks may be moved; Colin and Karen must see no change (2026-11-12)
 
-Context: the split of `shared/data.js` and the big page files (Track E) moved 19 pieces that do not touch marks, each as a move-only PR merged by an independent reviewer, all released. Six pieces were stopped with no change, because they read or write marks or could not move cleanly: the DIBELS benchmark, Copy From Another Class, the Reports Issue dialog, the v2 server-call wrappers, Reflect on Feedback, and Student work and feedback. The rest of the split is code that reads, writes, returns and syncs marks. Colin was asked. His answer, two lines sent together:
-
-> you can touch marks, but it shouldn't delete anything for colin or karen
-
 > change that to 'must not' delete colin or karen's marks as they see them. - they should not experience a change
 
-- **Rule:** code that touches marks may be moved, and it must not delete Colin's or Karen's marks as they see them. They must not experience a change.
-- **Who:** Colin and Karen are the two teachers who use the live site with real classes. There is still no district customer.
+- **Rule:** code that touches marks may be moved; Colin and Karen must see no change.
 - **The permission is for moving code, not for changing how marks behave.** The method:
-  1. Every such piece is a move-only PR with a byte-for-byte proof.
-  2. Before merge, it must be shown identical to main for a teacher. The same long sequence of real teacher actions runs on main and on the branch. After every step, three things are compared: the saved copy on the device, the calls sent to the server, and what the gradebook and the student page show.
-  3. An independent reviewer repeats that with a different sequence and tries to break it.
-  4. The full browser suite runs on GitHub before merge.
-  5. Pieces are released in small steps, so a problem points at one change.
-  6. Anything that cannot be shown identical stops and goes to Colin.
+  1. A move-only PR with a byte-for-byte proof.
+  2. The same real teacher actions on main and branch, matching after every step: the device's saved copy, the calls to the server, and what the gradebook and student page show.
+  3. An independent reviewer repeats it.
+  4. The full browser suite.
+  5. Small releases.
+  6. Anything not identical goes to Colin.
 - **Still needs Colin:** changing how a mark is saved, queued, synced, returned or deleted.
-- This replaces the plan's line that the score writers wait for a day's use on real classes after a release.
 
 ## Student-facing levels are proficiencies (2026-11-12)
 
-Context: Colin printed a Quick Report for a student and saw a level as a number. "when i print a quick report for students, it gives a score (1.8 out of 4) - that's not the bc provincial reporting order. students receive proficiencies. all student-facing scores need to be a proficiency" (Colin, 2026-11-12). Later the same day: "students don't see numbers-as-proficiencies. they only see the proficiency, because teachers may override it." A figure beside the level the teacher set by hand would contradict the teacher.
+Colin: "students don't see numbers-as-proficiencies. they only see the proficiency, because teachers may override it."
 
-- **Rule:** in a class graded by Proficiency, nothing a student or family reads shows a level as a number: no "1.8", no "1.8 / 4", no "out of 4", in a cell, a heading, a legend, a caption, a tooltip or a label read aloud. They read the proficiency: Emerging, Developing, Proficient, Extending. One piece of work's mark carries its + or − ("Proficient +", the step the grader names); a student's, a competency's or a category's level reads as its word alone. The word follows "A level reads as it is printed": it comes from `levelWord` and `nearestScoreLevelName`, with no new thresholds.
-- **The level shown is the teacher's.** Every surface reads the level through the same `calc.js` function the teacher's report uses, so a competency the teacher set by hand reads the teacher's level, and nothing beside it shows the calculated one. On Learning Outcomes and Section Proficiency Breakdown the rows under a competency set by hand read the teacher's level too, and the "Teacher override (calculated: …)" note no longer prints.
-- **No length, position or order gives the figure away.** A bar for a level steps by whole proficiency (a quarter a level); a dot on How It's Going sits at the step it is named by; Lowest First and the Highest and Lowest lines go by the proficiency, ties in report order; a change reads "↑ Up", "↓ Down" or "Same", not "+0.3".
-- **Surfaces:** the Quick Report (the grade sheet, the summary by category, the Course Grade and its Feedback Pages); every Progress Reports block on Page Studio (Proficiency, Progress in One Area, Next Steps, Ways to Support at Home, Assignment Grades, Learning Outcomes, Section Proficiency Breakdown, Core Competencies, the BC Proficiency Scale legend and the rest); the graded rubric handout from Print Rubrics; Sent to Phones and the phone report on the student page (`shared/phone-report-view.js`); the student page (`s/`: the Assignments list, Your Result and Your Feedback, Before and After a revision, My Learning) and Preview as Student, which shows what the student page shows. The Term Questionnaire's Generate already wrote words in a Proficiency class and is unchanged.
-- **Score out of 4 is gone from what students read.** The Proficiency block no longer offers Score out of 4 or Proficiency Word in a Proficiency class: it prints the proficiency whatever a saved form says, so a saved report or template with Score on prints the proficiency without being edited (read where the form is read; no saved form is rewritten). In a Both class its Score is called Percent. Assignment Grades prints a level's proficiency in its Score column and no % for a level in a Proficiency class; its legend reads "Points shown as scored; other work shown as its proficiency."
-- **A Both class** shows the proficiency and the percent, without the figure: "Proficient · 80%", "Proficient · B 82%". **A Letter class** (grades 10 to 12) is exactly as before: letters and percents are the provincial order there.
-- **Teacher screens keep their figures:** the gradebook, the dashboard, the teacher's own student page, the Term Questionnaire screen, the printed class grade sheet and Download All My Data.
-- **Points and Complete/Incomplete work stay as they are** (Colin, 2026-11-12: "points and complete/incomplete should remain as is"): "7/10", "70%", "Complete". A points score is never printed beside a level out of 4.
-- What was saved before is not rewritten: an issued report's fixed copy reprints as it was, and a phone report sent before today shows its letter and % without the figure (the view drops it). Every Progress Report issued before shows as changed since its last issue, because its text changed.
-- `studentLevelText`, `studentMarkText`, `studentGradeText`, `studentGroupGradeText`, `studentLevelChange`, `studentLevelBarPercent` and `studentLevelStep` in `shared/calc.js` only format; no grade is computed differently. `tests/student-facing-proficiency.test.js` holds the student-facing files to them.
-- **Rulings, 2026-11-12 (later).** Colin, on the four questions left open: "go with your recommendations on all four".
-  1. A competency set by hand prints no override reason on anything a student or family reads (the reason is the teacher's note).
-  2. Highest Now and Lowest Now print together or not at all: in a Proficiency or Both class, only when the highest and lowest competencies read different words. With every competency at one word, or only one competency with a level, neither prints, and nor does its Best or Lowest Work. A Letter class is unchanged: Highest Now always, Lowest Now when the lowest prints a different figure.
-  3. Reports issued before 2026-11-12 reprint as they went home, figures and all: an issued copy is a fixed record.
-  4. Every report issued before 2026-11-12 showing "changed since last issue" is accepted.
-- **For Colin's eyes** (flagged in review): a points piece's competency band in Next Steps, Ways to Support at Home and Progress in One Area now reads as the proficiency (it read "2.8 / 4 Proficient"); the points score itself ("7/10", "70%") is unchanged everywhere else. The Proficiency block's Change column reads "Up", "Down" or "Same" (with an arrow) in a Proficiency or Both class, not "+0.3".
-- **Known gap, not fixed here:** a scored piece marked Late shows "Late" on the student page but no Late note on the Quick Report.
-- **The Quick Report's columns (2026-11-12, later).** Colin, on seeing the sheet after the change above: "update the printed report, now that students only see the proficincey, the columns don't make a lot of sense." His rulings, from four choices:
-  1. One column, called **Result**, replaces Score and Out Of. It holds whatever the piece was marked in: the proficiency ("Developing +"), points written as "8 / 10", Complete or Incomplete, Missing, Excused. Late stays in the narrow column after it.
-  2. A piece with no mark yet leaves its Result cell blank: no dash, no words. This holds in every grading style (a Letter class's Score cell is blank too).
-  3. In a Proficiency class the summary by category drops its Weight column: Category, Assessments, Proficiency.
-  4. In a Proficiency class the last line is **Overall Proficiency**, not Course Grade.
-  - **A Both class** has Result and Percent (the % column as it was, now headed Percent); its summary keeps Weight and Grade, and its last line stays Course Grade, which is right for "Proficient · B 80%". Its summary's grade column is wider, so "Developing · C- 55.4%" is no longer cut off.
-  - **A Letter class** (grades 10 to 12) keeps Score, Out Of, %, its summary and Course Grade; the blank cell for no mark is its only change.
-  - Only the layout changes: no grade is computed differently, nothing saved changes, and an issued copy reprints as it went home. The width Out Of had goes to the Assignment column. `tests/quick-report-columns.test.js` holds it, and a Letter class to what main printed.
-- **Assignment Grades matches the Quick Report (2026-11-12, later).** After the Quick Report got one Result column, the Progress Report's Assignment Grades block still differed, and four questions went to Colin. His answer: "go with your recommendations on all four".
-  1. A piece with no mark yet leaves its mark cell blank in Assignment Grades, as on the Quick Report: no dash, in every grading style. The cell is empty, so nothing is read aloud for it, and the row keeps its height.
-  2. Points read "7 / 10", with spaces, as the Quick Report writes them, in every grading style. The Proficiency block's Best Work and Lowest Work lines name a points piece by the mark Assignment Grades prints, so they read "7 / 10" too.
-  3. In a Proficiency class a points piece shows no proficiency word beside its points. With Proficiency Word on, a points row used to add the word for the band its points fall in ("7/10 Developing"); now it reads "7 / 10". A Both class added the same band word, so it goes there too; its % stays ("7 / 10 · 70%"). A Letter class keeps the word when its Proficiency Word option is on. This narrows the earlier ruling of the same day, "points and complete/incomplete should remain as is": the points stay exactly as scored; only the word added beside them goes.
-  4. A Both class's Quick Report summary heading stays "Grade". No change.
-  - Complete, Incomplete, Missing and Excused keep their wording and marks ("✓ Complete", "✗ Incomplete"); Assignment Grades prints no Late note, as before. Levels read as their proficiency. No grade is computed differently, nothing saved changes, and an issued copy reprints as it went home. `tests/assignment-grades-block.test.js` holds each kind of row in each grading style to what main printed with only these changes.
-  - _2026-11-12, Assignment Grades layout:_ two leftovers of the rulings above, fixed together. This follows from the day's rulings (these four, and "the council's recommendation stands" on open layout questions); it was not separately ruled, except as noted. (a) After ruling 3 the Proficiency Word option printed nothing in any row of a Proficiency or Both class, an empty column 62 to 70px wide. In those classes Page Studio no longer offers Word for this block and the column is not printed; the title gets the room. A saved report or template with Word on or off still loads and draws there, without the column: the option is not read in those classes (as Score out of 4 on the Proficiency block, `hideIn` in `teacher/report-sheets.js`) and the saved form is not rewritten; in a Letter class the saved choice applies again. A Letter class keeps the option and its column, and its block is drawn exactly as before (same HTML, same column widths). (b) In a Both class a level's mark ("Proficient − · 67%") was wider than its 90px cell and ran past it; on the live site before these rulings too. The columns keep their widths. A mark wider than its column, measured in the sheet's own type at the size it prints (11px) in the screen font and the print font, plus 4% and 2px, reaches left past the column onto the title's last line, and the title ends in a spacer that drops to a line of its own only when that line has no room. So a title wraps where it did, and a row is taller only where main cut its mark off. No text or grade changes, and an issued copy reprints as it went home. Colin's rulings on the two questions this raised (2026-11-12): "go with your recommendations on both". So: the block may now fit a side it used to be carried off (in Demo, Assignment Grades moved onto the Report Card's Front now stays there for 21 of 27 students instead of being carried to the Back); and the legend's scale line ("Proficiency: Emerging · Developing · Proficient · Extending.") always prints in a Proficiency or Both class, including on a form saved with Word off. That ruling covers a block moving to an earlier side only, not a later one; in Demo no block moves to a later side and no report gains a sheet (`scripts/report-fit-compare.mjs`). Held by `tests/assignment-grades-block.test.js` and the `e2e/assignment-grades-*.spec.js` specs, each also in a wider font.
+- **Rule:** in a Proficiency class nothing a student or family reads shows a level as a number. One piece's mark carries its + or −; a summary level is the word alone, the teacher's, through calc.js. No "1.8", "1.8 / 4" or "out of 4" anywhere, and no bar length, position or order gives the figure away; a change reads Up, Down or Same. Score out of 4 is gone from what students read. A Both class shows "Proficient · B 82%"; Letter classes and teacher screens (gradebook, dashboard, grade sheet, Download All My Data) are unchanged. Points and Complete/Incomplete stay as they are ("7/10", "Complete").
+- **Rulings, 2026-11-12 (later).** "go with your recommendations on all four":
+  1. No override reason prints on anything a student or family reads; it is the teacher's note.
+  2. Highest Now and Lowest Now print together, only when their words differ, in a Proficiency or Both class. A Letter class is unchanged.
+  3. Reports issued before 2026-11-12 reprint as they went, figures and all.
+  4. Their "changed since last issue" flag is accepted.
+- **The Quick Report's columns (2026-11-12, later).**
+  1. One **Result** column replaces Score and Out Of, holding whatever the piece was marked in: "Developing +", "8 / 10", Complete, Missing, Excused. Late stays in its own column.
+  2. No mark leaves the cell blank, no dash, in every style.
+  3. A Proficiency class's summary drops Weight: Category, Assessments, Proficiency. A Both class keeps Weight, Grade and Course Grade; a Letter class keeps Score, Out Of and %.
+  4. Its last line is **Overall Proficiency**, not Course Grade.
+- **Assignment Grades matches the Quick Report (2026-11-12, later).**
+  1. No mark: a blank cell, no dash, in every style.
+  2. Points read "7 / 10", with spaces, in every style.
+  3. No proficiency word beside points in a Proficiency or Both class ("7 / 10", "7 / 10 · 70%"). A Letter class keeps it when its option is on.
+  4. A Both class's summary heading stays "Grade".
+  - Complete, Incomplete, Missing and Excused keep their wording and marks ("✓ Complete", "✗ Incomplete").
 
 ## Handoff review rulings (2026-11-12)
 
-Context: after the overnight run of the handoff review (S19; 50 PRs merged, see [`plans/handoff-review-plan.md`](plans/handoff-review-plan.md)), Colin ruled on what comes next. The numbers in brackets are the plan's section 6 decisions.
-
-1. **Order of work.** The save guard fix first (S19-B3), then the loading work (S19-C2 to C4), then the split of the big files.
-   Later the same day the save guard report was found to be wrong: Delete Assessment does not trip the guard (see `e2e/pin-delete-assessment-then-grade.spec.js`). So "the save guard fix" in rulings 1 and 5 now means the fix for the two rare cases in which the guard drops a real mark.
-2. **Staging is held** [4]. No second Supabase project and no branch for now: FullVision has one user and the district is not considering buying it. The same reason holds the District Review Package (S19-F2) and the account moves (S19-F4). Raise them again only if selling to schools comes up.
-   _Note, 2026-11-12 (later):_ the footing "one user" was wrong. Two teachers, Colin and Karen, use the live site with real classes. There is still no district customer, so the ruling stands. See "Marks may be moved; Colin and Karen must see no change (2026-11-12)".
-3. **The file split is not held** [21]. It matters to the builder now: sessions collide on the big files, agents work worse on them, and redrawing only what changed needs the pages untangled. The pieces that do not touch marks go first, as move-only PRs, each merged by an independent reviewer (Track E). This replaces the plan's rule that Track E waits for the decision to sell to schools.
-4. **"I approve whatever the council would approve."** For the open decisions in the plan's section 6, the council's recommendation stands as Colin's decision without asking him each time. The council is the panel named in "Student page build rulings (2026-11-10)": Beck, Fowler, Humble and Forsgren, Nygard and Kleppmann; OWASP and the privacy commissioner's office; Guskey, O'Connor, Wiliam and the Ministry's reporting policy; Krug and Nielsen. This does not change CLAUDE.md's rules:
-   - SQL is shown to Colin before anything is applied to the production database.
-   - A release happens only when he says.
-   - Grade math changes and anything that deletes data go to him.
-   - Nothing is bought or signed up for without him.
-   - Where the council would be split, or the answer is a fact only he knows, the question still goes to him.
+1. **Order of work.** The save guard fix, then loading, then the split.
+2. **Staging is held**: no second Supabase project or branch, no District Review Package, until selling to schools comes up.
+3. **The file split is not held.** Non-marks pieces first.
+4. **"I approve whatever the council would approve."** Still Colin's: production SQL, releases, grade math, deletion, purchases, and split or factual calls.
 5. **What the council settles at once.**
-   - Keep `schema.sql` [12]. This closes S19-A10.
-   - Keep the `curriculum_data.js` fallback [13], because a failed load should not leave a teacher with no courses. This closes S19-A8.
-   - Keep the two `fv_backup` tables for now [2].
-   - Drop none of the server functions without its own check against the live database [3].
-   - No Sentry performance tracing while error reports leave Canada [6].
-   - The save guard fix may merge once an independent reviewer has tried and failed to break it [9].
+   - Keep `schema.sql`.
+   - Keep the `curriculum_data.js` fallback.
+   - Keep the `fv_backup` tables.
+   - Drop no server function without a live check.
+   - No Sentry tracing while reports leave Canada.
+   - The save guard fix merges once a reviewer fails to break it.
 
 ## Grade calculation (2026-10-16)
 
-Context: `grading-compliance-plan.md`. All implemented; see its status table.
-
 - **D1 Category weights must total exactly 100** to save. Not relative weights.
-- **D2 Per-assessment weight** (0.5×–3×) applies to proficiency work only; hidden on points and Complete/Incomplete work, labelled "Proficiency weight". _Superseded 2026-10-25 by the Factor below._
-- **D3 A proficiency level counts as level ÷ 4** toward a percentage (3 = 75%). Not the middle of a letter band. _Superseded 2026-10-29 by Proficiency percents below: level ÷ 4 is now the default, and a class can change it._
-- **D4 Extra credit:** points work can score up to 2× its maximum; the course % can exceed 100.
-- **D5 No drop-lowest.** Skipped; low demand.
-- **D6 Rounding:** a class setting, whole number or one decimal; default whole for grades 10–12. The letter always comes from the % as shown.
+- **D2 Per-assessment weight** (0.5×–3×, proficiency work only). _Superseded by the Factor._
+- **D3 A proficiency level counts as level ÷ 4** toward a percentage (3 = 75%). _Superseded by Proficiency percents; now the default._
+- **D4 Extra credit:** up to 2× a maximum; the course % can pass 100.
+- **D5 No drop-lowest.** Low demand.
+- **D6 Rounding:** whole or one decimal per class, whole for 10–12. The letter follows the % shown.
 - **D7 Missing counts as 0.** No switch to turn it off.
-- **D9 Missing means labelled Missing** (Colin, 2026-10-30). Work is missing only when its status is Missing (`NS`), whatever its due date. An empty cell past its due date is an empty cell: no "0", no "Past Due", and it is not counted as missing in the gradebook, Missing and Late, Needs Attention, the student cards, the Assignments page, the report blocks or the comment. The grade was never changed by a due date; only the display was.
-- **D8 + and − on every proficiency score** (Colin, 2026-10-22: "the plus minus should be consistent"): a competency, a rubric criterion, and an assessment scored as a whole on its Overall row (`score.modifier`, `migrations/20261022_score_modifier.sql`), in Assignments, the gradebook and the phone. A 3+ counts as 3.33 wherever it is.
+- **D9 Missing means labelled Missing** (Colin, 2026-10-30). Work is missing only when its status is Missing. A blank past its due date is just blank: no "0", no "Past Due", not counted as missing anywhere.
+- **D8 + and − on every proficiency score** (Colin): a competency, a rubric criterion and an assessment's Overall row, on desktop and phone. A 3+ counts as 3.33.
 
 ## A level reads as it is printed (Nov 11, 2026)
 
-Colin (2026-11-11): "I'll defer to your recommendations on the grade round issue. Make it so." A student at 2.47 saw "2.5" beside "Developing", though the scale says 2.5 is Proficient. An average that was exactly 2.5 on paper could also read Developing, because a computer holds 2.5 as 2.4999999999999996. PR 1101.
-
-- **Rule:** a level reads as it is printed. The printed figure is the level on paper to one decimal, with a half rounding up (`printedLevel` in `shared/calc.js`). The word, code, colour, + or −, counts by level and everything else read from a level follow that figure. So 2.47 prints 2.5 and reads Proficient, and 2.44 prints 2.4 and reads Developing. 1.5 and 3.5 work the same way. The + or − is the nearest step to the printed figure, and a tie goes up (2.5 is 3−).
-- **Why:** the number and the word must agree. Letters already work this way: the % is rounded as shown, then the letter is taken from it (D6).
-- **What moves:** a student whose average is from x.45 to just under x.5 moves up a word, a code, a colour and a + or −. An exact x.x5 (1.65) now always prints 1.7, however the computer came to it. Stored, averaged and server-bound levels do not change. Percents and letters keep their own rule.
-- A points score exactly on a Points to Proficiency start (29 / 50 = 58%) gets that level, though the computer makes it 57.99999999999999.
-- Pages outside `calc.js` that still round a level themselves are a follow-up: they will call `printedLevel` / `roundLevel`.
+Colin: "Make it so." A level reads as its printed figure, one decimal with a half rounding up, so 2.47 prints 2.5 and reads Proficient, and 2.44 prints 2.4 and reads Developing. The word, code, colour and + or − follow it (a tie goes up: 2.5 is 3−), so number and word agree. Stored levels, percents and letters don't change.
 
 ## Assessment Factor (2026-10-25)
 
-Supersedes D2. Teachers asked for the multiplier back on points work (an assignment out of 6 counted 4 times), and Schoology has one ("Factor"). Colin: taking it out was an oversight.
-
-- **Every assessment has a Factor**, default 1×, under "Factor" on the assessment form for every kind of scoring. **Any value from 0.1 to 10, to one decimal** (2026-11-06; a CSL-expert teacher: "can I pick my exact factor? I often use 70% and 30%"): a stepper, typed or stepped by 0.5. A stored Factor is kept exactly until it is changed. It is written 2.3× everywhere (`formatFactor`).
-- **The share bar shows what a Factor means** (2026-11-06; Colin: the design speaks for itself, no explanatory text). Under the scoring, a bar split into the category's assessments, this one blue, with "≈ 70% of" and the category's name: its points × Factor over the category's in a Total Points category, its Factor over the sum of Factors in an Average of Percentages one (`assessmentCategoryShare`, read-only, the course %'s own weights with every assessment scored). It replaces the form's "Counts as … points" sentence; the grader keeps the sentence. No category reads "Not in the course %", a 0% category "Practice counts 0%"; a class with no % and DIBELS show none.
-- **In the course %, its points earned and possible are multiplied by it:** 5/6 at 4 counts as 20/24. Proficiency work (level out of 4) and rubric points are multiplied the same way.
-- **Toward competencies and level averages, it counts that many times:** competency proficiency, category averages and group grades.
-- A gradebook column and its Class Average still show the assessment's own points (5/6), not the multiplied ones.
+Supersedes D2. Every assessment has a Factor from 0.1 to 10, to one decimal, default 1×, written 2.3×. The course % multiplies points earned and possible by it (5/6 at 4 counts as 20/24); competencies, level averages and group grades count it that many times. A gradebook column still shows the piece's own points. The form shows the piece's share of its category as a bar, with no explaining text.
 
 ### The factored score (2026-11-18)
 
-Teachers asked to show students the score with its Factor: an assignment out of 6 at Factor 4× shown as 20 / 24. Colin chose the design on Nov 18.
-
-- **The score as entered stays the only score.** The teacher grades out of the Max Points (5 / 6); the factored score is worked out for display only (`factoredPoints` in `constants.js`, beside `formatPoints`) and nothing about the course % changes. The percent is the same either way.
-- **The grader shows it beside each score box**, read-only: "= 20 / 24", on points work whose Factor isn't 1×; the phone grader shows it under the %. The gradebook cell is unchanged.
-- **Students see it only when the teacher says so**: Show Students the Factored Score, a switch under the share bar on the assessment form, per assessment, off by default (`assessment.students_see_factored`). It is on the form only for points work at a Factor other than 1×. With it on, the student's result reads "20 / 24" with the same percent and bar; nothing else is added.
-- Linked copies take it like the Factor; Duplicate copies it. A restored backup or a Teams import starts with it off.
+The score as entered stays the only score; the factored one (20 / 24) is display only and the course % is unchanged. The grader shows "= 20 / 24" beside the score box on points work whose Factor isn't 1×. Students see it only if the teacher turns on Show Students the Factored Score, per assessment, off by default.
 
 ## Rubric criteria score on their own (2026-10-29)
 
-Colin: "when I click on Proficient for the first criterion, it automatically sets the next as the same thing." Rubric scores were kept on the client under each criterion's competencies, so two criteria on one competency (Reading Questions 1 and 2, both on CI) shared one slot: scoring one scored the other, and only the last one scored reached the server. Twelve of Colin's rubrics have criteria that share a competency.
-
-- **Each rubric criterion keeps its own score, under its criterion id** (`rubricCriterionScoreKeys` → `[criterion.id]`), on the client as on the server (`rubric_score.criterion_id`). Rubric work's score keys (`scoreTagIds`) are its criterion ids.
-- **A criterion's score is evidence for every competency it feeds** (`getTagScores`). Two criteria on one competency are two pieces of evidence, each named by its criterion. The gradebook's competency cell for rubric work shows the one level when they agree and the lowest (± counted, so 3− is below 3), with the rubric grid's striped fill, when they don't (`competencyLevelFromCriteria`); it is scored on the rubric: a click or Enter opens the grader, and typed scores do nothing.
-- **Scores saved under competencies before are moved when read** (`_migrateRubricScoreKeys`): each criterion takes the entry under its first competency, with its ± and note, and rubric work's competency-keyed entries are dropped. The server already held one row per criterion, so a class reloaded from it shows each criterion's own level.
-- A criterion's "disagreeing competencies" rule (lowest, mixed) no longer arises: a criterion has one level.
-- **Assignments' Competencies | Rubric switch stays as planned** (2026-10-29, drift from #502 undone). Competencies lists the competencies the rubric's criteria feed, then any criterion that feeds none; each shows its criteria's level the way the gradebook cell does (one level, or the lowest striped as mixed, with no ±). A level set there goes to every criterion that feeds the competency; clicking a mixed level sets them all to it. Rubric shows the rubric as built.
-- **A competency key on rubric work sends nothing** (`_persistScoreToCanonical`): it can only be a stale entry, and the old tag-to-criterion mirror could clear a criterion the teacher never touched. **A save's baseline is read in the same key space as the scores**, so a copy saved before this never makes competency keys look removed. **A saved copy that still keeps rubric scores under competencies is loaded again in full**; a schema 3 copy without any is used as before (`_BUNDLE_SCHEMA` 4, `_savedCopyUsable`). Any other key on rubric work is sent as a criterion and checked by the server, never dropped (review of #502 and #503, 2026-10-29).
+Colin: clicking one criterion set the next too. Each criterion keeps its own score and is evidence for every competency it feeds. The gradebook's competency cell for rubric work shows the one level when criteria agree and the lowest, striped, when they don't; it is scored on the rubric. In Assignments' Competencies view a level set on a competency goes to every criterion that feeds it.
 
 ## A competency's mark on mixed rubric criteria, on reports (2026-11-03)
 
-Colin: "Mixed rubric criteria on one competency: Progress in One Area, Next Steps and Generate's trend follow the gradebook's lowest-when-mixed mark (tagMarksByAssessment), not the average." (Colin, 2026-11-03.) Assignment Grades by Competency and the Proficiency block's best and lowest work already read the gradebook's mark (#831); these read the criteria's average (`tagScoresByAssessment`), so Thesis 4 and Evidence Use 1 on one competency printed 2.5 there and 1 everywhere else.
-
-- **Every report block and Generate read a piece's mark on a competency through `tagMarksByAssessment`**: one level when its criteria agree, the lowest when they don't, as the gradebook cell shows it. That covers Progress in One Area's pieces (its list, Best and Latest), Next Steps' Latest, Ways to Support at Home (it shares their list), and Generate's per-competency scores.
-- **Start of Term stays on the level's footing and inside the report's own term** (2026-11-03: the grade is the year to date as of the report's end, Reporting periods 2, but Start of Term and Generate's start and now describe this term's movement, so they read only work dated in the term): Progress in One Area's Start of Term and Generate's start and now count each criterion as its own score (`getTagScores`, as the Proficiency block's Start of Term and Now do), so a change is never only a change of basis (Nov 3 review: steady essays at 4 and 1 read 1.0 → 2.5).
-- Competency proficiency itself is unchanged: each criterion still counts as its own evidence (`getTagScores`).
+Colin: report blocks and Generate "follow the gradebook's lowest-when-mixed mark (tagMarksByAssessment), not the average." Start of Term still counts each criterion alone, inside the report's own term. Competency proficiency is unchanged.
 
 ## Counts As by step (2026-10-29)
 
-Colin: "3+ should be 86." With one Counts As value per level and a + or − a third of the way, 3+ was 83.3% (a B) and could not be an A; Developing− failed (41.7%) and Emerging was 25%. Plan: [`plans/counts-as-steps-plan.md`](plans/counts-as-steps-plan.md).
-
-- **Counts As has a box for every step a teacher can score:** 1, 1+, 2−, 2, 2+, 3−, 3, 3+, 4−, 4 (`grading_scale.percents` keys `'1'` … `'4-'`; `COUNTS_AS_STEPS`). A step with no value of its own sits a third of the way between its whole levels, so every saved scale computes as before.
-- **Between steps the % is a straight line** (an average of 2.9 is that far from 2+ toward 3−). Each step must count for more than the one below.
-- **BC Letter Bands preset:** 4 = 100, 4− = 92, 3+ = 86, 3 = 80, 3− = 73, 2+ = 67, 2 = 63, 2− = 55, 1+ = 50, 1 = 45 (Colin: Emerging 45). Extending is an A, Proficient a B that reaches A with a +, Developing a passing C range, plain Emerging fails. It sets Counts As only, not Points to Proficiency.
-- **New grade 10–12 classes start on the BC Letter Bands** (Colin, 2026-10-29). Existing classes and other grades keep level ÷ 4 until a teacher changes it. Supersedes plan §10.4 for 10–12.
+Colin: "3+ should be 86." Counts As has a box for every step, 1 to 4 with + and −; a step with no value sits a third of the way between its levels, and between steps the % is a straight line. Each step must count for more than the one below. BC Letter Bands: 4 = 100, 4− = 92, 3+ = 86, 3 = 80, 3− = 73, 2+ = 67, 2 = 63, 2− = 55, 1+ = 50, 1 = 45. It sets Counts As only. New grade 10–12 classes start on it; other classes keep level ÷ 4 until changed.
 
 ## Category calculation (2026-10-29)
 
-Rubric work counts as the sum of its criteria's points, so a 5-criterion rubric (20 points) outweighed a 2-criterion one (8 points) 2.5 to 1 in the same category. Easton Su's History 12 % was 66.2% (C) because his weakest work had the most criteria; counted one assessment each it is about 68% (C+). MyEd BC ("Categories Only") and Schoology ("Percentage") offer the same choice. Plan: [`plans/rubric-weight-plan.md`](plans/rubric-weight-plan.md).
-
-- **Each category has a Calculation: Total Points (default) or Average of Percentages** (`category.calc_mode`, `migrations/20261029_category_calc_mode.sql`). Every existing category is Total Points, so nothing moved.
-- **Average of Percentages turns each assessment into its percent and averages them, each counted its Factor times.** Points work is flattened too: a 10-point quiz counts the same as a 36-point test (Colin, 2026-10-29). Missing counts as 0% (D7); Excused and ungraded work are left out.
-- **Only a category uses its mode.** A class with no categories, and group grades by module, assignment type or rubric, stay Total Points. Category readers (the course %, each category's share, the class-check panel, the gradebook name tip, the student page's category groups) pass the category's mode.
-- **Competencies, level averages and Class Averages under a column are not affected.**
-- **Changing a category's Calculation with a term already ended asks first,** as Counts As does.
+A 5-criterion rubric outweighed a 2-criterion one in the same category. Each category's Calculation is Total Points (default; existing categories stay on it) or Average of Percentages, which averages each assessment's percent, counted its Factor times; points work too (Colin). Missing counts 0%; Excused and ungraded work are left out. Only categories use it; competencies, level averages and Class Averages are unaffected. A change after a term ended asks first.
 
 ## A rubric piece's % (2026-11-03)
 
-Colin: "Rubric row %: match the category. A rubric piece's row on the Quick Report and Grade Breakdown uses the same math as its category, so a piece alone in its category shows the category's %." (Colin, 2026-11-03.) Zoe's Local History Inquiry, alone in Projects on the BC Letter Bands, has criteria at 3− and 4: Projects counts (73 + 100) / 2 = 86.5%, "A 87%", but her row averaged the levels first (3.33 = 3+ = 86%).
-
-- **A rubric piece's % is its criteria's percents, by weight**, as its category counts it (`assessmentCellValue` `percent` and `percentText`, from `getAssessmentGroupPercentage` of the piece alone). The Quick Report row, Assignment Grades, the gradebook cell in a Letter or Both class, the printed grade sheet's Percent, the graded rubric handout's Overall and Generate's best and weakest piece in a Letter class all print it. Other proficiency work keeps the % its level counts as, which is the same math.
-- The level beside it (3.3 / 4) doesn't change, nor does any category, course % or competency. _2026-11-12: students and families read that level as its proficiency, "Proficient +", not 3.3 / 4; see "Student-facing levels are proficiencies"._
+Colin: a rubric piece "uses the same math as its category". Its % is its criteria's percents by weight, as its category counts it, wherever the piece's % prints. Its level is unchanged.
 
 ## Proficiency percents (2026-10-29)
 
-Supersedes D3. Easton Su (History 12) was Proficient-ish everywhere and sat at 66%, while the class's own Points to Proficiency table says Proficient starts at 84%. Plan: [`plans/rubric-weight-plan.md`](plans/rubric-weight-plan.md).
-
-- **Each proficiency has a percent it counts as in the course %**, set per class under Points and Proficiency → Counts As (`course.grading_scale.percents`). The default is 100 / 75 / 50 / 25, level ÷ 4, so no class's grades move until a teacher changes it.
-- **A + or − is a third of the way to the next level's percent;** an average between levels is that far along. 3+ at 84 / 98 is 88.7%. _Superseded 2026-10-29 by Counts As by step below: that is now what a step with no value of its own does._
-- **It applies wherever a level becomes a percent:** proficiency work and standard 1–4 rubric criteria in the course %, the % a Letter or Both class shows for a level, printed and exported percents. A rubric criterion with its own point values keeps them. Competencies, level averages and the rubric overall stay on the 0–4 scale.
-- **Match Columns** fills Counts As from Points to Proficiency: Extending halfway from its start to 100, Proficient and Developing at their starts, Emerging at 50, the C- floor (Colin: "Near 50"), or half of Developing's start when that is 50 or lower.
-- **A Counts As value that reads back as another level is flagged, not blocked.** Each proficiency must count for more than the one below.
-- **Changing Counts As with a term already ended asks first:** it changes that term's % too, and there is no snapshot of issued reports.
-- `qToPercentage` (the old 55 / 68 / 82 table, reached only by `calcLetterGrade`) is gone; `calcLetterGrade` reads Counts As.
+Supersedes D3. Each proficiency has a Counts As percent per class, default level ÷ 4 (100 / 75 / 50 / 25), used wherever a level becomes a percent. A rubric criterion with its own points keeps them; competencies and level averages stay on 0–4. Match Columns fills Counts As from Points to Proficiency (Emerging at 50, "Near 50"). Each must exceed the one below; a value that reads back as another level is flagged, not blocked. A change after a term ended asks first: issued reports have no snapshot.
 
 ## Points work's level (2026-11-01)
 
-A 72% test showed 2.9 (Proficient's colour) on the student page, while its competency and its gradebook cell said Developing from the class's Points to Proficiency table. Colin: the table decides.
-
-- **A points or Complete/Incomplete assessment's level is the level its % reaches on the class's Points to Proficiency table**, everywhere a level is shown: group grades and single-assignment grades on the student page, level averages, report blocks, the printed sheet's level reading. Before, it was a straight share of 4 (72% = 2.88).
-- **The % doesn't change.** Points work still counts its points in the course %.
-- A points 0 and Incomplete are Emerging, the table's bottom, as their competency already read them. Missing work's level follows the class's grading style ("Class Averages and statuses" 7).
+Colin: the table decides. A points or Complete/Incomplete piece's level is where its % falls on the class's Points to Proficiency table. Its % is unchanged and still counts its points in the course %. A points 0 and Incomplete are Emerging.
 
 ## Where DIBELS is offered (2026-11-02)
 
-Colin asked that the DIBELS 8 Benchmark be a choice only where it fits: ELA and Social Studies 8.
-
-- **Offered by the class's linked courses** (`course.curriculumTags`), not its name: Social Studies 8 and every English Language Arts course in the bank, grades 8 to 12, English First Peoples included. Humanities 8 (ELA 8 + SS 8) has it. `DIBELS_COURSE_TAGS` / `courseOffersDibels` in `shared/constants.js`; `tests/dibels-offered.test.js` checks the list against the bank.
-- **Every grade uses the Grade 8 goals.** DIBELS 8th Edition publishes benchmarks only through Grade 8, and Colin chose to apply them across the board rather than extrapolate or switch norms for grades 9 to 12. The cut-point lines already say "Grade 8".
-- **Stored work is untouched.** DIBELS work a class already has keeps working and keeps its card in the edit form, whatever the class is linked to. A class with no linked course isn't offered the type until it's linked (Re-link). No live class had DIBELS work on Nov 2.
-- **Copies follow the rule.** Also Add To and Add from Another Class skip classes that don't offer DIBELS and say so; a linked edit to DIBELS leaves such a copy's scoring as it was.
+Offered by the class's linked courses, not its name: Social Studies 8 and every English Language Arts course, grades 8 to 12, English First Peoples included. Every grade uses the Grade 8 goals (Colin), since DIBELS publishes none past Grade 8. Stored work is untouched. Copies skip classes that don't offer it, and say so.
 
 ## Each Course Counts Equally (2026-11-02)
 
-A combined class rolled every competency into one overall, so the course with more competencies or folders outweighed the other. In Humanities 8 (ELA 8 + SS 8) ELA's 20 competencies were 71% of the overall with Folders Count as One off, and SS's 8 were 80% with it on. Colin approved the fix in the curriculum bank stage 4 plan (Nov 2).
-
-- **Grading tab, "Each Course Counts Equally"** (`course.courses_count_equally`, default off). On, each course (subject) is rolled up on its own by the usual rules (Folders Count as One and each folder's Counts as One apply inside it), then the courses are averaged. Shown only when the class has two or more courses with competencies.
-- **Off is the old math exactly.** No grade changed when the column was added. `migrations/20261102_courses_count_equally.sql`.
-- **Proficiency only.** Letter and percent come from assignments and don't move.
-- **It asks first** when grades move, with the grade-change count, like Folders Count as One.
-- **Copy Grading Setup copies it** with the calculation method. Duplicate Class copies it.
-- The New Class wizard turns it on for combined classes and says so on its review step (#724).
+A combined class let the course with more competencies outweigh the other. A Grading tab switch, default off, shown only with two or more courses: each course rolls up alone, then courses are averaged. Off is the old math exactly. Proficiency only; letters don't move. It asks first when grades move. Copy Grading Setup and Duplicate Class copy it.
 
 ## Folders Count as One (2026-11-02)
 
-A class's overall proficiency averaged each folder (competency group) first and counted it as one competency (`rollUpSectionLevels`). Teachers ask for it: a folder of small competencies is one big competency. Colin wanted teachers to turn it off themselves, for the class or for one folder.
-
-- **Grading tab, "Folders Count as One"** (`course.folders_count_as_one`, default on). Off, the overall is the plain mean of every competency; folders only group them.
-- **Each folder's "Counts as One"** switch on its header in the Competencies tab (`competency_group.counts_as_one`, default on). While the class is on, a folder that is off adds each of its competencies to the overall on its own. While the class is off the switches are hidden and a line says why.
-- **On everywhere is the old math exactly.** No grade changed when the columns were added. `migrations/20261102_folders_count_as_one.sql`.
-- **Folder rows keep their average** in every view. Where a folder isn't counted as one, teacher views add "Each competency counts on its own." (student page and phone under the name; dashboard tooltips). Family reports, phone reports and the CSV don't.
-- **Either switch asks first** when grades move, with the grade-change count, and says printed or sent reports and approved comments keep what they say.
-- **Copy Grading Setup copies the class switch** with the calculation method. Duplicate Class copies both.
-- **The printed report shows what is graded** (Colin, 2026-11-02: "those are what gets reported, not necessarily the granular detail"). The Proficiency block's Rows default to **As Graded**: a folder that counts as one prints as one row with its average, and a folder that doesn't prints its competencies under its name. Each Folder and Each Competency are still choices. The competency detail stays in the gradebook, on the student page and on the Feedback Pages. A full Ministry course (Science 8 has 27 competencies in six folders) then fits the Report Card's sheet. Assessed counts each assessment once, however many competencies it scored.
+A Grading tab switch, default on: each folder averages first and counts as one competency. Off, the overall is the plain mean of competencies. Each folder has its own Counts as One switch, default on. On everywhere is the old math. Teacher views say "Each competency counts on its own." where a folder doesn't count as one; family reports don't. Changes ask first. Reports print As Graded by default (Colin: "those are what gets reported").
 
 ## The BC curriculum bank (2026-11-02)
 
-The old bank (`curriculum_by_course.json`) was written by an early model and had drifted from the Ministry: paraphrased and merged competencies, invented courses (Biology 12, ELA 10, PHE 11/12 and others) and no organizer headings. Colin had it rebuilt from the Ministry's own files (Nov 1–2).
+Rebuilt from the Ministry's files.
 
-1. **The Ministry's words, copied by script.** `scripts/bc_curriculum.py` downloads each course's DOCX from curriculum.gov.bc.ca and stores every Big Idea, curricular competency and Content item word for word, with its organizer path, the file's URL, date and SHA-256 (`data/bc-curriculum-source.json`). A golden test proves every string matches the source. Scope: every Ministry course for grades 8–12 except second languages (226 courses, 5,029 competencies). Courses with no official page were dropped. Big Ideas and Content are stored for later use; the app doesn't show them yet.
-2. **Folders, codes and names by rule** (`scripts/bc_curriculum_derive.py`, `data/bc-curriculum-derived.json`). Ministry organizer headings become folders, except one-competency headings and Social Studies and Philosophy, which have none. Codes are a heading stem plus position (UC1, DF1–DF3) or the SS concept code (INQ, SIG, EVI, CHG, CAU, PER, ETH), and are frozen once published. Each competency is named from its own short label; the heading goes to the folder.
-3. **I Can statements written ahead of time, approved by Colin** (`data/bc-curriculum-ican.json`, all 5,029). Competencies that express one idea across courses form a cluster. Colin approved one exemplar set per cluster on an approval page. Every other course's set was adapted from it, changing only what that course's wording changes, and checked by a yes/no checklist. CI checks count, opening words, banned words, grade word caps and the Ministry text's hash. **The app makes no AI calls**: the statements are data. Each entry stores the hash of the text it was written from, so a Ministry revision flags the statements built on it.
-4. **New classes import from the bank; old classes change only by Re-link.** The New Class wizard has a Choose Competencies step (all ticked, Select All / Clear per folder) and a Humanities 8 preset (ELA 8 + SS 8, exact wording; the rewritten HUM8 entry is gone). Each imported competency saves its bank id (`tag.bank_id`). Re-link pairs an older class with the bank through an old-to-new crosswalk and changes nothing until the teacher applies it. Brett_K's classes were left alone.
-5. **The card shows where a competency comes from:** "BC Curriculum · Drafting 10 · Applied Design › Prototyping", read from the bank id.
-6. **Keeping it current.** Re-fetch the Ministry files each June and review what changed; the hashes show which statements need rewriting. Permission to reproduce the Ministry's text has been requested from the Province (QPIPPCopyright@gov.bc.ca), and FullVision ships without waiting for the answer.
-7. **Comment phrases, next steps and proficiency descriptors are data** (2026-11-02). `data/bc-curriculum-comment.json` gives each I Can cluster a plain phrase that finishes "{he} can …", a `SKILLS` key for the family and support lines (or none), and a next step for Emerging, Developing and Proficient. `data/bc-curriculum-proficiency.json` gives every competency four teacher-voice descriptors, one sentence each under the grade word cap, echoing the Ministry scale copied in `data/bc-proficiency-scale.json` ("beginning to", "with growing consistency", "consistently", "with depth and complexity"). Colin delegated approval for this run; each card had one checklist review and one fix round. Generate reads the comment file through `shared/bank-comment.js` (built by `scripts/build-curriculum-bank.mjs`): a competency with a bank id (`tag.bank_id`) is named by its cluster's phrase, and the Next Step sentence takes the cluster's step for the level the next-step competency is at now (the phrase itself at Extending), in five frames (ls01–ls05) preferred over the table's per-skill sentences. A competency without a bank id keeps the `SKILLS` table's wording. The rubric draft doesn't read the descriptors yet; that waits for its mockup.
-8. **No shared sentence names a competency by its label** (Colin, 2026-11-02). The 15 Next Step frames that printed a bare label or quoted a first-person I Can ("The next step for him is in Evidence: “I can…”", "{focusLow} is the area to build next", "Growth in {growthAreas}…") are retired from every path, Another Version and the sentence browser included. The next step comes from the bank's level step or the skill table. The `focus`, `focusLow` and `growthAreas` slots stay for a teacher's own sentences, where the teacher typed the label.
-9. **The strength says where the student is now** (Colin, 2026-11-02). For a strongest competency from the bank (3+ pieces, half a step clear), the Overall sentence gives its cluster's phrase at its level word with the Ministry scale's qualifier: "is beginning to", "with growing consistency", "consistently", "with depth and complexity" (`strengthNow`, `when.strengthWord`, frames wn01–wn09, preferred by the Overall step). The qualifier sits before the phrase or after a comma, never at its end, where it read as part of the phrase's last noun. Built from the comment phrase rather than the descriptor file, which loads late. verify() rechecks the competency, phrase and level word.
-10. **The best piece names the skill it shows; one sentence per skill** (Colin, 2026-11-02). With no Note for the Report on the best piece, its sentence adds the phrase of a bank competency the piece scored Proficient or above on: "Her best piece was “X”, which shows she can …" (`bestPieceSkillOf`). It never takes a skill the comment can name elsewhere (the strengths, a tie at the top, even results, the highest-marked skill, the next step), by `SKILLS` key, so no comment makes two sentences on one skill. A note says what the piece shows itself and is used as written.
-11. **Progress in levels** (Colin, 2026-11-02). A bank competency that climbed a level or more over the term, past the "improved" gate, can be said in the Overall step beside the where-now sentence: "Maya rose from Developing to Proficient in her ability to …" or "… has reached Proficient in her ability to …, up from Developing" (`progressOf`, frames pg01–pg02). Level words, so only where the class shows them; the skill last; never the next step's skill; phrases of 9 words or fewer so it stays within 20. The frames passed two rounds of independent review (an earlier "from beginning to … to doing it" shape misread and was dropped).
-12. **The Core Competencies' descriptions are in the bank** (Colin, 2026-11-02, for the assessment form's Core Competency hover). `scripts/bc_core_competencies.py` copies each of the seven Core Competencies' description and facets word for word from its page on curriculum.gov.bc.ca/competencies into `data/bc-core-competencies.json`, keyed by the `CORE_COMPETENCIES` ids, with the page's URL, date and SHA-256, under the same permission request as the curriculum text. The raw pages are cached outside the repo (`$FV_BC_SOURCES/core`); `tests/bc-core-competencies.test.js` re-extracts them where they are cached. The profiles are not copied. The app doesn't show the descriptions yet.
+1. **The Ministry's words, copied by script.** Every Big Idea, curricular competency and Content item for grades 8–12 (not second languages), word for word, with source URL, date and hash; a test proves every string matches.
+2. **Folders, codes and names by rule.** Codes are frozen once published.
+3. **I Can statements written ahead of time, approved by Colin.** **The app makes no AI calls.**
+4. **New classes import from the bank; old classes change only by Re-link.** Each imported competency keeps its bank id. Re-link changes nothing until the teacher applies it.
+5. **The card shows where a competency comes from:** "BC Curriculum · Drafting 10 · Applied Design › Prototyping".
+6. **Keeping it current.** Re-fetch the Ministry files each June and review what changed; the hashes flag statements to rewrite. Permission to reproduce the text was requested; FullVision ships without waiting.
+7. **Comment phrases, next steps and proficiency descriptors are data.** Each I Can cluster has a phrase finishing "{he} can …" and a next step per level; every competency has four teacher-voice descriptors echoing the Ministry scale. Generate names a bank competency by its cluster's phrase.
+8. **No shared sentence names a competency by its label** (Colin). Frames that printed a bare label or a first-person I Can are retired; a teacher's own sentences may still use the label.
+9. **The strength says where the student is now** (Colin): the cluster's phrase with the Ministry scale's qualifier for the level ("is beginning to", "with growing consistency", "consistently", "with depth and complexity").
+10. **The best piece names the skill it shows; one sentence per skill** (Colin). With no Note for the Report, it names a skill the piece scored Proficient or above on, never one the comment names elsewhere. A note is used as written.
+11. **Progress in levels** (Colin): a competency that climbed a level or more can be said ("Maya rose from Developing to Proficient in her ability to …"), only where level words show, never for the next step's skill.
+12. **The Core Competencies' descriptions are in the bank,** copied word for word from the Ministry's pages, for the assessment form's hover. The profiles are not copied.
 
 ## Staying signed in (2026-11-02)
 
-Teachers complained of being signed out "way too quickly and frequently". A 30-minute idle timer, written for shared computers, signed a teacher out after 30 minutes without input in one tab, and Supabase's default sign-out ended every session: an idle laptop signed the phone out too. Colin: teachers aren't using shared computers.
-
-- **No idle sign-out.** A teacher stays signed in on their own device until they sign out; the device's own lock protects it, and Supabase refreshes the session.
-- **Sign Out ends this device's session only** (`signOut({ scope: 'local' })`). It still clears the device's saved class data, and still stops first when changes haven't reached the server.
+Colin: teachers aren't on shared computers. No idle sign-out: a teacher stays signed in on their own device until they sign out. Sign Out ends this device's session only; it still clears the device's class data, and stops first when changes haven't reached the server.
 
 ## A category on every assessment (2026-11-01)
 
-Colin chose option A on Kanban card t4. Microsoft Teams Assignments requires a category on every assignment once a class has categories. FullVision didn't: in a class with categories, work with no category counted toward nothing in the course % (`assessmentCourseWorth` kind `uncategorized`) and toward a competency only when that competency had no categorized work, with nothing on screen to say so. The form also chose the first category for the teacher without saying so.
+Colin chose option A.
 
-1. **In a class with at least one category, scored work can't be saved without one** (`categoryRequired`, `shared/data.js`). The assignment form (create and edit) opens on "Choose a Category" when the work has none and says why under the field; Save stops there. Copying to other classes (the form's Classes field and Add From Another Class) asks the same way when the other class has no category of the same name, and Add waits for a choice. Nothing is chosen for the teacher.
+1. **In a class with at least one category, scored work can't be saved without one.** The form opens on "Choose a Category" and Save stops there; copying to a class with no same-named category asks too. Nothing is chosen for the teacher.
 2. **DIBELS work needs no category:** it counts toward no grade.
 3. **A class with no categories is unchanged.** Its only choice is No Category.
-4. **Work saved before the rule is marked "Needs a Category"** (`assessmentNeedsCategory`) on its assignment card, its gradebook header (Scores and Competencies) and in the grader, so the teacher can fix it. How it counts is unchanged. Class Settings' "Move to" row for this work starts on "Choose a Category" and moves nothing until the teacher picks one (2026-11-03), as Copy Grading Setup does ("Copying a class's grading setup" 3).
-5. The phone can't create or edit assignments, so it has nothing to require.
+4. **Work saved before the rule is marked "Needs a Category"** on its card, gradebook header and grader. How it counts is unchanged. Class Settings' Move To for it moves nothing until the teacher picks a category.
+5. The phone can't create assignments.
 
 ## New class defaults (2026-10-25)
 
-- **Grades 8–9:** Proficiency, Rubric Levels Emerging First, Mean.
-- **Grades 10–12:** Letter, Mean. Rubric Levels stay Extending First.
-- **Mean is the default calculation method** for every new class and new teacher. A class with no method set reads as Mean.
+Grades 8–9: Proficiency, Rubric Levels Emerging First, Mean. Grades 10–12: Letter, Extending First, Mean. Mean is the default method for every new class; a class with none set reads as Mean.
 
 ## Product shape (2026-10-17)
 
-- **Teacher-only.** No student or parent logins. Printed reports are the family surface. A no-login student form for self-reflection is planned (see `STUDENT-VOICE-PLAN.md`), not a portal. A class can now turn on My Learning; see "My Learning on the student page" (2026-11-07).
-- **Flat learning map:** one section per competency, grouped by subject and competency group. Not a duplication to be cleaned up.
+- **Teacher-only.** No student or parent logins. Printed reports are the family surface. A class can turn on My Learning.
+- **Flat learning map:** one section per competency, grouped by subject and competency group. Not a duplication to clean up.
 - **Demo Mode is the only sample data.** No Welcome Class.
 - **Manual archive; delete only after archive; soft delete with a 30-day purge.**
-- **Letter cutoffs are the BC scale,** fixed, not editable schemes. **Under 50% is IE (Insufficient Evidence) until the course ends, then F** (Colin, 2026-10-27, BC reporting policy). It applies to every letter, however the % was earned; proficiency words such as Emerging are never replaced. The course has ended once today reaches the last reporting term's end, or while that last term is in view (the final report). The final report's letter is the whole year, since a report reads the year to date as of its end (Reporting periods 2, 2026-11-03). A class with no terms shows IE.
+- **Under 50% is IE (Insufficient Evidence) until the course ends, then F** (Colin, BC policy), for every letter; proficiency words are never replaced. The course has ended once today reaches the last term's end, or while that term is in view. A class with no terms shows IE. Letter cutoffs are the fixed BC scale.
 - **Overrides are per competency with a required reason.** No course-level final-grade override.
-- **No LMS features:** no assignment submission, content pages, discussions or quizzes. FullVision sits beside the district LMS. _Assignment submission superseded 2026-11-09: see "Student page build answers" 1._
-- **Students are removed by withdrawal, not deletion** (2026-10-19). The roster's remove button withdraws: the student leaves the roster, gradebook, dashboard, observations, phone app and reports, and their scores, observations and reports stay on the server. Class Settings lists them under Withdrawn with Re-enrol. Permanent delete is the second step, only from that list, and only for a withdrawn student (`delete_withdrawn_student`); it has no Undo.
-- **Sync failures show only on the sync dot.** No banners or toasts. No count of unsynced changes either (2026-10-27): the dot's colour and tooltip are the whole sync display.
-- **Plain language in the UI:** no jargon without a legend. Casing: see "Text size and casing" (2026-10-19).
+- **No LMS features:** no assignment submission, content pages, discussions or quizzes. _Submission superseded by "Student page build answers" 1._
+- **Students are removed by withdrawal, not deletion.** A withdrawn student leaves the roster, gradebook, dashboard, phone and reports; their records stay on the server, and Class Settings lists them under Withdrawn with Re-enrol. Permanent delete is a second step from Withdrawn, with no Undo.
+- **Sync failures show only on the sync dot.** No banners, toasts or count of unsynced changes.
+- **Plain language in the UI:** no jargon without a legend.
 
 ## The teacher's student page tabs (2026-11-11)
 
-Colin: the summary cards "look a bit cluttered and it's not clear it's a slider". He chose Folder Tabs from four options on the "Student Page Tabs" canvas (https://claude.ai/artifact/KbLY48zZ5yQyU7g7t8kfWr).
+Colin chose Folder Tabs.
 
-1. **Six equal folder tabs on the panel they open.** The chosen tab is white and joined to the panel. Each tab shows its name, then one figure under it: 0 Missing, 19 of 27 Proficient, 38 Pieces, 4 Pieces, 5 Notes, 0 Goals. The grey second line is gone, because each panel opens with the same facts. The grade is not repeated: it is in the header's pill.
-2. **A badge replaces the figure only when something needs the teacher:** orange for missing work (3 Missing), blue for work to grade or a reflection question to answer (2 to Grade, 1 to Answer).
-3. **No grey line under a panel's heading** ("this type of grey text is annoying"). Overview's "Missing work counts as 0 until it is handed in" moved into the Missing tile, shown only when something is missing, as the student page says it.
+1. **Six equal folder tabs on the panel they open.** Each shows its name and one figure (0 Missing, 19 of 27 Proficient, 38 Pieces…). No grey second line; the grade stays in the header's pill.
+2. **A badge replaces the figure only when something needs the teacher:** orange for missing work, blue for work to grade or a question to answer.
+3. **No grey line under a panel's heading** ("this type of grey text is annoying"). "Missing work counts as 0 until it is handed in" shows in the Missing tile only when something is missing.
 
 ## Student voice (2026-10-17)
 
-Context: `STUDENT-VOICE-PLAN.md`.
-
-1. **Two forms:** a core competency reflection from the grade-by-period templates (three prompts plus the nine-dimension rating) and an optional curricular self-assessment from the course's I-can statements. Neither over ten minutes.
-2. **Codes:** one single-use code per student per questionnaire, expiring at the close date, stored hashed. Since 2026-11-01 the code alone opens only "who are you?": the student gives their birthday or student number, or, with neither on file, a four-digit password printed on the same slip (`student.slip_password`). Colin chose the slip over a separate card: it stops code guessing, not someone holding the slip. `migrations/20261101_questionnaire_identity_check.sql`. A password printed before a roster import added a birthday or number still works; five wrong tries in all lock a slip (`20261101_questionnaire_slip_fixes.sql`). _For the planned student page, superseded 2026-11-07 by Student cards below, once it is built._
-3. **Previous answers** are shown only for the three repeated questions.
+1. **Two forms:** a core competency reflection (three prompts and the nine-dimension rating) and an optional curricular self-assessment from the course's I Can statements, each under ten minutes.
+2. **Codes:** single-use, hashed, per questionnaire, plus a birthday, student number or password check. _Superseded by Student cards._
+3. **Previous answers** show for the repeated questions only.
 4. **Repeated questions:** "What am I good at as a learner?" · "What is hard for me right now?" · "What do I want to get better at, and how?" (September, January, June).
-5. **English first;** translations stored as data on each question.
-6. **Interview answers are observations** (`context_type = 'interview'`), on the one timeline.
+5. **English first;** translations as data.
+6. **Interview answers are observations,** on the one timeline.
 7. **The teacher's term questionnaire stays as is** until phase 5.
-8. **Backend:** no anon-callable database functions. One Supabase Edge Function in `ca-central-1` fronts the student form, calling `student_submit` schema functions granted to the service role only; short-lived tokens, rate limiting, append-only responses.
-9. **UI:** the student page reuses the teacher mobile app's stylesheets and components; reuse is one-way.
+8. **Backend:** no anon-callable functions; one Edge Function in `ca-central-1` calls service-role-only functions, with short-lived tokens, rate limiting and append-only responses.
+9. **UI:** the student page reuses the phone app's styles; reuse is one-way.
 
 ## Student cards (2026-11-07)
 
-Supersedes Student voice 2's one single-use code per student per questionnaire, for the planned student page (photo submissions, feedback, reflections, My Learning) once it is built. Nothing is built yet. With a slip per questionnaire or phone report, students would sign in for nearly every assignment. Colin: "one card per term."
+Colin: "one card per term."
 
-1. **One card per student per term.** The same code opens assignments, sending work, feedback, questionnaires and reports until a date the teacher sets; the default is the end of the reporting term. _The default became the end of the course on 2026-11-08; see "Grades, photos and sign-in on the student page" 9._
-2. **The identity check stays as it is today:** birthday or student number, or the card's password when neither is on file (`student.slip_password`), with the same wrong-try locks. _The lock rule for cards changed on 2026-11-09; see "Student page build rulings" 1._
-3. **Teachers print cards** eight to a letter page, like the questionnaire slips. They can Unlock a locked card or Reissue a lost one; reissuing stops the old code at once and keeps everything the student sent.
+1. **One card per student per term.** One code opens assignments, sending work, feedback, questionnaires and reports until a date the teacher sets. _The default is now the course; see "Grades, photos and sign-in on the student page" 9._
+2. **The identity check stays as it is today:** birthday or student number, or the card's password. _Locks changed; see "Student page build rulings" 1._
+3. **Teachers print cards**, eight to a page, and can Unlock or Reissue. Reissuing stops the old code at once and keeps what the student sent.
 4. **Single-use slips stay only for one-offs,** such as a phone report for a student with no card.
 
 ## My Learning on the student page (2026-11-07)
 
-Context: the student page designed on Nov 6–7 (photo submissions, feedback, reflections) on a Claude Design artboard. Nothing is built yet.
-
-1. **The student page can show My Learning** (Colin, 2026-11-07): the student's own skill levels, their grade and how it changes over the term. It is a per-class switch, Show My Learning in Class Settings › Student Page, off until the teacher turns it on.
-2. **This reverses two earlier lines for a class that turns it on:** "no grades" on the student page (`STUDENT-VOICE-PLAN.md`, Screens) and "not a portal" (Product shape). A class with the switch off keeps both.
+1. **The student page can show My Learning** (Colin): the student's own skill levels, grade and how it changes. A per-class switch, Show My Learning, off by default.
+2. **This reverses two earlier lines for a class that turns it on:** "no grades" and "not a portal".
 3. **Only returned work counts.** A student never sees a level before the teacher returns that piece.
-4. **Grades as shown.** Every level, letter and % comes from `shared/calc.js` and follows the class's grading style. _2026-11-12: a level reads as its proficiency, never a figure; see "Student-facing levels are proficiencies"._
+4. **Grades as shown**, from calc.js, as proficiencies.
 5. **Next steps come from the comment bank; I Can statements from the curriculum bank.** Nothing is written for the student page alone.
 6. **No class averages and no comparisons** with other students.
-7. **Preview as Student shows exactly what one student sees.**
+7. **Preview as Student shows exactly what one student sees,** for the teacher to check.
 
 ## Grades, photos and sign-in on the student page (2026-11-08)
 
-Context: the student page and photo submissions designed on the "Photo Submissions" artboard (version 109). Nothing is built yet. Colin made these calls one at a time on Nov 8, before any building. Every grade is Draft or Returned; every number comes from one `calc.js` function fed all scores or returned scores only; every grading action goes through one grader, and the server rejects invalid writes.
+Colin's calls. Every grade is Draft or Returned, from calc.js.
 
-1. **Return Grades defaults to When I Return Them,** per class in Class Settings › Student Page. A grade is a draft only the teacher sees until Return, Return and Next or Return N Graded. The other choice is As Soon As I Save. A change to a returned grade follows the same setting: under When I Return Them it waits as a draft until returned again; the student then sees it marked Updated.
-2. **Scores entered before Draft and Returned ship become Returned.** Reports, MyEd filling and the gradebook keep working as they do; students see past grades only once a class turns on the student page.
-3. **Printing progress reports with drafts asks first:** it names the draft grades and offers Return Them, Then Print; Print Without Them; Cancel. A report shows grades to families, so drafts never print silently.
-4. **Mark Up shows to students when the work is returned.** It is saved as drawing data over the photo, never burned in, so the teacher can erase any mark before returning.
-5. **Keep Photos Until defaults to End of Year** (after June report cards), with End of Term offered, per class. A reminder comes a week before. Grades, comments and Mark Up stay; the photos and files are deleted.
-6. **No second copy of submitted photos** (Colin chose this over a nightly copy kept 30 days). Database backups don't include stored files, so a deleted photo can't come back. Keep Photos Until, Unsend, purging a class and deleting a student must say plainly that photos go for good.
-7. **Supabase's spend cap goes off before photo submissions launch,** with usage alerts at about 70% of each quota, so FullVision is never limited mid-semester. About 22 teachers and 3,000 students are estimated at 35–50 GB a semester, inside Pro's 100 GB.
-8. **Photos and PDFs only.** A Word or PowerPoint file gets "Save it as a PDF first", with how in Word, PowerPoint and Google, so every submission can be marked up. Every photo is made smaller in the browser before it uploads, on every path (about 2000 px, 300–500 KB a page; iPhone HEIC becomes JPEG; a thumbnail at the same time); PDFs upload as they are, up to 20 MB; the server refuses a photo over 2 MB. _The PDF part superseded 2026-11-09: see "Student page build answers" 2._
-9. **A student card lasts the course by default** (the class's last reporting date), with End of Term offered. Supersedes Student cards 1's term default. The identity check, the lock after five wrong tries and Reissue cover a lost card, and teachers print once per course.
-10. **A graded revision's new grade replaces the old one** when it is returned; the first version and its grade stay as history (the student's Before and After). This changes what counts in the grade math and gets Colin's review in the PR that builds it.
-11. **"Followed it" is the student's word.** When a student sends work they say whether they followed their plan from last time (Yes, Partly, Not This Time). It is shown and reused labelled as theirs ("Jordan says…"); no teacher confirmation.
-12. **The student page's tab is Questionnaires,** the same word teachers use, not Questions, which reads as asking the teacher something.
-13. **Cards, built account-ready.** Students use cards; a student with several FullVision teachers adds each card (Switching Classes). The student's session belongs to the student, not the card, so Microsoft sign-in and one account across teachers can come later without rework.
+1. **Return Grades defaults to When I Return Them**, per class. A grade is a draft only the teacher sees until returned; the other choice is As Soon As I Save. A changed returned grade waits the same way, then shows as Updated.
+2. **Scores entered before Draft and Returned ship become Returned.** Reports and the gradebook work as before.
+3. **Printing progress reports with drafts asks first:** Return Them, Then Print; Print Without Them; Cancel. Drafts never print silently.
+4. **Mark Up shows to students when the work is returned.** It is drawn over the photo, never burned in, so the teacher can erase before returning.
+5. **Keep Photos Until defaults to End of Year.** _Replaced by "Photos stay with the class"._
+6. **No second copy of submitted photos.** Backups don't hold stored files, so a deleted photo can't come back; every delete says so plainly.
+7. **Supabase's spend cap goes off before photo submissions launch,** with usage alerts at about 70% of each quota.
+8. **Photos and PDFs only.** A Word or PowerPoint file gets "Save it as a PDF first". Photos shrink in the browser before upload; the server refuses a photo over 2 MB. _PDF part superseded by "Student page build answers" 2._
+9. **A student card lasts the course by default** (the class's last reporting date), with End of Term offered. Supersedes Student cards 1's term default.
+10. **A graded revision's new grade replaces the old one** when returned; the first version and grade stay as history. Grade math; needs Colin's review.
+11. **"Followed it" is the student's word.** Sending work, the student says whether they followed their plan (Yes, Partly, Not This Time), shown as theirs ("Jordan says…"); no teacher confirmation.
+12. **The student page's tab is Questionnaires,** the teachers' word, not Questions.
+13. **Cards, built account-ready.** A student with several teachers adds each card; the session belongs to the student, so one account can come later without rework.
 
 ## Student page build answers (2026-11-09)
 
-Context: [`plans/student-page-build-plan.md`](plans/student-page-build-plan.md), section 6. Colin answered the plan's questions one at a time on Nov 9. Nothing is built yet. Only the answers that change a recorded decision or a project rule, or set a rule the build needs, are listed here; the plan has all 25.
-
-1. **Students can send their work.** For an assessment the teacher sets to take student work, students send photos and PDFs of it from the student page. FullVision still has no content pages, discussions or quizzes, and still sits beside the district LMS. Supersedes Product shape's "no assignment submission".
-2. **A PDF becomes pages.** The browser turns each page of a PDF (up to 20 MB) into a shrunk JPEG, like a photo, and uploads the pages; the PDF itself is not kept. Every submission is then JPEG pages that can be marked up the same way. Supersedes the PDF part of Grades, photos and sign-in 8 ("PDFs upload as they are, up to 20 MB"). An iPhone photo (HEIC) chosen on a Chromebook is converted to JPEG in the browser.
-3. **A changed grade waits with the old one showing.** Under When I Return Them, while a change to a returned grade waits as a draft, the student and reports keep the grade that was returned. The teacher sees the Draft mark and "Jordan still sees the grade you returned Nov 3." Adds to Grades, photos and sign-in 1.
-4. **Missing, Excused and Late are never drafts.** They show and count as soon as they are set. _See also "Student page build rulings" 13: Missing also hides a grade returned earlier._
-5. **Existing classes start on As Soon As I Save** until their teacher first opens Class Settings › Student Page; new classes start on When I Return Them. Grades from the grade-scans skill follow the class's setting, so they can arrive as drafts.
-6. **Which grades each screen uses.** Returned only for anything a family or student reads (Progress Reports, the Term Questionnaire's facts and Generate, Sent to Phones, MyEdBC Input, the student page, Preview as Student). All work, drafts marked, for the teacher's own views. A grade hidden during a revision is a draft.
-7. **Cards.** The class's teacher can see a card's code again, so reprinting never stops a card. A device stays signed in until midnight or until Done. Today Only codes wait with Family Codes. A card can send 20 times an hour. _The first sentence is superseded 2026-11-10: see "Card codes the database cannot read"._
+1. **Students can send their work:** photos and PDFs, for an assessment the teacher sets to take student work. FullVision still has no content pages or discussions and still sits beside the district LMS. Supersedes Product shape's "no assignment submission".
+2. **A PDF becomes pages:** the browser turns each page (PDF up to 20 MB) into a JPEG and uploads the pages; the PDF is not kept. An iPhone photo (HEIC) chosen on a Chromebook becomes a JPEG in the browser. Supersedes Grades, photos and sign-in 8's PDF part.
+3. **A changed grade waits with the old one showing** under When I Return Them: the student and reports keep the returned grade, and the teacher sees "Jordan still sees the grade you returned Nov 3."
+4. **Missing, Excused and Late are never drafts.** They show and count as soon as they are set. _See evening rulings 13._
+5. **Existing classes start on As Soon As I Save** until the teacher first opens Class Settings › Student Page; new classes start on When I Return Them. Grades from the grade-scans skill follow the class's setting.
+6. **Which grades each screen uses.** Anything a student or family reads (Progress Reports, the Term Questionnaire's facts and Generate, MyEdBC Input, the student page, Preview as Student): returned only. Teacher views: all work, drafts marked. A grade hidden during a revision is a draft.
+7. **Cards.** A device stays signed in until midnight or Done; a card can send 20 times an hour. _The first sentence (the teacher can see a card's code again) is superseded by "Card codes the database cannot read"._
 8. **Keep Photos Until is per class only.** Backups and Download All My Data leave photos out and say so.
-9. **Migrations are tested locally only,** on the throwaway Postgres harness; no Supabase branch. The first real check is in Colin's own test class after a batch is applied.
+9. **Migrations are tested locally only,** on the throwaway Postgres harness, with no Supabase branch. The first real check is Colin's own test class after a batch is applied.
 10. **The MyEd extension is not in this build.** MyEdBC Input and the Export Sheet are.
 11. **The old score RPCs keep no idempotency key** (`upsert_score`, `upsert_tag_score`, `upsert_rubric_score`, `save_score_comment`, `set_score_status`, `clear_score`, `set_rubric_check`): each overwrites one cell, so a retry is safe. Every new write RPC takes `p_idempotency_key`.
 
 ## Student page build rulings (2026-11-09, evening)
 
-Context: the first night of the build ([`plans/student-page-build-plan.md`](plans/student-page-build-plan.md)). The first migration batch (PR 966, not applied) went to two independent reviewers, and the first screens and `calc.js`'s returned-only option were built. The reviewers and builders raised points the plan did not cover. Colin ruled on each, one at a time, from options put to him.
-
 **Cards and sign-in**
 
-1. **Five wrong tries in a row lock a card; a right answer resets the count.** A student does the identity check every morning, so a lifetime count would lock cards over a semester of typos. A card also locks after 15 wrong tries in any 7 days, whatever right answers come between, so someone holding a real code cannot guess four birthdays a day unseen. Class Settings gets Unlock All. Changes Student cards 2's "same wrong-try locks" for cards; slips keep theirs.
-2. **A card scanned from the start screen starts fresh.** It signs the last student out and starts a new session. A card joins a session only through Add Another Card (Switching Classes), so two students on one Chromebook never share a session.
-3. **Cards have a per-address guessing limit only: 300 wrong codes in 15 minutes.** A school shares one public address, and one class's typos could reach the old 60. The everyone-is-busy stop (500 wrong codes in ten minutes) is not used for cards: one person could shut sign-in for every class. Slips keep that stop, and their per-address limit also becomes 300, because a mistyped card code is tried as a slip and counts there too.
-4. **A card that won't open says why** (locked, past its date, the class's Student Page is off, needs reprinting), as slips do.
+1. **Five wrong tries in a row lock a card; a right answer resets the count.** A card also locks after 15 wrong tries in any 7 days, whatever right answers come between. Class Settings gets Unlock All. Slips keep their own locks.
+2. **A card scanned from the start screen starts fresh.** It signs the last student out. Only Add Another Card joins a session, so two students never share one.
+3. **Cards have a per-address guessing limit only: 300 wrong codes in 15 minutes.** The everyone-is-busy stop is not used for cards, since one person could shut sign-in for every class. Slips keep it, and their per-address limit also becomes 300.
+4. **A card that won't open says why:** locked, past its date, the class's Student Page is off, or needs reprinting.
 5. **A new slip avoids every live card code,** as a new card avoids every live slip code.
-6. **With no reporting dates, a card lasts until June 30** of the school year it was made in, fixed on the card at printing. Cards Work Until still overrides. Adds to Grades, photos and sign-in 9.
-7. **The card screens' wording is approved as built** (PR 965): the code and password messages, the lock message, Give This Card Back, "Your results didn't load. Check your internet and try again.", and the Assignments list labels.
+6. **With no reporting dates, a card lasts until June 30** of the school year it was made in, fixed at printing. Cards Work Until still overrides.
+7. **The card screens' wording is approved as built** (PR 965): the code, password and lock messages, Give This Card Back, "Your results didn't load. Check your internet and try again.", and the Assignments list labels.
 
 **Draft and Returned**
 
-8. **Leaving When I Return Them returns the waiting drafts.** Switching a class to As Soon As I Save, or turning its Student Page off, asks first ("12 grades are waiting as drafts. Changing this returns them to students now."), then returns them. No draft is left where no Draft mark or Return button shows.
-9. **Under As Soon As I Save, a changed grade is marked Updated only if the student had opened the earlier one.** Grading in several clicks never shows as an update. Under When I Return Them a re-returned grade is always marked.
+8. **Leaving When I Return Them returns the waiting drafts,** after asking ("12 grades are waiting as drafts. Changing this returns them to students now."). This covers switching to As Soon As I Save and turning the Student Page off.
+9. **Under As Soon As I Save, a changed grade is marked Updated only if the student had opened the earlier one.** Under When I Return Them a re-returned grade is always marked.
 10. **A cleared grade, once returned, shows no result.** The student is not told a grade was removed.
-11. **A Note for the Report prints only once that piece's grade has been returned.** A note alone never makes a draft. _Sharpened 2026-11-10: a note waits with its own grade; see "Student page build rulings (2026-11-10, night)" 2._
-12. **Duplicate Class copies the original's Return Grades choice;** the copy's Student Page starts off.
-13. **Missing wins at once.** Once a piece is marked Missing, a grade returned earlier for it stops counting and stops showing everywhere straight away, with no Return: the course grade and the competency levels agree, and the student sees Missing with no result. Adds to Student page build answers 4. This changes what `calc.js` counts from returned grades and gets Colin's review in the PR that builds it.
-14. **Section overrides count at once** on every screen. A hand-set section level has no Draft or Returned state, and it applies whether or not the section has scored work under it: a report shows it even when every piece in the section is still a draft. Before this a hand-set level on a section with no scored work was stored and showed a dash. It counts in the folder and the overall proficiency; the course %, letter and category grades come from the work and do not move (PR 974).
-15. **DIBELS numbers show at once.** A benchmark is a reading record, not a grade that is returned.
+11. **A Note for the Report prints only once that piece's grade has been returned.** A note alone never makes a draft. _Sharpened by night ruling 2._
+12. **Duplicate Class copies the original's Return Grades choice;** its Student Page starts off.
+13. **Missing wins at once:** once a piece is marked Missing, a grade returned earlier stops counting and showing everywhere, with no Return; the student sees Missing with no result. Grade math, with Colin's review.
+14. **Section overrides count at once,** on every screen, with no Draft state, even with no scored work under them. It counts in the folder and overall proficiency; the course %, letter and category grades do not move.
+15. **DIBELS numbers show at once.** A benchmark is a reading record, not a returned grade.
 16. **An assessment with no assigned date shows on the student's list as soon as it exists.**
 
 **Photos**
 
 17. **Nothing is handed in until every page is up.** One Page Didn't Send offers Try Again or Remove the Page; the teacher never opens a submission with a page missing.
-18. **A PDF can have 20 pages at most.** A longer one is refused with a plain line. Adds to Student page build answers 2. _Widened 2026-11-17 for one page only: a class scan dropped on Add Work for the Class may have 150 pages; see "Add Work for the Class (2026-11-17)" 7._
+18. **A PDF can have 20 pages at most.** A longer one is refused with a plain line. _Widened by "Add Work for the Class (2026-11-17)" 7._
 
-**The server checks wait for the client.** The plan had the first migration batch make two client-only rules server rules: refuse a rubric level for a criterion that is not on the work's rubric, and refuse Missing on scored work. The reviews found cases where the app teachers already have sends exactly those writes (a level that arrives before its rubric change; Missing on a cell whose score the screen hides), and a refused write becomes a dead letter. Both checks are out of the batch until the client is changed first. The batch changes no existing score function.
-
-Still open: the blurry-photo threshold, which needs real classroom photos; and the privacy page's wording, which must change before cards go live (codes are no longer stored only as hashes or used once; students can read returned grades; FullVision records when a student opened a piece of feedback).
+**The server checks wait for the client.** Two new server refusals (a rubric level for a criterion not on the work's rubric, and Missing on scored work) wait until the client stops sending those writes, since a refused write becomes a dead letter.
 
 ## Student page build rulings (2026-11-10)
 
-Context: the second day of the build. The math and screen reviews, and the first migration batch's last review rounds, raised more points. Colin ruled on each, one at a time. From this day each decision goes to him with what the people who set the practice would say (Beck, Fowler, Humble and Forsgren, Nygard and Kleppmann on building and databases; OWASP and the privacy commissioner's office on student data; Guskey, O'Connor, Wiliam and the Ministry's reporting policy on grades; Krug and Nielsen on screens) and a recommendation: the council advises, Colin decides. He also asked that the stronger fix be built now rather than deferred; applying anything to the database still waits for his OK.
+From this day Colin decides each question from an expert-backed recommendation.
 
-**What counts in a grade**
-
-1. **Missing wins everywhere.** A piece marked Missing counts no level on any screen, the gradebook included. Extends the evening rulings' 13 from returned grades to all work (PR 979). Undo must not put a level back under a Missing mark; that fix is owed.
-2. **Only what a piece measures now counts.** A level stored for a competency or a rubric criterion that is no longer on the piece counts nowhere. The stored score stays, so putting the competency back restores it (PR 979). On Nov 9 no live class held such a level: of 697 competency levels, none was on a competency its piece had dropped, and no rubric level was off its rubric. Owed in S1: a warning at the moment of removal ("3 students have a level for Plan on this piece. Removing it stops those levels counting."). The grade-scans skill, which writes grades from scanned work, gets the same check and refuses before writing anything.
-3. **When two pieces share a date, the one made later counts later.** Most Recent and Decaying Average need an order, and before this the order was whichever piece was graded last. Colin first chose the order of the assignment list; the live data showed that order disagrees with what the page shows once folders or dragging are involved (22 of the 39 same-date groups in live classes span two folders), so he replaced it. Pieces made at the same instant fall to a fixed order by id. The class load now sends when each piece was made (`migrations/2026111001_assessment_created_at_in_bundle.sql`, applied Nov 10; PR 986). Every live class uses Average, where order does not matter, so no grade moved.
-4. **Undated work is dated once, then left alone.** On work with no date, a student's level is dated the day it is first entered and keeps that date when the level changes later. The desktop grading dialog already does this; the phone and the gradebook's Scores view re-date it to today on every change and will be brought into line. Without this a draft change could move a returned grade's place in the order. Not built yet; its own PR, with Colin's review.
-
-**Teacher screens**
-
-5. **The phone gets an Undo** after a clear, behaving as the desktop's does. Built in S1, after the desktop's Undo fix in 1.
-6. **The rubric handout prints returned grades only, and asks** when the piece is still a draft: Return It, Then Print; Print Without It; Cancel. Built in S2.
-
-**The database**
-
-7. **The first migration batch (PR 966) is applied as verified,** with its three known limits closed in a small migration straight behind it (PR 989) rather than by reopening a batch that four review rounds had proven. One exception: its four ownership helpers are rewritten before applying. Production runs PostgreSQL 17, which plans a SQL-language function again on every statement; with the helpers written that way the batch took a 30-student rubric fill from about 23 ms to about 100 ms. Written in PL/pgSQL they cost what a save costs today.
-8. **Three stronger measures are built now, each its own migration:** every security-definer function in `public` names `pg_temp` last in its search path (PR 991); score rows carry their class, so a score filed under another class's student is refused from any writer; and the class's sync row is taken once at commit, which ends nine ways two of today's saves can block each other. None is applied without Colin.
-9. **A card's code and password stay readable by the class's teacher.** The privacy page must say so, and Colin puts it to his district's privacy officer. _Superseded 2026-11-10: see "Card codes the database cannot read"._
-10. **When a student opens a returned piece is recorded for the student's own page only.** It is what marks a grade Updated (evening rulings 9). It is not shown to teachers, is kept as long as the grade, and goes on the privacy page.
+1. **Missing wins everywhere,** the gradebook included: a piece marked Missing counts no level on any screen. Undo must not put a level back under a Missing mark.
+2. **Only what a piece measures now counts.** A level on a removed competency or criterion is kept but counts nowhere; putting it back restores it. Removal warns first ("3 students have a level for Plan on this piece. Removing it stops those levels counting."), and grade-scans refuses the same.
+3. **When two pieces share a date, the one made later counts later.** Most Recent and Decaying Average need an order. Pieces made at the same instant fall to a fixed order by id.
+4. **Undated work is dated once, then left alone:** a level on undated work keeps the date it was first entered, so a draft cannot move a returned grade's place.
+5. **The phone gets an Undo** after a clear, as the desktop's does.
+6. **The rubric handout prints returned grades only, and asks** when the piece is a draft: Return It, Then Print; Print Without It; Cancel.
+7. **The first migration batch (PR 966) is applied as verified,** its ownership helpers rewritten in PL/pgSQL for speed and its known limits closed in a small migration behind it.
+8. **Three stronger measures are built now, each its own migration:** `pg_temp` last in every security-definer search path; score rows carry their class, so a score filed under another class's student is refused; the sync row is taken once at commit. None is applied without Colin.
+9. _Superseded by "Card codes the database cannot read"._
+10. **When a student opens a returned piece is recorded for the student's own page only,** to mark Updated. Teachers don't see it. It is kept as long as the grade and is on the privacy page.
 
 ## Student page build rulings (2026-11-10, later)
 
-Context: the same day, after the first migration batch was applied. The screens that return grades went through review one by one, the student's page was wired to the server, and Colin tested a real card in his own class. He ruled on each point below, one at a time.
-
-**Returning grades**
-
-1. **A Return that reaches past the student on screen asks first.** "Return 3 Grades Now?", a line naming who is waiting, Cancel and Return 3 Graded. It applies to the gradebook's Competencies header button, an Assignments card's Return N Graded, and every Return N on the phone's To Return tab, Return 1 included: a return cannot be undone, and a thumb in a scrolling list or a stray click on a header should return nothing. One exception: the gradebook's Scores column menu stays one click, because the line directly above the item names who gets their grade. Returning the one student whose grade is on screen is one tap (the grader's Return, the phone's Return and Next, the student card's Return), unless a pair or group partner's draft goes with it; then it asks and names everyone.
-2. **Counts are students, and they match who is returned.** On pair and group work To Return and Return N Graded count students, not groups, on every screen. A count and its line of names always equal the grades that will be returned, a partner hidden by a search included.
-3. **On the phone, Return and Next goes to the next student in the strip,** graded or not. The To Return tab is where a teacher returns what is left in bulk.
-
-**The student's page**
-
-4. **The page signs itself out after 15 minutes with no activity,** on top of midnight and Done. A page forgotten on a shared Chromebook closes before the next block. Adds to Student page build answers 7.
-5. **"Opened" means the row was on screen.** A returned piece counts as opened once its row has been at least 60% in view, in a visible tab, for 0.6 seconds. So Updated stays on a changed grade the student never scrolled to. The feedback screen, when it is built, tightens this to a real open. Adds to 10 above.
-6. **Any card that is recognised signs the last student out,** also when it will not open (locked, past its date, the class's page off, needs reprinting). A code that is no card (a slip, a typo) signs nobody out. Applies the evening rulings' 2.
-7. **A piece switched to DIBELS and back keeps its returned grades.** While it is DIBELS its Draft and Returned records are dormant: nothing counts, lists, returns or shows them. Changed back, each is as it was (PR 989).
-
-**What was applied and released that day**
-
-Each on Colin's word, after its independent review: the first migration batch (PR 966), the search-path change (PR 991) and the follow-up to the batch (PR 989) were applied to the database; the `student-submit` edge function was deployed with its card routes; and `main` was released (PR 1001). Colin then turned Student Page on for one of his own classes, made cards, scanned one, and saw a returned grade and no draft. That closed the build plan's first slice.
-
-Still open: the privacy page's wording, which must change before cards go to another class.
+1. **A Return that reaches past the student on screen asks first,** naming who ("Return 3 Grades Now?"), since a return cannot be undone. Returning the one student on screen is one tap unless a partner's draft goes with it. The gradebook's Scores column menu stays one click.
+2. **Counts are students, and they match who is returned.** On pair and group work, counts are students, not groups, and always equal the grades that will be returned.
+3. **On the phone, Return and Next goes to the next student in the strip,** graded or not. The To Return tab returns what is left in bulk.
+4. **The page signs itself out after 15 minutes with no activity,** on top of midnight and Done.
+5. **"Opened" means the row was on screen:** 60% in view, in a visible tab, for 0.6 seconds.
+6. **Any card that is recognised signs the last student out,** even one that won't open. A code that is no card signs nobody out.
+7. **A piece switched to DIBELS and back keeps its returned grades.** While it is DIBELS they are dormant: nothing counts or shows them.
 
 ## Card codes the database cannot read (2026-11-10)
 
-Context: Batch A stored each card's code and password so the teacher could read them again. Colin was asked which of three options was best practice, chose the strongest, and then answered the design's questions one at a time. Design and build order: [`plans/student-page-build-plan.md`](plans/student-page-build-plan.md), sections 1.5 and 1.8 and slice S3. This section SUPERSEDES "Student page build answers (2026-11-09)" 7's first sentence ("The class's teacher can see a card's code again, so reprinting never stops a card") and "Student page build rulings (2026-11-10)" 9 (a card's code and password stay readable by the class's teacher).
+Supersedes "Student page build answers (2026-11-09)" 7's first sentence and "Student page build rulings (2026-11-10)" 9. The key, `STUDENT_CARD_KEY`, lives only in the edge functions.
 
-Words used here:
+1. **The database stores no card code or card password it can read back** (Colin: "yes, i would like the stronger fix to be built now rather than deferred"). The database keeps keyed tags, so a copy of it gives nobody a working card. No timed rotation: a code is replaced when the teacher asks and ends with the class's last reporting date.
+2. **Slips get the same fix next, as their own change.** Done; old readable slip data removed 2026-11-24. A slip's password is checked only by its tag.
+3. **A card code is eight characters** (`K7M4-QX2P`); a slip stays six, so length tells them apart.
+4. **Colin keeps a copy of the key in his password manager.** No assistant sees it. The copy is only for putting a lost key back.
+5. **A replaced card says so:** "This card has been replaced. Ask your teacher for your new card."
+6. **A card number tells a student's cards apart** (Card 1, Card 2), printed small and shown in the list; never any characters of the code.
+7. **A card password is the card's own:** four digits for a student with no birthday or student number, kept only as a tag.
+8. **Print All, with the same codes, cannot exist.** It is New Codes for This Class, which stops every card and makes new ones.
+9. **No code is shown on a teacher's screen.** Print Again works from the page's memory until the teacher leaves the screen, or ten minutes at most; the code is never saved.
+10. **Colin's test class loses its 30 cards.** Their codes are erased, not converted.
+11. **"A new slip avoids every live card code" now holds by length.**
+12. **The privacy page changes** to say only a keyed fingerprint is kept, and that nobody can look a code up after printing.
+13. **The key, then both functions, then the migration, then the release,** each on Colin's OK.
 
-- **The key:** one secret, `STUDENT_CARD_KEY`, kept in the edge functions' settings and nowhere in the database.
-- **Tag:** a keyed fingerprint of a code (HMAC-SHA-256). Only someone holding the key can make one. The database stores tags, never codes.
-- **Stopped:** a card that never opens again. Its row stays as history.
+The costs Colin accepted:
 
-**The rulings**
-
-1. **The database stores no card code or card password it can read back** (Colin, 2026-11-10: "yes, i would like the stronger fix to be built now rather than deferred"). Making a card and checking one both go through an edge function that holds the key. The database keeps only tags. So a copy of the database, a leaked backup or a stolen database password gives nobody a working card. With it come New Codes for This Class, and codes kept off the screen. There is no timed rotation: a code is replaced when the teacher asks, and it ends with the class's last reporting date.
-2. **Slips get the same fix next, as their own change** (Colin, 2026-11-10). Questionnaire and phone-report slips have the same weakness: their codes are salted hashes made inside the database, and `student.slip_password` is stored readable. They move to the same key right after cards are live, with their own migration and review. Not inside the card migration: slips are live for both current users, and a card mistake must not be able to break them. Not left on the roadmap. Done in `2026111160` (slips keyed), with the old slips' way in kept until 2027-07-01; ended early on 2026-11-24 by Colin, when none of them was live (`2026112406_remove_old_slips.sql`): `student.slip_password` (3 students still had one), the old salted hashes on 104 dead slips, and the open and verify paths for them are gone. A slip's password is now checked only by its tag.
-3. **A card code is eight characters** (`K7M4-QX2P`); a slip stays six (Colin, 2026-11-10). Once the database cannot read a card's code it cannot compare one with a slip's, so the two are told apart by length. Eight characters also make a card 841 times harder to guess, which matters for a code that lasts the course. Students type two more characters; a scan is the same. No class but Colin's test class has cards, so this is the cheapest moment to change it.
-4. **Colin keeps a copy of the key in his password manager** (Colin, 2026-11-10). This reverses the design's advice to keep no copy. He asked what teachers would actually want: never to reprint every card because a key was lost. The copy adds little risk, because his password manager already holds his Supabase sign-in. He makes the key and the copy himself, in his Mac's own Terminal: the key goes to the clipboard, into the password manager, into the functions' settings, and the clipboard is cleared. No assistant ever sees it. The password manager should have two-step sign-in on. The copy is only for putting a lost key back; changing the key still stops every old card.
-5. **A replaced card says so** (Colin, 2026-11-10): "This card has been replaced. Ask your teacher for your new card." A reprint now always stops the old card, so after New Codes for This Class a whole class may be holding old cards; "That code didn't work" would send them looking for a typo. The line names no one, so it tells a guesser nothing.
-6. **A card number tells a student's cards apart** (Colin, 2026-11-10): Card 1, Card 2, Card 3, printed small on the card and shown in the list. Never any characters of the code: they would have to be stored, and they would make one chosen card easier to guess.
-
-**What follows from ruling 1 without a choice**
-
-7. **A card password is the card's own.** A student with no birthday and no student number gets four digits made with the card, kept only as a tag. Before this it was a copy of `student.slip_password`, which the database stores readable. That student's slip and card now print different passwords.
-8. **Print All, with the same codes, cannot exist.** It becomes New Codes for This Class, which stops every card and makes new ones.
-9. **No code is shown on a teacher's screen.** "Reissue, Show Code" and the in-app print preview go. A code exists only in the reply to the press that made it and in the browser's print dialog. Print Again works from the page's memory until the teacher leaves the screen, or for ten minutes at most; the code is never saved on the computer or sent anywhere else.
-10. **Colin's test class loses its 30 cards.** The migration stops them and erases their codes and passwords; its undo cannot bring them back. Converting them was rejected: the codes have sat readable in the database and its backups since Nov 10, so only new codes make ruling 1 true. That class has no working cards for about 15 to 30 minutes on the day.
-11. **"A new slip avoids every live card code" ("Student page build rulings (2026-11-09, evening)" 5) now holds by length:** a card has eight characters and a slip six, so they can never match. The two slip issuers lose the check Batch A added and go back to their earlier bodies.
-12. **The privacy page changes.** The question Colin was to put to his district's privacy officer (the teacher can read a card's code) is gone. The page must say that FullVision keeps a keyed fingerprint of a card's code and password, not the code; that nobody can look one up after the card is printed; and, until ruling 2 is built, that slip codes are salted hashes a copy of the database could work out.
-
-**The deploy order**
-
-13. **The key, then both functions, then the migration, then the release.** Colin makes the key. Then `student-submit` (it checks cards by tag) and the new `teacher-cards` (it makes cards) are deployed. Then the migration is applied. Then Colin checks on his Mac and says "release". The step that can be undone comes before the step that erases: if the functions misbehave, the old ones go back and nothing is lost. In no step does a card open by the old check, and in none does a slip fail. The teacher's screens merge to `main` before the migration is applied, so the database check in CI stays green. Each step waits for Colin's OK.
-
-**The costs Colin accepted**
-
-14. One more migration, with its independent review and his OK before it is applied. It deletes data (the 30 codes and passwords), so it is reviewed under project rule 2.
-15. A reprint makes a new code and stops the old card. A lost card is replaced, never shown again.
-16. A code cannot be looked up after it is made. If the print dialog is cancelled and the teacher leaves the screen, the cards are made again.
+14. One more migration, reviewed under project rule 2.
+15. A reprint makes a new code and stops the old card.
+16. A code cannot be looked up after it is made.
 17. His test class's 30 cards are replaced.
-18. Losing the key without the copy, or changing it, stops every card in every class until each teacher presses New Codes for This Class and prints. Whoever holds both the key and a copy of the database can work out every code; the two sit under one Supabase account, so two-step sign-in on that account matters most.
-19. Backups taken before the migration still hold the 30 old codes. They are dead after it, but restoring such a backup would bring back the old readable design.
+18. Losing the key without the copy stops every card until new codes are made.
+19. Backups from before the migration still hold the 30 old codes.
 
 ## Student page build rulings (2026-11-10, night)
 
-Context: the evening and night of the second day. Slice S2 (reports) and most of slice S3 (cards) were built, reviewed and merged, and the card migration was applied. Colin ruled on each point below, one at a time. The wording he approved earlier that day, and not recorded before, is in 5.
-
-**How work merges**
-
-1. **A pull request that is green and through its review merges without asking him again** (Colin, 2026-11-10: "anything that can be merged, or is ready to be merged and waiting, can go ahead and merge"). Green means every check, the browser tests included; through its review means whatever independent review the pull request needs has said it is ready. What still comes to him first: wording he has not seen, the OK to apply a migration, and every release. This widens his word that morning, "I approve anything waiting for me", which covered two grade pull requests (986 and 973) once their reviews were clean and was not taken as an OK to apply anything. How the rule reads in practice is the build's orchestrator's reading of his words; he can correct it.
-
-**Reports**
-
-2. **A Note for the Report waits with its grade** (Colin, 2026-11-10). A note written while regrading a piece already returned reaches the Term Questionnaire, Generate and the phone copies only when that regrade is returned. So a report never carries a note about a grade the family cannot see yet. Replaces "a note is used once its piece has ever been returned" (evening rulings 11). **Not built yet.** The returned copy of a grade leaves the note out on purpose, so this needs a small migration (`grade_return` keeps the note as it was at the last return, and `list_course_grade_returns` sends it) and a client pull request after it. Until then a note shows once its piece has ever been returned (PR 1005).
-
-**The teacher's student page**
-
-3. **"Keep all grades"** (Colin, 2026-11-10, relayed by the session building the teacher student-page redesign). The teacher's own student page reads all work, drafts included, and so does its Overview tab (PR 1013), though that tab was built for a student to read across the desk. In a class that holds grades, a student shown that tab sees grades not yet returned. Colin accepts that: it is the teacher's view, and teacher views use all work (Student page build answers 6). The student's own page (`s/`) and everything sent to students or families still show returned grades only.
-4. **The redesign is paused after its first slice** (Colin, 2026-11-10). R1 merged as PR 1015. R2 to R7 are off until he says otherwise ("nah they're good", of the Observations and Grades tabs as they are; no dashboard redo). So slice S10 no longer waits for R6, and S13 builds its own trend and Next Step helper in `calc.js` instead of reusing R2's.
-
-**Wording approved**
-
-5. **Approved as built**, each by Colin on Nov 10:
-   - PR 988 (Return Grades setting): "Return 12 Grades Now?" / "Return 1 Grade Now?"; Return and Change; "You haven't chosen yet. Until you do, a grade shows as soon as you save it."
-   - PR 990 (gradebook drafts): "N to return"; "Draft: graded, not returned"; Return N Graded; the drafts line with its "and 2 others" and one-draft forms; the pill's two hover hints; the screen-reader words; no "Draft" word inside cells.
-   - PR 994 (phone): Return and Next; To Return; "3 drafts" / "1 draft"; Return 3; "Graded but not returned. Students see these after you return them."; "3.5 · Cece can't see it yet"; "Complete · Cece can't see it yet"; See All Assessments; "Nothing to Return" / "No grades are waiting as drafts in Science 8."; the screen-reader names.
-   - PR 997 (grader and Assignments): To Return 3 / Returned 14 / All 28; "14 returned"; the pill's two hover hints; the screen-reader names; the Show bar and Return N Graded in their own bar under the dialog's title (since Nov 29 2026, Show is the To Grade ▾ menu on the grader's top bar with Return N Graded its last item: "The grader with Mark Up built in").
-   - PR 998 (student's page): the five refusal lines; "Couldn't reach FullVision. Check your internet and try again."; "You are signed out. Scan or type your card to open your page again."; Done; Updated.
-   - PR 999 (teacher wiring): the hidden Student Page switch and its two lines; Student Cards' line; "Changing…"; "Could not change this. Check the connection and try again."; "Could not check for grades waiting to be returned. Check the connection and try again."; Try Again. Its card list (Make Cards, the Card Code column) has since been replaced by slice S3's.
-   - PR 1002 (class settings on two computers): the category lines; What You Typed; Dismiss; Discard My Changes; the kept-changes line; the Copy Grading Setup lines; "Other changes from this computer are still being sent, so nothing was saved. Your changes are kept on this computer. Save again in a moment." (after a drag, "…Try again in a moment."); and in his own words, "Your earlier save went through after all. These are the saved categories."
-   - PR 1004 (reports with drafts): "N Grades Aren't Returned Yet" / "1 Grade Isn't Returned Yet"; "A progress report shows grades to families, so it leaves drafts out unless you return them."; "A rubric handout shows grades to students, so it leaves drafts out unless you return them."; Return Them, Then Print / Print Without Them; Return It, Then Print / Print Without It; Cancel; "Those grades couldn't be returned, so nothing printed. Try again."
-   - PR 1012 (making cards): "Make and Print N Cards"; "N cards went to the printer. Print Again works until you leave this screen. After that, printing makes new codes." (chosen over a version naming the ten-minute limit); Print Again; the Card column, "Card 2 · Made Nov 12"; the statuses Last Opened Nov 14, Needs a New Card, Past Its Last Day; "Card 2" small on the printed card.
-   - PR 1014 (replacing cards): "Print a New Card for Cece?" and "New Codes for All 28 Students?", with red buttons Print New Card and Make N New Cards; "Could not make the card. Check the connection and try again."; "2 students still have their old card: Bob Baker, Charlie Chen. Use Print New Card on their rows to try again."; "Cece's old card has stopped, but the new one didn't print. Press Make and Print 1 Card to print it." (and its form for a class run), the button named exactly as it reads at that moment; "Checking which cards were made…" while it waits; Unlock All only when two or more cards are locked.
-   - PR 1016 (the card list): the filters All / Not Printed / Locked / Never Opened with counts; "A card stops opening after this day. It's the class's last reporting date until you choose another day." (and its June 30 form); "That day has passed, so no card opens now."; Use Last Reporting Date; Use June 30; the three empty-filter lines.
-
-**What was applied and deployed that night**
-
-6. Each on Colin's word, in the order "Card codes the database cannot read" 13 sets:
-   - **The key.** Colin made `STUDENT_CARD_KEY` himself, with `STUDENT_SUBMIT_IP_KEY`, and keeps a copy of the card key in his password manager. No assistant saw either. He made the card key three times while saving it; the last is the one he kept, its key id `b5124c44`.
-   - **Both functions** ("Yes, deploy both"): `teacher-cards` (sign-in checking on) and then `student-submit` were deployed from `main`, and redeployed once he had made the last key. Both start with key id `b5124c44`.
-   - **The migration** ("I approve the migration."): S3-M1 (PR 1011) was applied as `card_codes_keyed`, version 20261111020227, on Nov 11 at 02:02 UTC (Nov 10, 6:02pm Pacific), after its read-only pre-check. Its post-check found nothing wrong. The 30 cards in his test class are stopped, and no card code or password is left in the database.
-   - **The check.** On Colin's Mac, the app from `main` against the live database made new codes, and a new card opened a real student page (recognised, Is This You? answered, a returned piece marked seen).
-   - **Not released.** The site still runs the release of PR 1001. The next release waits for his word, after the steps before every release ("Class settings on two computers" 5).
-
-Still open: the privacy page's wording, before cards go to another class.
+1. **A pull request that is green and through its review merges without asking him again.** Still to him first: wording he has not seen, applying a migration, and every release.
+2. **A Note for the Report waits with its grade:** a regrade's note reaches reports only when the regrade is returned. Replaces evening ruling 11.
+3. **"Keep all grades."** The teacher's student page, Overview included, reads drafts too; the student's own page stays returned only.
+4. **The redesign is paused after its first slice.** R2 to R7 are off until Colin says otherwise.
+5. **Approved as built**, each by Colin on Nov 10: the wording in PRs 988 to 1016.
+6. The card key, functions and migration were applied in the order "Card codes the database cannot read" 13 sets. What was applied and deployed that night included setting `STUDENT_SUBMIT_IP_KEY`.
 
 ## Student page build rulings (2026-11-10, late night)
 
-Context: the night of Nov 10 to 11. Slices S4 to S14 and S18 were built as screens in Demo Mode behind their switches, the second migration batch (Batch B: students send work, PR 1024) went through its reviews, and a small migration for the student page's new fields was applied. Colin ruled on each point below before going to bed; a fresh orchestrator session ran the rest of the night under these rulings. Where a ruling is in his words they are quoted. Where the orchestrator read his words a certain way, that is marked as its reading: he can correct it.
-
-**Students sending work (Batch B)**
-
-1. **One private bucket, JPEG pages only, 2 MB a page.** A PDF becomes pages in the browser and is not kept. This settles the plan's "two buckets" (S5-M2) against its own 1.7 and Student page build answers 2: there is one bucket.
-2. **"Started grading" means the piece has a draft or returned grade, or an Overall Comment, for that student.** A Late or Missing mark alone does not lock the work. Once grading has started there is no Unsend and no Replace.
+1. **One private bucket, JPEG pages only, 2 MB a page.**
+2. **"Started grading" means the piece has a draft or returned grade, or an Overall Comment, for that student.** Then no Unsend or Replace. Late or Missing alone does not lock it.
 3. **A student may send work for a piece that already has a grade.** It locks at once.
-4. **After the Due Date starts at Keep Accepting:** late work is taken and marked Late. A piece closed to sending refuses Unsend and Replace. A Replace started after the due date is marked Late.
-5. **Deleting an assessment, permanently deleting a student, and the 30-day class purge delete that work's photos too, from the day Batch B is applied. A deleted photo cannot come back.** This moves those three deletes up from Batch D (S8-M1), so no photo is left with no row. The orchestrator told him Send Work is not released until the on-screen warnings (S8-F1) are built; they were built that night (PRs 1045, 1048, 1083).
-6. **A teacher can delete one student's submission and its photos.** The database function comes with Batch B; the button and its confirm come later, with their wording to him.
+4. **After the Due Date starts at Keep Accepting;** late work is marked Late. A piece closed to sending refuses Unsend and Replace.
+5. **Deleting an assessment, permanently deleting a student, and the 30-day class purge delete that work's photos too. A deleted photo cannot come back.**
+6. **A teacher can delete one student's submission and its photos.** The confirm's wording goes to Colin.
 7. **A submission holds 30 pages at most. Copy Assessment, Duplicate Class and Restore do not copy the Student Work setting:** a copy starts at Nothing.
 8. **Nobody, the teacher included, can open a photo a student unsent or never finished sending.** Only the cleanup job touches it.
-9. **A student's Unsend or Replace removes only the student's own pages.** Pages the teacher added stay, and the submission stays with them.
-10. **A send can be finished for two hours from its first start, never longer.** Finished after the due date, it is Late. After two hours it is dropped and the student starts again.
-
-8 to 10 came from Batch B's first independent review; the builder built each as chosen.
-
-**The student page's new fields, and what Colin approved to apply**
-
-11. **"Yes, I approve the migration." Then, asked which: "Both."** (Colin, Nov 10 late night.)
-    - (a) **The page-fields migration (S4-M1, PR 1032):** build it, have it reviewed by someone who did not write it, tell him plainly what it changes, and apply it on this approval unless it differs from what was described. What was described: the student page is also sent the assessment's description, its category name and weight, its unit name, its Core Competencies, I Can text, a rubric criterion's competencies, the teacher's display name and each class's To Do count. Nothing about grades changes. **Used:** see "What was applied that night" below.
-    - (b) **Batch B (PR 1024):** apply it when the independent review says ready, without asking again; but if the review finds anything that changes what it does or deletes, go back to him first. **Not used:** see below.
-    - Each apply still gets the read-only pre-check, the md5-guarded statement rehearsed locally first (it refuses to run unless the live functions are exactly the ones it was tested against), and the post-check. Neither covers deploying an edge function or a release.
-
-**How the build runs while he is away**
-
-12. **"good, make sure everything merges on green"** (Colin, Nov 10 late night). The orchestrator's reading, told to him and not objected to: every pull request merges as soon as all its checks are green; a migration pull request waits for its apply; wording he has not seen is merged on green while he is away and listed for his approval before any release. That list exists, kept beside the night's notes.
-13. **"I'm heading to bed. keep an eye on usage, but continue on and finish all of the slices if possible. orchestrate tasks to different models like we discussed earlier."** (Colin, Nov 10 late night.) The limits the orchestrator then set itself, not his words: builders on Opus, each merging its own green screen pull requests by written rules; Fable only for the two migrations already approved (Batch B and S4-M1), their reviews and applies; no new Fable work once the week's Fable use passed 75%, none past 85%; no new builders past 80% on all models; no other migration applied, no edge function deployed, nothing released.
-14. **"I approve a standing OK to migrate changes, except anything that touches current student data for Karen or Colin."** (Colin, Nov 10 late night, after being told that project rule 1 and the build's rules need his OK for each apply.) The orchestrator's reading, told to him: a migration may be applied without asking only when (a) an independent reviewer who wrote none of it says ready, (b) the live pre-check is clean, (c) the guarded statement was rehearsed locally, and (d) it does not change, move or delete any existing row about a student in a real class (grades, returned-grade rows, students, enrolments, comments, observations, answers, slips, cards, photos), and does not change a function or trigger that writes such rows. That covers new tables, new columns with a default on class or assessment settings, new functions, and read-only function changes. It does not cover, and each still needs his explicit OK: anything under (d) (so the Note for the Report migration, which changes the trigger on every score save; S3-S1, which rewrites live slips and slip passwords; Batch D's deletions; any part of Batch C that changes `return_grades` or how a grade is stored), any edge function deploy, and any release. Batch B and S4-M1 keep their own terms from 11. **It was not used that night:** no migration was applied under it. Batch C's first file was held back on purpose (see the list below).
-15. **"Let's pause the myed integration work but not anything else."** (Colin, Nov 10 late night.) S16 (MyEdBC Input and the Export Sheet) and Batch F (the MyEd tables) stop: nothing of them is merged, reviewed or applied until he says otherwise. The draft PR 1031 stays as it is. S18 and everything else carry on. Adds to Student page build answers 10.
-16. **"Let's definitely relax the one pr per change rule. Go with your recommendation."** (Colin, Nov 10 late night.) For this build, the screens of one slice on one track go in one pull request, titled with the range ("S6-F1 to F3: …"), and so do the wiring pull requests for one migration batch. Kept separate, one pull request each: a tidy-up that changes no behaviour, a migration, anything that touches grade math, and anything waiting on a decision of his. Inside a bundle each plan id is its own commit and has its own part of the description. This relaxes `CLAUDE.md` rule 8's "One PR per change" for the student page build only. `CLAUDE.md` itself is unchanged; whether it should say so is his to decide and his to change.
-17. **A fresh orchestrator session takes over from the long one** (Colin, Nov 10 late night: "I completely agree with your suggestion… Go with 1 and 3, with 4 as a habit"). As the notes record what that meant: the old session only passes on its own builders' final reports and goes quiet; Fable stays for migrations, their reviews and the live database; routine work runs on Opus.
-18. **On small choices, the recommendation stands** (Colin, Nov 10 late night). A choice behind the build switch that is easy to reverse (wording not on a board, a default, a layout) goes with the board's words or the orchestrator's recommendation, and each one is listed for him. Anything that deletes, touches privacy, changes a grade or how one is stored, or cannot be undone is still asked first.
-19. **One sitting a day for what only Colin can release** (Colin, Nov 10 late night): edge function deploys, migrations that touch student data, and releases are read and OK'd together, in the morning, so builders are not waiting on them one at a time.
-
-**The privacy page and the photo warnings**
-
-20. **"Approve them and I'll modify them later"** (Colin, Nov 10 late night, of the privacy page draft, PR 1037, and the drafted photo warnings for S8-F1). The orchestrator's reading: the privacy page is approved as drafted and merges on green (it merged that night); every recommended line in the warnings draft is approved to build, and its four open choices go with the draft's recommendation: the one-week reminder shows in the app only; the board's "Page 1 is with Mr. Brown" is replaced; the Unsend line says whatever the server does; a Keep Photos Until date already past asks "Delete Photos Now?" first. He changes any of it later, as follow-ups. It does not cover a release. The privacy page promises teachers an email before a change to how student data is stored, so the two current teachers are emailed before the release that carries the page. This closes "Still open: the privacy page's wording" above, apart from that email.
-
-**Wording approved**
-
-21. **PR 1025 (assignment cards and All Assignments), approved as built** (Colin, Nov 10): a "Missing" pill on a To Do card; "Back to cards" (the board's words, replacing "Back to Assignments", approved earlier with PR 1023); "Nothing matches."; the teacher's name left off the comment for now.
-
-**What was applied that night**
-
-- **S4-M1 was applied**, on ruling 11(a), on Nov 11 at 07:40 UTC (Nov 10, 11:40pm Pacific), as `student_page_fields`, version 20261111074023. Its independent review said ready with nothing to fix and found that it adds only what Colin was told. It replaced two read-only functions, `student_submit.page` and `student_submit._session_classes`, and nothing else. The read-only pre-check before it was clean, and so was the post-check after it: both functions carry the tested fingerprints, the functions around them are untouched, and their grants are as before. The schema snapshot did not change (it does not record function bodies), so no other pull request was affected. PR 1032 merged after it. **Students do not see the new fields yet:** the deployed edge function passes on only the fields it names, so they reach a phone only when PR 1050 is merged and the function redeployed, on his word.
-- **Batch B was not applied.** Its second independent review said ready with nothing to fix before applying, and the guarded statements were built and rehearsed. But that review lists sixteen points that differ from or go beyond rulings 1 to 10, and he had said to come back to him first if the review found anything that changes what Batch B does or deletes. Two of them are faults against his rulings (a submission can pass 30 pages when a teacher's Add crosses a student's Replace, against 7; a student's Unsend or Replace deletes a teacher's upload not yet finished, against 9). They are fixed in a follow-up migration, PR 1053, whose own independent review says ready. Neither fault touches existing data, and no student can reach either until the routes in PR 1086 are deployed. Batch B, then PR 1053, wait for his read and OK.
-- **The nightly repair job** that S0-M4b added ran for the first time on Nov 11 at 10:47 UTC: it succeeded in 2 seconds with nothing to repair (read-only check).
-- **Nothing else** was applied, no edge function was deployed, and nothing was released. The site still runs the release of PR 1001.
-
-**Choices made for him that night** (under 18; each is his to reverse)
-
-- Batch C's first file was not applied under 14: it adds delete triggers on `assessment` and `enrollment`, existing tables that hold or lead to student data, which by the narrow reading is not "adds only". All of Batch C waits for his sitting, and its independent review was not started that night, to keep Fable for the morning's live work; it is owed after Batch B is applied and Batch C is refreshed against it.
-- The student's routes for sending work (S5-F4, PR 1086) were drafted on Opus, not Fable, to save Fable's allowance. The draft is never merged before an independent Fable security review.
-- S11's screens were not started: they could not merge before his review of the revision rule, and he may change it.
-- Batch B's builder chose, under 18: a class holds at most 10,000 pages and 5 GB (a send past it is refused); a photo link lasts five minutes; the teacher's upload also ends after the two hours; a send started before midnight on the due date and finished after is Late.
-- The S8-F1 delete warnings show whenever there are photos to lose, not only while Send Work is on (photos sent before the switch was turned off would otherwise go unwarned).
+9. **A student's Unsend or Replace removes only the student's own pages.** Pages the teacher added stay.
+10. **A send can be finished for two hours from its first start, never longer.** Finished after the due date, it is Late; after two hours it is dropped.
+11. **"Yes, I approve the migration." Then, asked which: "Both."**
+    - (a) **The page-fields migration (S4-M1, PR 1032)** (reviewed): the student page also gets the description, category, unit, Core Competencies, I Can text and the teacher's name. No grade changes.
+    - (b) **Batch B (PR 1024)**, unless review changes what it does or deletes.
+12. **"good, make sure everything merges on green."** A migration pull request waits for its apply; unseen wording is listed for Colin before any release.
+13. **"I'm heading to bed. keep an eye on usage, but continue on and finish all of the slices if possible."**
+14. **"I approve a standing OK to migrate changes, except anything that touches current student data for Karen or Colin."** Read as: reviewed, rehearsed, and changing no existing student row or function that writes one. Edge function deploys and releases are not covered.
+15. **"Let's pause the myed integration work but not anything else."** MyEdBC Input, the Export Sheet and the MyEd tables stop until Colin says otherwise.
+16. **"Let's definitely relax the one pr per change rule."** For the student page build only: one slice's screens may share a pull request; migrations, grade math and tidy-ups stay separate.
+17. **A fresh orchestrator session takes over from the long one.**
+18. **On small choices, the recommendation stands** if easy to reverse; deletes, privacy and grades are asked first.
+19. **One sitting a day for what only Colin can release:** edge function deploys, migrations that touch student data, and releases, together in the morning.
+20. **"Approve them and I'll modify them later":** the privacy page and photo warnings, as drafted. The two current teachers are emailed before the release that carries the privacy page.
+21. **PR 1025 (assignment cards and All Assignments), approved as built:** a "Missing" pill, "Back to cards", "Nothing matches.", and no teacher's name on the comment for now.
 
 ### Waiting for Colin (as of Nov 11 morning)
 
-A snapshot, taken from the night's notes on the morning of Nov 11. It is not kept up to date: check the open pull requests and the newer sections below it.
-
-**Needs his word to apply, deploy or release**
-
-- Batch B (PR 1024), then its fixes (PR 1053): read the review's points that go beyond rulings 1 to 10 and say yes or no to applying; the points most needing his word are that photos are also deleted when a deleted teacher account is purged and by `clear_data()`, that a send started on a closing day and finished after midnight is refused rather than marked Late, that a student cannot send again after unsending work the teacher added pages to, that Add Work and Handed In on Paper ignore both switches and are never Late, that a student can open pages the teacher photographed under their name, that with Send Work off a student can no longer unsend or replace, and the choices in "Choices made for him" above.
-- PR 1053 leaves two choices for him: if a student unsends, sends again and finishes before the teacher finishes adding pages, the teacher's pages are dropped and the teacher is told "already sent"; and a teacher's unfinished Replace Them is dropped when the student unsends or finishes a Replace.
-- Whether Batch B gains one small read-only database function that returns an open send's paths, the clean fix for a gap PR 1086 found (without it, a wrong request id could drop the student's own open send).
-- PR 1050 (edge function: the nine new fields): merge and redeploy on his word, once he knows students will then read the assessment's Description box, its unit and category names, and the teacher's sign-up name ("Colin Brown", since there is no "what students call me" field).
-- PR 1086 (the routes a student sends work through): an independent Fable security review first, then Batch B applied, then his word to deploy. Nine questions about Supabase Storage that only the real service can answer are in its description.
-- Batch C (PR 1043, draft): all of it, after the refresh and its independent review.
-- Before Send Work opens to a class: his own step of turning the Supabase spend cap off and setting usage alerts at about 70%.
-- Before the release that carries the privacy page: the email to the two teachers about cards.
-- Not built yet, each a change to `student_submit.page` for his sitting: listing questionnaires and phone reports, and opening one from a card's session (S4-F4 works only in Demo and Preview until then); sending what My Learning needs to a student's own device (only Preview can show it now); a To Do count that leaves out work already sent.
-
-**Decisions about what the product does**
-
-- Does a teacher's Mark Up count as "started grading"? Built as recommended (yes), as a separate commit in the Batch C refresh; it must be settled before Mark Up can be used on a real class.
-- PR 1081 (S13 math, `calc.js`): his review, and an independent review owed. Its choices: undated work counts in both the month-ago and the current grade; "a month ago" is shown on the overall grade and on one skill; at the top of the scale the page says "You've Reached the Top Step"; when the level or letter is the same then and now, no line shows.
-- PR 1084 (S11 data): while a revision's regrade is a draft, the teacher's own views show the draft's grade (3.0), as teacher views count drafts; keeping the old grade there too would be a real `calc.js` change.
-- In Their Words (S18-F2, not built): the board quotes a reflection plan in a family report, but the student's Reflect screen promises "Only Mr. Brown sees this." Change that line, add a "My teacher can share this" choice per reflection, or drop the block. The same question touches Save as Observation in the grader (PR 1071).
-- Demo Mode's sample has every piece graded and no group piece, so To Grade reads All Caught Up in Demo; giving it ungraded, draft or group work changes Demo grades that tests pin.
-- Preview as Student shows the teacher which returned pieces a student has opened, against "Student page build rulings (2026-11-10)" 10.
-- Should only opening Your Feedback count as "opened"?
-- A HEIC decoder for iPhone photos on a Chromebook (its licence).
-- `sw.js` stores pdf.js on every teacher device at install after each release (about 1.85 MB).
-- The five S15 passkey choices in the drafted screens (nothing built).
-- "It counts as 0 until it's in." is shown only in Letter and Both classes, though the board shows it in a Proficiency class too.
-- A teacher who turns Send Work off after photos were sent gets no reminder before they are deleted.
-- To Return does not count marks waiting on a grade already returned, so it matches Return's list of names.
-- "The photos N students sent" in the delete warnings also counts pages the teacher added.
-- PR 1054 changed two guard tests on purpose (`tests/cm-student-page-return-grades.test.js`, `tests/grade-return-server.test.js`) to allow one Demo-only settings save.
-
-**Wording**
-
-- Every new line of wording merged that night while he was away, marked as the board's or the builder's, is listed for his approval before any release, beside the night's notes. Among them: S5-F1's labels "Until a Date" and "Last Day"; "Did it on the next one? Jordan says: Yes" in place of the board's "Followed it on the next one"; group work shown as counts, not name chips; "3 notes on Jordan's work" with no pronouns.
+A snapshot of questions open that morning, not kept up to date; later sections record the answers.
 
 ## Phone-report birthday tries (2026-11-03)
-
-The Nov 3 bug sweep found that a phone-report slip has no lifetime limit on wrong birthdays: five in a session or ten on one code in 15 minutes lock it for now (`student_submit.check`, `migrations/20261025_phone_reports.sql`), and scanning the code again starts a new session. Questionnaire slips lock for good after five wrong tries (Student voice 2).
 
 1. **Phone reports keep the session and 15-minute limits, with no lifetime lock** (Colin: "keep as is"). Students reopen a phone report as often as they like.
 2. `privacy.html` says so.
 
 ## Reports on phones are read-only (2026-11-07)
 
-A phone report had a Reply to Report: once per student, proud of, surprised by, keep or change the goal, one thing before the next report, anything for the teacher (`20261025_phone_reports.sql`). Colin: "it's a report." Students aren't arguing with a grade or asking questions through it; they can reflect in class.
+Colin: "it's a report."
 
-1. **No reply.** The student opens the report with their birthday and reads it; nothing on it sends anything. Sent to Phones shows who opened it, not who replied. Nothing about a report reaches the Learner Profile.
-2. A reflection on the report may come back later as its own thing, if Colin wants one. It isn't planned.
-3. `migrations/20261107_no_report_reply.sql` drops the reply questionnaire, its template and `phone_report.reply_questionnaire_id`. On 2026-11-07 production had one phone report, its reply closed, and no replies.
+1. **No reply.** The student opens it with their birthday and reads it; nothing sends. Sent to Phones shows who opened it.
+2. A reflection on the report may come back later as its own thing.
+3. The reply questionnaire is dropped.
 
 ## Year-to-date grading (2026-11-03)
 
-Context: the term-scoping audit (Nov 3) found that picking a term restarted every grade from zero: every report card, Generate comment, Quick Report and phone report was a term-only grade, and the gradebook, dashboard and student page became term-only once a term was picked there. Colin's calls that evening (decisions 15–18 and 20):
-
-1. **A report's grade is the year to date as of the report's end date** (decision 15). See Reporting periods 2.
-2. **The term picker comes off the gradebook, dashboard and student page** (decision 16). See Reporting periods 3 and Printed class grade sheet 5.
-3. **Missing Work lists anything still Missing up to the report's end date, whatever term it was assigned in** (decision 17). The Missing Work block, This Term at a Glance's Missing figure, the questionnaire's Not Handed In, Generate's missing count and the Quick Report read one rule: labelled Missing, dated on or before the report's end or undated. "None this term" is "None".
-4. **Growth compares year-to-date grades** (decision 18). Growth Since Last Report prints each competency's year-to-date level at the last report's end beside its level at this report's end, headed "Report 1" and "Report 2"; the Proficiency block's comparison column is "Report 1"; the dashboard arrow reads "Since Report 1" (Class dashboard 1).
-5. **Progress in One Area compares with the last report** when there is one ("Report 1 2.0 Developing; Now 3.0 Proficient (+1.0 since Report 1)"), as the Proficiency block and the Focus Area pick already did; on the first report it keeps Start of Term. A start measured inside a later term beside a year-to-date Now set two spans of work side by side (a student rising through Term 2 could print a fall). Every block that offers Start of Term does the same (the coordinator's call after review, for Colin to confirm): on any report after the first, the comparison is the last report's year-to-date level, "Report 1" in the Proficiency table and "since Report 1" in Progress in One Area; on the first report it stays Start of Term. The Proficiency block's Compare With choice is gone, since the report decides. A competency with no level at the last report (first assessed this term) falls back to its Start of Term.
-6. **Generate's next step needs 2 scored pieces on a competency, counted year to date** (decision 20; was 3 inside the term; `NEXT_STEP_PIECES` in `teacher/comment-bank.js`). Strongest still needs 3 scored pieces, now counted year to date as well (left as is after the review, 2026-11-03), so At a Glance's Strongest and the comment's strengths can name a competency whose pieces span terms.
-7. **Generate's growth follows Growth Since Last Report** (2026-11-03, after review). Once there is a previous report, Generate's start for a competency is its year-to-date level at that report's end and its now is the level now; a rise is half a step or more between them, a fall any drop. On the first report, or for a competency with no level at the last report, it keeps the term's own trend.
-8. **A score whose assessment was deleted counts the same everywhere** (2026-11-03, after review): a report drops a score only when its assessment exists and is dated after the report's end, as the year so far keeps scores with no assessment.
-9. **Kept as they were:** attendance (totals to date, this term's share), comments and approval per report, Core Competency self-assessments per term, the letterhead's term dates.
+1. **A report's grade is the year to date as of the report's end date.** See Reporting periods 2.
+2. **The term picker comes off the gradebook, dashboard and student page.** See Reporting periods 3.
+3. **Missing Work lists anything still Missing up to the report's end date, whatever term it was assigned in.** One rule everywhere: labelled Missing, dated on or before the report's end or undated. "None this term" is "None".
+4. **Growth compares year-to-date grades** at each report's end, headed "Report 1" and "Report 2"; the dashboard arrow reads "Since Report 1".
+5. **Progress in One Area compares with the last report** when there is one, else Start of Term. Every block that offered Start of Term does the same; a competency with no level at the last report falls back to Start of Term.
+6. **Generate's next step needs 2 scored pieces on a competency, counted year to date.** Strongest still needs 3, also year to date.
+7. **Generate's growth follows Growth Since Last Report.** A rise is half a step or more; a fall is any drop. On the first report it keeps the term's own trend.
+8. **A score whose assessment was deleted counts the same everywhere:** a report drops a score only when its assessment exists and is dated after the report's end.
+9. **Kept as they were:** attendance, comments and approval per report, Core Competency self-assessments per term, letterhead term dates.
 
 ## Reporting periods (2026-10-17)
 
-Context: `ROADMAP.md` 1.2; `migrations/20261017_course_reporting_terms.sql`; [`plans/myed-integration.md`](plans/myed-integration.md) §4.2 (MyEd terms will use the same ordinals).
-
-1. **A class has up to six reporting terms** with a label, a start date and an end date, stored as `course.reporting_terms` (jsonb), edited in Class Settings, numbered 1..n by start date. Term N is what the Reports page calls Report N.
-2. **A report's grade is the year to date as of its term's end date** (2026-11-03; replaces "a term counts the assessments whose assigned date falls inside it", 2026-10-17). Colin: "Report card grades are year to date as of the report's end date (Sep 2 to Nov 27, then Sep 2 to Jan 29), not only the work dated inside the term." Teachers grade cumulatively; a term is a reporting checkpoint, not a fresh start. While a report's term is in view, every grade counts every assessment dated on or before that term's end, and undated work (it is part of the year); work dated after the end doesn't count for that report (`assessmentInYearToDate` in `shared/calc.js`). Example (Mean, one competency, a 2 in October and a 4 in December): Report 1 2.0, Report 2 3.0, the gradebook 3.0. It covers every report surface: the Term Questionnaire and Generate's facts, every printed block and the Quick Report with its Feedback Pages, the BC letter (the final report is the whole year) and phone reports. What describes this term only still reads the term's own dates (`assessmentInTermWindow`): Start of Term, Generate's start, now, rises, climbs and slides, This Term at a Glance's Assessed, Late and Observations, and the This Term lists (Assignment Grades' This Term range, Progress in One Area's "Every score this term", Ways to Support at Home).
-3. **The gradebook, dashboard and student page always show the year so far** (2026-11-03; replaces "All time is the default view" and its per-class term picker, 2026-10-17). Colin: "The term picker comes off the gradebook, dashboard and student page: they always show the year so far." No term picker, no saved term per class; the CSV export, Assignments, Observations' roster and Class Settings' Check With a Student follow. Only the Reports page puts a report's term in view, and the roster there says "Grades to Nov 27". The Observations page's "This term" list filter stays: it is a filter, not a grade.
-4. **A competency override applies from its date on** (2026-11-03; the coordinator's call after the year-to-date review, for Colin to confirm). The gradebook (the year so far) always applies it. A report applies it when the report's end date is on or after the override's date, so an override set in January does not rewrite Report 1; an override with no date applies to every report (`sectionOverrideInView` in `shared/calc.js`). With no evidence by a report's end the level is "no evidence", override or not.
-5. **No overlap, no gaps required.** Terms may leave gaps; they may not overlap. The server enforces the shape and date order; overlap is a client rule.
+1. **A class has up to six reporting terms**, each a label, start and end date, numbered by start date; Term N is Report N.
+2. **A report's grade is the year to date as of its term's end date** (2026-11-03), not only the work dated inside the term (Colin). Undated work counts; work dated after the end doesn't. What describes this term only (Start of Term, This Term at a Glance, the This Term lists) still reads the term's own dates.
+3. **The gradebook, dashboard and student page always show the year so far** (2026-11-03). No term picker; only the Reports page puts a report's term in view.
+4. **A competency override applies from its date on;** an undated one applies to every report. With no evidence by a report's end the level is "no evidence", override or not.
+5. **No overlap, no gaps required.** Terms may leave gaps; they may not overlap.
 6. **Duplicate Class does not copy terms.** Dates belong to one school year.
-7. **Mobile grades stay all-time** (the year so far, as the desktop gradebook now is; 2026-11-03). The grade list's date filter offers each reporting term by name and keeps the assessments dated inside it (undated ones drop out), but it is a list filter only: nothing on mobile sets the active term, so every grade there is all-time.
-8. **Surrey secondary schools' reporting periods are built in** (`shared/reporting-term-presets.js`, 2026-10-17). Each listed school's four terms come from its published 2026-27 calendar: Term 1 ends the day its first report is published, Term 2 ends with Semester 1, Term 3 ends on the Semester 2 mid-term report, Term 4 on the final. Where a school hasn't published its semester turnaround, Feb 1 is used and the editor says so. **Grandview Heights Secondary is the default:** a class created in the wizard starts with its terms for the current school year, and Class Settings can swap in any listed school's dates. Schools with no published dates are not listed. The file is per school year and needs refreshing each August.
-9. **A class runs Full year, Semester 1 or Semester 2** (2026-10-19), chosen in Class Settings' terms editor or the new-class wizard, as Schoology and Teams link a section to the school's grading periods. A semester class carries only that semester's preset terms and **keeps the school's numbers**: Semester 2 keeps Terms 3 and 4, so its reports are Report 3 and 4 ("Apr report card", "Jun report card") like a full-year class's. The choice is not stored; it is read off which preset terms the class has. Semester 1 is the terms that end before Semester 2 starts (Term 3's start for a school preset, else Feb 1); Semester 2 those that start on or after it. Typed terms are numbered in date order and get no semester choice. Narrowing a class hides terms but deletes nothing: questionnaire answers saved under a hidden report come back with Full year.
+7. **Mobile grades stay all-time** (the year so far). The date filter offers each term by name as a list filter only.
+8. **Surrey secondary schools' reporting periods are built in.** Each school's four terms come from its published calendar; Feb 1 where a semester turnaround isn't published. **Grandview Heights Secondary is the default.** Refresh each August.
+9. **A class runs Full year, Semester 1 or Semester 2** (2026-10-19) and **keeps the school's numbers:** Semester 2 keeps Terms 3 and 4. Narrowing a class hides terms but deletes nothing.
 
 ## Your own reporting dates (2026-11-17)
 
-Colin (Nov 17): "There's currently no option to create custom reporting (term) dates more easily. Users must choose from a list of schools. There should be a 'create new' option that's obvious and easy to set up." He saw the mockup ("Reporting Terms: Create New", https://claude.ai/artifact/Tn62Zv7mbwGFQWh5asG95k) and said "yes, build it", which took each recommendation below. Live data that day: 7 classes, 5 on Grandview Heights' dates, 2 with none, none with typed dates. Code: `teacher/cm-terms.js`.
+Colin: "There should be a 'create new' option that's obvious and easy to set up."
 
-1. **Create New sits beside the school menu**, on the tiles and in the editor. The menu is **Dates From**, so a teacher outside Surrey never has to pick a school. A class on its own dates shows Your Own Dates there.
-2. **Create New starts from a copy of the class's dates** (4 Terms when it has none). **Start With** offers This Class's Dates, 4 Terms, 3 Terms, 2 Semesters and Blank. A generic layout still takes This Class Runs; typed dates don't (Reporting periods 9).
-3. **No saved-sets table and no migration.** The teacher's own dates are saved on the course row like any terms (`saveReportingTerms`, `reporting_terms`). Another class reuses them two ways: Dates From lists the other classes' own dates under Your Classes (a school's dates are listed once, as the school), read fresh from the server when picked, and Save's **Also Use In** gives the classes ticked there the same terms. Supersedes Reporting periods 6 only for Also Use In, which the teacher asks for; Duplicate Class still copies no terms.
-4. **The row with a problem says so.** A term with no name or date, one that ends before it starts, or two that overlap mark the row red with the reason ("Term 2 and Term 3 overlap: Term 3 starts Feb 1."), and Save stays off. Gaps are allowed (Reporting periods 5).
-5. **A year strip under the rows** draws each term from September to June as it is typed, an overlap in red.
-6. **Saved reports follow their report number, not their dates** (`term_rating.term`). Changing dates keeps every one. Removing a term with saved reports says how many and that they come back if the class has that term again; dates moved clear of where a report was written say which term it will now show under. Nothing is deleted.
+1. **Create New sits beside the school menu**, which is now **Dates From**, so a teacher outside Surrey never has to pick a school. A class on its own dates shows Your Own Dates.
+2. **Create New starts from a copy of the class's dates** (4 Terms when it has none); **Start With** offers This Class's Dates, 4 Terms, 3 Terms, 2 Semesters and Blank.
+3. **No saved-sets table and no migration.** Dates From lists other classes' own dates under Your Classes. **Also Use In** copies dates to other classes, superseding Reporting periods 6 for that case only.
+4. **The row with a problem says so,** and Save stays off: no name or date, an end before the start, or an overlap ("Term 2 and Term 3 overlap: Term 3 starts Feb 1."). Gaps are allowed.
+5. **A year strip under the rows** draws each term from September to June, an overlap in red.
+6. **Saved reports follow their report number, not their dates.** Removing a term with saved reports says how many and that they come back with that term. Nothing is deleted.
 
 ## One assessment in several classes (2026-10-18)
 
-Context: a teacher with two sections of a course (English 9 in blocks A and B) wants to make an assessment once. Researched against Teams, Google Classroom, Schoology, MyEd's Aspen gradebook, JumpRope, PowerTeacher Pro and Canvas. `migrations/20261018_assessment_copy_group.sql`; `teacher/assessment-copy.js`.
-
-1. **Each section stays its own class.** No blocks or sections inside a class, and no linked-section syncing (Schoology's linking replaces child data; Canvas's model needs a sections layer MyEd doesn't use).
-2. **"Also add to" on the assessment form** copies the assessment into other classes when it is saved, as Teams' "Assign to" does. Classes for the same course are listed first (shared curriculum tags, or the same name once "Block A", "(B)", "Period 3" and a trailing letter are dropped).
+1. **Each section stays its own class.** No sections inside a class and no linked-section syncing.
+2. **"Also add to" on the assessment form** copies it into other classes on save, the same course's classes first.
 3. **"Set dates per class"** gives each class its own assigned and due date.
-4. **Matched by name in the other class:** category, competencies (short label, then full text), rubric, module. A missing category is chosen by the teacher; a missing rubric is copied with its competencies matched; missing competencies are left off and listed. Nothing is dropped without the teacher seeing it first. Pairs and groups are not copied: they are per class.
-5. **"Add from another class"** copies chosen assessments from another class later, like Teams' Duplicate and JumpRope's bank.
-6. **Copies are linked, not synced.** They share `assessment.copy_group`. Editing one offers "Update the other classes too?" and changes only the fields the other copy still shared; a field that class had changed on its own (its own due date) stays. Scores are never copied or moved.
+4. **Matched by name in the other class:** category, competencies, rubric, module. A missing category is the teacher's choice, a missing rubric is copied, missing competencies are listed. Nothing is dropped unseen. Pairs and groups are not copied.
+5. **"Add from another class"** copies chosen assessments from another class later.
+6. **Copies are linked, not synced.** Editing one offers "Update the other classes too?" and changes only fields the other copy still shares. Scores are never copied or moved.
 7. **A duplicate inside the same class is not a linked copy.**
-8. **The form's Classes row** (2026-10-18 follow-up) sits under the title as chips: this class fixed, the other sections of the course as toggles, other classes behind "More classes". A new assessment starts with the classes ticked last time in that class (remembered per class on this device); an edit starts with none. Dates are "Same for every class" unless "Set per class" is chosen.
-9. **Linked copies are visible where the teacher works:** an "Also in …" chip on the assessment card opens that copy in its class; a section toggle beside the course picker switches between sections of the same course; the delete confirmation says a copy stays elsewhere; the "Update the other classes too?" dialog lists exactly what will change in each class.
+8. **The form's Classes row** shows classes as chips under the title: this class fixed, the course's other sections as toggles. A new assessment starts with the classes ticked last time in that class; an edit starts with none.
+9. **Linked copies are visible where the teacher works:** an "Also in …" chip, a section toggle, the delete confirm saying a copy stays, and the update dialog listing each change.
 
 ## Standard rubrics' words, Share on reminders, no descriptor bar (2026-11-18)
 
-Colin: teachers see an Advanced Rubric's boxes under each level but not the words they wrote for a Standard one; give them the option. Remove the popup at the bottom of the page and its code. Add a Share button to the reminders.
-
-- **Show Level Words** is in a Standard rubric card's ⋯ menu, where an Advanced rubric has Show Checklists (the council, Nov 18: one place for a view choice, as the app already does it; a Words button on every row, then a switch above the grid, were noise). It shows every row's wording joined under the level bar, each level's under its own button; the comment follows, marked as feedback. This device remembers the choice; the words are drawn only while it is on (`teacher/rubric-words.js`).
-- **The descriptor bar is gone** (`teacher/assign-descriptor-bar.js` and its CSS): the strip at the bottom of the Assignments page that showed one level's words on hover, and a competency level's lines on hover, focus or a held finger. Words takes its place for rubrics; the one-student grader's tiles already show each level's words on hover.
-- **Share** is on a reminder's ⋯ menu (`teacher/bulletin-share.js`): its words and link go to the device's share sheet, or are copied where there is none. Nothing is sent from FullVision.
+**Show Level Words** in a Standard rubric's ⋯ menu shows each row's wording under the level bar; the device remembers it. **The descriptor bar is gone.** **Share** on a reminder's ⋯ menu sends its words and link to the device's share sheet, or copies them; nothing is sent from FullVision.
 
 ## Assignments: Grade and Bulk Edit (2026-11-18)
 
-Colin, on the toolbar's Cards | List switch: "List is confusing- this should be Grade and Bulk Edit." The switch now reads **Grade | Bulk Edit**: the cards are where work is graded, the list where settings are changed for many pieces at once. Only the words change; the views, what each holds and what is remembered are as before.
+Colin: "List is confusing- this should be Grade and Bulk Edit." The Cards | List switch reads Grade | Bulk Edit. Only the words change.
 
 ## Add From Another Class, the dialog (2026-11-17)
 
-Colin, on a screenshot of the dialog: "add from another class looks janky- redesign this so it's cleaner and more intuitive." It was a class drop-down over one long run of ticks, each a title with a raw date and category after it ("2026-11-04 · Projects & Papers"), no way to find a piece, and the buttons under the whole list. He was away and wanted it released by morning, so these are the council's calls (Krug and Nielsen on screens, per "Student page build rulings (2026-11-10)"), not his. He can reverse any of them. `teacher/add-from-class.js`; what a copy holds is unchanged (`planCopy`, `buildCopy` and `addFrom` in `teacher/assessment-copy.js`).
+The council's calls; Colin can reverse any.
 
-1. **The name is Add From Another Class,** in Title Case, on the toolbar's button and the dialog (Rules, 9). The line under it says where the copies go and what a copy is: "Into Block B · Humanities 8. Each copy brings its dates, settings, rubric and competencies. Student scores are never copied."
-2. **The class to copy from is a row of chips, not a drop-down,** the other sections of the same course first, as on the form's Classes row ("no 'Other classes' drop-down", Colin, Nov 4). Every class is in view and one click changes it. The dialog opens on the class last copied from into this class, on this device.
-3. **Rows are columns: Title, Category, Scoring, Date Assigned,** newest first. A long title wraps inside its own column. Dates read as the gradebook writes them ("Nov 4"). Scoring is the List view's word for the piece (Rubric, Competencies, 10 Points, Complete/Incomplete, DIBELS), which also answers whether it has a rubric. The whole row ticks. On an iPad held upright Scoring gives its room to the titles and rows are 44 points tall.
-4. **Search, and a Category and a Module picker.** Search reads the title, category, module and scoring. A picker is shown only when the class has two or more to choose between. Pickers narrow the list; they do not group it, so the list stays one newest-first run.
-5. **Select All ticks what is shown,** so Module, then Select All, then Add brings a whole unit. Shift and a click ticks a run. What is ticked stays ticked when the search changes, and the line beside the buttons says how many are selected and how many of those are not shown.
-6. **The button counts: "Add 3".** It is greyed with nothing ticked. The top of the dialog and the buttons stay in view; only the list scrolls.
-7. **A piece this class already has cannot be ticked** and says Already Here (its linked copy is in this class; as before). DIBELS outside an ELA or Social Studies 8 class cannot be ticked and says why (as before).
-8. **New: a piece whose title this class already has, unlinked, says Same Title Here.** It can still be ticked, but Select All leaves it out and says so, because two sections often hold the same piece made twice and Select All would double it.
-9. **A Draft shows its Draft chip,** and with one ticked the dialog says "A Draft stays a Draft until you assign it here" ("Draft assessments", 4).
-10. **Keys:** the dialog opens on the chosen class chip, not on Search, so no keyboard slides up over the list on an iPad. Left and Right change the class; Up, Down, Home and End walk the rows, which are one stop in the Tab order; Space ticks; Escape closes and returns to the toolbar's button. It opens at once, with no fade.
-11. **Not changed:** what is copied, the Check Before Adding step for a missing category, competencies or rubric, the link between a piece and its copy, and the dates. A copy keeps its Date Assigned and Due Date, so a piece dated in the past and not a Draft is listed to students in a class with the Student Page on as soon as it is added, as it was before this dialog.
+1. **The name is Add From Another Class.** The line under it says: "Each copy brings its dates, settings, rubric and competencies. Student scores are never copied."
+2. **The class to copy from is a row of chips, not a drop-down,** the course's other sections first. It opens on the class last copied from.
+3. **Rows are columns: Title, Category, Scoring, Date Assigned,** newest first. The whole row ticks.
+4. **Search, and a Category and a Module picker.** A picker shows only with two or more choices; pickers narrow, never group.
+5. **Select All ticks what is shown,** so Module, Select All, Add brings a whole unit. Ticks survive a search change.
+6. **The button counts: "Add 3".** It is greyed with nothing ticked.
+7. **A piece this class already has cannot be ticked** and says Already Here. DIBELS outside an ELA or Social Studies 8 class says why.
+8. **New: a piece whose title this class already has, unlinked, says Same Title Here;** it can be ticked, but Select All skips it and says so.
+9. **A Draft shows its Draft chip,** and the dialog says "A Draft stays a Draft until you assign it here".
+10. **Keys:** the dialog opens on the class chip, not Search, so no iPad keyboard covers the list. Arrows move, Space ticks, Escape closes.
+11. **Not changed:** what is copied, links and dates. A past-dated non-Draft copy is listed to students as soon as it is added.
 
 ## Copying a class's grading setup (2026-10-18)
 
-Context: a teacher asked for Teams' "Import settings": set up grading once and use it in every section. `teacher/grading-setup-copy.js`. No database change; categories go through `save_categories`.
-
-1. **One dialog, two directions.** "Copy grading setup…" in Class Settings copies this class's setup to other classes (several at once, same course first) or imports it from one. "Copy from another class" beside the categories opens the same dialog with only categories ticked.
-2. **What copies:** grading system, categories and weights, calculation method (with decay weight), Points and Proficiency (the markers, whole: where each proficiency starts and what each step counts as; added 2026-11-27, "Points and Proficiency locks until Edit"), course % rounding, Rubric Levels and late work policy, each its own switch, all on. Reporting terms are listed off: dates belong to one school year, as with Duplicate Class.
-3. **Categories match by name** (case and spacing ignored). A matched category keeps its id, so its assessments stay in it, and takes the source's name, weight and order. Unmatched source categories are added. A target category the source lacks is removed; if it has assessments the teacher picks where they move first (defaulting to a category sharing its first word). Work with no category is offered a category too, or can be left: its select starts on "Choose a Category" and Copy waits until the teacher picks a category or "Leave them with no category" (Colin, 2026-11-03: "Make me choose").
-4. **A source with no categories never clears the target's.** The option is greyed out.
-5. **A review step lists every change per class** before anything is saved, and what is already the same. Unsaved category or term edits in Class Settings block the dialog until saved or undone.
-6. **Copies are not linked** and scores are never touched. Grades in the target classes follow the new setup.
-7. **Signed in, removed categories with work stay at 0% until the work has moved,** then a second save deletes them (the server refuses to delete a category in use). If the new categories haven't reached the server (offline, refused), the work stays where it is and Class Settings offers the move later.
-8. **Duplicate Class copies categories and weights too** (2026-10-18), as new rows, with the class settings, learning map and sentence starters. It leaves reporting terms (Reporting periods 6), rubrics and assessments, which each have their own copy.
+1. **One dialog, two directions:** copy this class's setup to other classes, or import from one.
+2. **What copies:** grading system, categories and weights, method, Points and Proficiency, rounding, Rubric Levels, late policy, each its own switch. Not terms.
+3. **Categories match by name.** A matched category keeps its work; a target category the source lacks is removed, and the teacher chooses where its work goes (Colin: "Make me choose").
+4. **A source with no categories never clears the target's.**
+5. **A review step lists every change per class** before anything is saved.
+6. **Copies are not linked** and scores are never touched. Grades follow the new setup.
+7. **Signed in, removed categories with work stay at 0% until the work has moved,** then a second save deletes them.
+8. **Duplicate Class copies categories and weights too,** not terms, rubrics or assessments. _Starters: see "Sentence starters belong to the teacher"._
 
 ## Editing a rubric that already has scores (2026-10-18)
 
-Context: rubric scores are stored per criterion and projected onto the criterion's competencies at read time, so a rubric edit can change past grades. Canvas locks a rubric once it is on more than one assignment; Google Classroom locks once grading starts; Aspen warns. `teacher/rubric-guard.js`.
-
 1. **Nothing is locked.** A teacher can always fix a rubric.
-2. **Removing a criterion that has scores asks first**, naming the criterion and how many students have a score on it, with "Remove and drop scores" as the only way through.
-3. **Changing a scored criterion's top value shows a note** in the editor: past scores keep their level, overall grades on assessments using the rubric will change.
-4. **The rubric list closes when the editor opens from it**, so the editor is never covered.
+2. **Removing a criterion that has scores asks first**, naming it and how many students have a score; "Remove and drop scores" is the only way through.
+3. **Changing a scored criterion's top value shows a note:** past scores keep their level, and overall grades on work using the rubric will change.
+4. **The rubric list closes when the editor opens from it.**
 
 ## Graded rubric handouts (2026-10-18)
 
-Context: every gradebook compared in the rubrics review returns the rubric to the student; FullVision's scoring grid shows only the four level buttons. `migrations/20261018_rubric_score_comment.sql`; `teacher/rubric-print.js`.
-
-1. **Descriptors stay off the scoring grid.** Teachers grade for speed and know their rubrics; the descriptor belongs on the thing the student gets. Hover still shows it.
-2. **The handout is the feedback.** "Print rubrics" on a rubric assessment prints one student-facing rubric per student: the descriptors, the chosen level in grey with a heavy border and its ± mark (black and white only: the sheets are photocopied), a short comment per criterion, the assessment comments and the overall level (_2026-11-12: as its proficiency, "Proficient −", not 2.7; see "Student-facing levels are proficiencies"_). The teacher scores once, prints, staples it to the work; the score still feeds the student profile.
-3. **Three layouts:** full page, half sheet (two per landscape page) and quarter sheet (four per page), cut lines between. Text shrinks by layout, and shrinks further by steps to fit; a sheet that still does not fit is clipped and the dialog says so before printing.
-4. **One comment per criterion**, stored on `rubric_score.comment`, entered from an icon on the criterion row. It cannot exist without a level on the server, so a comment typed first waits on the device and goes up with the level.
-5. **Unscored students print a blank rubric.** Not submitted and Excused print as such in place of the overall level.
-6. **Every proficiency assessment prints one** (Colin, 2026-10-22). With no rubric of its own it prints a **Tag Rubric** (a row per competency it is scored on) or, with no competencies, a **General Rubric** (one Overall row). Their cells read, level by level, the teacher's own wording for the competency where saved (the descriptor bank), else the curriculum bank's four descriptors for a competency imported from it (2026-11-02; `tag.bank_id`, `shared/bank-proficiency.js`, loaded the first time such a rubric prints), else the BC proficiency scale's general descriptors ("The student demonstrates an initial / a partial / a complete / a sophisticated understanding of the concepts and competencies relevant to the expected learning."), never empty boxes. Points and Complete/Incomplete work print none.
-7. **The assignment's Description can print with its rubric** (Colin, 2026-11-27, board A on the "Print Rubrics: Assignment Description" design canvas), so one handout carries the task and the rubric. Include's **Assignment Description**, first in the list, prints it under the name and above the rubric, as plain text with the teacher's line breaks, the way the student page shows it. It is offered on Blank Rubric and Completed Rubrics, and on Print Scores; off by default and remembered like the other boxes; shown only when the assessment has a description. At 2 and 4 per page it prints above each rubric and the text shrinks with the sheet (a description as long as the longest in use, 961 characters on 8 lines, fits 4 per page at about 70%). A page of its own before the rubric was not chosen: it doubled the paper and split the task from its criteria.
+1. **Descriptors stay off the scoring grid;** they belong on the handout. Hover still shows them.
+2. **The handout is the feedback:** descriptors, the chosen level marked, a comment per criterion, the assessment comments and the overall level as a proficiency. Black and white.
+3. **Three layouts:** full, half and quarter sheet. Text shrinks to fit; a sheet that still won't fit says so before printing.
+4. **One comment per criterion.** It needs a level on the server; one typed first waits for it.
+5. **Unscored students print a blank rubric.** Not Submitted and Excused print as such.
+6. **Every proficiency assessment prints one,** from the teacher's wording, the bank's, or the BC scale's. Never empty boxes. Points and Complete/Incomplete work print none.
+7. **The assignment's Description can print with its rubric** (2026-11-27), above the rubric, off by default.
 
 ## One rubric in several classes (2026-10-18)
 
-Context: a rubric belongs to one class, so a teacher with two sections, or the same course next year, built it twice. Schoology copies rubrics from Resources into courses, Teams keeps one list per teacher, Classroom reuses from any class as a copy; none of them sync copies. Plan at [`plans/rubric-library-plan.md`](plans/rubric-library-plan.md); `teacher/rubric-library.js`.
-
-1. **Rubrics stay per class.** `rubric.course_id` is kept; RLS, the class bundle, Demo Mode and the outbox all assume it. Duplicate Class does not copy rubrics; the copy below does.
-2. **Copy on demand.** "Copy to another class" on the Rubric Bank and "From another class" on the assessment form copy a rubric, criteria and descriptors included, into another live class.
-3. **Competencies are matched by name** in the target (short label, then full text, same section preferred, as assessment copies do). A competency with no match is listed before the copy is made and the criterion keeps its descriptors. When more than half have no match the dialog says the class teaches a different course.
-4. **A same-named rubric in the target is never replaced**; the copy is named "Name (2)". Replacing criteria would delete scored ones.
-5. **Copies are independent.** Each has its own criteria ids, so scores never move. Linking copies and offering "Update the other classes too?" is phase 2 of the plan.
+1. **Rubrics stay per class.** Duplicate Class does not copy them.
+2. **Copy on demand,** from the Rubric Bank or the assessment form, criteria and descriptors included.
+3. **Competencies are matched by name.** Unmatched ones are listed before copying.
+4. **A same-named rubric in the target is never replaced;** the copy is "Name (2)".
+5. **Copies are independent:** scores never move.
 
 ## Linked rubric copies (2026-10-18)
 
-Context: phase 2 of the rubric library plan. `migrations/20261018_rubric_copy_group.sql`; `teacher/rubric-library.js`.
-
-1. **Copies share `rubric.copy_group`**, set on the source the first time it is copied. It links the rows only; each class keeps its own criteria and scores.
-2. **Saving a rubric that has copies offers "Update the other classes too?"**, listing per class what would change: renamed, re-described, re-valued or re-weighted criteria, added criteria with their competency matches, removed criteria. Only what the copy still shared with the saved rubric changes; a field the other class changed on its own stays and is named.
-3. **A scored criterion is never removed from a copy by that offer** unless its own box, unticked by default, is ticked; the box says how many students have a score on it.
-4. **The Rubric Bank shows "Also in …" on a linked rubric**, the copy dialog marks classes that already hold a copy, and the delete confirmation says the copy stays.
+1. **Copies share `rubric.copy_group`.** Each class keeps its own criteria and scores.
+2. **Saving a rubric that has copies offers "Update the other classes too?"**, listing each class's changes. A field the other class changed on its own stays.
+3. **A scored criterion is never removed from a copy by that offer** unless its box, unticked by default, is ticked.
+4. **The Rubric Bank shows "Also in …" on a linked rubric.** The delete confirm says the copy stays.
 
 ## A criterion from a competency (2026-10-18)
 
-Context: building a rubric meant typing every descriptor by hand. Canvas creates a criterion from an outcome with the outcome's own scale; JumpRope keeps I-can descriptors on the standard; Teams drafts a whole rubric with AI. Plan at [`plans/criterion-from-competency-plan.md`](plans/criterion-from-competency-plan.md); `shared/rubric-draft.js`.
-
-1. **"+ From competency" in the rubric editor** turns each picked competency into a criterion: named after it, linked to it, descriptors drafted. A competency already on a criterion of the rubric can't be picked. A new rubric's untouched first criterion is replaced, not left beside the new ones.
-2. **The draft is deterministic and needs no backend.** Proficient is the competency's I-can statements (at most three, so half and quarter-sheet handouts still fit); Extending, Developing and Emerging put the first statement into the BC scale's words ("Independently and in new situations…", "In familiar situations and with some help…", "With support, I am beginning to…"). Written in the student's voice because it prints on the handout. A competency with no I-can text gets the scale wording alone.
-3. **"Draft from …" beside Level descriptors** drafts a criterion that has exactly one competency. Typed descriptors are only replaced after the teacher confirms.
-4. **The criterion comment is a labelled button under the criterion's name**, beside the checklist button and the same size, always visible, filled when there is a comment, with C as the shortcut on the focused row. A saved comment's text shows under the levels. It stays out of the level control because the −/+ group is redrawn on every score change. Changed 2026-11-06 (Colin): it was a pill after the levels, which crowded the row and the checklist panel. The same day the checklist button dropped its "ticked/total" count for the ticked count alone, because teachers tick only what the student showed at the level they reached, so a total read as unfinished work.
-5. **A teacher's own wording carries to the next draft** (`migrations/20261018_competency_descriptor.sql`). Saving a rubric keeps, for each criterion with one competency, any level the teacher wrote themselves (not the plain draft), per teacher and competency. The next "From competency" or "Draft from …" for that competency, in any class, starts from it level by level. The key is the competency's short label plus a hash of its I-can text, never a tag id, so another section or next year's class finds it and a same-named competency in another grade doesn't. The last save wins. Stored on the device for Demo Mode and offline; sent through the outbox when signed in; a load never overwrites a save still in the outbox.
-6. **No AI rewrite of descriptors.** Ruled out on 2026-10-18. Descriptors come only from the I-can draft and the teacher's own saved wording.
+1. **"+ From competency" in the rubric editor** makes linked criteria with drafted descriptors. A competency already on the rubric can't be picked.
+2. **The draft is deterministic and needs no backend:** Proficient is the I Can statements (at most three); the other levels put the first into the BC scale's words, in the student's voice.
+3. **"Draft from …" beside Level descriptors** drafts a one-competency criterion; typed descriptors are replaced only after the teacher confirms.
+4. **The criterion comment is a labelled button under the criterion's name** (2026-11-06), always visible. The checklist button shows the ticked count alone.
+5. **A teacher's own wording carries to the next draft** in any class, per teacher and competency; the last save wins.
+6. **No AI rewrite of descriptors.**
 
 ## Observations (2026-10-18)
 
-Context: a review of observation capture and display across desktop, phone, student page, dashboard and reports ([`plans/observations-ux-review.md`](plans/observations-ux-review.md)). Build plan at [`plans/observations-plan.md`](plans/observations-plan.md).
-
-1. **Tags are stored as `observation.dims text[]`**, the same string keys the client already uses (`engagement`, `cc:3`, `tag:Lab safety`). Not the join tables: `observation_tag` points at the learning map and `custom_tag` is the teacher's tag library. `migrations/20261018_observation_dims.sql`.
-2. **The feed's default is a card list** with a coloured type rail, the date on each card and text pills. The sticky-note grid stays as a view toggle, remembered per device. Changed 2026-10-19: see 10.
-3. **Capture is roster-first, with one chip strip on every surface** (Observations page, Assignments comment popover, student page, gradebook cell, phone sheet). Inline shorthand (`@name`, `#tag`, `!type`, `/starter`). Sentence starters are a per-class bank in `observation_template`, editable, and replace the phone's six fixed lines. A starter has text, an optional type and context, and tags (no competency or level). They are edited in Class Settings; the phone reads them. Duplicate Class copies them. A class with none is offered the six old phone lines, saved only when the teacher presses "Add these to this class" (2026-10-19). The phone gets a class-sweep screen.
-4. **The dashboard has one Observations card** (removed 2026-11-24: see "Observations off the Dashboard"; across the page under Needs Attention since 2026-10-26, see "Class dashboard (2026-10-26)"; before that two thirds of the top row beside Class Distribution). Changed 2026-10-18 from the #218 overdue chips and full-width grid. Rules:
-   - Two tabs, remembered per device. **By week**: the picked term's weeks, else the last 8; one mark per observation coloured by type (strength, growth, concern, note; an untyped note is an outline), up to 3 marks then "+N" (with more than 3, every type present shows once first); the window's total; the days since the last observation once a student is overdue (no observation in 21+ days, measured from today). Hovering or focusing a week lists its notes; clicking opens the student page at that week's newest observation (`&ob=`). **By competency**: the picked term or all time; one cell per learning-map section with the student's level from `getSectionProficiency`, shown through `formatLevel`, and an evidence count (distinct assessments scored above 0 on the section's tags plus observations linked to one of its tags, in the term). No evidence is a dashed "none" cell; the Gaps column counts them. One column per section even when the class uses competency groups.
-   - Flags (only those above 0) highlight students and dim the rest in place: "not observed in 3+ weeks" and "with no strength recorded" on By week; "a competency with no evidence" and "no strength recorded" on By competency. A purple diamond marks no strength recorded: at least one observation in the By week window and none a strength. Overdue names are amber and bold (By week). A class with no observations at all shows no flags and no amber names.
-   - Students in roster order, 1 column up to 15, 2 to 30, 3 from 31, fewer when they don't fit; the grid scrolls inside the card and never sideways on the page. When full week cells (34 px) don't fit the columns, By week uses compact 23 px cells if those fit more columns (Colin, 2026-10-22: two columns on Windows laptops and narrower screens): a compact cell still shows up to 3 marks, and a week with more shows 1 mark and the whole "+N". Two columns of 16–30 students now fit from about 1280 px. "+" on a row opens the capture strip in a dialog with the student fixed.
-   - **Hide names** was removed on 2026-10-26 (Colin: "it won't be used and users don't care"). The dashboard has no name-blurring switch. The student cards' untyped dot is an outline, like the grid's.
-5. **An observation can link to a learning-map competency** (`observation_tag`) **with an optional level** ("looks Proficient"). The level is evidence only and never enters a grade. The competency card gets an evidence drawer listing scores and observations on one dated list.
-6. **The student page gets one Evidence panel** (tabs All / By competency / Assessments / Concerns) with the shared capture strip and a timeline strip above it. It replaces "Assignment Feedback" and "Notes & Observations".
-7. **Text pills replace emoji** for type, context and tags on desktop and phone. **Enter sends, Shift+Enter adds a line. Delete shows an Undo toast** instead of a two-click confirm. **Cards show "Quoted in Report N"** when a term rating quotes them, with a "not yet quoted" filter. **A concern observation offers to flag the student.**
+1. **Tags are stored as `observation.dims text[]`.**
+2. **The feed's default is a card list.**
+3. **Capture is roster-first, with one chip strip on every surface,** with `@name`, `#tag`, `!type`, `/starter`. _Starters: see "Sentence starters belong to the teacher"._
+4. **The dashboard has one Observations card.** _Removed: see "Observations off the Dashboard"._
+5. **An observation can link to a learning-map competency** (`observation_tag`) **with an optional level** that never counts. _Level removed 2026-12-06 (decisions/2026-12-06-no-level-on-observations.md)._
+6. **The student page gets one Evidence panel** (All, By Competency, Assessments, Concerns), replacing Assignment Feedback and Notes & Observations.
+7. **Text pills replace emoji. Enter sends. Delete shows an Undo toast. Cards show "Quoted in Report N". A concern observation offers to flag the student.**
 8. **No dictation and no photo attachments this round.**
-9. **Not decided:** whether a multi-student capture becomes one server row. The client keeps fanning out to one row per student until it is; the feed shows "with …" on each.
-10. **Observation cards use FullVision's own vocabulary** (2026-10-19, mockup D2 at [`plans/observation-cards-mockup.html`](plans/observation-cards-mockup.html)), replacing the stripe-and-pill card on desktop, the phone and the student page:
-    - The type is a solid word block (Strength, Growth, Concern in `--score-3`, `--score-4`, `--score-2`, white bold text, 4 px corners) in a fixed 74 px column, so every name starts at the same x. An untyped note is an empty outline. No left stripe, no tinted pills, no chip tags.
-    - The card shows the time only; the day header carries the date and the day's count ("3 observations"). Lists without day headers (the student page) show date and time. Phone day groups read Today, Yesterday, then "Fri, Oct 16".
-    - The meta line goes from lightest to most important: the setting in `--text-3`, a linked assessment in link blue, tags with their dots in `--text-2`, and "Quoted in Report N" as a small outlined stamp at the right.
-    - Desktop delete shows on hover or keyboard focus only. The phone card has no buttons: a faint › says it opens, the whole card opens the edit sheet (which has Delete Observation), the name still filters the feed, and a left swipe deletes with Undo.
-    - **The sticky-note view is gone.** One card style is easier to keep right than two, and the review table leaned toward dropping it.
-11. **The edit window is the same white card** (2026-10-19, mockup D3), replacing the cream lined notebook page:
-    - A folder band (`--bg`, bottom border) holds the three types as tabs, the chosen one filled; clicking it again clears it. The date sits at the band's right. The name follows, then, for a quoted note, "Quoted in Report N. Changes here show in that report."
-    - A plain bordered note box, then one row: Tags (chips with ×, "+ Add Tag" opening the tag popover), then Context as a small menu ("Independent ▾", or a dashed "+ Context") listing the five contexts with None last. Tags come first because they reach the report; context is a note to yourself, and a segmented control made it look required.
-    - **Nothing is written until Save.** Enter saves, Shift+Enter adds a line, Esc and Cancel leave the note as it was; a click outside closes only when nothing changed. The × close is gone (one way out). Delete sits at the left in quiet red and offers Undo.
-    - The phone edit sheet: Cancel / name / Save in the top bar, the type band, the note box, a settings-style "Context · Independent ›" row that opens a picker (None last), tags as chips with "+ Add Tag" opening a tag picker, and a full-width Delete Observation last; every target is 44 px.
-    - The Assignments comment popover keeps its own editor.
-12. **The capture strip** (2026-10-19, mockup D4), on every host (Observations page, Assignments comment popover, student page, competency drawer, gradebook cell and dashboard dialogs):
-    - The type chips sit beside the student, none chosen until picked: dashed when off, tinted in their colour when on. The strip has no folder band and, on the Observations page, the comment popover and the dialogs, no border of its own (Colin, 2026-10-19: the band and its grey border were rolled back; the edit window keeps its band). A Student line above the box, like an email's To line: chips with an initial avatar, name and ×, then "+ Student" and the hint "or type @name". Then the note box and one row: + Starter, Tags (chips and "+ Add Tag"), the same Context menu as the editor (None last), "+ Link ▾" holding + Assessment and + Competency (with its Level), and at the right the blue Add (disabled until there is text and a student). Keep Tags and the "Enter adds" hint were removed (Colin, 2026-10-22): after Add the next note starts with no type, context or tags; Enter still adds. Nine equal chips said nothing was important; an assessment is linked about once a week. Since 2026-10-29 Add clears the students and the link too, so the next note starts empty, and one pick in + Add Tag adds that tag and closes the list (Colin: "after writing a comment, it should reset"; "I want it to just add the one until I click for more"). A host's locked student or assessment stays.
-    - Every host keeps its pre-fill and lock (a fixed student shows without ×, a fixed assessment drops out of + Link), and all shorthand stays (@name, #tag, !type, /starter).
-    - Starter menus (+ Starter and /) show each starter's type block and, under its text, what it will set (context · tags), with "Edit starters…" and the line "A starter fills the type, context and tags you haven't set."
-    - All chips are square-cornered (4 px); none are pills.
-    - **The phone has one form.** Tapping a student avatar opens a sheet titled with their name: one-tap starter rows with the type block in the feed's 74 px column, then "Write Your Own…", which opens the observation sheet from item 11 for that student. The + button opens the same sheet with a Student row (a searchable picker). For a new note the sheet also has Assessment, Competency and Level rows (the old phone strip's links, pre-filled with the assessment scored today), applies @name, #tag and !type on Add, keeps unsent text, and offers to flag the students after a concern. It no longer offers starters or /starter; the quick menu has them.
-13. **A fourth type, Note** (Colin, 2026-10-19: "Add one more tab that's yellow and called Note"), everywhere the other three are: card blocks, the editor's band, the strip's chips, the phone sheet, the class sweep, starters, the Type filter and phone filter pills, `!note` shorthand, the report writer's counts, the dashboard's marks and key, and the student page's timeline. Order: Strength, Growth, Concern, Note.
-    - **Note is neutral.** It never counts as a strength: the "no strength recorded" flag and diamond ignore it, and the report writer treats it like an untyped note. An observation with no type is still allowed and still an outline.
-    - **Yellow, `--obs-note`** (`#f2c200` light, `#ffd60a` dark), apart from Concern's amber. Solid blocks and tabs take dark text (`--obs-note-on`), since white on yellow fails contrast; yellow text on the surface uses `--obs-note-text` (`#7a5900` light); small marks carry a 1 px `--obs-note-edge` so they hold their shape on white.
-    - On the dashboard a busy week shows Concern, Growth, Strength, then Note, then no type, while there is room.
-    - The live database limits `observation.sentiment` and `observation_template.default_sentiment` to the three old values with check constraints `schema.sql` never recorded; `migrations/20261020_observation_note_type.sql` widens both to include `note`. No server function reads the values.
+9. **Not decided:** one server row per multi-student capture. Until then each student gets a row.
+10. **Observation cards use FullVision's own vocabulary** (2026-10-19): the type is a solid word block, the card shows the time, the day header the date. **The sticky-note view is gone.**
+11. **The edit window is the same white card.** **Nothing is written until Save;** Esc and Cancel leave the note as it was.
+12. **The capture strip** resets after Add, students and link included (Colin: "after writing a comment, it should reset"). **The phone has one form:** a student's sheet of one-tap starters, then Write Your Own.
+13. **A fourth type, Note,** yellow, everywhere the other three are. **Note is neutral:** never a strength.
 
 ## Class dashboard (2026-10-26)
 
-Context: Colin found the dashboard "unattractive and too busy": five boxes of equal weight, two bar charts with numbers inside, Who Needs Help repeating the same names under each competency, and three zero boxes for Missing and Late. One mockup ([`plans/dashboard-clean-mockup.html`](plans/dashboard-clean-mockup.html)), then "upcoming birthdays needs to be in the top bar. a lot of these seem like filler", then "build it". Nothing a teacher could see before is gone; it moved.
-
-1. **A top bar of three cells:** Class Average (the grade as the class shows it, its proficiency word, the change since the last report (2026-11-03, Colin: "Growth Since Last Report and the dashboard's change arrow compare the year-to-date grade at the last report's end date with the year-to-date grade now": the year to date at the end of the latest term that has ended beside the year so far, "▲ 0.4 Since Report 1", none before Report 1 ends), a thin bar of the class by proficiency or letter grade with its students on hover, and the counts under it), Missing and Late (zero says "Nothing is missing or late."; otherwise Missing and Late (Past Due removed by D9), and a click shows those students in Needs Attention), and Upcoming Birthdays (three, full names, day and how many days away). Assessments, Standards Covered and Observed Recently left the top: they were filler there. The count of assessments and standards assessed is one line under Curricular Competencies; who has not been observed is on the Observations card and in Needs Attention.
-2. **Needs Attention replaces Who Needs Help and the Missing and Late list.** One row per student, worst first, with their grade and the reasons in words: below the rule on N of the competencies and the lowest (one competency names it), not observed in N days, no strength recorded (the Observations card's diamond), and missing or late work by title. Filters: All, Below Proficient (the rule's proficiency), Not Observed 3+ Weeks, No Strength, Missing, each with its count. The rule and Change Rule stay. "+ Observation" and "Gradebook →" show over a row's right end on hover or focus. The old Next Steps show as class rows at the top of All. In a Letter class there is no rule and no Below filter, as before.
-3. **Curricular Competencies is a thin bar per competency**, one legend, the average, and "N Below": the competency's students under the rule, shown in Needs Attention with a chip to clear it. A segment still opens its students. A Letter class keeps one average bar per competency. The standards pips are gone; their gaps are in the Next Steps.
-4. **Core Competencies is a list** with each one's count of tagged assessments and their titles on hover.
-5. **Layout:** the top bar; Needs Attention (three fifths) beside Curricular and Core Competencies, as tall as the two of them, its list scrolling inside; they stack below 1100 px. Then Observations across the page: 27 students in two columns at every desktop width, quieter grey week cells with narrow marks, and the flags on the title's line. Then Students.
-6. **Student cards are smaller:** avatar, full name with designations, pronouns and student number under it, the grade (with its proficiency shape), missing work, the flag; a strip of one thin segment per competency, its name and value on hover, with evidence coverage and the trend after it; the observation line. The competency values are in the Grid view and the student page.
+1. **A top bar of three cells:** Class Average (with the change since the last report), Missing and Late, and Upcoming Birthdays (three, with days away).
+2. **Needs Attention replaces Who Needs Help and the Missing and Late list:** one row per student, worst first, with reasons in words and filters by reason.
+3. **Curricular Competencies is a thin bar per competency**, with the average and "N Below".
+4. **Core Competencies is a list** with each one's count of tagged assessments.
+5. **Layout:** top bar, Needs Attention, Observations, Students.
+6. **Student cards are smaller:** name, grade, missing work, flag, a thin strip per competency and the observation line.
 
 ## Sentence starters belong to the teacher (2026-10-22)
 
-Colin, 2026-10-22, from the Class Management redesign. Replaces Observations item 3's "per-class bank" and Duplicate Class copying them (item 8 under Copying a class's grading setup).
+Replaces Observations 3's per-class bank.
 
-1. **One list per teacher, used in every class**: My Sentence Starters, under Observations (`#/observations/starters`), reached from "Edit My Starters…" in any observation box. Class Settings no longer has a Sentence Starters tab, and Duplicate Class no longer copies starters. `migrations/20261022_teacher_sentence_starters.sql`.
-2. **Existing banks merge**: one row per wording (trimmed, any case), the first by class order kept. **Custom tags are dropped from starters**, since each class has its own; dispositions and Core Competencies stay.
-3. **Times Used** counts the observations written from a starter in every class (`observation.template_id`). The "/" menu (headed Most Used) and the phone's quick menu list the most used first; My Sentence Starters keeps the teacher's ↑ ↓ order. A note rewritten after picking a starter doesn't count.
-4. **Save as Starter** beside Add on the desktop strip, and **Also Save as Starter** on the phone's new-observation sheet, keep what is in the box (with its type, context and tags) as a new starter. The observation itself still waits for Add.
+1. **One list per teacher, used in every class:** My Sentence Starters, under Observations. Duplicate Class no longer copies starters.
+2. **Existing banks merge,** one row per wording. **Custom tags are dropped from starters;** dispositions and Core Competencies stay.
+3. **Times Used** orders the menus, most used first; My Sentence Starters keeps the teacher's order.
+4. **Save as Starter** keeps what is in the box as a new starter; the observation still waits for Add.
 
 ## Count only the most recent scores (2026-10-22)
 
-From the Class Management redesign's Grading tab (Grading D, Colin, 2026-10-22).
-
-1. **A class can count only each competency's last N scored entries**: All Scores (the default), 3 Scores or 5 Scores, beside the calculation method. It applies to every method but Most Recent Score, which already counts one; there the menu is off. `course.recent_score_limit`, `migrations/20261022_course_recent_score_limit.sql`.
-2. **The last N by date, before the category split**, so "the last 3" means the competency's last 3, whatever their categories. Unscored work never counts.
-3. **It is grade math**: changing it shows how many students it moves, like a new method. The method examples, the rule box, the plain-words description on reports and the student page, and Copy Grading Setup's Calculation Method all include it. The course % (points and categories) doesn't use it.
+1. **A class can count only each competency's last N scored entries:** All Scores (default), 3 or 5. Off for Most Recent Score.
+2. **The last N by date, before the category split.** Unscored work never counts.
+3. **It is grade math:** a change shows how many students it moves. The course % doesn't use it.
 
 ## Class Averages and statuses (2026-10-22)
 
-Context: the Competencies view, the printed grade sheet and the CSV export each worked out their own Class Average, so a column with a Not Submitted or Excused student could show different averages on screen and on paper, and the export had none. Students' own marks always agreed (all read `calc.js`); only the class-wide number differed. `shared/calc.js` `columnCountedValue`, `classColumnAverage`, `COLUMN_STATUS_RULES`.
-
-1. **One rule, in `calc.js`.** What each student counts for in a column is `columnCountedValue`; every Class Average is `classColumnAverage`, the mean of those values. The gradebook, the printed sheet and the CSV export all call it, and no page decides whether a status counts. `getClassPointsAverage` is the same rule for points work. A browser test (`e2e/class-average-agreement.spec.js`) holds the three to the same numbers.
-2. **A status counts as it does in the student's own grade for that work** (Colin, 2026-10-22). Points and Complete/Incomplete work, as in the course %: Excused is left out, Not Submitted counts as 0. Proficiency work, as in competency proficiency: Excused and Not Submitted are both left out, because missing work is no evidence, not a level of 0 (the BC proficiency scale has none, and BC reports Insufficient Evidence). In a Letter class Missing proficiency and rubric work counts as 0 (7, 2026-11-03). Students with no score are left out.
-3. **A criterion column averages every competency it feeds** (Colin, 2026-10-22). In Rubrics by Criterion, each student's value is the mean of their scores on the criterion's competencies, so each student counts once.
-4. **The NS mark says how it counts**, by the class's grading style (7; 2026-11-03): in a Letter class "counts as 0" on points and Complete/Incomplete work and "counts as 0 in the % and averages, not in competency proficiency" on proficiency and rubric work (Colin: "Say both"), "0 in the course %, not counted in proficiency" in a Both class, and in a Proficiency class "not counted, no evidence yet" on proficiency work and "no evidence yet, 0 in the Class Average" on points work.
-5. **The CSV export prints what the Scores view shows** (`assessmentCellValue`: points as points, levels on the proficiency scale, NS and EXC as such) and ends with a Class Average row under each assessment.
-6. **Level averages follow the class's grading style** (2026-11-01; amended 2026-11-03 by 7). A level average (a category, module or type on the student page, or one assignment's pill) leaves Missing work out in a Proficiency or Both class, points, proficiency and rubric work alike, so a 3 and a Missing read 3.0, not 1.5. In a Letter class Missing work is a 0 level there (1.5), so the level agrees with the % beside it; this replaces the 2026-11-01 rule for Letter classes only. The % still counts the Missing work as 0 (D7). A folder's level follows its competencies and leaves Missing out in every class, Letter included (7).
-7. **Missing follows the class's grading style** (Colin, 2026-11-03: "work labelled as Missing by the teacher count as zero in grade/percent courses, and in proficiency courses as "no evidence" which is the equivalent"; of a Both class, "0 in the %, no evidence in levels"). A Letter class counts all Missing work (points, proficiency and rubric) as 0 in the % and as a 0 level in every level average. A Proficiency class counts it as no evidence in every level average and in competency proficiency. A Both class counts it as 0 in the course % and as no evidence in level averages and competency proficiency. Competency proficiency leaves Missing out in every class, Letter included, and so does a folder's level, which follows its competencies (Colin: "Follow its competencies"); category, assignment-type and group averages count it as 0 in a Letter class. The course % (D7) is unchanged. A column's Class Average follows the grading style too (Colin: "Follow the grading style"): in a Letter class every column counts Missing as 0, proficiency and rubric columns included (`COLUMN_STATUS_RULES.letterProficiency`); in a Proficiency or Both class proficiency and rubric columns leave it out and points columns count it as 0. Earlier that day Colin had answered the narrower question, a Proficiency class's level averages, with "Yes, no evidence there too." (Nov 3 bug sweep: Sofia's Missing Unit 1 Quiz left her competency at 3.0 while its column averaged it as 0.)
+1. **One rule, in `calc.js`:** `classColumnAverage`. The gradebook, printed sheet and CSV export all use it.
+2. **A status counts as it does in the student's own grade for that work.** Points: Excused out, NS 0. Proficiency: both no evidence.
+3. **A criterion column averages every competency it feeds,** each student counting once.
+4. **The NS mark says how it counts** by grading style (Colin: "Say both").
+5. **The CSV export prints what the Scores view shows,** with a Class Average row.
+6. **Level averages follow the class's grading style.** Amended by 7.
+7. **Missing follows the class's grading style** (Colin: "work labelled as Missing by the teacher count as zero in grade/percent courses, and in proficiency courses as "no evidence" which is the equivalent"). Letter: 0 in the % and every level average. Proficiency: no evidence. Both: "0 in the %, no evidence in levels". Competency proficiency and folders leave Missing out everywhere.
 
 ## Buttons and breadcrumbs (2026-10-19)
 
-Context: a UI/UX sweep found solid blue spent on navigation ("Class Management", "← Dashboard", "Edit Student") beside the real action. Plan at [`plans/design-fixes-plan.md`](plans/design-fixes-plan.md), PR B.
-
-1. **One primary action per screen; navigation and settings are secondary.** Solid blue marks the screen's main action only: + New Assessment (Assignments, Gradebook), Add in the capture strip (Observations), Issue Reports… (Progress Reports on the Report Card; it saves a fixed copy, then prints), Print Reports (other presets, Class Summary), Generate Comment and Approve and Next (Term Questionnaire's review screen, the one exception with two: writing the comment and sending it on, per the approved mockup, 2026-10-30), Term Questionnaire (student page), and Save in forms and dialogs. Links to other screens and settings (Class Settings, Edit Student, Student Dashboard) use an outline button or an icon. A screen with no single main action, such as the dashboard, has no solid button.
-2. **Screens under the dashboard keep "Dashboard" lit in the top nav** and show a breadcrumb at the left of their toolbar: "Dashboard › Mei Wong" on a student page, "Dashboard › Class Settings". "Dashboard" links back; there is no separate back button. `renderBreadcrumb` in `teacher/ui.js`.
-3. **No page titles on the five top-level pages.** The nav pill already names them.
+1. **One primary action per screen; navigation and settings are secondary.** Solid blue marks the main action only; links to other screens use an outline button or icon. The Term Questionnaire's review screen has two (Generate Comment, Approve and Next).
+2. **Screens under the dashboard keep "Dashboard" lit in the top nav** and show a breadcrumb ("Dashboard › Mei Wong"); no separate back button.
+3. **No page titles on the five top-level pages.**
 
 ## Text size and casing (2026-10-19)
 
-Context: a UI/UX sweep found text too small and too much uppercase monospace (253 of ~650 dashboard text elements at 10–11 px).
-
-1. **12 px minimum on screen, 14 px body text.** Printed sheets (progress reports, rubric handouts) keep their own print sizes; the progress report preview matches the printout.
-2. **Title Case for labels, headings, buttons, tabs and menu options** ("Class Details", "Upcoming Birthdays", "Save and Next Criterion"), with short words (a, and, for, of, the, to…) lower case. Hints, messages and full sentences stay sentences. This supersedes "sentence case" in Product shape (2026-10-17).
-3. **No uppercase or monospace labels.** Monospace is only for numbers that line up (scores, percentages, counts, student numbers) and codes (QAP, CRT, SCI8).
+1. **12 px minimum on screen, 14 px body text.** Printed sheets keep their own sizes.
+2. **Title Case for labels, headings, buttons, tabs and menu options.** Hints and messages stay sentences. Supersedes Product shape's "sentence case".
+3. **No uppercase or monospace labels.** Monospace only for numbers that line up and codes.
 
 ## Report forms (2026-10-20)
 
-Context: a review of the report printer (three passes; its screenshots of real reports stay out of the repo) measured the Standard preset at three Letter pages per student with page three mostly blank, no Legal paper, colour as the only encoding of a level, no letterhead, and no saved copy of anything printed. Plan at `docs/report-forms-plan.md`.
-
-1. **A class has one report form.** The layout is shared by every student in the class and prints identically for each: same blocks, same places, same type size. Students differ in content, never in typography. There are no per-student layout exceptions.
-2. **Blocks are fixed or flowing.** A fixed block's height is known from the class (letterhead, overall and competencies, the competency table, dispositions, the student reflection, attendance, the return strip). A flowing block's height depends on the student (teacher comment, next steps, observations, assignment grades). Only fixed blocks may sit side by side.
-3. **A flowing block has reserved room and a rule.** When a student needs more than the room, the block grows and pushes the blocks below it down the sheet and onto the next side, or continues its own text on the next side. Nothing is shrunk, clipped or hidden. When it is empty, the form's rule applies to everyone: print the box with lines, or leave it out.
-4. **A form is a sheet.** Letter by default, Legal as an option, front and back. A student whose content overruns gets a Continued sheet, whole blocks only, its back left blank. Duplex is safe by construction.
-5. **The Parent / Guardian Response and the student reflection keep their wording.** Colin wrote those blocks for the school; no redesign changes a word of them. Layout work may move the response block to the bottom of the back, below a cut line, so the family keeps the report and returns only the response; the text on it stays as it is.
-6. **Levels print as dots and a word** (●●●○ Proficient), in black. Colour is never the only encoding of a level. Dimensions with no rating in the term are left off; a competency row with no evidence says so in words.
-7. **The letterhead names the school, class and block, the report by its school name ("Nov Report Card"), the term dates, the teacher and the student number.** Every page carries a running footer with the course, report, teacher, student and page.
-8. **Page Studio is the Progress Reports screen.** A palette of blocks on the left and the previewed student's pages at paper size beside it; a selected block carries its own small toolbar (Options, Leave Off, Remove) and there is no third pane (the review's Mockup A, on a page grid; 2026-10-21). A page is a grid of 12 columns and 20px rows and every block owns a rectangle on it: the teacher drags a block from the palette or on the page to where it goes and drags its edges or corner to size it; the blocks it lands on move down out of its way, a block whose content needs more than its box pushes what is under it down and onto the next page, and a block adapts what it shows to the width it is given; the form decides nothing a teacher did not. The toolbar carries the report, Paper, Pages per student, the class count and Print Reports (Ink, Colour / Black, is gone: reports always print black and white, rule 6, so the screen shows the sheets as they print; Colin, 2026-11-03, Nov 3 bug sweep); the student list is hidden on this screen because the picker is in the toolbar. Labels, not sentences: the screen carries one hint line and no explanatory text. Brief and Detailed are gone; a class that was on Brief opens on the Interim Update template. The Class Summary tab is gone. Replaces the list editor and the setup list of 2026-10-20, which Colin rejected as nothing like the mockup he approved.
-9. **Printing saves a copy.** Print Reports saves a fixed copy of every report (`report_issue`) and then prints; a reprint uses the copy, not later scores. The copy picker lists them as "Printed Oct 20, 2:09 p.m.". There is no separate "Issue" step or word anywhere on the screen. Sending a report by email, later, is a second output of the same copy.
-10. **Sending a report emails a link, not the report.** The copy stays in Canadian storage; the family opens it with the student's birth date for 30 days; the email names the teacher and school and carries no grades. Print stays the default; sending is opt-in per family with a guardian address on file. Built only after the district's position on teacher-to-family email is checked.
-11. **Plain labels:** "1 sheet / 2 sheets", "No comment", "Fit Content / Fixed", "Page 1 of 2", "Print Reports". Not "pp", "proof", "fit all" or "issue". ("Black / Colour" went with the Ink toggle; Colin, 2026-11-03.)
-12. **Attendance and dispositions print as the teacher entered them, in one vocabulary** (2026-10-27; replaces "Reports carry no attendance", 2026-10-20). Attendance is its own block, fed by the two totals the teacher copies from MyEd into the Term Questionnaire (classes absent, times late); it is on the default Report Card beside Missing Work, as BC's written learning update requires, and prints nothing for a student whose totals are not entered. Learning Dispositions use one frequency scale everywhere — the questionnaire's rating pills and the printed report: Rarely · Sometimes · Usually · Consistently. "Developing" means proficiency only.
-13. **Front and Back, in rows** (2026-10-27; replaces 2, 3, 4 in part and 8). Colin, after building reports on the grid in Demo Mode: "most of the functionality of this page doesn't work… teachers are really frustrated"; no column grid, horizontal rows like the earlier page, the block bar on the left. The audit (a Claude session artifact, "Progress Reports Audit", and the mockup canvas "Progress Reports"; neither is in the repo) measured every block for all 27 Demo students and found the grid's four rules (content beats size, fill beats size, shove and flow, settle) made every drag a suggestion. The model is now sides of rows. A report is a Front and a Back (and any page the teacher adds). Each side is a stack of rows; a row is one block at Row width (720 px) or one or two at Side by Side width (354 px), 12 px apart. Any block may go Side by Side except the Letterhead, the two Reflection forms and the Response. A block keeps its side for every student; its height is what the student's content needs, so rows close up and the room left stays at the bottom of the side. The Letterhead is always first on the Front; the Response always last on the Back, docked to the bottom. Writing room is in lines: the Teacher Comment's (3–16, default 10) rule the box when a student has no comment; the Response's comment box (1–8, default 3). A side that is too full for one student carries its last rows onto a Continued side for that student only; a block taller than a whole side prints after the report on as many sides as it needs (a table cut at its rows). Two Side by Side blocks in a row take the taller one's height. The sheet has no running footer; the page padding is 24 px top, 48 px sides, 36 px bottom. Every side after the Front that prints anything (the Back, a Continued side, an After the Report side, an added page) starts with one plain line naming the student as the letterhead prints the name, the class and block, then "(continued)", so a sheet printed single-sided can be matched to its student; the room for it is kept on each of those sides, so the Front is the only side with the whole height, and a row too tall for a side under the line prints after the report (Colin, 2026-11-03, asked whether the line should go on Continued, After the Report and single-sided Back sides: "Yes, all three"; Nov 3 bug sweep). The toolbar's Pages (1 · 2 · Auto) is Sides (Front Only · Front and Back); + Page adds a side. The fit line counts sheets ("1 sheet for all 27 students"; "2 sheets for 3 students" opens Everyone). The palette ticks blocks on the report (a click finds the block), greys a block with no room on any side for every student with the reason, and lands a new block on the Front when it has room, else the Back with a toast that says so. The selected block's card sits in the gutter beside the page: where it is, Lines, Size (Row · Side by Side), Move Up, Move Down, Move to Back / Front, Options, Leave Off and Remove. Every change has Undo. No sizes in grid units, no meters, no percentages, no S/M/L. Saved v5 grid forms migrate on read: blocks in (row, column) order become rows, two half-wide blocks on one grid row a pair, a comment's rows its lines. Drag and drop between rows and beside a block, real-size previews from the palette, the rebuilt blocks (Proficiency, Assignment Grades as rows, Progress in One Area, Next Steps, Ways to Support at Home, Attendance, Missing Work, Learning Dispositions on Rarely–Consistently, Self-Assessment and Goal) and the Term Questionnaire's new comment builder follow in their own PRs (`docs/report-forms-plan.md` Phase 8).
+1. **A class has one report form,** the same layout for every student. No per-student layout exceptions.
+2. **Blocks are fixed or flowing.** _Replaced in part by 13._
+3. **A flowing block has reserved room and a rule.** Nothing is shrunk, clipped or hidden. _Replaced in part by 13._
+4. **A form is a sheet:** Letter by default, Legal as an option. _Replaced in part by 13._
+5. **The Parent / Guardian Response and the student reflection keep their wording.** Colin wrote them.
+6. **Levels print as dots and a word,** in black. Colour is never the only sign of a level.
+7. **The letterhead names the school, class and block, the report by its school name ("Nov Report Card"), the term dates, the teacher and the student number.**
+8. **Page Studio is the Progress Reports screen.** _Replaced by 13._
+9. **Printing saves a copy;** a reprint uses it. No "Issue" step or word.
+10. **Sending a report emails a link, not the report,** opt-in, after the district's position is checked. The family opens it with the birth date for 30 days; the email carries no grades.
+11. **Plain labels:** "1 sheet / 2 sheets", "Page 1 of 2", "Print Reports"; not "pp", "proof" or "issue".
+12. **Attendance and dispositions print as the teacher entered them, in one vocabulary:** Rarely · Sometimes · Usually · Consistently. Attendance is its own block from the totals copied from MyEd. "Developing" means proficiency only.
+13. **Front and Back, in rows** (2026-10-27). Colin: "most of the functionality of this page doesn't work… teachers are really frustrated." Sides of rows; a block is full width or Side by Side. Letterhead first, Response last; overflow goes to a Continued side; every side after the Front names the student.
 
 ## Assignment Grades leaves out work not yet due (2026-11-03)
 
-Colin: "Assignment Grades on This Term leaves out work dated after today, like Year to Date and Last 10." (Colin, 2026-11-03.) Year to Date always left it out and Last 10 did from #834, but This Term listed every piece dated in the term, so work made ahead of time printed as dashes. Every range now drops work dated after the class's today (`courseToday`), and after the report's end when that comes first; undated work still shows. The block's Course Grade and its category headings are the year to date as of the report's end (Reporting periods 2, 2026-11-03), so the grade over the Year to Date list counts the same pieces; before, they were the term's alone.
+Colin: "Assignment Grades on This Term leaves out work dated after today, like Year to Date and Last 10." Undated work still shows.
 
 ## Term Questionnaire (2026-10-28)
 
-14. **The questionnaire is rebuilt around the comment** (2026-10-28; canvas "Term Questionnaire Mockup", version 19; plan `docs/questionnaire-plan.md`). One student at a time, the whole picture on one screen: the roster rail, the student strip (About Me, the goal, attendance from MyEd), what FullVision has (Growth, Observations, the student's Voice), the Comment Bank, and the Teacher Comment pinned on the right, filling the column so the whole comment can be read (Colin, 2026-10-28: no BC Written Learning Update card; teachers know what is required). The bank supplies wording in BC's four parts (Work Habits; Where they are now; Where they need to go; How they will get there), each sentence filled in for the student and offered only when the data it names exists. **Generate** assembles a draft from those sentences (an opening, the habits, where they are now, the next step, home or class, a closer), varied across classmates and repeatable, and the teacher edits it; no model writes a sentence (Colin, 2026-10-28, correcting an earlier reading of his "completely unrealistic" remark, which was about something else: "there must be a generate button and a large, high-quality bank"). The bank is large and grows rather than the generator when drafts read thin. The comment is plain text that prints as paragraphs; the rich-text toolbar goes, and a comment saved as HTML reads as text. Six work habits (Completes Work; Comes Ready and Uses Class Time; Works With Others; Takes Part; Uses Feedback; Uses Devices Well) on Rarely · Sometimes · Usually · Consistently, with Not Seen, replace the nine disposition pills and the Quick Profile; Completes Work starts from the assignment record; the printed Learning Dispositions block lists those six (extends 12). A comment is Approved by the teacher: the roster says Needs Approval until then, the toolbar counts Ready, an edit after approval clears it, and nothing stops printing. Attendance stays the two totals to date; its sentences come from the bank. The questionnaire asks only for what the class's report prints (Questions: "Where Each Block Gets Its Content"). Report names stay "Report N"; levels and changes print through `calc.js`. The habits part of a Generate draft is written for families, who never see the six ratings (Colin, 2026-11-04: they "don't know what 'the six work habits' even are"): two or three sentences that say what the student does, in the words of each habit's hint, at Consistently, then "usually", or "some days" when nothing is higher, and the one or two habits that would help most when any is rated Sometimes or Rarely; never "work habits", "six", "excellent", "good" or a rating word (`habitPlan` in `teacher/comment-bank.js`). A blank habit is unrated and never named.
+14. **The questionnaire is rebuilt around the comment.** One student per screen: the roster, the student strip (About Me, the goal, attendance), Growth, Observations, the student's Voice, the Comment Bank, and the Teacher Comment pinned at right. Bank sentences come in BC's four parts (Work Habits; Where they are now; Where they need to go; How they will get there), each offered only when the data it names exists. **Generate** builds a varied draft from bank sentences for the teacher to edit; no model writes a sentence (Colin: "there must be a generate button and a large, high-quality bank"). The comment is plain text. Six work habits (Completes Work; Comes Ready and Uses Class Time; Works With Others; Takes Part; Uses Feedback; Uses Devices Well), rated Rarely · Sometimes · Usually · Consistently or Not Seen, replace the disposition pills and the Quick Profile, and print in the Learning Dispositions block. A comment is Approved by the teacher; an edit after approval clears it, and nothing stops printing. The questionnaire asks only for what the class's report prints. The habits part of a draft speaks to families: what the student does, never "work habits", "six" or a rating word (Colin, 2026-11-04); a blank habit is never named.
 
-15. **The best piece backs up the strength** (Colin, 2026-11-02). Of the pieces tied at the top mark (as the level prints), Generate's best piece is one scored on the strongest competency; then the higher mark, then the most recent, as before. Only the "strongest" gate counts, not a tie at the top, whose named skill rotates across classmates and would move the best piece between sessions.
+15. **The best piece backs up the strength** (2026-11-02). Of pieces tied at the top mark, the best piece is one on the strongest competency, then the higher mark, then the newest.
 
-16. **Never block a teacher's own choice** (Colin, 2026-11-02: "teachers should still be able to manually select sentences that have been used for classmates. don't block users from custom actions like that."). Generate keeps its rules (the facts, least used first, one sentence per skill), but anything the teacher picks or writes goes in. In Browse Sentences, Use is on for every row: a sentence that does not fit the student goes in as the row shows it, as the teacher's own sentence, never checked against the marks. Use adds the sentence (at the gap Browse was opened from, else after the rows of its step) and never takes another row's place, so the teacher can make the comment as long as they like (Colin: "when i'm browsing sentences, i should be able to add ones i like, and make the comment longer"); a sentence is swapped from its row's Other Ways to Say This. "Used for N classmates" is information only.
+16. **Never block a teacher's own choice** (Colin, 2026-11-02: "don't block users from custom actions like that"). Generate keeps its rules, but anything the teacher picks or writes goes in, even a sentence used for classmates. Browse Sentences' Use adds a sentence without replacing another, so a comment can be as long as the teacher likes.
 
-17. **No length limit on a comment** (Colin, 2026-11-02: "i don't care about comment maximum length for myedbc - don't restrict users"). Approve and Next stays on and Generate never cuts a draft to fit. Supersedes the character limit's blocking from plan PR 8. The character limit box is gone (Colin, 2026-11-26: "get rid of the character limit box, i don't think anyone will use it"): the count is plain text, a limit saved before is not read (it stays in report_config, untouched), and nothing turns it orange. Nov 27 (Colin: "teachers can add whatever they want. this isn't a babysitting app forcing best practice"): Write Comments shows no style warning of any kind, so no note for sentences that open alike (Vary Them), none for a habit named twice (Remove One), none for a sentence over 20 words, and no "Starts like your last sentence" in the bank sheet. Warnings stay only for what is untrue or required.
+17. **No length limit on a comment** (2026-11-02). Generate never cuts a draft; the character limit box is gone (2026-11-26). No style warnings of any kind (Colin, Nov 27: "this isn't a babysitting app"); warnings only for what is untrue or required.
 
 ## Competencies scoring (2026-11-03)
 
-New Assessment's Scoring has a fourth choice, Competencies, after Rubric, Points and Complete/Incomplete (Colin, 2026-11-03; Nov 3 bug sweep, step 4 group 3 #24): each tagged competency is scored Emerging to Extending, with + and −, and no rubric. It is what proficiency work with no rubric always was (no scoreMode, no rubricId, the tags), so its scores and the grade math are unchanged; only the form tells it from Rubric, and work with no rubric opens on it. It needs at least one tagged competency: the form says so and Create stops until one is tagged (an older untagged piece still saves an edit that leaves its scoring and competencies alone). Moving between Rubric and Competencies asks first only when a chosen rubric would be dropped. The card is offered only in a class with competencies.
+Scoring gets a fourth choice, Competencies: each tagged competency scored Emerging to Extending, with + and −, no rubric. It is what proficiency work with no rubric always was, so grade math is unchanged. It needs at least one tagged competency; offered only in a class with competencies. Switching between Rubric and Competencies asks first only when a chosen rubric would be dropped.
 
 ## Term Questionnaire: At a Glance and Observations (2026-11-03)
 
-Planned from the canvas "Term Questionnaire Mockup" (https://claude.ai/artifact/NY2EwwiZ8Ug6GiPqj4hHnV, top row) and Colin's answers on Nov 3; build plan `fullvision-questionnaire-glance-plan.md` (Colin's home folder, not in the repo).
-
-18. **At a Glance sets up the comment.** Three Skills rows (Strongest, Next step, Biggest change), three Work rows (Best piece, Missing, Late), then View All N Skills; the sub-line is "So far this year · change since the Term 1 report". Each skill row gives the figure, the pieces and the change ("3.3 · 5 pieces · ↑ from 3.0"; Biggest change "2.8 → 3.2 · 11 pieces") and the word in the level's colour, all through `formatLevel` and `levelText`. Strongest is the comment's strongest, or the highest skill with 3 or more pieces when none clears the comment's half-step gate (Colin: "Show the highest anyway"); the comment's own strongest and next-step rules do not change. Best piece is the comment's, so the card and the sentence name the same piece. With no earlier report the change parts and Biggest change are left out.
-19. **Counting is the comment's: the year to date as of the report's end** (Year-to-date grading, 2026-11-03). At a Glance's skills, Missing and Late read the same facts as Generate (`CommentBank.facts`: its competencies, record and missing work), so there is one rule; the earlier report's last day is a marker ("change since the Term 1 report", "16 since the Term 1 report"), never a filter, and there is no new term switch. Each skill's change is its year-to-date level at the earlier report's end (as Growth Since Last Report prints it) beside its level now. A piece labelled Missing in an earlier term still counts in the comment and the record (Year-to-date grading 3), and no missing-work sentence that says "this term" is offered while one of the pieces is from outside the term.
-20. **An Observations card and a drawer.** Below At a Glance, above the student's Voice, one card of a fixed size: the counts by type (Strength, Growth, Concern, Note, All), the newest three observations as the Observations page's card without a delete button, View All N. It is for reading only; nothing on it feeds Generate. The card's types, View All and rows open a drawer over the left column only, edge to edge with its own scroll, so the Teacher Comment stays beside it: every observation so far this year by month (headings stay in view), the earlier report's line where it fell, a type filter, a search box over text, tags, linked work, context and type, rows cut to four lines with Show More. View All Skills opens the same drawer with every skill by curriculum folder. ✕ or Escape closes it; opening it does not move the page.
-21. **The right column stays in view.** Side by side, the Teacher Comment, Attendance and Sentences stay at the top while the left column scrolls, and scroll on their own when taller than the window. Hiding the student list widens the left column (470 → 710 px at 1440); the right keeps 662. Under 1281 px the columns stack as before. Reports are desktop only: nothing new on the phone app (Colin, Nov 3).
+18. **At a Glance sets up the comment.** Skills rows (Strongest, Next step, Biggest change) and Work rows (Best piece, Missing, Late), each skill with its figure, pieces and change since the last report, through `formatLevel`. Strongest and Best piece are the comment's own, so card and sentence agree; with none clearing the comment's gate, Strongest is the highest skill with 3 or more pieces (Colin: "Show the highest anyway"). With no earlier report the change parts are left out.
+19. **Counting is the comment's: the year to date as of the report's end** (Year-to-date grading). The earlier report's end is a marker, never a filter; no term switch. No missing-work sentence that says "this term" is offered while a missing piece is from outside the term.
+20. **An Observations card and a drawer.** Counts by type and the newest three observations, read-only; nothing on it feeds Generate. Its drawer covers the left column only, so the Teacher Comment stays beside it.
+21. **The right column stays in view** while the left scrolls. Reports are desktop only; nothing new on the phone (Colin, Nov 3).
 
 ## Attendance when an earlier report is blank (2026-11-03)
 
-Colin: "Year total, no 'this term'." Attendance is entered as totals to date, and this term's share is the total less the last earlier report’s (`getTermAttendance` in shared/data.js; Colin, 2026-10-24). When there is an earlier report (a reporting term before this one, or with no terms set, Report 2 or later) but its attendance is blank, this term's share is unknown; the total is no longer called "this term" (the Nov 3 bug sweep found Generate writing "This term, she has been absent for 14 classes" from a year total of 14). In that case Generate states the year total, using only the attendance sentences that don't say "this term" (h63 and h69 say "so far"; h74 and h75 give no time), and a teacher's own attendance sentence that says "this term" is not offered. The printed Attendance block prints the totals under "Year to Date" instead of "This Term" (the fix agent's call to match; Colin can reverse it). When the earlier report has its totals, or there is no earlier report, nothing changes.
+Colin: "Year total, no 'this term'." When the earlier report's attendance is blank, Generate states the year total, offers no sentence that says "this term", and the printout heads it "Year to Date" (the fixer's call; Colin can reverse it). _Replaced by "The comment says the year, not the term" 1._
 
 ## One Print Box (2026-11-29)
 
-Context: the print dialogs had grown apart. Print Reports had no preview and offered only the whole class, even with one student on the canvas; Print Rubrics and Print Scores had the preview on the right, picture tiles and a grey line under each choice; Print Grades had the preview on the left and all-caps group names; Sticker Sheets was a full screen. Colin: "The print menu is not at FullVision design or UX standards." The council and four teachers reviewed them on the board "Print Dialogs: One Style", and Colin approved it ("build it").
+Every print dialog is drawn in One Print Box (Colin: "The print menu is not at FullVision design or UX standards").
 
-Decision: every print dialog is drawn in One Print Box (`teacher/print-box.js`, its behaviour `teacher/print-box-bind.js`, `teacher/print-box.css`).
-
-1. **One layout.** The title and what is printed across the top; the page's preview at the left with Previous and Next Page; the settings at the right; across the foot a line saying what comes out, Cancel, and a Print button that names the pages (Print 7 Pages; on Legal, Print 7 Pages on Legal). 960 by 720 at most, so it fits a school Dell at 1366 × 657 without scrolling. Preview left and Print last at the bottom right, as in Chrome, Edge and macOS.
-2. **Four sections, always in this order:** What to Print, Students, Page, Include. A section shows only when it has a choice. Names are Title Case words, never all caps.
-3. **Three controls.** A menu row for a list, a segmented switch for two or three short choices, an on/off switch for each Include. No explaining line under a choice: the preview does the explaining. The Legal step and Print at 100% stay, because they prevent mistakes.
-4. **Which Students starts on what the teacher was looking at:** one student on the canvas, This Student, named; otherwise the class.
-5. **Student Cards and DIBELS' Print Class Sheet stay as they are:** there is nothing to choose, and a card's code is never shown on a screen (Student cards, 9).
-
-Print Grades moved first; Print Rubrics and Print Scores, Print Reports and Sticker Sheets follow, one pull request each.
+1. **One layout.** Preview left with Previous and Next Page, settings right, and Print last at bottom right naming the pages ("Print 7 Pages on Legal"); at most 960 × 720 to fit a school Dell without scrolling.
+2. **Four sections, always in this order:** What to Print, Students, Page, Include; each only when it has a choice. Title Case names, never all caps.
+3. **Three controls.** Menu, segmented switch, on/off switch; no explaining lines, the preview explains. The Legal step and Print at 100% stay.
+4. **Which Students starts on what the teacher was looking at:** one student on screen opens on This Student, named; otherwise the class.
+5. **Student Cards and DIBELS' Print Class Sheet stay as they are:** nothing to choose, and a card's code never shows on screen.
 
 ## Printed class grade sheet (2026-10-20)
 
-Context: Colin asked for a class grading spreadsheet that prints like MasterGrade did: student names down the left, assignment titles and dates across the top, a class header, narrow margins, and options when Print Grades opens. The layout follows what MasterGrade, Easy Grade Pro, Gradekeeper, MyEd's Blank Grading Sheet and paper class record books share. `teacher/grades-print.js`.
+A class grade sheet that prints like MasterGrade: names down the left, assignments and dates across the top.
 
-1. **Print Grades on the Gradebook toolbar** (an outline button, beside Export) opens a dialog: Term (All Time, each reporting term, Custom Dates), Assessments (All, Shown in the Gradebook when filter chips are on, Pick), Scores (As Entered, Levels Only, Points and Levels, Blank Scores), Show (Late Marks, Class Average Row, Category Averages, Overall Grade, Student Numbers), Sort By, Paper and Text Size. A status line gives students, columns and pages before printing.
-2. **Landscape only, Letter or Legal, 0.4 in margins.** Paper is remembered per class on this device under the same key as the Reports page, so one choice serves both. The other choices are remembered on this device; term and assessments follow the gradebook when the dialog opens.
-3. **The sheet:** a header with the school (when the class uses a school's terms), class and block, teacher, counts and scores setting at the left, the term and its dates, the date printed and the students and columns on the page at the right. Columns are numbered and grouped under a band per category in category order (no category last), by date within it; each has its number, title on up to three lines, month and day, and "/n" for points work. A title that does not fit prints in full in the page's key with its date. At the right: one average per category, then Overall. A Class Average row at the foot. A heavier rule after every fifth student. Footer: class, term, teacher, Page N of M.
-4. **Cells print what the Scores view shows.** Both read `assessmentCellValue` in `shared/calc.js`. NS and EXC replace the score, Late adds an L, ✓ and ✗ are Complete and Incomplete, — is no score. Category grades come from `categoryGradeText` (level, %, or both, by the class's grading style), the overall from `studentGradeSummary`.
-5. **A term is the year to date as of its end** (2026-11-03; replaces "Averages follow reporting terms", Colin's decision on year-to-date grading, Reporting periods 2 and 3). The Term menu is All Time, "Term N Year to Date" for each reporting term (up to that term's end, undated work included) and Custom Dates. A term choice prints the columns up to its end and reads the Final Grade as of it, then puts back whatever was in view. The menu opens on All Time, the gradebook's year so far. Custom Dates chooses the columns only (undated work by its own switch); the Final Grade is off for it.
-6. **Pages are counted, not measured.** Students are cut into even blocks that fit a page's height, columns into even blocks that fit its width with the summary beside the last; pages run every column page of one student block before the next. The dialog's count is the printed count (Demo Mode: 3 Letter pages, 2 Legal, 2 Letter at Compact).
-7. **Black and white, labels and numbers only.** No shading and no explanatory text on the sheet; the key carries the marks it uses and the titles it cut.
-8. **Portrait, filled, laid out like MyEd's class list** (Colin, 2026-10-20, after seeing the landscape sheet: "it should be portrait, and fill the page", with MyEd's "BC Class List with Grid" as the model). Supersedes the landscape layout in 2, 3 and 6. Letter or Legal, portrait, 0.3 in margins. The header is MyEd's: a rule, the school at the right, "Class Grade Sheet" centred, Page N of M at the left and the date and time printed at the right, a rule, then Class, Teacher, Block, Term, Students and Scores in fixed places (a field with no value keeps its label). Pupil # and Name run down the left. Each assessment's title turns to read up its column, on up to two lines, with its month and day and "/n" under it, under the category band. Rows stretch to the foot of the page and columns to its right edge; a small class gets blank rows and blank columns to fill the rest, for writing in. Each column page of a group of students has the same row height, so pages line up side by side. Pupil # is on by default. Column numbers and the cut-title key are gone; the key lists the marks only.
-9. **Assignments only** (Colin, 2026-10-20: "Teachers only need the assignments, not the proficiencies on the far right"). Supersedes the category averages and Overall in 1, 3, 4 and 5: the sheet prints no category or overall grades, and no count of the class by overall grade. The Class Average row under each assignment stays.
-10. **Final Grade, and names or numbers** (Colin, 2026-10-20: "There should be an option to only print student numbers instead of names, and to include final grade"). Amends 9: the class's overall grade prints as a Final Grade column at the far right of each group of students' last page (through `studentGradeSummary`, so a level, a letter and %, or both, by the class's grading style), with the class's grade in the Class Average row. On by default; off for Custom Dates and a blank sheet. Category averages stay off. The Students choice is Pupil # and Name, Name Only or Pupil # Only (for a sheet that goes on a wall or to a sub), and Sort By adds Pupil #.
-11. **True Letter and Legal paper.** The print rule names the paper and portrait (`size: legal portrait`) rather than giving inches, so the browser's print dialog picks the Legal tray and does not offer landscape; a Legal sheet had printed shrunk onto a landscape page with wide margins.
-12. **Blank Grid** (Colin, 2026-10-21: "give me the option to print just a blank grid that I can fill in myself by hand"). A third Assessments choice prints the roster on an empty grid with blank columns filling the page width; any choice that leaves no columns, such as a class with no assessments, prints the same grid, so Print is on whenever the class has students. It follows Students, Sort By, Paper and Text Size; Final Grade, Class Average Row, Late Marks and Blank Scores do not apply and are greyed out.
-13. **The dialog is a preview beside a settings list** (Colin, 2026-10-21, mockup D of four). At the left, the title and class, a picture of the first page as the choices print it, the page count and paper ("1 page · Letter") with the students and columns under it, and Cancel and Print. At the right, rows in three groups, Content, Students and Page: a row's value opens a small menu of its choices, on or off choices are switches. Supersedes the status line in 1. Custom Dates shows From and To under Term; Pick Assessments shows its list under Assessments. Blank Grid gains a Columns stepper: the grid prints that many blank columns stretched across the page, from 1 to as many as fit; left alone it shows and prints the count that fills the page, as before. The note under Legal paper is gone (11 makes the browser pick Legal).
-14. **Blank Gradebook and Attendance** (Colin, 2026-10-21: "I meant the ability to print a gradebook that's just the blank grid, including the assignment list along the top … you could even add a toggle to add dates so that teachers can use it as an attendance sheet"). Supersedes 12 and the Columns stepper in 13. Blank Grid leaves the Assessments menu; Blank Scores becomes the Blank Gradebook switch, which prints the sheet the Term and Assessments choices give, titles, dates and "/n" across the top, with every score box empty (a saved Blank Grid choice opens as Blank Gradebook). A Blank Attendance switch under it prints an Attendance Sheet: school days across the top, Monday to Friday, from the Monday of the week it is printed (the coming Monday on a Saturday or Sunday), as many as fit the page's width at its narrowest columns, partial last week included. Each week has a "Week of" band and a 2 pt rule before it; a week of fewer than three days on the page keeps the rule and leaves its band empty. The header reads Dates and School Days where it reads Term and Scores. Day heads are shorter than title heads (0.85 in at Normal) and a size up. No holidays: the sheet does not know the school calendar. While Blank Attendance is on, Term, Assessments, Scores and Blank Gradebook are greyed, as are Final Grade, Class Average Row and Late Marks under either switch. A class with no assessments still prints the empty grid of 12. Neither switch carries a hint line (Colin, 2026-10-21). Scores is Proficiency, Percentages or Points (Colin, 2026-10-21: "Either print class grades on the proficiency scale or class grades as numbers … proficiency, percentages, points"; "proficiency", not "level", is the word teachers use). Proficiency prints every score on the 1–4 scale (points converted through the class's scale), Percentages every score as a % (points out of the most; a proficiency as level ÷ 4, the course's rule), Points prints points as points and other work as the gradebook shows it. Complete/Incomplete and status marks print the same under all three, and the Class Average row follows the choice; the Final Grade column still follows the class's grading style (rule 3). The menu opens on the class's grading style, Percentages for a Letter class and Proficiency otherwise, and is no longer remembered across classes. Supersedes As Entered, Levels Only and Points and Levels, and the two-line points-over-level cell. The page picture draws a stroke for each titled column and the heavier rule where a category or week begins.
+1. **Print Grades on the Gradebook toolbar** opens the dialog: Term, Assessments, Scores, Show, Sort By, Paper and Text Size.
+2. **Landscape only, Letter or Legal, 0.4 in margins.** Replaced by 8. Paper is remembered per class, shared with Reports.
+3. **The sheet:** a class header, columns grouped by category then date, category averages and Overall, a Class Average row. Layout replaced by 8, averages by 9.
+4. **Cells print what the Scores view shows,** through `assessmentCellValue` in `calc.js`: NS and EXC replace the score, Late adds an L, ✓ and ✗ are Complete and Incomplete.
+5. **A term is the year to date as of its end** (2026-11-03). Term N Year to Date prints the columns up to that term's end and the Final Grade as of it. Custom Dates picks columns only, with no Final Grade.
+6. **Pages are counted, not measured.** The dialog's count is the printed count.
+7. **Black and white, labels and numbers only.** No shading or explanatory text; the key lists only the marks it uses.
+8. **Portrait, filled, laid out like MyEd's class list** (Colin: "it should be portrait, and fill the page"). Letter or Legal, 0.3 in margins, MyEd's header, Pupil # and Name down the left, titles turned up each column; rows and columns stretch to fill the page, with blank ones for writing in.
+9. **Assignments only** (Colin: "Teachers only need the assignments"). No category or overall grades; the Class Average row stays.
+10. **Final Grade, and names or numbers.** Amends 9: a Final Grade column through `studentGradeSummary`, on by default (off for Custom Dates and blank sheets); Pupil # and Name, Name Only or Pupil # Only.
+11. **True Letter and Legal paper.** The print rule names the paper and portrait, so the browser picks the Legal tray.
+12. **Blank Grid.** The roster on an empty grid to fill in by hand. Replaced by 14.
+13. **The dialog is a preview beside a settings list.** Now drawn in One Print Box (2026-11-29).
+14. **Blank Gradebook and Attendance** (2026-10-21). Replaces 12. Blank Gradebook prints the chosen columns with every score box empty. Blank Attendance prints school days Monday to Friday from the week printed, with no holidays (the sheet doesn't know the school calendar). Scores is Proficiency, Percentages or Points ("proficiency" is the teachers' word), opening on the class's grading style; the Final Grade still follows the grading style.
 
 ## Assignment feedback (2026-11-01)
 
-1. **One comment on a piece of work: the Overall Comment** (Colin, 2026-11-01, on seeing a comment field and an Observations button on each points row: "why are there two places to enter feedback for one assignment?"; "the comment that goes at the bottom of the assignment is the overall comment"). The Overall Comment (`score.comment`) is the feedback on the work. It is the one feedback box in every grading view (whole-class grid, one-student tiles, grader dialog, points and Complete/Incomplete rows), saves before or after any level, and is what prints at the bottom of the rubric handout and under the assignment on the Quick Report. Per-criterion rubric comments stay.
-2. **Observations are a separate record.** A teacher's observation log; an observation may be linked to an assignment, but it is not the comment on the work. The Assignments Comment button and the grader dialog's Overall Feedback list, which wrote and showed only observations, leave the grading views; observations are added from the Observations page. The report's Observations card is unchanged.
-3. **Nothing printed changes.** The observations that had been printing as feedback on work (45 on 2026-11-01) are copied into the empty Overall Comments of that work by `migrations/20261101_observations_to_overall_comment.sql`; the observations themselves stay. Printing reads the Overall Comment and, until the migration has run, falls back to the linked observations when it is empty; the fallback is removed after.
+1. **One comment on a piece of work: the Overall Comment** (Colin: "why are there two places to enter feedback for one assignment?"). It is the one feedback box in every grading view and is what prints on the rubric handout and the Quick Report. Per-criterion comments stay.
+2. **Observations are a separate record,** never the work's comment; they are added from the Observations page.
+3. **Nothing printed changes.** Observations that printed as feedback were copied into empty Overall Comments; the observations stay.
 
 ## Set Everyone To (2026-11-03)
 
-Context: the Nov 3 bug sweep found Set Everyone To overwrote scores already entered with no warning, and its Undo didn't always put them back. Colin: "should only set unscored and ignore those who are scored and should have an easy undo", then "and maybe an 'are you sure' before it takes effect".
-
-1. **It sets only cells with no score yet.** A score already entered is never replaced. On a rubric each criterion is its own cell: a student with one criterion scored gets the rest set. Students marked Missing or Excused are left out. Late students are set like anyone (Colin, 2026-11-03: "Fill Late students").
-2. **It asks first, with the count.** The dialog says how many it will set and that scored ones stay ("Set 13 criteria with no score yet, for 7 students, to Proficient? Criteria already scored stay as they are."), and how many Missing or Excused students are left out; the button names the count ("Set 13 Criteria"). This is an exception to the Undo-toast-over-confirm-box preference, at Colin's request.
-3. **An easy Undo.** The toast names what was set ("13 criteria set to Proficient") and has Undo; while it is up, Cmd+Z (Ctrl+Z) does the same. Undo puts back exactly the cells the fill set, and a cell scored again since keeps its new score.
-
-The row fills and Set Unmarked to Complete / points keep their own rules.
+1. **It sets only cells with no score yet.** A score already entered is never replaced; on a rubric each criterion is its own cell. Missing and Excused students are left out; Late students are set.
+2. **It asks first, with the count** ("Set 13 Criteria"), and says scored ones stay. An exception to Undo-over-confirm, at Colin's request.
+3. **An easy Undo** restores exactly the cells it set; a cell rescored since keeps its score.
 
 ## Gradebook sweep (2026-11-01)
 
-Context: Colin's UX sweep of the gradebook for new and experienced teachers; plan in [`plans/gradebook-sweep-plan.md`](plans/gradebook-sweep-plan.md).
-
-1. **A click never changes a score.** A click on any Competencies-view cell opens the grader, as the Scores view and rubric cells already did; the click-to-step (3, 4, blank, 1, 2) is gone. The cell stays selected when the grader closes, and keyboard entry (1–4, + and −, 0 or Delete, C and I, digits on points) works on it as before. On points work 0 is a digit like the others and enters a score of 0; Delete clears (Nov 3 bug sweep; the ledger's rule: blank clears, a typed 0 is a score). The grader steps through the students shown, in their order, in both views.
-2. **Late shows in the gradebook.** A Late cell keeps its score and adds a small L after it (the printed sheet's mark), in the Late colour the Assignments page uses; on a Competencies level tile it sits on the tile's corner so the tile keeps its size. Screen readers hear "…, Late". The cell menu has Mark Late and Undo Late (Late is always allowed).
-3. **Rubrics by Criterion is the Competencies view's default.** By Competency repeated one criterion's score across every competency it feeds (five identical columns for one choice). A class with a saved choice keeps it.
-4. **The keyboard works in both views.** Each grid is one Tab stop; the selected cell holds the focus and the blue ring, and keeps them through a redraw, the grader and the cell menu. The arrows (and Tab within a row) move, Return or Space opens the grader, Shift+F10 or the Menu key opens the Scores cell menu, Escape lets go, → on a name goes to that student's first score and ← comes back. A click selects the cell as well as opening the grader. Typing on rubric work's competency cell shows "Scored on the rubric. Press Return to open it."
-5. **One Newest First switch for both views, on by default.** The Scores view was always newest first and Competencies opened oldest first; now both follow one switch in each view's corner, on unless the teacher turns it off (remembered on this device).
+1. **A click never changes a score.** It opens the grader. On points work 0 is a score; Delete clears.
+2. **Late shows in the gradebook** as a small L after the score. Late is always allowed.
+3. **Rubrics by Criterion is the Competencies view's default.** A class with a saved choice keeps it.
+4. **The keyboard works in both views.** The selected cell keeps the keyboard focus through redraws, the grader and the menu.
+5. **One Newest First switch for both views, on by default.** Remembered on the device.
 
 ## Class backups (2026-11-01)
 
-Context: Download Class Backup (#325) wrote a file nothing could read back. Restore Class from Backup (`shared/backup-restore.js`, `migrations/20261103_import_json_restore_full_class.sql`) reads it.
-
-1. **A restore is always a new class.** Every id in the file is replaced with a fresh one, so a restore never writes over a class the teacher has, and the same file restores in another account. A class that still exists shows twice; the teacher deletes the one they don't want. Links to assessment and rubric copies in other classes are dropped.
-2. **The button sits beside New Class** in Class Settings (Colin, 2026-11-01): it makes a class, so it goes with the other way of making one.
-3. **A student already in another of the teacher's classes keeps one record.** The server matches on student number, then on the backup's own student id, as the MyEd roster import does.
-4. **Everything the file holds comes back:** class settings, competencies with their I Can statements, curriculum wording and bank ids, students, assessments, every score with its + / − and comments, the Note for the Report, rubrics and their checkboxes, observations, term ratings, goals, reflections, overrides, notes and custom tags. Backups from before November 2026 carry no class row (name, grade, grading style); the class takes the name given and the defaults.
-5. **One request, offline-safe.** The class is written to this device at once and sent as one `import_json_restore` through the outbox with an idempotency key. If the server refuses it, the class is taken off this device and the teacher is told; that is a failed restore, not a sync problem. Demo Mode keeps it on the device.
+1. **A restore is always a new class,** with fresh ids, so it never overwrites one. A class that still exists shows twice; links to copies in other classes are dropped.
+2. **The button sits beside New Class** (Colin): it makes a class.
+3. **A student already in another of the teacher's classes keeps one record,** matched on student number.
+4. **Everything the file holds comes back:** settings, competencies, students, assessments, every score and comment, rubrics, observations, ratings, goals, reflections, overrides and notes. Backups from before November 2026 hold no class row; the class takes the name given and the defaults.
+5. **One request, offline-safe.** A refusal removes the class and tells the teacher; it is a failed restore, not a sync problem.
 
 ## Class Settings (2026-11-05)
 
-A teacher reviewer read the Dashboard's "Class Management" button as behaviour management. It is now **Class Settings**, everywhere the screen is named: the button, the breadcrumb, the page title, links into it and the help pages. Its addresses (`/dashboard?manage=…`, the help panel's `/class-management` route) and code names (`openClassManager`, `cm-*`, `dash-class-manager.js`) stay as they are. Earlier entries that name the "Class Management redesign" keep the old name.
+"Class Management" read as behaviour management, so the screen is **Class Settings** everywhere. Addresses and code names stay.
 
 ## Browser tests on every pull request (2026-11-05)
 
-Replaces "Playwright runs on main after each merge, not on PRs." That rule came from the run time: two runners with two workers each took about twelve minutes, and running 957 tests locally before each merge was skipped as too slow. Main went red twice on Nov 5 from changes nobody had run in a browser.
+Replaces "Playwright runs on main after each merge, not on PRs", after main went red from changes nobody had run in a browser.
 
-1. **Four workers per runner on CI** (`playwright.config.js`). A GitHub runner on a public repo has four cores; Playwright's default of half the cores ran two tests at a time.
-2. **Four shards, every fourth test location each** (`.github/workflows/ci.yml`), so the slow files still split evenly.
-3. **The e2e job runs on every pull request** as well as on main. It is not a required check: a red run shows on the PR before merging, but a flaky test doesn't block a merge. `test-and-format` stays the only required check.
-4. **The repo stays public** (Colin, 2026-11-05): Actions minutes are free, so the extra runners cost nothing. Outside pull requests need Colin's approval before CI runs on them.
+1. **Four workers per runner on CI.** A runner has four cores.
+2. **Four shards, every fourth test location each,** so slow files split evenly.
+3. **The e2e job runs on every pull request.** Made a required check by "Browser tests required before a merge".
+4. **The repo stays public** (Colin): Actions minutes are free. Outside pull requests need Colin's approval before CI runs.
 
 ## Browser tests required before a merge (2026-11-25)
 
-Replaces the Nov 11 rule that browser tests run on main only. With several chats merging all day, red tests landed on main several times a day, each found after the merge and fixed by another PR, and a release waited hours for a green run on main's newest commit (Nov 25: three releases in one evening, each held up by a different red test). Colin asked what working developers do, then: "change all of my settings and relevant memories to reflect this workflow."
+Colin: "change all of my settings and relevant memories to reflect this workflow."
 
-1. **The browser tests run on every pull request and must pass before it merges.** `browser-tests` (every shard passed) is a required check beside `test-and-format`. They still run on main after each merge, to catch two pull requests that pass alone and fail together.
-2. **A test that fails at random is set aside, not chased.** `@flaky` in its title keeps it out of the run that gates a merge (`playwright.config.js`); the `e2e-flaky` job runs those alone and never blocks. Each has an open issue labelled `flaky-test`, and fixing it is its own pull request.
-3. **A test that depends on timing also runs on a slowed CPU** before its pull request opens. Two of the Nov 25 failures were real lag on slow computers (the top tabs' glide cut short, a keystroke redrawing the Comment Bank), found that way.
-4. **A release ships a commit whose browser run passed**: main when it is green, otherwise the newest green commit on a `release/<sha>` branch. It never waits for a green run on a moving main.
-5. **Not done: GitHub's merge queue.** It tests pull requests in line with everything ahead of them, but only for repositories owned by an organization; this one is under Colin's own account. Moving it is his call.
+1. **The browser tests run on every pull request and must pass before it merges,** and again on main to catch two PRs that fail together.
+2. **A test that fails at random is set aside, not chased:** `@flaky` keeps it out of the gating run, with an open issue; fixing it is its own PR.
+3. **A test that depends on timing also runs on a slowed CPU** before its pull request opens.
+4. **A release ships a commit whose browser run passed:** main when green, otherwise the newest green commit. It never waits on a moving main.
+5. **Not done: GitHub's merge queue.** It needs an organization; Colin's call.
 
 ## Dashboard cards (2026-11-05)
 
-Colin's CSL reviewer (Nov 5) couldn't tell what the student cards' bars meant or that the Curricular Competencies card's percentages were class averages. Plan at [`plans/dashboard-cards-plan.md`](plans/dashboard-cards-plan.md); mockups on the private canvas it names.
-
-1. **A student card's strip is one chip per folder (or competency), with its code**, when the class has eight columns or fewer; more than that keeps thin bars. Pointing at a chip shows the full name and level at once; the trend arrow sits by the grade; "N not assessed" shows only when a competency has no evidence. A long name wraps to a second line; pronouns and the student number stay on the student page.
-2. **A card's views sit behind a view menu beside its title** (`DashOverview.viewMenuHtml`): a small pill naming the view, a menu with a one-line hint per view, the pick remembered per class on this device. No explanatory footers; the menu's hints and the row pop-ups carry that. The Curricular Competencies card offers Class Average, Level Mix, Needs Support and Change, in every grading style, each in the form its question needs (bars, a table of counts, one row per student, a monthly line); the Core Competencies card offers Self-Assessment and Evidence, and no menu until a student has self-assessed.
-3. **Clicking a competency filters the page instead of leaving it**: the student cards sort weakest first on it, that chip stands out, a chip above the cards clears it, and the bar offers Record an Observation for the students below and a named link into the gradebook. Point to preview, click to filter, a named link to leave.
-4. **Students' self-ratings never use the level colours.** They have their own light-to-dark blue (`--self-1..4`), so a "Beginning" is a student's honest word, not a red mark. Level Mix uses the level badge pairs (`--score-N-bg` / `--score-N-text`) that the rest of the app uses.
-5. **Motion only where something moved**: cards slide to their new places when the filter or sort changes, a view switch crossfades, pop-ups appear at once, and nothing moves under `prefers-reduced-motion`.
-6. **One PR for the whole batch** (Colin, Nov 5): Netlify credits are scarce and only merges to main deploy, so this set of changes landed as one merge rather than rule 8's one PR per change.
-7. **Needs Attention is gone** (Colin, Nov 5: "it wasn't useful for users"). The page is the top bar; Curricular and Core Competencies side by side at one height; the students; Observations last. Its rule stays at its saved value (Needs Support, the cards' amber border and the competency filter use it) with no editor; Missing and Late opens the gradebook. The two cards are always one height, set by what they hold (at least 300 px): rows share the space between a minimum and a maximum, a long list scrolls inside past 12 rows, and a class's competency codes are unique (plan part F).
+1. **A student card's strip is one chip per folder (or competency), with its code,** when the class has eight or fewer; more keeps thin bars. Pointing at a chip shows the name and level.
+2. **A card's views sit behind a view menu beside its title.** No explanatory footers. Curricular Competencies offers Class Average, Level Mix, Needs Support and Change; Core Competencies offers Self-Assessment and Evidence.
+3. **Clicking a competency filters the page instead of leaving it:** cards sort weakest first on it, with a chip to clear it.
+4. **Students' self-ratings never use the level colours.** They have their own blues, so a student's honest "Beginning" is not a red mark.
+5. **Motion only where something moved.** Nothing moves under Reduce Motion.
+6. **One PR for the whole batch** (Colin), to save Netlify credits.
+7. **Needs Attention is gone** (Colin: "it wasn't useful for users").
 
 ## Class Results (2026-11-06)
 
-Context: Colin wanted the gradebook's Class Average to answer "how did the class do on this piece, and who needs follow-up". Plan in [`plans/class-results-plan.md`](plans/class-results-plan.md); approved mockups on the Class Average Hover canvas (claude.ai artifact, private).
-
-1. **No designation-group statistics** (Colin, 2026-11-05). No statistic anywhere compares ELL, or any BC designation, with the class or with other students. A designation shows only as a tag beside a student's name.
-2. **A hover card and a panel** (Colin, 2026-11-05). Hovering or focusing a Class Average shows the spread (how many scored, the level counts, median and range, Missing, Excused and Late). Selecting it, View Class Results in the column menu, or the Assignments page's Class Results button opens the Class Results panel beside the page, as the Help panel opens; one of the two is open at a time.
-3. **One layout per scoring mode** (Colin, 2026-11-05): rubric and competency work gets a results grid by criterion or competency; points work a Score Spread (bars, donut or dots); Complete/Incomplete a ring with Unmarked, Mark Missing and Mark Excused; DIBELS its reading levels by window and who moved. The panel is as tall as its content.
-4. **Students count as the Class Average counts them** (`columnCountedValue`): Missing is 0 in a Letter class and left out in a Proficiency or Both class; Excused is always left out. Every figure comes from `calc.js` (`classColumnSpread` and the helpers beside it); the Assignments ledger's median and the panel's come from the same `medianOf`.
-5. **Colour means a proficiency level, nothing else** (Colin, 2026-11-05). Other Classes, Earlier in <Category> and Feedback Written are neutral grey. No grey explainer lines, no standard deviation, no email or messaging, and no trend chart for rubric work beyond Earlier in <Category>.
-6. **Other Classes uses the link copies already carry** (`copy_group`, `AssessmentCopy.findCopies`). Work made with Duplicate in the same class is new work, not a copy, and is not listed. No database change.
-7. **One pull request, one merge**, for Netlify's deploy credits.
+1. **No designation-group statistics** (Colin). No statistic compares ELL or any designation with others; a designation shows only as a tag on a name.
+2. **A hover card and a panel** (Colin) on the Class Average: hovering shows the spread; selecting opens the Class Results panel.
+3. **One layout per scoring mode** (Colin): rubric and competency work a grid by criterion; points a Score Spread; Complete/Incomplete a ring; DIBELS its reading levels.
+4. **Students count as the Class Average counts them:** Missing is 0 in a Letter class and left out in Proficiency or Both; Excused always left out. Every figure from `calc.js`.
+5. **Colour means a proficiency level, nothing else** (Colin). No grey explainer lines, standard deviation or messaging.
+6. **Other Classes uses the link copies already carry.** A Duplicate is new work.
+7. **One pull request, one merge,** for Netlify credits.
 
 ## Releases from the production branch (2026-11-06)
 
-Context: every merge to `main` deployed the site, so ten merged pull requests cost ten Netlify deploys, and credits ran short on Nov 5 and 6.
+Netlify credits ran short when every merge deployed.
 
-1. **Netlify deploys the `production` branch, not `main`** (Colin, 2026-11-06). `main` stays the branch every pull request merges into and that CI tests; merging there costs nothing. `production` holds what fullvision.ca runs.
-2. **A release is one pull request from `main` into `production`.** One deploy carries every merge since the last release. Release when Colin says to: at once for a bug teachers are hitting, otherwise batched.
-3. The `netlify.toml` ignore rule is unchanged: only the production context builds, and that context is now the `production` branch. Branches other than `production` are not deployed at all (Netlify's allowed branches).
+1. **Netlify deploys the `production` branch, not `main`** (Colin).
+2. **A release is one pull request from `main` into `production`,** when Colin says: at once for a bug teachers are hitting, otherwise batched.
+3. Only `production` builds; no other branch deploys.
 
 ## Download All My Data (2026-11-06)
 
-Context: a teacher could export one class's scores as a CSV and print reports, but the writing (feedback, observations, report comments, questionnaire answers, goals) had no way out. Colin: no teacher should be trapped in the app, and the file has to make sense when it is opened.
-
-1. **One button, one file.** Download All My Data in the account menu saves one Excel workbook for every class that isn't deleted: Contents, Summary, a gradebook sheet per class, then Rubric Levels, Feedback, Observations, Reports, Questionnaires, Goals & Reflections and Grade Overrides. A sheet with nothing on it is left out.
-2. **Grades as shown.** Every figure comes from `calc.js` (`assessmentCellValue`, `studentGradeSummary`, `classColumnAverageText`, `formatLevel`) and follows the class's grading style. Missing and Excused are written in full; a late piece says so after its score.
-3. **Organized, if dense.** Headers and the student column are frozen, every header has a filter, long text wraps at 60 characters, dates are real dates, rows run class by class and then by last name, and no internal id appears.
-4. **Read-only.** There is no import from this file. Restoring a class is Class Settings → Class Actions → Download Class Backup and Restore from Backup, which carry one class as data.
-5. **Withdrawn students** are on the Summary sheet, marked. Their records stay behind Download Records in Class Settings, which already exists for them.
-6. **ExcelJS** (`vendor/exceljs.min.js`, MIT) writes the styles; it loads only when the button is clicked. `tests/export-all.test.js` fails when a new per-class reader in `shared/data.js` is neither exported nor listed with a reason.
+1. **One button, one file:** an Excel workbook of every class and all the writing, so no teacher is trapped (Colin).
+2. **Grades as shown,** through `calc.js`, in the class's grading style.
+3. **Organized, if dense.** No internal ids.
+4. **Read-only.** Restoring a class is Class Backup's job.
+5. **Withdrawn students** are on the Summary, marked.
+6. **ExcelJS** writes it, loaded on click. A test fails when a per-class reader is left out.
 
 ## Class settings on two computers (2026-11-10)
 
-Context: saving any one class setting sent that device's copy of every other setting, so a computer that had loaded the class before a change made on another computer put the old values back, with no message. A class load never replaced the calculation method or decay weight on the device, so two computers could work out different grades for one class. How each decision is built is in `docs/ARCHITECTURE.md` (Writes, "Class settings").
-
-1. **The server holds the one true copy of a class's settings** (Colin, 2026-11-10).
-2. **A device's copy is a working cache: it gives way to the server's on every load** (Colin, 2026-11-10).
-3. **A save sends only what the teacher changed** (Colin, 2026-11-10).
-4. **A stale Save Categories is checked in the browser** (Colin, 2026-11-10): before a whole list of categories is saved, the server's list is read, and a list that changed on another device is not saved over. A check in the database may follow (`docs/ROADMAP.md`).
-5. **A settings save the older app left waiting is discarded on any difference** (Colin, 2026-11-10). It is compared with the server before it is sent. Nothing differs: it is dropped. Anything differs: it is never sent, the sync dot shows a change could not be saved until the class has been read again, and the class is read again. The same holds for a category save the older app left waiting. The cost, accepted: a genuine change made offline on the older app and still waiting when the new version opens is lost and shows as not set; the teacher sets it again. The reason: one setting differing could be the teacher's own change or an old value that computer had kept, the two cannot be told apart, and sending the second would put back another computer's change with no sign. This is about saves that carry a whole copy of the settings. A save the older app wrote for one setting alone (calculation method, decay weight, grading style, class name, grade level, late work policy) carries only what the teacher changed and is sent as it is; so part of an old offline sitting can still arrive while the rest is discarded. **Before each release, every computer opens the app online and waits for a green sync dot,** so nothing is left waiting for the new version to judge.
-6. **Display preferences kept on one device follow in a later pull request** (Colin, 2026-11-10; `docs/ROADMAP.md`).
-7. **A category save that waits says why** (Colin, 2026-11-24, PR 1669): when other changes from the computer are waiting because the sign-in has expired, "Your sign-in has expired, so other changes from this computer are waiting and nothing was saved. Your changes are kept on this computer. Save again after you sign in." (after a drag, "…Try again after you sign in."); when another tab holds them, "Other changes from this computer are waiting for another FullVision tab to send them, so nothing was saved. Your changes are kept on this computer. Save again once that tab has sent them." (after a drag, "…Try again once that tab has sent them."). Otherwise the line approved in PR 1002 stays. Category edits kept on a computer are never taken by the 14-day purge or by making room in full storage.
+1. **The server holds the one true copy of a class's settings** (Colin).
+2. **A device's copy is a working cache: it gives way to the server's on every load** (Colin).
+3. **A save sends only what the teacher changed** (Colin).
+4. **A stale Save Categories is checked in the browser** (Colin) and not saved over another device's change.
+5. **A settings save the older app left waiting is discarded on any difference** (Colin). An old offline change may be lost; accepted, since it can't be told from a stale value. **Before each release, every computer opens the app online and waits for a green sync dot.**
+6. **Display preferences kept on one device follow in a later pull request** (Colin).
+7. **A category save that waits says why** (Colin, 2026-11-24): an expired sign-in or another tab. Kept category edits are never purged.
 
 ## Handouts and Links (2026-11-11)
 
-Context: the New Assessment form redesign on the "Assessment Form" design canvas, boards 3a and 3b. Colin asked "can teachers upload a pdf for students to be able to see the assignment on their end?", then "both — because for some assignments, i'd like to attach a youtube or encyclopedia link". Built in PR 1184; the migration is `migrations/2026111170_handouts_links.sql` (PR 1183), applied on Colin's OK ("I pre-approve the SQL").
-
-1. **A teacher can attach a handout and links to an assessment.** Students see them on the assignment's card on the student page, under the description ("For This Assignment"). This narrows Product shape's "no content pages": FullVision still has no pages of its own content; an assessment may carry what students need to do it.
-2. **A handout is a PDF of up to 20 pages,** the same limit as students' PDFs (Colin). The browser turns it into JPEG pages kept in the one private bucket, under the class's `handouts` folder. Keep Photos Until never deletes them; removing the handout, deleting its assessment, or purging the class does.
+1. **A teacher can attach a handout and links to an assessment.** Students see them on the assignment's card. This narrows Product shape's "no content pages".
+2. **A handout is a PDF of up to 20 pages** (Colin), stored as pages; Keep Photos Until never deletes them. Removing the handout, deleting its assessment or purging the class does.
 3. **A link is any http or https address,** with an optional name; it opens in a new tab.
-4. **At most 50 handouts and links on one assessment** (the migration author's limit, so storage per class has a bound). Colin has not ruled on it.
-5. **Open:** whether Copy Assessment, Duplicate, Copy to Another Class and Restore carry handouts and links. They do not yet, as with Student Work.
+4. **At most 50 handouts and links on one assessment.** Colin has not ruled on it.
+5. **Open:** whether copies and restores carry them.
 
-**Handout files (2026-11-17).** Colin wanted to attach his own lesson pages and worksheets (HTML), EPUBs and text files, and approved the design ("Yes, build it"). Of his 5,277 HTML files, 4,396 use `<script>` and 372 load pictures that sit beside them; his largest EPUB is 3 MB and his largest HTML file 9 MB. The migration is `migrations/2026111706_handout_files.sql`; the contract is `migrations/local-test/handouts-links-contract.md`, "Handout files".
+**Handout files (2026-11-17).**
 
-6. **+ Add a PDF is + Add a File.** A PDF still becomes pages, as in 2. A web page (`.html`, `.htm`), a text file (`.txt`) or an EPUB (`.epub`) is kept as the teacher chose it, 20 MB at most a file. The 50-a-piece limit of 4 counts files too.
-7. **A web page is chosen together with its pictures.** Each picture the page names is put inside the one stored file, matched by its file name; the form says plainly which pictures the page names that were not chosen, and that a picture no page uses was not added.
-8. **A web page runs, sealed.** Its scripts run, because most of the worksheets are interactive, but only in a frame with an origin of its own (`shared/handout-frame.html`, `sandbox` without `allow-same-origin`, in the frame's attribute and in its own Content Security Policy): nothing in it can read the student page, its sign-in, its storage or its cookies, or move the page. A worksheet that saves to `localStorage` or `sessionStorage` (533 of his pages do, 282 without a `try`) gets a stand-in kept in memory while it is open, so it works and keeps nothing. **Nothing in a handout loads from the internet** (Colin's privacy call, Nov 17: no third party may see a student's address or what they type): no picture, font, style, script, fetch or frame from any other address; what is inside the page and `data:` still work. A page that would load from the web keeps its own words and inline parts and falls back to the device's fonts (about 155 of his pages use Google Fonts, 38 web pictures, 1 or 2 remote scripts), and the form says so plainly when the page is added, naming the sites. **Nothing in a handout can open a window** (the frame has no `allow-popups`): not a script's `window.open`, a scripted link click or a form with a target, even inside a student's click, so what a student typed cannot leave in an address. When the student clicks a web link in the page, FullVision asks, "Open this website in a new tab?" with the address shown, and opens it only on Open Website.
-9. **A text file shows as text** (never as HTML). **An EPUB opens in pages** (Previous Page, Next Page, a swipe or the arrow keys), drawn in the same sealed frame, with **Save to Phone** to keep the `.epub` for a book app. The book's files are read with fflate (MIT, `vendor/fflate`), loaded only when a book is opened; a reader that draws in frames sharing the page's origin (epub.js) was not used, so the book stays sealed as a web page does.
-10. **Files are in a bucket of their own,** `handout-files`: private, 20 MB, only `text/html`, `text/plain` and `application/epub+zip`. `student-photos`, where students upload, stays JPEG only and 2 MB. Same project and region; no new party or key. Removing a file, deleting its assessment and purging its class delete the file, as for a PDF's pages; Keep Photos Until never touches it.
-11. **Preview as Student opens a file the way the student page does** (`shared/handout-viewer.js` on both).
+6. **+ Add a PDF is + Add a File:** also HTML, text and EPUB, 20 MB each, kept as chosen.
+7. **A web page is chosen together with its pictures,** which are stored inside it; the form names pictures the page needs that weren't chosen.
+8. **A web page runs, sealed,** in its own origin, so it can't read the student page, its sign-in or storage. **Nothing in a handout loads from the internet** (Colin: no third party sees a student's address or typing). **Nothing in a handout can open a window;** a web link asks first.
+9. **A text file shows as text.** **An EPUB opens in pages**, sealed, with **Save to Phone**.
+10. **Files are in a bucket of their own,** private, in Canada.
+11. **Preview as Student opens a file the way the student page does.**
 
 ## One Report (2026-11-12)
 
-Context: the Progress Reports screen offered two things, the Quick Report (seven ticks) and Custom (Page Studio's blocks dragged onto a form). Colin, on the Quick Report's panel: "teachers should have more control over what can get included in the report on this screen", then: "retire the 'custom' report as an option altogether and roll features into the 'quick report'". The design, the decisions as he made them and a three-panel council review are in `docs/plans/quick-report-options-mockup.html`; the build plan is `docs/plans/one-report-build-plan.md`. Built behind a switch (`?onereport=1`) until it replaces both.
+Colin: "retire the 'custom' report ... and roll features into the 'quick report'".
 
-- **One list of parts.** A class's report is the parts that are switched on, in the order they print. There is no Quick Report / Custom switch and no name for a mode. The four starting points (Grades, Report Card, Interim Update, Conference Pack) are Setups. This replaces "Page Studio is the Progress Reports screen" (Report forms 8) once the switch is on for everyone.
-- **Switches, not ticks** (Colin: "i don't love checkboxes"; he chose the switch cards). A choice between two or three values stays a segmented control.
-- **Order is set in the panel**, by dragging a part up or down (Colin: "we used to have it simpler, where you could just drag the icon up and down in the panel, so we'll stick with that. simplified is better"). Parts are not dragged or sized on the page.
-- **Parts flow.** A part that reaches the foot of a page carries on at the top of the next under its heading, "(continued)", so no page ends with room a row would have filled (Colin: "items going on the report should cut off at the bottom of the page and begin again at the top of the next page (or the back) so there isn't any wasted whitespace"). The Parent / Guardian Response docks at the foot of the report's last side, as it did on a built report. Nothing is kept blank behind it: the council's review asked for the back of the slip to be kept clear so a returned slip tears nothing off the report, it cost a second sheet for a student with a long list, and Colin took it out the same day ("I don't know where the tear-off rule came from, but let's change that").
-- **Teachers choose what is listed and can leave any row off** (Colin: "we would even like to be able to choose which assignments/whatever are added. maybe a way to delete rows"). Leaving an assessment or a row off changes what prints and never a grade. Nothing prints to say work was left off (Colin: "No note"). Missing Work reads the gradebook, not the list.
-- **A change can be for one student.** With Changes Apply To set to the student, a part switched on or off, or a row left off, is kept for that student only and goes into the printed copy's record. This replaces "There are no per-student layout exceptions" (Report forms 1).
-- **Teachers can reword the student reflections and the Parent / Guardian Response**, for one class at a time (Colin: "Per class only"), with Reset to Original Wording. The original wording stays the default. This replaces "The Parent / Guardian Response and the student reflection keep their wording" (Report forms 5) for a teacher's own edits.
-- **Core Competencies.** A student's Core Competency self-assessment and goal may print, in the student's own words or as a blank form the student fills in. The teacher never rates a student's Core Competencies (Colin, 2026-11-12: "so long as the teacher themselves are not rating students core competencies"; it replaces his "never on paper" of the same day).
-- **The Teacher Comment can be edited where it prints.** The edit is tracked and the teacher is asked to save when they click off (Colin: "that edit will get tracked and when they click off, it should ask them to save"). It saves to the Term Questionnaire: the comment is one comment in one place. Unsaved changes never print.
-- **Saved reports are read, never rewritten.** A class's Quick Report choices or built form open as a model with the same parts in the same order; the saved form is kept as it is, and a printed copy reprints as it went home.
-- **Letter and Legal** stay, beside the pages.
-- Not built yet, each its own change: Excuse It Instead on a missing piece (it changes a grade: Colin's review), IEP Goals for one student, Use in My Other Classes. The old editor's code stays, unreachable, until One Report has been the screen for a reporting period.
+- **One list of parts,** switched on, in print order; the starting points are Setups. Replaces Report forms 8.
+- **Switches, not ticks** (Colin: "i don't love checkboxes").
+- **Order is set in the panel** (Colin: "simplified is better"), never by dragging on the page.
+- **Parts flow** to the next page, "(continued)", so no whitespace is wasted. The Parent / Guardian Response docks at the foot of the last side; Colin dropped the tear-off rule.
+- **Teachers choose what is listed and can leave any row off.** It never changes a grade; no note prints (Colin: "No note"). Missing Work reads the gradebook.
+- **A change can be for one student.** Replaces Report forms 1.
+- **Teachers can reword the student reflections and the Parent / Guardian Response**, per class (Colin: "Per class only"), with Reset to Original Wording. Replaces Report forms 5 for a teacher's own edits.
+- **Core Competencies** may print in the student's words or as a blank form. The teacher never rates them (Colin, 2026-11-12).
+- **The Teacher Comment can be edited where it prints,** asks to save, and saves to the Term Questionnaire. Unsaved changes never print.
+- **Saved reports are read, never rewritten.**
+- **Letter and Legal** stay.
 
 ## One Report is the Progress Reports screen (2026-11-13)
 
-Colin: "make one report the screen for everyone and remove the old editor. clean up the code." (Colin, 2026-11-13.)
+Colin: "make one report the screen for everyone and remove the old editor."
 
-1. **One Report is the Progress Reports screen for every teacher.** No switch turns it on. The Quick Report / Custom choice and Page Studio's editor are gone (`teacher/report-studio.js`). This replaces "Page Studio is the Progress Reports screen" (Report forms 8) and the last bullet of One Report (2026-11-12), "The old editor's code stays, unreachable, until One Report has been the screen for a reporting period".
-2. **The template library is removed.** Save as Template and Your Templates are gone because no teacher had saved a template (the live database, 2026-11-13: 0 rows in `report_template`). The table and its functions are left as they are.
-3. **Saved report settings are read, never rewritten.** A class's Quick Report choices or built form open as the same parts in the same order, and a printed copy reprints as it went home. The readers for saved forms and printed copies stay.
-4. **What a class that used the old screens now sees.** A built form's Front and Back are not kept: its parts print in the same order and flow from one side to the next (no class had a front-only form, 2026-11-13). A long Quick Report no longer drops to smaller type or two columns to stay on one sheet: it stays regular size and carries on at the top of the next side. "Missing Assignments: N" is replaced by the Missing Work part. A Quick Report's Term Comment card is the Teacher Comment part on the report. Proficiency's "When a Student Has No Evidence" choice has no control (no class had it set); a saved choice still applies, and any row can be left off on the page.
-5. **Kept for what was already printed or saved.** The old Quick Report's print styles (two columns, smaller type, the summary under the list) stay in `teacher/reports.css`, marked, because a printed copy reprints from its own saved HTML. A feedback card still carries its row's number when the Assessments list is numbered.
-6. **The Term Questionnaire's "Where This Information Comes From" lists One Report's parts** for the class (`ReportOne.modelFor`), not the old built form.
+1. **One Report is the Progress Reports screen for every teacher.** Replaces Report forms 8.
+2. **The template library is removed;** no teacher had saved one. Tables stay.
+3. **Saved report settings are read, never rewritten.** They open as the same parts in the same order, and a printed copy reprints as it went home.
+4. **What a class that used the old screens now sees:** its parts in the same order, flowing; a long report stays regular size instead of shrinking.
+5. **Kept for what was already printed or saved.** The old print styles stay so printed copies reprint.
+6. **The Term Questionnaire's "Where This Information Comes From" lists One Report's parts,** not the old form.
 
 ## Reporting polish (2026-11-13)
 
-Colin, in one list of fixes for one PR: rename Reports, fold the overlapping grade parts together, drop Ways to Support at Home, and make the printed parts read as one document.
-
-1. **The top tab is Reporting.** The page's title, the help panel's name and the help site's section follow. Its address stays `/reports` so bookmarks, the offline copy and Netlify's rules keep working.
-2. **Assignment Grades and Missing Work are the Assessments part** (Colin: "The Assessments and Assignment Grades overlap. Keep the theme of assessments on the print-out … but use the side-by-side and all of the options of the Assignment Grades option"; "The Missing Work print-out could probably be removed and incorporated into an option of the Assessments tab- only show missing"). Assessments keeps its table, and One List in one column prints exactly as before ("the last image of the assessment list is excellent- i don't want that to change"). Its new choices: Organize By (One List, Category, Month, Competency), Category Grades, Columns (One, Two), Range (Last 10, This Term, Year to Date), Per Competency, Only Missing Work, and in a Letter class Score, Percent and Proficiency Word. Assignment Grades' Course Grade choice is gone: the Course Grade part prints it. A saved report with Assignment Grades opens with Assessments in its place, organized by month with its choices; one with Missing Work and no Assessments opens with Assessments on Only Missing Work; Missing Work beside Assessments goes (the list already shows the Missing rows). The saved report is not rewritten until the teacher changes it. Only Missing Work lists every missing piece: no row of it can be left off, as Missing Work never could.
-3. **Ways to Support at Home is removed**, its block and its code. A saved report that had it opens without it.
-4. **Every part prints as the Assessments list does**: no boxes or rounded corners, the part's name, a black rule, grey rules between rows. A part led by its own table takes the rule from its header row.
-5. **Work Habits explains itself to a family**: a line under its name, what each habit means under it, and what the four words mean under the table. **Student Self-Assessment** adds a circle under each word for the student to rate each habit beside the teacher's rating, on paper; nothing is stored. Work Habits is one table now, so a long one is cut between its rows.
-6. **The two student reflections print as forms**: a table with a circle per row under each word of the scale, and each question with ruled lines 26px apart to write on (Lines to Write On: 2, 3, 4 or 6; 3 by default). Both are cut between their rows across pages.
-7. **Print Reports.** The Reporting page's second tab, Progress Reports, is called Print Reports (Colin, 2026-11-13).
-8. **Sent to Phones is removed** (Colin, 2026-11-13: "students have a live app that has replaced this functionality"). The teacher can no longer send a report to students' phones; its button, panel and code are gone. The student page still opens a phone report already sent, until it closes. The database's phone-report tables and functions are left as they are.
+1. **The top tab is Reporting.** The address stays `/reports`.
+2. **Assignment Grades and Missing Work are the Assessments part** (Colin). One List prints as before ("i don't want that to change"); Only Missing Work lists every missing piece.
+3. **Ways to Support at Home is removed.** A saved report that had it opens without it.
+4. **Every part prints as the Assessments list does:** no boxes, the part's name, a black rule, grey rules between rows.
+5. **Work Habits explains itself to a family.** **Student Self-Assessment** adds circles on paper; nothing stored.
+6. **The two student reflections print as forms:** circles to rate and ruled lines to write on.
+7. **Print Reports** is the second tab's name.
+8. **Sent to Phones is removed** (Colin: "students have a live app that has replaced this functionality").
 
 ## The Student Page switch is in every class's Class Settings (2026-11-13)
 
-Colin: "Student Page should show, by default, for every single user in Class Settings- there should be no hidden option. That is absolutely not user friendly … Even if it is 'off' switched by default." (Colin, 2026-11-13.)
+Colin: "there should be no hidden option ... Even if it is 'off' switched by default."
 
-1. **Every class has the Student Page tab in Class Settings, for every teacher.** Its first card is the Student Page switch (`course.student_page_enabled`). The `?build=student-page` address that used to be the only way to see the switch is gone; the address still opens the app, and does nothing more.
-2. **The switch is still off for every class until its teacher turns it on.** Nothing about a class changes until then: a class with the switch off has the switch alone on the tab, and grades are returned as soon as they are saved, as before.
-3. **Turning it on and off works as it did at the build address.** Signed in, the server is asked first; turning it off with grades waiting asks first ("Student page build rulings" 8).
+1. **Every class has the Student Page tab in Class Settings, for every teacher.** The hidden build address is gone.
+2. **The switch is still off for every class until its teacher turns it on.** Until then nothing changes, and grades return as soon as saved.
+3. **Turning it on and off works as it did at the build address.** Turning it off with grades waiting asks first.
 
 ## The desktop app on an iPad held upright (2026-11-14)
 
-Colin: "many of the pages look super janky on ipad when viewed portrait. i don't want the desktop app changed. it's perfect" (Colin, 2026-11-14).
+Colin: "i don't want the desktop app changed. it's perfect."
 
-1. **An iPad still gets the desktop app**, with a touch layer on top. `shared/device.js` sets `html.fv-tablet` on an iPad (iPadOS asks for desktop sites as a Mac, so: a Mac's user agent with more than one touch point) or an Android tablet. A computer never gets it, a touch-screen laptop included.
-2. **Every iPad rule is in `teacher/tablet.css`**, under `html.fv-tablet` and inside `max-width: 1099px` (upright iPads are 744 to 1024 wide; on its side an iPad is 1133 or more, and keeps the desktop layout). Nothing else in the desktop CSS changes for the iPad. A fix for the iPad goes there, not in the page's own stylesheet.
-3. **What it does upright:** the grader fills the screen, its title above the student's name, Show and ⋯, the work above the scoring, each scrolling on its own; Help slides over the page instead of squeezing it; the student dashboard's six tabs fit, and Learner Profile keeps to the screen; a score row's comment takes its own line; toolbars wrap or scroll sideways instead of running off the screen.
-4. **`e2e/ipad-portrait.spec.js` keeps it so**: each screen at 744, 820 and 1024 wide is checked for anything off the side, cut off or on top of something else, and a computer is checked to draw the same with `tablet.css` taken away.
+1. **An iPad still gets the desktop app**, with a touch layer (`html.fv-tablet`). A computer never gets it.
+2. **Every iPad rule is in `teacher/tablet.css`**, upright only; nothing else changes for the iPad.
+3. **What it does upright:** the grader fills the screen, Help slides over, toolbars wrap.
+4. **`e2e/ipad-portrait.spec.js` keeps it so:** nothing off the side, cut off or overlapping at upright iPad widths.
 
 ## The grader with Mark Up built in (2026-11-29)
 
-Colin approved the board "The Grader With Mark Up Built In" ("Build it", Nov 29 2026) after saying the markup button "needs to live somewhere easier", that the whole page, full width and focus-on-work sliders were "different sizes and confusing", and "can't the markup tools just be added to the grader screen ... as, like, a slide-down menu". Built in PR 2008; his calls on its questions and the independent review's fixes the same day.
-
-1. **One frame.** The grader fills the window 12 px in, with one 48 px top bar: ‹ name ›, what came in as chips, the title, the To Grade ▾ menu, ⋯ (Print Rubrics, Unsubmit) and Done. The second header row, the footer's key hints and the Show bar are gone.
-2. **Mark Up in place.** Mark Up ▾ on the work pane's floating bar slides its tools down under it; the teacher draws on the pages where they are, at the zoom and scroll they were reading at, with the rubric, comments and Return still in use. The dark full-screen Mark Up and its Notes on This Page panel are gone; each note shows its numbered pin and its words on the page. Escape or M puts the tools away. The phone's Mark Up is unchanged.
-3. **The handle replaces Focus on Work.** The handle on the divider swaps the rubric's two sizes: large, `clamp(560px, 42vw, 760px)`, room for a rubric's own wording, and small, 464 px (Colin, Nov 30: "the full sized view needs to be able to hold the wording for actual rubrics and assessment types"). The 320 px column with codes is gone; EMG · DEV · PRF · EXT show only where a whole name would be cut. In the grader a chosen level reads its whole level with its sign ("Developing +", `scoreLevelText`) beside its − | +, and its code with its sign ("DEV+", `scoreLevelCode` in calc.js) only when the button is too narrow for the whole level (Colin, Nov 30: "it should only show the short-form if the size of the space requires it to. if it can fit the term, it should keep the term"); its name for screen readers is always the whole level. The Assignments page's rows are unchanged.
-4. **The To Grade menu.** Show's choices are a menu on the top bar; under them the students (or groups) whose work waits, by name, each opening that student (it replaces the strip of initials); last, under a line, Return N Graded while graded drafts wait, asking first as before ("A Return that reaches past the student on screen asks first").
-5. **Wording.** The fits are Fit Width, Whole Page and Side by Side, One Report's words, not the board's "Fit Page".
-6. **Defaults kept per device.** The grader opens at Fit Width unless the teacher's kept choice says otherwise; the fit, the zoom percent and the narrowed rubric are kept on the device, as One Report keeps its zoom.
-7. **No Suggested line on the grader's cards.** The ticks still set the level they suggest. The Assignments page's one-student view keeps its line until Colin says otherwise.
-8. **The foot is one row:** the grade, where it stands as a mark, and Return & Next with a ▾ holding Return and Return for Revision. Each keeps its action and its question.
-9. **Motion.** A zoom, fit or turn, and the handle, glide 180 ms as One Report's zoom does, holding the point at the centre; a resize or the next student does not; nothing glides under Reduce Motion. No bounce anywhere (Colin, Nov 30: "no bounce for anything"; docs/design.md, Motion).
-10. **Drag the rubric's edge, Beside or Over** (Colin, Nov 30: "it would be good to have it drag and cover the work over top of the work so I can keep it full wide OR drag and resize the work in the left. That would also really help on iPads"). The handle drags the rubric to any width from 400 px to 70% of the grader, with a mouse, a pen or a finger (a 44 px target); the drag follows the pointer one to one and stays where it is let go; a click still swaps the two sizes. ⋯ › Rubric Over the Work, ticked while on (Colin, Nov 30, from the quad review: out of the rubric's head, which holds the rubric's name and Missing | Excused | Late only): off, the rubric sits beside the work, which refits; on, it floats over the right of the work, which keeps its width, the floating tools staying centred on what shows. Each keeps its own width, and the switch glides. The width and the choice are kept per device; an iPad on its side opens with it on; upright, the work stays above the rubric and the item is hidden.
-11. **Checklists at any width.** Under 640 px of rubric (a container query on the column), an Advanced Rubric's checklists become full-width rows under their level's name, each box in its level's colour; at 640 px or more they stay four columns.
-12. **Menus have their icons** (Colin, Nov 30: "where are the little icons in the menu???"): ⋯, Show and Return show the app's 14 px line icons before each item, as the Assignments menus do.
-13. **The Overall Comment is one line at rest** (Colin, Nov 30, from the quad review), as tall as an input, so the rubric's scroll area has the height back. With text it shows the whole comment up to 72 px, then scrolls, and keeps that height when it loses focus. Typing sets the height at once, a line at a time, so the text never jumps; a change of focus or a comment from the Bank glides 180 ms ease-out, and nothing glides under Reduce Motion. The grade and the Return buttons under it never move.
-14. **The Hand** (Colin, Nov 30: "can i have the little hand icon for me to move the 'artboard' of student work around? that way i can keep more control of what i'm marking up or reading if the rubric covers it, but i want to keep that setting on with the ipad"). Mark Up's tools start with the Hand: chosen, a mouse, a pen or a finger moves the work instead of marking it; H chooses it, and holding Space is the Hand for as long as it is held, the tool coming back on release (the convention of Acrobat, Figma and Photoshop). With Mark Up away a mouse drags the work too, and a click still opens a Side by Side page; a finger or an Apple Pencil scrolls as it always has. On an iPad (Colin, Nov 30, asked whether it would be pleasant there: "yes, add both"), as in GoodNotes, Notability and Procreate: once an Apple Pencil has marked, the Pencil marks and a finger is the Hand, whatever tool is chosen (without a Pencil a finger marks, as before); and while the tools are down two fingers move the work together and pinch it a step of − or + about the point between them, a stroke the first finger began being dropped. Both fingers are read once a frame, so one landing before the other is not taken for a pinch. On a computer (Colin, Nov 30: "Yes, build it"), as in One Report: a trackpad pinch, or Ctrl or ⌘ with the scroll wheel, zooms the work a step of − or + about the pointer instead of the whole page (a mouse notch is a step; a pinch's small deltas are gathered into one); Safari's trackpad pinch, sent as gesture events, does the same. Over the rubric, Ctrl with the wheel is still the browser's own zoom. The work follows one to one and stops where it is let go, with nothing gliding on after. Over, past Fit Width and any zoom in, the pages have room to move out from under the rubric, so its right edge can be brought beside it. `teacher/grader-pan.js`.
-15. **Level words in the grader** (Colin, Nov 30: "i can't see the words from the descriptions like i can on the assignments page? why not? when it's pulled wide, it should show the descriptions. there should be an option to view them"). A Standard rubric shows each level's words under its button, as the Assignments page's Show Level Words does, the chosen level's reading dark, while the rubric column is at least 560 px wide. ⋯ › Level Words, ticked while they show, hides them, or shows them at any width; it is the same choice on this device as the Assignments page's Show Level Words. Advanced, Single-Point and Six-Point rubrics are as they were. And the chosen level reads its name alone, "Proficient", on both pages, its − or + shown pressed beside it (Colin, Nov 30: "leave it just as the proficiency, and allow the user to see that a minus or plus is highlighted"); only when the button is too narrow for the name does the grader read its code, "PRF". A screen reader and the hover still have the whole level, "Proficient +". Supersedes the sign in the label in 3.
+1. **One frame,** one top bar.
+2. **Mark Up in place:** tools slide down; the teacher draws where they are reading. The phone's Mark Up is unchanged.
+3. **The handle replaces Focus on Work,** with large and small rubric sizes (Colin: "the full sized view needs to be able to hold the wording"). Codes only where a name won't fit.
+4. **The To Grade menu** replaces the strip of initials.
+5. **Wording.** Fit Width, Whole Page and Side by Side.
+6. **Defaults kept per device.** The grader opens at Fit Width unless the teacher's kept fit, zoom and rubric width say otherwise.
+7. **No Suggested line on the grader's cards.** The ticks still set the level they suggest.
+8. **The foot is one row,** with Return & Next.
+9. **Motion.** 180 ms glides, none under Reduce Motion; "no bounce for anything" (Colin).
+10. **Drag the rubric's edge, Beside or Over** (Colin), kept per device.
+11. **Checklists at any width.** On a narrow rubric an Advanced Rubric's checklists become full-width rows.
+12. **Menus have their icons** (Colin).
+13. **The Overall Comment is one line at rest** (Colin).
+14. **The Hand** (Colin): moves the work; on an iPad, once a Pencil marks, a finger is the Hand.
+15. **Level words in the grader** (Colin) on a wide Standard rubric. The level reads its name alone, its − or + shown pressed (Colin: "leave it just as the proficiency"). Replaces the sign in the label in 3.
 
 ## The student page from the student's side (2026-11-14)
 
-Colin, on seeing the Back tab on a phone: "this has to be the best app." He asked for the student page to be redesigned from the student's point of view, approved a phone-size mockup (https://claude.ai/artifact/Jg9xtPkVxfJcSDrEgJs6Z6) with its three open calls as proposed ("Excellent"), and added rulings while it was built. Built in `s/page-view.js`, `shared/student-view.js` and `s/app.js`; Preview as Student draws the same page.
-
-1. **Three tabs: Assignments, My Learning, Reflections.** The Reports tab is gone, and the card page no longer lists or opens phone reports: "students can look at the app themselves." This supersedes "Reporting polish" 8's "The student page still opens a phone report already sent, until it closes" for the card page. A phone report's single-use slip still opens as it did.
-2. **Reflections is the tab's name** (Colin: "change questionaires to reflections"). Supersedes "Grades, photos and sign-in on the student page" 12 (the tab was Questionnaires). It lists the class's questionnaires under Open Now, Done and Coming Up. Teachers still call them questionnaires, and Class Settings' row says students answer them on the Reflections tab.
-3. **Assignments is what the student still has to do, in two groups.** Outstanding: work due today or earlier, or with no due date, not handed in, plus Missing and Needs Revision (a revision first, then the oldest due date). Upcoming: work due after today, soonest first. To Do, Sent and Back are gone. On a phone the cards are one under another and the student scrolls (Colin: "students can scroll assignments like instagram instead of swipe. they're used to scroll"); "1 of 3" is gone. A Chromebook keeps its list on the left.
-4. **A card shows what a student wants:** the unit, the due date with how far off it is ("in 4 days", "2 days ago", red once it has passed), the title, Missing, Late, Group or Needs Revision, the teacher's instructions (the Description), handouts and links, Your Plan From Last Time, See the Rubric, and Send My Work. The category pill, What You're Graded On with its I Can lines, and the Core Competencies chips come off ("far too wordy and confusing").
-5. **Work sent goes to My Learning** (call 1). It leaves Assignments and heads My Learning's list as Sent, with the time it was sent ("Sent Nov 12, 3:41 p.m. · waiting for feedback"); tapping it opens its card, where Unsend and Replace are while they can be used.
-6. **All Assignments is gone** (call 2): its search, filters and What Changed Since You Last Looked. This supersedes the All Assignments parts of "Student page build rulings (2026-11-10, night)" 21. What is new shows as a count on the tab it belongs to (a revision asked for on Assignments; work back or updated on My Learning) and a blue dot on the row.
-7. **My Learning is the student's report card** (call 3). With Show My Learning on: the grade for the year so far ("This Year So Far"), read through `calc.js` in the class's grading style, with the month's trend and one Work On Next line from the comment bank; in a Letter or Both class, What Makes Up Your Grade under it. Then Your Work: every piece sent, missing, excused or returned, newest first, with what it got; Missing says "counts as 0 until it's in" in a Letter or Both class; an updated result says what it was. With the switch off the grade is not shown and the list is, as returned work showed before. Your Strongest, Your Skills, One Skill and the Next Step card come off. This narrows "My Learning on the student page (2026-11-07)" 1 (the student's skill levels are no longer listed); its rules 3 (only returned work counts), 4, 6 and 7 stand.
-8. **Your Feedback, cleanly:** the result, the teacher's overall comment, and Your Rubric, one row per criterion with its level and the teacher's comment on it (a Single-Point Rubric's Went Beyond and Work On). What each level means, what the next level asks and the I Can statements are not on it; See the Whole Rubric still shows the rubric's words. What the Levels Mean is at the foot, closed until opened. See Your Work, Before and After and Reflect on Feedback are unchanged.
-9. **Done is Log Out, and asks first** (Colin: "Done should be Log Out and should also prompt a warning"). "Log Out? You'll need your card to open your page again." Cancel, or Log Out, which ends the session as Done did. Signing out after 15 idle minutes and at midnight stays silent ("Student page build rulings (2026-11-10, later)" 4).
-10. **Unchanged:** a student sees returned work only; Draft and Returned, Missing winning at once, and Show My Learning's switch work as before. "Opened" still means a row was on screen ("Student page build rulings (2026-11-10, later)" 5): the rows watched are My Learning's.
-11. **Demo Mode shows My Learning** in every sample class (`#demo-card-no-learning` shows it with the switch off), and its sample rubric carries the teacher's comments on each criterion.
-12. **The switch is Show Overall Grade** (Colin, 2026-11-14: "add a switch to allow teachers to show overall grade or hide overall grade. that's a highly requested feature"; "teachers still want students to be able to see the list of assignments and their feedback, just not their overall grade in the entire course"). Since 7, Show My Learning controlled only the grade at the top of My Learning, so it is renamed in Class Settings › Student Page. Off, students still see Your Work and every piece's result and feedback; on, the grade for the year so far shows above them. Off until the teacher turns it on, as before; the setting behind it (`show_my_learning`) is unchanged.
-13. **No Work On Next on the student page** (Colin, 2026-11-17, of the box "→ Work On Next: Continuity & Change / Name a turning point and explain what changed after it.": "not necessary on the student page. It seems like clutter."). My Learning's grade box shows the grade, its trend and the ladder, with nothing under it, and nothing replaces the line. This narrows 7 ("one Work On Next line from the comment bank"). The comment bank's next steps are unchanged everywhere a teacher uses them.
-14. **One status band across the top of each card, each status with its own word, icon and colour** (Colin, 2026-11-17: "Students are having a tough time differentiating between not yet marked/graded and a late assignment. maybe a cleaner layout/pill structure on the student cards. less wasted whitespace."). He chose Option B, the band, on the mockup (https://claude.ai/artifact/2MaLHfhH2EknQ7iPgxvH6Y). This replaces 4's "red once it has passed". The band carries the status with its icon on the left and the due date on the right: "In 4 Days · Fri, Nov 20" in blue, "Due Tomorrow" or "Due Today" in amber, and "Not Assessed Yet · Was due Oct 22" in grey once the day has passed and the work is neither Missing nor back. Nothing turns red from the date alone. Missing is the teacher's word and the one solid band, white on red, with no countdown in it and nothing more (Colin: "don't say 'counts as zero until it's in' on the card."); My Learning's row still says it in a Letter or Both class (7). Revise by is purple, Sent and Updated blue, Returned green, Closed grey. The teacher's Late is a pale red pill of its own under the title, beside Group. Under the band, the unit is in plain grey with no capitals. Cards are tighter (14 px padding, a 19 px title) and Outstanding and Upcoming are 44 px tall. Why: on Nov 17, 146 pieces of student work past due and never marked showed a red "26 days ago" that students read as Late, and all 342 Missing pieces in History 12 and Philosophy 12 were due Jan 31, so they showed "Missing" beside "in 75 days".
+1. **Three tabs: Assignments, My Learning, Reflections.** No Reports tab ("students can look at the app themselves"); replaces "Reporting polish" 8 for the card page.
+2. **Reflections is the tab's name** (Colin). Itself replaced by Reflect (2026-11-16).
+3. **Assignments is what the student still has to do, in two groups:** Outstanding (due or no due date, not handed in, plus Missing and Needs Revision) and Upcoming, scrolled (Colin: "they're used to scroll").
+4. **A card shows what a student wants:** unit, due date, title, Missing, Late, Group or Needs Revision, instructions, handouts, See the Rubric and Send My Work. The wordy parts come off ("far too wordy and confusing").
+5. **Work sent goes to My Learning,** at the top as Sent with the time it was sent; Unsend and Replace are on its card while they can be used.
+6. **All Assignments is gone.** Replaces its parts of "Student page build rulings (2026-11-10, night)" 21. What is new shows as a count on its tab.
+7. **My Learning is the student's report card:** the year's grade through `calc.js`, then Your Work, every piece newest first with its result. Narrows "My Learning on the student page" 1; its rules 3, 4, 6 and 7 stand.
+8. **Your Feedback, cleanly:** the result, overall comment, and each criterion's level and comment.
+9. **Done is Log Out, and asks first** (Colin). Idle and midnight sign-outs stay silent.
+10. **Unchanged:** returned work only; Missing wins at once.
+11. **Demo Mode shows My Learning** in every sample class.
+12. **The switch is Show Overall Grade** (Colin: "a highly requested feature"). Off hides only the grade; work, results and feedback still show.
+13. **No Work On Next on the student page** (Colin: "It seems like clutter"). Narrows 7.
+14. **One status band across the top of each card, each status with its own word, icon and colour** (Colin). Only Missing is solid red; nothing turns red from the date alone; a past-due piece not back reads "Not Assessed Yet". Replaces 4's red date.
 
 ## Settings on the student page: the gear (2026-11-17)
 
-Colin: "let's replace the log out button and the class picker button at the top with a gear icon. include relevant options for students." Built in `s/page-view.js` (the gear and Settings), `s/settings.js`, `s/app.js` and `s/student.css`. Preview as Student draws the same Settings. PR 1556.
-
-1. **The header holds the class's name and block as plain text, and one gear.** The gear is a button named Settings, 44 × 44 px, where Log Out was. The class's name stays in view, because a student in two classes needs to see which one is open.
-2. **Settings, top to bottom:**
-   - "Signed in as" the first name the page already shows.
-   - Switch Class, only with two or more classes; with one class it is not there at all.
-   - Add Another Card, always.
-   - Text Size: Normal, Large, Larger.
-   - Log Out, last and set apart.
-
-   It is a sheet from the bottom on a phone and a small menu under the gear on a Chromebook. It fits the screen at every size and scrolls inside when it must. Done, Escape and a tap outside close it, and the focus goes back to the gear.
-
-3. **Log Out still asks first** ("Student page from the student's side" 9). On "Log Out?", Cancel is the lower button, where Settings' Log Out was, so a double tap cancels. The sheet also takes no press for its first 400 ms.
-4. **Text Size zooms the whole card page.** Large is 1.15 and Larger 1.3. At Normal every screen draws exactly as it did before Text Size; outside the header and Log Out?, nothing changes there, and the rows and buttons that wrap to fit the narrower zoomed page do so only at Large and Larger. The zoom covers the reflections, Add Another Card, Send My Work and the handout viewer opened from the page. Every student screen must hold together at 320 to 430 px wide at each size; `e2e/student-text-size-sweep.spec.js` checks it in Chromium, and in WebKit with `FV_WEBKIT=1`.
-   - One change reaches Normal: the page's sheets (`.sp-sheet`: Settings, Log Out? and the others) now cap at 85% of `dvh`, not `vh`, so on a real iPhone with Safari's toolbar showing they are a few points shorter than before.
-5. **What the device keeps.** Text Size is stored inside the session's one localStorage entry, `fv-s-session`, beside the token, as `z: 'large'` or `z: 'larger'`. At Normal there is no `z`. Nothing else is added, and nothing is sent to the server.
-   - It is cleared with the session: at Log Out, at midnight, after 15 idle minutes, when another card is recognised on the device, and when the page is refused.
-   - The next student on the device starts at Normal.
-   - A size chosen in one tab of a session reaches the session's other tabs.
-   - Demo Mode keeps the size in memory only.
-6. **Left out:** Appearance (the student page has no dark theme), a link to the privacy page (it is written for teachers and districts), and notifications, language and profile pictures (each needs the server).
+1. **The header holds the class's name and block as plain text, and one gear.** The gear, Settings, replaces Log Out and the class picker.
+2. **Settings, top to bottom:** signed-in name, Switch Class (two or more classes), Add Another Card, Text Size, Log Out last.
+3. **Log Out still asks first;** Cancel sits where a double tap lands.
+4. **Text Size zooms the whole card page:** Large 1.15, Larger 1.3; Normal draws as before.
+5. **What the device keeps:** the size in the session entry, cleared with the session; nothing sent.
+6. **Left out:** dark theme, the privacy link, and anything needing the server.
 
 ## Draft assessments (2026-11-16)
 
-Colin: "When teachers create assignments, they might want to keep them as Drafts (like teams) before they're issued to students." He made these calls one at a time on a real-size mockup (https://claude.ai/artifact/2W43qEk6ApahtkiRShSzR7). Built in `teacher/assign-draft.js`, `getAssignedAssessments` in `shared/data-assessments.js`, and `migrations/2026111701_assessment_drafts.sql` (`assessment.is_draft`).
-
-1. **The state is Draft and the action is Assign,** as in Teams. Grades keep their own Draft and Returned: on the Assignments page a grade draft shows as "3 to return", so the Draft chip there means only the assessment.
-2. **Save as Draft is a footer button** in the New Assessment form, left of Create and Add Another and Create Assessment, which keep their names and assign as before. Editing a Draft, the footer is Cancel, Save Changes, Assign.
-3. **No new scheduled date.** Date Assigned already keeps a piece from students until that day (17 of 139 live pieces were made with a later Date Assigned). Assign keeps a future Date Assigned and moves one already past to today. With the Student Page on, assigned work whose day hasn't come shows "Students See It Nov 20" on its card.
-4. **A Draft is on the Assignments page only.** It is in no gradebook, phone grading, report, Term Questionnaire, Preview as Student or student page, and no handout, Send Work or feedback reaches a student. It takes no grades, so nothing counts it and `calc.js` is unchanged. A Draft copied to another class is a Draft there; each class assigns its own.
-5. **Unassign is in the card's ⋯ menu** while no student has a grade, a status or sent work on the piece; then it is greyed ("Students have work or grades on this."). The server refuses it too.
-6. **The List view** shows a Draft chip before the title, a Drafts filter beside No Due Date (while the class has one), and Assign on the bar for ticked Drafts, with Undo. No new column.
+1. **The state is Draft and the action is Assign,** as in Teams.
+2. **Save as Draft is a footer button** in the New Assessment form; the other buttons keep their names and assign as before.
+3. **No new scheduled date.** Date Assigned already does that.
+4. **A Draft is on the Assignments page only.** No student, grade or report sees it; `calc.js` is unchanged.
+5. **Unassign is in the card's ⋯ menu** until a student has work or a grade.
+6. **The List view** shows Drafts with a filter and Assign.
 
 ## Assessment types (2026-11-17)
 
-Colin: "when teachers are creating assessments, there should be other options on the type. There's no oral or presentation, but there are media types. That doesn't make sense for the user. maybe the teacher can just add more?" He approved the mockup's three recommendations ("Build all three"; https://claude.ai/artifact/KUUNY4mHPuxc9igNJPzL75).
-
-1. **The form's Type is the kind of task**: Written, Test, Quiz, Project, Lab, Presentation, Oral, Performance, Observation, Conversation, in that order (`ASSESSMENT_TYPES`, `shared/constants.js`). The label is Type, the word the Student page's Group By uses. Audio, Video and Photo leave the list, and with them the line saying Photo is not students sending photos.
-2. **Teachers add their own, in the form, per class.** Add a Type… ends the list; the word is saved only on the assessment (`assessment.evidence_type`), so there is no new setting and no migration. A class's added types show under This Class while an assessment in that class uses one, and go with an assessment copied to another class. A typed word already there, whatever its case, is chosen instead of added. One list across all a teacher's classes would need a new setting; not built.
-3. **Old values are read, not rewritten.** Audio reads as Oral. Video and Photo keep their own word on an assessment that has one and are not offered for new ones. On Nov 17 live data had 139 assessments: Written 134, Observation 2, Conversation 2, Audio 1.
-4. **Only the teacher sees a type**: the Student page's Group By Type and Where It Shows. No grade reads it, and students and reports never show it.
+1. **The form's Type is the kind of task:** Written to Conversation; Audio, Video and Photo leave.
+2. **Teachers add their own, in the form, per class,** saved on the assessment only.
+3. **Old values are read, not rewritten.** Audio reads as Oral.
+4. **Only the teacher sees a type.** No grade reads it.
 
 ## Reflect: one sign-in, a teacher's switch, and reflections a teacher builds (2026-11-16)
 
-Colin's Philosophy 12 and History 12 classes signed in with their cards for the first time on Nov 16 and the Reflect tab was empty. A card listed a questionnaire only for a student who had a printed slip for it (`student_submit._card_listed`), so turning one On in Class Settings did not put it on the student page. No real student had ever answered through a slip. Colin: "No more QR code slips specifically for the questionnaires. Students can access them through their regular sign-in. Extra codes complicates things. Allow teachers to turn them on. … i should also be able to create custom questionnaires that go into their reflect section." He approved a mockup (https://claude.ai/artifact/Fbfhx4hfgkxHsaBedA3DXz) with "Build as shown". The plan and the data contract are in `docs/plans/reflect-plan.md`; the database change is `migrations/2026111620_reflect_from_the_card.sql`.
+Colin: "No more QR code slips specifically for the questionnaires."
 
-1. **One name: Reflect.** The student's tab and the Class Settings tab are both Reflect, and each item is a reflection (Colin: "Reflect 'Questionnaires' into Reflect altogether so it's not confusing for teachers or students"). This supersedes "The student page from the student's side" 2 (the tab was Reflections, and teachers still called them questionnaires). Code, table and file names keep "questionnaire". The Term Questionnaire in Reports is a different thing and keeps its name.
-2. **A reflection reaches a student through their card, with no slip.** A card lists every reflection of the student's class that is on. Print QR Slips, Print Slips for N Not Answered and Print One Slip are gone from Class Settings. This supersedes Student voice 2 (one single-use code per student per questionnaire) and narrows Student cards 4 ("single-use slips stay only for one-offs"): no screen makes a questionnaire slip any more. The slip tables, functions and edge routes stay, and a slip already printed opens until it expires. Nothing is deleted.
-3. **The switch is the gate.** On puts a reflection in every student's Reflect tab until the teacher turns it off. A closing date is optional and nothing sets one by itself (turning one on used to close it after 7 or 14 days, which is how a reflection could be On and closed at once). One that is on but past its closing date shows as Off, and turning it On clears the past date.
-4. **A teacher builds their own**, in the style of Microsoft Forms (Colin: "provide more and better options- like MS Forms, almost. teachers are used to that style of system"). A title, a description and questions: Choice (one or many, Other, a drop-down, shuffled), Text (short or long), Rating (2 to 10 levels, a word for each end), Date, Ranking, Likert and a Section Heading; Required and a subtitle on any question; Copy, Move and Delete; Preview as a Student; Copy to Another Class. It is a `questionnaire` of kind `custom`. Not built, on purpose: file upload (Send Work does it), Net Promoter Score, branching.
-5. **Required is checked on the student page, not by the database.** A student who gets past it has only left their own reflection short.
-6. **A reflection with answers cannot be deleted; turn it off.** The rule `delete_questionnaire` has had since Oct 25 stays. Delete is offered only while nobody has answered.
-7. **See Answers** on every reflection: a Summary per question (counts, never an average of a rating) and By Student. These are students' own words and self-ratings, not grades, and no grade math reads them. No summary compares groups of students.
+1. **One name: Reflect.** Replaces "The student page from the student's side" 2. The Term Questionnaire keeps its name.
+2. **A reflection reaches a student through their card, with no slip.** Replaces Student voice 2 and narrows Student cards 4. Nothing deleted.
+3. **The switch is the gate.** A closing date is optional.
+4. **A teacher builds their own**, like Microsoft Forms (Colin). No file upload, NPS or branching.
+5. **Required is checked on the student page, not by the database.** A student who gets past it only leaves their own reflection short.
+6. **A reflection with answers cannot be deleted; turn it off.** Delete is offered only while nobody has answered.
+7. **See Answers:** counts, never an average; no group comparisons.
 8. **A count on the student's Reflect tab** of reflections open and not yet answered.
-9. **The Core Competency reflections keep their own 1 to 4 scale** (`scale4`) and their copy to `core_self_assessment`. A Rating question a teacher writes is a different kind and writes nothing there.
+9. **The Core Competency reflections keep their own 1 to 4 scale** and their copy to the core self-assessment; a teacher's Rating question writes nothing there.
 
 ## The student Overview pictures the grade (2026-11-17)
 
-Colin, on the teacher's student page, Overview tab: "'Start With These' list on the Overview (student dashboard) is hard to follow- they all look the same. The 'next to work on' box is kinda useless. Nobody is taking the time to read the text. Visualize the student's grade, instead. ... In All Your Work, it's good, but the rubric to the left of the image of the student work isn't easy to read and requires too many clicks. ... go with the council's decision." The council (Krug and Nielsen on screens; Guskey, O'Connor, Wiliam and the Ministry's reporting policy on grades; the privacy commissioner's office on student data) settled each choice; none split, so nothing went back to Colin. Built in `teacher/student-overview.js` and `teacher/page-student.js`.
-
-1. **Start With These and Next to Work On come off.** A list whose items all look alike cannot be scanned (Krug), and text nobody reads is noise (Nielsen). Nothing they said is lost: the Missing tile, when work is missing, is a button that shows it in All Your Work, and each missing piece says what handing it in adds ("+6% when it's in").
-2. **The grade card holds Over the Year:** the overall grade as it stood on each day work counted, to today, one point a day, as calc.js reads it (`gradeOverYear`, every score, as the rest of the page). In the class's grading style: the four levels in a Proficiency class; the % with the letter bands' lines in a Letter or Both class. Where handing in the missing work would put it is a dashed line to a hollow point, only where the card already shows that grade. Progress over the term says more than one average (Guskey, O'Connor).
-3. **Your Competencies, under the grade:** each competency a tile in its folder, in its level's colour with its code (EMG, DEV, PRF, EXT; its % in a Letter class), an arrow when it has moved since the start, and above them how the levels split. Grades come from the learning standards (O'Connor), so the picture shows what makes up the grade, not only the grade. (Since 2026-11-27 the tiles are the strongest and the next to work on, by name: see "Your Competencies at a glance".)
-4. **What is behind every part, a point away.** Pointing at a day (anywhere in its strip of the line) shows the grade that day and the work assessed; pointing at a competency shows its level, how it has moved and how many pieces. A day lights the competencies its work counted toward; a competency lights the days it was assessed. Clicking a day shows its work below; clicking a competency narrows All Your Work to its work, with a chip to undo it. On an iPad the first tap shows, the second acts. The picture leads into the work and the feedback, not away from it (Wiliam: a grade beside comments draws the eye from them).
-5. **One student only.** No class average, no other student, no designations (privacy; "No designation group stats"). The foot says so, and now names feedback.
-6. **All Your Work: every piece open to read.** The student's pages as thumbnails on the left, each opening the grader; beside them the overall comment, then each criterion with its level in words and the teacher's comment on it (a Single-Point Rubric's Went Beyond and Work On), or each competency on work scored without a rubric. No click to open a piece or a criterion. The 1–4 bars and "To get a 3" come off, as on the student's own Your Feedback ("The student page from the student's side" 8). A piece with nothing to read (missing, excused, not assessed) is one line. Open in Assignments shows when a piece is pointed at, and always on an iPad.
-7. **The Grades tab's rows still open in place**, and an open row shows the same feedback.
+1. **Start With These and Next to Work On come off.** The Missing tile shows missing work, each piece saying what handing it in adds.
+2. **The grade card holds Over the Year:** the grade day by day, through `calc.js`, in the grading style.
+3. **Your Competencies, under the grade.** Since 2026-11-27, see "Your Competencies at a glance".
+4. **What is behind every part, a point away.** Pointing at a day shows that day's grade and work; at a competency, its level and pieces. Clicking narrows All Your Work.
+5. **One student only.** No class average or designations.
+6. **All Your Work: every piece open to read,** no clicks.
+7. **The Grades tab's rows still open in place,** with the same feedback.
 
 ## Teacher's Delete Work is Unsubmit (2026-11-17)
 
-Colin: "the ability to 'unsubmit' for a student or if a teacher accidentally uploads a poor photo or changes their mind. teams already has this feature." The work set "Handed in on paper" had no way back.
-
-1. **Delete Work is renamed Unsubmit** on the desktop grader, and the phone's grading card has it too. It puts the student's piece back to not handed in, and Add Work shows again at once, so a poor photo can be taken again. Grades and comments stay.
-2. **It is offered on any sent work of the student's own**: photos, links, work handed in on paper, and work whose photos are already gone. Not on a group's work, and not on the first version of a revision (Unsubmit removes the newest version; on the revised version it removes the revision and the first version stays in).
-3. **The confirm says what goes.** "Unsubmit Ethan’s Work?", with Unsubmit and Keep It. Photos or links: they are deleted, and "Deleted photos can’t come back" (ruling 102, item 9, unchanged). Handed in on paper, or nothing left: only the handed-in mark goes, so it asks lightly. The words are one function, `GraderWork.unsubmitAsk` in `shared/grader.js`, for both screens.
-4. **No new server rule.** It is the existing `delete_submission` (`deleteStudentWork`). The student's own Unsend is unchanged.
+1. **Delete Work is renamed Unsubmit,** on desktop and phone. Grades and comments stay.
+2. **It is offered on any sent work of the student's own;** not a group's.
+3. **The confirm says what goes.** Deleted photos can't come back.
+4. **No new server rule.** It is the existing `delete_submission`; the student's own Unsend is unchanged.
 
 ## Observation follow-ups (2026-11-17)
 
-Colin approved follow-ups on observations on Nov 17 ("Yes, as recommended"). His council's call on the database: the smallest step, one column on `observation`, not a new system. Built in `shared/obs-follow-ups.js` (the pieces on screen), `shared/data-observations.js` (the data) and `migrations/2026111703_observation_follow_ups.sql` (not applied until Colin's OK).
+One column on `observation`, not a new system.
 
-1. **A follow-up is a dated entry under one observation**: a quick choice (Called Home, Spoke With Student, Still Happening, Resolved) the teacher can type after, or words alone. It has its own date (when the teacher saved it, so one made offline on Friday reads Friday) and words, and is edited or deleted on its own.
-2. **Resolved closes a Concern.** A Concern with no Resolved follow-up is open; the dashboard's Observations card says "3 open concerns", and each opens its card on the Observations page, filtered to the student, with its follow-ups showing. (Since 2026-11-24 the count is an Open Concerns button on the Observations page: see "Observations off the Dashboard".)
-3. **Never a card of its own.** A log card says "2 follow-ups · last Nov 15" and opens to the timeline in place (about 200 ms, nothing fades). + Follow Up is on every log card and in the edit window, and on the phone, where it opens as the observation sheet's second page, as its pickers do.
-4. **Teacher-only.** A follow-up has its observation's students and its Private. It never prints, never feeds a grade or the Comment Bank and Generate, and never reaches the student page or the Export. On the device it is kept on the observation (`followUps`), which none of those readers reads; on the server it is an observation row with `follow_up_of` and no students of its own, so no reader that finds a student's observations (the Term Questionnaire's picker, a withdrawn student's records, the profile lists) can pick one up. `get_class_bundle` and `get_observations` leave follow-ups out of the observations and send them apart. The class backup keeps them, and a restore puts them back under their observation.
-5. **Deleting an observation deletes its follow-ups**, after "Delete this observation and its 2 follow-ups?" (on the log, the edit window, the student page, the grader's comments and the phone). The database cascades the same way.
+1. **A follow-up is a dated entry under one observation:** Called Home, Spoke With Student, Still Happening, Resolved, or words alone, edited or deleted on its own.
+2. **Resolved closes a Concern.** The count moved off the Dashboard on 2026-11-24.
+3. **Never a card of its own.** The observation's card shows the count and opens the timeline in place.
+4. **Teacher-only.** Never prints, grades, or reaches students or Generate.
+5. **Deleting an observation deletes its follow-ups**, after asking.
 
 ## Add Work for the Class (2026-11-17)
 
-Colin: "Add an option to view the class list with an easy way to add submissions on my computer to each student. ... Use case: I scan a pile of assignments with the photocopier at school and it emails me a big PDF. I parse them into different files for students. I want to be able to really quickly submit work for each student on one page so it only takes a short time." Two options were drawn on the Photo Submissions artboard and put to the council (Krug and Nielsen on screens; Guskey, O'Connor and Wiliam on assessment; Beck and Fowler on small steps; Kleppmann on data; the privacy commissioner's office and the district privacy officer on student data, whose lines are readings of published views and need the real people). Krug leaned to dropping straight onto the Work Wall; Nielsen, Guskey, Beck, Fowler, Kleppmann and both privacy voices leaned to a page of its own. Colin: "go with option b, write the build plan." The plan is `docs/plans/add-work-for-class-plan.md`. Nothing is built yet.
-
-1. **Add Work for the Class is a page of its own** (Option B), opened from the assessment card's menu and from a button on the Work Wall. Dropping straight onto the Work Wall with an Add Work switch (Option A) is not built: a switch that saves on every drop invites a wrong drop, and a page under the wrong student, once returned, shows one student's work to another.
-2. **Nothing is saved until the teacher presses Add Work.** Files are placed and checked on the page first. A student who already has work gets Add as More Pages, Replace Them or Skip, as the phone already offers.
-3. **The build order:** one file per student; then Split the Scan (drop the emailed PDF, type a few letters for each piece); then a folder matched by file name; then sticker sheets. Split the Scan comes second because most teachers will only have the one emailed PDF; splitting and naming files first is what a teacher comfortable with computers does.
-4. **Stickers are optional, always** (Colin: "teachers can bypass the stickers, of course, if they just want to use the pdf sorter tool you're building already, correct?" Yes.). Split the Scan works without them. A pile with stickers on some papers uses the sticker where there is one and the name box where there is not. Stickers will fall off and some will not read (Colin: "some stickers will become unstuck. that's the reality. some will be too hard to read."): pieces are cut by the page count, never by where the stickers are, a sticker only names a piece, and a doubtful read is never taken.
-5. **The rules the build follows**, from the council and the plan: file names are read in the browser to find the student and never kept or uploaded; nothing reads handwriting and no outside service is called; the whole scan is never uploaded, only each student's own pages, shrunk as every page is; this page never sets Missing, Late or a zero, and a student left with nothing stays Not In; each student's pages are one write through the calls that exist, so a dropped connection loses nothing and repeats nothing; every drop space is also a button.
-6. **No database change until sticker sheets.** The page, Split the Scan and folder matching use `addStudentWorkPages`, `replaceStudentWorkPages` and `markStudentWorkOnPaper` as they are. Sticker sheets need a code kept for each student; that SQL goes to Colin before anything is applied.
-7. **A class scan may have 150 pages, on this page only** (Colin: "Yes, 150 pages"). The school copiers' scans already on his Mac were measured first, by page count and size alone: 22 pages at 2 MB, 56 at 8 MB, 62 at 9 MB, 88 at 13 MB and 92 at 13 MB, about 0.15 MB a page. The 20 MB limit already holds about 138 pages, so only the 20-page rule ("Student page build rulings" 18) was in the way. The 20 MB limit stays for every PDF. Every other upload keeps 20 pages, and each student's piece keeps 30. The scan is split on the computer and never uploaded whole.
-
-8. **The rest was built on Nov 17** (Colin: "oh, this whole thing needs to be built. continue" and "finish all of the slices"), with the plan's recommendation taken wherever a decision was listed as his:
-   - **A sticker's code is kept in a table of its own** (decision 3): `scan_label`, one live code per student, a reprint retires the old one. Migration `2026111710_scan_labels.sql`, applied to `gradebook-prod` on Colin's "Apply it" after he was sent the SQL: pre-check no rows, post-check all ok. The code is twelve random characters, stored readable on purpose: no function takes a code as input, so there is nothing to guess against, and it opens nothing. Nobody reads the table directly; three functions answer only for the signed-in teacher's own class.
-   - **The sticker names the student only** (decision 7). The assessment is chosen when the scan is dropped, so one sheet lasts the term.
-   - **Avery 5167 and a plain-paper version** (decision 6): 80 stickers a student, the QR code 0.44 inch square beside the first name and last initial.
-   - **One reader in every browser** (decision 4, which the plan left open and the build was told to settle): jsQR 1.4.0 (Apache-2.0) in `vendor/jsqr/`, the npm package's own file, loaded only when a scan's stickers are read. Not the browser's own reader where it has one, as the plan's B4 section first said: Chrome's is not in the test browser, so it could not be checked, and one reader means a sticker that reads on one computer reads on another.
-   - Decisions 5 and 2 were put to Colin afterwards: rulings 13 and 16.
-9. **Split the Scan never names a pile by itself from last time.** Set Up Like Last Time carries Pages per Student (only when the scan does not show its own) and whether blank pages were left out. It never carries Class List Order: only the teacher can say this pile is sorted.
-10. **Upside-down pages are not found from the picture.** The trial (90 made-up pages, each both ways up) made wrong calls with both checks tried, so nothing guesses. Turn Every Page turns a pile fed in upside down; a sticker read upside down points its page out, and nothing turns by itself.
-11. **A scan is not shared into the app from an Android phone's mail.** It was built and taken out before merging: when the service worker that holds the handler is not the active one (not installed yet, or an older one still active after a release), the phone sends the whole PDF of student work to the web host, and no page can stop it. That breaks ruling 5 and the rule that student data stays in Canada. Split a Scan on the phone opens with Choose a File on both kinds of phone. The share version is kept on the branch `claude/add-work-share-target-kept`; turning it on is Colin's call.
-12. **The answer key was not built with the rest.** The plan gives it its own short design first: it needs somewhere to be kept that students can never reach. Ruling 14 says where.
-
-The five questions left were put to Colin one at a time on Nov 17, each with the council's view and a recommendation:
-
-13. **Sticker sheets go ahead in real classes now** (Colin's choice; the recommendation was to release them and make no codes for a real class until the district privacy officer had answered). The officer has not been asked. What is stored is one random code for each student, readable only by the teacher's own account; the privacy page says so.
-14. **The answer key is kept in the database, in a table of its own** that no student-page function reads, so a missed setting cannot show it to a student (as recommended). It needs a migration, shown to Colin before it is applied, and one independent review. It ships in a later release than the rest. **Cancelled the same day** (Colin: "cancel the key"), after it turned out much bigger than first said: the Work Wall has no Compare to show it in, and keeping it safely means new storage rules, a change to the nightly clean-up and a change to the server function that removes files. Nothing was built.
-15. **A scan is not shared into the app from Android mail** (as recommended; ruling 11). To be raised again only if browsers add a way to receive a shared file with no network request.
-16. **Add Work for the Class is offered in every class**, with or without the student page (as recommended; the plan's decision 2). Read from the database first, as counts only: 7 live classes, 4 with the student page and Send Work on. The database already accepts a teacher's added work in any class of theirs. The app reads a class's work back whatever its student page setting, so the teacher sees what was added. Built in PR 1544: it changes `shared/data-student-work.js` and `shared/grader.js`, which the plan had listed as not touched; a class load now makes one more request, for its work. Counted first: no live class had work with its student page or Send Work off, so nothing hidden comes into view.
-17. **One release when the last pull requests are in and main's browser tests are green** (as recommended): sticker reading, the docs and the every-class change. The answer key was to follow in a later release; it was then cancelled (ruling 14).
-
-When rulings 1 to 7 were written, still Colin's to decide, each when its slice was reached (ruling 8 says which were then taken; the plan, "Decisions that are Colin's"): whether the page is offered in classes without the student page; how a sticker's code is kept; reading stickers outside Chrome; the sticker privacy check, which needs the district privacy officer; the sticker's design and the cost of label stock; and whether a sticker names the student only or the assignment too.
+1. **Add Work for the Class is a page of its own** (Option B). Dropping onto the Work Wall risks a wrong drop showing one student's work to another.
+2. **Nothing is saved until the teacher presses Add Work.** A student who already has work gets Add as More Pages, Replace Them or Skip.
+3. **The build order:** one file per student, Split the Scan, folder, stickers.
+4. **Stickers are optional, always** (Colin). Pieces are cut by page count, never by where stickers are.
+5. **The rules the build follows:** file names never kept, no handwriting reading or outside service, only each student's pages uploaded, never sets Missing, Late or a zero.
+6. **No database change until sticker sheets.** That SQL goes to Colin first.
+7. **A class scan may have 150 pages, on this page only** (Colin). Every other upload keeps 20.
+8. **The rest was built on Nov 17:** sticker codes in their own table, one live code per student; the sticker names the student only; Avery 5167 or plain paper; one QR reader in every browser.
+9. **Split the Scan never names a pile by itself from last time.** Only the teacher can say a pile is in class-list order.
+10. **Upside-down pages are not found from the picture.** Turn Every Page does it.
+11. **A scan is not shared into the app from an Android phone's mail:** it could send work outside Canada.
+12. **The answer key was not built with the rest;** it needs a place students can never reach. See 14.
+13. **Sticker sheets go ahead in real classes now** (Colin's choice); the district privacy officer has not been asked.
+14. **The answer key is kept in the database, in a table of its own** — cancelled the same day.
+15. **A scan is not shared into the app from Android mail** (ruling 11).
+16. **Add Work for the Class is offered in every class,** with or without the student page.
+17. **One release when the last pull requests are in and main's browser tests are green.**
 
 ## The handout's pages to swipe through on what's left to do (2026-11-17)
 
-Colin, after attaching the assignment page to 11 Social Studies 10 assessments for students missing work: "As students scroll the missing assignments on their app, it should look like Instagram — the assignment images they can scroll and swipe to see multiple pages." Built in `s/page-carousel.js`, with `s/handouts.js` fetching the pages and `teacher/preview-student.js` for Preview as Student.
-
-1. **Which cards.** A card on Assignments that is due or Missing (page-view.js's "to do", Outstanding or Upcoming) and has a handout shows the handout's pages in the card, under the title and its pills, above the Description. Needs Revision cards (work already handed in) and everything on My Learning keep the handout's row under For This Assignment, as before.
-2. **What it looks like.** The page fills the card's width, edge to edge, at the page's own shape (letter, 8.5 by 11, until the first page arrives, then that page's shape), never taller than 70% of the screen, the whole page showing. A page not here yet is the pictures' waiting grey, the same size, so nothing jumps. More than one page: a sideways swipe moves between them with the browser's own scroll-snap, a "1 / 2" count on the picture and dots under it; with a mouse or trackpad, Previous Page and Next Page on the picture, and the Left and Right arrow keys while the pages have the keyboard. A vertical swipe scrolls the list.
-3. **More than one handout.** Their pages follow one another in one carousel, in the order the teacher added them; the name under the picture is the name of the handout showing.
-4. **A tap opens the page full size** in the handout's own pane (the one a handout row opens), at that page; Back comes back to the card at the page the student was on. Links stay under the Description in For This Assignment; a handout shown in the carousel is not listed there again.
-5. **Lazy, and inside the route's limits.** A card's first page is fetched only when the card comes within 200 px of the screen, and the next page once the card is on screen or swiped; one `handout-links` call per handout. That route has no rate limit (`student_submit.handout_links` reads and counts nothing; `_write_limit` is only on the write routes), so a long list cannot run into one. Its links last 60 seconds (`LINK_SECONDS`), so a page wanted after 45 seconds asks for new links first, and a page whose link fails is asked for again once, with new links, quietly; one that still fails stays grey. Each page is kept on the device as a `blob:` copy for the session, as before.
-6. **Demo Mode** shows it on the Immune System Quick Check (Missing; a two-page Study Guide), the Disease Research Poster (its Poster Checklist) and the Science Fair Proposal (two handouts: Proposal Planner and Lab Safety Checklist). The new sample pages are small SVG files in `assets/sample-handouts/`. `#demo-card-feed` adds a long list still to do, for checking the lazy fetching.
+1. **Which cards.** Due or Missing cards with a handout show its pages; Needs Revision and My Learning keep the handout row.
+2. **What it looks like.** Full width, the page's shape, at most 70% of the screen, swiped sideways.
+3. **More than one handout** follow one another, in the order the teacher added them.
+4. **A tap opens the page full size;** Back returns to the same page.
+5. **Lazy, and inside the route's limits.** Pages load only as the card nears the screen.
+6. **Demo Mode** shows it.
 
 ## The Dashboard's middle row (2026-11-17)
 
-Teachers told Colin the Dashboard is "overwhelming". A designer proposed a Today strip in place of the top bar and quieter student cards. Colin: "the student cards can be "below the fold"- so size the top bars appropriately . I still want to keep my top bar exactly as is I don't want the cards to change appearance at all." The board is the "Dashboard Inbox Artboard" (https://claude.ai/artifact/8rcZpmvi8tbjcid8KrPCGf); the plan is `docs/plans/dashboard-inbox-plan.md`. Built on `main` in slices D1 to D9; on by default since D9 (Nov 18), not released.
+Teachers found the Dashboard "overwhelming"; the calm comes from the row between the top bar and the cards.
 
-1. **The top bar and the student cards keep their look.** The top bar (Class Average with its bar, To Grade, Missing and Late, Upcoming Birthdays) is not redesigned, moved or merged; a Today strip is not built. The cards keep their chips, level pill, flag, observation line and alert count. The calm comes from the row between them, and the cards may start below the first view.
-2. **Two small changes to the top bar**, taken later the same night ("update it base on the council's suggestions"): Missing and Late never repeats its own number ("All Missing" or "All Late" when the other part is zero); "No Change Since Report N" is hidden when nothing changed, keeping its space. "2.9 Proficient" stays.
-3. **The middle row is an Inbox at two thirds and one Competencies tile at one third**, both taller than today's cards. The Inbox's header carries no count: the top bar's To Grade owns that number. A click on To Grade jumps to the Inbox when it is on the page, and opens Assignments on To Grade as today when it is not.
-4. **This will replace "Dashboard cards" 7's two cards side by side at one height** when it is turned on, and not before. Until then that entry stands.
-5. **Bulletins sits under the Inbox, and the row takes the whole first view.** Colin sent the stacked board (Inbox over Bulletins in the left two thirds, Competencies beside both) and said: "the 'students' row at the bottom can also be below the fold, to increase the size fo the above the fold boxes." Stacked is the orchestrating session's reading of that, told to him. The Students heading and the cards start below the first view.
-6. **The rest was delegated.** Colin, Nov 17: "make whatever choices you think is best". Chosen by the orchestrating session under that, and told to him: the drop area matches the Add Work page (grey and dashed at rest, blue while files are held); Side by Side and Flip Through both stay and the Inbox opens on By Assessment; work the teacher added shows as one quiet "You Added" line, and To Grade keeps the meaning it has; "new since you last looked" is kept on the device; with Send Work off the slot shows Recent Assessments; the roster keeps its level badges; until Bulletins is on, the Inbox has the whole left column.
-7. **The row is on** (D9, Nov 18). `dashRow` is on by default in `shared/build-flags.js`, and the old row of two cards side by side at one height is gone, with its stylesheet rules and the tests that held it. This replaces "Dashboard cards" 7's two cards at one height: the Curricular and Core cards are now the two pages of the one Competencies tile, each keeping its view menu and remembered view. A browser that still has `fv-build-dashRow` set, to `1` or `0`, sees the same row. Bulletins and Quizzes stay off. The Bulletins tile is built and sits under the Inbox in the left column behind the `bulletins` switch (`teacher/dash-bulletins.js`); while that switch is off the Inbox has the whole column.
-   - **Level Mix for every class** (Nov 18 2026, Colin: "Yes, Level Mix"). The Competencies tile's Curricular page opens on Level Mix in every grading style, as the board draws it; a Letter class no longer opens on Class Average. A view the teacher picked for a class is still remembered and wins. The view menu lists Level Mix first, as board D does.
-8. **Choices made in the build** (D2 to D9, under the delegation in 6):
-   - Recent Assessments follows the board: up to 12 rows, newest first, each with how many are assessed and no dates.
-   - Roll Call has no Mark Missing: an empty outline offers Add Work only, which opens the grader on that student. Setting Missing can change a grade; it stays in the gradebook and the grader.
-   - No Compare in Side by Side ("Not in this plan" in the plan).
-   - "+N" on a row is a student's own send since the teacher last looked at this class's Dashboard on this device that is still to grade. A first visit on a device starts at zero, so nothing reads as new.
-   - All Caught Up shows only when nothing is to grade and nothing is to return either, the top bar's own rule.
-   - "Only" beside a Self-Assessed count marks under two thirds of the class, the same test today's Core card used for its amber.
-   - A click on a page in Side by Side opens the grader at that student.
-   - Flip Through's button reads Open in Grader, and after grading the stage stays where it was.
-   - A Level Mix row's list keeps the shared next step today's Level Mix list gave each band (Emerging and Developing), under that level's students.
+1. **The top bar and the student cards keep their look.** The top bar (Class Average, To Grade, Missing and Late, Upcoming Birthdays) is not redesigned, moved or merged, and no Today strip is built. The cards keep their chips, level pill, flag, observation line and alert count, and may start below the first view.
+2. **Two small changes to the top bar**. Missing and Late never repeats its own number ("All Missing" or "All Late" when the other part is zero). "No Change Since Report N" is hidden when nothing changed.
+3. **The middle row is an Inbox at two thirds and one Competencies tile at one third.** The Inbox's header has no count; To Grade on the top bar owns that number and jumps to the Inbox.
+4. **This will replace "Dashboard cards" 7's two cards side by side at one height.** Done in 7.
+5. **Bulletins sits under the Inbox, and the row takes the whole first view.** The Students heading and cards start below it.
+6. **The rest was delegated**: the drop area matches the Add Work page; the Inbox opens on By Assessment, with Side by Side and Flip Through; work the teacher added shows as one "You Added" line; "new since you last looked" is kept on the device; with Send Work off the slot shows Recent Assessments.
+7. **The row is on** (Nov 18). The Curricular and Core cards are now the two pages of the one Competencies tile.
+   - **Level Mix for every class**: the Curricular page opens on Level Mix in every grading style; a view the teacher picked wins.
+8. **Choices made in the build**: Recent Assessments shows up to 12 rows, newest first. Roll Call has no Mark Missing, since Missing can change a grade. "+N" counts a student's sends since the teacher last looked on this device. All Caught Up shows only when nothing is to grade or return.
 
 ## Bulletins (2026-11-17)
 
-A one-way class feed with Quick Polls and a Whiteboard, drawn on the "Bulletin Board Artboard" (https://claude.ai/artifact/FjK3VcG1A6M31nn8vVVB38). Colin answered its eight questions on Nov 17, six as recommended and two his own way (2 and 3), then named it: "Let's call it Bulletins, then." The plan is `docs/plans/bulletins-plan.md`. Stage 1 is on (15).
+A one-way class feed. It narrows Product shape: the class's own content, not a discussion.
 
-This narrows Product shape again. "No LMS features: no … content pages, discussions or quizzes" was narrowed once for handouts, which belong to an assessment. Bulletins is a page of the class's own content. It is not a discussion: students cannot post or reply.
-
-1. **One way.** The teacher posts; students read, react and answer polls. No replies and no posts by students, apart from Whiteboard sentences the teacher approves.
-2. **Its own page, and the first tab on the student page**, before Assignments (the recommendation was the last place). On the teacher's side, a top tab after Assignments.
-3. **A full tile on the teacher Dashboard**, with the latest few and their Seen counts (the recommendation was no tile). It sits under the Inbox in the left two thirds ("The Dashboard's middle row" 5).
-4. **Seen and reactions are for the teacher only.** Seen is always recorded. Reactions is a switch on each bulletin, off by default: Got It, Done, I Have a Question. This settles Seen for bulletins only; whether a teacher sees which returned feedback a student opened ("Per-student options" 4) stays open.
-5. **Link cards only, no embedded players.** No outside site sees a student until the student chooses to open it.
-6. **A Quick Poll is a bulletin.** Names on the teacher's screen, totals only on the TV.
-7. **A Whiteboard's sentences are anonymous on the TV by default**, with Names on Screen a switch on each bulletin. Colin's rule: "the whiteboard messages from students should filter first to the teacher before being 'approved' when the teacher hovers it- it crosses out, and when clicked, it deletes." Every sentence reaches the teacher first and nothing reaches the TV unapproved; pointing crosses a sentence out, a click deletes it, and one button shows the rest. A deleted sentence is removed, not kept.
+1. **One way.** The teacher posts; students read, react and answer polls. Students post nothing but Whiteboard sentences the teacher approves.
+2. **Its own page, and the first tab on the student page.** On the teacher's side, a top tab after Assignments.
+3. **A full tile on the teacher Dashboard.** It shows the latest few with their Seen counts.
+4. **Seen and reactions are for the teacher only.** Seen is always recorded. Reactions (Got It, Done, I Have a Question) are a switch on each bulletin, off by default.
+5. **Link cards only, no embedded players.** No outside site sees a student who has not opened the link.
+6. **A Quick Poll is a bulletin.** Names for the teacher, totals only on the TV.
+7. **A Whiteboard's sentences are anonymous on the TV by default.** Names on Screen is a switch per bulletin. Every sentence reaches the teacher first and nothing reaches the TV unapproved; a deleted sentence is removed, not kept.
 8. **Learner Profile shows counts and the student's own sentences.** No grade, no percent, nothing that feeds a grade.
-9. **The name is Bulletins** everywhere: the teacher's tab, the student's tab, the phone app, the Dashboard tile. One post is a bulletin; Post is the verb. Whiteboard and Photo of the Board keep their names.
-10. **The teacher's phone app has it too** (Colin: "add the bulletin board to the teacher app as well, so that they can post from their phone"), with a photo taken on the spot.
-11. **The rest was delegated** (Colin, Nov 17: "make whatever choices you think is best"). Chosen by the orchestrating session under that, and told to him: a class with a bulletin opens on Bulletins and a class with none on Assignments, and coming back to an open class keeps the tab; three Whiteboard sentences per student per bulletin, an 8-second Undo, one "Show These N on the TV" button, two taps to delete on touch; the phone's Whiteboard queue and live poll come after its first slice; the Learner Profile section is "In Bulletins".
-12. **Three picks the plan made from the code, under the same delegation and confirmed by the orchestrating session, each the choice that shows the least about a student**: "Seen by N of M" counts the students who can open the page (enrolled, not paused, with a working card) and names those with no card apart; the TV screen is a window of its own and a teacher whose laptop only mirrors approves sentences from the phone; a student's phone shows a group as a count, never group-mates' names.
-13. **Still Colin's**: his OK on each migration; the release, and the email to teachers the privacy page promises before it; and whether the district privacy officer is asked before real classes use it.
-14. **`student_submit._bulletin_session_enrollments` mirrors `_session_classes`** (2026111803): it names the classes a device may name by exactly the same joins and tests, without the to-do counts the feed does not need. `tests/student-submit-bulletin-mirror.test.js` holds the two together, so a migration that changes one without the other fails.
-15. **Bulletins is on** (B1g, Nov 18; Colin: "Turn on bulletins and release it."). `bulletins` is on by default in `shared/build-flags.js`, Demo Mode included: the Bulletins tab after Assignments, the Dashboard tile under the Inbox, the phone app's fourth tab, the student's first tab, and Bulletins in Preview as Student. A browser that still has `fv-build-bulletins` set, to `1` or `0`, sees the same. A signed-in class whose server has no `list_bulletins` still offers nothing, and the student page draws no Bulletins tab when the `bulletins` route does not answer (rule 7). Quizzes stays off. Nothing reaches teachers or students before the release that carries it.
-16. **The privacy page, Download All My Data and the class backup** (B1g). `privacy.html` has a Bulletins section, a row in What FullVision Stores and a line in How Long It Is Kept. Download All My Data has a Bulletins sheet (one row per bulletin posted: when, kind, words, link, files' names, pinned, Seen by N of M) and, as it already lists per-student feedback and observations, a Bulletins Seen sheet (one row per student who has seen a bulletin or reacted to it, with the reaction). A bulletin's files are named, not included, as a handout's pages are not. The teacher's side is told who has seen a bulletin but not when, so the export has no time for it. A class backup holds no bulletins, as it holds no handouts: every backup file says "Bulletins are not in this file." in its `bulletins` field, and Restore Class from Backup says "Bulletins are not in a backup."
-17. Nov 18 2026: Colin told the teachers using the app about Bulletins in person before it was turned on, as `privacy.html` promises.
+9. **The name is Bulletins** everywhere. One post is a bulletin; Post is the verb.
+10. **The teacher's phone app has it too.** A teacher can post from the phone, with a photo taken on the spot.
+11. **The rest was delegated**. A class with a bulletin opens on Bulletins; three Whiteboard sentences per student per bulletin; an 8-second Undo; one "Show These N on the TV" button.
+12. **Three picks the plan made from the code**, each showing the least about a student: "Seen by N of M" counts only students who can open the page; a mirrored laptop approves sentences from the phone; a student's phone shows a group as a count, never group-mates' names.
+13. **Still Colin's**: his OK on each migration, the release and the email to teachers before it, and whether the district privacy officer is asked first.
+14. **`student_submit._bulletin_session_enrollments` mirrors `_session_classes`**: it names the classes a device may name by exactly the same rules, and a test keeps the two together.
+15. **Bulletins is on** (Nov 18).
+16. **The privacy page, Download All My Data and the class backup** cover it. The export has a Bulletins sheet and a Bulletins Seen sheet, with who saw but not when. A backup holds no bulletins and says "Bulletins are not in this file."
+17. Colin told teachers before it was turned on, as `privacy.html` promises.
 
 ## Quizzes (2026-11-17)
 
-Colin's idea: teachers make their own quizzes in Assignments, with a deep tie to curricular competencies. The board is the "Quizzes Artboard" (https://claude.ai/artifact/55nAacfpnbwSgrEhEGktS3). He decided its ten questions on Nov 17, eight as recommended and two his own way (7 and 9), and said: "add quizzes to the build plan too". The plan is `docs/plans/quizzes-plan.md`. Built and on (Q6, Nov 24); not released.
-
-This narrows Product shape once more: "No LMS features: no … quizzes." A quiz here is a way students do an assessment the teacher already made, answered on the student page; it is not a quiz service, and nothing is imported from one.
+A quiz is a way to do an assessment the teacher made, not a quiz service. It narrows Product shape again.
 
 1. **A quiz is a Student Work answer on the assessment form**, "They Answer a Quiz". Not a new Scoring kind and not a page of its own.
 2. **It feeds whatever scoring the teacher picks.** It starts on Competencies in Proficiency and Both classes and on Points in Letter classes.
 3. **The first question types**: Choice (one or several right), True or False, Number with a tolerance, Text assessed by hand.
-4. **A competency needs at least three questions** before a level is suggested for it.
-5. **A quiz can suggest Extending.** The class's Points to Proficiency table decides, as it does for points work ("Points work's level"). The council split (Guskey and O'Connor would cap a quiz at Proficient); Colin chose the table knowingly.
-6. **A suggested level counts nowhere until the teacher confirms it**, in every class, even under As Soon As I Save. Confirming moves grades, so it asks first, naming what moves, and offers Undo.
-7. **What students see when it comes back: "Teacher chooses".** A setting on each quiz. It starts on the grade in the class's style, which questions were right, and the answers; the teacher can switch a quiz to Grade Only, or to the grade and which were right, and can add a total. The starting point is the orchestrating session's reading, taken under his delegation.
-8. **A question may count toward no competency**, labelled "Counts Toward No Competency".
-9. **Tries: "Teacher sets tries".** One, two or unlimited, with Best or Latest counting. It starts at one try; shuffle is on by default; Reopen for One Student stays.
+4. **A competency needs at least three questions** before a level is suggested.
+5. **A quiz can suggest Extending**, by the class's Points to Proficiency table, as for points work. Colin chose this over capping at Proficient.
+6. **A suggested level counts nowhere until the teacher confirms it**, in every class, even under As Soon As I Save. Confirm asks first, naming what moves, and offers Undo.
+7. **What students see when it comes back: "Teacher chooses".** A setting per quiz, starting on the grade, which questions were right, and the answers; the teacher can show Grade Only, or the grade and which were right.
+8. **A question may count toward no competency.** It is labelled "Counts Toward No Competency".
+9. **Tries: "Teacher sets tries".** One, two or unlimited, with Best or Latest counting. It starts at one try, shuffle on; Reopen for One Student stays.
 10. **Unfinished answers save to the class on the server as the student goes**, so another device can carry on.
-11. **Chosen under his delegation** ("make whatever choices you think is best"): with more than one try and Best counting, the whole try with the higher total counts, never a mix of two; on a tie, the later try.
+11. **Chosen under his delegation**: under Best, the whole higher try counts, never a mix; on a tie, the later try.
 12. **The answer key never reaches a student's device before the work is returned to that student.**
-13. **Still Colin's**: his OK on each migration; his review of the slice that turns a quiz into grades, which adds one function to `calc.js` and stops at "ready for Colin's review"; and the release.
-
-Nov 18, 2026, Q4 (results and Confirm). Colin waived his own review of Q4 ("merge the q4 PR once it's done- i don't need to review"); an independent review checked it. Decided by the orchestrating session under his delegation, from that review:
-
-14. **Confirm again.** A later Confirm may replace a score that still holds exactly what an earlier Confirm of the same quiz wrote, untouched since, when the suggestion it was written from has changed (a better try under Best, a short answer assessed, a key fixed). It never replaces a score the teacher set or changed by hand, and a level the teacher stepped before confirming stays stepped while its suggestion stands. Confirm keeps its own record of what it wrote, on the device that confirmed; a device without that record treats every score as the teacher's and keeps it. The question names the replacements ("Confirm 12 levels for 5 students on Light Check, 3 of them replacing what you confirmed before?"), and Undo puts them back with the new ones. So what was confirmed stays until the teacher confirms again, as the plan says.
-15. **A student's marking is stored only beside a score it agrees with.** Confirm stores the marking of a student's counted try (what they see as right or wrong once returned) only when it writes or replaces one of that student's scores, when the student has no confirmed try yet and nothing of theirs waits for a short answer, or when every one of their scores already holds what Confirm would write. Otherwise the earlier marking stays, and the results say Changed Since Confirmed.
-16. **A one-try quiz where Reopen gave a second try counts the latest try**: the reopened try is the one the student was given to take again.
-17. **A 0-point question carries no evidence**: it does not count toward a competency's three questions and feeds no suggestion.
-18. **On Points scoring the total is suggested whatever the number of questions**: it is the piece's points score, as for any points work; the three-question rule is for a competency's level.
-
-Nov 24, 2026, Q5b (the returned view). Chosen by the builder from the board and the contract, for Colin to reverse:
-
-19. **See Your Quiz is on a returned piece's card and on Your Feedback**, drawn only after `quiz-result` has said `returned: true` for that piece. A returned piece is no longer to do, so the Start button's place is gone; the grade it came back with is Your Feedback's. The page asks `quiz-result` once per class open, for the newest 12 returned quiz pieces the list says can no longer be answered, never on a timer. A missing route, 404, 500 or `returned: false` leaves the page as it was and says nothing.
-20. **The grade in the returned view is the page's own Your Result and comment** (`StudentPageView.quizTopHtml`), so it cannot differ from Your Feedback and no grade is worded or formatted anywhere new. Differences from the board: no I Can line under each competency (the page's Your Result has none), and one Look Again at the first question not right instead of one per competency (`quiz-result` never sends a question's competency).
-21. **Right and wrong carry a word and a mark as well as a colour**: Right, Partly Right, Not Right, Not Assessed Yet (a short answer the teacher has not assessed). A question the marking has no result for (one added since) carries none.
-22. **Nothing from `quiz-result` is kept on the device on a real sign-in**: it lives in memory and goes with `forget()` and a new page state. In Demo Mode the sample comes back when the demo teacher closes, confirms and returns it (`StudentPage._test.quizDemoReturn`): its confirmed try is the sample's own record, 6 of 10, not worked out from what the student answered, because right and wrong are decided only in `calc.js`.
-23. **Preview as Student works out the same reply from the teacher's own quiz, tries and confirmed marking**, by the server's own rules for `quiz_result` (migration 2026112407): the grade returned and, where saves wait for Return, the confirmed try's `marked_at` not after the return (else no draft waiting); no unsent try the student may still answer (a reopened one, or an ordinary one while the quiz is open); the quiz closed or no ordinary tries left, counting only tries with no Reopen; a right answer and "why" only for a question the marking saw. It reads that with the student page's own reader, asks no student route and writes nothing. The closing day is read from the quiz's setting and the piece's due date, since the preview has no server clock.
-
-Nov 24, 2026, Q6 (turn it on). Chosen by the builder from the plan's Q6, for Colin to reverse:
-
-24. **Quizzes is on** (Q6). `quizzes` is on by default in `shared/build-flags.js`, Demo Mode included: the Quiz card on the assessment form, the line on a quiz piece's card and Results and Confirm, the student's Start the Quiz and returned view, Preview as Student, and a quiz that goes with its copy. A browser that still has `fv-build-quizzes` set, to `1` or `0`, sees the same. A signed-in class whose server has no `list_quiz` still offers nothing, and the student page draws no quiz button when `quiz-list` does not answer. Not released: nothing reaches teachers or students before the release that carries it, and the email to teachers the privacy page promises goes first (`docs/emails/2026-11-24-quizzes.md`, a draft for Colin).
-25. **Download All My Data has two quiz sheets, and the right answers are in them.** Quizzes lists each question (its number, kind, words, choices, points, competency, right answer, tolerance and the "why" line). Quiz Answers lists each answer a student sent, by try, with the points and result the teacher confirmed and the note on a written answer. The file is the teacher's own download of her own class, and shows her what her own Quiz card and Results screen show; the right answers are never in anything a student's device receives (item 12), and the sheet's note on Contents says the file is hers alone. A class that offers no quizzes, or a read that fails, has no sheet. The export reads each assessment's quiz once, four at a time, as it loads the class.
-26. **Every class backup says "Quizzes are not in this file."** (a `quizzes` field), and Restore Class from Backup says "Quizzes are not in a backup.", as Bulletins' do (B1g, "Bulletins" 15). A restore reads nothing from the field. Quizzes live on the server with the class, as Bulletins and photos of student work do.
-27. **The sample class's two quizzes are on the student page and in Preview as Student.** Data Patterns Quick Check is a Draft in the teacher's Assignments (a student does not see it until it is assigned) and the student page's own demo draws a quiz card of the same name, due today. Plant Growth Quick Check holds the seeded tries for Results. Tests that pin the sample class's grades (`tests/golden-grades.test.js` and the files that load it) take the two pieces out with `loadDemoClass()`: they hold no score, so no other grade moves, and the pinned files are unchanged. `tests/quiz-golden-demo.test.js` loads them and checks that.
-28. **Colin waived the independent check before merge and the email to teachers before the release** (Nov 24, 2026: "oh, i dont' care about that. release q6"), as he waived his review of Q4 on Nov 18. The email draft stays in the repository, not sent (`docs/emails/2026-11-24-quizzes.md`); the privacy page's promise of an email before a change is his to keep or not.
-29. **Found while turning it on, for Colin**: the student page's "Your Plan From Last Time" (Reflect on Feedback) goes on the next piece to do, and in Demo Mode the sample quiz, due today, is now that piece, so the plan shows on the quiz's card, where there is no Send My Work and no "Did You Do It?". A real class gets the same if a quiz is its next piece to do. Not changed here: the rule is Reflect's (S10-F2), and which piece a plan belongs on is his call.
+13. **Still Colin's**: his OK on each migration, his review of the slice that turns a quiz into grades (one new `calc.js` function), and the release.
+14. **Confirm again.** A later Confirm replaces only a score that still holds exactly what an earlier Confirm of the same quiz wrote, untouched since, when its suggestion has changed. It never replaces a score the teacher set by hand. The question names the replacements, and Undo puts them back.
+15. **A student's marking is stored only beside a score it agrees with.** Otherwise the earlier marking stays and the results say Changed Since Confirmed.
+16. **A one-try quiz where Reopen gave a second try counts the latest try.**
+17. **A 0-point question carries no evidence.** It does not count toward a competency's three questions.
+18. **On Points scoring the total is suggested whatever the number of questions.** The three-question rule is for a competency's level only.
+19. **See Your Quiz is on a returned piece's card and on Your Feedback.** It shows only after the server says the piece is returned; otherwise the page stays as it was and says nothing.
+20. **The grade in the returned view is the page's own Your Result and comment**, so it cannot differ from Your Feedback.
+21. **Right and wrong carry a word and a mark as well as a colour.** Right, Partly Right, Not Right, Not Assessed Yet.
+22. **Nothing from `quiz-result` is kept on the device on a real sign-in.** It lives in memory only.
+23. **Preview as Student works out the same reply from the teacher's own quiz, tries and confirmed marking.** It follows the server's rules and writes nothing.
+24. **Quizzes is on** (Q6).
+25. **Download All My Data has two quiz sheets, and the right answers are in them**: Quizzes (each question with its right answer) and Quiz Answers (each answer sent, by try, with confirmed points). The file is the teacher's alone; right answers never reach a student's device.
+26. **Every class backup says "Quizzes are not in this file."** Restore says "Quizzes are not in a backup." Quizzes live on the server with the class.
+27. **The sample class's two quizzes are on the student page and in Preview as Student.** They hold no score, so no sample grade moves.
+28. **Colin waived the independent check before merge and the email to teachers before the release** ("release q6").
+29. **Found while turning it on, for Colin**: "Your Plan From Last Time" goes on the next piece to do, which can now be a quiz, where there is no Send My Work. Which piece a plan belongs on is his call.
 
 ## See Your Work from My Learning (2026-11-18)
 
-Colin: "when students click on their work under my learning, they should be able to actually see the work that was uploaded for or by them, including the markup if there was any." Until now See Your Work was only on Your Feedback, and only when the teacher had given marks: a student could not see their own pages without marks, and a row with no feedback opened nothing. The rule chosen, by the session that built it, as the simplest clear path:
-
-1. **Every piece with pages in has See Your Work**, marks or not: the pages the student sent (Send Work) and the pages the teacher added for them (Add Work, Add Work for the Class, a scan), the newest work in, as the server's `work` reply counts it. Work handed in on paper has no pages. On a One per Group piece the pages are the group's, as `group-links` already gives them to each member.
-2. **What a row on My Learning opens.** Sent and Missing open their card, as before; the card of work sent has See Your Work under its photos. A piece with feedback opens Your Feedback, which offers See Your Work whenever there are pages. A piece with pages and no feedback (Excused, or returned with no result) opens See Your Work from its row. A piece with neither stays a still row. Back goes to where it was opened from.
-3. **Marks follow the rules they had**: drawn only on work returned to the student, with Students See Your Mark Up on, not Missing or Excused, and only the copy given at Return, never the teacher's working copy. Show Marks is there only on a piece with marks. The See Your Work row says "1 page" or "2 pages" when there are no marks, and keeps "2 pages · 3 notes on your work" when there are.
-4. **When the pages show is the server's rule, unchanged**: `student_submit.file_links` gives a student the pages of their own handed-in work on any piece on their page (not a Draft, its Date Assigned come), sent by them or by the teacher, whether or not the class has Send Work on. The page now keeps the `work` reply in a class with Send Work off when it says pages are in, and reads only the page counts from it: nothing of sending shows. In such a class a piece still to do keeps its place on Assignments, and its pages show once it is on My Learning. No server change and no migration.
-5. **Privacy.** Each page comes from `file-links` (or `group-links`) for the device's own session and the student it is for, as a link that lives 60 seconds; the page fetches each picture once and shows it from a blob: address, let go at Log Out. Nothing is kept, no new party or route, no public link.
-6. **Found while building, fixed with it**: on a real card See Your Work drew the signed links as they came, which the page's own address check and its Content Security Policy (img-src 'self' data: blob:) both refuse, so it said "Your pages can't be shown here."; and it put a revision's pages and the first version's in one run by page number. The pictures are now fetched as blobs, as a Sent card's are, and only the newest version shows. Preview as Student shows the same, from the teacher's cache, with a group's pages on a One per Group piece.
+1. **Every piece with pages in has See Your Work**, marks or not: the pages the student sent and the pages the teacher added for them. On a group piece the pages are the group's.
+2. **What a row on My Learning opens.** Sent and Missing open their card; a piece with feedback opens Your Feedback, which offers See Your Work; a piece with pages and no feedback opens See Your Work; a piece with neither does nothing.
+3. **Marks follow the rules they had**: only on returned work, with Students See Your Mark Up on, not Missing or Excused, and only the copy given at Return.
+4. **When the pages show is the server's rule, unchanged.** A student sees the pages of their own handed-in work on any piece on their page, even with Send Work off. No server change.
+5. **Privacy.** Short-lived links, held in memory, gone at Log Out.
+6. **Found while building, fixed with it**: pages failed to show on a real card, and a revision's pages mixed with the first version's. Now only the newest version shows.
 
 ## Rubric Levels, the BC six-point guides, How Folders Count (2026-11-19)
 
-Colin: BC English teachers grade on the English 12 six-point scoring guides; teachers want to add, rename and insert rubric level columns as in Teams; the rubric editor is legacy and should match the Blank Rubric card; Folders Count as One confused teachers and should sit with competencies, per folder. The council (Guskey, O'Connor, Wiliam, the Ministry's reporting policy, Krug, Nielsen, Kleppmann, Fowler, plus Brookhart and BC English practice) advised the mapping.
-
-- **A rubric may have 2 to 6 level columns of its own** (`rubric.scale`, `migrations/2026111901_rubric_levels.sql`, `shared/rubric-scale.js`): a name and the FullVision level and +/- each counts as. A score is stored as that level, so no grade math changes. A higher column always counts for more.
-- **The six-point mapping:** 6 Extending, 5 Proficient +, 4 Proficient, 3 Developing, 2 Emerging +, 1 Emerging. No +/- on a column; no halves. 0 is not a score; NR is Missing. Split, for Colin: 5 at 3+ or 4-, and 3 at 2 or 2+.
-- **The three English 12 guides** are ready-made Advanced rubrics with six columns, offered in ELA and Social Studies classes; their wording is condensed, not the Ministry's text.
-- **The editor is one design:** New and Edit from the Rubric Bank and Edit a Copy open the Blank Rubric card in a large window. Each level header is typed in place with a menu (Counts As, Insert Before, Insert After, Remove). Rows add Duplicate, Move Up and Move Down. The old editor's code is unreachable and is to be removed.
-- **How Folders Count** is in Competencies, beside the list: each folder As One or Each. The class switch stays on while any folder counts as one.
+- **A rubric may have 2 to 6 level columns of its own**, each with a name and the FullVision level (and + or −) it counts as. A score is stored as that level, so no grade math changes. A higher column always counts for more.
+- **The six-point mapping:** 6 Extending, 5 Proficient +, 4 Proficient, 3 Developing, 2 Emerging +, 1 Emerging. No + or − on a column; no halves. 0 is not a score; NR is Missing. Split, for Colin: 5 at 3+ or 4-, and 3 at 2 or 2+.
+- **The three English 12 guides** are ready-made six-column rubrics, offered in ELA and Social Studies classes, with condensed wording, not the Ministry's text.
+- **The editor is one design:** the Blank Rubric card, level headers typed in place, each with Counts As, Insert Before, Insert After and Remove.
+- **How Folders Count** sits in Competencies, per folder: As One or Each. The class switch stays on while any folder counts as one.
 
 ## The reflections' questions edited on the page (2026-11-24)
 
-Colin: Edit Questions was a janky dialog: a teacher could change the categories of a reflection's rating table but not choose which one a new statement went under, or move a statement to another. He asked whether editing on the page itself would be more intuitive; the council (Krug, Nielsen, WCAG 2.2) advised it, read for new teachers, experienced teachers, techies and techie teachers. Mockup: `docs/plans/edit-on-page-mockup.html`. Built in `teacher/report-one-words.js`.
-
-1. **Edited where it prints**, in One Report's One Student view: Reflection: My Learning, Reflection: My Habits and the Parent / Guardian Response. Click any words and type; Enter goes from a statement to the line under it and then to a new statement. Everyone view has no controls. The words save when the box loses focus, for the whole class ("… for everyone" on the Undo toast).
-2. **Headings, not categories.** The table's headings are called Headings: "Categories" already names a part of One Report and assessment categories in Grading. A heading is stored on its statements (`item.group`), as before; a new heading with nothing under it yet keeps one blank statement, which prints nothing.
-3. **Moving and adding.** A ⠿ grip drags a statement (or a heading with its statements) anywhere in the table; the other rows move out of its way and glide to their places (FLIP, ~200 ms). Pointing at the line between two rows shows a + in the margin; on it the rows part and offer Add a Statement and Add a Heading (a new heading takes the statements below it). ⋯ beside each row: Add Below, Start a New Heading Here, Move Up, Move Down, Move To a heading, Remove, Use This Wording in My Other Classes, Reset to Original Wording. ⌥↑ ⌥↓ move the row being typed in. A new row is not saved until it has words.
-4. **⌘Z (Ctrl+Z)** on Print Reports, outside a text box, steps back through the named changes to the class's report, not only the last (`teacher/report-one-undo.js`). In a text box it undoes typing, as everywhere.
-5. **Use This Wording in My Other Classes** copies the part's wording into the classes picked, says which have wording of their own that it replaces, and has one Undo (`teacher/report-one-copy.js`).
-6. **Edit Questions in the panel** goes to the part in One Student view with the cursor in the first statement and, once per device, a tip. The dialog stays only for a class with no students.
-7. **Found while building, fixed with it**: a heading row could print alone at the foot of a page with its statements on the next. A page now never ends on a table's heading row (a reflection's heading or a folder), and a teacher's own scale words wrap in their column instead of widening it.
-8. **Follow-up, not built**: Reflect's builder in Class Settings moves questions with ↑ ↓ buttons and calls its headings Section Headings. Making it work the same way (Nielsen's consistency) is its own piece of work.
-9. **Fixed Nov 25, from teachers' reports** (Colin: "teachers are complaining"):
-   - **A reflection flows like any other part.** "How I See Myself as a Learner" started on the Back with the Front a third empty, stopped half way down a side, and sent the Parent / Guardian Response to a second sheet. The page-breaking counted the questions under the table against every piece of the part, though they print only with the last. A piece is now measured as it prints (`ReportSheets.pack`, `pieceH`), and the items to tick and each question are cut from the table and from each other, so the part starts in the room left and goes on (Demo Mode's class, the reflection after a term's list: 54 sheets became 27).
-   - **A page is as tall on screen as it prints.** The line to type under a statement that has none took room in every row on screen, so My Habits ran past the foot of its page and pushed the response off it. The line now shows over the gap under the statement pointed at and takes no room.
-   - **⠿ and ⋯ stay until the pointer reaches them.** They sit in the page's margins, off the row, and went as the pointer left the row for one. A row's controls now show while the pointer is at its height anywhere across the page. A dragged row follows the page when it scrolls (and the page scrolls when the row is held at the pane's edge), shows over the next page instead of being cut off at the foot of its own, and Escape puts it back. A statement dropped above the first heading goes under it.
-   - **The writing lines print.** The lines a student writes on (a reflection's questions) and the ruled box of an empty Teacher Comment or Your Own Text were a background pattern, and Chrome's print engine dropped most of its one-pixel stripes. Each line is now an element with a bottom border. A copy issued before gets its lines put in when it is shown again; what it says is unchanged.
-   - **Legal paper, said where Print is pressed** (Colin chose this over Letter only). A web page can only suggest its paper: Chrome and Edge open their print box on the printer's own paper (Letter) and shrink a Legal page onto it, narrow with wide margins, and Safari ignores the suggestion, so teachers thought the app was broken. Naming the paper (`size: legal portrait`, Print Grades 11) and a sentence in the box were not enough. Now, on Legal, Print Reports and Print Grades show a small picture of the teacher's own browser's print settings with the one or two to change numbered (Chrome, Edge, Firefox: More settings › Paper size › Legal; Safari: Paper Size › US Legal, behind Show Details), and Print reads Print on Legal. After a Legal print, a bar asks "Did the pages come out small?" with Show Me How, Use Letter Instead (the class on Letter and the box again) and Don't Ask Again (this computer). A print box closed without printing ends the same way, so the bar asks; it does not say (`teacher/print-legal.js`). On Nov 25 one class, another teacher's, was on Legal.
+1. **Edited where it prints**, in One Report's One Student view, for the whole class: the two reflections and the Parent / Guardian Response. Words save when the box loses focus. Everyone view has no controls.
+2. **Headings, not categories.** The table's groups are called Headings, since "Categories" already names other things.
+3. **Moving and adding.** A grip drags a statement or a heading with its statements; a + between rows adds a statement or heading; ⋯ has the same moves, Remove, and Reset to Original Wording. A new row is not saved until it has words.
+4. **⌘Z (Ctrl+Z)** steps back through the named changes to the class's report, outside a text box.
+5. **Use This Wording in My Other Classes** copies the part's wording to the classes picked, says which own wording it replaces, and has one Undo.
+6. **Edit Questions in the panel** goes to the part on the page. The old dialog stays only for a class with no students.
+7. **Found while building, fixed with it**: a page never ends on a table's heading row, and a teacher's scale words wrap in their column.
+8. **Follow-up, not built**: making Reflect's builder work the same way (done in "Reflect's builder works the way One Report's editor does").
+9. **Fixed Nov 25, from teachers' reports**:
+   - **A reflection flows like any other part.** It starts in the room left and goes on, instead of jumping to a new side.
+   - **A page is as tall on screen as it prints.**
+   - **⠿ and ⋯ stay until the pointer reaches them.** Escape puts a dragged row back.
+   - **The writing lines print.** Each student writing line prints as a real line.
+   - **Legal paper, said where Print is pressed** (Colin chose this over Letter only). On Legal, Print shows the teacher's own browser settings to change; after a Legal print a bar asks "Did the pages come out small?" with Use Letter Instead.
 
 ## Reflect's builder works the way One Report's editor does (2026-11-24)
 
-Follow-up to "The reflections' questions edited on the page", item 8. The council (Krug, Nielsen, WCAG 2.2 3.2.4) advised that the same action look and work the same way in both editors; Colin decides each change one at a time. Reflect keeps its draft and its Save and Cancel: a reflection may be on for students, and saving as each box is left would show them half-edited questions.
+Reflect keeps its draft and Save, so students never see half-edited questions.
 
-1. **Headings are called Headings** (Colin, Nov 24): the Add a Question bar, the question type list and the card's label say Heading, not Section Heading, as One Report does. Students see only the heading's own words, so nothing changes for them. The stored kind stays `section`.
-2. **Cards move as One Report's rows do** (Colin, Nov 24; mockup shown before the build): a ⠿ grip in the left margin of the card pointed at (and of the open card) drags it, and the other cards make room and glide (~200 ms). ⋯ on the open card has Move Up, Move Down and Move To a heading; a heading's card has a ⋯ too, with Move Heading Up and Move Heading Down. ⌥↑ ⌥↓ move the card being typed in, the cursor staying put. A heading moves with the questions under it, up to the next heading; a question moves one card at a time, past a heading into the block next to it. The ↑ ↓ buttons left the card's toolbar (they stay on the Quizzes card, which has no other way to move yet). A screen reader hears where the card went. Nothing changes for students but the order.
-3. **Adding where the teacher is looking** (Colin, Nov 24; mockup shown before the build): pointing at the line between two cards (or above the first) shows a + in the left margin; pointing at it parts the cards and offers Add a Question and Add a Heading. A new question takes the type of the nearest question above it (a Choice when there is none), opens, and has the cursor in it; a new heading takes the questions below it, up to the next heading. ⋯ on a question has Add a Question Below and, when it is not already first under its heading, Start a New Heading Here. The + is for the pointer; the keyboard adds from ⋯, as in One Report. The Add a Question bar at the foot stays, with all seven types (Colin: "keep the footbar, i like it").
-4. **Removing, and Undo** (Colin, Nov 24; mockup shown before the build): ⋯ on a question ends with Remove Question in red; on a heading, Remove Heading, Keep Its Questions (Remove Heading when nothing is under it), and its questions join the block above. The trash icon stays beside Copy as a shortcut, named Remove question (Remove heading on a heading's card): Reflect's cards have room for it and Forms users look for it. A remove shows the app's Undo toast naming what went; Undo puts it back where it was, open as it was. ⌘Z (Ctrl+Z) on the builder, outside a text box, steps back through the reflection's adds, copies, moves and removes since it was opened; in a text box it undoes typing. The list goes with the draft: nothing is saved until Save, as before.
-5. **Enter goes down the card, then makes the next one** (Colin, Nov 24: "the full chain"), as One Report's Enter does: the title to the description to the open card's question; a question to its subtitle or the first box under it (option, item, statement, Word for 1); an option, item, statement or column with words to the empty one under it or a new one; the last one, empty, goes (the list keeps its least) and a question of the same type is added below; a Likert's statements lead on to its columns; a heading to its subtitle, then to the question under it (or a new one); a card with nothing more to fill (Text, Date, a Rating's last word) adds a question below. Only Enter does any of it, every added card is on the Undo list, and a screen reader hears "Added a question".
-6. **The card reads as lines, not boxes** (Colin, Nov 24: "looks kinda janky- the question and option boxes are weirdly spaced … the little draggable dots on the left are half on the white space"): a gutter inside each card's left edge holds its ⠿ and the + between cards; the open card's question, subtitle and options are underlined lines with even gaps, the question's words and the options' marks on one left edge and every line ending at one right edge; an option's ✕ shows on the row pointed at (always on a touch screen); a Ranking's items are numbered while edited; the answer box a student will see is dashed. The Quizzes card keeps its own look.
+1. **Headings are called Headings.** Not Section Heading; nothing changes for students.
+2. **Cards move as One Report's rows do.** A grip drags a card; ⋯ has Move Up, Move Down and Move To a heading. A heading moves with its questions. Students see only the new order.
+3. **Adding where the teacher is looking.** A + between cards adds a question (taking the type of the one above) or a heading. The footbar stays (Colin: "keep the footbar, i like it").
+4. **Removing, and Undo.** ⋯ ends with Remove Question in red; removing a heading keeps its questions. Every remove has Undo, and ⌘Z steps back through the session's changes. Nothing saves until Save.
+5. **Enter goes down the card, then makes the next one** ("the full chain"). Every card it adds is on the Undo list.
+6. **The card reads as lines, not boxes.** Underlined lines with even gaps; the Quizzes card keeps its own look.
 
 ## The phone's new look (2026-11-24)
 
-**On for everyone since Nov 25, drawn natively** (Colin: "Deal with it", after the release carried it switched off; then "Go back and do it all properly now… Rewrite the tests. Think big picture."). The old phone layout, its widget card and editor, the profile's tabs and their tests are deleted. To Grade is on the card, not the profile ("its job is already taken"). Colin on the phone's grading view, Nov 24: it is cluttered, a teacher who is not a software user would be overwhelmed by it, and "the phone is a tool to be used", not the place for how a student is doing in each competency. He went through the board "Phone Grader, Redesigned" (https://claude.ai/artifact/9183YbyUHWKjotWVWo2Guq) row by row the same day. The plan is `docs/plans/phone-look-plan.md`; all of it is behind the `phoneLook` switch, and with the switch off none of it shows.
+Colin: "the phone is a tool to be used". On for everyone since Nov 25; the old phone layout is deleted.
 
-1. **The levels read EMG, DEV, PRF and EXT on the phone grader** ("teachers know those terms"): one track of four in the class's level order, from `levelCode`. The chosen one takes the + or − ("PRF +").
-2. **Missing, Excused and Late are under ⋯ on work that is handed in** ("Under ⋯ as drawn"). This replaces the control under the student's name on the grading card (the board "Phone Speed Grader With Photos"). A status that is set shows on the card. A card with nothing handed in keeps all three on the card.
-3. **For Revision sits beside Return and Next,** and an Undo follows a return. The return is held seven seconds and sent when the toast goes ("Yes, hold it"), so Undo never takes a grade back from a student. The toast must not get in the way of grading the next piece: it sits over the tab bar. Leaving the grading screen or the app (locking the phone, switching apps) sends a held return at once ("Yes, send it"); it stays a draft only if the app is killed outright.
-4. **The Students card is the student's My Learning,** with To Grade kept as it is. No row for each competency on the phone. The card's widgets and the Customize Card editor are gone. To Grade is the card's alone: it is off the profile (Colin, Nov 25).
-5. **A list a teacher finds a student in by position never reorders itself.** Observe's faces stay in alphabetical order.
-6. **Bulletins on the phone:** no large title, and the cards stand off the page. Remind moves the bulletin to the top of those students' Bulletins tab and sends nothing to anyone.
-7. **The profile leads with what the student said** (About Me, the goal, reflections) and what the teacher noticed. The private note is behind a tap.
-8. **No grey lines of explanation on these screens.** A name on a control is fine; a sentence explaining it is not. What is out of the ordinary (Late, IEP, a status) shows only when it is there. "Posts to Science 8: every student's phone." on Write a Bulletin and Post a Photo is such a line, and goes. Let Students React is a row with its switch at the right, not a box alone at the left.
+1. **The levels read EMG, DEV, PRF and EXT on the phone grader** ("teachers know those terms"). The chosen one takes its + or − ("PRF +").
+2. **Missing, Excused and Late are under ⋯ on work that is handed in.** A set status shows on the card; a card with nothing handed in keeps all three on the card.
+3. **For Revision sits beside Return and Next,** and a return is held seven seconds so Undo never takes a grade back from a student. Leaving the screen or the app sends a held return at once.
+4. **The Students card is the student's My Learning.** No row per competency on the phone; To Grade is on the card, not the profile.
+5. **A list a teacher finds a student in by position never reorders itself.** Observe's faces stay alphabetical.
+6. **Bulletins on the phone:** Remind moves a bulletin to the top and sends nothing.
+7. **The profile leads with what the student said** and what the teacher noticed. The private note is behind a tap.
+8. **No grey lines of explanation on these screens.** A control's name is fine; a sentence explaining it is not.
 
 ## Observations off the Dashboard (2026-11-24)
 
-Colin, Nov 24, on the Dashboard's Observations card (the By Week and By Competency grid under the student cards): "This needs to move to the Observations tab and off of the Dashboard ... Should it get tossed?" A read-only count on `gradebook-prod` that day: 71 observations across 12 live classes, 5 classes with none, 7 in all classes in the last 3 weeks, so the grid was almost all empty cells in every real class. The student cards already said "Last observed N days ago", and the Competencies tile covers what By Competency showed. Put to the council (my readings of published views: Wiliam on acting on evidence, Guskey and O'Connor on observation as evidence, Krug and Nielsen on showing only the exceptions, Beck and Fowler on deleting code few would miss), Colin chose: "toss the grid, keep the signal."
+Colin: "toss the grid, keep the signal."
 
-1. **The grid is gone from the Dashboard**, both tabs, its flags, its week pop-up and its "+" per row. Supersedes "Observations (2026-10-18)" item 4. The student cards' observation line ("Last observed N days ago", amber from 21 days) stays.
-2. **The Observations page's roster shows the days since each student was last observed** in place of the grades ("Today", "12d"), amber and bold from 21 days, "None" for a student never observed. A class with no observations at all marks nobody. The roster's grades menu (Show) is hidden on this page; every other page keeps its grades.
-3. **Not Observed in 3+ Weeks**, above the roster while anyone is 3+ weeks out, keeps only those students and counts them. A student picked to write to stays in the list until another is picked, so a row never leaves while the teacher is writing about that student.
-4. **Open concerns moved to the Observations page:** while the class has a Concern with no Resolved follow-up, a button at the head of the filters says "N Open Concerns"; pressed, the feed shows only those. Its count follows a Resolved follow-up at once. A link with `?ob=` still opens that card with its follow-ups. This replaces "Observation follow-ups (2026-11-17)" item 2's dashboard flag.
+1. **The grid is gone from the Dashboard.** Supersedes "Observations (2026-10-18)" item 4. The student cards' "Last observed N days ago" stays, amber from 21 days.
+2. **The Observations page's roster shows the days since each student was last observed**, in place of grades: amber from 21 days, "None" if never.
+3. **Not Observed in 3+ Weeks** keeps only those students and counts them; a student being written about stays in the list.
+4. **Open concerns moved to the Observations page.** A button shows "N Open Concerns" while a Concern has no Resolved follow-up. Replaces "Observation follow-ups (2026-11-17)" item 2's dashboard flag.
 
 ## The Assignments toolbar: Search, Show, New (2026-11-25)
 
-Colin, Nov 25, on the Assignments page's toolbar: "busy… sliders are all different sizes, the buttons are different sizes… janky". He chose option C, "Three Things", from the Assignments Toolbar Board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK): the bar shows Search, Show and New, and everything else sits behind one obvious tap. It is built as the toolbar (`teacher/assign-toolbar.js`), not a layer over the old one.
+Colin chose "Three Things": Search, Show, New. Everything else sits behind one tap.
 
-1. **Search carries Filter in its right end.** The Filter button is an icon the height of the field, blue-tinted while any filter is on; the "Filter · n" label is gone. Its menu is unchanged: the categories and Ungraded Only, ticking keeps it open, a click outside or Escape closes it.
-2. **A chip for each filter that is on**, after Show, `--chip-h` tall, with an × that turns that filter off. The chips take the room left between Show and the buttons and clip there; they never push the buttons off the row.
-3. **Show is a standard `.seg`** (the same 32px as every control): All, Submitted, To Grade, To Return, Not In. Submitted and Not In carry no number; To Grade carries a blue badge and To Return an amber one. Pressing an option moves and resizes nothing.
-4. **To Return is a Show option; the amber "N to return" pill is gone.** It filters exactly as the pill did. It can no longer be combined with another Show option: choosing another lets it go, choosing it lets another go, and All clears both. (Before, the pill and Submitted, To Grade or Not In could be pressed together.)
-5. **⋯ holds what was spread across the bar:** Expand All and Collapse All (each left out when there is nothing for it to do), Bulk Edit, then Rubrics; in Bulk Edit, Rubrics alone. The Expand | Collapse switch and the Grade | Bulk Edit switch are deleted. Done Editing, in Bulk Edit, goes back to Grade.
-6. **+ New Assessment has a ▾ joined to it** holding New Quiz and Add From Another Class (it is not drawn when neither is offered). The two buttons that sat beside + New Assessment are gone from the bar. The dialogs give the focus back to the ▾.
-7. **The menus are the page's own** (`CardMenu`): the card ⋯ look, keys, and Escape back to the button.
-8. **A card's category pill is a button** on the Assignments page: pressed, it filters to its category as ticking it in Filter does, and the chip appears; it does not open or close the card.
-9. **Point to preview:** while the pointer or the keyboard rests on an unpressed Submitted, To Grade, To Return or Not In, the cards it would not keep dim (about .4, 150 ms, after 120 ms). CSS only, from `data-has` on each card; none with reduced motion; cards only, not Bulk Edit.
+1. **Search carries Filter in its right end.** An icon, tinted while a filter is on; the menu is unchanged.
+2. **A chip for each filter that is on**, with an × that turns it off. Chips never push the buttons off the row.
+3. **Show is a standard `.seg`**: All, Submitted, To Grade, To Return, Not In. To Grade and To Return carry counts.
+4. **To Return is a Show option; the amber "N to return" pill is gone.** It can no longer be combined with another Show option.
+5. **⋯ holds what was spread across the bar:** Expand All, Collapse All, Bulk Edit and Rubrics.
+6. **+ New Assessment has a ▾ joined to it.** It holds New Quiz and Add From Another Class.
+7. **The menus are the page's own.** They use the card ⋯ menu's look and keys.
+8. **A card's category pill is a button** that filters to its category.
+9. **Point to preview:** resting on a Show option dims what it would hide.
 
 ## The Gradebook toolbar and filter, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after approving the Assignments toolbar: the Gradebook's bar gets the same style, and its filter strip is "kinda janky, early design". He approved the redraw on the Gradebook Toolbar Board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK). It is built as the toolbar and the filter (`teacher/gradebook-toolbar.js`), not a layer over the old ones; the old markup, CSS and the strip are deleted. What the two bars share (Search with its Filter button, Show's badges, the chips, ⋯, the checklist rows) is one set of styles in `teacher/styles.css`.
-
-1. **Search carries Filter in its right end**, as on Assignments: an icon the height of the field, blue-tinted while any filter is on. The "Filters ☰ 0" button is gone. The × that clears a search sits just left of it while the box holds text. Search is 260 wide and gives way to 160 before anything wraps.
-2. **Show replaces the amber pill** ("4 to grade · 2 to return · 1 question"): a standard `.seg` with All, To Grade, To Return and Questions. Each option is drawn when its count is above 0 (or while it is pressed), the bar when one is. To Grade and Questions carry a blue badge, To Return an amber one; the numbers follow in place. Each keeps the filter it had.
-3. **To Grade, To Return and Questions can no longer be combined.** Pressing one lets the others go; All, or a second click on the pressed one, shows everything. (Before, the three pill parts could be pressed together.)
-4. **A chip for each filter that is on** (a category, a module, a competency; a folder whose competencies are all ticked is one chip with the folder's name), and "Showing N Students" from a dashboard link is the same kind of chip. A chip that does not fit is left off whole, never cut mid-word, and never pushes the buttons off the row; the Assignments bar's chips follow the same rule (before, they clipped mid-word).
-5. **The filter panel floats over the grid, under Search**, drawn only while open: Category, Competencies and Modules, each drawn only when the class has it, and Clear Filters. Competencies lists the class's folders; a folder's box ticks or unticks every competency in it (a dash when only some are ticked), its chevron opens it to its competencies, and competencies in no folder follow as plain rows. Ticking keeps the panel open with the keyboard on the same row. The filters are the ones the page always had (`filterCategories`, `filterSections`, `filterModules`); only how they are chosen changed.
-6. **Print Grades and Export now sit under ⋯**, as the Assignments bar's rarer actions do. This replaces the earlier "Print Grades on the Gradebook toolbar" (an outline button beside Export); the dialog is unchanged. + New Assessment stays on the bar.
-7. **Point to preview** (Scores view): while the pointer or the keyboard rests on an unpressed To Grade, To Return or Questions, the cells it would not keep dim (about .3, 150 ms, after 120 ms), and so do the names of students with none. CSS only, from the marks the cells already carry and `data-has` on each name; none with reduced motion.
+1. **Search carries Filter in its right end.** As on Assignments.
+2. **Show replaces the amber pill**: All, To Grade, To Return, Questions, each drawn only when its count is above 0.
+3. **To Grade, To Return and Questions can no longer be combined.**
+4. **A chip for each filter that is on**, including "Showing N Students". A chip that does not fit is left off whole.
+5. **The filter panel floats over the grid, under Search.** Category, Competencies (by folder) and Modules; the filters themselves are unchanged.
+6. **Print Grades and Export now sit under ⋯.** Replaces "Print Grades on the Gradebook toolbar".
+7. **Point to preview.** Resting on a Show option dims the cells and names it would hide.
 
 ## The Dashboard's toolbar and Students bar, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after approving the Assignments and Gradebook toolbars: the Dashboard's two bars get the same style. He approved it on the board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK). Drawn as the bars (`studentControlsHtml` and `renderDashToolbar` in `teacher/dash-overview.js`), with the old markup and CSS deleted. The stats row, the Inbox, Bulletins and Competencies tiles, Questions From Students, the student cards and the Grid's table were left exactly as they were.
-
-1. **Class Settings is the tinted secondary button** the Assignments bar uses (blue tint, blue text, 32px); same action. The grey "N Students" label at the right of the page toolbar is gone: the Students bar already shows the count. The class picker stays.
-2. **The Students bar reads** Students N, Cards | Grid, Search, Show, a gap, and the sort menu. Search is the shared grey-filled field (240px, giving way to 160 before anything wraps), with no Filter button in it.
-3. **Flagged is now a Show choice**, not an outlined chip: a `.seg` with All and Flagged. Flagged is always drawn and carries a filled blue count badge only while any student is flagged (the badge follows a card's flag in place, and nothing beside it moves or resizes). Pressed Flagged is the old "show flagged only"; All, or a second click on the pressed Flagged, shows everyone.
-4. **The sort stays the native select**, with the same options (and the extra option a Grid column adds), restyled to match: grey fill, no border, 32px, one fixed width.
-5. **Point to preview:** while the pointer or the keyboard rests on an unpressed Flagged, the cards and Grid rows of students who are not flagged dim (about .35, 150 ms, after 120 ms). CSS only (`:has`), from the flag a card already carries; a Grid row now carries `is-flagged` for the same purpose. None with reduced motion.
+1. **Class Settings is the tinted secondary button.** The "N Students" label on the page toolbar is gone.
+2. **The Students bar reads** Students N, Cards | Grid, Search, Show, sort.
+3. **Flagged is now a Show choice.** All and Flagged; Flagged carries a count while anyone is flagged.
+4. **The sort stays the native select.** Same options, restyled.
+5. **Point to preview.** Resting on Flagged dims students who are not flagged.
 
 ## The Reporting toolbar, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after approving the Assignments and Gradebook toolbars: the Reporting bar gets the same style. He approved the redraw on the board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK) and said to build it. It is built as the bar (`teacher/report-toolbar.js`), not a layer over the old one; the old markup and CSS are deleted. The two tabs (Term Questionnaire | Print Reports) and everything under the bar, including One Report's own row (the sheet count, Zoom, Paper, One Student | Everyone, Hide Panels), are unchanged.
-
-1. **Report, Copy and the student picker are grey**: no border, the app's chevron, the height of every other control. Report and Copy stay native selects (`.grey-select` in `teacher/styles.css`, shared with the Dashboard's sort); the picker keeps its dropdown, labels and behaviour and has a fixed width, so a longer label never moves the bar. The previous and next student arrows and Parts are grey too; Parts is blue-tinted while pressed.
-2. **Edit Student and Where This Information Comes From sit under ⋯**, the Assignments and Gradebook bars' menu (`CardMenu`). The two unlabelled icon buttons are gone. A dialog either one opens gives the focus back to ⋯; Escape, a click outside, or choosing an item closes the menu.
-3. **The Ready count has a track.** A 64 by 6 px track fills to N of M, with "N of M Ready" beside it in the page's text colour; when every student is Ready it reads "All M Ready" and both turn green. Its box is a fixed width, so it never moves the buttons beside it. The track is a progress bar for a screen reader. The count no longer swaps to the sentence that says why Approve and Next is off: that reason is in the button's title, as before.
-4. **Approve and Next and Print Reports are one size and one width**, so the right edge does not move between the tabs or when a student is approved.
-5. **Print Reports › when everyone is Ready.** While every student is Ready, Approve and Next reads "Print Reports ›" and opens the Print Reports tab, as clicking the tab does. As soon as one student is not Ready (an edit clears an approval) it is Approve and Next again. If the student on screen has something that keeps Approve and Next off (a deadline to pick, a sentence that changed), it stays Approve and Next, off, with its reason in the title. ⌘ Return still approves the student on screen.
+1. **Report, Copy and the student picker are grey.** The picker has a fixed width.
+2. **Edit Student and Where This Information Comes From sit under ⋯.**
+3. **The Ready count has a track.** It reads "N of M Ready", and "All M Ready" in green when everyone is.
+4. **Approve and Next and Print Reports are one size and one width.**
+5. **Print Reports › when everyone is Ready.** Approve and Next becomes "Print Reports ›" and opens that tab; it returns to Approve and Next as soon as one student is not Ready.
 
 ## The Bulletins write bar, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after the Assignments, Gradebook, Dashboard, Observations and Reporting bars were restyled in one look: the Bulletins write bar gets the same style (Bulletins Same Style board, https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK). It is built as the bar and the box, not a layer over the old ones; the old markup and CSS are deleted. The tinted and grey buttons are the Assignments bar's own, now shared in `teacher/styles.css`.
-
-1. **The closed bar** is a grey field ("Write to {class}…", 36 tall) with two tinted buttons, Add a File and Add a Link (32 tall), in place of the two unlabelled icons. They open what they opened before.
-2. **The open box** keeps the Announcement and Reminder switch. The words, Stays Pinned Until, Linked To and the link's address and name are grey fields with no border and the app's blue ring on focus. Add a File and Add a Link move to the bottom row, left of Cancel (grey) and Post (blue, one fixed width). Post is off exactly when it was before.
-3. **Let Students React is a row of its own**: the label at the left, a standard switch (`role="switch"`, `aria-checked`) at the right, and while it is on three small grey chips after the label: Got It, Done, I Have a Question. The sentence under the box ("Students see Got It, Done and I Have a Question. Only you see who chose what.") is gone; the chips say it.
-4. **The "N students can see it" count beside the title is gone.** The line keeps what needs the teacher's eye: the Student Page is off (with its Class Settings link), the Have No Card Yet note with its link, and the paused note. With none of those, nothing shows beside the title.
-5. On an iPad the bar's field, buttons and the switch's row are 44 tall (`teacher/tablet.css`) and the box's rows wrap rather than squeeze.
+1. **The closed bar** has Add a File and Add a Link buttons.
+2. **The open box** keeps Announcement and Reminder.
+3. **Let Students React is a row of its own.** Its switch is at the right; while on, it shows the three reactions as chips.
+4. **The "N students can see it" count beside the title is gone.** Only notes that need the teacher show there: Student Page off, students with no card, paused.
+5. On an iPad the controls are 44 tall.
 
 ## The Observations feed's bar and filter, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after approving the Assignments and Gradebook bars: the bar over the Observations feed gets the same style, and he said "Build it" on the Observations Same Style board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK). It is built as the bar and the filter (`teacher/obs-toolbar.js`), not a layer over the old ones; the old markup, CSS and the popovers are deleted. What the bars share (Search with its Filter button, Show's badges, the chips, the checklist rows) is the set of styles in `teacher/styles.css`; the panel's frame is the Gradebook's.
-
-1. **Search carries Filter in its right end**, as on Assignments: an icon the height of the field, blue-tinted while any filter is on. Search is 280 wide and gives way to 160 before anything wraps.
-2. **Show replaces the amber "N Open Concerns" pill**: a standard `.seg` with All and Open Concerns. Open Concerns is always there; its amber badge carries the count while it is above 0 and keeps its room at none, so nothing beside it moves. One at a time: the pressed option clicked again, or All, shows everything. What it filters is unchanged: a Concern with no Resolved follow-up.
-3. **The seven outlined filter chips and their popovers are one panel of three columns**, under Search: Tag (a small search box over a list that scrolls inside its column, with its section heads), Type, and Date over Context, then Clear Filters (on only while a filter is). Tag, Type and Context take several at once (square ticks): an observation shows when it matches any ticked type, and any ticked context. Date takes one at a time (round marks; the chosen one again lets go) and Custom Dates shows From and To. Ticking keeps the panel open, its search text and the keyboard on the same row. Every label in the panel and on its chips is Title Case ("Whole Class", "This Week", "Learning Dispositions"); the words in the data (`OBS_CONTEXTS`, the capture strip's tag menu) are unchanged and the panel capitalises them where it draws them.
-   - **Student is the roster's job.** There is no Student column or student search in the panel: a click on a name in the roster picks that student (shift-click adds), the feed follows, and "Ethan Dubois" or "3 students" shows as a chip on the bar, whose × lets go of them.
-   - **Assessment and Quoted were dropped** (state, options, chips and filter branches deleted, not hidden) after a council review with Colin on Nov 25: only 2 of 70 live observations had been quoted. The observations' data is untouched.
-4. **A chip for each filter that is on**, labelled as the old chips labelled their state (a student's name or "3 students", a tag or "2 tags", a type or "2 types", a context or "2 contexts", the date choice or the range), with an × that lets go of it. A chip that does not fit is left off whole.
-5. **The "N observations" count at the right is gone.** The day headings still count each day's observations, and Show More says how many pass the filters.
-6. **Clear Filters lets go of the panel's filters and the students picked in the roster.** The search text and Open Concerns stay, as the Gradebook's Clear Filters leaves its search; the old "Clear all" also emptied the search and Open Concerns.
-7. **This bar's controls are 32px (`--control-h`) like every page toolbar, its chips 24px (`--chip-h`).** This replaces the earlier rule that the Observations bar was a slimmer "secondary bar" with a 24px search beside 24px chips.
-8. **A card's type badge and its tags filter**, on this page's feed only (`ObsCard.html`, `filters: true`; other pages' cards are unchanged): the badge ticks that type in Type (again unticks it), a tag toggles that tag's filter; neither opens the card. They are buttons, so the keyboard reaches them, and the pressed one keeps the keyboard where its card is still shown.
-9. **Point to preview:** while the pointer or the keyboard rests on an unpressed Open Concerns, the cards that are not open concerns dim (about .35, 150 ms, after 120 ms). CSS only, from the type and the "Resolved" mark the cards already carry; none with reduced motion.
-10. **The capture strip at the top, the roster on the left (including Not Observed in 3+ Weeks) and the cards' look were left as they were.**
+1. **Search carries Filter in its right end.**
+2. **Show replaces the amber "N Open Concerns" pill.** All and Open Concerns; it still filters Concerns with no Resolved follow-up.
+3. **The seven outlined filter chips and their popovers are one panel of three columns**: Tag, Type, and Date over Context. Tag, Type and Context take several at once; Date one.
+   - **Student is the roster's job.** A click on a name in the roster picks the student.
+   - **Assessment and Quoted were dropped**; the data is untouched.
+4. **A chip for each filter that is on.**
+5. **The "N observations" count at the right is gone.**
+6. **Clear Filters lets go of the panel's filters and the students picked in the roster.** The search and Open Concerns stay.
+7. **This bar's controls are the standard toolbar height.** It is no longer a slimmer secondary bar.
+8. **A card's type badge and its tags filter.** On this page only; neither opens the card.
+9. **Point to preview.** Resting on Open Concerns dims the cards that are not open concerns.
+10. **The capture strip, the roster and the cards' look are unchanged.**
 
 ## Class Settings bars, in the Assignments bar's style (2026-11-25)
 
-Colin, Nov 25, after the Assignments, Gradebook, Dashboard, Observations, Reporting and Bulletins bars were restyled in one look: Class Settings gets the same style, and he said "Build it" on the board (https://claude.ai/artifact/7XpYaNuU5bLwTr2fGdLroK). It is built as the screen, not a layer over the old one; the old markup and CSS are deleted. The tinted and grey buttons, the grey search field and the ⋯ button are the shared ones in `teacher/styles.css` (`.cm-bar` joins the shared selector list). The tab contents, the roster table, the forms, the New Class wizard and Re-link are unchanged.
-
-1. **New Class** (at the top of the class list) and **Open Gradebook** are the tinted secondary button, 32 tall. Restore from Backup at the foot is as it was.
-2. **Class Actions is a grey ⋯ button** beside Open Gradebook (`aria-label="Class Actions"`), over the same menu with the same items and actions: Duplicate Class, Download Class Backup, Archive Class (in red; Unarchive Class is not), and Delete Class once archived. A hairline sits between Download Class Backup and Archive Class. The menu has the Assignments ⋯ menu's look (12px corners, 14px items). Keyboard, outside click and `cm-keep-menu` work as before; Escape from inside the menu now puts the focus back on ⋯. The line "Delete Class appears here once a class is archived." in an unarchived class's menu was left as it was.
-3. **The tabs lose their counts**: "Students 27", "Reflect 1" and "Competencies 27" read "Students", "Reflect" and "Competencies". None of the three was a warning or something waiting on the teacher, so no count is kept. The class's header still says "27 Students · 40 Assessments · 27 Competencies". `CmQuestionnaires.countOn` stays, with its tests; the tab no longer shows it.
-4. **The Students bar**: "Find a Student" is the shared grey search field with its icon (32 tall, 240 wide, the same filtering). Import Roster is the tinted secondary button; Add Student is the primary button at 32 tall and a fixed 112 wide.
-5. **Two sentences and a count are gone.** "Click any field to edit. Enter or ↓ moves down a column, Tab moves across." is deleted (Edit Student Details in Help says it). The plain "27 students" is deleted: `#cm-rs-summary` keeps its other states (N with designations, N ELL, N missing a parent email) and shows nothing when there are none. "Scroll sideways for more columns." (shown only while columns are off the right edge) was left as it was.
-6. **`.cm-action-btn` elsewhere is untouched**: it is used by many other tabs and panels, and Colin has not yet decided on them.
-7. On an iPad the bar's buttons, ⋯ and search are 44 tall (`teacher/tablet.css`) and the header and the bar wrap rather than squeeze (`e2e/class-settings-bars.spec.js`).
+1. **New Class** and **Open Gradebook** are the tinted secondary button.
+2. **Class Actions is a grey ⋯ button.** Same menu: Duplicate Class, Download Class Backup, Archive Class, and Delete Class once archived.
+3. **The tabs lose their counts.** None was a warning.
+4. **The Students bar**: "Find a Student" is the shared search field; Import Roster is secondary; Add Student is primary.
+5. **Two sentences and a count are gone.** The editing hint and the plain "27 students" line.
+6. **`.cm-action-btn` elsewhere is untouched**; Colin has not decided on the other tabs.
+7. On an iPad the controls are 44 tall.
 
 ## A comment bank per rubric (2026-11-25)
 
-Colin, Nov 25, after a day of boards (https://claude.ai/artifact/JJh7gVVUuxUn4tNGnaAvSA; the two that count are "Grading Your Rubric: Same As, Bank, Add to Bank" and "Your Rubric in the Grid"), said "build it." A teacher keeps reusable feedback comments with a rubric and gives them while grading. Plan: `docs/plans/comment-bank-plan.md`. His calls:
-
-1. **Same As stays exactly as it is.** The bank is a second row under it, in the same look, not a replacement.
+1. **Same As stays exactly as it is.** The bank is a second row under it.
 2. **Only Add to Bank keeps a comment.** Nothing joins the bank by itself.
-3. **A banked comment belongs to one criterion of one rubric, at the level it was given;** overall comments belong to the rubric. It does not follow the competency to other rubrics. He first said to follow the competency, then reversed when his own rubrics showed that comments on the same competency are about different tasks.
-4. **Last Time stays, above the comment box as a line of text.** It follows the competency across assessments because it is about the student, not the bank.
-5. **The rubric writer stays the grid.** A cards re-imagining was drawn and he chose the grid.
-6. **No sliders, no codes, no "where is it kept" choice.** A small use count ("6×") is the only statistic, and it is counted from the comments given, never stored.
-7. **Left out of this build:** the BC library's "Curriculum" line (weak on his rubrics), the phone grader, and any rename (Reporting already has a Comment Bank).
+3. **A banked comment belongs to one criterion of one rubric, at the level it was given.** Overall comments belong to the rubric. Comments on one competency are about different tasks, so they don't follow it.
+4. **Last Time stays, above the comment box as a line of text.** It follows the competency, because it is about the student.
+5. **The rubric writer stays the grid.** Colin chose it over a cards design.
+6. **No sliders, no codes, no "where is it kept" choice.** A use count ("6×") is the only statistic.
+7. **Left out of this build:** the Curriculum line, the phone grader, any rename.
 
-How it is built: the comments ride on their parent rows (`criterion.comments`, a list of level and text; `rubric.overall_comments`, a list of texts), with no ids and no new table. `upsert_rubric` keeps what is stored when a save does not name them, so the app already in a teacher's browser cannot empty a bank. Add to Bank sends one comment (`add_criterion_comment`, `add_rubric_overall_comment`) and never the whole rubric. A text may hold `[Name]`, filled with the student's first name when given. Limits: 500 characters, 40 comments on a criterion and 40 overall, level 1 to 6 whatever the rubric's scale; the tables hold the same rule as the functions. The bank is teacher-only: `student_submit.page` names the criterion fields it sends, so neither column reaches a student. The database change (`migrations/2026112601_rubric_comment_bank.sql`) was reviewed twice and applied Nov 26. The old rubric editor, which no screen could reach, was deleted in the same work.
+The bank is teacher-only and never reaches a student. Limits: 500 characters, 40 comments per criterion and 40 overall. `[Name]` fills with the student's first name.
 
 ## The Gradebook's card and menu on a student's name (2026-11-25)
 
-Colin, Nov 25: the card that opens on a student's name "gives info they're not super-interested in"; teachers "don't care about the competency breakdowns, they'd rather have a view of what's been submitted, not, trends in growth/decline", such as "a list of missing assignments, what they'd be getting if they were submitted (just like the student dashboard)", in no more space than the card took. And a click on a name should "give options like 'set all to missing, set all to excused'", like the cell's right-click menu, icons included. He chose each point on the board (https://claude.ai/artifact/KoQGtgoW2bhvY9tGbiqsb9) and said "Build it".
-
-1. **The card has no competencies.** It shows the student's name; the grade as the class shows it, with how far it has moved in a month ("5% Since Oct 26", or "From Developing Since Oct 26" in a Proficiency class) and a small line of the grade over the year; then the categories; then Missing Work. It is one width (296px) and is built when it opens, not for every row on every draw.
-2. **The categories are the student page's Course Grade strip** (his pick over a bar of Assessed and Missing counts: "the missing work already has a list"): a bar a category, as wide as its share of the grade and filled to its grade in its level's colour, then a line a category with its share and grade. A category that counts toward nothing is left out; a class with no categories has no strip.
-3. **Missing Work lists up to five pieces** (four and "N More" past that; a student in a live class had 20), each with its day and, under If Handed In, what it adds, then "With All N Handed In" and that grade. These are the student page's own figures: both screens read `StudentOutlook.model` (`teacher/student-outlook.js`), so the rule is the same. If Handed In shows only in a class with a % and only when a third of the work is assessed. A piece that adds under half a percent shows no figure.
-4. **A click on a name opens a menu, not the student's page.** Open Student Page is its first line, so the page is two clicks away; Cmd, Ctrl or Shift + click and a middle click still open it in a new tab. A right-click opens the same menu. This matches a column's title, where a click opens the column's menu; a click on a cell still opens the grader.
-5. **The menu**: Open Student Page, Show Only This Student (Show All Students when it is on), Add Observation, Copy Missing Work List; then **Mark Missing**, **Excuse** and **Clear**, each opening a list beside it; then Undo Last Marking after a use. Clear was first drawn as "Take Off Marks"; Colin asked what that meant and took the rename, since "marks" reads as grades.
-6. **The lists.** Mark Missing: All Blank Cells, then a line a category and a line a month. Excuse: Blank Cells, Missing Cells, Blank and Missing Cells, then the same by category and month. Clear: All Missing, All Excused, All Late. Each line says how many cells it changes; a line with none is greyed, and a category or month with none is left out. A cell is blank when it has no grade: no score, mark or status, and no feedback written on it. Its dates do not matter. This was first built as "its work is due by today"; in Colin's class 15 of 16 pieces were due at the end of the term (Jan 31), so All Blank Cells marked one piece, and he said "blank means no grade" (Nov 25). The month lines ("From November") go by the date under each column's title, as does the date beside each piece on the card and in the copied list. Only the columns on screen count, as the column's Mark Blank Cells counts only the rows on screen. Scored work is never changed.
-7. **One use is undone** by its toast (ten seconds), by Cmd+Z, or by Undo Last Marking, which is kept on this device. Each cell goes back to what it held (a Missing cell that was excused is Missing again), and a cell the teacher has changed since is left as it is. The writes go through `Grader.markStudentCells` and `Grader.undoMarkStudentCells`.
+1. **The card has no competencies.** It shows the grade as the class shows it, how far it moved in a month, a line of the year, the categories, then Missing Work.
+2. **The categories are the student page's Course Grade strip.** A category that counts toward nothing is left out.
+3. **Missing Work lists up to five pieces**, by the student page's own model, each with what it would add If Handed In, then the grade with all handed in. If Handed In shows only in a class with a %, once a third of the work is assessed.
+4. **A click on a name opens a menu, not the student's page.** Open Student Page is its first line; a modified click still opens it in a new tab.
+5. **The menu**: Open Student Page, Show Only This Student, Add Observation, Copy Missing Work List; then **Mark Missing**, **Excuse** and **Clear** among its lines, and Undo Last Marking.
+6. **The lists.** Each line says how many cells it changes, by blank cells, category or month. A cell is blank when it has no grade (Colin: "blank means no grade"). Only columns on screen count. Scored work is never changed.
+7. **One use is undone** by its toast (ten seconds), ⌘Z, or Undo Last Marking. A cell changed since is left alone.
 8. **Not built**: a count of work sent and waiting on the card.
 
 ## The comment says the year, not the term (2026-11-25)
 
-Colin, Nov 25: "teachers always grade year-to-date and never in individual, isolated terms." On attendance: "it shouldn't say 'this term'" and "The year's total." Slice 3 of `docs/plans/term-questionnaire-redesign-plan.md`.
+Colin: "teachers always grade year-to-date and never in individual, isolated terms."
 
-1. **The comment's attendance sentence prints the year's total** absences and lates, the numbers the teacher types, with "so far this year" ("So far this year, he has missed 14 classes and been late six times."). This replaces the 2026-11-03 rule (Attendance when an earlier report is blank) that it printed this term's share when an earlier report had totals. The facts `absent` and `late` are the year's totals for every report; `absentTerm` and `lateTerm` keep this term's share. The Attendance card and the printed report's Attendance block are unchanged: they still read `getTermAttendance` (the card shows the typed totals; the block prints This Term, or Year to Date when the share is unknown).
-2. **Attendance frames h79-h90 replace the twelve that said "this term"** (h60, h62, h64-h66, h68, h70-h72, h76-h78). A sentence that says "this term" is never offered, the bank's or the teacher's own.
-3. **Missing-work frames m22-m28 replace m02-m21**: "He has four assignments still to hand in.", "He still needs to hand in four assignments.", "He has not yet handed in four assignments.", the same with ", including six Current Events assignments", and "He still needs to hand in “Map Quiz.”" for one or two titles. None says "this term"; the count is the year to date.
-4. **Retired sentences stay readable by id.** The old frames sit whole under `COMMENT_BANK.retired`, never offered or generated. A saved or approved comment that holds one reads the same, opens as a bank row (not Your Sentence), and is checked as before: a missing-work frame against the work now, a "this term" attendance frame against this term's share (`absentTerm`), so it is flagged only when its own number changes, never because the year's total moved. No id is reused.
-5. **The other bank sentences say the year too** (Colin, Nov 25: a report is a date and nothing resets). Habit Ratings, IE Problem and the habit "aim" lines say "so far this year" or "this year"; the five Overall lines about marks rising say "since the last report" (the climb story reads the pieces dated in the report's own term, which follows the last report's end), and are not offered before Report 1, when there is no last report. Each old wording is retired under `COMMENT_BANK.retired` and the new one has a new id, as in 1 to 4, so no saved comment changes. Left as they are, because they are about the term's own work and not a running total: g202 (a goal for the rest of the term) and the family questions f69, f71, f89, f279, f412 and f496 (what the class did).
+1. **The comment's attendance sentence prints the year's total.** "So far this year, he has missed 14 classes…". Replaces "Attendance when an earlier report is blank". The printed Attendance block is unchanged.
+2. **Attendance frames h79-h90 replace the twelve that said "this term".** No sentence saying "this term" is offered.
+3. **Missing-work frames m22-m28 replace m02-m21.** The count is the year to date.
+4. **Retired sentences stay readable by id.** A saved comment holding one reads the same and is never offered again. No id is reused.
+5. **The other bank sentences say the year too.** Lines about marks rising say "since the last report" and aren't offered before Report 1.
 
 ## The owner's health page (2026-11-26)
 
-Colin asked for a page he can just check, live, on fullvision.ca: is main safe to release, what is waiting, are the browser tests green, and who uses FullVision. He chose, of three ways shown to him, a signed-in page with no new key.
-
-1. **fullvision.ca/health** (`health.html`, `shared/health.js`). Release and test results come from GitHub's public data for the repository, read by the browser with no key: the newest pull request merged into production, the pull requests on main since, and main's CI runs down to the newest one whose browser tests all finished. GitHub allows 60 such reads an hour from one address, so the page looks into at most three runs and refreshes every ten minutes while it is open. Only this page may reach api.github.com (`netlify/edge-functions/inject-env.js`).
-2. **Usage counts** come from `fv_owner_health()` (`migrations/2026112603_owner_health.sql`), which answers only to the accounts in `public.fv_owner` (moved there from `fv_private` by `2026112604_owner_list_in_public.sql`, so the repository's record of the database and the security rule tests cover it) and only with counts: no name, email, id, grade or comment. The owner's row is added by hand after the migration is applied, so no account id is in the repository. Anyone else signed in is told the counts are the owner's; a visitor cannot run it.
-3. **Errors** stay in Sentry. The page links there and holds no Sentry key (Colin, Nov 26: no new secret).
+1. **fullvision.ca/health**: is main safe to release, what is waiting, are browser tests green, from GitHub's public data with no key.
+2. **Usage counts**: from `fv_owner_health()`, counts only, owner only. No name, email, id, grade or comment.
+3. **Errors** stay in Sentry; no new secret.
 
 ## Your Competencies at a glance (2026-11-27)
 
-Colin, Nov 27, on the teacher's student page, Overview tab: "'your competencies' doesn't give users much information to go by… green boxes without labels? The other classes with the category names it looks a bit better, but this is confusing design." A tile showed a level and no name, so a class with no folders (his Social Studies 10: seven tiles from 83% to 90%, all one green) said nothing. On what the screen is for: "to give an at-a-glance overview while the student is standing next to you at the desk looking at the same computer screen." He turned down one row for every competency because it "already looks like the competencies tab", and chose this on the Your Competencies Board (https://claude.ai/artifact/UskAS5aQX4N8PshyvpyuVC, row D), with the level split kept. Built in `teacher/student-comps.js`; the model is still `_ovPicture` in `teacher/page-student.js`.
+The Overview is "an at-a-glance overview while the student is standing next to you".
 
-1. **The card names the strongest competencies and the next to work on.** Two groups side by side, Strongest and Next to Work On, each up to three bars: the competency's name, its level as the class shows it ("3.5 Extending", or the % in a Letter class), and an arrow when it has moved since the start, in its level's colour. The names are large enough for two people to read from one screen. The tiles in their folders are gone; a folder's name is not shown here.
-2. **The picks are the Competencies tab's own rule.** That tab's line already named one Strongest and one Next to Work On, among competencies with enough scores for Since the Start (two or more, at least two weeks apart), the one with more scores on a tie. `StudentComps.rank` is that rule carried to three: up to a third of the competencies with enough scores each way, three at most, and no level, as the class shows it, on both sides (3.04 beside 2.96 both read 3.0, so the lower is not named as next to work on; this is new on the tab's line too). The tab's line takes the first of each from the same function, and both screens pass the class's competencies in the same order, so a tie is broken the same way and the two never disagree. Nothing new is worked out about a grade: every number is `getSectionProficiency` and `formatLevel` as before.
-3. **A competency scored once is not ranked.** While none has enough scores, the card shows what is assessed so far (up to six, in curriculum order) under Assessed So Far. With nothing assessed it is one line, "None of 7 assessed yet".
-4. **How the levels split stays above the names** in a Proficiency or Both class (Colin: "Keep the split bar").
-5. **See All opens the Competencies tab**, where every competency is listed. It replaces "27 of 27 assessed"; the tab says how many are assessed.
-6. **What a tile did, a bar does.** Pointing at a bar lights the days it was assessed on the line over the year and shows how it has moved and how many pieces; pointing at a day lights the bars its work counted toward; a click narrows All Your Work to that competency's work, with the chip to undo it; on an iPad the first tap shows and the second acts.
-7. **The label is "Next to Work On"**, the tab's own words, so one thing has one name. The box of that name that came off this page on 2026-11-17 was sentences nobody read; this is the competency's name and level. Colin has not ruled on the label.
+1. **The card names the strongest competencies and the next to work on.** Up to three each, with name, level as the class shows it, and an arrow when it moved.
+2. **The picks are the Competencies tab's own rule.** Up to a third of the competencies with enough scores, three at most, and no level appears on both sides. Both screens use one function, so they never disagree.
+3. **A competency scored once is not ranked.** Until any has enough scores, the card lists what is assessed so far.
+4. **How the levels split stays above the names** ("Keep the split bar").
+5. **See All opens the Competencies tab.**
+6. **What a tile did, a bar does.** Pointing shows when it was assessed; a click narrows All Your Work to it.
+7. **The label is "Next to Work On"**, the tab's own words. Colin has not ruled on the label.
 
 ## The Parent / Guardian Response's place and options (2026-11-27)
 
-Colin: "teachers are also asking for more options for this. they like to move it to the bottom of the next item, rather than automatically on the bottom of the page. give users more options for the parent comment." Asked which places and which options, he chose all of them, then: "teachers can choose to have it follow the previous item on the page or can have it be at the bottom of the page." No board: "just make the changes."
-
-1. **Place: Bottom or After Part Above.** Bottom is today's: the response docks at the foot of the report's last side and cannot be moved. After Part Above prints it straight after the part above it, with the usual gap, and it moves up and down the panel like any part. It is one piece either way: a response that does not fit in the room left starts the next side. Switched to After Part Above it stays last until moved; switched back, it docks last again. This amends "Parts flow" (One Report, 2026-11-12) for the response only. The labels fit on one line of the panel in a wide font (Linux's, many Windows laptops' and Chromebooks'): "At the Bottom" did not, so it is "Bottom". The tear-off rule stays out: nothing is kept blank behind it.
-2. **Student's Name** prints the student's name and class beside the response's heading, so a returned slip says whose it is. Off at first.
-3. **Cut Line** prints a dashed line with scissors over the response. Off at first. It is a line only; the side behind it is not kept blank.
-4. **Return By** is a date. With today's instruction the sentence reads "Please review this report with your child and return this section to {teacher} by {date}." (to "the school" when the teacher has no display name). A class's own instruction can name `{date}`; one that does not gets "Please return it by {date}." after it. The day prints as the date the teacher picked, in any time zone.
-5. **Comment Lines** was already there and stays. Which lines and checkboxes print, and their words, stay in Edit Wording (One Report, "Teachers can reword…").
-6. A printed copy reprints from its saved HTML: the options are new markup and new CSS classes, and no rule an older copy uses was changed.
+1. **Place: Bottom or After Part Above.** Bottom docks it at the foot of the last side; After Part Above prints it after the part above and it moves like any part. It is never split. This amends "Parts flow" (One Report) for the response only.
+2. **Student's Name**, off at first, prints the name and class beside the heading.
+3. **Cut Line**, off at first: a dashed line with scissors; nothing is kept blank behind it.
+4. **Return By** is a date, filled into the instruction ("…return this section to {teacher} by {date}.").
+5. **Comment Lines** stays.
+6. Saved copies reprint unchanged.
 
 ## The Student Page on a printed report (2026-11-27)
 
-Colin: "i'd also like to be insert a qr code for the student cards onto a Print Reports- give options for the teacher. they can either include it in the header with all the other stuff, or they can turn on a qr code box that appears in the report and with that, the card into and general information about how to log in to the website". Before anything was drawn, the privacy of a card's code on paper that goes home was put to him with the council's readings; he agreed with the recommendation. Board: https://claude.ai/artifact/13NLwUbP3HNNDqd7cFytuv.
-
-1. **The code opens the page's address, never a card.** A report cannot carry the card the student holds: the database cannot read a card's code back ("Card codes the database cannot read"), so a report could only make a new card at Print, stopping the one in the student's hand on every print. A report also goes home and further, the letterhead prints the Student No., and a code beside it is a whole sign-in on paper until the course ends; and the printed copy's HTML is saved on the server, where a code would sit readable. The student still signs in with their own card.
-2. **Two ways, both off at first:** Student Page Code in the Letterhead's options puts the code beside the student's details, with the class on the code's top line and the details down to its foot; the Student Page part holds the code, three steps to sign in in the student page's own words, the day the class's cards work until, and "Lost your card? Ask your teacher for a new one." It moves like any part. A student with no birthday and no student number is told to enter the password on their card. The card's number is not printed: it is read from the server only on the card list. The steps' wording was Claude's draft, shown on the board.
-3. **Only where the class's Student Page is on.** With it off no card opens, so neither is offered, and a report saved with either prints without it.
-4. **One inch square.** The code reads HTTPS://FULLVISION.CA/S in capitals, which a QR code holds in its smaller form: 21 by 21 squares, each at least the printed card's (0.045 in), with at least the card's white space round it. Colin chose it over the 1.2-inch code of the address in small letters. `netlify.toml` sends /S to /s/. It is a fixed code, kept as a matrix in `teacher/report-student-page.js` and checked against `vendor/qrcode.js` and read back with `vendor/jsqr` in the tests.
-5. **The BC Proficiency Scale, restyled** (Colin: "the whole page looks like a wall of text to parents"): a bar from light grey to black over the four levels, and the word that tells the levels apart (Initial, Partial, Complete, Sophisticated) in bold. Small step meters beside each level and in the Proficiency table were drawn and left out on the council's advice: four bars cannot show + and −, and in the table they read as a score out of four.
-6. **Printed pages are never in colour** (Colin: "it can never be colour- ever."). Now in `docs/design.md`.
-7. A printed copy reprints from its saved HTML: the scale's bar and bold word, the code and the part are new markup and new CSS classes; no rule an older copy uses changed.
+1. **The code opens the page's address, never a card.** A report goes home and is saved on the server; a card code on it would be a sign-in on paper. The student signs in with their own card.
+2. **Two ways, both off at first:** in the Letterhead, or a Student Page part with three sign-in steps, the day cards work until, and "Lost your card? Ask your teacher for a new one."
+3. **Only where the class's Student Page is on.** With it off neither is offered, and a saved report prints without it.
+4. **One inch square.** It encodes HTTPS://FULLVISION.CA/S.
+5. **The BC Proficiency Scale, restyled**: a grey-to-black bar over the four levels, with the telling word in bold. No step meters: they read as a score out of four.
+6. **Printed pages are never in colour** ("it can never be colour- ever.").
+7. Saved copies reprint unchanged.
 
 ## Self-hosted fonts (2026-11-28)
 
-Colin, Nov 28 2026: FullVision should look its best on every computer, and he approved self-hosting whatever fonts that takes. An audit on older Dell laptops (1366 x 768, and 1920 x 1080 at 125% Windows scaling, in Edge) found three font stacks mixing Segoe UI, Helvetica and Arial. Segoe UI is wider and lighter than the Mac's San Francisco, so labels wrapped and text looked thin there.
-
-1. **Inter on every screen.** Inter 4.1 (open licence, `assets/fonts/OFL.txt`) is first in `--font-base`, the one font token every page uses (`shared/fonts.css`): the desktop app, the phone app, the student page, sign-in, help, the health and privacy pages and the front page. Inter is close to San Francisco in width and weight, so a Mac changes little and Windows now matches it. Today's system stack follows it, for the moment while the file loads (`font-display: swap`) and for any letter Inter lacks. `--font-mono` is unchanged.
-2. **From fullvision.ca, never a font service.** The files are served from the site's own `assets/fonts/`, so no third party (Google Fonts or any other) sees who opens a page: the same rule as handouts (Colin's privacy call, Nov 17). The Content Security Policy already allowed fonts from the site only (`font-src 'self'`).
-3. **Two files.** One variable file holds every weight and optical size (120 KB), preloaded on sign-in, the desktop app, the phone app and the student page. The italic file (133 KB) loads only when a page shows italic text. Both are cut down to Latin, Latin-1, Latin Extended-A, Vietnamese, the combining accents (BC First Nations orthographies), and the punctuation, arrows and marks the app uses; `assets/fonts/README.md` has the command. The service worker keeps both, and each file's name carries the version so browsers keep it for a year.
-4. **Print is unchanged.** Printouts keep Helvetica Neue on a Mac and Arial on Windows. Chrome prints a variable font as a Type 3 font, the problem that once made a class set of reports a 466 MB print job (checked Nov 28: Inter variable printed as Type 3, a static Inter as an ordinary embedded font). Printing in Inter would need static files for each weight, loaded before printing; not done.
-5. **Fit tests keep the wide stand-in.** The specs that force Verdana with extra letter spacing still do, because the system fonts show while Inter loads and for letters outside it. A fit that holds only in Inter is not a fit.
+1. **Inter on every screen**, so Windows matches the Mac. The system fonts follow it.
+2. **From fullvision.ca, never a font service.** No third party sees who opens a page.
+3. **Two files.** One variable file, preloaded; italic loads only when needed.
+4. **Print is unchanged**: Helvetica Neue or Arial, since Chrome prints a variable font badly.
+5. **Fit tests keep the wide stand-in.** A fit that holds only in Inter is not a fit.
 
 ## Students' typed work (2026-11-27)
 
-Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. He made six decisions that day; on Nov 30 he approved the board "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and the SQL (`migrations/2026112702_student_writing.sql`). The build plan is `docs/plans/student-writing-plan.md`.
+1. **Kept as text in the database**, not as page pictures.
+2. **Formatting:** bold, italic, underline, lists, two headings, tables; links not clickable. A paste keeps those and drops the rest.
+3. **Length:** about 20 pages, 60,000 characters.
+4. **Drafts saved on the server** every few seconds and follow the student; nothing stays on a shared device; the teacher sees nothing until Send.
+5. **Teachers pin comments to passages**; students see them when returned, by Mark Up's rule. A pinned comment counts as grading started.
+6. **Any assignment that takes work** also accepts writing. No new setting.
 
-1. **Kept as text in the database**, not turned into page pictures.
-2. **Formatting:** bold, italic, underline, bulleted and numbered lists, two heading sizes, and tables. Links show as text but are not clickable. A paste from Google Docs or Word keeps those and drops the rest (fonts, colours, sizes, pictures). Allow-list on the way in and on the way out.
-3. **Length:** about 20 pages, 60,000 characters; a count shows near the limit.
-4. **Drafts saved on the server** every few seconds, with a quiet "Saved"; they follow the student across devices; nothing stays on a shared device after sign-out; the teacher sees nothing until Send.
-5. **Teachers pin comments to passages**, as in Google Docs; students see them when the work is returned, by Mark Up's rule (Students See Mark Up on, not Missing or Excused). Rubric and overall comment unchanged. A pinned comment counts as grading started, as a mark does.
-6. **Any assignment that takes work** (photos, or photos and files) also accepts writing. No new Student Work setting.
-
-Supersedes, for typed work only, "Grades, photos and sign-in on the student page" 8 (Photos and PDFs only): a Word or Google document can now be pasted into Write It Here; a file upload is still photos or PDFs. Data stays in Canada, the student's side goes through `student-submit`, and no third-party editor service is used.
+Supersedes "Grades, photos and sign-in on the student page" 8 for typed work. Data stays in Canada; no third-party editor.
 
 ### How pinned comments work (2026-11-30)
 
-Colin approved the board "Pinned Comments on Student Writing" (https://claude.ai/artifact/PSmAAoLB9FkYLJRAK173Ac) after the council and quad review, revised row: "Build it". Built in W6 to W8 (#2055, #2056, #2057) and turned on in W9.
-
-1. **Select words, or Comment with nothing selected.** A Comment button shows above selected words; Comment on the floating bar with nothing selected pins to the sentence clicked, which suits an iPad.
-2. **The card has a ✕, no Cancel button.** Escape or the ✕ closes it; an empty card goes.
-3. **From the Bank fills the field** to edit before saving, most used first; Add to Bank keeps a typed comment in the rubric's overall comments.
-4. **The comment column shows only while there are comments**; otherwise the sheet keeps its whole fit.
-5. **Writing stays at reading size** (16 px at 100%) and reflows to its sheet, rather than shrinking with the sheet as a photo does.
-6. **Students see comments tinted and numbered:** under each paragraph on a phone, in a column on a Chromebook. While revising, they are listed above the editor with the words each was on, quoted, since the student's edits move the words.
-7. **The phone reads writing and comments, and adds them** (W10, Nov 30 2026): a tap on a sentence, or words selected with a long press, shows Comment; the comment is written in a sheet in the phone's form style, with From the Bank; a tap on a comment opens it to change or delete.
-
-Known gap: signed in, To Return counts comments waiting to be given only on work the grader has opened, since no class list carries that state.
+1. **Select words, or Comment with nothing selected.** With nothing selected it pins to the sentence clicked.
+2. **The card has a ✕, no Cancel button.** An empty card goes.
+3. **From the Bank fills the field** to edit before saving; Add to Bank keeps a typed comment.
+4. **The comment column shows only while there are comments.**
+5. **Writing stays at reading size** and reflows, rather than shrinking.
+6. **Students see comments tinted and numbered:** under each paragraph on a phone, in a column on a Chromebook, and listed with their quoted words while revising.
+7. **The phone reads writing and comments, and adds them.** A tap or long-press selection shows Comment.
 
 ## Pronouns suggested by MyEd's Gender (2026-11-29)
 
-Teachers set pronouns one student at a time, and Generate uses them in every comment. A MyEducation BC class list carries Gender, so the roster import reads it, as a suggestion only (Colin, Nov 27: "build it that way").
-
-1. **M is he/him, F she/her, X they/them.** Male and Female spelled out read the same. A blank or any other value suggests nothing, and a student with no pronouns is written as they.
-2. **A suggestion, never a final answer.** Gender is the student's legal record, not their pronouns; a wrong one would misgender a student in a comment sent home and could tell a family something the student hasn't. On a first import the list shows **Pronouns From Gender** beside each name as a choice (he/him, she/her, they/them, None) to change before adding.
-3. **Never over pronouns already on file**, on a first import or any later one. A Pronouns column in the file wins over Gender. On a class with students, a suggestion shows in Details Updated as Pronouns From Gender only for a student with no pronouns.
-4. **Gender is not kept.** Only the pronouns are saved. The code is `teacher/cm-import-pronouns.js`.
+1. **M is he/him, F she/her, X they/them.** Anything else suggests nothing; no pronouns reads as they.
+2. **A suggestion, never a final answer.** Gender is a legal record, not pronouns; the import shows Pronouns From Gender to change before adding.
+3. **Never over pronouns already on file.** A Pronouns column in the file wins.
+4. **Gender is not kept.** Only the pronouns are saved.
 
 ## Course Percentage locks with Points and Proficiency (2026-11-29)
 
-Colin, on Class Settings › Grading: "yikes. course percentage should have the same safeties as points and proficiency. I can just grab the slider willy nilly and mess my entire class up and forget where it was. the save button seems useless there. users shouldn't be able to just grab the percentage points. it should have an edit function just like the other one- maybe even linked. one edit button opens them both up."
-
-1. **Locked until Edit.** At rest Course Percentage is text: the weight bar is a picture with no line to drag, each category is a line (its name, its weight, its Calculation), and Show the % As is its words. Nothing on the card can be typed in, dragged or picked.
-2. **One Edit opens both cards.** Points and Proficiency's Edit and Course Percentage's Edit are the same edit (`CmPtsEdit`, with `CmPctEdit` keeping Course Percentage's share). While editing, both headers have Cancel and Save.
-3. **Nothing is written before Save.** Weights, names, order, Calculation, added and deleted categories, the work moved out of a deleted category or given one, and Show the % As all wait for Save. Cancel puts back exactly what Edit found. Leaving the tab, the class or Class Settings with changes asks first.
-4. **Save writes both.** Course Percentage goes first: the moved work, then the whole category list in one online moment (`saveCategoriesNow`), then Show the % As. Then the markers. If the categories can't be saved (offline, or changed on another device), nothing else is written and the edit stays open. Only the markers changed: they are written at once, as before. A changed Calculation that moves an ended term's % asks first, as a marker change does.
-5. **Save Categories is gone**; Save took it over.
+1. **Locked until Edit.** At rest nothing on the card can be typed in or dragged.
+2. **One Edit opens both cards.** Both headers then have Cancel and Save.
+3. **Nothing is written before Save.** Cancel puts back what Edit found; leaving with changes asks first.
+4. **Save writes both**: categories first, then the markers. If categories can't be saved, nothing is written. A change that moves an ended term's % asks first.
+5. **Save Categories is gone.**
 
 ## Undo keeps its second send (2026-11-30)
 
-`Grader.undoCell`, `Grader.undoOnPhone` and `restoreScoreCells` save the class's scores, which sends what changed, and then send the same change again. The Nov 12 handoff plan (S19-B4) proposed deleting the second send. The Nov 13 design (`plans/one-mark-save-design.md`, step 1) had already found that wrong: in a tab that is behind, the data-loss guard can block Clear Score's save while `clear_score` still reaches the server, and then only the second send puts the mark back on the server after Cmd+Z. Its safe version keeps the second send and skips what the save just sent, which needs a record kept in the three places a mark is handed to the outbox.
-
-1. **Not built** (Colin, Nov 30: close B4). The second send writes the same value: one extra server call per undo, nothing lost. A record in the path every tap takes is more risk than that call is worth.
-2. **The send stays public.** S19-B5 (rename it `_sendScoreDiff`) and the design's step 7 close with it, because the grader's Undo still calls it.
+1. **Not built** (Colin, Nov 30: close B4): removing Undo's second send, which alone restores a mark from a tab that is behind. It costs one extra call per undo and loses nothing.
+2. **The send stays public**, because the grader's Undo still calls it.
 
 ## Write a Bulletin is a blank note, not a dashed box (2026-11-30)
 
-The blank note at the end of the Bulletins tile had a dashed blue edge. In FullVision a dashed edge means a drop target ("The Dashboard row fits the screen", Coming Up: "never dashed (dashed means a drop target)"), and this note takes no drop: it opens the editor. After a council and quad review Colin chose, from three drawn options, a solid blank note (Nov 30: "Yes, go with A"): the same pale blue, no edge, the posted notes' shadow and lift on hover. Pale grey was not chosen: grey reads as switched off.
+Dashed means a drop target. A solid pale-blue blank note; not grey, which reads as off.
 
 ## A long bulletin shows whole when the tile has room (2026-11-30)
 
-Colin, on the Dashboard at about 2000 × 1300: "this white space between the cards and the bottom should be filled by the cards, no? especially that the card text is cut off?" A note stopped at 168 px (five lines) and cut its message with "…", while the tile, given the Inbox's spare height, had about 200 px empty under it.
-
-1. **A note grows to show its whole message**, past 168 px, up to all the room the tile has. The notes in a row share the tallest one's height, as before. A message too long even for that still ends in "…".
-2. **Short notes do not grow.** With no long message the notes stay at their usual height, as "each note is as tall as its words need" said; space under short notes is left as space.
-3. **The row's split is unchanged.** Bulletins' natural height in "The Dashboard row fits the screen" still counts notes at 168 px; only the room a tile already has is used. A note with a photo is not measured. No grade is affected.
+1. **A note grows to show its whole message**, up to the room the tile has; notes in a row share the tallest height. Too long even then, it ends in "…".
+2. **Short notes do not grow.**
+3. **The row's split is unchanged.** Only the room a tile already has is used.
 
 ## A Word file becomes writing (2026-11-30)
 
-Colin, while designing audio submissions: "students should be able to upload a word file as a submission, anywhere, really, and it should convert to whatever type of tile is most analogous to the rich text doc that they can create." He set it ahead of the audio work. The plan is `plans/word-files-plan.md`; its details (text boxes, footnotes, replacing started writing, the chooser) wait for his word there.
-
-1. **A .docx is writing.** Wherever Check and Send takes work, Choose a File takes a Word file and turns it into Write Your Work writing ("Students' typed work"), the same JSON as Write It Here. The teacher grades it as writing, with pinned comments.
-2. **On the student's device only.** mammoth.js (BSD-2-Clause, `vendor/mammoth/`) reads it in the browser and the paste cleaner keeps only what decision 2 of "Students' typed work" allows. Nothing about the file goes to a server or another service, and the .docx itself is not kept.
-3. **The student checks it first.** Check Your Writing says what came across and what was left out, with Edit; pictures in the file go along as photo pages.
-4. **Files that can't** (Pages, an older .doc, macros, a password, over 60,000 characters) each say what to do instead. The file is judged by its bytes, not its name.
-5. **Teacher Add Work is not in it yet**: handing in writing for a student needs a new database function, which Colin sees as SQL first. Until then a teacher's Word file still says "Save it as a PDF first."
+1. **A .docx is writing.** Wherever students send work, a Word file becomes Write Your Work writing, graded as writing.
+2. **On the student's device only.** Nothing about the file goes to a server or service; the .docx is not kept.
+3. **The student checks it first.** Check Your Writing says what came across and what was left out.
+4. **Files that can't** (Pages, old .doc, macros, a password, over 60,000 characters) say what to do instead.
+5. **Teacher Add Work is not in it yet**: it needs a new database function, SQL first. Until then a teacher's Word file says "Save it as a PDF first."
 
 ## The App Icon Count (2026-11-30)
 
-Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade ("4"). A student's is everything new for them: work marked Missing, work posted, a bulletin or announcement, returned work. He chose live push, then, told that every push on iPhone must show a notification (WebKit revokes a subscription after three silent pushes), chose push, count only. Later that day he ruled push out for students (5). The plan is [`plans/badge-push-plan.md`](plans/badge-push-plan.md): PR 1 the number while the app is open and the switch, PR 2 the server, PR 3 the teacher's switch wired to it.
-
-1. **Live, by push.** The teacher's number changes while the app is closed.
-2. **Count only.** A notification says a number and nothing else: "4 to grade". No names, no class, no assignment title. Its title is "FullVision".
-3. **Quiet.** One notification on the phone at a time: each carries the same tag (`fv-count`) and replaces the last. At most one push per phone every 15 minutes, and only when the count went up since the last push. A count that goes down is not pushed; the app sets the lower number the next time it is opened.
-4. **Turned on by the person.** iPhone ties the icon's number to the notifications permission and asks only after a tap, only in the installed home-screen app. Nothing asks on its own: the App Icon Count switch in Settings asks, and it is drawn only in the installed app.
-5. **Push is for teachers only.** A student's sign-in ends at midnight, and Colin chose not to tie push to the card. A student's icon number is set when they open their page and stays until they open it again. The student page has no service worker. Its App Icon Count switch stays, because iPhone needs the notifications permission before an icon carries a number, and only asks that permission; its hint says the number updates each time they open FullVision.
-
-How PR 1 keeps the switch, which these calls left open (the student part by Colin, Nov 30): the teacher's on this device (`fv-app-badge`, wiped at sign-out with the other `fv-` keys). A student's follows the permission: once notifications are allowed in the installed app, the switch is On at every sign-in and the page sets the number, without asking again. Turned Off, it stays off for that session only, kept inside the session's one entry, `fv-s-session`, as `b: false` beside Text Size, so Log Out, midnight and 15 idle minutes take it ("Settings on the student page: the gear", 5). The same entry's 6 left notifications out because they needed a server; the student switch sends nothing to one.
+1. **Live, by push.** The teacher's number (To Grade) changes while the app is closed.
+2. **Count only.** A notification says only a number ("4 to grade"), titled "FullVision": no names, class or title.
+3. **Quiet.** One notification at a time, at most one push per phone every 15 minutes, only when the count went up.
+4. **Turned on by the person.** Only the App Icon Count switch, in the installed app, asks for permission.
+5. **Push is for teachers only.** A student's number is set when they open their page.

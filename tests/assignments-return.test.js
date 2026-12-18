@@ -400,11 +400,11 @@ describe('with the build switch off the Assignments page is what it was', () => 
   const PILL =
     /<button type="button" data-action="toggleCategoryFilter" data-catid="[^"]*" aria-pressed="(?:true|false)"( class="type-badge type-badge-s"[^>]*>[^<]*)<\/button>/g;
   // Pin moved on purpose (Colin, Nov 26 2026): a card and a folder are no longer draggable as a whole, only
-  // from their grip (teacher/assign-drag-events.js), so their draggable="true" is gone. It is put back before
+  // from their grip (teacher/assign-drag-events.ts), so their draggable="true" is gone. It is put back before
   // comparing, so every other byte of the list is still what it was.
   const DRAG = / data-(assess|module)-drag="/g;
   // Added on purpose (Colin, Nov 27 2026): View as Student, in a card's ⋯ menu while the class's Student Page is on
-  // (teacher/view-as-student.js). It is taken out before comparing, so every other byte is still what it was.
+  // (teacher/view-as-student.ts). It is taken out before comparing, so every other byte is still what it was.
   const VIEW_AS =
     /<button type="button" role="menuitem" class="assess-menu-item" data-action="viewAsStudent"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span>View as Student<\/span><\/button>/g;
   // Added on purpose (Colin, Nov 30 2026: "where are the little icons in the menu???"): the grader's menus
@@ -425,7 +425,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
   const MENU_NAME =
     /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
   // Added on purpose (Colin, Dec 1 2026: "flip those switches on"): Change Groups, in a card's ⋯ menu now that
-  // Work Together is on by default (teacher/team-hooks.js). It is taken out before comparing, so every other byte
+  // Work Together is on by default (teacher/team-hooks.ts). It is taken out before comparing, so every other byte
   // of the list is still what it was.
   const CHANGE_GROUPS =
     /<button type="button" role="menuitem" class="assess-menu-item team-menu-change" data-team-act="change"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span>Change Groups<\/span><\/button>/g;
@@ -444,7 +444,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
     /(<div class="assess-menu" role="menu" aria-label="More" hidden>(?:(?!<\/div>)[\s\S])*?)(?:<span class="assess-menu-sep" role="separator"><\/span>)?(<button type="button" role="menuitem" class="assess-menu-item" data-action="openRubricBank">)/g;
   // Added on purpose (Colin, Dec 4 2026: "Fix it."): signed in, where the server says the class's Student Page is
   // on, each card holds an empty hidden place for its quiz line while the page asks whether the server keeps
-  // quizzes (teacher/quiz-card-line.js). The place is taken out before comparing, so every other byte of the
+  // quizzes (teacher/quiz-card-line.ts). The place is taken out before comparing, so every other byte of the
   // list is still what it was. A class whose Student Page is off holds no place and is asked nothing.
   const QUIZ_PLACE = /<span data-quiz-line="[^"]*" hidden(?:="")?><\/span>/g;
   const BULK_EDIT =
@@ -507,7 +507,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
 
   // This one stands as S1-F2 wrote it. S0-W1 makes a signed-in teacher's
   // switch the server's, but the two settings on the device alone are not
-  // the server's word (shared/data.js _serverSaysStudentPage): they draw
+  // the server's word (shared/data.ts _serverSaysStudentPage): they draw
   // nothing.
   it('byte for byte for a signed-in teacher, even with both settings on this device', async () => {
     const session = signIn();

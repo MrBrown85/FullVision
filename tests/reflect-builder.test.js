@@ -1,5 +1,5 @@
 /**
- * New Reflection, the builder (teacher/cm-reflect-builder.js;
+ * New Reflection, the builder (teacher/cm-reflect-builder.ts;
  * docs/plans/reflect-plan.md, board 2 and "The data contract"), and a
  * teacher-built reflection's card on the Reflect tab: Copy to Another Class
  * and Delete, in Demo Mode.
@@ -14,8 +14,8 @@ import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
-    filename: 'teacher/cm-reflect-builder.js',
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.ts')), {
+    filename: 'teacher/cm-reflect-builder.ts',
   });
 
 const CID = 'course-rb';
@@ -701,6 +701,35 @@ describe('building a reflection on the Reflect tab (Demo Mode)', () => {
       expect(root.querySelector('[data-card="custom-' + row.id + '"] .sq-msg').textContent).toBe(
         'Students have answered this, so it can’t be deleted. Turn it off to take it out of their Reflect tab.',
       );
+    } finally {
+      window.v2 = stubV2;
+    }
+  });
+
+  it('a delete that fails for another reason answers with its text, not an error object', async () => {
+    var stubV2 = window.v2;
+    try {
+      globalThis.isDemoMode = () => false;
+      Questionnaires._reset();
+      var row = {
+        id: '22222222-2222-2222-2222-222222222222',
+        course_id: CID,
+        kind: 'custom',
+        title: 'Exit Ticket',
+        is_on: true,
+        opens_on: '2000-01-01',
+        questions: [],
+        answered: [],
+      };
+      window.v2 = Object.assign({}, stubV2, {
+        listCourseQuestionnaires: () => Promise.resolve({ data: [row] }),
+        listQuestionnaireTemplates: () => Promise.resolve({ data: null }),
+        deleteQuestionnaire: () =>
+          Promise.resolve({ data: null, error: { code: '08006', message: 'connection lost' } }),
+      });
+      await Questionnaires.load(CID);
+      expect(await Questionnaires.remove(CID, row.id)).toEqual({ error: 'connection lost' });
+      expect(customs(CID)).toHaveLength(1);
     } finally {
       window.v2 = stubV2;
     }

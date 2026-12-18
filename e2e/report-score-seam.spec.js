@@ -1,5 +1,5 @@
 /**
- * Reports read grades through one entry, teacher/report-scores.js (student
+ * Reports read grades through one entry, teacher/report-scores.ts (student
  * page build plan, S2-T1), checked on the page itself.
  *
  * The Reports page redraws from timers (a resize, the class fit) and
@@ -14,7 +14,7 @@
  * file makes then. Demo Mode's Science 8.
  *
  * Not counted: the roster in the sidebar, which shows the teacher their own
- * grades (teacher/ui.js renderSidebar, all work by plan 1.3), and whatever
+ * grades (teacher/ui.ts renderSidebar, all work by plan 1.3), and whatever
  * no report file asks for.
  */
 import { test, expect } from '@playwright/test';

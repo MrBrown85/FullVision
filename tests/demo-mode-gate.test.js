@@ -1,9 +1,9 @@
 /**
- * Demo-mode gate — shared/supabase.js :: window.isDemoMode().
+ * Demo-mode gate — shared/supabase.ts :: window.isDemoMode().
  *
  * P5.4: a DevTools-capable user on a shared computer who sets only
  * localStorage['gb-demo-mode']='1' after sign-out must NOT be treated as in
- * demo mode. Demo mode requires the companion token set by shared/login-auth.js's
+ * demo mode. Demo mode requires the companion token set by shared/login-auth.ts's
  * legitimate entry paths.
  */
 import { appSource } from './helpers/app-source.js';
@@ -54,8 +54,8 @@ function loadSupabase() {
   // Force the dev-mode + no-config branch so _initClient returns null.
   globalThis.__ENV = undefined;
 
-  const code = appSource(resolve(root, 'shared/supabase.js'));
-  runInThisContext(code, { filename: 'shared/supabase.js' });
+  const code = appSource(resolve(root, 'shared/supabase.ts'));
+  runInThisContext(code, { filename: 'shared/supabase.ts' });
 }
 
 loadSupabase();

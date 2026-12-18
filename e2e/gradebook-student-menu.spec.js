@@ -1,6 +1,6 @@
 /**
  * The menu on a student's name in the Gradebook, and the card on it
- * (teacher/gradebook-student-menu.js, teacher/student-outlook.js), in Demo
+ * (teacher/gradebook-student-menu.ts, teacher/student-outlook.ts), in Demo
  * Mode's sample class: a click opens the menu where it opened the student's
  * page; Mark Missing, Excuse and Clear open a list beside their line; the
  * keyboard reaches every line; and the card stays one width inside the window.

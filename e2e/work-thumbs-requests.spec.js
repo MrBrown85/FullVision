@@ -4,7 +4,7 @@
  * visit. Colin, Dec 10 2026: a 34-piece Work tab sat grey; the logs showed
  * the same 34 thumbnails fetched three times in 15 seconds.
  *
- * A picture fetched once this session is kept in memory (shared/work-thumbs.js)
+ * A picture fetched once this session is kept in memory (shared/work-thumbs.ts)
  * and asked for again only after it has been let go: the size limit, ten idle
  * minutes, a class switch or signing out. So the visit asks for each tile's
  * thumbnail once, and nothing after that does: a filter, another tab and

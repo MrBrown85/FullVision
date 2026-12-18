@@ -1,6 +1,6 @@
 /**
  * Comments in the rubric editor (docs/plans/comment-bank-plan.md, "Rubric editor";
- * teacher/rubric-comment-lines.js). A criterion's levels carry comment lines.
+ * teacher/rubric-comment-lines.ts). A criterion's levels carry comment lines.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

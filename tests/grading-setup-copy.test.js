@@ -1,5 +1,5 @@
 /**
- * One class's grading setup in another class (teacher/grading-setup-copy.js),
+ * One class's grading setup in another class (teacher/grading-setup-copy.ts),
  * like Teams' Import settings. Categories are matched by name so their
  * assessments stay put; a category the source lacks is removed after its
  * work moves; reporting terms copy only when asked. Scores are never touched.

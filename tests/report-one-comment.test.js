@@ -1,6 +1,6 @@
 /**
  * One Report: the Teacher Comment edited where it prints
- * (teacher/report-one-comment.js).
+ * (teacher/report-one-comment.ts).
  *
  * 1. The word diff: added, removed and unchanged words, and the counts.
  * 2. Print Reports stops while a comment has unsaved changes, and goes
@@ -16,8 +16,8 @@ import { runInThisContext } from 'vm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'teacher/report-one-comment.js')), {
-  filename: 'teacher/report-one-comment.js',
+runInThisContext(appSource(resolve(root, 'teacher/report-one-comment.ts')), {
+  filename: 'teacher/report-one-comment.ts',
 });
 
 const C = () => ReportOneComment;

@@ -76,7 +76,7 @@ for (const [hash, bar] of PAGES) {
 
 test('the Observations bar is a page toolbar like the rest: controls 32px, its filter chips 24px', async ({ page }) => {
   // It was a slimmer "secondary bar" (a 24px search beside 24px chips) until its Search, Show and chips
-  // took the Assignments bar's style (teacher/obs-toolbar.js).
+  // took the Assignments bar's style (teacher/obs-toolbar.ts).
   await open(page, '/observations');
   await page.locator('.obs-toolbar').waitFor();
   expect(await page.locator('#obs-search-input').evaluate(el => Math.round(el.getBoundingClientRect().height))).toBe(
@@ -94,7 +94,7 @@ test('the Observations bar is a page toolbar like the rest: controls 32px, its f
   );
   expect(capture).toEqual([32, 32]);
 
-  // The Gradebook's filters are chips in its own bar (teacher/gradebook-toolbar.js), 24px.
+  // The Gradebook's filters are chips in its own bar (teacher/gradebook-toolbar.ts), 24px.
   await page.evaluate(r => window.Router.navigate(r), '/gradebook');
   await page.locator('.atb-filter-btn').click();
   await page.locator('.gbf-panel [data-catid]').first().click();
@@ -284,7 +284,7 @@ for (const font of FONTS) {
   });
 }
 
-/* The player's bar when the grader shows a recording (teacher/grader-audio.js, board 44): the same bar, 40 px
+/* The player's bar when the grader shows a recording (teacher/grader-audio.ts, board 44): the same bar, 40 px
    with 32 px controls, nothing cut off or past the window, in the page font and the wide one. */
 for (const font of FONTS) {
   test(`the grader's recording bar: 32 px controls, nothing cut off (${font} font)`, async ({ page }) => {

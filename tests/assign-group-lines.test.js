@@ -1,5 +1,5 @@
 /**
- * The Assignments page's grading list on a pair or group piece whose rows split (teacher/assign-group-lines.js;
+ * The Assignments page's grading list on a pair or group piece whose rows split (teacher/assign-group-lines.ts;
  * docs/plans/graded-for-plan.md). Found Dec 2 on Light Refraction Lab: a row Graded Individually was drawn as one
  * row for the group, and a level chosen there was saved for one member only.
  *

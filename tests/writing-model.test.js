@@ -1,5 +1,5 @@
 /**
- * Write Your Work, W2: the writing model (shared/writing-model.js, writing-rule.js, writing-html.js,
+ * Write Your Work, W2: the writing model (shared/writing-model.ts, writing-rule.js, writing-html.js,
  * writing-paste-lines.js, writing-paste.js).
  *
  * The fixtures in tests/fixtures/writing-rule.json are the database's rule (public._writing_plain,
@@ -14,8 +14,8 @@ import { describe, expect, it } from 'vitest';
 import { DOMParser } from 'linkedom';
 
 for (const f of ['writing-model', 'writing-rule', 'writing-html', 'writing-paste-lines', 'writing-paste']) {
-  runInThisContext(appSource(new URL(`../shared/${f}.js`, import.meta.url)), {
-    filename: `shared/${f}.js`,
+  runInThisContext(appSource(new URL(`../shared/${f}.ts`, import.meta.url)), {
+    filename: `shared/${f}.ts`,
   });
 }
 const M = window.WritingModel;

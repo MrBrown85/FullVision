@@ -3,8 +3,8 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(appSource(file), { filename: file });
-load('s/rec-edit-math.js');
-load('s/rec-data-split.js');
+load('s/rec-edit-math.ts');
+load('s/rec-data-split.ts');
 const E = () => window.RecEditMath;
 const MS = 220000;
 const whole = [[0, MS]];

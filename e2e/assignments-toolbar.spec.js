@@ -1,5 +1,5 @@
 /**
- * The Assignments toolbar, option C "Three Things" (teacher/assign-toolbar.js;
+ * The Assignments toolbar, option C "Three Things" (teacher/assign-toolbar.ts;
  * Colin, Nov 25): Search with Filter in its end, Show, a chip for each filter,
  * ⋯ and + New Assessment with its ▾. Demo Mode, Science 8 with its Student
  * Page on, so Show has Submitted, To Grade, To Return and Not In.

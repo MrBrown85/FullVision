@@ -1,6 +1,6 @@
-// What shared/outbox-mirror.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What shared/outbox-mirror.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var OutboxMirror: typeof import('../../../shared/outbox-mirror.js').OutboxMirror;
+declare var OutboxMirror: typeof import('../../../shared/outbox-mirror.ts').OutboxMirror;
 
 /** The tab's copy of a store's lists (OutboxMirror.open()). */
 interface OutboxMirror {
@@ -23,6 +23,6 @@ interface OutboxMirror {
   storageFull(): boolean;
   /** IndexedDB did not answer in time: it may hold saves this page cannot read. */
   unread(): boolean;
-  /** On IndexedDB, the old localStorage outbox's entries, read only (shared/offline-queue.js _waiting). */
+  /** On IndexedDB, the old localStorage outbox's entries, read only (shared/offline-queue.ts _waiting). */
   others(): QueueEntry[];
 }

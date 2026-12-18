@@ -1,5 +1,5 @@
 /**
- * s/keyboard-settle.js: after a typing field lets go of the focus (the
+ * s/keyboard-settle.ts: after a typing field lets go of the focus (the
  * on-screen keyboard closes), the page moves one pixel and back so an iPhone
  * measures the screen again and the tab bar returns to the bottom. Not when
  * the focus went to another field, and not for a button.
@@ -23,7 +23,7 @@ function page(scrollY) {
   };
   win.window = win;
   win.document = doc;
-  vm.runInNewContext(appSource('s/keyboard-settle.js'), win);
+  vm.runInNewContext(appSource('s/keyboard-settle.ts'), win);
   return { win, doc, calls, blur: el => listeners.focusout({ target: el }) };
 }
 

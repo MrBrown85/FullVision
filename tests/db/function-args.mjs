@@ -142,10 +142,10 @@ export const ASSESSMENT_BY_FUNCTION = {
    null and read no table. The tests check that both calls gave nothing back
    and changed nothing. */
 export const INERT = {
-  fv_assessment_overall: 'Returns null. The calculation is in shared/calc.js.',
-  fv_course_letter_pipeline: 'Returns null. The calculation is in shared/calc.js.',
-  fv_overall_proficiency: 'Returns null. The calculation is in shared/calc.js.',
-  fv_section_proficiency: 'Returns null. The calculation is in shared/calc.js.',
+  fv_assessment_overall: 'Returns null. The calculation is in shared/calc.ts.',
+  fv_course_letter_pipeline: 'Returns null. The calculation is in shared/calc.ts.',
+  fv_overall_proficiency: 'Returns null. The calculation is in shared/calc.ts.',
+  fv_section_proficiency: 'Returns null. The calculation is in shared/calc.ts.',
 };
 
 /* Values for arguments that are not ids, or ids hidden inside jsonb. */

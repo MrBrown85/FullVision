@@ -89,8 +89,8 @@ describe('the student page draws each figure once', () => {
     real = [[globalThis, 'isDemoMode', globalThis.isDemoMode]];
     globalThis.isDemoMode = () => true; // the student's answers are read on the device, at once
     runInThisContext(
-      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
-      { filename: 'teacher/page-student.js' },
+      '{' + appSource('teacher/page-student.ts') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.ts' },
     );
     seed();
     count = {};

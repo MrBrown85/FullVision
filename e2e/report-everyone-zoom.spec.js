@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { appBooted } from './app-booted.js';
 
-/* Progress Reports, Everyone view: the Zoom control (teacher/report-one-zoom.js).
+/* Progress Reports, Everyone view: the Zoom control (teacher/report-one-zoom.ts).
    Whole Class is the Fit Map exactly as it was; a percent draws each
    student's block larger, for screen only, because Print Reports prints
    from this view. Demo Mode's Science 8 on the Report Card, Legal paper,

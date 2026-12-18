@@ -1,6 +1,6 @@
 /**
  * The contract of window.TakeSync, the seam through which a take is saved to the server as it is recorded
- * (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is recorded"; s/take-sync.js). One list
+ * (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is recorded"; s/take-sync.ts). One list
  * of every method, argument, result field, unit and refusal code, and one suite that any half must pass: the Demo half
  * now (tests/take-contract.test.js), the live half against the real handler when it lands. Both halves are held to
  * the same behaviour, so a screen written against the Demo half works live.

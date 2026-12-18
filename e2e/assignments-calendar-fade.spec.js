@@ -1,6 +1,6 @@
 /**
  * The Assignments calendar: long late work fades (Colin, Dec 2: "it can have a bar that fades in a
- * gradient to indicate it's very long"; teacher/assign-calendar-layout.js). Late work within 7 days of
+ * gradient to indicate it's very long"; teacher/assign-calendar-layout.ts). Late work within 7 days of
  * the due date is striped to its last day; longer is striped one day, its first late day, fading out
  * across it (Colin, Dec 2: "just a single day rather than a week"), and leaves the weeks after but for
  * the day it ends. Selected or dragged, its bars and rows stay as they are and its late work runs on as a

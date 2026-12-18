@@ -1,5 +1,5 @@
 /**
- * The Observations page's feed, counted (teacher/page-observations.js).
+ * The Observations page's feed, counted (teacher/page-observations.ts).
  *
  *  - The class's observations and the cards' context (names, quotes, the
  *    same-capture groups) are worked out once per change to them. A search
@@ -67,10 +67,10 @@ describe('the Observations feed', () => {
     setActiveCourse(CID);
     runInThisContext(
       '{' +
-        appSource(resolve(root, 'teacher/page-observations.js')) +
+        appSource(resolve(root, 'teacher/page-observations.ts')) +
         '\n}' /* a block: the module's const can be declared again */,
       {
-        filename: 'teacher/page-observations.js',
+        filename: 'teacher/page-observations.ts',
       },
     );
     page = PageObservations;

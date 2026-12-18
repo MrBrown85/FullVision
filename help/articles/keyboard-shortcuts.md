@@ -2,7 +2,7 @@
 title: Keyboard Shortcuts
 section: Reference
 order: 4
-# The first sections are drawn from KEYBOARD_SHORTCUTS in shared/constants.js (scripts/build-help.mjs); the body below follows them.
+# The first sections are drawn from KEYBOARD_SHORTCUTS in shared/constants.ts (scripts/build-help.mjs); the body below follows them.
 generated: keyboard-shortcuts
 summary: Keyboard shortcuts carry out common actions without the mouse. Each works only in the place listed. On a Mac, ⌘ stands in for Ctrl and Return for Enter.
 checked: 2026-11-05

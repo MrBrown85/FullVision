@@ -57,7 +57,7 @@ function page(prep, open) {
     '<!DOCTYPE html><html><body><div id="page-toolbar-mount"></div><div id="page-layout"><div id="sidebar-mount"></div><main id="main"></main></div></body></html>',
   ).document;
   globalThis.document = doc;
-  // Bulletins' change event (shared/data-bulletins.js), made by this document's window, as a browser makes it.
+  // Bulletins' change event (shared/data-bulletins.ts), made by this document's window, as a browser makes it.
   const realEvent = globalThis.CustomEvent;
   globalThis.CustomEvent = doc.defaultView.CustomEvent;
   globalThis.getComputedStyle = () => ({ paddingLeft: '0', paddingRight: '0' });
@@ -89,7 +89,7 @@ function page(prep, open) {
 function dashboardHtml(prep, during) {
   return page(prep, doc => {
     setActiveCourse(CID);
-    runInThisContext(appScript('teacher/page-dashboard.js'), { filename: 'teacher/page-dashboard.js' });
+    runInThisContext(appScript('teacher/page-dashboard.ts'), { filename: 'teacher/page-dashboard.ts' });
     PageDashboard.init({});
     const html = doc.getElementById('page-toolbar-mount').innerHTML + doc.getElementById('main').innerHTML;
     if (during) during(doc);
@@ -103,7 +103,7 @@ function dashboardHtml(prep, during) {
 
 function profileHtml(prep, sid = 'st10', during) {
   return page(prep, doc => {
-    runInThisContext(appScript('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appScript('teacher/page-student.ts'), { filename: 'teacher/page-student.ts' });
     PageStudent.init({ id: sid, course: CID, tab: 'profile' });
     const html = doc.getElementById('main').innerHTML;
     if (during) during(doc);

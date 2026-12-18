@@ -50,7 +50,7 @@ describe('type-check ratchet: every file is checked', () => {
     for (const change of [
       t => (t.files = ['shared/a.js']),
       t => (t.include = t.include.filter(g => g !== 's/**/*.js')),
-      t => t.exclude.push('teacher/page-assignments.js'),
+      t => t.exclude.push('teacher/page-assignments.ts'),
     ]) {
       const s = base();
       change(s.tsconfig);

@@ -1,11 +1,11 @@
 /**
- * Sending work from the student's page (S5-F2 and S5-F3; s/send.js): Send
+ * Sending work from the student's page (S5-F2 and S5-F3; s/send.ts): Send
  * My Work, Check and Send, Sending Late, Closed, Sent, Not Sent Yet, One
  * Page Didn't Send, the blurry check, Unsend and Replace.
  *
  * Demo Mode only (#demo-card-send: the sample with Send Work on). The page
  * runs as a browser loads it (tests/helpers/student-page-context.js). The
- * shrinking is a stand-in for shared/photo-shrink.js's prepare, and the
+ * shrinking is a stand-in for shared/photo-shrink.ts's prepare, and the
  * clock is the page's own, moved by the test: nothing waits on real time.
  */
 import './setup.js';
@@ -172,8 +172,8 @@ describe('a PDF becomes pages: the PDF reader is fetched only when a send opens'
     await page.click('.sp-piece[data-piece="demo-fair"] [data-act="send-open"]');
     await page.settle();
     expect(page.fetched.filter(src => /photo-|pdfjs/.test(src)).sort()).toEqual([
-      '../shared/photo-readers.js',
-      '../shared/photo-shrink.js',
+      '../shared/photo-readers.ts',
+      '../shared/photo-shrink.ts',
     ]);
     const calls = [];
     page.T.setPrepare(fakePrepare(calls));

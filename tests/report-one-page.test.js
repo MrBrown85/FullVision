@@ -1,5 +1,5 @@
 /**
- * One Report's pages on screen (teacher/report-one-page.js): what it adds
+ * One Report's pages on screen (teacher/report-one-page.ts): what it adds
  * to a page is no-print and never changes what prints, it adds nothing in
  * Everyone view, and its controls change the model through ReportOne.
  * docs/plans/one-report-build-plan.md.
@@ -11,8 +11,8 @@ import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-page.js')), {
-  filename: 'teacher/report-one-page.js',
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-page.ts')), {
+  filename: 'teacher/report-one-page.ts',
 });
 
 const PAGE = `<div id="rb-preview"><div class="sheet-student"><div class="sheet-zoom" data-side="0">

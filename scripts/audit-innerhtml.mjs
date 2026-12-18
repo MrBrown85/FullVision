@@ -32,7 +32,7 @@
  * whitespace collapsed, so moving code doesn't change it; the count allows
  * the same line twice in one file.
  *
- * shared/html.js's html`…` escapes every value where it sits, so HTML built
+ * shared/html.ts's html`…` escapes every value where it sits, so HTML built
  * with it is safe: a sink that is given html`…` (or a helper that returns
  * it) needs no esc and no baseline entry. Its one way round the escaping,
  * raw(x), is a sink here itself: what goes into raw() is classified like
@@ -43,6 +43,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { simple as walkSimple, ancestor as walkAncestor, findNodeAround } from 'acorn-walk';
+import { isCodeFile, readCode } from './source-code.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,7 +68,7 @@ const EXCLUDE_DIR = new Set([
   '.playwright-cli',
 ]);
 
-// shared/html.js's esc (every page loads it first), and the names it has on
+// shared/html.ts's esc (every page loads it first), and the names it has on
 // the phone (MC.esc / MComponents.esc) and in window.GB.
 const SAFE_HELPERS = new Set(['esc', 'sanitizeHtml', '_esc', 'cssColor', 'encodeURIComponent']);
 const SAFE_MEMBER_HELPERS = new Set(['MC.esc', 'MComponents.esc', 'GB.esc', 'window.GB.esc']);
@@ -93,13 +94,13 @@ function collectFiles(root) {
   const abs = path.join(REPO, root);
   if (!fs.existsSync(abs)) return [];
   const st = fs.statSync(abs);
-  if (st.isFile()) return abs.endsWith('.js') ? [abs] : [];
+  if (st.isFile()) return isCodeFile(abs) ? [abs] : [];
   const out = [];
   for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
     if (EXCLUDE_DIR.has(ent.name)) continue;
     const p = path.join(abs, ent.name);
     if (ent.isDirectory()) out.push(...collectFiles(path.relative(REPO, p)));
-    else if (ent.name.endsWith('.js')) out.push(p);
+    else if (isCodeFile(ent.name)) out.push(p);
   }
   return out;
 }
@@ -114,7 +115,7 @@ function collectFiles(root) {
 const SAFE_MARK = /html-safe:\s*\S/;
 const SAFE_LINES = new Map(); // file → Set of line numbers a marker covers
 
-function parseFile(file, src = fs.readFileSync(file, 'utf8')) {
+function parseFile(file, src = readCode(file)) {
   const comments = [];
   const opts = sourceType => ({ ecmaVersion: 'latest', sourceType, locations: true, onComment: comments });
   let result;
@@ -251,7 +252,7 @@ function classify(expr, ctx, depth = 0) {
     case 'Literal':
       return { kind: 'LITERAL' };
 
-    // html`…` (shared/html.js) escapes each value for where it sits; raw() inside it is a sink of its own.
+    // html`…` (shared/html.ts) escapes each value for where it sits; raw() inside it is a sink of its own.
     case 'TaggedTemplateExpression':
       if (expr.tag.type === 'Identifier' && expr.tag.name === 'html') return { kind: 'HTML_TEMPLATE', via: 'html' };
       return { kind: 'UNKNOWN', note: 'tagged:' + (memberName(expr.tag) || '?') };
@@ -462,7 +463,7 @@ function auditFile(file, ast, src) {
     },
     CallExpression(node, ancestors) {
       const c = node.callee;
-      // raw(x): markup put in a page as it is (shared/html.js), so x is checked as a sink's value is.
+      // raw(x): markup put in a page as it is (shared/html.ts), so x is checked as a sink's value is.
       const isRaw = c.type === 'Identifier' && c.name === 'raw';
       if (c.type !== 'MemberExpression' && !isRaw) return;
       const name = isRaw ? 'raw' : c.property && c.property.name;
@@ -508,7 +509,7 @@ export function auditTexts(texts) {
   const parsed = [];
   const parseErrors = [];
   for (const [f, text] of texts) {
-    const { src, ast, parseError } = parseFile(f, text === undefined ? fs.readFileSync(f, 'utf8') : text);
+    const { src, ast, parseError } = parseFile(f, text === undefined ? readCode(f) : text);
     if (parseError) parseErrors.push({ file: path.relative(REPO, f), error: parseError });
     parsed.push({ file: f, src, ast });
     indexFunctions(f, ast, src);

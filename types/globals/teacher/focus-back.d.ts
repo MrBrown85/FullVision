@@ -1,3 +1,3 @@
-// What teacher/focus-back.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/focus-back.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var FocusBack: typeof import('../../../teacher/focus-back.js').FocusBack;
+declare var FocusBack: typeof import('../../../teacher/focus-back.ts').FocusBack;

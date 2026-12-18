@@ -1241,7 +1241,7 @@ describe('cm-student-page-my-learning', () => {
     };
     if (!proto.scrollIntoView) proto.scrollIntoView = function () {};
     globalThis.document = doc;
-    // Bulletins' change event (shared/data-bulletins.js), made by this document's window, as a browser makes it.
+    // Bulletins' change event (shared/data-bulletins.ts), made by this document's window, as a browser makes it.
     realEvent = globalThis.CustomEvent;
     globalThis.CustomEvent = doc.defaultView.CustomEvent;
     globalThis.CSS = globalThis.CSS || { escape: s => String(s) };
@@ -1498,7 +1498,7 @@ describe('cm-student-page-reflect', () => {
    *
    * - Demo Mode first, as Show My Learning (PR 1054): the row is drawn in
    *   Demo Mode and signed-in classes, with the class's build switch on, and written only
-   *   through setCourseFeedbackOptions (shared/data.js, PR 1067), which keeps
+   *   through setCourseFeedbackOptions (shared/data.ts, PR 1067), which keeps
    *   courseConfig.reflect_on_feedback and sends nothing in Demo Mode. A
    *   signed-in class has the row once the server keeps its rows (S10-W1).
    * - Off until turned on. Off, none of the reflection screens shows
@@ -1568,7 +1568,7 @@ describe('cm-student-page-reflect', () => {
       active = this;
     };
     globalThis.document = doc;
-    // Bulletins' change event (shared/data-bulletins.js), made by this document's window, as a browser makes it.
+    // Bulletins' change event (shared/data-bulletins.ts), made by this document's window, as a browser makes it.
     realEvent = globalThis.CustomEvent;
     globalThis.CustomEvent = doc.defaultView.CustomEvent;
     globalThis.CSS = globalThis.CSS || { escape: s => String(s) };
@@ -1867,7 +1867,7 @@ describe('cm-student-page-send-work', () => {
 
 describe('cm-student-page-tab', () => {
   /**
-   * Class Settings: the Student Page tab (teacher/cm-student-page.js) is in
+   * Class Settings: the Student Page tab (teacher/cm-student-page.ts) is in
    * CM_TABS but hidden (docs/plans/student-page-build-plan.md, S1-T4). A
    * hidden tab has no button, no address, no place in the arrow-key order and
    * no panel, and a remembered tab that is hidden opens Details. The tab's own

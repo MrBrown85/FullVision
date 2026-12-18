@@ -3,7 +3,7 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(appSource(file), { filename: file });
-load('s/rec-file-kind.js');
+load('s/rec-file-kind.ts');
 const K = () => window.RecFileKind;
 const MB = 1024 * 1024;
 

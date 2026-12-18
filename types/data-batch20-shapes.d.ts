@@ -1,16 +1,16 @@
 // Shapes for batch 20 of the strict-types work: the data layer's class and term code
-// (shared/data-courses-terms.js), its server-call wrappers (shared/data-rpc-wrappers.js), assessments
-// (shared/data-assessments.js), the class load (shared/data-class-bundle.js), the server's rows
-// (shared/data-server-rows.js), the student page's reflections (shared/data-reflect.js), supabase.js
+// (shared/data-courses-terms.ts), its server-call wrappers (shared/data-rpc-wrappers.ts), assessments
+// (shared/data-assessments.ts), the class load (shared/data-class-bundle.ts), the server's rows
+// (shared/data-server-rows.ts), the student page's reflections (shared/data-reflect.ts), supabase.js
 // and the two small flag and bulletin files. They list the fields those files read, written so they
 // pass `tsc --strict`. The data getters are untyped, so each file casts what it reads to these at
 // the call site. Types only; no running code reads this file.
 
 // ── data-courses-terms ──
 
-/** What a write call resolves with (shared/data.js _writeRpc); only the keys these files read are named. */
+/** What a write call resolves with (shared/data.ts _writeRpc); only the keys these files read are named. */
 interface B20WriteResult {
-  data?: any; // the server's answer, open
+  data?: any; // any: the server's answer to any write; each caller reads the shape of its own call
   error?: (RpcError & { cancelled?: boolean }) | null;
 }
 
@@ -23,7 +23,7 @@ interface B20CourseInput {
   description?: string;
   gradeLevel?: string;
   timezone?: string;
-  lateWorkPolicy?: any; // an object the policy editor makes, or null
+  lateWorkPolicy?: string | null; // the policy's text
   block?: string | null;
 }
 
@@ -37,11 +37,10 @@ interface B20CourseUpdates {
   calcMethod?: string;
   decayWeight?: number | string;
   timezone?: string;
-  lateWorkPolicy?: any;
+  lateWorkPolicy?: string | null;
   block?: string | null;
   curriculumTags?: string[] | null;
   archived?: boolean;
-  [field: string]: any;
 }
 
 /** A reporting term as it is kept: the server's spelling of the keys. */
@@ -71,7 +70,7 @@ interface B20BlockCourse {
   name?: string;
 }
 
-/** The day-stamp of the "class opened" notes (shared/data-courses-terms.js _classOpenedToday). */
+/** The day-stamp of the "class opened" notes (shared/data-courses-terms.ts _classOpenedToday). */
 interface B20ClassOpened {
   day: string;
   ids: Record<string, boolean>;
@@ -203,7 +202,7 @@ interface B20RubricArgs {
 interface B20ReportTemplateParams {
   id?: string | null;
   name?: string | null;
-  form?: Record<string, any> | null; // the report form builder's own shape
+  form?: Record<string, any> | null; // any: the report form builder's own shape
 }
 
 /** What saveCommentTemplate reads. */
@@ -211,7 +210,7 @@ interface B20CommentTemplateParams {
   id?: string | null;
   text?: string | null;
   slots?: unknown[] | null;
-  condition?: Record<string, any> | null;
+  condition?: Record<string, any> | null; // any: as form
   uses?: number | string | null;
 }
 
@@ -229,7 +228,7 @@ interface B20ReportIssueParams {
   term?: number | string;
   termLabel?: string | null;
   paper?: string;
-  form?: Record<string, any> | null;
+  form?: Record<string, any> | null; // any: as form
   students?: (B20ReportIssueStudent | null)[];
 }
 
@@ -276,18 +275,21 @@ interface B20ObservationOpts {
 interface B20CollabConfig {
   pairs?: string[][];
   groups?: string[][];
-  excludedStudents?: any; // student ids; the panel's own shape
+  excludedStudents?: string[];
   groupCount?: number;
   gradedSeparately?: string[];
-  groupGradeAside?: Record<string, any>;
-  [field: string]: any; // the rows graded for each student (shared/data-group-rows.js) add their own keys
+  groupGradeAside?: GroupGradeAside;
+  eachStudent?: string[]; // the rows graded for each student (shared/data-group-rows.ts)
+  apart?: Record<string, string[]>; // student id → the rows graded apart from the group
 }
 
+/** The group's grade set aside, under the student who holds it. */
+type GroupGradeAside = Record<string, { entries?: FvScoreEntry[]; checks?: string[] }>;
+
 /** What the collaboration helpers read of a piece of work: a cache row, a backup row or `{ collaboration }`. */
-interface B20CollabSource {
+interface B20CollabSource extends B20CollabConfig {
   collaboration?: string;
   collabMode?: string;
-  [field: string]: any;
 }
 
 /** The arguments of create_assessment: the last four go only when set. */
@@ -341,35 +343,36 @@ type B20AssessmentPatch = {
 // ── data-class-bundle ──
 
 /** One row of the server's tables, as it arrives: open, since the server may add columns. */
-type B20ServerRow = Record<string, any>;
+type B20ServerRow = Record<string, any>; // any: a row as the server sends it; every table has its own columns
 
 /** A piece of work as get_class_bundle's gradebook lists it. */
 interface B20BundleAssessment {
   id: string;
   score_mode?: string;
   tag_ids?: string[];
-  [field: string]: any;
+  quiz_assessing?: number[];
+  quiz_dropped_points?: number | string;
+  quiz_later?: Array<[number, string]>;
 }
 
 /** The gradebook part of get_class_bundle: lists, and compact rows that point into them by position. */
 interface B20BundleGradebook {
-  students?: { enrollment_id?: string }[];
+  students?: { enrollment_id: string }[];
   assessments?: B20BundleAssessment[];
   tag_index?: string[];
   criterion_index?: string[];
   check_index?: string[];
-  score_rows?: any[][]; // [student, assessment, …score values]
-  tag_rows?: any[][];
-  criterion_rows?: any[][];
+  score_rows?: any[][]; // any: [student, assessment, …score values]; each column has its own type
+  tag_rows?: any[][]; // any: as score_rows
+  criterion_rows?: any[][]; // any: as score_rows
   check_rows?: number[][];
-  print_rows?: any[][];
+  print_rows?: any[][]; // any: as score_rows
   course?: B20ServerRow;
-  [field: string]: any;
 }
 
 /** One cell of get_gradebook's shape, rebuilt from the compact rows. */
 interface B20BundleCell {
-  score: any; // the score row's values (_bundleScoreOf)
+  score: any; // any: the score row's values (_bundleScoreOf)
   tag_scores: B20ServerRow[];
   rubric_scores: B20ServerRow[];
 }
@@ -378,7 +381,21 @@ interface B20BundleCell {
 interface B20BundleTermRating {
   enrollment_id?: string;
   term?: number;
-  [field: string]: any;
+  narrative_html?: string | null;
+  habits?: Record<string, unknown> | null;
+  approved_at?: string | null;
+  reporting_basis?: string;
+  ie_deadline?: string | null;
+  draft_meta?: Record<string, unknown> | null;
+  work_habits_rating?: number | null;
+  participation_rating?: number | null;
+  social_traits?: string[];
+  strength_tags?: string[];
+  growth_tags?: string[];
+  mention_assessments?: string[];
+  mention_observations?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 /** What get_class_bundle returns; each section keeps the shape of the call it replaces. */
@@ -386,26 +403,25 @@ interface B20Bundle {
   gradebook?: B20BundleGradebook;
   rubrics?: B20ServerRow;
   learning_map?: B20ServerRow;
-  withdrawn_students?: any;
+  withdrawn_students?: unknown;
   observations?: B20ServerRow;
-  profiles?: any[];
+  profiles?: NonNullable<RpcResult<'list_course_student_profiles'>['data']>;
   term_ratings?: B20BundleTermRating[];
   report_config?: B20ServerRow | null;
-  custom_tags?: any[];
-  observation_templates?: any[];
+  custom_tags?: string[];
+  observation_templates?: FvObsTemplate[];
   course_config?: B20ServerRow | null;
   version?: number | string | null;
-  [field: string]: any;
 }
 
 /** A queued update_course write, as the outbox copy gives it. */
 interface B20QueuedEntry {
-  payload?: { p_course_id?: string; p_patch?: any; [field: string]: any }; // the patch is an open map of columns
+  payload?: { p_course_id?: string; p_patch?: import('./strict/L6-30').CoursePatch }; // the patch is an open map of columns
 }
 
 // ── data-server-rows ──
 
-/** One student's row on one piece of work in the Draft and Returned rows (shared/data-draft-returned.js). */
+/** One student's row on one piece of work in the Draft and Returned rows (shared/data-draft-returned.ts). */
 interface B20GradeRow {
   is_draft: boolean;
   returned_at?: string;
@@ -416,7 +432,6 @@ interface B20GradeRow {
   held_note_at?: string;
   held_note?: string;
   taken_back_at?: string;
-  [field: string]: any;
 }
 
 /** The rows of a class: assessment id → student id → row. */
@@ -437,10 +452,9 @@ interface B20GradeCopy {
   out_of?: number;
   modifier: number;
   comment: string | null;
-  tags: Record<string, any>;
-  criteria: Record<string, any>;
-  checks: any[];
-  [field: string]: any;
+  tags: Record<string, B20GradePart>;
+  criteria: Record<string, B20GradePart>;
+  checks: string[];
 }
 
 /** One student's score entries and ticks on one piece of work (_gradeCells). */
@@ -451,9 +465,9 @@ interface B20GradeCell {
 
 /** What _gradeBefore keeps of the grades before a save: the ticks, one cell, or the whole scores. */
 interface B20GradeBefore {
-  checks?: any; // the saved ticks, as read back
+  checks?: Record<string, string[]>; // the saved ticks, as read back
   cells?: { sid: string; aid: string; entries: FvScoreEntry[] }[];
-  scores?: any; // the saved scores, as read back
+  scores?: Record<string, FvScoreEntry[]>; // the saved scores, as read back
 }
 
 // ── data-reflect ──
@@ -482,7 +496,6 @@ interface B20Reflection {
   follow_up_answer?: string | null;
   follow_up_answered_at?: string | null;
   waiting?: boolean;
-  [field: string]: any;
 }
 
 /** A reflection as the teacher's screens read it (_reflectionRow), with `next` where the Learner Profile asks. */
@@ -539,16 +552,16 @@ interface B20SpoRow {
 
 /** A queued write as _workQueued gives it. */
 interface B20WorkQueued {
-  payload: Record<string, any>;
+  id?: string; // an outbox entry's id
+  payload: QueuePayload;
   created_at?: string;
 }
 
 // ── supabase ──
 
-/** An error from the auth client (shared/supabase.js reads its name, status and message). */
+/** An error from the auth client (shared/supabase.ts reads its name, status and message). */
 interface B20AuthError {
   name?: string;
-  status?: any; // a number, or absent for a network error
+  status?: number; // absent for a network error
   message?: string;
-  [field: string]: any;
 }

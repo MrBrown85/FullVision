@@ -4,7 +4,7 @@
  * second tab already open and sending, a write made in the tab still
  * checking is not handed to that tab and sent: it waits for its own tab's
  * re-check, and is removed unsent if that fails. Two copies of
- * shared/offline-queue.js stand for the two tabs (tests/setup.js gives them
+ * shared/offline-queue.ts stand for the two tabs (tests/setup.js gives them
  * a shared BroadcastChannel and Web Locks).
  */
 import { appScript } from './helpers/app-source.js';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const TEACHER = 'a0000000-0000-4000-8000-00000000000a';
 
 let original;
@@ -30,7 +30,7 @@ async function settle() {
 /* A tab: its own copy of the outbox, sending through `sent`. */
 function openTab(name) {
   window.v2Queue = undefined; // the tab already open stays open
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   const q = window.v2Queue;
   q.configure({
     send: (endpoint, payload) => {

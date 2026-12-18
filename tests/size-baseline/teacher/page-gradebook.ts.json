@@ -1,0 +1,25 @@
+{
+  "lines": 4604,
+  "functions": {
+    "_build": 147,
+    "_detailCell": 161,
+    "_handleClick": 140,
+    "_handleKeydown": 224,
+    "_redrawStudent": 83,
+    "_scoresCell": 122,
+    "_scoresKeydown": 55,
+    "_scoresRowhead": 80,
+    "_showCodeTip": 54,
+    "init": 120,
+    "renderDetailedTable": 258,
+    "renderDetailedTable > forEach callback 1": 73,
+    "renderDetailedTable > forEach callback 2": 69,
+    "renderScoresTable": 136,
+    "renderScoresTable > forEach callback 1": 57,
+    "showAddAssessPopover": 86,
+    "showHeaderContextMenu": 109,
+    "showPointsInput": 88,
+    "showScoreContextMenu": 82,
+    "startCellEdit": 170
+  }
+}

@@ -3,7 +3,7 @@ import { pagesPdf, lockedPdf, damagedPdf } from '../tests/fixtures/pdf-fixtures.
 import { appBooted } from './app-booted.js';
 import { needsSourceFiles } from '../scripts/e2e-build.mjs';
 
-/* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.js gives
+/* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.ts gives
    PhotoShrink its openPdf, backed by pdf.js in vendor/pdfjs/. Run against the
    built site with the live site's CSP (scripts/e2e-server.mjs), in Demo
    Mode: the library is not fetched until a PDF is opened, it loads and runs
@@ -31,7 +31,7 @@ async function cspOf(page, path) {
   expect(header).toMatch(/script-src 'self' 'nonce-[0-9a-f-]+'/);
   // The policy as it is: no eval, no blob: or data: script, and workers only
   // from this site. WebAssembly needs no exception: the transcript engine
-  // (shared/transcribe.js) compiles it in a worker the policy does not hold.
+  // (shared/transcribe.ts) compiles it in a worker the policy does not hold.
   expect(header).not.toMatch(/'unsafe-eval'/);
   const directive = name => (header.split(';').find(d => d.trim().startsWith(name + ' ')) || '').trim();
   expect(directive('script-src')).not.toMatch(/blob:|data:/);
@@ -167,11 +167,11 @@ test('student page: nothing of the reader loads with the page; fetched the way a
 
   await page.evaluate(() =>
     Promise.all(
-      ['../shared/photo-shrink.js', '../shared/photo-readers.js'].map(
+      ['../shared/photo-shrink.ts', '../shared/photo-readers.ts'].map(
         src =>
           new Promise((done, fail) => {
             const el = document.createElement('script');
-            el.type = 'module'; // as s/send.js fetches them: both are modules
+            el.type = 'module'; // as s/send.ts fetches them: both are modules
             el.src = src;
             el.onload = done;
             el.onerror = fail;

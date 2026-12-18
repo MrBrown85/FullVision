@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 describe('reporting-term-presets', () => {
   /**
    * Surrey and Campbell River secondary schools' reporting periods as presets
-   * (shared/reporting-term-presets.js; docs/DECISIONS.md "Reporting periods").
+   * (shared/reporting-term-presets.ts; docs/DECISIONS.md "Reporting periods").
    * Grandview Heights is the default: a new class starts with its terms, and
    * the Class Settings editor fills rows from any listed school.
    */

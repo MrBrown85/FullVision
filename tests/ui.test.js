@@ -41,7 +41,7 @@ describe('ui-account-menu', () => {
   describe('Assignments toolbar', () => {
     it('has a Rubrics button and no Advanced menu', () => {
       var src = assignAll();
-      var bar = appSource(resolve(root, 'teacher/assign-toolbar.js'));
+      var bar = appSource(resolve(root, 'teacher/assign-toolbar.ts'));
       // Rubrics is the last item of the toolbar's ⋯ menu.
       expect(bar).toContain("_item('openRubricBank', LINE_ICONS.rubric, 'Rubrics')");
       expect(src).not.toContain('>Advanced</button>');
@@ -79,7 +79,7 @@ describe('date-only birth dates in Pacific time', () => {
 describe('ui-roster-scroll', () => {
   /**
    * The roster keeps its scroll position when the sidebar is drawn again
-   * (teacher/ui.js). Clicking a student low in the list on Assignments redraws
+   * (teacher/ui.ts). Clicking a student low in the list on Assignments redraws
    * the whole sidebar, and the new list used to start at the top.
    */
 

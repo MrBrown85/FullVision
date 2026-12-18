@@ -1,5 +1,5 @@
-// Shapes for the desktop pages teacher/page-assignments.js, teacher/page-student.js and
-// teacher/page-gradebook.js, written so those files pass `tsc --strict`. They list what each
+// Shapes for the desktop pages teacher/page-assignments.ts, teacher/page-student.ts and
+// teacher/page-gradebook.ts, written so those files pass `tsc --strict`. They list what each
 // page holds in its state object and the few helper shapes its handlers share. The shared
 // client shapes (FvCourse, FvStudent, FvAssessment, FvScoreEntry, FvRubric) are in
 // data-shapes.d.ts. A field only this page assigns (and never reads) is `unknown`.
@@ -8,11 +8,18 @@
 /** A document listener the Assignments page added, so destroy() can remove it. */
 interface AssignPageListener {
   type: string;
-  handler: (e: any) => void;
+  handler: (e: Event) => void;
   options?: boolean | AddEventListenerOptions;
 }
 
-/** What the Assignments page holds while it is open (teacher/page-assignments.js's `pageState`). */
+/** What the Assignments page holds while it is open (teacher/page-assignments.ts's `pageState`). */
+/** The Assignments page's way to listen on the document: what its pieces' listen(add) calls. */
+type AssignDocListen = <K extends keyof DocumentEventMap>(
+  type: K,
+  handler: (e: DocumentEventMap[K]) => void,
+  options?: boolean,
+) => void;
+
 interface AssignPageState {
   _listeners: AssignPageListener[];
   activeCourse: string;
@@ -29,6 +36,8 @@ interface AssignPageState {
   rubricViewStates: Record<string, boolean | undefined>;
   _showingNewForm: boolean;
   _editingAssessId: string | null;
+  /** The open form's Grade Individually ticks (teacher/assign-form-each.ts). */
+  _formEach?: import('../teacher/assign-form-each.ts').AssignEachState | null;
   collapsedModules: Record<string, boolean>;
   _filterClosedModules: Record<string, boolean>;
   _dragAssessId: string | null;
@@ -45,15 +54,15 @@ interface AssignPageState {
   collabGroups: string[][];
   collabGroupCount: number;
   _editingRubric: import('./strict/L1-12.js').RubricEditorDraft | null;
-  _pendingFormRubric: unknown;
-  _scoreMoveAfterSave: unknown;
+  _pendingFormRubric: (AssignHeldRubric & import('./strict/L2-21.js').L221HeldRubric) | null;
+  _scoreMoveAfterSave: import('./strict/L2-21.js').L221ScoreMove | null;
   _rubricDirty: boolean;
   _rubricBefore: FvRubric | null;
   _rubricScored: Record<string, number>;
   _rubricAutoTags: string[];
   _commentPopoverState: { cid: string; sid: string; aid: string } | null;
   _kbFocusEl: HTMLElement | null;
-  _statusDebounce: Record<string, ReturnType<typeof setTimeout>>;
+  _statusDebounce: Record<string, boolean>;
   _chipTipSource: HTMLElement | null;
   _nameTipTimer: ReturnType<typeof setTimeout> | null;
   _afTipSource: HTMLElement | null;
@@ -61,11 +70,11 @@ interface AssignPageState {
   _afIcanSeq: number;
   _afHoverTimer: ReturnType<typeof setTimeout> | null;
   _keepingForm: boolean;
-  _formWork: unknown;
+  _formWork: AssignFormWorkState | null;
   _formSeedDue: string;
-  _formRes: { busy?: boolean; [field: string]: unknown } | null;
+  _formRes: AssignFormRes | null;
   _categoryTried: boolean;
-  _formStart: unknown;
+  _formStart: AssignFormStart | null;
   _startOpen: string | null;
   _choose: { query: string; selected: string | null; focusSearch?: boolean };
   _copy: { from: string | null; selected: string | null; focusFrom?: boolean };
@@ -105,19 +114,11 @@ interface FvCategory {
   id: string;
   name?: string;
   displayOrder?: number;
-  [field: string]: any;
+  weight?: number;
 }
 
 /** A question a student asked that waits for an answer (getQuestionsWaiting). */
-interface FvQuestionRow {
-  enrollment_id: string;
-  assessment_id: string;
-  follow_up?: unknown;
-  follow_up_answer?: unknown;
-  sense_now_at?: string | null;
-  sent_at?: string | null;
-  [field: string]: any;
-}
+type FvQuestionRow = B20ReflectionRow;
 
 /** A proficiency level used as the key of PROF_COLORS, PROF_TINT and PROF_LABELS (0 is none). */
 type ProfLevel = 0 | 1 | 2 | 3 | 4;
@@ -126,14 +127,16 @@ type ProfLevel = 0 | 1 | 2 | 3 | 4;
 type FvLevelEntry = FvScoreEntry & { score: number };
 
 /** A class's average on one column (classColumnAverage, getClassPointsAverage). */
-interface FvColumnStats {
-  pct: number;
-  avg: number;
-  mixed?: boolean;
-  [field: string]: any;
-}
+type FvColumnStats = CalcColumnAverage;
 
 // ── page-student ──
 
 /** A level on the 1 to 4 confidence scale (CONFIDENCE_LABELS, CONFIDENCE_COLORS). */
 type ConfLevel = 1 | 2 | 3 | 4;
+
+/** ReportScores.scoped as the print files call it: it hands back a function that takes what `fn` takes and returns what it returns. */
+type ReportScoped = typeof ReportScores & { scoped<F>(surface: string, fn: F): F };
+/** PrintBox.bind, which teacher/print-box-bind.ts adds to PrintBox when it loads. */
+type PrintBoxLooseBind = typeof PrintBox & {
+  bind(overlay: HTMLElement, handlers: Record<string, unknown>): () => void;
+};

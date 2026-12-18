@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /* A slider's lit pill only slides: the copy that moves has the lit pill's own colour from its first frame, and no
-   real pill shows under it while it moves, so nothing fades out, fades in or pops at the end (shared/seg-glide.js;
+   real pill shows under it while it moves, so nothing fades out, fades in or pops at the end (shared/seg-glide.ts;
    Colin, Dec 6 2026: "they don't only slide, they both slide and flash"). The phone's buttons fade their colour
    in 0.2 s, so the copy took the new pill's colour at the start of its fade (clear), the old pill faded out under
    it, and the new one popped in when the copy went. */

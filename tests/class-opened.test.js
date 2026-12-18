@@ -1,5 +1,5 @@
 /**
- * A class opened (shared/data-courses-terms.js, noteClassOpened; migrations/
+ * A class opened (shared/data-courses-terms.ts, noteClassOpened; migrations/
  * 2026111704). The nightly job deletes a class's photos once it has gone a
  * year without being opened, so the class on screen sends note_course_opened:
  *
@@ -20,8 +20,8 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const A = 'e0000000-0000-4000-8000-00000000000a';

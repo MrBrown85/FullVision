@@ -66,7 +66,7 @@ async function openPhone(page, { on = true, clear = [] } = {}) {
     },
     { on, clear, LAB },
   );
-  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.js); they have their own specs.
+  // The phone counts the sample quizzes in To Grade since G8 (teacher-mobile/grade-quiz.ts); they have their own specs.
   await dropSampleQuizzes(page);
   await page.reload();
   await expect(page.locator('.m-card-stack-item').first()).toBeVisible();

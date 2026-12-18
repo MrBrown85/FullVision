@@ -7,7 +7,7 @@ const load = file => runInThisContext(appSource(file), { filename: file });
 /* Check With a Transcript on the student page (slice A10c): the arithmetic and the drawing, apart from the page. */
 let X;
 beforeAll(() => {
-  load('s/rec-transcript-model.js');
+  load('s/rec-transcript-model.ts');
   X = window.RecTranscriptModel;
 });
 
@@ -105,8 +105,8 @@ describe('the transcript by part', () => {
 describe('the screens', () => {
   let V;
   beforeAll(() => {
-    load('s/rec-ui.js');
-    load('s/rec-transcript-view.js');
+    load('s/rec-ui.ts');
+    load('s/rec-transcript-view.ts');
     V = window.RecTranscriptView;
   });
   const rec = {

@@ -1,3 +1,3 @@
-// What teacher/view-as-student.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/view-as-student.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var ViewAsStudent: typeof import('../../../teacher/view-as-student.js').ViewAsStudent;
+declare var ViewAsStudent: typeof import('../../../teacher/view-as-student.ts').ViewAsStudent;

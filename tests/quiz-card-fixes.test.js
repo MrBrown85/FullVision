@@ -35,7 +35,7 @@ describe('Quiz card fixes (batch A)', () => {
     globalThis.Event = doc.defaultView.Event;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update', 'quiz-card-override'].forEach(f =>
-      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.ts'), { filename: 'teacher/' + f + '.ts' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (title, message, ok, style, go) => {

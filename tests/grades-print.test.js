@@ -1,5 +1,5 @@
 /**
- * Print Grades: the class grade sheet (teacher/grades-print.js). The pure
+ * Print Grades: the class grade sheet (teacher/grades-print.ts). The pure
  * parts: titles, columns, summary columns, cells, capacity, pagination,
  * the header and the key. The e2e (e2e/grades-print.spec.js) prints the
  * demo class to PDF and counts the pages.

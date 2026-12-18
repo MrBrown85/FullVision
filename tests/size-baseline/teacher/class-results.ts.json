@@ -1,0 +1,15 @@
+{
+  "lines": 1987,
+  "functions": {
+    "_compareRow": 98,
+    "_completeBody": 79,
+    "_dibelsBody": 161,
+    "_dibelsBody > map callback 1": 51,
+    "_onPanelClick": 96,
+    "_resultsGrid": 88,
+    "_scoreSpread": 201,
+    "_studentList": 85,
+    "_summaryComplete": 68,
+    "cardHtml": 77
+  }
+}

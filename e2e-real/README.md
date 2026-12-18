@@ -61,7 +61,7 @@ npx playwright test --config=playwright.real.config.js -g "value round-trip"
 
 ### When Sign Out stops
 
-The app's Sign Out stays signed in when a write is still queued or has failed, and asks the teacher first (`window.signOut` resolves `{ unsent }`, `shared/supabase.js`). The tests never force past that: `signOut` in `helpers/auth.js` fails with `Sign Out stopped: … Failed: <rpc>: <server's error>`. That line is the write that would have been lost. It is either a real save bug or a test sending something the server now refuses (a stale value or shape).
+The app's Sign Out stays signed in when a write is still queued or has failed, and asks the teacher first (`window.signOut` resolves `{ unsent }`, `shared/supabase.ts`). The tests never force past that: `signOut` in `helpers/auth.js` fails with `Sign Out stopped: … Failed: <rpc>: <server's error>`. That line is the write that would have been lost. It is either a real save bug or a test sending something the server now refuses (a stale value or shape).
 
 ### When to run what
 

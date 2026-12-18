@@ -25,7 +25,7 @@
 //                                 measures for that file now (a new limit file:
 //                                 all of it). A comment makes a file longer, so
 //                                 its limit goes up by hand.
-//   sw.js, shared/constants.js    Fail. The build reads them as text (below).
+//   sw.js, shared/constants.ts    Fail. The build reads them as text (below).
 //   Symbolic links, submodules    Fail: git's mode 120000 or 160000.
 //   Anything else                 Named, and the proof fails. HTML, CSS, other
 //                                 JSON, a test fixture: none of these is
@@ -70,16 +70,17 @@
 // scripts/sw-precache.mjs and scripts/sw-fingerprints.mjs list and hash the
 // files the pages load (a comment changes a hash, so a file is fetched again;
 // nothing runs differently), and scripts/build-help.mjs reads
-// KEYBOARD_SHORTCUTS out of shared/constants.js. That is why a change to sw.js
-// or shared/constants.js fails here.
+// KEYBOARD_SHORTCUTS out of shared/constants.ts. That is why a change to sw.js
+// or shared/constants.ts fails here.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { FILE_LIMIT, lineCount, longFunctions } from '../size-limits.mjs';
+import { codeOf } from '../source-code.mjs';
 
-const JS = /\.(?:m|c)?js$/;
+const JS = /\.(?:(?:m|c)?js|ts)$/;
 const SKIP = new Set(['start', 'end', 'loc', 'range']);
 
 /* ── Parsing ─────────────────────────────────────────────────── */
@@ -183,7 +184,10 @@ class LengthDifferent extends Different {
  * one sentence naming the first difference. `file` picks how they are parsed:
  * every way the old file parses (see "Script or module" above).
  */
-export function compare(before, after, file = 'x.js') {
+export function compare(beforeText, afterText, file = 'x.js') {
+  // A .ts file's types are not running code: compare the program left when they are blanked (scripts/source-code.mjs).
+  const before = codeOf(file, beforeText);
+  const after = codeOf(file, afterText);
   const kinds = kindsFor(file);
   const old = {};
   const why = [];
@@ -327,7 +331,7 @@ export function sizeProblem(file, before, after, source) {
 
 const PROTECTED = {
   'sw.js': 'the build rewrites sw.js as text (scripts/build.sh, scripts/sw-precache.mjs, scripts/sw-fingerprints.mjs)',
-  'shared/constants.js': 'scripts/build-help.mjs reads KEYBOARD_SHORTCUTS out of shared/constants.js as text',
+  'shared/constants.ts': 'scripts/build-help.mjs reads KEYBOARD_SHORTCUTS out of shared/constants.ts as text',
 };
 
 /** What kind of change a path is: 'js', 'declarations', 'document', 'size limit', 'protected' or 'other'. */
@@ -336,9 +340,10 @@ export function kindOf(file) {
   if (PROTECTED[f]) return 'protected';
   if (/^types\/.+\.d\.ts$/.test(f)) return 'declarations';
   if (/\.d\.(?:m|c)?ts$/.test(f)) return 'other';
+  if (f.startsWith('types/')) return 'other'; // only declarations live there; a .ts file there is not read as the app's
   if (JS.test(f)) return 'js';
   if (/^docs\/.+\.md$/.test(f)) return 'document';
-  if (/^tests\/size-baseline\/.+\.js\.json$/.test(f)) return 'size limit';
+  if (/^tests\/size-baseline\/.+\.(?:js|ts)\.json$/.test(f)) return 'size limit';
   return 'other';
 }
 

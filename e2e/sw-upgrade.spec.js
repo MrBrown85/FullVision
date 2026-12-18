@@ -6,7 +6,7 @@
  * one. FV_UPGRADE_FROM names an old build made elsewhere (the release that is live) to start from.
  *
  * The new worker takes charge as it does for a teacher, with no message from the test: sw.js's install ends in
- * skipWaiting() and its activate in clients.claim(); shared/auto-update.js hears controllerchange and reloads once the
+ * skipWaiting() and its activate in clients.claim(); shared/auto-update.ts hears controllerchange and reloads once the
  * tab is hidden or just shown, nothing waits in the outbox and nothing is being edited. Desktop only: the phone was
  * checked by hand.
  */
@@ -92,7 +92,7 @@ async function firstVisit(page, dir, at = '/login.html?demo=1') {
   return kept(page);
 }
 
-/* The tab is shown again, or hidden: shared/auto-update.js looks for a new release when it is shown. */
+/* The tab is shown again, or hidden: shared/auto-update.ts looks for a new release when it is shown. */
 const tab = (page, hidden) =>
   inPage(
     page,
@@ -135,7 +135,7 @@ test('an installed app moves from the old build to the Vite build: no broken sta
   expect(await page.evaluate(async () => !!(await caches.match('/teacher/page-reports.js')))).toBe(true);
 
   // The network is back, the install finishes and the new worker is in charge of the old tab. Reports, which this
-  // tab has not loaded, opens: it asks for its old files, which the release still carries at their addresses.
+  // tab has not loaded, opens: it asks for its old files (.js, as the release served them: scripts/source-as-js.mjs), which the release still carries at their addresses.
   server.state.down = false;
   server.state.hold.clear();
   server.state.letGo();

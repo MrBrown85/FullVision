@@ -1,5 +1,5 @@
 /**
- * Pin: the phone's Overall Comment (teacher-mobile/tab-grade.js), S0-P1.
+ * Pin: the phone's Overall Comment (teacher-mobile/tab-grade.ts), S0-P1.
  *
  * The box on each student's grading card saves when the teacher leaves it
  * and 800 ms after the last key. The save is private to the tab, so this

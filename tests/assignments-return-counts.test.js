@@ -5,9 +5,9 @@
  * grader and phone for the same class").
  *
  * One class with drafts is drawn four times: by the real gradebook
- * (teacher/page-gradebook.js), by the phone's Grade tab
- * (teacher-mobile/tab-grade.js), by the Assignments page and by the grader
- * dialog (teacher/page-assignments.js). With everyone on screen:
+ * (teacher/page-gradebook.ts), by the phone's Grade tab
+ * (teacher-mobile/tab-grade.ts), by the Assignments page and by the grader
+ * dialog (teacher/page-assignments.ts). With everyone on screen:
  * - the Assignments page's "N to return" is the gradebook's and the phone's
  *   To Return count, and all three are GradeState.draftsWaiting, Class
  *   Settings' count;
@@ -95,7 +95,7 @@ function seed() {
 }
 
 const text = el => el.textContent.replace(/\s+/g, ' ').trim();
-// The desktop's confirm dialog (teacher/ui.js showConfirm), read and cancelled.
+// The desktop's confirm dialog (teacher/ui.ts showConfirm), read and cancelled.
 function readConfirm() {
   const dialog = document.querySelector('.confirm-overlay');
   const asks = {

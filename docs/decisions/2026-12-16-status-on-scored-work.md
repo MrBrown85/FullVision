@@ -1,11 +1,11 @@
 # Missing, Excused and Late Go on Scored Work (2026-12-16)
 
-Colin, Dec 16 2026. A teacher tells students they can get an assignment excused by doing a task in class. The grader greyed out Excused because the student already had a score, and the teacher had to erase the score to excuse it: "they want to keep that there for themselves and the student to see, but the assignment itself is excused." Then: "they can't excuse an assignment or mark it missing- they can only mark it late. they should still have access to all three of those buttons." Of the gradebook: "only show 'exc' instead of the score that was there before. teachers can see it if they click." And: "we want gradebook cells to stay uniform in size." This replaces the rule that Missing and Excused go only on work with no score and no feedback (#494, Oct 28 2026).
+Colin, Dec 16: "we want gradebook cells to stay uniform in size." Replaces the Oct 28 rule that Missing and Excused need unscored work. A teacher excuses scored work and wants the score kept "for themselves and the student to see".
 
-1. **Missing, Excused and Late can go on any one cell, scored or not**, from every place a single cell's status is set: the grader dialog, the Assignments page, the gradebook's cell menu, the phone. `canSetAssignmentStatus` (`shared/data-scoring.js`) allows them all.
-2. **A score already there stays.** Missing no longer clears levels on scored work; on unscored proficiency and rubric work it still writes its 0s, as before. While Missing or Excused is on, the score can't be changed; taking the status off brings it back into the grade.
-3. **The status decides how the work counts**, as it already did (`calc.js`): Excused is left out, Missing counts as the class's grading style says. No grade math changes.
-4. **The gradebook cell shows only the status (EXC or M)**, so cells keep one size. The grader shows the status and the kept score: "Excused · Extending (4.0)", "Excused · 8 of 10" (`teacher/held-score.js`). The phone's group rows do the same.
-5. **Fills still pass by scored or commented cells.** Mark Blank Cells, Set Unmarked To and a student's Mark Missing mark only cells with no score and no feedback (`canFillBlank` in `shared/data-quiz-later.js`), so one click never marks a scored student.
+1. **Missing, Excused and Late can go on any one cell, scored or not**, wherever a cell's status is set: the grader, the Assignments page, the cell menu, the phone.
+2. **A score already there stays.** Missing no longer clears it; on unscored proficiency and rubric work it still writes its 0s. While Missing or Excused is on the score can't change; taking the status off brings it back into the grade.
+3. **The status decides how the work counts**, as before: Excused is left out, Missing counts as the grading style says. No grade math changes.
+4. **The gradebook cell shows only the status (EXC or M)**, so cells keep one size. The grader shows the status and the kept score: "Excused · 8 of 10".
+5. **Fills still pass by scored or commented cells.** Mark Blank Cells, Set Unmarked To and Mark Missing never mark a scored student.
 
-Not changed yet: the student page still hides the grade on Missing or Excused work (the server's `student_submit._returned_grade`, the `student-submit` edge function, markup and revisions). Showing the kept score there needs a migration and an edge function deploy, and comes in its own change. Group grading is unchanged: Missing or Excused on a member sets the group's copy aside, and a mark of the member's own stays.
+Group grading is unchanged.

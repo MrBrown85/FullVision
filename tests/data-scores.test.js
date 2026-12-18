@@ -1,5 +1,5 @@
 /**
- * Score, status, flag, and roundtrip tests — shared/data.js
+ * Score, status, flag, and roundtrip tests — shared/data.ts
  *
  * Covers local-cache CRUD for scores, statuses, flags, overrides, goals,
  * reflections, and notes. v2 dispatch for the same entities lives in

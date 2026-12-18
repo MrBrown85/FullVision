@@ -47,7 +47,7 @@ await page.route('https://trial.localhost/', route =>
   route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }),
 );
 await page.goto('https://trial.localhost/');
-for (const file of ['vendor/qrcode.js', 'vendor/jsqr/jsQR.js', 'shared/photo-shrink.js', 'shared/scan-label-read.js']) {
+for (const file of ['vendor/qrcode.js', 'vendor/jsqr/jsQR.js', 'shared/photo-shrink.ts', 'shared/scan-label-read.ts']) {
   await page.addScriptTag({ content: readFileSync(resolve(root, file), 'utf-8') });
 }
 

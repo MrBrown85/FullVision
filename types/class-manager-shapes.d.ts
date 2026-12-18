@@ -1,4 +1,4 @@
-// Shapes for shared/student-view.js's reply side: the `page`, `work`, `feedback` and
+// Shapes for shared/student-view.ts's reply side: the `page`, `work`, `feedback` and
 // `group_work` replies as the student-submit edge function sends them (and as reply()
 // builds them from the teacher's cache), before build() turns them into the SvView
 // that types/student-page-shapes.d.ts describes. Written so the file passes
@@ -133,7 +133,7 @@ interface SvReplyWorkSent {
   sent_at?: string;
   pages?: number;
   is_late?: boolean;
-  note?: string;
+  note?: string | null;
   sent_by?: string;
   on_paper?: boolean;
   grading?: boolean;
@@ -221,7 +221,7 @@ interface SvReplyGroups {
     sent?: boolean;
     pages?: number;
     you_sent?: boolean;
-    first_sent_at?: string;
+    first_sent_at?: string | null;
   }>;
 }
 
@@ -277,7 +277,7 @@ interface SvCacheResource {
   pageCount?: number;
 }
 
-/** The page the student page holds (s/student-data.js): the fields student-view.js reads. */
+/** The page the student page holds (s/student-data.ts): the fields student-view.js reads. */
 interface SvStudentPage {
   course: { id: string };
   student: { id: string };

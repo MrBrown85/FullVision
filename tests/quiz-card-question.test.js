@@ -1,5 +1,5 @@
 /**
- * A quiz graded in its own card, By Question, and the overrides on one answer (teacher/quiz-card-question.js,
+ * A quiz graded in its own card, By Question, and the overrides on one answer (teacher/quiz-card-question.ts,
  * quiz-card-groups.js and quiz-card-override.js; slice G4 of docs/plans/quiz-board-build-plan.md): answers folded
  * into rows (French ignores capitals and extra spaces, never accents), each override's write, Drop This Question
  * lowering the piece's total for everyone, and the card's clicks in Demo Mode's sample quizzes.
@@ -53,7 +53,7 @@ describe('By Question in the card', () => {
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question'].forEach(f =>
-      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.ts'), { filename: 'teacher/' + f + '.ts' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (t, m, ok, s, go) => go();

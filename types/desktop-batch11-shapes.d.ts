@@ -1,13 +1,14 @@
-// Shapes for teacher/router.js, teacher/dash-overview.js, teacher/assign-list.js,
-// teacher/add-work-class.js, teacher/rubric-bank.js and teacher/report-one.js, written so
+// Shapes for teacher/router.ts, teacher/dash-overview.ts, teacher/assign-list.ts,
+// teacher/add-work-class.ts, teacher/rubric-bank.ts and teacher/report-one.ts, written so
 // those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
 // FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
 
 /** A page module the router opens: what it calls on the page. */
 interface RouterPage {
-  init?: (params: Record<string, string>) => void;
+  /** A method, so a page whose init reads its own known params (the student page needs an id) still fits. */
+  init?(params: Record<string, string>): void;
   destroy?: Function;
-  /** Draws the page again; the data layer calls it after a change (shared/data.js). */
+  /** Draws the page again; the data layer calls it after a change (shared/data.ts). */
   render?: () => void;
 }
 
@@ -25,7 +26,7 @@ interface RouterPress {
   page: RouterPage | null;
 }
 
-/** What the Dashboard's top bar and overview panel are drawn from (teacher/dash-overview.js). */
+/** What the Dashboard's top bar and overview panel are drawn from (teacher/dash-overview.ts). */
 interface DashOverviewOpts {
   cid: string;
   allStudents: FvStudent[];
@@ -57,13 +58,11 @@ interface DashWorkCounts {
   groups?: number;
   revised?: number;
   oldest?: string | null;
+  pieces?: { aid: string; tograde: number; toreturn: number; notin: number }[];
 }
 
 /** A student's question the Inbox holds (DashInboxQuestions.questionsIn). */
-interface DashInboxQuestion {
-  enrollment_id: string;
-  assessment_id: string;
-}
+interface DashInboxQuestion extends B20ReflectionRow {}
 
 /** One row of Questions From Students. */
 interface DashQuestionRow {
@@ -80,14 +79,13 @@ interface AssignCategory {
   name?: string;
   weight?: number | string;
   displayOrder?: number;
-  [field: string]: any;
 }
 
 /** A module as the Assignments List reads it. */
 interface AssignModule {
   id: string;
   name?: string;
-  [field: string]: any;
+  color?: string;
 }
 
 /** A page of staged work: the thumbnail is what the screen draws. */
@@ -95,7 +93,7 @@ interface AwcPage {
   thumb?: Blob;
 }
 
-/** One file's pages, as a student's row holds them (teacher/add-work-stage.js). */
+/** One file's pages, as a student's row holds them (teacher/add-work-stage.ts). */
 interface AwcPiece {
   id: string;
   from?: string;
@@ -108,7 +106,7 @@ interface AwcRow {
   pieces: AwcPiece[];
   onPaper?: boolean;
   had: string;
-  choice?: string;
+  choice?: string | null;
   note?: string;
 }
 
@@ -122,12 +120,14 @@ interface AwcSubmission {
 }
 
 /** What placing or moving a piece answers. */
-interface AwcPlaced {
-  ok: boolean;
-  reason?: string;
-  piece: AwcPiece;
-  moved: AwcPiece[];
-}
+type AwcPlaced =
+  | { ok: true; piece: AwcPiece; moved?: undefined; reason?: undefined }
+  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
+
+/** What moving pieces answers. */
+type AwcMoved =
+  | { ok: true; moved: AwcPiece[]; piece?: undefined; reason?: undefined }
+  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
 
 /** A class and assessment as a target takes them. */
 interface AwcClassRead {
@@ -143,7 +143,12 @@ interface AwcClassRead {
 interface AwcTarget extends AwcClassRead {
   key?: string;
   home?: boolean;
-  stage: AwcStage;
+  /** One class's own staging: what the whole set (AwcStage) asks of it. */
+  stage: Pick<
+    AwcStage,
+    'rows' | 'row' | 'choices' | 'place' | 'move' | 'takeOff' | 'choose' | 'setOnPaper' | 'note' | 'counts'
+  > &
+    import('./strict/L0-05').StageRunTarget;
 }
 
 /** What a run answers (AddWorkTargets.run). */
@@ -154,18 +159,18 @@ interface AwcRunOut {
   said?: string;
 }
 
-/** The staging model and the set of targets (teacher/add-work-stage.js, add-work-targets.js). */
+/** The staging model and the set of targets (teacher/add-work-stage.ts, add-work-targets.js). */
 interface AwcStage {
   rows(): AwcRow[];
-  row(sid: string): AwcRow | undefined;
+  row(sid: string): AwcRow | null | undefined;
   choices(sid: string): string[];
   place(sid: string, given: { from?: string; pages: AwcPage[] }): AwcPlaced;
-  move(from: string, to: string, pid: string): AwcPlaced;
+  move(from: string, to: string, pid: string): AwcMoved;
   takeOff(sid: string, pid: string): AwcPiece[];
   choose(sid: string, choice: string): void;
   setOnPaper(sid: string, on: boolean): void;
   note(sid: string, text: string): void;
-  counts(): { ready: boolean; files: number; paper: number };
+  counts(): { ready: number; files: number; paper: number };
   buttonLabel(): string;
   footerText(): string;
   targets(): AwcTarget[];
@@ -175,7 +180,7 @@ interface AwcStage {
   subs(): Record<string, AwcSubmission | null>;
 }
 
-/** The Waiting for a Student tray (teacher/add-work-tray.js). */
+/** The Waiting for a Student tray (teacher/add-work-tray.ts). */
 interface AwcTray {
   html(): string;
   reading(): boolean;
@@ -186,9 +191,9 @@ interface AwcTray {
   input(el: EventTarget | null): void;
   keydown(e: KeyboardEvent): boolean;
   placeItem(item: string, sid: string): void;
-  hasFolder(dt: DataTransfer): boolean;
-  takeDrop(dt: DataTransfer): void;
-  take(files: unknown): Promise<void>;
+  hasFolder(dt: AwtDrop | null | undefined): boolean;
+  takeDrop(dt: AwtDrop | null | undefined): void;
+  take(files: unknown): Promise<unknown>;
   placeOrHold(pieces: AwcGiven[]): { placed: number; waiting: number };
   release(): void;
   items(): unknown[];
@@ -270,14 +275,14 @@ interface AwcResult {
   result?: string;
 }
 
-/** How a rubric's competencies land in another class (teacher/rubric-bank.js matchInfo). */
+/** How a rubric's competencies land in another class (teacher/rubric-bank.ts matchInfo). */
 interface RbMatch {
   total: number;
   matched: number;
   byTag: Record<string, boolean>;
 }
 
-/** How a class has scored on a rubric (teacher/rubric-bank.js classStats): students per level. */
+/** How a class has scored on a rubric (teacher/rubric-bank.ts classStats): students per level. */
 interface RbStats {
   assessments: number;
   scores: number;
@@ -301,11 +306,11 @@ interface ROChoice {
   label: string;
 }
 
-/** One option of a part (teacher/report-one.js PARTS, or a block's own). */
+/** One option of a part (teacher/report-one.ts PARTS, or a block's own). */
 interface ROOption {
   key: string;
   label: string;
-  def?: unknown;
+  def?: boolean | string | number;
   choices?: (ROChoice | number)[];
   showIf?: { key: string; v?: unknown; not?: unknown };
   hideIn?: string[];
@@ -390,38 +395,28 @@ interface RORaw {
   parts?: unknown;
   perStudent?: unknown;
   options?: unknown;
-  [field: string]: any;
+  feedback?: unknown;
+  lines?: unknown;
+  removed?: unknown;
+  setup?: unknown;
+  titles?: unknown;
+  wording?: unknown;
 }
 
 /** A class's saved report settings. */
 interface RORc {
+  commentSettings?: Record<string, unknown>;
   progressMode?: string;
-  form?: unknown;
+  form?: RsSaved;
   one?: unknown;
-  gradeReport?: unknown;
-  [field: string]: any;
+  gradeReport?: GradeReportListOpts;
 }
 
 /** A built form (ReportSheets, v6) as One Report reads it. */
-interface ROForm {
-  id?: string;
-  pinned?: string;
-  perStudent?: Record<string, unknown>;
-  sides: {
-    rows: {
-      cells: { block: string; options?: Record<string, unknown>; noEvidence?: unknown; lines?: number }[];
-    }[];
-  }[];
-}
+type ROForm = RsForm;
 
 /** A block's cell, as ReportSheets draws it. */
-interface ROCell {
-  block: string;
-  size: string;
-  options: Record<string, unknown>;
-  noEvidence?: unknown;
-  lines?: number;
-}
+type ROCell = RsCell & { block: string; size: string; options: Record<string, unknown> };
 
 /** The Assessments part's choices, as GradeReport reads them. */
 interface ROListOpts {
@@ -435,10 +430,10 @@ interface ROListOpts {
   percent: boolean;
   word: boolean;
   catGrade: boolean;
-  organize: unknown;
-  per: unknown;
+  organize: string;
+  per: number | string;
   columns: string;
-  range: unknown;
+  range: string;
   missingOnly: boolean;
 }
 
@@ -458,7 +453,7 @@ interface ROLayoutCell {
 interface ROPackCell {
   id: string;
   size: string;
-  px?: number;
+  px: number;
   rows?: number[];
   chrome?: number;
   keep?: boolean[];

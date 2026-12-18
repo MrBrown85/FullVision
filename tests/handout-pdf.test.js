@@ -1,6 +1,6 @@
 /**
- * shared/handout-pdf.js: one PDF file from a handout's JPEG pages, and
- * shared/handout-out.js's file name. The PDF is parsed back enough to check
+ * shared/handout-pdf.ts: one PDF file from a handout's JPEG pages, and
+ * shared/handout-out.ts's file name. The PDF is parsed back enough to check
  * the header, the page count, the xref offsets, the page sizes, and that
  * every JPEG's bytes sit in it unchanged. Print and Save to Phone in a real
  * browser are in e2e/student-handout-out.spec.js.
@@ -9,11 +9,11 @@ import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(appSource(new URL('../shared/handout-pdf.js', import.meta.url)), {
-  filename: 'shared/handout-pdf.js',
+runInThisContext(appSource(new URL('../shared/handout-pdf.ts', import.meta.url)), {
+  filename: 'shared/handout-pdf.ts',
 });
-runInThisContext(appSource(new URL('../shared/handout-out.js', import.meta.url)), {
-  filename: 'shared/handout-out.js',
+runInThisContext(appSource(new URL('../shared/handout-out.ts', import.meta.url)), {
+  filename: 'shared/handout-out.ts',
 });
 const Pdf = window.HandoutPdf;
 

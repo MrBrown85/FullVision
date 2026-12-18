@@ -1,11 +1,11 @@
-// Shapes for shared/offline-queue.js (window.v2Queue, the outbox every write goes through), written so
+// Shapes for shared/offline-queue.ts (window.v2Queue, the outbox every write goes through), written so
 // that file passes `tsc --strict`. No running code reads this file.
 
 /** The params of one RPC call: open, because each endpoint takes its own. */
-type QueuePayload = Record<string, any>;
+type QueuePayload = Record<string, unknown>;
 
-/** What the sender is told with each attempt (shared/data.js sends it on). */
-type QueueSendOptions = Record<string, any>;
+/** What the sender is told with each attempt (shared/data.ts sends it on). */
+type QueueSendOptions = Record<string, unknown>;
 
 /** A set of ids: id → true. */
 type QueueIdSet = Record<string, boolean>;
@@ -29,10 +29,14 @@ type QueueError = {
   refused?: string;
 };
 
-/** What a write settles with. */
-type QueueResult = { data?: any; error?: QueueError | null; status?: number };
+/** What a write to the endpoint N settles with: the server's own reply for it ({ data, error }), or the outbox's: an error
+ * saying it was refused, cancelled, blocked or cleared. An endpoint the database types do not list gets the open reply. */
+type QueueReply<N extends string = string> = RpcResult<N extends RpcName ? N : RpcName>;
 
-/** One write in the outbox (see the Entry shape at the top of shared/offline-queue.js). */
+/** What a write settles with. */
+type QueueResult = { data?: unknown; error?: QueueError | null; status?: number };
+
+/** One write in the outbox (see the Entry shape at the top of shared/offline-queue.ts). */
 interface QueueEntry {
   id: string;
   created_at: string;
@@ -60,7 +64,7 @@ interface QueueEntry {
   last_try?: boolean;
   /** The tab whose start-up re-check this entry waits on. */
   held?: string;
-  /** The number of the app that queued it (shared/app-level.js); none: an app from before it had one. */
+  /** The number of the app that queued it (shared/app-level.ts); none: an app from before it had one. */
   app?: number;
 }
 
@@ -85,7 +89,7 @@ type QueueStats = {
   owner: boolean;
   /** The store has loaded (ready() has resolved). */
   loaded: boolean;
-  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.js). */
+  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.ts). */
   storageFull: boolean;
   /**
    * IndexedDB may hold saves this page cannot read, so saves may wait (only the sync dot and Sign Out's count say so;
@@ -105,7 +109,7 @@ type QueueEventMeta = {
   endpoint?: string;
   key?: string | null;
   payload?: QueuePayload;
-  data?: any;
+  data?: unknown;
   error?: string | null;
   result?: QueueResult | null;
   attempts?: number;
@@ -130,7 +134,7 @@ type QueueMessage =
 
 /** What configure() takes. */
 type QueueConfig = {
-  send?: (endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any;
+  send?: (endpoint: string, payload: QueuePayload, options: QueueSendOptions) => unknown;
   isPaused?: () => boolean;
   onSend?: (info: { endpoint: string; fromThisTab: boolean }) => void;
   appLevel?: number;

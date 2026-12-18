@@ -336,7 +336,7 @@ test('the Assignments page draws while the Draft and Returned rows have not load
       (getScores(cid)[s.id] || []).some(e => e.assessmentId === 'sci8a4' && e.score > 0),
     ).id;
     RubricPrint.markPrinted(cid, 'sci8a4', [sid]);
-    // What shared/data.js does for a signed-in holding class before its rows have loaded.
+    // What shared/data.ts does for a signed-in holding class before its rows have loaded.
     window.__real = window.getReturnedScores;
     window.getReturnedScores = function () {
       throw Object.assign(new Error('which of its grades are returned has not loaded (a test)'), {

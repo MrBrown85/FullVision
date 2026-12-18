@@ -1,0 +1,16 @@
+{
+  "lines": 5877,
+  "functions": {
+    "_calcGroup": 67,
+    "assessmentCellValue": 89,
+    "competencyMonthlyAverages": 59,
+    "dibelsClassResults": 55,
+    "getAssessmentOverallScore": 82,
+    "getCourseLetterData": 53,
+    "getSectionGrowthData": 68,
+    "getTagScores": 83,
+    "quizSuggestions": 58,
+    "rollUpSectionLevels": 51,
+    "studentGrowthLine": 54
+  }
+}

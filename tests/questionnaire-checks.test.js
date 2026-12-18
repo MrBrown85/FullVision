@@ -1,5 +1,5 @@
 /**
- * Checks and approval on the review screen (teacher/report-questionnaire.js,
+ * Checks and approval on the review screen (teacher/report-questionnaire.ts,
  * fullvision-generate-plan PR 11c; the "Review-screen states" mockup).
  *
  * - Approve and Next is never off (Nov 25 2026: no ticks). A sentence over

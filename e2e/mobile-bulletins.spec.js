@@ -2,7 +2,7 @@
  * Bulletins on the phone (slice B1f, docs/plans/bulletins-plan.md; boards
  * T1 to T4; on since B1g): Demo Mode, Science 8, 390 x 844. Post a Photo
  * takes a made-up picture through the camera's file input
- * (shared/photo-shrink.js makes it smaller in the browser) and it shows
+ * (shared/photo-shrink.ts makes it smaller in the browser) and it shows
  * first in the feed; nothing is sent. A browser that still has
  * fv-build-bulletins set to 0 has the four tabs too. One run has motion on. The last three run signed in against a stand-in server
  * (the review's must-fixes 1 to 3: posted once, a desktop delete let go,
@@ -555,7 +555,7 @@ test('⋯ under a bulletin: Edit fixes its words, Cancel keeps it as it was, and
   const sheet = page.locator('#m-bulletin-write');
   await expect(sheet.locator('#m-bulletin-write-title')).toHaveText('Edit Bulletin');
   await expect(sheet.locator('#m-bulletin-words')).toHaveValue(was);
-  // Its kind and its files can change too (shared/data-bulletin-files.js).
+  // Its kind and its files can change too (shared/data-bulletin-files.ts).
   await expect(sheet.locator('[data-m-bulletin="kind"]')).toHaveText(['Announcement', 'Reminder']);
   await expect(sheet.locator('input[type=file]')).toHaveCount(1);
   await expect(sheet.locator('[data-m-bulletin="save"]')).toHaveText('Save');

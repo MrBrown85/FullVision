@@ -1,8 +1,8 @@
 /**
  * Writing marks (W1 of docs/plans/audio-submissions-plan.md): highlight, superscript and subscript in the
- * writing's rule (shared/writing-marks-rule.js and its hooks in writing-rule.js, writing-html.js and the paste
- * cleaner), the editor's change to a selection (s/writing-marks-edit.js markRange), Word's highlights and
- * superscripts, and Word equations as one line of text (shared/word-equations.js).
+ * writing's rule (shared/writing-marks-rule.ts and its hooks in writing-rule.js, writing-html.js and the paste
+ * cleaner), the editor's change to a selection (s/writing-marks-edit.ts markRange), Word's highlights and
+ * superscripts, and Word equations as one line of text (shared/word-equations.ts).
  *
  * Behind the build flag writingMarks: every check is made with it off (the rule is live's, nothing new is kept
  * or drawn) and on.
@@ -14,16 +14,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DOMParser } from 'linkedom';
 
 for (const f of [
-  'shared/writing-model.js',
-  'shared/writing-marks-rule.js',
-  'shared/writing-rule.js',
-  'shared/writing-html.js',
-  'shared/writing-paste-lines.js',
-  'shared/writing-paste.js',
-  's/writing-edit.js',
-  's/writing-marks-edit.js',
-  'shared/word-equations.js',
-  'shared/word-writing.js',
+  'shared/writing-model.ts',
+  'shared/writing-marks-rule.ts',
+  'shared/writing-rule.ts',
+  'shared/writing-html.ts',
+  'shared/writing-paste-lines.ts',
+  'shared/writing-paste.ts',
+  's/writing-edit.ts',
+  's/writing-marks-edit.ts',
+  'shared/word-equations.ts',
+  'shared/word-writing.ts',
   'vendor/fflate/fflate.min.js',
   'vendor/mammoth/mammoth.browser.min.js',
 ]) {

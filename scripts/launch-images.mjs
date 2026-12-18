@@ -114,7 +114,7 @@ export function withTags(html, entry) {
 }
 
 // The loading screen's first frame, still: its own stylesheet, with the bars at rest and no line under it.
-/* The frame's markup, as shared/loading-screen.js draws it with no line yet. The pages
+/* The frame's markup, as shared/loading-screen.ts draws it with no line yet. The pages
    carry this same markup so it shows before any script runs (tests/launch-images.test.js). */
 export const FRAME =
   '<div class="app-loading-mark" aria-hidden="true">' +

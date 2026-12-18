@@ -1,9 +1,9 @@
 /**
  * The desktop app's addresses (/dashboard, /gradebook?course=…).
  *
- * The list of pages lives in teacher/router.js and is repeated wherever the
+ * The list of pages lives in teacher/router.ts and is repeated wherever the
  * page must be served as app.html: netlify.toml, the service worker, the e2e
- * and local dev servers, and serve.json. A page missing from one of them 404s
+ * and local dev servers (npm run dev and dev:local share scripts/dev-local.mjs). A page missing from one of them 404s
  * on refresh there, or fails offline.
  *
  * Links are plain paths. A "#/…" link left in the app would go through the
@@ -18,7 +18,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
 
 function routerRoutes() {
-  const block = read('teacher/router.js').match(/var _routes = \{([\s\S]*?)\};/);
+  const block = read('teacher/router.ts').match(/var _routes(?:: [^=]+)? = \{([\s\S]*?)\};/);
   expect(block).not.toBeNull();
   return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]).sort();
 }
@@ -56,15 +56,9 @@ describe('app routes are served everywhere the router knows them', () => {
     expect(listIn('scripts/e2e-server.mjs', 'APP_ROUTES')).toEqual(routes);
     expect(listIn('scripts/dev-local.mjs', 'APP_ROUTES')).toEqual(routes);
   });
-
-  it('serve.json (npm run dev) rewrites each page to app.html', () => {
-    const rewrites = JSON.parse(read('serve.json')).rewrites;
-    expect(rewrites.every(r => r.destination === '/teacher/app.html')).toBe(true);
-    expect(rewrites.map(r => r.source).sort()).toEqual(routes);
-  });
 });
 
-/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.js). */
+/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.ts). */
 const SETS_HASH = /location\.hash\s*=(?!=)/;
 
 describe('app links are plain paths', () => {

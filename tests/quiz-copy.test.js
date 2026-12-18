@@ -1,6 +1,6 @@
 /**
- * A quiz goes with its copy (shared/data-quizzes.js copyQuiz and
- * teacher/assessment-copy.js carryQuiz, slice Q7 of docs/plans/quizzes-plan.md).
+ * A quiz goes with its copy (shared/data-quizzes.ts copyQuiz and
+ * teacher/assessment-copy.ts carryQuiz, slice Q7 of docs/plans/quizzes-plan.md).
  *
  * 1. Copy to Another Class, Add From Another Class (Copy Assessment) and
  *    Duplicate each carry the quiz: questions, key and settings, a new id for
@@ -35,8 +35,8 @@ import {
 } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
-  filename: 'shared/offline-queue.js',
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
+  filename: 'shared/offline-queue.ts',
 });
 
 const SRC = U(1);

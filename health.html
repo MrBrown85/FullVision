@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="/shared/tokens.css" />
     <link rel="stylesheet" href="/teacher/styles.css?v=3" />
     <style>
-      /* The owner's page (migrations/2026112603_owner_health.sql, shared/health.js):
+      /* The owner's page (migrations/2026112603_owner_health.sql, shared/health.ts):
          is it safe to release, is main's testing green, and who uses FullVision. */
       body {
         margin: 0;
@@ -319,6 +319,6 @@
     <script src="/vendor/supabase.min.js"></script>
     <!-- The page's files run from one module, in this order (scripts/modules/entry.mjs writes it; add a file there). entry-guard.js says so if it cannot open. -->
     <script src="/shared/entry-guard.js"></script>
-    <script type="module" src="/shared/health-entry.js" data-fv-entry></script>
+    <script type="module" src="/shared/health-entry.ts" data-fv-entry></script>
   </body>
 </html>

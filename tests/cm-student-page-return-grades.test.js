@@ -530,7 +530,7 @@ describe('Class Settings › Student Page: Return Grades', () => {
     const writes = () => session.sent().filter(c => !/^(list|get)_/.test(c[0]));
 
     // As before S0-W1: the two settings on this device alone are not the
-    // server's word (shared/data.js _serverSaysStudentPage). These three are
+    // server's word (shared/data.ts _serverSaysStudentPage). These three are
     // the tests main had, but for the console switch, which now asks the
     // server for a signed-in teacher (tests/grade-return-server.test.js).
     it('shows the switch off, whatever the class holds on this device', () => {
@@ -599,7 +599,7 @@ describe('Class Settings › Student Page: Return Grades', () => {
     });
 
     describe('once the server has said its student page is on', () => {
-      /* After an ask of the server that fails, shared/data.js reads the
+      /* After an ask of the server that fails, shared/data.ts reads the
          class again (_convergeOnServer; tests/grade-return-server.test.js
          walks it against a server that has a class to send). This file's
          recording client has none, so the read is noted here, not made. */
@@ -791,8 +791,8 @@ describe('Class Settings › Student Page: Return Grades', () => {
     // saveCourseConfig". The two settings now have a writer of their own
     // (saveReturnSettings), and saveCourseConfig no longer sends or changes
     // them: the tab's one way to write is that one.
-    it('teacher/cm-student-page.js writes only through saveReturnSettings', () => {
-      const src = appSource(new URL('../teacher/cm-student-page.js', import.meta.url));
+    it('teacher/cm-student-page.ts writes only through saveReturnSettings', () => {
+      const src = appSource(new URL('../teacher/cm-student-page.ts', import.meta.url));
       expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
       expect(src).not.toMatch(/localStorage|_cache\b|_saveCourseField|setStudentPageSwitch/);
       expect((src.match(/saveReturnSettings\(/g) || []).length).toBe(1);
@@ -809,7 +809,7 @@ describe('Class Settings › Student Page: Return Grades', () => {
 
 /* With the build switch off, Class Settings draws byte for byte what main
    draws. tests/fixtures/cm-student-page-on-main.js.txt is main's
-   teacher/cm-student-page.js as PR 978 left it (the tab hidden for every
+   teacher/cm-student-page.ts as PR 978 left it (the tab hidden for every
    class); nothing else of Class Settings is changed by S1-F4. Each class
    below is drawn on every tab, and from the tab's own address, once with
    main's module and once with this one. */

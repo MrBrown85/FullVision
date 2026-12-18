@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { appBooted } from './app-booted.js';
 
-/* The Print Reports box asks which paper (teacher/report-print-paper.js,
+/* The Print Reports box asks which paper (teacher/report-print-paper.ts,
    page-reports.js _issuePaper). A teacher's class had been left on Legal
    and he printed on Letter: every page came out shrunken. The box now has
    the toolbar's Paper switch and says what the paper needs; a switch

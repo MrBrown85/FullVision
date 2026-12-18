@@ -7,7 +7,7 @@
  * of the class (_rubricKeySig) to see whether marks needed moving to a
  * rubric's criteria: 44 to 88 ms a draw on a slow machine. _assessmentById,
  * asked per cell too, looked through the whole list each time. Both now keep
- * what they found with the list (shared/data-assessments.js) and check it on
+ * what they found with the list (shared/data-assessments.ts) and check it on
  * every ask, because the list and its pieces are changed in place.
  *
  * This file holds the old way beside the new over a whole class, and each
@@ -50,7 +50,7 @@ function seed() {
   _cache.v2Gradebook = { [CID]: { assessments: [{ id: GB_ONLY, title: 'From the load' }] } };
 }
 
-// The old ways, as shared/data.js had them.
+// The old ways, as shared/data.ts had them.
 function oldById(aid) {
   const mine = (getAssessments(CID) || []).find(a => a && a.id === aid);
   if (mine) return mine;

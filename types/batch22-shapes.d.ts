@@ -1,6 +1,6 @@
-// Shapes for the strict-typing batch 22: teacher-mobile/sweep.js, split-scan.js, add-work.js,
-// teacher/add-work-tray.js, gradebook-chrome.js, dash-student-cards.js, grader-view.js,
-// s/assignments.js, s/reflect.js and shared/obs-card.js.
+// Shapes for the strict-typing batch 22: teacher-mobile/sweep.ts, split-scan.js, add-work.js,
+// teacher/add-work-tray.ts, gradebook-chrome.js, dash-student-cards.js, grader-view.js,
+// s/assignments.ts, s/reflect.ts and shared/obs-card.ts.
 
 /** A sentence starter as MObserve.quickStarters hands it out (a bank row plus its key). */
 interface SweepStarter {
@@ -33,7 +33,7 @@ interface SweepRenderOpts {
 /** A set of student ids, true for each member. */
 type SweepIdMap = Record<string, boolean>;
 
-/* ── Split a Scan on the phone (teacher-mobile/split-scan.js) ── */
+/* ── Split a Scan on the phone (teacher-mobile/split-scan.ts) ── */
 
 /** What MSplitScan.configure takes: each one a function or null. */
 interface SscConfig {
@@ -50,21 +50,21 @@ interface SscCrop {
   failed?: AwsPage;
 }
 
-/** One student's row in the check step (teacher/add-work-stage.js, as the phone reads it). */
+/** One student's row in the check step (teacher/add-work-stage.ts, as the phone reads it). */
 interface SscRow {
   sid: string;
-  pieces: { id: string; from: string; pages: unknown[] }[];
-  choice?: string;
+  pieces: { id: string; from?: string; pages: unknown[] }[];
+  choice?: string | null;
   note?: string;
 }
 
 /** The staging model the phone's check step draws and runs. */
 interface SscStage {
   rows(): SscRow[];
-  row(sid: string): SscRow | undefined;
+  row(sid: string): SscRow | null | undefined;
   choices(sid: string): string[];
   choose(sid: string, choice: string): boolean;
-  counts(): { ready: boolean };
+  counts(): { ready: number };
   buttonLabel(): string;
 }
 
@@ -111,13 +111,13 @@ interface SscOffered {
   notIn: number;
 }
 
-/* ── Add Work on the phone (teacher-mobile/add-work.js) ── */
+/* ── Add Work on the phone (teacher-mobile/add-work.ts) ── */
 
 /** What addStudentWorkPages and replaceStudentWorkPages answer: a result word, with the room left or the work already in. */
 interface AddWorkReply {
   result: string;
   room: number;
-  submission: AddWorkConflict;
+  submission: ReturnType<typeof import('../shared/data-student-work.ts').getStudentSubmission>;
 }
 
 /** What PhotoShrink.prepare answers for one file, as Add Work reads it. */
@@ -148,7 +148,7 @@ interface AddWorkOpenOpts {
   then?: string;
 }
 
-/* ── Waiting for a Student tray (teacher/add-work-tray.js) ── */
+/* ── Waiting for a Student tray (teacher/add-work-tray.ts) ── */
 
 /** A page of a held file: the shrunk page, and its thumbnail the screen draws. */
 interface AwtPage {
@@ -199,11 +199,8 @@ interface AwtGiven {
 }
 
 /** What placing one piece answers. */
-interface AwtPlaced {
-  ok?: boolean;
-  reason?: string;
-  piece: { id: string };
-}
+type AwtPlaced =
+  { ok?: true; reason?: undefined; piece: { id: string } } | { ok: false; reason?: string; piece?: undefined };
 
 /** What the page says about two classes (B6). */
 interface AwtMore {
@@ -237,7 +234,7 @@ interface AwtEntry {
   name?: string;
   isFile?: boolean;
   isDirectory?: boolean;
-  file(ok: (f: File) => void, fail: () => void): void;
+  file?(ok: (f: File) => void, fail: () => void): void;
   createReader?(): { readEntries(ok: (list: AwtEntry[]) => void, fail: () => void): void };
 }
 
@@ -260,7 +257,7 @@ interface AwtPicker {
   querySelectorAll(selector: string): NodeListOf<HTMLElement>;
 }
 
-/* ── The Gradebook grid's chrome (teacher/gradebook-chrome.js) ── */
+/* ── The Gradebook grid's chrome (teacher/gradebook-chrome.ts) ── */
 
 /** One slanted header's two lines of text. */
 interface GbcTitle {
@@ -309,7 +306,7 @@ interface GbcPos {
   left: number;
 }
 
-/* ── Dashboard student cards (teacher/dash-student-cards.js) ── */
+/* ── Dashboard student cards (teacher/dash-student-cards.ts) ── */
 
 /** The trend arrow: its glyph, colour and what it means. */
 interface DscTrend {
@@ -346,7 +343,7 @@ interface DscFlags {
 /** A scored piece of competency evidence as calc.js counts it: it has a score and a piece. */
 type DscScore = FvScoreEntry & { score: number; assessmentId: string };
 
-/* ── The grader's work pane (teacher/grader-view.js) ── */
+/* ── The grader's work pane (teacher/grader-view.ts) ── */
 
 /** A dialog's work state: the page, the fit and percent, turns by file, and what the rubric column does. */
 interface GvWork {
@@ -405,15 +402,15 @@ interface GvGrader {
   work?: GvWork;
 }
 
-/* ── The Assignments screen of the student page (s/assignments.js) ── */
+/* ── The Assignments screen of the student page (s/assignments.ts) ── */
 
-/** What s/assignments.js, s/quiz.js and s/bulletins.js add to StudentPage that the page asks for by name. */
+/** What s/assignments.ts, s/quiz.ts and s/bulletins.ts add to StudentPage that the page asks for by name. */
 interface StudentPageExtras {
   quizMarks: (view: SvView, state: StudentPageState) => void;
   quizWaiting: () => number;
   bulletinsOf: (state: StudentPageState) => unknown;
   bulletinNews: (state: StudentPageState) => Record<string, number> | null;
-  iconCountView: (state: StudentPageState) => unknown;
+  iconCountView: (state: StudentPageState) => { on: boolean; busy: boolean; line: string } | null;
 }
 
 /** A page reply as the Assignments screen reads it: the pieces, each with the grade it may hold. */
@@ -422,10 +419,10 @@ interface AssignmentsReply {
   [field: string]: unknown;
 }
 
-/** The page state as the Assignments screen reads it: what s/student.js's typedef lists, and the bulletin and class-hold fields s/app.js adds. */
+/** The page state as the Assignments screen reads it: what s/student.ts's typedef lists, and the bulletin and class-hold fields s/app.ts adds. */
 type AssignmentsUiState = StudentPageState & { classHold?: string; bulletinFile?: string; bulletinPage?: number };
 
-/* ── Reflect on Feedback (s/reflect.js) ── */
+/* ── Reflect on Feedback (s/reflect.ts) ── */
 
 /** The reflection open on screen: the piece, the student, the step and what has been typed. */
 interface RflState {

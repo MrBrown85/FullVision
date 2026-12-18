@@ -30,7 +30,7 @@ import { settle } from './fake-supabase.js';
 import { CID, applyUpdateCourse, classSettingsServer } from './class-settings-server.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 const clone = v => JSON.parse(JSON.stringify(v));
 const SRC = 'e0000000-0000-4000-8000-0000000000b2';
 
@@ -142,7 +142,7 @@ export async function runSession() {
   async function openApp() {
     forgetPage();
     setOnline(false);
-    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
     tabs.push(window.v2Queue);
     setOnline(true);
     server.reachable = true;

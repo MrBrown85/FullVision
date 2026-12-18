@@ -6,7 +6,7 @@ export type SvWhole = NonNullable<SvRow['whole']>[number];
 /** A rubric row that has its whole-row view (every level named): what the whole-row cards need. */
 export type SvWholeRow = SvRow & { whole: SvWhole[] };
 
-/** A mark on a page of the student's work (the contract's five kinds), as s/work-marks.js reads it. */
+/** A mark on a page of the student's work (the contract's five kinds), as s/work-marks.ts reads it. */
 export interface WorkMark {
   type: string;
   color?: string;
@@ -25,7 +25,7 @@ export interface WritingFetched {
   savedAt?: string;
 }
 
-/** The run in progress that shared/transcribe.js talks to its worker through. */
+/** The run in progress that shared/transcribe.ts talks to its worker through. */
 export interface TranscribeRun {
   worker: Worker;
   wait: { resolve: (value: unknown) => void; reject: (reason: unknown) => void; id?: unknown } | null;
@@ -49,7 +49,7 @@ export interface SvJsonObject {
   [key: string]: unknown;
 }
 
-/** One answer, as shared/student-voice.js reads it: value_num, value_text, value_json. */
+/** One answer, as shared/student-voice.ts reads it: value_num, value_text, value_json. */
 export interface SvAnswer {
   num?: number | null;
   text?: string | null;
@@ -98,7 +98,7 @@ export interface SvCoreSelf {
   fromStudent: boolean;
 }
 
-/** A page of a handout in a carousel (s/page-carousel.js slidesOf). */
+/** A page of a handout in a carousel (s/page-carousel.ts slidesOf). */
 export interface CarSlide {
   rid: string;
   title: string;
@@ -107,7 +107,7 @@ export interface CarSlide {
   at: number;
 }
 
-/** Where a carousel gets its pictures (the student page's s/handouts.js; the preview's teacher/preview-student.js). */
+/** Where a carousel gets its pictures (the student page's s/handouts.ts; the preview's teacher/preview-student.ts). */
 export interface CarSource {
   known(rid: string | null, i: number): string;
   load(piece: string | null, rid: string | null, i: number, again?: boolean): Promise<string> | string;
@@ -125,20 +125,20 @@ export interface CarWired {
   look: () => void;
 }
 
-/** A part of a slip: its title and how many questions it asks (s/student.js slipParts). */
+/** A part of a slip: its title and how many questions it asks (s/student.ts slipParts). */
 export interface SlipPart {
   title: string;
   count?: number;
   questions?: Array<{ teacher_only?: boolean }>;
 }
 
-/** What s/student.js slipParts reads: the server's parts, or the preview before the check. */
+/** What s/student.ts slipParts reads: the server's parts, or the preview before the check. */
 export interface SlipData {
   parts?: SlipPart[];
   preview?: SlipPart[];
 }
 
-/** A screen file's hand-over to StudentPage.addScreens (s/app.js, assignments.js, questionnaire.js and the rest). Methods, so a file's own narrower parameter types are accepted. */
+/** A screen file's hand-over to StudentPage.addScreens (s/app.ts, assignments.js, questionnaire.js and the rest). Methods, so a file's own narrower parameter types are accepted. */
 export interface StudentScreenFile {
   file?: string;
   render?: Record<string, { bivarianceHack(state: StudentPageState): string }['bivarianceHack']>;
@@ -154,7 +154,7 @@ export interface StudentScreenFile {
   test?: Record<string, unknown>;
 }
 
-/** A screen file that takes a typed or scanned code (s/app.js). */
+/** A screen file that takes a typed or scanned code (s/app.ts). */
 export type CardScreenFile = StudentScreenFile & {
   card(code: string): Promise<boolean | string>;
   refused(res: StudentRouteReply): unknown;
@@ -169,7 +169,7 @@ export interface CardCheck {
   stops(reply: StudentRouteReply): boolean;
 }
 
-/** What the page's scroll list needs to know of the state (s/student.js listScroll). */
+/** What the page's scroll list needs to know of the state (s/student.ts listScroll). */
 export interface ListState {
   feedback: string;
   work: string;

@@ -1,6 +1,6 @@
 /**
  * Rule LOAD_TIME_OWN_READ (scripts/modules/prove.mjs): a name a file set on window in place, and as a module sets
- * only in the bridge at its end, is not on window until the whole file has run. teacher/preview-send.js set
+ * only in the bridge at its end, is not on window until the whole file has run. teacher/preview-send.ts set
  * window.StudentPage and then, as it loaded, read window.StudentPage in the next closure; converted, the read found
  * nothing and Preview as Student's Hand In My Work drew no screen (Dec 12 2026). The proof refuses that shape; a read
  * inside a function called later is fine.

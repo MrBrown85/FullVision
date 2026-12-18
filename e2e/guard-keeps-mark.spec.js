@@ -4,7 +4,7 @@ import { cardMenuItem } from './card-menu.js';
 import { appBooted } from './app-booted.js';
 
 /* The save guard and a failed write during Delete Assessment (S19-B3).
-   saveScores (shared/data.js) refuses a save that drops most of a class's
+   saveScores (shared/data.ts) refuses a save that drops most of a class's
    marks against the browser's saved copy.
 
    Storage full during Delete Assessment: the saved copy keeps the deleted

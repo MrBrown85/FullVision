@@ -1,9 +1,0 @@
-{
-  "lines": 539,
-  "functions": {
-    "_migrateRubricScoreKeys": 79,
-    "_migrateRubricScoreKeys > forEach callback 1": 64,
-    "saveScores": 78,
-    "sortStudents": 95
-  }
-}

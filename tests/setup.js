@@ -103,7 +103,7 @@ globalThis.document = {
 };
 globalThis.URLSearchParams = URLSearchParams;
 // Delivers to every other open channel with the same name, a tick later, the
-// way the browser does between tabs. A test that loads shared/offline-queue.js
+// way the browser does between tabs. A test that loads shared/offline-queue.ts
 // twice gets two "tabs" that hear each other.
 const _channels = {};
 globalThis.BroadcastChannel = class {
@@ -128,7 +128,7 @@ globalThis.BroadcastChannel = class {
   }
 };
 // Web Locks: one holder per name, the rest wait in order; a waiter can leave
-// with its AbortSignal. shared/offline-queue.js elects the sending tab with it.
+// with its AbortSignal. shared/offline-queue.ts elects the sending tab with it.
 const _locks = {};
 function _fakeLocksRequest(name, options, callback) {
   if (typeof options === 'function') {
@@ -191,7 +191,7 @@ globalThis.__FV_CLASS_BUNDLE = false;
 // A saved class copy read before ClassCopies.ready() has read it throws here, and answers null in the app, so a reader
 // that runs too early fails a test instead of drawing an empty class (docs/plans/class-copies-indexeddb-plan.md).
 globalThis.__FV_COPIES_STRICT = true;
-// Override setTimeout to prevent teacher/ui.js _populateDockUser from firing
+// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing
 const _realSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms) => {
   /* no-op during setup */
@@ -208,12 +208,12 @@ globalThis.addEventListener = () => {};
 globalThis.history = { replaceState() {}, pushState() {} };
 globalThis.location = { hash: '', href: '', pathname: '', search: '' };
 
-// Page module stubs (required by teacher/router.js)
+// Page module stubs (required by teacher/router.ts)
 ['PageDashboard', 'PageAssignments', 'PageStudent', 'PageGradebook', 'PageObservations', 'PageReports'].forEach(p => {
   globalThis[p] = { init() {}, destroy() {} };
 });
 
-// Boot dependency stubs (required by teacher/router.js boot())
+// Boot dependency stubs (required by teacher/router.ts boot())
 globalThis.requireAuth = () => {};
 globalThis.initAllCourses = async () => {};
 globalThis.initData = async () => {};
@@ -257,19 +257,19 @@ function seedClass() {
 for (const file of desktopTestFiles()) {
   await (file.startsWith('vendor/') ? load(file) : loadModule(file));
   // Demo Mode's class, where it always came: right after line-icons-more.js.
-  if (file === 'shared/line-icons-more.js') seedClass();
+  if (file === 'shared/line-icons-more.ts') seedClass();
 }
 
 // Step 2 of the server move exports its names and puts none on window (the count of bridged names only falls). A
 // test reads them here, and so does a file a test runs as text, whose imports are taken out (helpers/app-source.js).
 for (const file of ['server-copy', 'data-no-school', 'data-quiz-written', 'data-bank-review'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.js'));
-// The same for shared/app-level.js (the app's number), which shared/supabase.js imports.
-Object.assign(globalThis, await loadModule('shared/app-level.js'));
-// The same for teacher/held-score.js (a score kept under Missing or Excused), which the grader imports.
-Object.assign(globalThis, await loadModule('teacher/held-score.js'));
-// The same for teacher/take-back-ui.js (Take Back in the menus), which the gradebook imports.
-Object.assign(globalThis, await loadModule('teacher/take-back-ui.js'));
+// The same for shared/app-level.ts (the app's number), which shared/supabase.ts imports.
+Object.assign(globalThis, await loadModule('shared/app-level.ts'));
+// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.
+Object.assign(globalThis, await loadModule('teacher/held-score.ts'));
+// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.
+Object.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {
@@ -281,7 +281,7 @@ globalThis.wcOpenAll = () => {
 // Restore real setTimeout after loading (tests may need it)
 globalThis.setTimeout = _realSetTimeout;
 
-// The server-state baseline (shared/data.js) is per-session memory; each test
+// The server-state baseline (shared/data.ts) is per-session memory; each test
 // starts a fresh session alongside its cleared localStorage and cache.
 beforeEach(() => {
   _serverState = {};

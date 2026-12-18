@@ -1,3 +1,3 @@
-// What teacher-mobile/pull-refresh.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher-mobile/pull-refresh.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var MPullRefresh: typeof import('../../../teacher-mobile/pull-refresh.js').MPullRefresh;
+declare var MPullRefresh: typeof import('../../../teacher-mobile/pull-refresh.ts').MPullRefresh;

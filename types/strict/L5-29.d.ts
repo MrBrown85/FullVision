@@ -1,4 +1,4 @@
-// Shapes shared by shared/data-categories.js, shared/data-roster.js, shared/data-student-records.js and shared/data-withdrawn.js.
+// Shapes shared by shared/data-categories.ts, shared/data-roster.ts, shared/data-student-records.ts and shared/data-withdrawn.ts.
 // Types only; no running code reads this file.
 
 /**
@@ -71,7 +71,7 @@ export interface CategoryGuardAnswer {
   answer: unknown;
 }
 
-/** A class module (formerly unit) as the cache holds it (shared/data-student-records.js). */
+/** A class module (formerly unit) as the cache holds it (shared/data-student-records.ts). */
 export interface ModuleRow {
   id?: string;
   name?: string;

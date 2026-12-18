@@ -1,5 +1,5 @@
 /**
- * Scripts a page loads only when it is opened (teacher/router.js _onDemand).
+ * Scripts a page loads only when it is opened (teacher/router.ts _onDemand).
  *
  * Reports: its fourteen scripts (report-sheets.js to page-reports.js) are not
  * in teacher/app.html. The router fetches them the first time Reports is
@@ -24,44 +24,44 @@ import { builtFile, needsSourceFiles } from '../scripts/e2e-build.mjs';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const REPORTS = [
-  '/teacher/report-sheets.js',
-  '/teacher/report-issues.js',
-  '/teacher/report-qn-browse-cases.js',
-  '/teacher/report-qn-voice-observations.js',
-  '/teacher/report-qn-motion.js',
-  '/teacher/report-wc-parts.js',
-  '/teacher/report-wc-look.js',
-  '/teacher/report-wc-boxes-more.js',
-  '/teacher/report-wc-boxes.js',
-  '/teacher/report-wc-habits.js',
-  '/teacher/report-wc-draw.js',
-  '/teacher/report-wc-comment.js',
-  '/teacher/report-wc-class.js',
-  '/teacher/report-wc-card.js',
-  '/teacher/report-wc-host.js',
-  '/teacher/report-wc-env.js',
-  '/teacher/report-wc-act.js',
-  '/teacher/report-wc.js',
-  '/teacher/report-questionnaire.js',
-  '/teacher/grade-report.js',
-  '/teacher/report-preview.js',
-  '/teacher/report-feedback.js',
-  '/teacher/report-feedback-cards.js',
-  '/teacher/report-feedback-recording.js',
-  '/teacher/report-one.js',
-  '/teacher/report-one-panel.js',
-  '/teacher/report-one-page.js',
-  '/teacher/report-one-comment.js',
-  '/teacher/report-one-word-ops.js',
-  '/teacher/report-one-words.js',
-  '/teacher/report-one-copy.js',
-  '/teacher/report-one-undo.js',
-  '/teacher/report-one-zoom.js',
-  '/teacher/report-one-head.js',
-  '/teacher/report-one-opts.js',
-  '/teacher/report-print-paper.js',
-  '/teacher/report-print-box.js',
-  '/teacher/page-reports.js',
+  '/teacher/report-sheets.ts',
+  '/teacher/report-issues.ts',
+  '/teacher/report-qn-browse-cases.ts',
+  '/teacher/report-qn-voice-observations.ts',
+  '/teacher/report-qn-motion.ts',
+  '/teacher/report-wc-parts.ts',
+  '/teacher/report-wc-look.ts',
+  '/teacher/report-wc-boxes-more.ts',
+  '/teacher/report-wc-boxes.ts',
+  '/teacher/report-wc-habits.ts',
+  '/teacher/report-wc-draw.ts',
+  '/teacher/report-wc-comment.ts',
+  '/teacher/report-wc-class.ts',
+  '/teacher/report-wc-card.ts',
+  '/teacher/report-wc-host.ts',
+  '/teacher/report-wc-env.ts',
+  '/teacher/report-wc-act.ts',
+  '/teacher/report-wc.ts',
+  '/teacher/report-questionnaire.ts',
+  '/teacher/grade-report.ts',
+  '/teacher/report-preview.ts',
+  '/teacher/report-feedback.ts',
+  '/teacher/report-feedback-cards.ts',
+  '/teacher/report-feedback-recording.ts',
+  '/teacher/report-one.ts',
+  '/teacher/report-one-panel.ts',
+  '/teacher/report-one-page.ts',
+  '/teacher/report-one-comment.ts',
+  '/teacher/report-one-word-ops.ts',
+  '/teacher/report-one-words.ts',
+  '/teacher/report-one-copy.ts',
+  '/teacher/report-one-undo.ts',
+  '/teacher/report-one-zoom.ts',
+  '/teacher/report-one-head.ts',
+  '/teacher/report-one-opts.ts',
+  '/teacher/report-print-paper.ts',
+  '/teacher/report-print-box.ts',
+  '/teacher/page-reports.ts',
 ];
 
 // Every script the page asks for, by path, in the order asked.
@@ -111,20 +111,20 @@ test.describe('Reports loads its scripts when opened', () => {
     await expect(page).toHaveURL(/\/reports/);
     await expectQuestionnaire(page);
     await expect(page).toHaveTitle('FullVision — Reporting');
-    expect(reportsAsked(asked)).toEqual(REPORTS);
+    expect(reportsAsked(asked)).toEqual(built(REPORTS));
     // They ran in order: each is run once the one before has, a classic script by a tag the router adds and a
-    // module by its own import() (teacher/router-imports.js), which adds no tag.
+    // module by its own import() (teacher/router-imports.ts), which adds no tag.
     const modules = await page.evaluate(() => Object.keys(window.RouterImports));
-    expect(REPORTS.filter(f => modules.includes(f)).length).toBeGreaterThan(0);
+    expect(built(REPORTS).filter(f => modules.includes(f)).length).toBeGreaterThan(0);
     expect(
       await page.evaluate(
         files =>
           [...document.querySelectorAll('script[src]')]
             .map(s => new URL(s.src).pathname)
             .filter(p => files.includes(p)),
-        REPORTS,
+        built(REPORTS),
       ),
-    ).toEqual(REPORTS.filter(f => !modules.includes(f)));
+    ).toEqual(built(REPORTS).filter(f => !modules.includes(f)));
     expect(await page.evaluate(() => typeof window.ReportWc + typeof window.ReportToolbar)).toBe('objectobject');
 
     // Progress Reports and Page Studio, on the same load.
@@ -138,7 +138,7 @@ test.describe('Reports loads its scripts when opened', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/reports/);
     await expect(page.locator('#studio')).toBeVisible();
-    expect(reportsAsked(asked)).toEqual(REPORTS);
+    expect(reportsAsked(asked)).toEqual(built(REPORTS));
     expect(errors).toEqual([]);
   });
 
@@ -167,7 +167,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test('a file that cannot be fetched: a message, then Try Again opens Reports', async ({ page }) => {
     await demo(page);
     let blocked = true;
-    await page.route('**/' + builtFile('teacher/report-one.js'), route => (blocked ? route.abort() : route.continue()));
+    await page.route('**/' + builtFile('teacher/report-one.ts'), route => (blocked ? route.abort() : route.continue()));
     await page.evaluate(r => window.Router.navigate(r), '/reports');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Reporting Could Not Open');
@@ -182,7 +182,7 @@ test.describe('Reports loads its scripts when opened', () => {
     await expectQuestionnaire(page);
   });
 
-  /* A tab left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.js). Vite's loader fires
+  /* A tab left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.ts). Vite's loader fires
      vite:preloadError when an import() fails. Nothing fires it on dist/, so the test does, on both builds. */
   test('a failed import reloads the page only when the site now serves another release', async ({ page }) => {
     await demo(page);
@@ -215,7 +215,7 @@ test.describe('Reports loads its scripts when opened', () => {
     await demo(page);
     let release;
     const held = new Promise(r => (release = r));
-    await page.route('**/teacher/page-reports.js', async route => {
+    await page.route('**/' + builtFile('teacher/page-reports.ts'), async route => {
       await held;
       await route.continue();
     });
@@ -262,7 +262,7 @@ test('offline after a first visit that never opened Reports, Reports opens from 
 });
 
 // The modules pilot (docs/plans/es-modules-plan.md, slice 2): a module tag is still a tag, so the install saves it,
-// and with the network off the Dashboard opens with shared/html.js and the Bulletins strip (a module that imports it).
+// and with the network off the Dashboard opens with shared/html.ts and the Bulletins strip (a module that imports it).
 test('offline after the worker installed, the Dashboard opens with its modules from the cache', async ({
   page,
   context,
@@ -274,7 +274,7 @@ test('offline after the worker installed, the Dashboard opens with its modules f
       await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
     }
   });
-  const MODULES = ['/shared/html.js', '/teacher/dash-bulletins-strip.js'];
+  const MODULES = ['/shared/html.ts', '/teacher/dash-bulletins-strip.ts'];
   const cached = await page.evaluate(async files => {
     const out = [];
     for (const f of files) if (await caches.match(f)) out.push(f);
@@ -298,9 +298,9 @@ test('offline after the worker installed, the Dashboard opens with its modules f
 
 /* ── Print, QR and the Rubric Bank ───────────────────────────── */
 
-const RUBRIC = ['/teacher/rubric-library.js', '/teacher/rubric-bank.js'];
-const GRADES_PRINT = '/teacher/grades-print.js';
-const SETUP_COPY = ['/teacher/grading-setup-copy.js', '/teacher/grading-setup-copy-dialog.js'];
+const RUBRIC = ['/teacher/rubric-library.ts', '/teacher/rubric-bank.ts'];
+const GRADES_PRINT = '/teacher/grades-print.ts';
+const SETUP_COPY = ['/teacher/grading-setup-copy.ts', '/teacher/grading-setup-copy-dialog.ts'];
 const QR = '/vendor/qrcode.js';
 const PRINT_QR_RUBRIC = [...RUBRIC, GRADES_PRINT, ...SETUP_COPY, QR];
 const printAsked = asked => asked.filter(p => built(PRINT_QR_RUBRIC).includes(p));
@@ -414,7 +414,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await expect(page).toHaveURL(/\/assignments/);
     await expect(page.locator('.assess-card').first()).toBeVisible();
     await expect(page).toHaveTitle('FullVision — Assignments');
-    expect(printAsked(asked)).toEqual(RUBRIC);
+    expect(printAsked(asked)).toEqual(built(RUBRIC));
     await expectRubricBank(page);
 
     // Away and Back: no file is asked for twice, and nothing else is asked for.
@@ -423,7 +423,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/assignments/);
     await expectRubricBank(page);
-    expect(printAsked(asked)).toEqual(RUBRIC);
+    expect(printAsked(asked)).toEqual(built(RUBRIC));
     expect(errors).toEqual([]);
   });
 
@@ -455,10 +455,10 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectPrintGrades(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT]));
     // Pressed again on the same load: not asked for again.
     await expectPrintGrades(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT]));
 
     await page.reload();
     await expectPrintGrades(page);
@@ -483,7 +483,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectCopySetup(page, 'Copy Grading Setup…');
-    expect(printAsked(asked)).toEqual(SETUP_COPY);
+    expect(printAsked(asked)).toEqual(built(SETUP_COPY));
     await expectCopySetup(page, 'Copy From Another Class');
 
     // A reload, then Copy From Another Class first.
@@ -504,16 +504,16 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
     await page.waitForLoadState('networkidle');
     expect(printAsked(asked)).toEqual([]);
     await expectSlips(page, students);
-    expect(printAsked(asked)).toEqual([QR]);
+    expect(printAsked(asked)).toEqual(built([QR]));
     // Printed again: not asked for again.
     await expectSlips(page, students);
-    expect(printAsked(asked)).toEqual([QR]);
+    expect(printAsked(asked)).toEqual(built([QR]));
     expect(errors).toEqual([]);
   });
 
   test('a file that cannot be fetched: a Could Not Open question, then Try Again works', async ({ page }) => {
     await demoClass(page);
-    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.js'].map(f => builtFile(f)));
+    const blocked = new Set([GRADES_PRINT, QR, '/teacher/rubric-bank.ts'].map(f => builtFile(f)));
     await page.route(
       url => blocked.has(url.pathname),
       route => (blocked.has(new URL(route.request().url()).pathname) ? route.abort() : route.continue()),
@@ -551,7 +551,7 @@ test.describe('Print, QR and the Rubric Bank load where they are used', () => {
       'object',
       'undefined',
     ]);
-    blocked.delete(builtFile('/teacher/rubric-bank.js'));
+    blocked.delete(builtFile('/teacher/rubric-bank.ts'));
     await alert.getByRole('button', { name: 'Try Again' }).click();
     await expectRubricBank(page);
   });
@@ -588,7 +588,7 @@ test.describe('Print, QR and the Rubric Bank, signed in', () => {
     await expectPrintGrades(page);
     await page.evaluate(r => window.Router.navigate(r), '/assignments');
     await expectRubricBank(page);
-    expect(printAsked(asked)).toEqual([GRADES_PRINT, ...RUBRIC]);
+    expect(printAsked(asked)).toEqual(built([GRADES_PRINT, ...RUBRIC]));
 
     await gotoApp(page, '/assignments');
     await expectRubricBank(page);

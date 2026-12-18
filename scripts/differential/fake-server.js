@@ -22,7 +22,7 @@
  *   Returned rows: each time a write lands it takes the rows the device
  *   holds then as its own, and list_course_grade_returns answers with them.
  *   A write that fails or is refused leaves the server's rows as they were.
- *   The rule that makes a row is the device's (shared/grade-state.js); the
+ *   The rule that makes a row is the device's (shared/grade-state.ts); the
  *   fake does not work it out a second time. return_grades and return_work
  *   answer as live; one can be told to refuse (window.__diffRefuseReturns),
  *   which is how the run reaches the outbox's refusal handling. Send Work,

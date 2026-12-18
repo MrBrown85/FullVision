@@ -1,5 +1,5 @@
 /**
- * shared/photo-shrink.js and shared/photo-queue.js in a real browser.
+ * shared/photo-shrink.ts and shared/photo-queue.ts in a real browser.
  *
  * The unit tests (tests/photo-shrink.test.js, tests/photo-queue.test.js) run
  * both modules against fakes. These check what only a browser can: a real
@@ -12,9 +12,11 @@
  */
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { codeOf } from '../scripts/source-code.mjs';
 
-const SHRINK = path.resolve(__dirname, '../shared/photo-shrink.js');
-const QUEUE = path.resolve(__dirname, '../shared/photo-queue.js');
+const SHRINK = path.resolve(__dirname, '../shared/photo-shrink.ts');
+const QUEUE = path.resolve(__dirname, '../shared/photo-queue.ts');
 
 const COURSE = '11111111-1111-4111-8111-111111111111';
 const ASSESSMENT = '22222222-2222-4222-8222-222222222222';
@@ -135,9 +137,10 @@ async function openBlank(page) {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Photo modules</title>' }),
   );
   await page.goto('/photo-modules-blank');
-  // Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
-  await page.addScriptTag({ path: SHRINK, type: 'module' });
-  await page.addScriptTag({ path: QUEUE, type: 'module' });
+  /* Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
+     They are TypeScript, which a browser cannot run: each goes in with its types taken out (scripts/source-code.mjs). */
+  for (const file of [SHRINK, QUEUE])
+    await page.addScriptTag({ content: codeOf(file, readFileSync(file, 'utf-8')), type: 'module' });
   await page.waitForFunction(() => window.PhotoShrink && window.PhotoQueue);
   await page.evaluate(pageHelpers);
 }

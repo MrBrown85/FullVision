@@ -1,0 +1,9 @@
+{
+  "lines": 434,
+  "functions": {
+    "_migrateRubricScoreKeys": 61,
+    "restoreScoreCells": 51,
+    "saveScores": 78,
+    "sortStudents": 65
+  }
+}

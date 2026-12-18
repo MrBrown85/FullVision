@@ -125,7 +125,7 @@ test.describe('Reflections — persistence across sign-out', () => {
     expect(row.confidence).toBe(4);
   });
 
-  // Clearing a reflection (teacher/page-student.js saveReflField) saves an
+  // Clearing a reflection (teacher/page-student.ts saveReflField) saves an
   // empty body and no confidence: upsert_reflection never deletes, so the
   // row stays empty and every reader treats it as no reflection. What must
   // reach the database is that neither the text nor the confidence is left.

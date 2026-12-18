@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { PHONE } from './student-card-fake.js';
 
-/* Save or Print on an open handout (shared/handout-out.js,
-   shared/handout-pdf.js), in Demo Mode on a phone. A button at the right of
+/* Save or Print on an open handout (shared/handout-out.ts,
+   shared/handout-pdf.ts), in Demo Mode on a phone. A button at the right of
    the handout's top bar opens a sheet of two rows: Save to Phone and Print.
    The Quick Check's Study Guide has two pages (the site's own pictures).
    Nothing is sent: the print sheet and the share sheet are stood in for, and

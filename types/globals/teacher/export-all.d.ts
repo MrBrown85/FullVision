@@ -1,3 +1,3 @@
-// What teacher/export-all.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// What teacher/export-all.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var ExportAll: typeof import('../../../teacher/export-all.js').ExportAll;
+declare var ExportAll: typeof import('../../../teacher/export-all.ts').ExportAll;

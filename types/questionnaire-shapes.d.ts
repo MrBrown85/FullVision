@@ -1,35 +1,18 @@
-// Shapes for teacher/report-questionnaire.js, the Term Questionnaire's review screen, written so the
+// Shapes for teacher/report-questionnaire.ts, the Term Questionnaire's review screen, written so the
 // file passes `tsc --strict`. Each lists the fields that file reads or writes, taken from where the
-// objects are built: teacher/comment-bank.js (facts, draft, draftMeta, staleness, context) and this file's
+// objects are built: teacher/comment-bank.ts (facts, draft, draftMeta, staleness, context) and this file's
 // own rows, claims and own-sentence box. The data getters (getStudents, getStudentTermRating) are untyped,
 // so their results are cast at the call site to FvStudent and these. A bank object may carry more than
 // is listed (the index signature lets those through). No running code reads this.
 
 /** The pronouns of a student (ReportBlocks.getPronouns). */
-type QnPronouns = {
-  subj: string;
-  obj: string;
-  poss: string;
-  refl?: string;
-  verb?: string;
-  capSubj?: string;
-  onFile?: boolean;
-};
+type QnPronouns = CbPronouns;
 
 /** Who a comment is about, for the realiser (_whoOf). */
-interface QnWho {
-  name: string;
-  p?: QnPronouns | null;
-  onFile: boolean;
-}
+type QnWho = CbWho;
 
 /** A bank sentence (COMMENT_BANK.sentences) or one the teacher wrote (My Bank, a course set). */
-interface QnSentence {
-  id: string;
-  part?: string | null;
-  step?: string;
-  group?: string;
-  text?: string;
+interface QnSentence extends CbSentence {
   claims?: string[];
   mine?: boolean;
   needs?: string[];
@@ -39,34 +22,17 @@ interface QnSentence {
   setCase?: string;
   setComp?: string;
   general?: boolean;
-  [field: string]: any;
+  subjects?: string[];
+  standing?: string;
+  story?: string;
+  skill?: string;
 }
 
 /** A sentence of a draft (CommentBank.draft's sentences), also kept on its row as `raw`. */
-interface QnRaw {
-  id: string;
-  part?: string | null;
-  step?: string | null;
-  text: string;
-  toks?: unknown;
-  who?: QnWho;
-  classLine?: boolean;
-  kept?: boolean;
-  /** Set on a row's copy of the sentence; a draft's own has none. */
-  edited?: boolean;
-}
+type QnRaw = CbRaw;
 
 /** What a draft sentence's claims were checked against (CommentBank.provenance). */
-interface QnProv {
-  sentenceId?: string;
-  part?: string | null;
-  claims?: string[];
-  factKeys?: string[];
-  values?: Record<string, unknown>;
-  sources?: Record<string, unknown>;
-  classLine?: boolean;
-  kept?: boolean;
-}
+type QnProv = CbProv;
 
 /** One sentence of the comment on screen, as the Sentences card keeps it (the `_rows` map). */
 interface QnRow {
@@ -100,122 +66,33 @@ interface QnPart {
   steps: string[];
 }
 
-/** One scored competency in the facts (compsOf in teacher/comment-bank.js). */
-interface QnComp {
-  id: string;
-  name: string;
-  level: number;
-  start: number;
-  now: number;
-  since: string;
-  scores?: unknown[];
-  iCans?: unknown[];
-}
+/** One scored competency in the facts (compsOf in teacher/comment-bank.ts). */
+interface QnComp extends CbComp {}
 
 /** A piece of marked work in the facts. */
-interface QnWork {
-  id: string;
-  title: string;
-  d: string;
-  v: number;
-  pct: number | null;
-  note?: string;
-}
+interface QnWork extends CbWork {}
 
 /** What the comment says about the grade (facts.grade). */
-interface QnGrade {
-  mode: string;
-  letter: string | null;
-  pct: number | string | null;
-  next?: { min: number; letter: string } | null;
-  basis: string;
-  ieDeadline: string;
-  ieDeadlineOk: boolean;
-  ieAllowed?: boolean;
-  marked: { mine: number; all: number };
-  ell?: boolean;
-  iep?: boolean;
-  pieces?: unknown[];
-  termPieces?: unknown[];
-}
+interface QnGrade extends CbGrade {}
 
 /** What FullVision has for one student's report (CommentBank.facts). */
-interface QnFacts {
-  cid: string;
-  sid: string;
-  name: string;
-  first: string;
-  pronouns: QnPronouns;
-  comps: QnComp[];
-  work: QnWork[];
-  record: { total: number; handed: number; late: number; missing: number };
-  notHandedIn: { count?: number; [field: string]: any };
-  lastReport: { label: string; endsOn: string } | null;
-  grade: QnGrade;
-  levelText(v: number): string;
-  focusId: string | null;
-  habits: Record<string, number>;
-  absent: number | null;
-  late: number | null;
-  voice: {
-    goalStatus?: string;
-    profile?: Record<string, Record<string, { q?: { teacher_only?: boolean; prompt?: string } }>> | null;
-  };
-  overall: number;
-  family: Record<string, unknown>;
-  classLines: Record<string, unknown>;
-  [field: string]: any;
-}
+interface QnFacts extends CbFacts {}
 
 /** The bank's reading of the facts for one student (CommentBank.context). */
-interface QnCtx {
-  _f?: QnFacts;
-  _p?: QnPronouns;
-  _who?: QnWho;
-  _path?: string | null;
-  _extra?: QnSentence[];
-  name?: string;
-  picture?: unknown;
-  [field: string]: any;
+interface QnCtx extends CbCtx {
+  habitsExcellent?: string;
+  habitsGood?: string;
+  habitToBuild?: string;
+  habitsToBuild?: string;
 }
 
 /** A draft (CommentBank.draft, redrawHabits). */
-interface QnDraft {
-  text: string;
-  sentences: QnRaw[];
-  seed?: number;
-  provenance?: QnProv[];
-  ids?: string[];
-  habits?: { before: string; after: string };
-}
+type QnDraft = CbDraft;
 
 /** The record kept with a comment (term_rating.draft_meta, CommentBank.draftMeta). */
-interface QnMetaSentence {
-  id: string;
-  text: string;
-  step?: string;
-  edited?: boolean;
-  kept?: boolean;
-  class_line?: boolean;
-  earlier?: boolean;
-  values?: Record<string, unknown>;
-  sources?: Record<string, unknown>;
-}
-interface QnDraftMeta {
-  v?: number;
-  sentences?: QnMetaSentence[];
-  teacher_text?: string[];
-  name?: string;
-  pronouns?: QnPronouns | null;
-  pronoun_kept?: string[];
-  pronoun_ok?: string[];
-  name_kept?: string[];
-  grade_kept?: string[];
-  habit_choice?: unknown;
-  approved_at?: string;
-  facts_hash?: string;
-  [field: string]: any;
-}
+type QnMetaSentence = CbMetaSentence;
+/** What the rating holds: a record from before a field was added lacks it. */
+type QnDraftMeta = Partial<CbMeta>;
 
 /** One change an approved comment or a draft row shows (staleness, pronounChanges, nameChanges, claimChanges). */
 interface QnChange {
@@ -269,7 +146,7 @@ interface QnAttendance {
   lates: number | null;
   prevAbsences?: number | null;
   prevLates?: number | null;
-  [field: string]: any;
+  [field: string]: number | string | boolean | null | undefined; // also each field's PrevTerm and ThisTerm (shared/data-term-ratings.ts getTermAttendance)
 }
 
 /** What page-reports.js hands configure(). */
@@ -426,7 +303,7 @@ interface QnLine {
 
 /** A support line, with what it fits. */
 interface QnSupportLine extends QnLine {
-  fits: unknown[];
+  fits: string[];
 }
 
 /** A step of the draft (CommentBank.DRAFT_STEPS). */

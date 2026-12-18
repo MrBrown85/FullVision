@@ -258,7 +258,7 @@ test('the photos sentence fits a phone, and the Dashboard has no photo line', as
   await page.goto('/dashboard?manage=student-page&course=sci8');
   await expect(page.locator('#sp-photos-stay')).toBeVisible();
   // Read in one step: Student Cards draws Class Settings again when its list
-  // is read (teacher/student-cards.js), which can replace the sentence between
+  // is read (teacher/student-cards.ts), which can replace the sentence between
   // a locator's two calls. The sentence's right edge, once it is laid out.
   const right = () =>
     page.evaluate(() => {

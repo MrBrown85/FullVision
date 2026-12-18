@@ -1,6 +1,6 @@
 // The vitest settings for a mutation run (scripts/mutate.mjs): the repo's own (vitest.config.js) with two changes.
 // A plugin loads the mutant's text (FV_MUTATE_TEXT, a file the run rewrites before each mutant) whenever the file
-// under test (FV_MUTATE_TARGET) is imported: tests/setup.js imports shared/calc.js as an ES module, and other app
+// under test (FV_MUTATE_TARGET) is imported: tests/setup.js imports shared/calc.ts as an ES module, and other app
 // modules import it too. And one setup file in front, scripts/mutate/setup.mjs, which hands the same text to a test
 // that reads the file itself and records the functions a test file reached. Nothing else differs.
 import { defineConfig } from 'vitest/config';

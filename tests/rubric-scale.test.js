@@ -1,4 +1,4 @@
-// A rubric's own level columns (shared/rubric-scale.js): how a column is
+// A rubric's own level columns (shared/rubric-scale.ts): how a column is
 // stored and read back, and the editor's insert and remove.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';

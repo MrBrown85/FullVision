@@ -2,7 +2,7 @@
  * scripts/differential/page-init.js counts the page's real work still on its
  * way (window.__diffPending), so the differential run moves the clock only
  * when there is none. The router's on-demand modules load with import()
- * (teacher/router-imports.js), which is neither a tag nor a fetch: each
+ * (teacher/router-imports.ts), which is neither a tag nor a fetch: each
  * loader is counted while it is on its way. Seed 1's step 600 read the
  * Assignments roster with no grades because one was not (Dec 11 2026).
  */

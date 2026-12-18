@@ -25,7 +25,7 @@ export interface ResponseHelpers {
   today: string;
 }
 
-/** What rank (teacher/student-comps.js) reads of a competency: its level, scores, whether it has enough and its level as shown. */
+/** What rank (teacher/student-comps.ts) reads of a competency: its level, scores, whether it has enough and its level as shown. */
 export interface RankedComp {
   v: number;
   n: number;
@@ -33,7 +33,7 @@ export interface RankedComp {
   text: string;
 }
 
-/** One competency's bar on the student Overview (built in teacher/page-student.js). */
+/** One competency's bar on the student Overview (built in teacher/page-student.ts). */
 export interface CompBar extends RankedComp {
   id: string;
   name: string;
@@ -240,7 +240,7 @@ export interface WcDrawUi {
 /** What the main file keeps of the Teacher Comment card (ReportWcCard.parts). */
 export type WcCommentParts = ReturnType<typeof ReportWcCard.parts>;
 
-/** The state of the Print Sticker Sheets screen (teacher/scan-labels.js). */
+/** The state of the Print Sticker Sheets screen (teacher/scan-labels.ts). */
 export interface ScanLabelsState {
   cid: string;
   overlay: HTMLElement;

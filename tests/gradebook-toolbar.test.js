@@ -1,5 +1,5 @@
 /**
- * The Gradebook's toolbar and filter panel (teacher/gradebook-toolbar.js;
+ * The Gradebook's toolbar and filter panel (teacher/gradebook-toolbar.ts;
  * Colin, Nov 25: Search with Filter in its end, Show, a chip for each filter,
  * ⋯ and + New Assessment). What each part draws, by the page's state; the
  * layout, the keys and the point to preview are in e2e/gradebook-toolbar.spec.js.

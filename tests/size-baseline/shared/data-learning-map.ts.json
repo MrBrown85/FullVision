@@ -1,0 +1,7 @@
+{
+  "lines": 947,
+  "functions": {
+    "_persistLearningMapToCanonical": 209,
+    "_persistLearningMapToCanonical > _runListSave callback 1": 190
+  }
+}

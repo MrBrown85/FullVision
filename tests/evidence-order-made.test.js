@@ -3,10 +3,10 @@
  * means across a reload (S0-F1e: on the same date, the piece made later
  * counts later).
  *
- * shared/calc.js can only order by what the data layer holds:
+ * shared/calc.ts can only order by what the data layer holds:
  *
  * - A piece loaded from the server carries the server's created_at when the
- *   class bundle sends it (the loader keeps it; one line in shared/data.js).
+ *   class bundle sends it (the loader keeps it; one line in shared/data.ts).
  *   The bundle has sent it since 2026-11-10 (migration
  *   2026111001_assessment_created_at_in_bundle.sql). A bundle without it
  *   (an older copy, or a piece the server has no time for) leaves a loaded

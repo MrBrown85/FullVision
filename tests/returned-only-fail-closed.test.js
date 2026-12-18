@@ -4,7 +4,7 @@
  * returned grades only: a draft, and a page of blank grades that looks like
  * a real report.
  *
- * 1. A returned set in the wrong shape is refused. shared/calc.js takes only
+ * 1. A returned set in the wrong shape is refused. shared/calc.ts takes only
  *    a plain object of { studentId: [entries] }. A list, a Map, a promise or
  *    a student whose scores are not a list would otherwise read as "nobody
  *    has a score", with no error.

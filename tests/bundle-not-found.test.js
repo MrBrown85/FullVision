@@ -21,7 +21,7 @@ describe('bundle-not-found', () => {
   it('runs on /bundle/ files and nothing else', () => {
     for (const p of ['/bundle/app-C4OANh9S.js', '/bundle/none-00000000.js', '/bundle/app-1.css', '/bundle/a.js.map'])
       expect(edgeFunctionRuns(decls, 'bundle-not-found', p), p).toBe(true);
-    for (const p of ['/sw.js', '/login.html', '/dashboard', '/shared/data.js', '/assets/fonts/a.woff2'])
+    for (const p of ['/sw.js', '/login.html', '/dashboard', '/shared/data.ts', '/assets/fonts/a.woff2'])
       expect(edgeFunctionRuns(decls, 'bundle-not-found', p), p).toBe(false);
   });
 

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK } from './student-card-fake.js';
 
-/* A handout's pages on a card still to do, to swipe through (s/page-carousel.js;
+/* A handout's pages on a card still to do, to swipe through (s/page-carousel.ts;
    Colin, 2026-11-17: "it should look like Instagram"), in Demo Mode at phone
    and Chromebook size. The Quick Check is Missing with a two-page Study
    Guide; the Poster is due with its Poster Checklist. Nothing is sent. */

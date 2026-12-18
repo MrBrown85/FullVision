@@ -2,16 +2,16 @@
  * Handout files (Colin, Nov 17 2026: "+ Add a File"; migrations/
  * 2026111706_handout_files.sql; handouts-links-contract.md, "Handout files").
  *
- * - shared/handout-files.js: what a picked file is; a web page's pictures,
+ * - shared/handout-files.ts: what a picked file is; a web page's pictures,
  *   picked beside it, put inside it as data: addresses, and the ones it
  *   names that were not picked said by name; text kept as UTF-8; 20 MB.
- * - shared/data.js: Demo Mode keeps a file in the photo queue with its own
+ * - shared/data.ts: Demo Mode keeps a file in the photo queue with its own
  *   type and opens it from there; signed in, start_handout_file with a key,
  *   the file to its one path in the bucket handout-files with its type,
  *   finish_handout_file under the batch's key, and a 300-second link to
  *   open it, only at this class's and this handout's own name.
  * - The student's view: a file is For This Assignment's row that opens it.
- * - shared/handout-viewer.js: a text file through textContent only; a web
+ * - shared/handout-viewer.ts: a text file through textContent only; a web
  *   page in the sealed frame (sandbox without allow-same-origin), handed
  *   its text only when that frame says it is ready; a message from anyone
  *   else is not read. An EPUB's chapters, read with fflate.
@@ -30,11 +30,11 @@ import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const load = file => runInThisContext(appSource(resolve(root, file)), { filename: file });
-load('shared/offline-queue.js');
-load('shared/handout-files.js');
-load('shared/handout-viewer.js');
+load('shared/offline-queue.ts');
+load('shared/handout-files.ts');
+load('shared/handout-viewer.ts');
 load('vendor/fflate/fflate.min.js');
-const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.ts')) + '\n}';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const file = (name, body, type = '') => new File([body], name, { type });
@@ -74,7 +74,7 @@ function memoryStore() {
   };
 }
 
-/* ── shared/handout-files.js ─────────────────────────────────── */
+/* ── shared/handout-files.ts ─────────────────────────────────── */
 
 describe('what a picked file is', () => {
   it.each([
@@ -260,7 +260,7 @@ describe('in Demo Mode', () => {
       courseConfigs: { student_page_enabled: true },
     });
     COURSES[CID] = { id: CID, name: 'Socials 10', block: 'A', gradingSystem: 'proficiency', gradeLevel: '10' };
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
   });
@@ -489,7 +489,7 @@ describe('signed in, in a class whose student page is on', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['<p>from the server</p>']) }));
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     window.v2Queue.clear();
-    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.ts' });
     store = memoryStore();
     window.PhotoQueue.configure({ store });
     _workQueueWired = false;
@@ -596,7 +596,7 @@ describe('signed in, in a class whose student page is on', () => {
   });
 });
 
-/* ── shared/handout-viewer.js ─────────────────────────────────── */
+/* ── shared/handout-viewer.ts ─────────────────────────────────── */
 
 describe('the viewer', () => {
   let doc;

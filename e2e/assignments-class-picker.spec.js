@@ -1,6 +1,6 @@
 /**
  * The class picker and the sidebar button in a view that takes the student list's room (the Assignments
- * calendar and Bulk Edit: data-hides-student-list; teacher/student-list-keep.js). Demo Mode with a second
+ * calendar and Bulk Edit: data-hides-student-list; teacher/student-list-keep.ts). Demo Mode with a second
  * class.
  *
  * - In the calendar and Bulk Edit, with the list saved as shown and as hidden: the toolbar's class picker

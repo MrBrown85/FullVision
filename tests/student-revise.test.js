@@ -1,6 +1,6 @@
 /**
- * Revisions on the student's page (S11-F2; s/page-view.js, s/send.js,
- * s/feedback.js, shared/student-view.js): Needs Revision on its card, first
+ * Revisions on the student's page (S11-F2; s/page-view.ts, s/send.ts,
+ * s/feedback.ts, shared/student-view.ts): Needs Revision on its card, first
  * in To Do, and on Your Feedback; Hand In My Revision through the send
  * screens, then a Sent row on My Learning whose card has Unsend and Replace
  * only until grading starts; Before and After once the revision's grade is
@@ -179,6 +179,21 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     ]);
     // Never the teacher's name.
     expect(page.root().innerHTML).not.toMatch(/Rivera/);
+  });
+
+  it("the row test hook hands the page view to rowView, as the page does, so a due piece counts from the class's today", async () => {
+    const page = await demo();
+    const pv = page.run('StudentPageView');
+    const real = pv.rowView;
+    const seen = [];
+    pv.rowView = (p, view) => (seen.push(view), real(p, view));
+    try {
+      page.T.rowView(piece(page, 'demo-lab'));
+    } finally {
+      pv.rowView = real;
+    }
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
   });
 
   it('the list beside the cards and the Assignments tab say a revision was asked for', async () => {

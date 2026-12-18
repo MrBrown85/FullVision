@@ -350,7 +350,7 @@ test('switch on in Class Settings, a draft, Return, and a card for each student'
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   await expect.poll(async () => (await calls(page, 'return_grades')).length).toBe(1);
   const sent = (await calls(page, 'return_grades'))[0];
-  // It carries its age, so the newer of a Return and a Take Back wins (shared/change-age.js).
+  // It carries its age, so the newer of a Return and a Take Back wins (shared/change-age.ts).
   expect(Object.keys(sent).sort()).toEqual([
     'p_assessment_id',
     'p_enrollment_ids',

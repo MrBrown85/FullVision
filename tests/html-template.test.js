@@ -1,12 +1,12 @@
 /**
- * html`…`, raw() and setHtml() in shared/html.js (docs/screens.md): every value escaped for the place it sits,
+ * html`…`, raw() and setHtml() in shared/html.ts (docs/screens.md): every value escaped for the place it sits,
  * trusted markup only when marked, and a refusal wherever escaping cannot make a value safe.
  * Prettier leaves the markup in html`…` as written (.prettierrc), so each case here is the template as it reads.
  */
 import { describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { readFileSync } from 'node:fs';
-import { html, raw, setHtml, SafeHtml, esc } from '../shared/html.js';
+import { html, raw, setHtml, SafeHtml, esc } from '../shared/html.ts';
 
 // Strings that have broken out of a place in a page before: tags, quotes of both kinds, entities, a closing tag.
 const NASTY = [

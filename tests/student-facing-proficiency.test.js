@@ -53,14 +53,14 @@ const WORD = /Emerging|Developing|Proficient|Extending/;
 /* ── 1. The guard ───────────────────────────────────────────────── */
 
 const STUDENT_FACING = [
-  'teacher/report-blocks.js',
-  'teacher/report-legend.js',
-  'teacher/report-student-page.js',
-  'teacher/grade-report.js',
-  'teacher/report-feedback.js',
-  'teacher/report-feedback-cards.js',
-  'teacher/rubric-print.js',
-  'shared/student-view.js',
+  'teacher/report-blocks.ts',
+  'teacher/report-legend.ts',
+  'teacher/report-student-page.ts',
+  'teacher/grade-report.ts',
+  'teacher/report-feedback.ts',
+  'teacher/report-feedback-cards.ts',
+  'teacher/rubric-print.ts',
+  'shared/student-view.ts',
 ].concat(
   readdirSync(join(ROOT, 's'))
     .filter(f => f.endsWith('.js'))
@@ -82,24 +82,24 @@ const FIGURE_CALLS = [
 /* 'file needle' → how many there are today, and why each is not a level a
    student in a Proficiency or Both class reads as a figure. */
 const ALLOWED = {
-  "teacher/report-blocks.js ' / 4'": [2, 'Assignment Grades in a Letter class (_rowMarks), as before'],
-  'teacher/report-blocks.js levelFigure(': [2, 'the same two Letter-class marks'],
-  'teacher/report-blocks.js formatLevel(': [
+  "teacher/report-blocks.ts ' / 4'": [2, 'Assignment Grades in a Letter class (_rowMarks), as before'],
+  'teacher/report-blocks.ts levelFigure(': [2, 'the same two Letter-class marks'],
+  'teacher/report-blocks.ts formatLevel(': [
     4,
     'a Letter class only (_levelHtml, the override note, the Proficiency block), or the % of a Both class (_levelHtml)',
   ],
-  'teacher/report-legend.js formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
-  'teacher/report-blocks.js formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
-  'teacher/grade-report.js levelFigure(': [
+  'teacher/report-legend.ts formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
+  'teacher/report-blocks.ts formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
+  'teacher/grade-report.ts levelFigure(': [
     2,
     'the Assessments list in a Letter class: a piece, and a piece’s mark on one competency (By Competency)',
   ],
-  'teacher/grade-report.js formatLevelAs(': [
+  'teacher/grade-report.ts formatLevelAs(': [
     2,
     "always 'percent': a piece's % on one competency, Letter or Both class",
   ],
-  'shared/student-view.js formatLevel(': [2, 'My Learning in a Letter class: the %'],
-  'shared/student-view.js studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
+  'shared/student-view.ts formatLevel(': [2, 'My Learning in a Letter class: the %'],
+  'shared/student-view.ts studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
 };
 
 /* Comments blanked, so a comment can name what it must not call. */
@@ -132,7 +132,7 @@ describe('the guard: student-facing files build no level as a figure', () => {
           key +
           ': ' +
           found[key] +
-          ' (a student reads a proficiency: use studentLevelText, studentMarkText, studentGradeText, studentGroupGradeText, studentLevelChange or studentLevelBarPercent from shared/calc.js)',
+          ' (a student reads a proficiency: use studentLevelText, studentMarkText, studentGradeText, studentGroupGradeText, studentLevelChange or studentLevelBarPercent from shared/calc.ts)',
       );
     expect(over).toEqual([]);
   });
@@ -235,7 +235,7 @@ function draw(cid) {
   return out;
 }
 
-/* The student page as the student sees it (s/page-view.js): Assignments'
+/* The student page as the student sees it (s/page-view.ts): Assignments'
    two segments, My Learning with its grade and Your Work, and Your
    Feedback and The Whole Rubric on every returned piece. */
 function pageScreens(view) {

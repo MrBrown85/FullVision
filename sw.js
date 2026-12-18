@@ -60,7 +60,7 @@ const PRECACHE_URLS = [
   // used.
   '/vendor/pdfjs/pdf.min.js',
   '/vendor/pdfjs/pdf.worker.min.js',
-  // Making a recording smaller on the device (shared/audio-squeeze.js, slice A12): its worker and what the
+  // Making a recording smaller on the device (shared/audio-squeeze.ts, slice A12): its worker and what the
   // worker loads. libopus itself (vendor/opus/opus.wasm, 310 KB) is not here: it is fetched the first time a
   // recording is squeezed, so a visitor who never records never downloads it.
   '/shared/audio-squeeze-worker.js',
@@ -74,36 +74,36 @@ const PRECACHE_URLS = [
   '/vendor/sentry/bundle.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
-  '/s/keyboard-settle.js',
-  '/s/home-screen-card.js',
+  '/s/keyboard-settle.ts',
+  '/s/home-screen-card.ts',
   '/s/home-screen-card.css',
-  '/shared/writing-paste-lines.js',
-  '/shared/writing-paste.js',
-  '/s/writing-edit.js',
-  '/s/writing-keys.js',
-  '/s/writing-view.js',
-  '/s/writing-drafts.js',
-  '/s/writing.js',
+  '/shared/writing-paste-lines.ts',
+  '/shared/writing-paste.ts',
+  '/s/writing-edit.ts',
+  '/s/writing-keys.ts',
+  '/s/writing-view.ts',
+  '/s/writing-drafts.ts',
+  '/s/writing.ts',
   '/s/writing.css',
-  '/s/writing-returned.js',
+  '/s/writing-returned.ts',
   // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
   // still becomes writing.
-  '/shared/word-writing.js',
-  '/shared/word-equations.js',
+  '/shared/word-writing.ts',
+  '/shared/word-equations.ts',
   '/vendor/mammoth/mammoth.browser.min.js',
-  '/s/feedback.js',
-  '/s/handouts.js',
-  '/s/reflect.js',
+  '/s/feedback.ts',
+  '/s/handouts.ts',
+  '/s/reflect.ts',
   // Teacher desktop
   '/teacher/app.html',
-  '/teacher/report-sheets.js',
-  '/teacher/report-issues.js',
+  '/teacher/report-sheets.ts',
+  '/teacher/report-issues.ts',
   '/shared/comment-bank.js',
   // Demo Mode's sample class (DEFAULT_COURSES) is read from this file on
   // every start, never from the saved classes, so an offline start needs
-  // it. The address is exactly the one shared/data-demo.js _loadSeedScript imports.
+  // it. The address is exactly the one shared/data-demo.ts _loadSeedScript imports.
   '/shared/seed-data.js',
-  '/shared/class-copies-idb.js', // imported when a teacher signs in (shared/class-copies.js enable)
+  '/shared/class-copies-idb.ts', // imported when a teacher signs in (shared/class-copies.ts enable)
   '/shared/bank-core-competencies.js',
   // Loaded on demand, never by a page's tags, and needed offline: without
   // them an offline teacher gets other words, not an error. Generate drafts
@@ -114,57 +114,57 @@ const PRECACHE_URLS = [
   '/shared/bank-sets.js',
   '/shared/bank-proficiency.js',
   '/vendor/exceljs.min.js',
-  '/teacher/report-qn-browse-cases.js',
-  '/teacher/report-qn-voice-observations.js',
-  '/teacher/report-qn-motion.js',
-  '/teacher/report-wc-parts.js',
-  '/teacher/report-wc-look.js',
-  '/teacher/report-wc-boxes-more.js',
-  '/teacher/report-wc-boxes.js',
-  '/teacher/report-wc-habits.js',
-  '/teacher/report-wc-draw.js',
-  '/teacher/report-wc-comment.js',
-  '/teacher/report-wc-class.js',
-  '/teacher/report-wc-card.js',
-  '/teacher/report-wc-host.js',
-  '/teacher/report-wc-env.js',
-  '/teacher/report-wc-act.js',
-  '/teacher/report-wc.js',
-  '/teacher/report-questionnaire.js',
-  '/teacher/grade-report.js',
-  '/teacher/report-preview.js',
+  '/teacher/report-qn-browse-cases.ts',
+  '/teacher/report-qn-voice-observations.ts',
+  '/teacher/report-qn-motion.ts',
+  '/teacher/report-wc-parts.ts',
+  '/teacher/report-wc-look.ts',
+  '/teacher/report-wc-boxes-more.ts',
+  '/teacher/report-wc-boxes.ts',
+  '/teacher/report-wc-habits.ts',
+  '/teacher/report-wc-draw.ts',
+  '/teacher/report-wc-comment.ts',
+  '/teacher/report-wc-class.ts',
+  '/teacher/report-wc-card.ts',
+  '/teacher/report-wc-host.ts',
+  '/teacher/report-wc-env.ts',
+  '/teacher/report-wc-act.ts',
+  '/teacher/report-wc.ts',
+  '/teacher/report-questionnaire.ts',
+  '/teacher/grade-report.ts',
+  '/teacher/report-preview.ts',
   '/vendor/qrcode.js',
   // Sticker sheets (B4): jsQR and the worker that reads with it, fetched only when a scan is read.
   '/vendor/jsqr/jsQR.js',
   '/shared/scan-label-worker.js',
-  '/teacher/report-feedback.js',
-  '/teacher/report-feedback-cards.js',
-  '/teacher/report-feedback-recording.js',
-  '/teacher/report-one.js',
-  '/teacher/report-one-panel.js',
-  '/teacher/report-one-opts.js',
-  '/teacher/report-one-page.js',
-  '/teacher/report-one-comment.js',
-  '/teacher/report-one-word-ops.js',
-  '/teacher/report-one-words.js',
-  '/teacher/report-one-copy.js',
-  '/teacher/report-one-undo.js',
-  '/teacher/report-one-zoom.js',
-  '/teacher/report-one-head.js',
-  '/teacher/report-print-paper.js',
-  '/teacher/report-print-box.js',
-  '/teacher/report-toolbar.js',
-  '/teacher/grades-print.js',
-  '/teacher/rubric-library.js',
-  '/teacher/rubric-bank.js',
-  '/teacher/grading-setup-copy.js',
-  '/teacher/grading-setup-copy-dialog.js',
-  '/teacher/page-reports.js',
+  '/teacher/report-feedback.ts',
+  '/teacher/report-feedback-cards.ts',
+  '/teacher/report-feedback-recording.ts',
+  '/teacher/report-one.ts',
+  '/teacher/report-one-panel.ts',
+  '/teacher/report-one-opts.ts',
+  '/teacher/report-one-page.ts',
+  '/teacher/report-one-comment.ts',
+  '/teacher/report-one-word-ops.ts',
+  '/teacher/report-one-words.ts',
+  '/teacher/report-one-copy.ts',
+  '/teacher/report-one-undo.ts',
+  '/teacher/report-one-zoom.ts',
+  '/teacher/report-one-head.ts',
+  '/teacher/report-print-paper.ts',
+  '/teacher/report-print-box.ts',
+  '/teacher/report-toolbar.ts',
+  '/teacher/grades-print.ts',
+  '/teacher/rubric-library.ts',
+  '/teacher/rubric-bank.ts',
+  '/teacher/grading-setup-copy.ts',
+  '/teacher/grading-setup-copy-dialog.ts',
+  '/teacher/page-reports.ts',
   // Teacher mobile
   '/teacher-mobile/index.html',
 ];
 
-// The desktop app's pages (teacher/router.js _routes). Each is app.html under
+// The desktop app's pages (teacher/router.ts _routes). Each is app.html under
 // another address, so one cached copy serves them all: the copy is stored as
 // /teacher/app.html, and an offline reload of /gradebook?course=… gets it.
 const APP_SHELL = '/teacher/app.html';
@@ -511,7 +511,7 @@ function isInstalledFile(url) {
 // ── An install that is gone ──
 //
 // Sign Out and Leave Demo Mode delete every cache on the device
-// (shared/supabase.js signOut), this release's install with them, and the
+// (shared/supabase.ts signOut), this release's install with them, and the
 // browser does not run an install again until the next release. So the worker
 // does. When a page of this release asks for an installed file and the copy
 // is missing, it looks for the record a finished install writes last and,
@@ -653,7 +653,7 @@ self.addEventListener('fetch', event => {
     return; // Let the browser handle it normally
   }
 
-  // The transcript model and its runtime (shared/transcribe.js) keep their
+  // The transcript model and its runtime (shared/transcribe.ts) keep their
   // own copy in Cache Storage; a second 90 MB copy here would be waste.
   if (url.pathname.startsWith('/models/') || url.pathname.endsWith('/ort-wasm-simd-threaded.wasm')) {
     return;
@@ -758,7 +758,7 @@ pushScope.addEventListener('notificationclick', (/** @type {any} */ event) => {
 
 // The browser replaced or ended this device's subscription (it expired, or
 // the push service rotated it): subscribe again with the same server key. The
-// server is told the next time the app opens (shared/app-badge-teacher.js
+// server is told the next time the app opens (shared/app-badge-teacher.ts
 // connect), and the old address is deleted when the push service refuses it.
 async function resubscribe(event) {
   const old = event.oldSubscription;

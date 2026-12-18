@@ -11,7 +11,7 @@
  * criterion then sat in that place: a criterion added in its stead, or one the teacher had scored already,
  * whose score it overwrote (upsert_rubric_score takes no key and overwrites by student, piece and criterion).
  *
- * The rule (shared/rubric-rows-as-sent.js): a new row is matched against what the save that made it sent,
+ * The rule (shared/rubric-rows-as-sent.ts): a new row is matched against what the save that made it sent,
  * never against the rubric as it is now. A score on a criterion the teacher removed before it landed goes with
  * the criterion, as its scores would. When the rubric changed some other way after the save, no row is
  * certain: the score waits on the failed list, where the sync dot shows it, and lands on nothing.
@@ -28,9 +28,9 @@ import { runInThisContext } from 'vm';
 import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
 // The read-back keeps the reads it has begun, and the ones it owes, in its module's own memory: a reload starts anew.
-const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
+const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.ts')) + '\n})();';
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR = '22222222-2222-4222-8222-222222222222';
@@ -237,7 +237,7 @@ var TABS = [];
 // localStorage; offline until the test says.
 function loadQueueModule() {
   setOnline(false);
-  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.ts' });
   TABS.push(window.v2Queue);
   return window.v2Queue;
 }
@@ -254,7 +254,7 @@ function resetSession() {
   _serverState = {};
   Object.keys(_listSaves).forEach(key => delete _listSaves[key]);
   // A new page owes no read-backs: the module's own memory starts anew.
-  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
+  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.ts' });
   _idRekeys = {};
   _localWrites = {};
   _refreshState = {};

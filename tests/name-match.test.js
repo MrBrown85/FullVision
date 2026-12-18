@@ -1,5 +1,5 @@
 /**
- * NameMatch (shared/name-match.js): which student a file is named for, in
+ * NameMatch (shared/name-match.ts): which student a file is named for, in
  * Add Work for the Class (B3). Every 'one' below is a match a careful
  * teacher would call certain; anything doubtful is 'close' or 'many'.
  */

@@ -2,7 +2,7 @@
  * The phone's screens that open a whole page of student work (Full Screen,
  * the class list's peek, Mark Up) show the page's thumbnail at once when it
  * is in memory, with no request for it, and the whole page takes its place
- * when it is in (shared/work-thumbs.js data-work-first). Demo Mode's
+ * when it is in (shared/work-thumbs.ts data-work-first). Demo Mode's
  * Science 8: Light Refraction Lab has work waiting; Cell Microscope Lab has
  * a page with marks.
  */
@@ -55,7 +55,7 @@ const answerPages = async () => {
   await settle();
 };
 
-// A thumbnail another screen showed and let go: kept in memory (shared/work-kept.js).
+// A thumbnail another screen showed and let go: kept in memory (shared/work-kept.ts).
 async function keepThumb(file) {
   const box = document.createElement('div');
   box.innerHTML = '<img data-work-pic>';
@@ -143,10 +143,10 @@ describe('the class list’s peek', () => {
     wasElement = globalThis.Element;
     globalThis.Element = document.defaultView.Element; // grade-look.js asks the target instanceof Element
     // Its hold-to-peek listens on the document it loads with: this test page's.
-    runInThisContext(appSource('teacher-mobile/grade-look.js'), { filename: 'teacher-mobile/grade-look.js' });
+    runInThisContext(appSource('teacher-mobile/grade-look.ts'), { filename: 'teacher-mobile/grade-look.ts' });
     // tab-grade.js is a module that imports grade-look.js, so it tells the copy loaded with the app which class
     // the bar is for. Run its text too, so it reads the copy just loaded (appSource: its imports are globals).
-    runInThisContext(appSource('teacher-mobile/tab-grade.js'), { filename: 'teacher-mobile/tab-grade.js' });
+    runInThisContext(appSource('teacher-mobile/tab-grade.ts'), { filename: 'teacher-mobile/tab-grade.ts' });
   });
   afterEach(() => {
     globalThis.Element = wasElement;

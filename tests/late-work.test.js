@@ -1,5 +1,5 @@
 /**
- * shared/late-work.js: Late Work's choices, the words for one piece's setting,
+ * shared/late-work.ts: Late Work's choices, the words for one piece's setting,
  * whether students can send to a piece today, and setting it with Undo
  * (docs/plans/assignments-calendar-plan.md, slice A1). Demo Mode keeps the
  * settings with its sample work, as saveAssessmentStudentWork does.
@@ -78,7 +78,7 @@ describe('words', () => {
     expect(LateWork.words(CID, B)).toBe('Until ' + formatShortDate(day(9), today));
   });
 
-  it('read an Until day before the due date as Yes, Marked Late (shared/data-work-until.js)', () => {
+  it('read an Until day before the due date as Yes, Marked Late (shared/data-work-until.ts)', () => {
     work(B, { after_due: 'until', accept_until: day(9) });
     due(B, day(20));
     expect(LateWork.setting(CID, B)).toEqual({ after_due: 'keep', accept_until: null });

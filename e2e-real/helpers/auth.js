@@ -61,7 +61,7 @@ export async function waitForDashboard(page) {
  */
 export async function signOut(page) {
   // window.signOut resolves { unsent: n } and stays signed in when writes
-  // are still queued or have failed (shared/supabase.js): the app asks the
+  // are still queued or have failed (shared/supabase.ts): the app asks the
   // teacher first. A test never forces past that, since the unsent write is
   // exactly the data loss these specs look for: it fails, naming each write.
   const leaving = page.waitForURL('**/login.html', { timeout: 15_000 });
