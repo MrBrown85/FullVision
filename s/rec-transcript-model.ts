@@ -5,6 +5,14 @@
    kept. The words of the screens are in s/rec-transcript-view.js. */
 import type { RecTrView } from './rec-transcript.ts';
 import type { RecTrPart, RecTrProgress } from './rec-transcript-run.ts';
+/** One part's card on the transcript screen. */
+export interface RecTrSection {
+  part: RecPart;
+  n: number;
+  start: number;
+  lines: RecTranscript['lines'];
+}
+
 export const RecTranscriptModel = (function () {
   'use strict';
 

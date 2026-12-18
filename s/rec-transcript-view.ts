@@ -7,7 +7,8 @@ import type { RecScreen } from './rec.ts';
    progress rows of the making screen (update) and the lit line (lit).
    Everything typed, spoken or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
-import type { RecTrView } from './rec-transcript.ts';
+import type { RecTrView, RecTrDone } from './rec-transcript.ts';
+import type { RecTrSection } from './rec-transcript-model.ts';
 import type { RecTrPart } from './rec-transcript-run.ts';
 export const RecTranscriptView = (function () {
   'use strict';
@@ -202,7 +203,7 @@ export const RecTranscriptView = (function () {
   /**
    * One line of the transcript, a button that plays from there.
    **/
-  function lineButton(l: any, i: number) {
+  function lineButton(l: RecTranscript['lines'][number], i: number) {
     return (
       '<button type="button" class="sp-trs-line" data-act="rec-tr-line" data-i="' +
       i +
@@ -219,11 +220,11 @@ export const RecTranscriptView = (function () {
    *@param s a section
    * @param count runs through the lines
    */
-  function section(rec: Recording, s: any, count: { n: number }) {
+  function section(rec: Recording, s: RecTrSection, count: { n: number }) {
     let M = window.RecordingModel;
     let c = M.colour(rec.members, s.part.by, rec.me);
     let lines = s.lines.length
-      ? s.lines.map((l: any) => lineButton(l, count.n++)).join('')
+      ? s.lines.map(l => lineButton(l, count.n++)).join('')
       : '<p class="sp-trs-none">No words were found in this part.</p>';
     return (
       '<section class="sp-rec-card sp-trs-card"><div class="sp-trs-head"><span class="sp-trs-chip" style="color:' +
@@ -257,7 +258,7 @@ export const RecTranscriptView = (function () {
    * Your Transcript (artboard 37).
    *@param tr the kept transcript { transcript, lang, send }
    */
-  function transcript(R: RecScreen, tr: any) {
+  function transcript(R: RecScreen, tr: RecTrDone) {
     let count = { n: 0 };
     let chip = '<span class="sp-trs-only">' + glyph('lock', 13) + esc('This ' + device() + ' Only') + '</span>';
     return (
@@ -281,8 +282,8 @@ export const RecTranscriptView = (function () {
    * Lights the line at index `i` (-1 for none) on the drawn screen, and scrolls it into view when it moves.
    **/
   function lit(root: ParentNode, i: number, follow: boolean) {
-    root.querySelectorAll('.sp-trs-line').forEach(function (el: any) {
-      let on = +el.dataset.i === i;
+    root.querySelectorAll<HTMLElement>('.sp-trs-line').forEach(function (el) {
+      let on = +el.dataset.i! === i;
       if (on === el.classList.contains('is-lit')) return;
       el.classList.toggle('is-lit', on);
       if (on) el.setAttribute('aria-current', 'true');

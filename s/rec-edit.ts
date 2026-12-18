@@ -102,7 +102,7 @@ export const RecEdit = (function () {
 
   /** The screen.*/
   function html(R: RecScreen) {
-    return window.RecEditView.html(R.edit);
+    return window.RecEditView.html(R.edit!);
   }
 
   /** Leaves Edit a Part for Your Recording.*/

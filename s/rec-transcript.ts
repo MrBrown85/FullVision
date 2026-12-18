@@ -330,7 +330,7 @@ export const RecTranscript = (function () {
     let body = '';
     if (R && R.rec && v && v.phase === 'making') body = V.making(v, v.parts, R.title);
     else if (R && R.rec && v && v.phase === 'failed') body = V.failed(v.err, !!v.again);
-    else if (R && R.rec && mine(R)) body = V.transcript(R, mine(R));
+    else if (R && R.rec && mine(R)) body = V.transcript(R, mine(R)!);
     else body = window.RecUi.nav({ back: 'rec-tr-back', title: 'Transcript' });
     return '<main class="sp-main sp-rec"><div class="sp-rec-tr">' + body + '</div></main>';
   }

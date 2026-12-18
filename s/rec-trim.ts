@@ -14,25 +14,25 @@ import type { RecScreen } from './rec.ts';
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
-import type { RecTake } from './rec-flow.ts';
+import type { RecTake, RecPending } from './rec-flow.ts';
 export const RecTrim = (function () {
   'use strict';
   var S: StudentPageState | null = null;
 
   /** What would be trimmed from a take, or null: { keep, gone }.*/
-  function of(take: any) {
+  function of(take: RecTake | RecPending | null) {
     if (!take || take.pending || take.trimOff) return null;
     return window.RecEditMath.silence(take.ms || 0, take.lead || 0, take.tail || 0);
   }
 
   /** The kept ranges of a take as it will be played and saved.*/
-  function keepOf(take: any) {
+  function keepOf(take: RecTake) {
     var t = of(take);
     return t ? t.keep : [[0, take.ms]];
   }
 
   /** The length of a take as it will be kept.*/
-  function lengthOf(take: any) {
+  function lengthOf(take: RecTake) {
     var t = of(take);
     return t ? Math.max(0, take.ms - t.gone) : take.ms;
   }
@@ -56,7 +56,7 @@ export const RecTrim = (function () {
   /**
    * A part has just gone up: its trim is saved. Resolves with the part either way.
    **/
-  function apply(aid: string, take: any, part: RecPart) {
+  function apply(aid: string, take: RecTake, part: RecPart) {
     var t = of(take);
     if (!t) return Promise.resolve(part);
     return window.RecData.updatePart(aid, part.id, { keep: t.keep }).then(

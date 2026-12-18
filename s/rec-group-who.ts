@@ -90,8 +90,8 @@ export const RecGroupWho = (function () {
     var p = R.rec.parts.filter(x => x.id === R.sheet)[0];
     if (!sheet || !p) return;
     var ids: string[] = [];
-    sheet.querySelectorAll('.sp-rec-who-in').forEach(function (b: any) {
-      if (b.checked) ids.push(b.getAttribute('data-who'));
+    sheet.querySelectorAll<HTMLInputElement>('.sp-rec-who-in').forEach(function (b) {
+      if (b.checked) ids.push(b.getAttribute('data-who')!);
     });
     var before = p.speakers;
     p.speakers = ids;
