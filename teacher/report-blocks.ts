@@ -32,7 +32,7 @@ export const ReportBlocks = (function () {
      ReportScores.withReportScores every time it is called, from a click, a
      timer or another module alike, so no block reads a grade outside it.
      A block drawn for another surface (a phone copy) takes that one's set. */
-  const _inReportScores = <F>(fn: F): F => (ReportScores as any).scoped('progress', fn);
+  const _inReportScores = <F extends (...a: never[]) => unknown>(fn: F): F => ReportScores.scoped('progress', fn);
   var renderReportBlock = _inReportScores(renderReportBlockBare);
   var focusArea = _inReportScores(focusAreaBare);
   var renderBlockHeader = _inReportScores(renderBlockHeaderBare);
@@ -1099,7 +1099,7 @@ export const ReportBlocks = (function () {
      render; they are kept until the current task ends (scores can't change
      inside it). The key holds the set of scores in use, so a level read
      from returned grades is never given to a report on all work. */
-  let _passCache: { [s: string]: any } | null = null;
+  let _passCache: { [s: string]: unknown } | null = null;
   function _pass<T>(key: string, make: () => T): T {
     key = ReportScores.setInUse() + '#' + key;
     if (!_passCache) {
@@ -1107,7 +1107,7 @@ export const ReportBlocks = (function () {
       Promise.resolve().then(() => (_passCache = null));
     }
     if (!(key in _passCache)) _passCache[key] = make();
-    return _passCache[key];
+    return _passCache[key] as T;
   }
   function _lastReportLevels(cid: string, sid: string, sections: FvSection[]) {
     const now = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
@@ -2154,7 +2154,7 @@ export const ReportBlocks = (function () {
     // competencies; a dash when none passes.
     const secs = _reportSections(cid);
     const bank = typeof CommentBank !== 'undefined' ? CommentBank : null;
-    const comps = bank ? (bank as any).compsOf(cid, student) : [];
+    const comps = bank ? bank.compsOf(cid, student) : [];
     const secOf = (c: { id: string } | null | undefined) => (c ? secs.find(s => s.id === c.id) || null : null);
     const name = (sec: FvSection | null) => (sec ? esc(sec.shortName || sec.name) : '\u2014');
     const strongest = bank ? secOf(bank.strongestOf(comps)[0]) : null;
@@ -2299,9 +2299,14 @@ export const ReportBlocks = (function () {
       options.strength !== false &&
       profile.about &&
       profile.about.goodAt &&
-      (profile.about.goodAt as { v?: any }).v
+      (profile.about.goodAt as { v?: Parameters<typeof _voiceText>[0] }).v
     ) {
-      left.push(item("What I'm good at as a learner", quote(_voiceText((profile.about.goodAt as { v?: any }).v))));
+      left.push(
+        item(
+          "What I'm good at as a learner",
+          quote(_voiceText((profile.about.goodAt as { v?: Parameters<typeof _voiceText>[0] }).v)),
+        ),
+      );
       sources.push('About Me');
     }
     if (options.core !== false) {

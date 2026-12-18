@@ -158,14 +158,14 @@
    */
   /** A click in the box: a menu item, a menu value, a choice, a button.
    */
-  function _click(overlay: HTMLElement, h: any, e: MouseEvent) {
+  function _click(overlay: HTMLElement, h: PbHandlers, e: MouseEvent) {
     var t = e.target as HTMLElement;
     var item = (t.closest ? t.closest('[data-menu-item]') : null) as HTMLElement | null;
     var menu = document.getElementById(MENU_ID);
     if (item && menu) {
       var key = menu.dataset.for;
       closeMenu(false);
-      h.pick(key, item.dataset.menuItem);
+      h.pick(key as string, item.dataset.menuItem as string);
       var back = document.getElementById('pb-' + key) as HTMLButtonElement | null;
       if (back && !back.disabled) back.focus();
       return;
@@ -178,7 +178,7 @@
       if (!menuBtn || same) return;
     }
     if (menuBtn) {
-      var m = h.menu(menuBtn.dataset.menu);
+      var m = h.menu(menuBtn.dataset.menu as string);
       openMenu(overlay, menuBtn, m.items, m.value);
       return;
     }
@@ -187,7 +187,7 @@
     var seg = (t.closest ? t.closest('[data-seg]') : null) as HTMLButtonElement | null;
     if (seg && !seg.disabled) {
       segSelect(seg);
-      h.seg(seg.dataset.seg, seg.dataset.value);
+      h.seg(seg.dataset.seg as string, seg.dataset.value as string);
       return;
     }
     var btn = (t.closest ? t.closest('[data-pb]') : null) as HTMLElement | null;
@@ -199,7 +199,7 @@
 
   /** Keys in the box: an open menu, Down on a value, arrows in a switch, Tab.
    */
-  function _keydown(overlay: HTMLElement, h: any, e: KeyboardEvent) {
+  function _keydown(overlay: HTMLElement, h: PbHandlers, e: KeyboardEvent) {
     if (menuKey(e)) return;
     var t = e.target as HTMLElement;
     if (e.key === 'ArrowDown' && t.dataset && t.dataset.menu) {
@@ -239,7 +239,7 @@
    *  cancel(), print()
    * Returns unbind(), which closes a menu and removes the Escape handler.
    **/
-  function bind(overlay: HTMLElement, h: any): () => void {
+  function bind(overlay: HTMLElement, h: PbHandlers): () => void {
     overlay.addEventListener('click', function (e) {
       _click(overlay, h, e);
     });
@@ -264,8 +264,8 @@
     };
   }
 
-  (window.PrintBox as any).closeMenu = closeMenu;
-  (window.PrintBox as any).bind = bind;
+  window.PrintBox.closeMenu = closeMenu;
+  window.PrintBox.bind = bind;
 })();
 
 // A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).

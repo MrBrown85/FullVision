@@ -301,7 +301,7 @@ interface ROChoice {
 interface ROOption {
   key: string;
   label: string;
-  def?: unknown;
+  def?: boolean | string | number;
   choices?: (ROChoice | number)[];
   showIf?: { key: string; v?: unknown; not?: unknown };
   hideIn?: string[];
@@ -398,31 +398,16 @@ interface RORaw {
 interface RORc {
   commentSettings?: Record<string, unknown>;
   progressMode?: string;
-  form?: unknown;
+  form?: RsSaved;
   one?: unknown;
-  gradeReport?: unknown;
+  gradeReport?: GradeReportListOpts;
 }
 
 /** A built form (ReportSheets, v6) as One Report reads it. */
-interface ROForm {
-  id?: string;
-  pinned?: string;
-  perStudent?: Record<string, unknown>;
-  sides: {
-    rows: {
-      cells: { block: string; options?: Record<string, unknown>; noEvidence?: unknown; lines?: number }[];
-    }[];
-  }[];
-}
+type ROForm = RsForm;
 
 /** A block's cell, as ReportSheets draws it. */
-interface ROCell {
-  block: string;
-  size: string;
-  options: Record<string, unknown>;
-  noEvidence?: unknown;
-  lines?: number;
-}
+type ROCell = RsCell & { block: string; size: string; options: Record<string, unknown> };
 
 /** The Assessments part's choices, as GradeReport reads them. */
 interface ROListOpts {
@@ -436,10 +421,10 @@ interface ROListOpts {
   percent: boolean;
   word: boolean;
   catGrade: boolean;
-  organize: unknown;
-  per: unknown;
+  organize: string;
+  per: number | string;
   columns: string;
-  range: unknown;
+  range: string;
   missingOnly: boolean;
 }
 
@@ -459,7 +444,7 @@ interface ROLayoutCell {
 interface ROPackCell {
   id: string;
   size: string;
-  px?: number;
+  px: number;
   rows?: number[];
   chrome?: number;
   keep?: boolean[];

@@ -264,4 +264,4 @@ export const PrintBox = (function () {
   };
 })();
 
-window.PrintBox = PrintBox; // bridge until the classic files that read it import it
+window.PrintBox = PrintBox as typeof window.PrintBox; // bridge until the classic files that read it import it

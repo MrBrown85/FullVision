@@ -6,22 +6,10 @@
 // is listed (the index signature lets those through). No running code reads this.
 
 /** The pronouns of a student (ReportBlocks.getPronouns). */
-type QnPronouns = {
-  subj: string;
-  obj: string;
-  poss: string;
-  refl?: string;
-  verb?: string;
-  capSubj?: string;
-  onFile?: boolean;
-};
+type QnPronouns = CbPronouns;
 
 /** Who a comment is about, for the realiser (_whoOf). */
-interface QnWho {
-  name: string;
-  p?: QnPronouns | null;
-  onFile: boolean;
-}
+type QnWho = CbWho;
 
 /** A bank sentence (COMMENT_BANK.sentences) or one the teacher wrote (My Bank, a course set). */
 interface QnSentence extends CbSentence {
@@ -41,30 +29,10 @@ interface QnSentence extends CbSentence {
 }
 
 /** A sentence of a draft (CommentBank.draft's sentences), also kept on its row as `raw`. */
-interface QnRaw {
-  id: string;
-  part?: string | null;
-  step?: string | null;
-  text: string;
-  toks?: unknown;
-  who?: QnWho;
-  classLine?: boolean;
-  kept?: boolean;
-  /** Set on a row's copy of the sentence; a draft's own has none. */
-  edited?: boolean;
-}
+type QnRaw = CbRaw;
 
 /** What a draft sentence's claims were checked against (CommentBank.provenance). */
-interface QnProv {
-  sentenceId?: string;
-  part?: string | null;
-  claims?: string[];
-  factKeys?: string[];
-  values?: Record<string, unknown>;
-  sources?: Record<string, unknown>;
-  classLine?: boolean;
-  kept?: boolean;
-}
+type QnProv = CbProv;
 
 /** One sentence of the comment on screen, as the Sentences card keeps it (the `_rows` map). */
 interface QnRow {
@@ -119,41 +87,12 @@ interface QnCtx extends CbCtx {
 }
 
 /** A draft (CommentBank.draft, redrawHabits). */
-interface QnDraft {
-  text: string;
-  sentences: QnRaw[];
-  seed?: number;
-  provenance?: QnProv[];
-  ids?: string[];
-  habits?: { before: string; after: string };
-}
+type QnDraft = CbDraft;
 
 /** The record kept with a comment (term_rating.draft_meta, CommentBank.draftMeta). */
-interface QnMetaSentence {
-  id: string;
-  text: string;
-  step?: string;
-  edited?: boolean;
-  kept?: boolean;
-  class_line?: boolean;
-  earlier?: boolean;
-  values?: Record<string, unknown>;
-  sources?: Record<string, unknown>;
-}
-interface QnDraftMeta {
-  v?: number;
-  sentences?: QnMetaSentence[];
-  teacher_text?: string[];
-  name?: string;
-  pronouns?: QnPronouns | null;
-  pronoun_kept?: string[];
-  pronoun_ok?: string[];
-  name_kept?: string[];
-  grade_kept?: string[];
-  habit_choice?: unknown;
-  approved_at?: string;
-  facts_hash?: string;
-}
+type QnMetaSentence = CbMetaSentence;
+/** What the rating holds: a record from before a field was added lacks it. */
+type QnDraftMeta = Partial<CbMeta>;
 
 /** One change an approved comment or a draft row shows (staleness, pronounChanges, nameChanges, claimChanges). */
 interface QnChange {
@@ -364,7 +303,7 @@ interface QnLine {
 
 /** A support line, with what it fits. */
 interface QnSupportLine extends QnLine {
-  fits: unknown[];
+  fits: string[];
 }
 
 /** A step of the draft (CommentBank.DRAFT_STEPS). */
