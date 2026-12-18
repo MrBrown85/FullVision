@@ -12,7 +12,11 @@
    (activeTerm), else the term today falls in, else the last one.
    → { terms, pick, key } with key 'T' + the term's ordinal; a class without
    terms gives { terms: [], key: '' } and no pick. */
-export function coreSelfTerm(cid: string, chosenOrdinal?: number | null, activeTerm?: { ordinal: number } | null) {
+export function coreSelfTerm(
+  cid: string,
+  chosenOrdinal?: number | null,
+  activeTerm?: { ordinal: number | null } | null,
+) {
   var terms: FvReportingTerm[] = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
   if (!terms.length) return { terms: [], key: '' };
   var pick = terms.find(function (t) {

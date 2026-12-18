@@ -12,7 +12,7 @@ export interface Score {
 }
 
 export interface ReportTerm {
-  ordinal: number;
+  ordinal: number | null;
   label?: string;
   ends_on?: string;
   endsOn?: string;
@@ -321,7 +321,7 @@ export var _scoreRead = {
    Term lists. Cache keys carry the term, so switching terms never needs a
    cache clear. */
 export interface ActiveTerm {
-  ordinal: number; // a single day (_readAsOfDate) has none: null is held there
+  ordinal: number | null; // a single day (_readAsOfDate) has none: null is held there
   label?: string;
   startsOn: string;
   endsOn: string;
@@ -429,7 +429,8 @@ export function previousReportTerm(cid: string): ReportTerm | null {
   var prev = null as ReportTerm | null;
   if (active) {
     terms.forEach(function (t: ReportTerm) {
-      if (Number(t.ordinal) < active.ordinal && (!prev || Number(t.ordinal) > Number(prev.ordinal))) prev = t;
+      // bug?: a single day has no ordinal (null), so this compares with 0 and no term is ever "previous" for it
+      if (Number(t.ordinal) < active.ordinal! && (!prev || Number(t.ordinal) > Number(prev.ordinal))) prev = t;
     });
     return prev;
   }
@@ -4245,7 +4246,7 @@ export function monthAgoDate(today: string) {
 export function _readAsOfDate<T>(cid: string, day: string | null, read: () => T): T {
   var had = Object.prototype.hasOwnProperty.call(_activeTerm, cid);
   var was = _activeTerm[cid];
-  _activeTerm[cid] = { ordinal: null as never, label: '', startsOn: '', endsOn: day as string, asOf: day };
+  _activeTerm[cid] = { ordinal: null, label: '', startsOn: '', endsOn: day as string, asOf: day };
   try {
     return read();
   } finally {

@@ -248,7 +248,7 @@ export const WritingEdit = (function () {
             return it.c;
           })
         : [blk.c];
-    var next;
+    var next: WmDoc['blocks'];
     if (kind === 'ul' || kind === 'ol') {
       // On a list of this kind: its lines become paragraphs. Otherwise the line becomes (or joins) a list.
       next =
@@ -266,7 +266,10 @@ export const WritingEdit = (function () {
     } else {
       next = [{ t: blk.t === kind ? 'p' : kind, c: line }];
     }
-    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next as never) as [number, number, ...WmDoc['blocks']]);
+    doc.blocks.splice.apply(
+      doc.blocks,
+      ([where.b, 1] as (number | WmDoc['blocks'][number])[]).concat(next) as [number, number, ...WmDoc['blocks']],
+    );
     doc = Rule.normalize(doc) as WmDoc;
     draw(sheet, doc, at);
     return doc;
