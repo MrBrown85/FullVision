@@ -34,7 +34,7 @@ export const QuizCreatorMatch = (function () {
   }
 
   /* From list_quiz's question: each item with the match its key gives it; the matches no item has are Extra Matches. */
-  function fromSaved(q: QzQuestion, r: any) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
     const key = (r.key && r.key.answer) || {};
     const all = (r.choices || []) as { id: string; text: string }[];
     const text = (id: string) => (all.find(c => c.id === id) || { text: '' }).text;

@@ -16,7 +16,7 @@ export var QuizCreatorEdit = (function () {
   let I: QzIcons = {}; // the board's icons
   let P: QzPieces = null!; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
 
-  function bind(readers: QzReaders, icons: any, pieces: any) {
+  function bind(readers: QzReaders, icons: QzIcons, pieces: QzPieces) {
     api = readers;
     I = icons;
     P = pieces;
@@ -75,7 +75,7 @@ export var QuizCreatorEdit = (function () {
 
   /* One right-answer mark beside a choice: a round mark, or a square one for Multiple Answers. */
   // html-safe: choice words through esc; ids are this device's UUIDs
-  function _choiceRow(q: QzQuestion, c: any, j: number) {
+  function _choiceRow(q: QzQuestion, c: QzChoice, j: number) {
     let L = api.limits();
     let letter = String.fromCharCode(65 + j);
     let right = (q.answer as string[]).indexOf(c.id) >= 0;

@@ -53,7 +53,7 @@ export var QuizCreator = (function () {
   /* Students who have sent this quiz, as the teacher can read it now. */
   function answeredCount() {
     let t = _tries();
-    return t ? (t.students || []).filter((s: any) => s.sent > 0).length : 0;
+    return t ? (t.students || []).filter((s: QzTriesStudent) => s.sent > 0).length : 0;
   }
 
   /* Before each drawing: what the open question was when it opened (its key
@@ -71,7 +71,7 @@ export var QuizCreator = (function () {
     if (answered && T && S.aid && !asked.has(S)) {
       asked.add(S);
       U.reading = true;
-      T.load(S.cid, S.aid).then((reply: any) => {
+      T.load(S.cid, S.aid).then((reply: unknown) => {
         U.reading = false;
         U.unread = !reply;
       });
@@ -151,8 +151,8 @@ export var QuizCreator = (function () {
   function _answeredBy(id: string | null) {
     let t = _tries();
     if (!t || !id) return null;
-    return (t.students || []).filter((s: any) =>
-      (s.tries || []).some((tr: any) => (tr.answers || []).some((a: any) => a.question_id === id)),
+    return (t.students || []).filter((s: QzTriesStudent) =>
+      (s.tries || []).some((tr: QuizTryRow) => (tr.answers || []).some((a: QzTryAnswer) => a.question_id === id)),
     ).length;
   }
 
@@ -181,7 +181,7 @@ export var QuizCreator = (function () {
     U.undo = { text: 'Question ' + (_ix(k) + 1) + what + moved, qs: prev, k: k, unchange: k };
     return k;
   }
-  function _keep(text: string, prev: any[], k: string) {
+  function _keep(text: string, prev: QzQuestion[], k: string) {
     ui().undo = { text: text, qs: prev, k: k };
   }
   function _rowSel(k: string) {

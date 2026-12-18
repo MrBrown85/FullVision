@@ -976,7 +976,7 @@ export var QuizBuilder = (function () {
       _mode(),
       _collab(),
       _due(),
-      (($('af-maxpoints') || { value: '' }) as any).value,
+      (($('af-maxpoints') || { value: '' }) as HTMLInputElement).value,
       _tags()
         .map(function (t) {
           return t.id;

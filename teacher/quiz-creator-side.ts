@@ -37,7 +37,7 @@ export var QuizCreatorSide = (function () {
     const n = api.pts(q);
     return isFinite(n) ? n : 0;
   }
-  function _sum(qs: any[]) {
+  function _sum(qs: QzQuestion[]) {
     return qs.reduce((a, q) => a + _worth(q), 0);
   }
   function _matches(v: string) {
@@ -48,7 +48,7 @@ export var QuizCreatorSide = (function () {
   /* ── Evidence by Competency ──────────────────────────────────────────── */
 
   // html-safe: competency names through esc
-  function _evRow(S: QzForm, U: QzUi, v: string, name: string, qs: any[], need: number) {
+  function _evRow(S: QzForm, U: QzUi, v: string, name: string, qs: QzQuestion[], need: number) {
     const on = U.ev === v;
     const n = qs.length;
     const p = _sum(qs);
@@ -268,7 +268,7 @@ export var QuizCreatorSide = (function () {
             ? 'Choices Shuffled'
             : 'Not Shuffled';
     const tries = TRIES[s.tries === 0 ? 0 : s.tries === 2 ? 2 : 1];
-    const sees = (SEES as any)[s.shows] || SEES.grade;
+    const sees = (SEES as Record<string, string>)[s.shows] || SEES.grade;
     return (
       '<section class="qz-panel" aria-labelledby="qz-set-h"><h4 class="qz-panel-h" id="qz-set-h">Quiz Settings</h4><div class="qz-sets">' +
       _row(
@@ -325,7 +325,7 @@ export var QuizCreatorSide = (function () {
   }
 
   return {
-    bind: function (readers: QzReaders, icons: any) {
+    bind: function (readers: QzReaders, icons: QzIcons) {
       api = readers;
       I = icons;
     },

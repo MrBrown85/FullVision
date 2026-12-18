@@ -26,26 +26,26 @@ export var QuizCreatorPassageDraw = (function () {
   const BOOK = StudentQuizPassage.ICONS.book;
   const HIDE = StudentQuizPassage.ICONS.hide;
 
-  function drawBind(x: any) {
+  function drawBind(x: { api: QzReaders; I: QzIcons; P: QzPieces }) {
     api = x.api;
     I = x.I;
     P = x.P;
   }
 
   /* What is wrong, beside its field, once a save was tried or the passage was left. */
-  function _shown(S: QzForm, p: any, field: string) {
+  function _shown(S: QzForm, p: QzPassage, field: string) {
     return S.tried || p.left ? M.problems(S, p).find(x => x.field === field) || null : null;
   }
-  function _err(S: QzForm, p: any, field: string) {
+  function _err(S: QzForm, p: QzPassage, field: string) {
     const x = _shown(S, p, field);
     return x ? '<p class="quiz-err" id="qz-ps-err-' + p.k + '-' + field + '">' + esc(x.text) + '</p>' : '';
   }
-  function _bad(S: QzForm, p: any, field: string) {
+  function _bad(S: QzForm, p: QzPassage, field: string) {
     return _shown(S, p, field) ? ' aria-invalid="true" aria-describedby="qz-ps-err-' + p.k + '-' + field + '"' : '';
   }
 
   /** "Questions 6 to 8".*/
-  function _span(under: [any, number][]) {
+  function _span(under: QzPlaced[]) {
     if (!under.length) return 'No Questions';
     const a = under[0][1] + 1;
     const b = under[under.length - 1][1] + 1;
@@ -55,7 +55,7 @@ export var QuizCreatorPassageDraw = (function () {
   /** A closed passage: its title and the questions it holds, and its ⋯ (Move Up, Move Down, Remove Passage).
    **/
   // html-safe: the title through esc
-  function _row(S: QzForm, p: any, under: [any, number][]) {
+  function _row(S: QzForm, p: QzPassage, under: QzPlaced[]) {
     const bad = S.tried || p.left ? M.problems(S, p)[0] : null;
     const all = M.units(S);
     const at = all.findIndex(u => u.ps === p.k);
@@ -94,7 +94,7 @@ export var QuizCreatorPassageDraw = (function () {
 
   /** Questions Under This Passage: each opens its own editor.*/
   // html-safe: each prompt and kind through esc
-  function _kids(under: [any, number][]) {
+  function _kids(under: QzPlaced[]) {
     const kinds = api.kinds();
     return under
       .map(([q, i]) => {
@@ -121,7 +121,7 @@ export var QuizCreatorPassageDraw = (function () {
    * The open passage, as the board draws it.
    **/
   // html-safe: the title and the text through esc; the questions through _kids
-  function _editor(S: QzForm, p: any, under: [any, number][]) {
+  function _editor(S: QzForm, p: QzPassage, under: QzPlaced[]) {
     const full = S.qs.length >= api.limits().questions;
     const list = _kids(under);
     const k = p.k;

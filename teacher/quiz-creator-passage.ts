@@ -25,7 +25,7 @@ export var QuizCreatorPassage = (function () {
   /**
    * The questions under a passage, each with its place.
    **/
-  const kids = (S: QzForm, p: QzPassage): [any, number][] =>
+  const kids = (S: QzForm, p: QzPassage): QzPlaced[] =>
     S.qs.map((q: QzQuestion, i: number) => [q, i] as [QzQuestion, number]).filter(x => x[0].ps === p.k);
   const named = (p: QzPassage) => quizTrim(p.title) || 'New Passage';
 
@@ -36,14 +36,14 @@ export var QuizCreatorPassage = (function () {
    * a passage's together, where the first of them is.
    *@param reply list_quiz's shape @param qs the card's questions @param rows the
    *   saved ones, in the same order*/
-  function fromReply(S: QzForm, reply: any, qs: any[], rows: any[]): any[] {
+  function fromReply(S: QzForm, reply: QzReplyIn | null, qs: QzQuestion[], rows: QzSavedQuestion[]): QzQuestion[] {
     const ks: Record<string, string> = {};
-    S.passages = ((reply && reply.passages) || []).map((p: any) => {
+    S.passages = ((reply && reply.passages) || []).map(p => {
       S.seq += 1;
-      ks[p.id] = 'p' + S.seq;
-      return { k: ks[p.id], id: p.id, title: p.title || '', text: p.text || '', left: false };
+      ks[p.id as string] = 'p' + S.seq;
+      return { k: ks[p.id as string], id: p.id, title: p.title || '', text: p.text || '', left: false };
     });
-    qs.forEach((q, i) => (q.ps = (rows[i] && ks[rows[i].passage_id]) || null));
+    qs.forEach((q, i) => (q.ps = (rows[i] && ks[rows[i].passage_id as string]) || null));
     return quizKeepPassages(qs.map(q => ({ q: q, passage: q.ps ? { id: q.ps } : null }))).map(x => x.q);
   }
 
@@ -138,7 +138,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add Passage: a new passage, open, at the end of the list until a question is under it.*/
-  function _new(C: any) {
+  function _new(C: QzCreatorActions) {
     const S = C.state();
     if ((S.passages || []).length >= MAX) return C.draw();
     C.commit();
@@ -196,7 +196,7 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** Add a Question Under This Passage: a new question after the last under it, open.*/
-  function _addUnder(S: QzForm, p: QzPassage, C: any) {
+  function _addUnder(S: QzForm, p: QzPassage, C: QzCreatorActions) {
     if (S.qs.length >= api.limits().questions) return C.draw();
     psClose(S);
     const q = api.newQ();

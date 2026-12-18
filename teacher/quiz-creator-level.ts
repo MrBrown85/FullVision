@@ -40,7 +40,7 @@ export const QuizCreatorLevel = (function () {
   }
 
   /* From list_quiz's question: its body. Saved descriptors are the teacher's, kept as they are. */
-  function fromSaved(q: QzQuestion, r: any) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
     const b = r.body || {};
     q.long = b.long !== false;
     q.byLevel = Array.isArray(b.levels) && b.levels.length === 4;

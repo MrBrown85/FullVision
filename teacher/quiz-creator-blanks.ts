@@ -61,13 +61,13 @@ export const QuizCreatorBlanks = (function () {
   }
 
   /* From list_quiz's question: the sentence with each blank's first answer in brackets, the rest as Also Accept. */
-  function fromSaved(q: QzQuestion, r: any) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
     const key = (r.key && r.key.answer) || {};
     const body = r.body || {};
     q.ids = quizBlankIds(body);
     q.saved = q.ids.length;
     q.sentence = (body.parts || [])
-      .map((p: any) => (typeof p === 'string' ? p : '[' + ((key[p.id] || [])[0] || '') + ']'))
+      .map((p: string | { id: string }) => (typeof p === 'string' ? p : '[' + ((key[p.id] || [])[0] || '') + ']'))
       .join('');
     q.alts = q.ids.map((id: string) => (key[id] || []).slice(1).join(', '));
     q.bank = Array.isArray(body.bank);

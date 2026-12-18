@@ -32,7 +32,7 @@ export const QuizCreatorOrder = (function () {
   }
 
   /* From list_quiz's question: the items are its choices, already in the right order. */
-  function fromSaved(q: QzQuestion, r: any) {
+  function fromSaved(q: QzQuestion, r: QzSavedQuestion) {
     q.steps = !(r.key && r.key.rules && r.key.rules.score === 'all');
     q.saved = ids(q);
   }
@@ -63,7 +63,7 @@ export const QuizCreatorOrder = (function () {
 
   /* One item: its place, its words, Move Up, Move Down and Remove, named by its place ("Move item 2 up"). */
   // html-safe: the item's words through esc
-  function _row(q: QzQuestion, c: any, j: number) {
+  function _row(q: QzQuestion, c: QzChoice, j: number) {
     const n = q.choices.length;
     const icon = (qc: string, name: string, svg: string, off: boolean) =>
       `<button type="button" class="qz-icon" data-qc="${qc}" data-k="${q.k}" data-v="${j}" aria-label="${name}"` +
