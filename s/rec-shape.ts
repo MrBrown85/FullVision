@@ -78,7 +78,7 @@ export const RecShape = (function () {
     return e;
   }
 
-  function str(v: any, d: string) {
+  function str(v: unknown, d: string) {
     return typeof v === 'string' ? v : d;
   }
 
