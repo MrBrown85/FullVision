@@ -16,6 +16,9 @@ import { SidebarKeep } from './sidebar-keep.ts';
 import { ViewAsStudent } from './view-as-student.ts';
 import { esc } from '../shared/html.ts';
 
+/** Who has seen a bulletin, as getBulletinSeen reads it (null while it is being read). */
+export type BulletinSeenData = Awaited<ReturnType<typeof getBulletinSeen>>;
+
 export type DraftFile = { key: string; kind: string; title: string; pageCount: number; pages: any[] };
 export type Draft = {
   open: boolean;
@@ -48,7 +51,10 @@ export const PageBulletins = (function () {
   var _listeners: { type: string; handler: any; options?: any }[] = [];
   /** The open ⋯ menu's bulletin id, or ''. */
   var _menuId = '';
-  var _seen: Record<string, { loading: boolean; data: any; names: boolean; again: string }> = {};
+  var _seen: Record<
+    string,
+    { loading: boolean; data: BulletinSeenData | null | undefined; names: boolean; again: string }
+  > = {};
   var _drafts: Record<string, Draft> = {};
   var _opening = false;
   /** Where a link from the Dashboard's Bulletins tile points: a bulletin to scroll to, outline and (seen) open its Seen by list. */

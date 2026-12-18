@@ -28,6 +28,7 @@
    DashInbox calls emptyHtml (its hook), mount after each draw and unmount
    before the next draw and when the Dashboard is left. */
 import { esc } from '../shared/html.ts';
+import type { InboxQueue } from './dash-inbox-queue.ts';
 
 export const DashInboxDrop = (function () {
   'use strict';
@@ -45,7 +46,7 @@ export const DashInboxDrop = (function () {
   var _chosen: Record<string, string> = {};
   // A sentence owed to the tile after an action found the list changed.
   var _notice: Record<string, string> = {};
-  var _m: any = null;
+  var _m: InboxQueue | null = null;
   var _tile: HTMLElement | null = null;
   var _cover: HTMLElement | null = null;
   var _cid: string | null = null;
