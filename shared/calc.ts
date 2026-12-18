@@ -2378,7 +2378,7 @@ export function averageLevels(entries: CalcEntry[] | null | undefined) {
    { [categoryId]: { points, text } } ("30.0"), {} when no category has a %. */
 export function categoryCourseShares(cid: string, studentId: string) {
   var assessments = _scopedAssessments(cid);
-  var rows: any[] = [];
+  var rows: { id: string; value: number }[] = [];
   var weightSum = 0;
   (getCategories(cid) || []).forEach(function (category: FvCategory) {
     var pct = getAssessmentGroupPercentage(
@@ -2748,8 +2748,8 @@ export function calcProficiency(
    rolling a criterion's score up to its competencies. */
 export function _criterionIndex(cid: string) {
   var key = _ck(cid);
-  if (_criterionIndexCache[key]) return _criterionIndexCache[key];
-  var index: Record<string, any> = {};
+  if (_criterionIndexCache[key]) return _criterionIndexCache[key] as Record<string, CriterionInfo>;
+  var index: Record<string, CriterionInfo> = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
   rubrics.forEach(function (rubric: CalcRubric) {
     ((rubric && rubric.criteria) || []).forEach(function (c: CalcRubric) {
@@ -2764,8 +2764,8 @@ export function _criterionIndex(cid: string) {
 /* The course's rubrics' whole-rubric competencies by rubric id. */
 export function _rubricWholeIndex(cid: string) {
   var key = _ck(cid) + ':whole';
-  if (_criterionIndexCache[key]) return _criterionIndexCache[key];
-  var index: Record<string, any> = {};
+  if (_criterionIndexCache[key]) return _criterionIndexCache[key] as Record<string, string[]>;
+  var index: Record<string, string[]> = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
   rubrics.forEach(function (rubric: CalcRubric) {
     if (rubric && rubric.id && (rubric.tagIds || []).length) index[rubric.id] = (rubric.tagIds as string[]).slice();
@@ -2794,7 +2794,7 @@ export function rubricWholeTagIds(cid: string, assessment: CalcAssessment) {
    order, then the whole rubric's (rubric.tagIds). Every view that lists a
    rubric's competencies reads them here. */
 export function rubricScoredTagIds(rubric: CalcRubric | null | undefined) {
-  var out: any[] = [];
+  var out: string[] = [];
   ((rubric && rubric.criteria) || []).forEach(function (c: CalcRubric) {
     ((c && c.tagIds) || []).forEach(function (t: string) {
       if (out.indexOf(t) < 0) out.push(t);
@@ -2925,7 +2925,7 @@ export function rubricRowScoreKeys(cid: string, assessment: CalcAssessment, key:
 /* The score keys a column's ids name on an assessment: a criterion id is
    itself; on rubric work a competency id is every criterion that feeds it. */
 export function _columnScoreKeys(cid: string, assessment: CalcAssessment, ids: string[]) {
-  var keys: any[] = [];
+  var keys: string[] = [];
   ids.forEach(function (id) {
     var crits = rubricCriteriaForTag(cid, assessment, id);
     (crits.length
@@ -2957,7 +2957,7 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   // score whose assessment is gone.
   const termActive = !!_activeTerm[cid];
   const everyIds = termActive ? _everyAssessmentIds(cid) : null;
-  const filtered: any[] = [];
+  const filtered: CalcEntry[] = [];
   studentScores.forEach((s: CalcEntry) => {
     let entry = s;
     if (s.tagId !== tagId) {
@@ -2965,7 +2965,7 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
       if (!crit) return;
       const a = assessMap.get(s.assessmentId);
       if (a && (a.rubricId || a.rubric_id) !== crit.rubricId) return;
-      if ((wholeByRubric[crit.rubricId] || []).indexOf(tagId) >= 0) {
+      if ((wholeByRubric[crit.rubricId as string] || []).indexOf(tagId) >= 0) {
         // A whole-rubric competency: the rubric's criteria give one
         // combined entry per assessment (wholeRubricLevel), made at the
         // first of them.
@@ -3000,21 +3000,25 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   });
   // Convert points-mode scores to proficiency, out of the student's own total when they have one
   const scale = _scaleOf(cid);
-  var result = filtered.map(s => {
+  var result: CalcEntry[] = filtered.map((s): CalcEntry | null => {
     const assess = assessMap.get(s.assessmentId);
     if (isPointsScored(assess) && (assess as CalcAssessment).maxPoints! > 0) {
       // A points 0 is a score (0% is the lowest level, like Incomplete); an
       // entry with no score, which only carries a comment, is no score.
       if (!isScoreEntered(assess, s)) return null;
-      return { ...s, rawPoints: s.score, score: pointsToProf(s.score, _ownOutOf(s) || pieceTotal(assess), scale) };
+      return {
+        ...s,
+        rawPoints: s.score as number,
+        score: pointsToProf(s.score as number, _ownOutOf(s) || pieceTotal(assess), scale),
+      };
     }
     // A + or − counts in every calculation (3+ = 3.33). `level` keeps the
     // whole-number level for display.
-    if (s.score > 0 && normalizeScoreMod(s.score, s.mod)) {
-      return { ...s, level: s.score, score: scoreModValue(s) };
+    if ((s.score as number) > 0 && normalizeScoreMod(s.score, s.mod)) {
+      return { ...s, level: s.score as number, score: scoreModValue(s) };
     }
     return s;
-  });
+  }) as CalcEntry[];
   result = result.filter(Boolean);
   _tagScoresCache[cacheKey] = result;
   return result;
@@ -3026,7 +3030,7 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
    (competencyLevelFromCriteria), its ± counted in score. Other entries pass
    through as getTagScores gives them. */
 export function tagMarksByAssessment(cid: string, studentId: string, tagId: string) {
-  var out: any[] = [];
+  var out: CalcEntry[] = [];
   var seen: Record<string, boolean> = {};
   var assessMap = _getAssessMap(cid);
   getTagScores(cid, studentId, tagId).forEach(function (s: CalcEntry) {
@@ -3076,7 +3080,7 @@ export function getCountedTagScores(cid: string, studentId: string, tagId: strin
   var categories = getCategories(cid) || [];
   var hit = _countedScoresCache[cacheKey];
   if (hit && hit.scores === scores && hit.categories === categories) return hit.counted;
-  var byId: Record<string, any> = {};
+  var byId: Record<string, FvCategory> = {};
   categories.forEach(function (c: FvCategory) {
     if (c && !Object.prototype.hasOwnProperty.call(byId, c.id)) byId[c.id] = c;
   });
@@ -3304,7 +3308,7 @@ export function getCoursesCountEqually(cid: string) {
 
 /* The courses (subjects) that hold competencies, in learning-map order. */
 export function courseSubjectIds(cid: string) {
-  var ids: any[] = [];
+  var ids: string[] = [];
   getSections(cid).forEach(function (sec: CalcSection) {
     if (sec.subject && ids.indexOf(sec.subject) < 0) ids.push(sec.subject);
   });
@@ -3587,7 +3591,7 @@ export function getSectionGrowthData(
   const dw = cc.decayWeight != null ? cc.decayWeight : course.decayWeight || 0.65;
 
   // Collect all scored evidence across all tags in this section.
-  const allScores: any[] = [];
+  const allScores: (Score & { _tagId: string })[] = [];
   section.tags.forEach((tag: FvTag) => {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
@@ -3619,7 +3623,7 @@ export function getSectionGrowthData(
   );
   let ri = 0;
 
-  const points: any[] = [];
+  const points: { date: string; prof: number }[] = [];
   dates.forEach(date => {
     // Advance running pointer: include all scores with date <= current date
     while (ri < allScores.length && allScores[ri].date <= date) {
@@ -4148,7 +4152,7 @@ export function classGradeSummary(cid: string, studentIds: string[]) {
 export function _classGradeMeans(cid: string, studentIds: string[]) {
   var mode = courseGradeMode(cid);
   var profs: number[] = [];
-  var pcts: any[] = [];
+  var pcts: number[] = [];
   (studentIds || []).forEach(function (sid) {
     if (mode !== 'letter') {
       var overall = getOverallProficiency(cid, sid);

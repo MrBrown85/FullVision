@@ -123,7 +123,7 @@ export const WorkWall = (function () {
         var m = (tagMarksByAssessment(cid, sid, by.id) || []).find(function (e) {
           return e.assessmentId === a.id;
         });
-        v = m && m.score > 0 ? m.score : null;
+        v = m && m.score! > 0 ? m.score! : null;
       }
       if (!((v as number) > 0)) return out;
       out.text = formatLevel(cid, v, '');

@@ -2467,7 +2467,7 @@ export const CommentBank = (function () {
           // lowest (calc.js tagMarksByAssessment; Colin, 2026-11-03).
           tagMarksByAssessment(cid, sid, tag.id).forEach(function (sc) {
             var a = byId[sc.assessmentId];
-            if (!(sc.score > 0) || !inYtd(a)) return;
+            if (!(sc.score! > 0) || !inYtd(a)) return;
             scores.push({ id: a.id, v: Number(sc.score), d: dateOf(a), title: a.title || '' });
           });
         });
@@ -2484,9 +2484,9 @@ export const CommentBank = (function () {
         // review).
         var points: { t: number; v: number }[] = [];
         (sec.tags || []).forEach(function (tag) {
-          getTagScores(cid, sid, tag.id).forEach(function (sc: { assessmentId: string; score: number }) {
+          getTagScores(cid, sid, tag.id).forEach(function (sc: { assessmentId: string; score?: number | null }) {
             var a = byId[sc.assessmentId];
-            if (!(sc.score > 0) || !inTerm(a) || !dateOf(a)) return;
+            if (!(sc.score! > 0) || !inTerm(a) || !dateOf(a)) return;
             points.push({ t: Math.round(parseLocalDate(dateOf(a)).getTime() / 86400000), v: Number(sc.score) });
           });
         });
