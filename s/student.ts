@@ -47,6 +47,35 @@ export type StudentIdent = {
   password: string | null;
 };
 
+/** The writing editor open on the page (s/writing.ts). */
+export interface StudentWriting {
+  id: string;
+  student: string;
+  title: string;
+  real: boolean;
+  revision: boolean;
+  doc: import('../types/strict/L0-04').WritingDoc;
+  rev: number;
+  savedText: string;
+  /** opening | saved | saving | unsaved */
+  status: string;
+  dirty: boolean;
+  saving: boolean;
+  /** A newer draft from another device, while the question is up. */
+  other: { doc: import('../types/strict/L0-04').WritingDoc; rev: number } | null;
+  message: string;
+  comments?: Array<{ id: string; start: number; end: number; text: string }>;
+  [field: string]: any;
+}
+
+/** The writing See Your Work shows for a returned piece (s/writing-returned.ts). */
+export interface StudentWorkWriting {
+  id: string;
+  state: string;
+  body?: import('../types/strict/L0-04').WritingDoc;
+  comments?: Array<{ id: string; start: number; end: number; text: string }>;
+}
+
 export interface StudentPageState {
   screen: string;
   code: string;
@@ -109,6 +138,8 @@ export interface StudentPageState {
   preview?: any;
   otherOn?: Record<string, boolean>;
   demoParts?: SqPart[];
+  writing?: StudentWriting | null;
+  workWriting?: StudentWorkWriting | null;
   demoContext?: SqData['context'];
 }
 export var StudentPage = (function () {

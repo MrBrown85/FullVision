@@ -36,7 +36,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   var RETRY_MS = 5000;
   var SHOW_COUNT = V.SHOW_COUNT;
 
-  var S: any = null;
+  var S = null as AssignmentsUiState | null;
   var root: HTMLElement | null = null;
   var sheet: any = null; // the page, kept across paints
   var at: any = null; // the caret, as WritingEdit.caret gives it
@@ -106,14 +106,14 @@ import { BuildFlags } from '../shared/build-flags.ts';
   }
 
   function back() {
-    var w = S.writing;
+    var w = S!.writing;
     if (!w) return;
     takeFromPage(w);
     if (w.dirty) save(w);
     D.remember(w);
-    S.writing = null;
+    S!.writing = null;
     sheet = null;
-    S.screen = 'send';
+    S!.screen = 'send';
     StudentPage.paint('[data-act="writing-open"]');
   }
 
@@ -321,7 +321,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
       } else if (w.real && !w.dirty && !w.saving && !w.other) {
         // Back to this tab: a draft saved on another device meanwhile is taken.
         D.fetch(S, w).then(function (got: import('../types/strict/L1-09').WritingFetched | null) {
-          if (got && current(w) && got.rev > w.rev && !w.dirty && !w.saving) useOther(w, got);
+          if (got && current(w) && got.rev > w!.rev && !w!.dirty && !w!.saving) useOther(w, got);
         });
       }
     });

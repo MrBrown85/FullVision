@@ -19,7 +19,7 @@ export const WritingReturned = (function () {
   var StudentPage = (window as any).StudentPage;
   var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
 
-  var S: any = null;
+  var S = null as AssignmentsUiState | null;
 
   // Demo Mode's sample: the writing Cece sent with her lab photo, and the comments given on it.
   var DEMO = {
@@ -86,7 +86,7 @@ export const WritingReturned = (function () {
    * The newest version sent of piece `id`, with the comments given: a promise of { body, comments } or null.
    **/
   function ask(id: string, student: string) {
-    if (S.demo) return Promise.resolve(demoOf(id));
+    if (S!.demo) return Promise.resolve(demoOf(id));
     return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: any) {
       var sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
       if (!sent || !sent.body) return null;
