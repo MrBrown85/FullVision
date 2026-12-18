@@ -385,7 +385,9 @@ export function _markLoadSynced() {
   if (_pendingSyncs === 0) _lastSyncedAt = new Date().toISOString();
 }
 
-export function _trackPendingSync(promise: any) {
+export function _trackPendingSync(
+  promise: any, // any: each caller passes the promise of its own call and gets that same promise back; a generic here broke ~60 typed callers
+) {
   if (!promise || typeof promise.finally !== 'function') return promise;
   _pendingSyncs += 1;
   _syncStatus = 'syncing';
@@ -410,7 +412,11 @@ export function _trackWriteSync(name: string, promise: Promise<unknown>) {
    not block the whole sign-in. The timeout result has the same shape as
    the .catch() error wrapper used by the same call site, so existing
    error-handling forEach loops degrade gracefully (treat as missing row). */
-export function _withTimeout(promise: any, ms: number, label: string) {
+export function _withTimeout(
+  promise: any, // any: as _trackPendingSync: the caller's own promise comes back
+  ms: number,
+  label: string,
+) {
   var timer: number;
   var timeout = new Promise(function (resolve) {
     timer = setTimeout(function () {
@@ -2742,7 +2748,10 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
 
 /* ── Landing a create ───────────────────────────────────────────────────── */
 
-export function _serverIdFrom(rec: PendingCreate, data: Record<string, any>) {
+export function _serverIdFrom(
+  rec: PendingCreate,
+  data: Record<string, any>, // any: the server's answer to a create: a row, a list of ids or an id
+) {
   if (data == null) return null;
   if (rec.endpoint === 'create_student_and_enroll') return (data && data.enrollment_id) || null;
   if (rec.index != null && Array.isArray(data)) return data[rec.index] || null;
@@ -2753,8 +2762,12 @@ export function _serverIdFrom(rec: PendingCreate, data: Record<string, any>) {
 
 /* The outbox entry `entryId` succeeded with `data`, having sent `sent`: re-key every local id
    it created. Safe to call twice; the second call finds no record. */
-export function _onCreateLanded(entryId: string | null | undefined, data: any, sent?: any) {
-  sent = sent || _sentDirect[entryId as string];
+export function _onCreateLanded(
+  entryId: string | null | undefined,
+  data: any, // any: the server's answer to any create: an id, a list of ids, or a row
+  sent?: { p_criteria?: import('./rubric-rows-as-sent.ts').SentCriterion[] } | null,
+) {
+  sent = sent || (_sentDirect[entryId as string] as typeof sent);
   delete _sentDirect[entryId as string];
   var recs = _pendingCreatesByEntry(entryId);
   if (!recs.length) return;
@@ -2822,7 +2835,7 @@ export function _onCourseCreated(rec: PendingCreate, canonicalId: string) {
 
 /* A create that will never land: forget it, and drop the writes waiting on
    it. `failed` dead-letters them so the loss is visible. */
-export function _onCreateAbandoned(entryId: string | null | undefined, failed: boolean, error?: any) {
+export function _onCreateAbandoned(entryId: string | null | undefined, failed: boolean, error?: string | null) {
   var q = window.v2Queue;
   _pendingCreatesByEntry(entryId).forEach(function (rec) {
     _unregisterPendingCreate(rec);
@@ -2830,7 +2843,7 @@ export function _onCreateAbandoned(entryId: string | null | undefined, failed: b
       _pendingLocalCids.delete(rec.localId);
       return;
     }
-    _dropWaitingOn(q, rec, failed, error);
+    _dropWaitingOn(q, rec, failed, error as string);
   });
 }
 
@@ -3867,7 +3880,12 @@ export function _loadCourseFromLS(cid: string) {
 }
 
 // keep: the text read is this tab's own copy (_keepText). read: how, for a saved copy.
-export function _safeParseLS(key: string, fallback: any, keep?: boolean | undefined, read?: () => string | null) {
+export function _safeParseLS(
+  key: string,
+  fallback: any, // any: handed back as parsed or as given; every caller names what it expects
+  keep?: boolean | undefined,
+  read?: () => string | null,
+) {
   try {
     const raw = read ? read() : localStorage.getItem(key);
     if (keep) _keepText(key, raw);
@@ -3922,7 +3940,12 @@ export function _safeLSSet(key: string, value: string, kind?: string | undefined
  * A saved copy (shared/class-copies.js), read as above.
  *
  */
-export function _readCopy(part: string, cid: string | null, fallback: any, keep?: boolean) {
+export function _readCopy(
+  part: string,
+  cid: string | null,
+  fallback: any, // any: as _safeParseLS
+  keep?: boolean,
+) {
   return _safeParseLS(ClassCopies.key(part, cid), fallback, keep, () => ClassCopies.get(part, cid));
 }
 /**
@@ -3966,7 +3989,7 @@ export const _PROF_FIELDS = [
 ];
 
 /* Helper: write to cache + sync */
-export function _saveCourseField(field: string, cid: string, value: any) {
+export function _saveCourseField(field: string, cid: string, value: unknown) {
   (_cache as CacheByField)[field][cid] = value;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
   if (field === 'rubrics') _noteRubricsSet(cid);
@@ -3981,7 +4004,7 @@ export function _saveCourseField(field: string, cid: string, value: any) {
   return lsOk;
 }
 
-export function _loadPersistedCourseFieldSnapshot(field: string, cid: string, fallbackValue: any) {
+export function _loadPersistedCourseFieldSnapshot(field: string, cid: string, fallbackValue: unknown) {
   var dataKey = _DATA_KEYS[field];
   if (dataKey) {
     try {
@@ -4689,14 +4712,18 @@ export function _outbox() {
    Every entry remembers the baseline row its write was diffed against, so
    a rejection can put it back (_baselineUndo). A write the outbox refuses
    (full) resolves { error: { refused } } and counts in _writeRefusals. */
-export function _writeRpc(name: string, params: any, options?: any) {
+export function _writeRpc(
+  name: string,
+  params: any, // any: a write's arguments; ~14 typed wrappers pass their own shapes (typing it per RPC name is the next step)
+  options?: any, // any: as params
+) {
   if (_isDemoSession()) return Promise.resolve({ data: null, error: null });
   params = params || {};
   options = options || {};
   if (
     options.entryId &&
     typeof FV_IDEMPOTENT_RPCS !== 'undefined' &&
-    (FV_IDEMPOTENT_RPCS as Record<string, any>)[name]
+    (FV_IDEMPOTENT_RPCS as Record<string, unknown>)[name]
   ) {
     params.p_idempotency_key = options.entryId;
   }
@@ -4738,7 +4765,11 @@ export function _writeRpc(name: string, params: any, options?: any) {
   return _callRpcWithAuthGuard(name as RpcName, params, options);
 }
 
-export function _rpcOrNoop(name: string, params: any, options?: any) {
+export function _rpcOrNoop(
+  name: string,
+  params: any, // any: as _writeRpc
+  options?: any, // any: as _writeRpc
+) {
   var sb = getSupabase();
   if (!sb || _isDemoSession()) return Promise.resolve({ data: null, error: null });
   var call = _isReadRpc(name)
@@ -4968,7 +4999,9 @@ export const GB = {
    every write (and counts on the sync dot until it lands), so a report
    written offline is sent when the device is back online. The fields are the teacher's text and what the form shows as
    attached: the page's name, the build and the browser. Never student data. */
-export const submitSupportReport = function (report: any) {
+export const submitSupportReport = function (
+  report: { page?: string; message?: string; browser?: string; appVersion?: string } | null | undefined,
+) {
   report = report || {};
   return _rpcOrNoop('submit_support_report', {
     p_page: String(report.page || '').slice(0, 200),
