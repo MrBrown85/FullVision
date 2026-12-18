@@ -88,7 +88,7 @@ export function addBulletinFile(cid: string, id: string, file: BulletinNewFile):
       const made =
         data &&
         data.bulletin &&
-        (data.bulletin.files || []).filter(function (f: any) {
+        (data.bulletin.files || []).filter(function (f: FvWorkFile) {
           return f && String(f.id) === String(data.file_id);
         })[0];
       if (!made) return { ok: false, message: BULLETIN_GENERAL };
@@ -212,7 +212,7 @@ export function _bltDemoFiles(cid: string, id: string, change: (row: any) => str
 export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile): Promise<BulletinWriteResult> {
   return Promise.all(file.pages.map(p => _bltDataUrl(p.thumb || p.blob))).then(pictures =>
     _bltDemoFiles(cid, id, function (row) {
-      const pages = row.files.reduce((n: number, f: any) => n + (Number(f.page_count) || 1), 0);
+      const pages = row.files.reduce((n: number, f: FvWorkFile) => n + (Number(f.page_count) || 1), 0);
       if (pages + file.pages.length > BULLETIN_PAGES_MAX)
         return 'A bulletin can hold up to ' + BULLETIN_PAGES_MAX + ' pages in all.';
       row.files.push({
@@ -222,7 +222,7 @@ export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile):
         page_count: file.pages.length,
         bytes: file.pages.reduce((n, p) => n + (p.blob && p.blob.size ? p.blob.size : 0), 0),
         status: 'ready',
-        position: row.files.reduce((n: number, f: any) => Math.max(n, Number(f.position) || 0), 0) + 1,
+        position: row.files.reduce((n: number, f: FvWorkFile) => Math.max(n, Number(f.position) || 0), 0) + 1,
         paths: pictures.filter(Boolean),
       });
       return '';
@@ -233,7 +233,7 @@ export function _bltDemoAddFile(cid: string, id: string, file: BulletinNewFile):
 export function _bltDemoRemoveFile(cid: string, id: string, fileId: string): Promise<BulletinWriteResult> {
   return Promise.resolve(
     _bltDemoFiles(cid, id, function (row) {
-      const rest = row.files.filter((f: any) => f.id !== fileId);
+      const rest = row.files.filter((f: FvWorkFile) => f.id !== fileId);
       if (rest.length === row.files.length) return 'That file is not there.';
       if (!rest.length && !String(row.body || '').trim() && !row.link_url)
         return 'Write something, add a link or add a file.';

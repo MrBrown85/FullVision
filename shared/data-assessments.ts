@@ -59,7 +59,7 @@ export var _assessmentsRekeyed = 0;
 export function _assessmentInClass(cid: string, aid: string) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) || [] : held || [];
-  var byId = function (a: any) {
+  var byId = function (a: FvAssessment) {
     return a && a.id === aid;
   };
   if (held === undefined || !Array.isArray(list) || typeof aid !== 'string') return list.find(byId);

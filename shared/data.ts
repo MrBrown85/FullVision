@@ -1755,7 +1755,9 @@ export function _snapshotBaselineRow(name: string, params: Record<string, any>) 
     );
   } else if (row.field === 'scores') {
     prev = _cloneValue(
-      (value[row.sid as string] || []).filter((e: any) => e && e.assessmentId === (row as NonNullable<typeof row>).aid),
+      (value[row.sid as string] || []).filter(
+        (e: FvScoreEntry) => e && e.assessmentId === (row as NonNullable<typeof row>).aid,
+      ),
     );
   } else {
     prev = value[row.sid + ':' + row.aid];
@@ -1783,7 +1785,7 @@ export function _revertBaselineRow(undo: Record<string, any>, name: string, para
   }
   if (undo.field === 'scores') {
     var entries = (value[row.sid as string] || []).filter(
-      (e: any) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
+      (e: FvScoreEntry) => e && e.assessmentId !== (row as NonNullable<typeof row>).aid,
     );
     (undo.prev || []).forEach(function (e: any) {
       entries.push(Object.assign(_cloneValue(e), { assessmentId: (row as NonNullable<typeof row>).aid }));
@@ -2370,7 +2372,7 @@ export function _rekeyAssessmentRefs(cid: string, localId: string, serverId: str
 export function _rekeyAssessmentReference(cid: string, kind: string, localId: string, serverId: string) {
   var assessments = structuredClone(getAssessments(cid) || []);
   var changed = false;
-  assessments.forEach(function (a: any) {
+  assessments.forEach(function (a: FvAssessment) {
     if (!a) return;
     if (kind === 'tag' && Array.isArray(a.tagIds) && a.tagIds.indexOf(localId) >= 0) {
       a.tagIds = a.tagIds.map(function (id: string) {
@@ -2398,7 +2400,7 @@ export function _rekeyAssessmentReference(cid: string, kind: string, localId: st
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
-export function _rekey(cid: any, kind: any, localId: any, serverId: string, extra?: any) {
+export function _rekey(cid: string, kind: any, localId: any, serverId: string, extra?: any) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
   if (_LEARNING_MAP_KINDS[kind]) {
@@ -3288,7 +3290,7 @@ export function _v2GradebookToCache(cid: string, payload: Record<string, any>) {
     return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
   });
 
-  var assessments = (payload.assessments || []).map(function (a: any) {
+  var assessments = (payload.assessments || []).map(function (a: FvAssessment) {
     var categoryId = a.category_id || null;
     var maxPts = a.max_points != null ? Number(a.max_points) : null;
     var sMode = a.score_mode || 'proficiency';
@@ -4657,7 +4659,7 @@ export var _studentsTodayScope: { cid: string; later: Record<string, boolean> } 
 export function withStudentsToday(cid: string, fn: (...args: any[]) => any) {
   var today = courseToday(cid);
   var later: Record<string, any> = {};
-  (getAssessments(cid) || []).forEach(function (a: any) {
+  (getAssessments(cid) || []).forEach(function (a: FvAssessment) {
     var d = a && a.date ? String(a.date).slice(0, 10) : '';
     if (a && a.id && ((d && d > today) || a.isDraft)) later[a.id] = true;
   });

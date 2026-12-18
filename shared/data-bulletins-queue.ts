@@ -152,7 +152,7 @@ export function _bltPagesOf(q: any, entry: { key: string }) {
   var key = String(entry.key).toLowerCase();
   var pages = q && typeof q.pages === 'function' ? q.pages() : [];
   return pages
-    .filter(function (p: any) {
+    .filter(function (p: FvWorkFile) {
       return p.kind === 'bulletin' && p.ids && String(p.ids.key).toLowerCase() === key;
     })
     .sort(function (a: any, b: any) {
@@ -197,7 +197,7 @@ export function _bltSweepOrphans() {
       return Promise.all(
         q
           .pages()
-          .filter(function (p: any) {
+          .filter(function (p: FvWorkFile) {
             if (p.kind !== 'bulletin' || (p.ids && known[String(p.ids.key).toLowerCase()])) return false;
             return now - (Number(p.queuedAt) || 0) > BULLETIN_ORPHAN_MS;
           })
@@ -395,7 +395,7 @@ export function _bltPlacePages(cid: string, key: string) {
     .then(function () {
       var pages = _bltPagesOf(q, { key: key });
       var paths: string[] = [];
-      server.files.forEach(function (f: any) {
+      server.files.forEach(function (f: FvWorkFile) {
         f.paths.forEach(function (p: string) {
           paths.push(p);
         });
@@ -410,7 +410,7 @@ export function _bltPlacePages(cid: string, key: string) {
       }
       if (
         entry.placed &&
-        pages.every(function (p: any) {
+        pages.every(function (p: FvWorkFile) {
           return !!p.path;
         })
       ) {

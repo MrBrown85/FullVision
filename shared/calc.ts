@@ -1133,7 +1133,7 @@ export function _quizBlank(a: any) {
    every question that does not count for this student. Complete/Incomplete marks no answer, so none waits. With
    Corrections on (back), a fix the student sent moves its answer's mark (_quizFixed), and `fixed` says how each went.
   @param [levels] whether a level-assessed answer waits (not on Points scoring) */
-export function _quizMarkTry(qs: any[], key: any, t: any, complete: boolean, back: any, levels: boolean) {
+export function _quizMarkTry(qs: any[], key: string, t: any, complete: boolean, back: any, levels: boolean) {
   const by = {} as Record<string, any>;
   const said = {} as Record<string, any>;
   const got = {} as Record<string, any>;

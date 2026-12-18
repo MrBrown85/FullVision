@@ -30,7 +30,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
   }
 
   function person(cid: string, sid: string) {
-    var s = (getStudents(cid) || []).find(function (x: any) {
+    var s = (getStudents(cid) || []).find(function (x: FvStudent) {
       return x && x.id === sid;
     });
     var name = s ? [s.preferred || s.firstName, s.lastName].filter(Boolean).join(' ') : 'A Student';
@@ -68,7 +68,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
       var out: any[] = [];
       (teams[cid] || []).forEach(function (t) {
         if (t.state !== 'asking') return;
-        var a = (getAssessments(cid) || []).find(function (x: any) {
+        var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
           return x && x.id === t.assessment_id;
         });
         if (!a) return;
@@ -174,7 +174,7 @@ export const TeamRequestsLive: TeamRequestsApi = (function () {
 
   function changeGroups(cid: string, aid: string, groups: string[][]) {
     if (!_isUuid(aid) || !Array.isArray(groups)) return refuse('not_found');
-    var a = (getAssessments(cid) || []).find(function (x: any) {
+    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     var before = a ? (a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : []) || [] : [];

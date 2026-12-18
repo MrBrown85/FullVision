@@ -55,7 +55,7 @@ export function _lateWorkAfterMove(w: any, to: AssessmentDates, due: string) {
  */
 export function moveAssessmentDates(cid: string, aid: string, to: AssessmentDates): Promise<boolean> {
   var list = getAssessments(cid) || [];
-  var a = list.find(function (x: any) {
+  var a = list.find(function (x: FvAssessment) {
     return x && x.id === aid;
   });
   if (!a) return Promise.resolve(false);

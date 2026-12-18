@@ -254,7 +254,7 @@ export const TeamRequestsDemo: TeamRequestsApi = (function () {
     if (typeof getCourseSubmissions !== 'function' || typeof saveDemoStudentWork !== 'function') return;
     var work = getCourseSubmissions(cid);
     var list = Array.isArray(work.assessments) ? work.assessments : [];
-    var row = list.find(function (x: any) {
+    var row = list.find(function (x: FvAssessment) {
       return x && x.id === aid;
     });
     if (row && row.group_work === 'group') return;

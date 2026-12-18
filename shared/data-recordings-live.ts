@@ -57,7 +57,9 @@ export const RecordingDataLive = (function () {
    * A name and initials for a student of the class.
    **/
   function person(cid: string, sid: string) {
-    var st = (typeof getStudents === 'function' ? getStudents(cid) || [] : []).find((x: any) => x && x.id === sid);
+    var st = (typeof getStudents === 'function' ? getStudents(cid) || [] : []).find(
+      (x: FvStudent) => x && x.id === sid,
+    );
     var name = st ? (typeof displayName === 'function' ? displayName(st) : st.firstName || '') : 'A Student';
     var words = String(name || '?')
       .trim()
