@@ -14,7 +14,7 @@ export const QUIZ_PASSAGE_TEXT_MAX = 10000;
  * What save_quiz would refuse in a quiz's passages, or in a question's passage_id: its detail, or null. Passages may
  * be left out (none).
  * @param p the payload*/
-export function quizPassagesProblem(p: any): string | null {
+export function quizPassagesProblem(p: QuizPayload & AnyMap): string | null {
   const all = p.passages === undefined ? [] : p.passages;
   const fits = (v: unknown, max: number) => typeof v === 'string' && !!_quizText(v) && _quizText(v).length <= max;
   const ok =
@@ -37,7 +37,7 @@ export function quizPassagesProblem(p: any): string | null {
     );
   }
   const at = (p.questions || []).findIndex(
-    (q: any) => _plainObject(q) && q.passage_id != null && !all.some((e: any) => e.id === q.passage_id),
+    q => _plainObject(q) && q.passage_id != null && !all.some(e => e.id === q.passage_id),
   );
   return at < 0 ? null : 'Question ' + (at + 1) + ": its passage is not one of this quiz's";
 }
@@ -54,7 +54,7 @@ export function quizPassageOf(reply: { passages?: any[] } | null, q: any) {
 export function quizPassagesKept(payload: QuizPayload) {
   const all = payload.passages || [];
   if (!all.length) return undefined;
-  return all.map((e: any) => ({ id: e.id, title: _quizText(e.title), text: _quizText(e.text) }));
+  return all.map(e => ({ id: e.id, title: _quizText(e.title), text: _quizText(e.text) }));
 }
 
 /**
@@ -71,7 +71,7 @@ export function quizPassagesCopied(reply: { passages?: any[]; questions: any[] }
     ids[p.id] = quizNewId();
     return { id: ids[p.id], title: p.title, text: p.text };
   });
-  payload.questions.forEach((q: any, i: number) => {
+  payload.questions.forEach((q, i: number) => {
     const from = reply.questions[i];
     if (from && ids[(from as any).passage_id]) q.passage_id = ids[(from as any).passage_id];
   });
