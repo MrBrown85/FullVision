@@ -193,7 +193,7 @@ export const RecordingData = (function () {
       return Promise.resolve(live() && live()!.refresh ? live()!.refresh!(cid) : undefined);
     },
     /** { url, release } for a part's sound: an object URL, as the live half gives one. */
-    openPart: function (cid: string, part: any) {
+    openPart: function (cid: string, part: RecPart) {
       if (!demo()) {
         var l = live();
         return l && l.openPart
@@ -221,7 +221,7 @@ export const RecordingData = (function () {
       if (!i) return null;
       return copy((i.rec && i.rec.transcript) || i.transcript || null);
     },
-    saveTranscript: function (cid: string, aid: string, sid: string, t: any) {
+    saveTranscript: function (cid: string, aid: string, sid: string, t: RecTranscript) {
       if (!demo()) return liveWrite('saveTranscript', [cid, aid, sid, t]);
       var v = read(cid);
       put(v.items, cid, aid, sid, { transcript: copy(Object.assign({}, t, { by: 'teacher' })) });

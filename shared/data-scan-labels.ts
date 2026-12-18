@@ -89,7 +89,7 @@ export function _scanLabelRows(data: any, withRetired: boolean) {
     })
     .filter(Boolean);
 }
-export function _scanLabelsFailed(name: string, res: any) {
+export function _scanLabelsFailed(name: string, res: RpcResult<'list_scan_labels'>) {
   if (res && res.error && !res.error.handledSessionExpired) console.warn(name + ' failed:', res.error);
   return { data: null, error: (res && res.error) || { message: 'no answer' }, refused: SCAN_LABEL_REFUSED.failed };
 }
