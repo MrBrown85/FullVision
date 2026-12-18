@@ -73,21 +73,22 @@ interface CalcColumn {
 /** classColumnAverage's answer: the mean level, or for points work the mean points and the percent. */
 interface CalcColumnAverage {
   avg: number;
-  pct?: number | null;
-  count?: number;
+  pct?: number; // points work only
+  count: number;
   mixed?: boolean;
 }
 
 /** classColumnSpread's answer: every counted value and where they fall. */
 interface CalcSpread {
+  values: CalcCounted[];
   points?: boolean;
   mixed?: boolean;
   low: number;
   high: number;
-  lowPct: number;
-  highPct: number;
+  lowPct?: number; // with mixed
+  highPct?: number; // with mixed
   median: number;
-  medianPct: number;
+  medianPct?: number; // with mixed
   count: number;
 }
 
@@ -95,8 +96,8 @@ interface CalcSpread {
 interface CalcCounted {
   sid: string;
   value: number;
-  possible: number;
-  pct?: number;
+  possible?: number; // points work only
+  pct?: number; // points work only
 }
 
 /** One boundary of a grading scale: the lowest percent of a proficiency band. */
@@ -258,6 +259,12 @@ interface CalcQuizCompetency {
   level: number;
   levels?: number[];
   fromPoints?: boolean;
+}
+
+/** Which competency or folder of the learning map a class view reads: one of the two ids. */
+interface CalcCompetencyPick {
+  sectionId?: string | null;
+  groupId?: string | null;
 }
 
 /** A class's grading scale. */

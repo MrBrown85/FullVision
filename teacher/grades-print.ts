@@ -532,8 +532,8 @@ export const GradesPrint = (function () {
     if (col.complete || (col.outOf != null && as !== 'proficiency')) {
       var stats = getClassPointsAverage(cid, students, a);
       if (!stats) return '—';
-      if (col.complete || as === 'percent') return wholePercent(stats.pct) + '%';
-      return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
+      if (col.complete || as === 'percent') return wholePercent(stats.pct as number) + '%';
+      return stats.mixed ? wholePercent(stats.pct as number) + '%' : formatPoints(oneDecimal(stats.avg));
     }
     // Proficiency work, or points work printed as a proficiency: calc.js's
     // one column rule, the same as the gradebook's Class Average.

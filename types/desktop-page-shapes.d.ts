@@ -118,11 +118,7 @@ type ProfLevel = 0 | 1 | 2 | 3 | 4;
 type FvLevelEntry = FvScoreEntry & { score: number };
 
 /** A class's average on one column (classColumnAverage, getClassPointsAverage). */
-interface FvColumnStats {
-  pct: number;
-  avg: number;
-  mixed?: boolean;
-}
+type FvColumnStats = CalcColumnAverage;
 
 // ── page-student ──
 

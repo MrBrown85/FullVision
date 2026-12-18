@@ -2376,7 +2376,7 @@ export const PageGradebook = (function () {
       '<td class="gb-score gb-avg-cell' + classes + '" style="' + wStyle + '"' + _avgCellAttrs(cid, assess) + '>';
     if (!stats) return open + '<span class="gb-score-val s0" style="background:transparent">\u2014</span></td>';
     var r = pointsToProf(Number(stats.pct), 100, getGradingScale(cid));
-    var text = isCompletionScored(assess) ? wholePercent(stats.pct) + '%' : _pointsAverageText(assess, stats);
+    var text = isCompletionScored(assess) ? wholePercent(stats.pct as number) + '%' : _pointsAverageText(assess, stats);
     return (
       open +
       '<span class="gb-avg-val" style="color:' +
@@ -3004,7 +3004,7 @@ export const PageGradebook = (function () {
 
   /* A points Class Average on screen, in both views: "6/10". */
   function _pointsAverageText(a: FvAssessment, stats: FvColumnStats | null) {
-    return classPointsAverageText(a, stats);
+    return classPointsAverageText(a, stats!);
   }
 
   /* A points Class Average in the Scores grid's 48px column: four
@@ -3024,8 +3024,9 @@ export const PageGradebook = (function () {
   /* A Class Average as the CSV prints it, the printed sheet's way. */
   function _csvAverageText(cid: string, a: FvAssessment, stats: FvColumnStats | null) {
     if (!stats) return '';
-    if (isCompletionScored(a)) return wholePercent(stats.pct) + '%';
-    if (isPointsScored(a)) return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
+    if (isCompletionScored(a)) return wholePercent(stats.pct as number) + '%';
+    if (isPointsScored(a))
+      return stats.mixed ? wholePercent(stats.pct as number) + '%' : formatPoints(oneDecimal(stats.avg));
     return formatColumnAverageLevel(cid, stats.avg, 'proficiency');
   }
 

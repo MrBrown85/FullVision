@@ -1945,7 +1945,7 @@ export function classColumnAverage(cid: string, students: CalcStudent[], col: Ca
   });
   if (!count) return null;
   if (!asPoints) return { avg: total / count, count: count };
-  const res = { avg: total / count, pct: (total / possible) * 100, count: count } as any;
+  const res: CalcColumnAverage = { avg: total / count, pct: (total / possible) * 100, count: count };
   if (mixed) res.mixed = true;
   return res;
 }
@@ -2688,7 +2688,7 @@ export function getRecentScoreLimit(cid: string) {
 
 /* A competency's last n scored entries by date, oldest first. Unscored
    entries never count, so they are dropped first. */
-export function _lastScoredEntries(scores: CalcEntry[], n: number) {
+export function _lastScoredEntries<T extends { score?: number | null; date?: string }>(scores: T[], n: number) {
   var valid = scores
     .filter(function (s) {
       return (s.score as number) > 0;
@@ -3877,8 +3877,8 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
 
 /* The proficiency word shown under a level ("Proficient"). Letter classes
    don't use proficiency words. */
-export function levelWord(cid: string, value: any) {
-  if (!(value > 0) || courseGradeMode(cid) === 'letter') return '';
+export function levelWord(cid: string, value: number | null | undefined) {
+  if (!((value as number) > 0) || courseGradeMode(cid) === 'letter') return '';
   return PROF_LABELS[roundLevel(value) as 0 | 1 | 2 | 3 | 4] || '';
 }
 
@@ -3964,11 +3964,11 @@ export function studentGradeText(cid: string, sid: string, termId?: string | nul
 /* A group grade (assessmentGroupGrade: a category's) as a student reads
    it: the word; the word and the letter and % in a Both class; its own
    text in a Letter class. '' with none. */
-export function studentGroupGradeText(cid: string, g: any) {
+export function studentGroupGradeText(cid: string, g: ReturnType<typeof _groupGrade>) {
   if (!g) return '';
   var mode = courseGradeMode(cid);
   if (mode === 'letter') return g.text || '';
-  var word = g.prof > 0 ? levelWord(cid, g.prof) : '';
+  var word = g.prof! > 0 ? levelWord(cid, g.prof) : '';
   return [word, mode === 'both' ? g.letter : ''].filter(Boolean).join(' · ');
 }
 
@@ -4254,7 +4254,7 @@ export function _readAsOfDate<T>(cid: string, day: string | null, read: () => T)
 
 /* `read()` now and a month ago, on returned work only. { now, then, since }
    or null when `today` is not a day. */
-export function _nowAndMonthAgo(cid: string, today: string, read: () => any) {
+export function _nowAndMonthAgo<T>(cid: string, today: string, read: () => T) {
   var since = monthAgoDate(today);
   if (!since) return null;
   return withReturnedOnly(function () {
@@ -4314,8 +4314,12 @@ export function gradeMonthChange(cid: string, sid: string, today: string) {
   if (!r) return null;
   var now = r.now.value;
   var then = r.then.value;
-  if (byLetter ? then == null : !(then > 0)) return null;
-  var d = byLetter ? (r.now.letter === r.then.letter ? 0 : now - then) : _wordLevel(now) - _wordLevel(then);
+  if (byLetter ? then == null : !((then as number) > 0)) return null;
+  var d = byLetter
+    ? r.now.letter === r.then.letter
+      ? 0
+      : (now as number) - (then as number)
+    : _wordLevel(now) - _wordLevel(then);
   return {
     now: now,
     then: then,
@@ -4366,7 +4370,11 @@ export function nextStepLevel(cid: string, sid: string, sectionId: string) {
    { bands: [{ level, label, ids }] Emerging first, values: { sid: level },
    avg: the mean level (0 when nobody is scored) }. Students not yet scored
    on it are left out. */
-export function competencyDistribution(cid: string, studentIds: string[], which: any) {
+export function competencyDistribution(
+  cid: string,
+  studentIds: string[],
+  which: CalcCompetencyPick | null | undefined,
+) {
   var bands = [1, 2, 3, 4].map(function (level) {
     return {
       level: level,
@@ -4381,7 +4389,7 @@ export function competencyDistribution(cid: string, studentIds: string[], which:
     var v =
       which && which.groupId
         ? getGroupProficiency(cid, sid, which.groupId)
-        : getSectionProficiency(cid, sid, which && which.sectionId);
+        : getSectionProficiency(cid, sid, (which && which.sectionId) as string);
     if (!(v > 0)) return;
     var level = Math.max(1, Math.min(4, roundLevel(v)));
     bands[level - 1].ids.push(sid);
@@ -4408,7 +4416,12 @@ export function competencyDistribution(cid: string, studentIds: string[], which:
    It is never a grade: the calculation method (average, most recent, decay)
    does not apply, only the month's mean.
    → [{ month: 'YYYY-MM', avg: level 1–4, students: n }] oldest first */
-export function competencyMonthlyAverages(cid: string, studentIds: string[], which: any, todayStr: string) {
+export function competencyMonthlyAverages(
+  cid: string,
+  studentIds: string[],
+  which: CalcCompetencyPick | null | undefined,
+  todayStr: string,
+) {
   var today = String(todayStr || (typeof getTodayStr === 'function' ? getTodayStr() : '')).slice(0, 10);
   var thisMonth = today.slice(0, 7);
   var sections = [];
@@ -4421,14 +4434,14 @@ export function competencyMonthlyAverages(cid: string, studentIds: string[], whi
     var sec = _getSectionById(cid, which.sectionId);
     if (sec) sections = [sec];
   }
-  var tagIds: any[] = [];
+  var tagIds: string[] = [];
   sections.forEach(function (s: CalcSection) {
     (s.tags || []).forEach(function (t: FvTag) {
       if (tagIds.indexOf(t.id) < 0) tagIds.push(t.id);
     });
   });
   var assessMap = _getAssessMap(cid);
-  var byMonth: Record<string, any> = {}; // month -> [student means]
+  var byMonth: Record<string, number[]> = {}; // month -> [student means]
   (studentIds || []).forEach(function (sid) {
     var sums: Record<string, { total: number; n: number }> = {}; // month -> { total, n }
     tagIds.forEach(function (tid) {
@@ -4469,11 +4482,11 @@ export function competencyMonthlyAverages(cid: string, studentIds: string[], whi
    levels to one decimal in a Proficiency class ("↓ 0.4"); "→ 0" when it
    rounds to nothing. { text, dir: 1 | 0 | -1 }; null when either side has
    no level. */
-export function levelMoveText(cid: string, first: any, last: any) {
-  if (!(first > 0 && last > 0)) return null;
+export function levelMoveText(cid: string, first: number | null | undefined, last: number | null | undefined) {
+  if (!((first as number) > 0 && (last as number) > 0)) return null;
   var d, amount;
   if (courseGradeMode(cid) === 'proficiency') {
-    d = Math.round(_onPaper(last * 10)) - Math.round(_onPaper(first * 10));
+    d = Math.round(_onPaper((last as number) * 10)) - Math.round(_onPaper((first as number) * 10));
     amount = (Math.abs(d) / 10).toFixed(1);
   } else {
     d = _wholePercent(levelToPercent(cid, last)) - _wholePercent(levelToPercent(cid, first));
@@ -4486,7 +4499,11 @@ export function levelMoveText(cid: string, first: any, last: any) {
 /* A classColumnAverage result as the class reads it: a level through
    formatLevel, points work as "7.4/10 \u00B7 74%", Complete/Incomplete work as
    its %. "\u2014" when nobody counts. */
-export function classColumnAverageText(cid: string, assessment: CalcAssessment, res: CalcColumnAverage) {
+export function classColumnAverageText(
+  cid: string,
+  assessment: CalcAssessment,
+  res: CalcColumnAverage | null | undefined,
+) {
   if (!res) return '\u2014';
   if (res.pct != null) {
     if (isCompletionScored(assessment) || res.mixed) return _wholePercent(res.pct) + '%';
@@ -4532,7 +4549,7 @@ export function nextLetterBand(R: number | null | undefined) {
 }
 
 export function classGradeDistribution(cid: string, studentIds: string[]) {
-  var bands: Record<string, any>;
+  var bands: { label: string | null; level: number; ids: string[] }[];
   if (courseGradeMode(cid) === 'letter') {
     var under50 = percentageToLetter(0, cid);
     bands = BC_LETTER_BANDS.map(function (b) {
@@ -4542,7 +4559,7 @@ export function classGradeDistribution(cid: string, studentIds: string[]) {
       var lg = getCourseLetterData(cid, sid);
       if (!lg || lg.R == null) return;
       var letter = percentageToLetter(lg.R, cid);
-      bands.forEach(function (b: { label: string; ids: string[] }) {
+      bands.forEach(function (b: { label: string | null; ids: string[] }) {
         if (b.label === letter) b.ids.push(sid);
       });
     });
@@ -4572,12 +4589,18 @@ export function renderGrowthSparkline(points: { prof: number; date: string }[]) 
    the Grading tab shows beside each method. The same _calcGroup the class
    uses, so the example can't drift from the real rule. recentLimit counts
    only the last N, as the class does. */
-export function calcMethodExample(levels: any, method: string, decayWeight: number, recentLimit: any) {
+export function calcMethodExample(
+  levels: number[] | null | undefined,
+  method: string,
+  decayWeight: number,
+  recentLimit: number | null | undefined,
+) {
   var scores = (levels || []).map(function (v: number, i: number) {
     return { score: v, date: '2000-01-' + String(i + 1).padStart(2, '0') };
   });
-  if (recentLimit >= 1 && method !== 'mostRecent') scores = _lastScoredEntries(scores, recentLimit);
-  return _calcGroup(scores, method, decayWeight, null);
+  if ((recentLimit as number) >= 1 && method !== 'mostRecent')
+    scores = _lastScoredEntries(scores, recentLimit as number);
+  return _calcGroup(scores as Score[], method, decayWeight, null);
 }
 
 /* A course % as this class shows it: a whole number or one decimal. */
@@ -4655,11 +4678,11 @@ export function previewCompetencyRemoval(cid: string, sectionIds: string[]) {
   var before = students.map(function (s: CalcStudent) {
     return text(s.id);
   });
-  var saved = (_cache.learningMaps as Record<string, any>)[cid];
+  var saved = _cache.learningMaps[cid];
   var map = getLearningMap(cid);
-  var after: Record<string, any>;
+  var after: string[];
   try {
-    (_cache.learningMaps as Record<string, any>)[cid] = Object.assign({}, map, {
+    _cache.learningMaps[cid] = Object.assign({}, map, {
       sections: (map.sections || []).filter(function (sec: CalcSection) {
         return !drop[sec.id];
       }),
@@ -4669,8 +4692,8 @@ export function previewCompetencyRemoval(cid: string, sectionIds: string[]) {
       return text(s.id);
     });
   } finally {
-    if (saved === undefined) delete (_cache.learningMaps as Record<string, any>)[cid];
-    else (_cache.learningMaps as Record<string, any>)[cid] = saved;
+    if (saved === undefined) delete _cache.learningMaps[cid];
+    else _cache.learningMaps[cid] = saved;
     clearProfCache();
   }
   var changed = 0;
@@ -4701,7 +4724,7 @@ export function previewFolderCountChange(cid: string, change: CalcFolderChange) 
    proficiency, for its confirm, counted as previewFolderCountChange counts:
    `change(copy)` makes the change on a copy of the learning map, the class's
    own math runs on the copy, and the saved map is put back. */
-export function previewLearningMapChange(cid: string, change: any) {
+export function previewLearningMapChange(cid: string, change: (map: FvLearningMap) => void) {
   var students = getStudents(cid);
   var shown = function (v: number) {
     return v > 0 ? _figureText(v) : '';
@@ -4709,18 +4732,18 @@ export function previewLearningMapChange(cid: string, change: any) {
   var before = students.map(function (s: CalcStudent) {
     return shown(getOverallProficiency(cid, s.id));
   });
-  var saved = (_cache.learningMaps as Record<string, any>)[cid];
+  var saved = _cache.learningMaps[cid];
   var copy = structuredClone(getLearningMap(cid));
-  var after: Record<string, any>;
+  var after: string[];
   try {
     change(copy);
-    (_cache.learningMaps as Record<string, any>)[cid] = copy;
+    _cache.learningMaps[cid] = copy;
     if (typeof clearProfCache === 'function') clearProfCache();
     after = students.map(function (s: CalcStudent) {
       return shown(getOverallProficiency(cid, s.id));
     });
   } finally {
-    (_cache.learningMaps as Record<string, any>)[cid] = saved;
+    _cache.learningMaps[cid] = saved;
     if (typeof clearProfCache === 'function') clearProfCache();
   }
   var changed = 0;
@@ -4742,7 +4765,7 @@ export function previewCoursesEqualChange(cid: string, on: boolean) {
 /* Runs the class's own math with target[field] = value and puts the saved
    value back: how many students' overall proficiency changes, out of how
    many, and one example. */
-export function _previewOverallChange(cid: string, target: any, field: string, value: boolean) {
+export function _previewOverallChange(cid: string, target: Record<string, unknown>, field: string, value: boolean) {
   var students = getStudents(cid);
   var shown = function (v: number) {
     return v > 0 ? _figureText(v) : '';
@@ -4752,7 +4775,7 @@ export function _previewOverallChange(cid: string, target: any, field: string, v
   });
   var had = Object.prototype.hasOwnProperty.call(target, field);
   var kept = target[field];
-  var after: Record<string, any>;
+  var after: string[];
   try {
     target[field] = value;
     after = students.map(function (s: CalcStudent) {
@@ -4803,11 +4826,11 @@ export function medianOf(list: number[]) {
    level, 0 for a Letter class's Missing); points work read as points gives
    { value: earned, possible, pct }. Null when nobody counts. */
 export function classColumnSpread(cid: string, students: CalcStudent[], col: CalcColumn) {
-  const pctOf = (v: any) => v.pct;
+  const pctOf = (v: CalcCounted) => v.pct as number;
   var a = col && col.assessment;
   if (!a) return null;
   var asPoints = isPointsScored(a) && col.measure !== 'level';
-  var values: any[] = [];
+  var values: CalcCounted[] = [];
   let mixed = false;
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col) as { earned: number; possible: number; value: number } | null;
@@ -4832,18 +4855,18 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
       values.map(function (v) {
         return v.value;
       }),
-    ),
+    ) as number,
     low: values[0].value,
     high: values[values.length - 1].value,
     count: values.length,
     points: asPoints,
-  } as any;
+  } as CalcSpread;
   // Some student's total is not the piece's: points then read as each one's % (classSpreadFigureText).
   if (mixed) {
     res.mixed = true;
     res.lowPct = Math.min.apply(null, values.map(pctOf));
     res.highPct = Math.max.apply(null, values.map(pctOf));
-    res.medianPct = medianOf(values.map(pctOf));
+    res.medianPct = medianOf(values.map(pctOf)) as number;
   }
   return res;
 }
@@ -4851,7 +4874,7 @@ export function classColumnSpread(cid: string, students: CalcStudent[], col: Cal
 // A counted value's band, 1–4: a level rounded, or points through the
 // class's Points to Proficiency table. A Letter class's Missing (0) is 1.
 export function _spreadBand(cid: string, v: CalcCounted, asPoints: boolean) {
-  var level = asPoints ? pointsToProf(v.value, v.possible, _scaleOf(cid)) : roundLevel(v.value);
+  var level = asPoints ? pointsToProf(v.value, v.possible as number, _scaleOf(cid)) : roundLevel(v.value);
   return Math.max(1, Math.min(4, level || 1));
 }
 
@@ -4863,7 +4886,7 @@ export function classColumnLevelCounts(cid: string, students: CalcStudent[], col
   var ids: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [] };
   var spread = classColumnSpread(cid, students, col);
   if (spread)
-    spread.values.forEach(function (v: { sid: string; value: number; possible: number }) {
+    spread.values.forEach(function (v: CalcCounted) {
       // Runs only when spread is set (the if above).
       var band = _spreadBand(cid, v, (spread as { points: boolean }).points);
       counts[band]++;
@@ -4939,7 +4962,7 @@ export function classCompetencyGrid(cid: string, students: CalcStudent[], assess
   });
   if (!keys.length) return null;
   var rubric = _assessmentRubric(cid, assessment);
-  var critById: Record<string, any> = {};
+  var critById: Record<string, CalcRubric> = {};
   ((rubric && rubric.criteria) || []).forEach(function (c: CalcRubric) {
     if (c && c.id) critById[c.id] = c;
   });
@@ -5057,13 +5080,18 @@ export function earlierInCategory(cid: string, assessment: CalcAssessment, n?: n
    Score Spread chart, lowest first. Each band is { lo, hi, ids, byLevel: {1..4: [sid]} }, the level from the class's
    Points to Proficiency table; the last band runs to the most (and holds extra credit). levelRanges names the points
    each level takes, from that table: { 1: 'under 25', 2: '25–32', … }. Null with no maximum. */
-export function pointsBands(cid: string, students: CalcStudent[], assessment: CalcAssessment, bandSize?: any) {
+export function pointsBands(
+  cid: string,
+  students: CalcStudent[],
+  assessment: CalcAssessment,
+  bandSize?: number | null,
+) {
   var max = pieceTotal(assessment);
   if (!(max > 0) || isCompletionScored(assessment)) return null;
-  var size = bandSize > 0 ? bandSize : Math.max(1, Math.round(max / 10));
+  var size = (bandSize as number) > 0 ? (bandSize as number) : Math.max(1, Math.round(max / 10));
   var count = Math.max(1, Math.floor(max / size));
   var scale = _scaleOf(cid);
-  var bands: any[] = [];
+  var bands: { lo: number; hi: number; ids: string[]; byLevel: Record<number, string[]> }[] = [];
   for (var i = 0; i < count; i++) {
     bands.push({
       lo: i * size,
@@ -5073,9 +5101,9 @@ export function pointsBands(cid: string, students: CalcStudent[], assessment: Ca
     });
   }
   var spread = classColumnSpread(cid, students, { assessment: assessment });
-  ((spread && spread.values) || []).forEach(function (v: { sid: string; value: number; possible: number }) {
+  ((spread && spread.values) || []).forEach(function (v: CalcCounted) {
     // Banded at the points the student's % comes to on the piece's total (their own total is not the piece's).
-    const onPiece = v.possible > 0 ? (v.value / v.possible) * max : v.value;
+    const onPiece = (v.possible as number) > 0 ? (v.value / (v.possible as number)) * max : v.value;
     const at = Math.min(count - 1, Math.max(0, Math.floor(onPiece / size)));
     bands[at].ids.push(v.sid);
     bands[at].byLevel[_spreadBand(cid, v, true)].push(v.sid);
@@ -5127,6 +5155,21 @@ export function completionCounts(cid: string, students: CalcStudent[], assessmen
   return res;
 }
 
+// One window of a class's DIBELS results (dibelsClassResults).
+export interface DibelsPeriod {
+  counts: Record<string, number>;
+  ids: Record<string, string[]>;
+  tested: number;
+  medianWrc: number | null;
+  medianAccuracy: number | null;
+}
+// One student's reading in one window.
+export interface DibelsReading {
+  wrc: number;
+  accuracy: number | null;
+  level: string;
+}
+
 // DIBELS support levels, lowest first.
 export var DIBELS_RANK: Record<string, number> = { intensive: 1, strategic: 2, core: 3, above: 4 };
 
@@ -5138,8 +5181,8 @@ export var DIBELS_RANK: Record<string, number> = { intensive: 1, strategic: 2, c
    before it), moved: { up, same, down: [{ sid, from, to }] } between those
    two }. Missing and Excused students are left out. */
 export function dibelsClassResults(cid: string, students: CalcStudent[], assessment: CalcAssessment) {
-  var periods: Record<string, any> = {};
-  var rows: Record<string, any> = {};
+  var periods: Record<string, DibelsPeriod> = {};
+  var rows: Record<string, Record<string, DibelsReading>> = {};
   DIBELS_PERIODS.forEach(function (p) {
     periods[p] = {
       counts: { intensive: 0, strategic: 0, core: 0, above: 0 },
@@ -5149,8 +5192,8 @@ export function dibelsClassResults(cid: string, students: CalcStudent[], assessm
       medianAccuracy: null,
     };
   });
-  var wrcs: Record<string, any> = {};
-  var accs: Record<string, any> = {};
+  var wrcs: Record<string, number[]> = {};
+  var accs: Record<string, number[]> = {};
   (students || []).forEach(function (s) {
     var status = _scoreRead.status(cid, s.id, assessment.id);
     if (status === 'NS' || status === 'EXC') return;
@@ -5176,7 +5219,11 @@ export function dibelsClassResults(cid: string, students: CalcStudent[], assessm
   });
   var latest = tested.length ? tested[tested.length - 1] : null;
   var previous = tested.length > 1 ? tested[tested.length - 2] : null;
-  var moved: Record<'up' | 'same' | 'down', { sid: string; from: any; to: any }[]> = { up: [], same: [], down: [] };
+  var moved: Record<'up' | 'same' | 'down', { sid: string; from: string; to: string }[]> = {
+    up: [],
+    same: [],
+    down: [],
+  };
   if (latest && previous)
     Object.keys(rows).forEach(function (sid) {
       // Only run when latest and previous are both set (the if above).
@@ -5257,15 +5304,20 @@ export function classSpreadText(
 }
 
 /* A Class Average short enough for a narrow row: points work as its pooled %, the rest as classColumnAverageText. */
-export function classColumnAverageShortText(cid: string, assessment: FvAssessment, res: any) {
-  if (res && isPointsScored(assessment) && !isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
+export function classColumnAverageShortText(
+  cid: string,
+  assessment: FvAssessment,
+  res: CalcColumnAverage | null | undefined,
+) {
+  if (res && isPointsScored(assessment) && !isCompletionScored(assessment))
+    return _wholePercent(res.pct as number) + '%';
   return classColumnAverageText(cid, assessment, res);
 }
 
 /* A points Class Average (classColumnAverage's result) as "6/10", or its pooled % ("76%") when some student's
    total is not the piece's. */
-export function classPointsAverageText(assessment: FvAssessment, stats: any) {
-  if (stats.mixed) return _wholePercent(stats.pct) + '%';
+export function classPointsAverageText(assessment: FvAssessment, stats: CalcColumnAverage) {
+  if (stats.mixed) return _wholePercent(stats.pct as number) + '%';
   return formatPoints(_oneDecimal(stats.avg)) + '/' + formatPoints(pieceTotal(assessment) || 100);
 }
 
@@ -5274,20 +5326,21 @@ export function classPointsAverageText(assessment: FvAssessment, stats: any) {
 export function classSpreadFigureText(
   cid: string,
   assessment: FvAssessment,
-  spread: any,
+  spread: CalcSpread | null | undefined,
   which: 'median' | 'low' | 'high',
 ) {
   if (!spread) return '—';
-  if (spread.mixed) return _wholePercent(spread[which + 'Pct']) + '%';
+  if (spread.mixed) return _wholePercent(spread[(which + 'Pct') as 'lowPct' | 'highPct' | 'medianPct'] as number) + '%';
   return classSpreadText(cid, assessment, spread[which], true);
 }
 
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
    Letter class, "1.0–4.0" in a Proficiency or Both class, "18–50/50" for
    points. */
-export function classSpreadRangeText(cid: string, assessment: CalcAssessment, spread: CalcSpread) {
+export function classSpreadRangeText(cid: string, assessment: CalcAssessment, spread: CalcSpread | null | undefined) {
   if (!spread) return '—';
-  if (spread.points && spread.mixed) return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
+  if (spread.points && spread.mixed)
+    return _wholePercent(spread.lowPct as number) + '–' + _wholePercent(spread.highPct as number) + '%';
   if (spread.points)
     return (
       formatPoints(_oneDecimal(spread.low)) +
