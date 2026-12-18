@@ -4717,11 +4717,11 @@ export function _outbox() {
    Every entry remembers the baseline row its write was diffed against, so
    a rejection can put it back (_baselineUndo). A write the outbox refuses
    (full) resolves { error: { refused } } and counts in _writeRefusals. */
-export function _writeRpc(
-  name: string,
+export function _writeRpc<N extends string>(
+  name: N,
   params: any, // any: a write's arguments; ~14 typed wrappers pass their own shapes (typing it per RPC name is the next step)
   options?: any, // any: as params
-) {
+): Promise<QueueReply<N>> & { refused?: string } {
   if (_isDemoSession()) return Promise.resolve({ data: null, error: null });
   params = params || {};
   options = options || {};
@@ -4767,7 +4767,7 @@ export function _writeRpc(
   if (!sb) return Promise.resolve({ data: null, error: null });
   if (options.entryId) _markPendingQueued(options.entryId);
   if (options.entryId && name === 'upsert_rubric') _sentDirect[options.entryId] = params;
-  return _callRpcWithAuthGuard(name as RpcName, params, options);
+  return _callRpcWithAuthGuard(name as RpcName, params, options) as Promise<QueueReply<N>>;
 }
 
 export function _rpcOrNoop(

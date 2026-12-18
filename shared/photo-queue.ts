@@ -954,8 +954,8 @@ export const PhotoQueue = (function () {
      that names the local one. rekey(localId, serverId) or rekey({ local:
      server, … }). A page's own file id is rekeyed the same way, by the local
      id add() gave it. Refuses anything that is not a server id. */
-  async function rekey(a: string | Record<string, string>, b: string): Promise<PqPlaceReply> {
-    var map: Record<string, string | undefined> = {};
+  async function rekey(a: string | Record<string, string> | null, b?: string | null): Promise<PqPlaceReply> {
+    var map: Record<string, string | null | undefined> = {};
     if (typeof a === 'string') map[a] = b;
     else if (a) map = a;
     var locals = Object.keys(map);
@@ -972,7 +972,7 @@ export const PhotoQueue = (function () {
       _keysOf(metas[j]).forEach(function (k) {
         var id = metas[j].ids && metas[j].ids[k];
         if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(map, id)) {
-          ids[k] = map[id];
+          ids[k] = map[id] as string;
           touched = true;
         }
       });
@@ -1397,7 +1397,7 @@ export const PhotoQueue = (function () {
 
   /* ── One page ─────────────────────────────────────────────────────────── */
 
-  async function _find(id: string): Promise<PqMeta | null> {
+  async function _find(id: string | null): Promise<PqMeta | null> {
     await ready();
     await _reload();
     return (
@@ -1421,10 +1421,10 @@ export const PhotoQueue = (function () {
   }
 
   /* Give a page up: it is deleted from this device and never sent. */
-  async function remove(id: string): Promise<{ ok: boolean; reason?: string }> {
+  async function remove(id: string | null): Promise<{ ok: boolean; reason?: string }> {
     var meta = await _find(id);
     if (!meta) return { ok: false, reason: 'not_found' };
-    await _getStore().remove([id]);
+    await _getStore().remove([id as string]);
     _storageFull = false;
     await _reload();
     _changed('remove', { id: id });

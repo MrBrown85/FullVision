@@ -1058,18 +1058,18 @@ export const v2Queue = (function () {
      the caller can refuse the edit before it claims the server has it.
      opts.id names the entry (the caller's pending-create record uses it);
      opts.blockedOn lists local ids the payload still carries. */
-  function push(
-    endpoint: string,
+  function push<N extends string>(
+    endpoint: N,
     payload: QueuePayload | null,
-    opts: QueueOpts,
-  ): Promise<QueueResult> & { refused?: string } {
+    opts?: QueueOpts,
+  ): Promise<QueueReply<N>> & { refused?: string } {
     opts = opts || {};
     payload = payload || {};
     var id = opts.id || (payload.p_idempotency_key as string) || _uuid4();
     // Its key, what it waits on, its guard and when it was made go to the entry as they are.
     var queued = enqueue(endpoint, payload, Object.assign({}, opts, { id: id, noFlush: true }));
     if (!queued.ok) {
-      var refused: Promise<QueueResult> & { refused?: string } = Promise.resolve({
+      var refused: Promise<QueueReply<N>> & { refused?: string } = Promise.resolve({
         data: null,
         error: { message: queued.reason, refused: queued.reason },
       });
@@ -1077,8 +1077,8 @@ export const v2Queue = (function () {
       return refused;
     }
     if (opts.sendOptions) _sendOptions[id] = opts.sendOptions;
-    return new Promise(function (resolve) {
-      (_waiters[id] = _waiters[id] || []).push(resolve);
+    return new Promise<QueueReply<N>>(function (resolve) {
+      (_waiters[id] = _waiters[id] || []).push(resolve as (res: QueueResult) => void);
       _pump(false);
     });
   }

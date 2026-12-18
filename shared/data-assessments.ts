@@ -512,7 +512,7 @@ export const duplicateAssessment: (srcAssessmentId: string) => Promise<RpcResult
     return _writeRpc(
       'duplicate_assessment',
       _stampIdempotencyKey('duplicate_assessment', { p_src_id: srcAssessmentId }),
-    ).then(function (res: B20WriteResult) {
+    ).then(function (res: RpcResult<'duplicate_assessment'>) {
       if (res.error) console.warn('duplicate_assessment failed:', res.error);
       return res;
     });
@@ -529,7 +529,9 @@ export const saveAssessmentTags: (
   if (!sb) return Promise.resolve() as Promise<undefined>;
   if (!_isUuid(assessmentId)) return Promise.resolve() as Promise<undefined>;
   var ids = (tagIds || []).filter(_isUuid);
-  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(function (res: B20WriteResult) {
+  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(function (
+    res: RpcResult<'save_assessment_tags'>,
+  ) {
     if (res.error) console.warn('save_assessment_tags failed:', res.error);
     return res;
   });
@@ -555,7 +557,7 @@ export const saveCollab: (
     p_id: assessmentId,
     p_mode: canonicalMode,
     p_config: canonicalMode === 'none' ? null : config || null,
-  }).then(function (res: B20WriteResult) {
+  }).then(function (res: RpcResult<'save_collab'>) {
     if (res.error) console.warn('save_collab failed:', res.error);
     return res;
   });

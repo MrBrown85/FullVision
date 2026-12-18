@@ -1275,7 +1275,7 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
         // fallback so the canonical row is still removed.
         ops.push(
           _writeRpc('delete_custom_tag_by_label', { p_course_id: cid, p_label: label })
-            .then(function (res: RpcResult<'delete_custom_tag'>) {
+            .then(function (res: RpcResult<'delete_custom_tag_by_label'>) {
               if (res.error) console.warn('delete_custom_tag_by_label failed:', res.error);
             })
             .catch(function (err: unknown) {

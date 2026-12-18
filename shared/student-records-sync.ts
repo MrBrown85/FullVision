@@ -159,7 +159,7 @@ export const StudentRecordsSync = {
     saveReportConfig(cid, getReportConfig(cid));
     const q = window.v2Queue;
     const held =
-      !q || q.queued('save_report_config').some((e: QueueEntry) => !!e.payload && e.payload.p_course_id === cid);
+      !q || q.queued('save_report_config').some((e: QueuedCopy) => !!e.payload && e.payload.p_course_id === cid);
     if (held) _safeLSSet(sent, '1');
   },
 };

@@ -29,6 +29,10 @@ type QueueError = {
   refused?: string;
 };
 
+/** What a write to the endpoint N settles with: the server's own reply for it ({ data, error }), or the outbox's: an error
+ * saying it was refused, cancelled, blocked or cleared. An endpoint the database types do not list gets the open reply. */
+type QueueReply<N extends string = string> = RpcResult<N extends RpcName ? N : RpcName>;
+
 /** What a write settles with. */
 type QueueResult = { data?: unknown; error?: QueueError | null; status?: number };
 

@@ -555,6 +555,7 @@ interface B20SpoRow {
 
 /** A queued write as _workQueued gives it. */
 interface B20WorkQueued {
+  id?: string; // an outbox entry's id
   payload: QueuePayload;
   created_at?: string;
 }

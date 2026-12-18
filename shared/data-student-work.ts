@@ -611,25 +611,25 @@ export function _queuePagesOf(sub: FvWorkSubmission) {
 }
 
 /** What the photo queue answers when pages are put in it, or the refusal as the screens take it. */
-export interface TeacherWorkKept {
-  ok: boolean;
-  ids: string[];
-  batch: string;
-  answer: { result: string };
-  reason?: string;
-}
+export type TeacherWorkKept = { ok: true; ids: string[]; batch: string } | { ok: false; answer: { result: string } };
 /* Put pages in the photo queue for one submission. → { ok, ids } or the
    queue's refusal as an answer. */
-export function _teacherWorkQueuePages(cid: string, sid: string, aid: string, subId: string, pages: FvPreparedPage[]) {
+export function _teacherWorkQueuePages(
+  cid: string,
+  sid: string,
+  aid: string,
+  subId: string,
+  pages: FvPreparedPage[],
+): Promise<TeacherWorkKept> {
   var q = window.PhotoQueue;
   if (!q || typeof q.add !== 'function') return Promise.resolve({ ok: false, answer: { result: 'no_photo_store' } });
-  return q.add({ course: cid, assessment: aid, enrollment: sid, submission: subId }, pages).then(function (
-    res: TeacherWorkKept,
-  ) {
-    if (res && res.ok) return res;
-    var reason = res && (res.reason === 'storage_full' || res.reason === 'invalid') ? res.reason : 'store_failed';
-    return { ok: false, answer: { result: reason } };
-  });
+  return q
+    .add({ course: cid, assessment: aid, enrollment: sid, submission: subId }, pages as PqShrunk[])
+    .then(function (res: PqAddReply): TeacherWorkKept {
+      if (res && res.ok) return res;
+      var reason = res && (res.reason === 'storage_full' || res.reason === 'invalid') ? res.reason : 'store_failed';
+      return { ok: false, answer: { result: reason } };
+    });
 }
 
 export function _teacherWorkForget(ids: (string | null)[]) {
@@ -684,7 +684,7 @@ export function _teacherWork(cid: string, sid: string, aid: string, pages: FvPre
     if (refused) return refused;
     var target = _teacherWorkSent(_studentWorkDraft(cid), sid, aid);
     var subId = mode === 'add' ? (target!.id as string) : _teacherWorkId();
-    return _teacherWorkQueuePages(cid, sid, aid, subId, pages).then(function (kept: TeacherWorkKept) {
+    return _teacherWorkQueuePages(cid, sid, aid, subId, pages).then(function (kept) {
       if (!kept.ok) return kept.answer;
       // Asked again now the photos are kept: the piece may have changed.
       var late = _teacherWorkCheck(cid, sid, aid, pages, mode);
@@ -1101,13 +1101,14 @@ export function _workUploadByBatch(batch: string) {
 // The class's queued writes to `endpoint`, oldest first (this teacher's).
 export function _workQueued(endpoint: string, match: (payload: QueuePayload) => unknown) {
   var q = window.v2Queue;
-  var entries: QueueEntry[] = [];
+  var entries: B20WorkQueued[] = [];
   try {
-    entries = q && typeof q.queued === 'function' ? q.queued(endpoint) || [] : _queuedCardWrites(endpoint);
+    entries =
+      q && typeof q.queued === 'function' ? q.queued(endpoint) || [] : (_queuedCardWrites(endpoint) as B20WorkQueued[]);
   } catch (e) {
     entries = [];
   }
-  return entries.filter(function (e: QueueEntry) {
+  return entries.filter(function (e: B20WorkQueued) {
     return e && e.payload && match(e.payload);
   });
 }
@@ -1117,14 +1118,14 @@ export function _workQueued(endpoint: string, match: (payload: QueuePayload) => 
 export function _workQueuedReader(endpoints: string[]) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function' || typeof q.queuedEach !== 'function') return _workQueued;
-  var each: Record<string, QueueEntry[]> = {};
+  var each: Record<string, B20WorkQueued[]> = {};
   try {
     each = q.queuedEach(endpoints) || {};
   } catch (e) {
     each = {};
   }
   return function (endpoint: string, match: (payload: QueuePayload) => unknown) {
-    return (each[endpoint] || []).filter(function (e: QueueEntry) {
+    return (each[endpoint] || []).filter(function (e: B20WorkQueued) {
       return e && e.payload && match(e.payload);
     });
   };
@@ -1153,7 +1154,7 @@ export function _workServerView(cid: string): FvStoredWork {
   var course = Object.assign({ send_work: false }, _workCourseRow[cid] || {});
   queuedTo('set_course_send_work', function (p: QueuePayload) {
     return p.p_course_id === cid;
-  }).forEach(function (e: QueueEntry) {
+  }).forEach(function (e: B20WorkQueued) {
     if (_plainObject(e.payload.p_patch)) Object.assign(course, e.payload.p_patch);
   });
   if (_workCourseHere[cid]) Object.assign(course, _workCourseHere[cid].patch);
@@ -1164,7 +1165,7 @@ export function _workServerView(cid: string): FvStoredWork {
   });
   queuedTo('set_assessment_student_work', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id as string);
-  }).forEach(function (e: QueueEntry) {
+  }).forEach(function (e: B20WorkQueued) {
     var aid = e.payload.p_assessment_id as string;
     byId[aid] = Object.assign(byId[aid] || { id: aid }, e.payload.p_patch || {});
   });
@@ -1177,7 +1178,7 @@ export function _workServerView(cid: string): FvStoredWork {
   var deleted: Record<string, boolean> = {};
   queuedTo('delete_submission', function () {
     return true;
-  }).forEach(function (e: QueueEntry) {
+  }).forEach(function (e: B20WorkQueued) {
     deleted[e.payload.p_submission_id as string] = true;
   });
   subs = subs.filter(function (s) {
@@ -1194,7 +1195,7 @@ export function _workServerView(cid: string): FvStoredWork {
   // Handed In on Paper, not answered yet.
   queuedTo('mark_handed_in_paper', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id as string);
-  }).forEach(function (e: QueueEntry) {
+  }).forEach(function (e: B20WorkQueued) {
     var aid = e.payload.p_assessment_id as string;
     ((e.payload.p_enrollment_ids || []) as string[]).forEach(function (sid: string) {
       if (sentFor(sid, aid)) return;
@@ -1661,11 +1662,11 @@ export function _wireWorkQueue() {
   return q;
 }
 
-export function _workUploadFile(path: string, blob: Blob): Promise<{ error: unknown }> {
+export function _workUploadFile(path: string, blob: Blob): Promise<PqResult> {
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   // A handout file goes to its own bucket (shared/data-handout-files.js).
-  var file: Promise<{ error: unknown }> | null =
+  var file: Promise<PqResult> | null =
     typeof _handoutFileUpload === 'function' ? _handoutFileUpload(sb, path, blob) : null;
   // A picture on a quiz question goes to quiz-pictures (shared/data-quiz-pictures.js).
   if (!file && window.QuizPictures) file = window.QuizPictures.upload(sb, path, blob);
@@ -1766,8 +1767,8 @@ export function _workUploadStarted(key: string, data: unknown) {
         } catch (e) {
           bad = true;
         }
-        map[meta.ids.submission] = res.submission_id;
-        map[meta.ids.file] = files[i].file_id;
+        map[meta.ids.submission!] = res.submission_id;
+        map[meta.ids.file!] = files[i].file_id;
       });
       if (bad) return { bad: true };
       return Promise.resolve((q as Window['PhotoQueue']).rekey(map)).then(function (out) {
@@ -1882,21 +1883,21 @@ export function _workServerTake(cid: string, sub: FvWorkSubmission) {
    dropped because the student's came first), a passing one while pages are
    still missing or the upload is being started again, and a lasting one
    for what storage holds that it should not. */
-export async function _workCommit(batch: Record<string, any>) {
+export async function _workCommit(batch: PqCommitArg): Promise<PqResult> {
   // A handout's pages (Handouts and Links) are handed in their own way.
   if (window.QuizPictures && window.QuizPictures.isBatch(batch)) return window.QuizPictures.commit(batch);
   if (batch && batch.kind === 'handout') return _handoutCommit(batch as import('../types/strict/L3-25').ResBatch);
-  var rec = _workUploadByBatch(batch.key);
+  var rec = _workUploadByBatch(batch.key!);
   var files = (batch.files || [])
     .slice()
-    .sort(function (x: FvQueuedPage, y: FvQueuedPage) {
+    .sort(function (x: PqCommitFile, y: PqCommitFile) {
       return (x.order || 0) - (y.order || 0);
     })
-    .map(function (f: FvQueuedPage) {
-      return { file_id: f.id, sha256: f.hash };
+    .map(function (f: PqCommitFile) {
+      return { file_id: f.id!, sha256: f.hash };
     });
   if (
-    !files.every(function (f: FvWorkFile) {
+    !files.every(function (f) {
       return _isUuid(f.file_id) && /^[0-9a-f]{64}$/.test(String(f.sha256 || ''));
     })
   ) {
@@ -1905,12 +1906,12 @@ export async function _workCommit(batch: Record<string, any>) {
   if (rec && rec.restarting) return { error: { message: 'starting again', status: 503 } };
   var res = await _callRpcWithAuthGuard(
     'finish_work_upload',
-    { p_submission_id: batch.ids.submission, p_files: files, p_idempotency_key: batch.key },
+    { p_submission_id: batch.ids.submission!, p_files: files, p_idempotency_key: batch.key! },
     { suppressSessionExpiredModal: true },
   );
   if (!res || res.error) return { error: (res && res.error) || { message: 'no answer', status: 503 } };
   var data = _rpcObject(res.data) || {};
-  var cid = (rec && rec.cid) || batch.ids.course;
+  var cid = (rec && rec.cid) || batch.ids.course!;
   if (data.result === 'sent' || data.result === 'already_sent') {
     if (data.result === 'sent' && data.submission) _workServerTake(cid, data.submission);
     if (rec) _workUploadDrop(rec.key);
@@ -1992,7 +1993,7 @@ export function _serverTeacherWork(cid: string, sid: string, aid: string, pages:
     var q = _wireWorkQueue();
     if (!q) return { result: 'no_photo_store' };
     var sub = _teacherWorkId();
-    return _teacherWorkQueuePages(cid, sid, aid, sub, pages).then(function (kept: TeacherWorkKept) {
+    return _teacherWorkQueuePages(cid, sid, aid, sub, pages).then(function (kept) {
       if (!kept.ok) return kept.answer;
       var rec = {
         key: _newEntryId(),

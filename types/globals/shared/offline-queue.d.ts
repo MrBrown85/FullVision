@@ -1,26 +1,45 @@
 // What shared/offline-queue.ts sets for other files to use through its bridge, as the type check sees it. Deleted with
-// the bridge (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Not yet the module's own type: read through it,
-// the data layer's writers show errors in files outside this batch (push()'s result, queued()'s copies, a queue
-// entry's fields, an event's meta), so they read window.v2Queue by these hand-typed members, as
-// before, until those files are typed against it (as shared/photo-queue.d.ts does).
+// the bridge (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Written from the module's returned object, which
+// `window.v2Queue = v2Queue` at the end of that file checks against it. (`typeof import(...).v2Queue` is circular:
+// the module reads window.v2Queue itself.)
 declare var v2Queue: Window['v2Queue'];
+interface V2QueueApi {
+  configure(opts?: QueueConfig): void;
+  push<N extends string>(
+    endpoint: N,
+    payload: QueuePayload | null,
+    opts?: QueueOpts,
+  ): Promise<QueueReply<N>> & { refused?: string };
+  enqueue(endpoint: string, payload: QueuePayload | null, opts?: QueueOpts): QueueEnqueued;
+  flush(): Promise<QueueFlushResult>;
+  stats(): QueueStats;
+  has(id: string): boolean;
+  queued(endpoint: string): QueuedCopy[];
+  queuedEach(endpoints: string[]): Record<string, QueuedCopy[]>;
+  rewrite(fn: (entry: QueueEntry) => QueueRewrite | null | undefined | void): number;
+  remove(id: string, opts?: { untried?: boolean }): boolean;
+  dropBlockedOn(localId: string, opts?: { deadLetter?: boolean; error?: string }): number;
+  deadLetter(): QueueEntry[];
+  dismissDeadLetter(id: string): number;
+  markReloaded(classId: string): number;
+  releaseDiscarded(classId: string, opts?: { earlierPage?: boolean }): number;
+  resume(): Promise<QueueFlushResult>;
+  holdForReload(): void;
+  hold(): void;
+  unhold(): void;
+  dropHeld(): number;
+  clear(): void;
+  claim(): void;
+  release(): void;
+  subscribe(listener: QueueListener): () => void;
+  ready(): Promise<unknown>;
+  whenLoaded(fn: () => void): void;
+  caughtUp(): Promise<unknown> | null;
+  MAX_ENTRIES: number;
+  SLOW_AFTER: number;
+}
 interface Window {
-  // The offline queue (shared/offline-queue.ts sets window.v2Queue). Only the
-  // member the checked data files call is typed.
+  // The offline queue (shared/offline-queue.ts sets window.v2Queue).
   // __fvPerf: shared/data-courses-terms.ts keeps the last 50 load timings here.
-  v2Queue: {
-    dropBlockedOn(localId: string, opts?: unknown): number;
-    remove(id: string, opts?: { untried?: boolean }): boolean;
-    has(id: string): boolean;
-    deadLetter(): QueueEntry[];
-    dismissDeadLetter(id: string): void;
-    subscribe(listener: QueueListener): () => void;
-    markReloaded(classId: string): number;
-    // shared/data-categories.ts reads why waiting writes have not gone (queued, signedOut, owner).
-    stats(): { queued: number; signedOut: boolean; owner: boolean; [k: string]: unknown };
-    // shared/supabase.ts and shared/data.ts call these; the rest of what the queue sets is read by name.
-    configure(opts?: QueueConfig): void;
-    release(): void;
-    [k: string]: any; // any: the rest is read by name in data*.ts, whose push() and queued() uses show errors once typed
-  };
+  v2Queue: V2QueueApi;
 }

@@ -190,7 +190,7 @@ export function _dropWaitingOn(
 ) {
   if (!q || typeof q.dropBlockedOn !== 'function') return;
   const removals = failed && typeof q.queuedEach === 'function' ? _REMOVAL_RPCS[rec.kind] || [] : [];
-  const waiting: Record<string, QueueEntry[]> = removals.length ? q.queuedEach(removals) : {};
+  const waiting: Record<string, QueuedCopy[]> = removals.length ? q.queuedEach(removals) : {};
   removals.forEach(function (name) {
     (waiting[name] || []).forEach(function (e) {
       if ((e.payload.p_id || e.payload.p_enrollment_id) === rec.localId) q.remove(e.id);

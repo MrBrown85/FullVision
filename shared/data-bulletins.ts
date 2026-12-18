@@ -692,7 +692,7 @@ export function _bltDeleting(): string[] {
     } else _bltDeletingFor = null; // no word of changes: read every time
   }
   if (!_bltDeletingIds) {
-    _bltDeletingIds = outbox.queued('delete_bulletin').map(function (e: QueueEntry) {
+    _bltDeletingIds = outbox.queued('delete_bulletin').map(function (e: QueuedCopy) {
       return String((e && e.payload && e.payload.p_bulletin_id) || '');
     });
   }

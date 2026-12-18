@@ -401,7 +401,7 @@ export function _answerReflectionLive(cid: string, reflectionId: string, answer:
   if (sent && sent.refused) return Promise.resolve({ result: 'failed' });
   _fbChanged(cid);
   _trackPendingSync(Promise.resolve(sent));
-  var late = new Promise(function (resolve) {
+  var late = new Promise<null>(function (resolve) {
     setTimeout(resolve, _MARKUP_SAVE_WAIT_MS, null);
   });
   return Promise.race([Promise.resolve(sent), late]).then(function (res) {

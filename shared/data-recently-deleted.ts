@@ -242,8 +242,8 @@ export const RecentlyDeleted = {
     const waiting = q.queuedEach(['delete_assessment', 'restore_assessment']);
     const last: Record<string, { at: string; deleted: boolean }> = {};
     Object.keys(waiting).forEach(function (endpoint) {
-      (waiting[endpoint] || []).forEach(function (e: { payload?: Record<string, string>; created_at: string }) {
-        const id = e.payload && e.payload.p_id;
+      (waiting[endpoint] || []).forEach(function (e) {
+        const id = e.payload && (e.payload.p_id as string);
         if (id && !(last[id] && last[id].at > e.created_at))
           last[id] = { at: e.created_at, deleted: endpoint === 'delete_assessment' };
       });

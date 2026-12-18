@@ -152,10 +152,10 @@ export function _bltPagesOf(q: NonNullable<Window['PhotoQueue']>, entry: { key: 
   var key = String(entry.key).toLowerCase();
   var pages = q && typeof q.pages === 'function' ? q.pages() : [];
   return pages
-    .filter(function (p: FvQueuedPage) {
+    .filter(function (p: PqPage) {
       return p.kind === 'bulletin' && p.ids && String(p.ids.key).toLowerCase() === key;
     })
-    .sort(function (a: FvQueuedPage, b: FvQueuedPage) {
+    .sort(function (a: PqPage, b: PqPage) {
       return (a.order || 0) - (b.order || 0);
     });
 }
@@ -167,7 +167,7 @@ export function _bltForgetPages(entry: { key: string }) {
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
       return Promise.all(
-        _bltPagesOf(q, entry).map(function (p: FvQueuedPage) {
+        _bltPagesOf(q, entry).map(function (p: PqPage) {
           return Promise.resolve(q.remove(p.id)).then(null, function () {});
         }),
       );
@@ -197,11 +197,11 @@ export function _bltSweepOrphans() {
       return Promise.all(
         q
           .pages()
-          .filter(function (p: FvQueuedPage) {
+          .filter(function (p: PqPage) {
             if (p.kind !== 'bulletin' || (p.ids && known[String(p.ids.key).toLowerCase()])) return false;
             return now - (Number(p.queuedAt) || 0) > BULLETIN_ORPHAN_MS;
           })
-          .map(function (p: FvQueuedPage) {
+          .map(function (p: PqPage) {
             return Promise.resolve(q.remove(p.id)).then(null, function () {});
           }),
       );
@@ -421,7 +421,7 @@ export function _bltPlacePages(cid: string, key: string) {
       }
       if (
         entry.placed &&
-        pages.every(function (p: FvQueuedPage) {
+        pages.every(function (p: PqPage) {
           return !!p.path;
         })
       ) {
@@ -429,10 +429,10 @@ export function _bltPlacePages(cid: string, key: string) {
         return null;
       }
       var map: Record<string, string> = {};
-      pages.forEach(function (p: FvQueuedPage, i: number) {
+      pages.forEach(function (p: PqPage, i: number) {
         map[p.id] = paths[i];
       });
-      return Promise.resolve(q!.placeBulletin(map)).then(function (placed: PqAddReply) {
+      return Promise.resolve(q!.placeBulletin(map)).then(function (placed: PqPlaceReply) {
         if (!placed || !placed.ok) return _bltQueuedDrop(cid, entry, { giveBack: true, deleteOnServer: true });
         _bltEntryChange(cid, key, function (e) {
           e.placed = true;
@@ -456,7 +456,7 @@ export function _bltPlacePages(cid: string, key: string) {
  * own class's folder. Refused (the server's row is no longer uploading): the
  * file is asked about, and one the server no longer has is let go.
  **/
-export function _bltQueueUpload(path: string, blob: Blob, info: { ids?: { course?: string; key?: string } } | null) {
+export function _bltQueueUpload(path: string, blob: Blob, info: PqInfo | null) {
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   var ids = (info && info.ids) || {};
@@ -505,15 +505,9 @@ export function _bltQueueUpload(path: string, blob: Blob, info: { ids?: { course
  * (each goes again), and the call's own error otherwise. One taken back
  * while this ran is deleted once it is finished.
  **/
-export async function _bltQueueCommit(batch: {
-  kind: string;
-  key: string;
-  batch: string;
-  ids: { course: string };
-  files: { id: string; file: string | null; page: number }[];
-}) {
+export async function _bltQueueCommit(batch: PqCommitArg) {
   var cid = String((batch && batch.ids && batch.ids.course) || '');
-  var entry = cid ? _bltEntry(cid, batch.key) : null;
+  var entry = cid ? _bltEntry(cid, batch.key!) : null;
   // Taken back, or let go: nothing is finished, and the pages go.
   if (!entry || entry.takenBack) return { error: null };
   var key = entry.key;
@@ -551,7 +545,7 @@ export async function _bltQueueCommit(batch: {
         });
         await Promise.all(
           again.map(function (f) {
-            return Promise.resolve(q && q.retry(f.id, { again: true })).then(null, function () {});
+            return Promise.resolve(q && q.retry(f.id!, { again: true })).then(null, function () {});
           }),
         );
         return { error: { message: 'missing_pages', status: 503 } };
@@ -842,14 +836,14 @@ export function resumeBulletinUploads() {
       }
       if (e.server) {
         if (!e.retriedFailed) {
-          var failed = _bltPagesOf(q!, e).filter(function (p: FvQueuedPage) {
+          var failed = _bltPagesOf(q!, e).filter(function (p: PqPage) {
             return p.state === 'failed' && p.path;
           });
           if (failed.length) {
             _bltEntryChange(w.cid, e.key, function (x) {
               x.retriedFailed = true;
             });
-            failed.forEach(function (p: FvQueuedPage) {
+            failed.forEach(function (p: PqPage) {
               q!.retry(p.id);
             });
           }

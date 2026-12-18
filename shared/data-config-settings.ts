@@ -323,9 +323,7 @@ export function saveCourseConfig(cid: string, obj: import('../types/strict/L6-30
       if (sent.length > 0) {
         patch[FV_SETTINGS_CHANGED_ONLY] = true;
         _trackPendingSync(
-          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(function (res: {
-            error?: { refused?: boolean } | null;
-          }) {
+          _writeRpc('update_course', { p_course_id: cid, p_patch: patch }).then(function (res) {
             if (!res.error) return;
             console.warn('update_course (saveCourseConfig) failed:', res.error);
             // Never queued (the outbox had no room): the server does not

@@ -14,7 +14,7 @@ export const QuizPictures: typeof QuizPictureStore & {
     blob: Blob,
   ) => Promise<{ error: {} | null }> | null;
   isBatch: (batch: QuizPictureBatch | null | undefined) => boolean;
-  commit: (batch: QuizPictureBatch) => Promise<{ error: unknown }>;
+  commit: (batch: QuizPictureBatch) => Promise<PqResult>;
   resume: () => void;
   drain: () => Promise<number>;
   unkept: () => number;
@@ -135,7 +135,7 @@ export const QuizPictures: typeof QuizPictureStore & {
       out
         .queued('save_quiz')
         .some(
-          (e: QueueEntry) =>
+          (e: QueuedCopy) =>
             ids.indexOf(_resolveKnownId('assessment', e.payload.p_assessment_id as string)) >= 0 ||
             ids.indexOf(e.payload.p_assessment_id as string) >= 0,
         )
@@ -262,7 +262,7 @@ export const QuizPictures: typeof QuizPictureStore & {
    * The photo queue's commit for a quiz picture: finish_quiz_picture_upload under the batch's key. { error } as the
    * queue reads it: none once ready or gone, a passing one while the file is missing (it goes again).
    **/
-  async function commit(batch: QuizPictureBatch): Promise<{ error: unknown }> {
+  async function commit(batch: QuizPictureBatch): Promise<PqResult> {
     const pid = batch.ids && batch.ids.resource;
     const m = PATH.exec(String(((batch.files || [])[0] || {}).path || ''));
     if (!_isUuid(pid) || !m) return { error: { message: 'no picture id', status: 422 } };
@@ -284,8 +284,8 @@ export const QuizPictures: typeof QuizPictureStore & {
       const pages = q ? q.pages() : [];
       await Promise.all(
         pages
-          .filter((p: FvQueuedPage) => p.batch === batch.key)
-          .map((p: FvQueuedPage) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
+          .filter((p: PqPage) => p.batch === batch.key)
+          .map((p: PqPage) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
       );
       return { error: { message: 'missing_pages', status: 503 } };
     }

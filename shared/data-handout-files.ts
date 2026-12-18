@@ -396,7 +396,7 @@ export function _handoutOriginalNext(
 /* The photo queue's word (a subscriber, wired in _wireWorkQueue): an original the storage refused (the two hours
    ran out, a wrong type) is marked failed and would stay, on the sync dot and on this device. It is optional, so
    its record and its bytes go quietly and the handout works from its pages. */
-export function _handoutOriginalWatch(evt: { kind?: string; meta?: { ids?: unknown } } | null | undefined) {
+export function _handoutOriginalWatch(evt: PqEvent | null | undefined) {
   var ids = evt && evt.kind === 'failed' && evt.meta && Array.isArray(evt.meta.ids) ? evt.meta.ids : [];
   if (!ids.length) return;
   var all = _handoutUploads();
