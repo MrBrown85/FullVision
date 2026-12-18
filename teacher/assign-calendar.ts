@@ -23,6 +23,7 @@
    server. */
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
+import type { CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendar = (function () {
   'use strict';
 
@@ -45,7 +46,7 @@ export const AssignCalendar = (function () {
   var _cid: string | null = null;
   var _month = '';
   var _openWeeks: Record<number, boolean> = {};
-  var _view: any = null;
+  var _view: CalendarView | null = null;
   var _shown: any[] = [];
 
   function _write(key: string, value: string | null) {

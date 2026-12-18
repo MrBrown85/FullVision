@@ -13,6 +13,7 @@
    is dashed at the last day shown. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
 import type { Placed } from './assign-calendar-layout.ts';
+import type { CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendarDraw = (function () {
   'use strict';
 
@@ -189,7 +190,7 @@ export const AssignCalendarDraw = (function () {
      nothing else moves until the drag ends); target, the days it will
      cover. */
   // html-safe: bars and days build their own; the counts are numbers
-  function weekHtml(ws: number, pieces: CalendarPiece[], v: any) {
+  function weekHtml(ws: number, pieces: CalendarPiece[], v: CalendarView) {
     var drag = v.drag || null;
     var lay = _L().weekRows(pieces, ws, {
       open: v.open,
@@ -242,7 +243,7 @@ export const AssignCalendarDraw = (function () {
      its row in the week of its first late day, kept within the rows shown.
      Its Until handle is on the track's end unless the bar holds that day. */
   // html-safe: built by AssignCalendarBars.trackHtml
-  function _track(ws: number, pieces: any[], v: any, lay: { placed: Placed[]; rows: number }) {
+  function _track(ws: number, pieces: any[], v: CalendarView, lay: { placed: Placed[]; rows: number }) {
     var L = _L();
     var p = v.sel
       ? pieces.filter(function (x) {
@@ -260,7 +261,7 @@ export const AssignCalendarDraw = (function () {
   }
   /* A piece's row in the week of its first late day (the rows kept while
      dragging, if any; never changed here). */
-  function _laneAt(pieces: CalendarPiece[], p: CalendarPiece, v: any) {
+  function _laneAt(pieces: CalendarPiece[], p: CalendarPiece, v: CalendarView) {
     var first = _L().dueEndOf(p) + 1;
     var ws = first - _L().weekday(first);
     var memo = Object.assign({}, v.drag ? v.drag.memo : {});
