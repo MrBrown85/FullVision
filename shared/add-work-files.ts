@@ -103,7 +103,7 @@ export const AddWorkFiles = (function () {
   function fromWord(file: File): Promise<{ said?: string; writing?: unknown; pages?: PsPage[]; original?: File }> {
     return converter()
       .then(function () {
-        return window.WordWriting ? window.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
+        return window.WordWriting ? window.WordWriting.convert(file) : { ok: false as const, reason: 'no_reader' };
       })
       .then(function (res: WordResult) {
         if (!res.ok) return { said: wordRefusal(res) };
