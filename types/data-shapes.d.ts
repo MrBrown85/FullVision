@@ -97,7 +97,7 @@ interface FvStudent {
   dateOfBirth?: string;
   designations?: string[];
   enrolledDate?: string;
-  attendance?: any[];
+  attendance?: unknown[]; // set to [] and never read
   sortName?: string;
   rosterPosition?: number;
   isFlagged?: boolean;

@@ -960,7 +960,7 @@ export function _bltListen() {
       _bltReturn(
         cid,
         key,
-        meta.payload.p_bulletin,
+        meta.payload!.p_bulletin,
         _bltMessage(refused || { message: meta.error }, 'post_bulletin'),
         pend && pend.at,
       );

@@ -2831,42 +2831,50 @@ export function _onCreateAbandoned(entryId: string | null | undefined, failed: b
   });
 }
 
-export function _onOutboxEvent(evt: any) {
+export function _onOutboxEvent(evt: QueueEvent) {
   // The phone has no other listener on the queue; keep its dot current.
   _updateSyncIndicator();
   var meta = evt && evt.meta;
   if (!meta) return;
   if (evt.kind === 'coalesce') {
     // The replaced write was diffed against the older baseline row; keep it.
-    if (_baselineUndo[meta.from]) _baselineUndo[meta.to] = _baselineUndo[meta.from];
-    delete _baselineUndo[meta.from];
+    if (_baselineUndo[meta.from as string]) _baselineUndo[meta.to as string] = _baselineUndo[meta.from as string];
+    delete _baselineUndo[meta.from as string];
     return;
   }
   if (!meta.id) return;
   if (evt.kind === 'flush:success') {
-    delete _baselineUndo[meta.id];
-    _onCreateLanded(meta.id, meta.data, meta.payload);
-    if (meta.endpoint === 'import_json_restore') _onRestoreLanded(meta.payload, meta.data);
-    if (_WORK_ENDPOINTS[meta.endpoint]) _onWorkWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
-    if (_FB_ENDPOINTS[meta.endpoint]) _onFeedbackWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
-    if (_RES_ENDPOINTS[meta.endpoint]) _onResourceWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
+    delete _baselineUndo[meta.id as string];
+    _onCreateLanded(meta.id as string, meta.data, meta.payload as QueuePayload);
+    if ((meta.endpoint as string) === 'import_json_restore') _onRestoreLanded(meta.payload as QueuePayload, meta.data);
+    if (_WORK_ENDPOINTS[meta.endpoint as string])
+      _onWorkWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
+    if (_FB_ENDPOINTS[meta.endpoint as string])
+      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
+    if (_RES_ENDPOINTS[meta.endpoint as string])
+      _onResourceWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
   } else if (evt.kind === 'flush:dead-letter') {
-    if (_WORK_ENDPOINTS[meta.endpoint]) _onWorkWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
-    if (_FB_ENDPOINTS[meta.endpoint]) _onFeedbackWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
-    if (_RES_ENDPOINTS[meta.endpoint]) _onResourceWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
-    var undo = _baselineUndo[meta.id];
-    _revertBaselineRow(undo, meta.endpoint, meta.payload);
-    delete _baselineUndo[meta.id];
-    if (undo && undo.field === 'scores') _rejectedScoreWrites[meta.id] = { cid: undo.cid, row: meta.payload };
-    if (undo && undo.field === 'statuses') _rejectedStatusWrites[meta.id] = { cid: undo.cid, row: meta.payload };
-    _onCreateAbandoned(meta.id, true, meta.error);
-    _onReturnWriteRefused(meta.endpoint, meta.payload); // Draft and Returned
+    if (_WORK_ENDPOINTS[meta.endpoint as string])
+      _onWorkWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
+    if (_FB_ENDPOINTS[meta.endpoint as string])
+      _onFeedbackWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
+    if (_RES_ENDPOINTS[meta.endpoint as string])
+      _onResourceWriteEvent(evt.kind, meta.endpoint as string, meta.payload as QueuePayload, meta.data);
+    var undo = _baselineUndo[meta.id as string];
+    _revertBaselineRow(undo, meta.endpoint as string, meta.payload as QueuePayload);
+    delete _baselineUndo[meta.id as string];
+    if (undo && undo.field === 'scores')
+      _rejectedScoreWrites[meta.id as string] = { cid: undo.cid, row: meta.payload as QueuePayload };
+    if (undo && undo.field === 'statuses')
+      _rejectedStatusWrites[meta.id as string] = { cid: undo.cid, row: meta.payload as QueuePayload };
+    _onCreateAbandoned(meta.id as string, true, meta.error);
+    _onReturnWriteRefused(meta.endpoint as string, meta.payload as QueuePayload); // Draft and Returned
   } else if (evt.kind === 'dead-letter:dismiss') {
-    delete _rejectedScoreWrites[meta.id];
-    delete _rejectedStatusWrites[meta.id];
+    delete _rejectedScoreWrites[meta.id as string];
+    delete _rejectedStatusWrites[meta.id as string];
   } else if (evt.kind === 'remove') {
-    delete _baselineUndo[meta.id];
-    _onCreateAbandoned(meta.id, false);
+    delete _baselineUndo[meta.id as string];
+    _onCreateAbandoned(meta.id as string, false);
   }
 }
 
@@ -2876,11 +2884,14 @@ export function _onOutboxEvent(evt: any) {
    student_ids maps each sent id to the one used. Point the cached students,
    and queued writes still naming a fresh id, at it. Runs from the outbox's
    own event, so in every tab and after a reload, before the next entry goes. */
-export function _onRestoreLanded(payload: Record<string, any>, data: Record<string, any>) {
+export function _onRestoreLanded(
+  payload: { p_payload?: { courses?: { id?: string }[] } } | null | undefined,
+  data: { student_ids?: Record<string, string> } | null | undefined,
+) {
   var studentIds = (data && data.student_ids) || {};
   var courses = payload && payload.p_payload && payload.p_payload.courses;
   var cid = Array.isArray(courses) && courses[0] ? courses[0].id : null;
-  var map: Record<string, any> = {};
+  var map: Record<string, string> = {};
   Object.keys(studentIds).forEach(function (sent) {
     var used = studentIds[sent];
     if (_isUuid(used) && used !== sent) map[sent] = used;
@@ -2925,7 +2936,7 @@ export function _onRestoreLanded(payload: Record<string, any>, data: Record<stri
 /* Once per page: forget records whose entry is gone (sent, dead-lettered or
    cleared by an earlier session before it could re-key) and records a
    chain never got to push, then let the queue re-check what is blocked. */
-export function _prunePendingCreates(q: any) {
+export function _prunePendingCreates(q: Window['v2Queue']) {
   var map = _idmap();
   var now = Date.now();
   var changed = false;
@@ -2952,9 +2963,14 @@ export function _prunePendingCreates(q: any) {
 /* Rows in a saved array that still have local ids and no pending create get
    one now, before the save's chain runs, so a write made in the same tick
    already waits on them. */
-export function _registerLocalRows(cid: string, kind: string, rows: any, endpoint: string) {
+export function _registerLocalRows(
+  cid: string,
+  kind: string,
+  rows: { id?: string | null }[] | null | undefined,
+  endpoint: string,
+) {
   if (!_isUuid(cid)) return;
-  (rows || []).forEach(function (row: Record<string, any>, idx: number) {
+  (rows || []).forEach(function (row, idx: number) {
     if (!row || !row.id || _isUuid(row.id)) return;
     if (_resolveKnownId(kind, row.id) !== row.id) return;
     _registerPendingCreate(cid, kind, row.id, endpoint, kind === 'student' ? { rosterPosition: idx } : null);
@@ -2971,7 +2987,7 @@ export function _registerLocalRows(cid: string, kind: string, rows: any, endpoin
 /* Student profile summaries (getStudentProfileSummaries, loadStudentProfileSummaries, _applyStudentProfileSummaries) are in
    shared/data-profile-summaries.js, which loads just after this file. _isMissingRpcError stays here: other code uses it. */
 
-export function _isMissingRpcError(error: any) {
+export function _isMissingRpcError(error: { code?: string; message?: string; details?: string } | null | undefined) {
   var msg = '';
   if (error && error.code) msg += error.code + ' ';
   if (error && error.message) msg += error.message + ' ';
@@ -2979,11 +2995,48 @@ export function _isMissingRpcError(error: any) {
   return /PGRST202|function .*not found|could not find the function|schema cache/i.test(msg);
 }
 
-export function _canonicalRosterRowsToStudents(rows: any[]) {
+// A roster row as a server list sends it (snake case) or as a client copy holds it (camel case): either spelling.
+export interface RosterRow {
+  enrollment_id?: string;
+  enrollmentId?: string;
+  id?: string;
+  student_id?: string;
+  studentId?: string;
+  person_id?: string;
+  personId?: string;
+  first_name?: string;
+  firstName?: string;
+  last_name?: string;
+  lastName?: string;
+  preferred_name?: string;
+  preferred?: string;
+  preferred_first_name?: string;
+  preferredFirstName?: string;
+  pronouns?: string;
+  student_number?: string;
+  local_student_number?: string;
+  studentNumber?: string;
+  email?: string;
+  date_of_birth?: string;
+  dateOfBirth?: string;
+  designations?: string[];
+  designation_codes?: string[];
+  enrolled_at?: string;
+  enrolled_on?: string;
+  enrolled_date?: string;
+  enrolledDate?: string;
+  attendance?: unknown[];
+  sort_name?: string;
+  roster_position?: number | string;
+  rosterPosition?: number | string;
+  is_flagged?: boolean | null;
+  isFlagged?: boolean | null;
+}
+export function _canonicalRosterRowsToStudents(rows: RosterRow[] | null | undefined) {
   return (rows || [])
     .map(function (r) {
       return {
-        id: r.enrollment_id || r.enrollmentId || r.id || r.student_id || r.studentId,
+        id: (r.enrollment_id || r.enrollmentId || r.id || r.student_id || r.studentId) as string,
         personId: r.student_id || r.studentId || r.person_id || r.personId || null,
         firstName: r.first_name || r.firstName || '',
         lastName: r.last_name || r.lastName || '',

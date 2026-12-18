@@ -554,8 +554,9 @@ export function quizUnsent(cid: string, aid: string, serverAt: string | null) {
         delete all[keys[i]];
         continue;
       }
-      e.message = quizRefusalText(dead.last_error || dead.error || {});
-      e.stale = _quizIsStale(dead.last_error || dead.error || {});
+      // bug?: a dead-letter entry has no .error (last_error is its field), so the second choice is always undefined
+      e.message = quizRefusalText(dead.last_error || (dead as Loose<QueueEntry>).error || {});
+      e.stale = _quizIsStale(dead.last_error || (dead as Loose<QueueEntry>).error || {});
     }
     if (!best || String(e.at) > String(best.at)) {
       best = e;
