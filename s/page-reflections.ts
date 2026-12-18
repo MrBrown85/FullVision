@@ -128,7 +128,7 @@ export const StudentPageReflections = (function () {
   function questionnairesBody(view: SvView, ui: SvUi) {
     var items = view.questionnaires;
     var of = function (state: string) {
-      return items.filter(function (q: any) {
+      return items.filter(function (q) {
         return q.state === state;
       });
     };
@@ -159,7 +159,7 @@ export const StudentPageReflections = (function () {
       formsPartHtml(
         'Open Now',
         open
-          .map(function (q: any) {
+          .map(function (q) {
             return formCard(view, q, false);
           })
           .join(''),

@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentWriting } from './student.ts'; // @ts-check
 /* writing-drafts.js — a student's Write Your Work drafts (W4; s/writing.js, s/send-writing.js).
 
    A draft lives on the server (the writing and writing-save routes, supabase/functions/student-submit/
@@ -31,7 +31,7 @@ export const WritingDrafts = (function () {
           : { doc: M.empty(), rev: 0 };
       return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
-    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res: any) {
+    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res: StudentRouteReply) {
       if (!res || res.ok !== true) return null;
       var sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
@@ -92,14 +92,14 @@ export const WritingDrafts = (function () {
     drafts[keyOf(w)] = { doc: w.doc, rev: w.rev, chars: M.charCount(w.doc), waiting: !!(w.dirty || w.saving) };
   }
 
-  function draftOf(send: any) {
+  function draftOf(send: StudentSendJob | StudentWriting) {
     return send ? drafts[keyOf(send)] || null : null;
   }
 
   /**
    * The draft for a send, asked for when Check and Send opens, so its card shows.
    **/
-  function prefetch(S: any, send: any) {
+  function prefetch(S: AssignmentsUiState | null, send: StudentSendJob) {
     if (!send) return Promise.resolve(null);
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return fetch(S, w).then(function (got: Awaited<ReturnType<typeof fetch>>) {
@@ -114,7 +114,7 @@ export const WritingDrafts = (function () {
   /**
    * Sent: the draft is the server's now (or Demo Mode's sent work).
    **/
-  function sent(S: any, send: any) {
+  function sent(S: any, send: StudentSendJob) {
     delete drafts[keyOf(send)];
     if (S && S.demoWriting) delete S.demoWriting[keyOf(send)];
   }

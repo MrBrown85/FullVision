@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/plans/
    word-files-plan.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
    itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.js to keep each file to 400 lines.
@@ -15,7 +15,7 @@ export const SendWordKeep = (function () {
 
   /** The file's pictures as pages, while the send has room: {pages, left}. A picture the browser can't draw,
       or too small to read, is left out.*/
-  function pictures(send: any, list: any[], host: any) {
+  function pictures(send: StudentSendJob, list: any[], host: any) {
     var prepare = host.prepare();
     var room = send.room - send.pages.length;
     var pages: any[] = [];
@@ -30,9 +30,9 @@ export const SendWordKeep = (function () {
         var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
         var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
         return Promise.resolve(prepare(f, { maxPages: 1 })).then(
-          function (res: any) {
-            if (!res || !res.ok || res.pages.length !== 1) left++;
-            else pages.push(host.pageOf(send, res.pages[0], 'word'));
+          function (res: StudentRouteReply) {
+            if (!res || !res.ok || res.pages!.length !== 1) left++;
+            else pages.push(host.pageOf(send, res.pages![0], 'word'));
           },
           function () {
             left++;
@@ -47,7 +47,7 @@ export const SendWordKeep = (function () {
 
   /** The writing's last save from the editor, if one is still going in: a Word file is read against the
       draft as saved. → Promise, once it is in (or after ten seconds).*/
-  function settled(send: any) {
+  function settled(send: StudentSendJob) {
     var D = window.WritingDrafts;
     var waited = 0;
     return new Promise(function (done) {
@@ -62,7 +62,7 @@ export const SendWordKeep = (function () {
 
   /** Whether the student has writing for this piece that a Word file would take the place of: { yes, savedAt }.
    */
-  function started(S: any, send: any) {
+  function started(S: StudentPageState, send: StudentSendJob) {
     var D = window.WritingDrafts;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return settled(send).then(function () {
@@ -76,7 +76,7 @@ export const SendWordKeep = (function () {
 
   /** The writing kept as the piece's draft, against the draft's revision as it stands, once more if another
       device saved meanwhile. → Promise of true when kept.*/
-  function keep(S: any, send: any, host: any) {
+  function keep(S: StudentPageState, send: StudentSendJob, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var word = send.word;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
@@ -91,9 +91,9 @@ export const SendWordKeep = (function () {
       return D.fetch(S, w).then(function (got: any) {
         if (!got) return false;
         w.rev = got.fromSent ? 0 : got.rev;
-        return D.save(S, w, word.doc, alive).then(function (res: any) {
+        return D.save(S, w, word!.doc, alive).then(function (res: StudentRouteReply) {
           if (res && res.ok === true) {
-            D.remember({ id: w.id, student: w.student, doc: word.doc, rev: res.rev, dirty: false, saving: false });
+            D.remember({ id: w.id, student: w.student, doc: word!.doc, rev: res.rev, dirty: false, saving: false });
             return true;
           }
           if (res && res.error === 'changed' && ++tries < 2) return attempt();
@@ -105,7 +105,7 @@ export const SendWordKeep = (function () {
   }
   /** Send a PDF, on Check Your Writing: the writing from the Word file goes (the draft is deleted), and the PDF
       chosen is added as pages instead.*/
-  function dropWriting(send: any, host: StudentSendHost) {
+  function dropWriting(send: StudentSendJob, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var S = host.state();
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
@@ -134,7 +134,7 @@ export const SendWordKeep = (function () {
       teacher (Colin, Dec 1 2026), through original-start, the file to its one-time link, and original-finish;
       the edge function checks it is a Word document before it is kept. Quietly: the writing is in either way,
       and nothing of the file stays on this device.*/
-  function handedIn(send: any) {
+  function handedIn(send: StudentSendJob) {
     var file = send.wordFile;
     send.wordFile = null;
     if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();
@@ -142,7 +142,7 @@ export const SendWordKeep = (function () {
       return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
     };
     return ask('original-start', { bytes: file.size })
-      .then(function (r: any) {
+      .then(function (r: StudentRouteReply) {
         if (!r || r.ok !== true || typeof r.upload_url !== 'string' || !/^https:\/\//.test(r.upload_url)) return null;
         return fetch(r.upload_url, {
           method: 'PUT',

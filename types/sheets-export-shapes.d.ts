@@ -377,7 +377,7 @@ interface SqPart {
 interface SqData {
   ok?: boolean;
   token?: string;
-  check?: string;
+  check?: string | null;
   student?: { first_name?: string };
   course: { name: string; block?: string };
   parts: SqPart[];

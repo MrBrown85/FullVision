@@ -360,7 +360,7 @@ export const StudentQuizPicture = (function () {
    * What the quiz-picture route answered, made something to show: the file fetched from its 10-minute link and shown
    * from a blob: address, with its Description; null when it could not be.
    **/
-  function fromRoute(res: any) {
+  function fromRoute(res: StudentRouteReply) {
     if (!res || res.ok !== true || typeof res.url !== 'string') return Promise.resolve(null);
     return fetch(res.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
       .then(r => (r.ok ? r.blob() : null))

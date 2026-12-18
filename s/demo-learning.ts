@@ -57,7 +57,7 @@ export const StudentDemoLearning = (function () {
      as the server sends them when Show My Learning is on. */
   function demoLearning(cls: StudentDemoClass, system: string) {
     let tagIds = [] as string[];
-    cls.work.forEach(function (w: any) {
+    cls.work.forEach(function (w) {
       (w.tag_ids || []).forEach(function (id: string) {
         if (DEMO_TAGS[id] && tagIds.indexOf(id) < 0) tagIds.push(id);
       });
@@ -84,7 +84,7 @@ export const StudentDemoLearning = (function () {
         courses_count_equally: false,
         grade_level: '8',
       },
-      categories: (cls.categories || []).map(function (c: any, i: number) {
+      categories: (cls.categories || []).map(function (c, i: number) {
         return { id: demoCategoryId(c.name), name: c.name, weight: c.weight, display_order: i, calc_mode: 'points' };
       }),
       competency_groups: [],

@@ -4,6 +4,7 @@
    Table); the question when another device saved first; the count from 55,000 characters; and the place the page
    goes (s/writing.js keeps the page itself, across paints). Every text is escaped. */
 import { esc } from '../shared/html.ts';
+import type { StudentWriting } from './student.ts';
 
 export const WritingView = (function () {
   'use strict';
@@ -40,7 +41,7 @@ export const WritingView = (function () {
     ],
   ];
 
-  function statusWords(w: any) {
+  function statusWords(w: StudentWriting) {
     return w.status === 'saving'
       ? 'Saving…'
       : w.status === 'unsaved'
@@ -84,7 +85,7 @@ export const WritingView = (function () {
     return X ? X.withPanels(bar) : bar;
   }
 
-  function askHtml(w: any) {
+  function askHtml(w: StudentWriting) {
     if (!w.other) return '';
     return (
       '<div class="sp-wr-ask" role="alertdialog" aria-modal="false" aria-labelledby="sp-wr-ask-title">' +
@@ -96,7 +97,7 @@ export const WritingView = (function () {
   }
 
   /** Revising: the teacher's comments on the writing returned, each with the words it was on.*/
-  function commentsHtml(w: any) {
+  function commentsHtml(w: StudentWriting) {
     var list = (w.revision && w.comments) || [];
     if (!list.length) return '';
     return (
@@ -122,7 +123,7 @@ export const WritingView = (function () {
     return n >= SHOW_COUNT ? n.toLocaleString('en-CA') + ' of ' + M.LIMITS.chars.toLocaleString('en-CA') : '';
   }
 
-  function renderWriting(state: any) {
+  function renderWriting(state: StudentPageState) {
     var w = state.writing;
     if (!w)
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';

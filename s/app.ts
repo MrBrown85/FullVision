@@ -326,7 +326,7 @@ export interface StudentAppState {
 
   function demoHint(state: StudentPageState) {
     if (!state.demo || !pageState.demo) return '';
-    if (state.data.check === 'password')
+    if (state.data!.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
       'This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, ' +
@@ -344,15 +344,15 @@ export interface StudentAppState {
      is the phone's ("No camera?"); a Chromebook typed its code already. */
   function renderCardCheck(state: StudentPageState) {
     var d = state.data;
-    var first = (d.student && d.student.first_name) || '';
+    var first = (d!.student && d!.student.first_name) || '';
     return (
       '<div class="sp-narrow-block">' +
-      header(className(d.course), TITLE) +
+      header(className(d!.course), TITLE) +
       '</div>' +
       '<main class="sp-main sp-main-center sp-card-check">' +
       '<div class="sp-check-box">' +
       '<p class="sp-check-class sp-wide-block">' +
-      esc(className(d.course)) +
+      esc(className(d!.course)) +
       '</p>' +
       '<section class="sp-card sp-hello">' +
       '<div class="sp-hello-who">' +
@@ -364,7 +364,7 @@ export interface StudentAppState {
       '</h1>' +
       '</div>' +
       '<p class="sp-lead">This page is just for you.</p>' +
-      (d.check ? '<div class="sp-ident sp-ident-card">' + identityFields(state) + '</div>' : '') +
+      (d!.check ? '<div class="sp-ident sp-ident-card">' + identityFields(state) + '</div>' : '') +
       '</section>' +
       '<button type="button" class="sp-btn sp-btn-primary" data-act="card-yes"' +
       (state.sending ? ' disabled' : '') +
@@ -1038,7 +1038,7 @@ export interface StudentAppState {
   }
 
   /* The sample card, or, while a card is being added, the second sample
-     class's card: any code opens it. */
+     class's card: HTMLElement code opens it. */
   function demoCard() {
     if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
     if (!pageState.adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher
@@ -1539,7 +1539,7 @@ export interface StudentAppState {
     pageState.S.number = '';
     pageState.S.bday = { m: '', d: '', y: '' };
     if (isCard) {
-      pageState.S.data = res;
+      pageState.S.data = res as StudentSlip;
       pageState.S.message = '';
       pageState.S.screen = 'cardcheck';
       whenGradesAreIn(true);
@@ -1625,7 +1625,7 @@ export interface StudentAppState {
       pageState.S.sending = false;
       if (!pageState.adding) return;
       if (res && res.ok === true && res.kind === 'card') {
-        pageState.S.data = res;
+        pageState.S.data = res as StudentSlip;
         pageState.S.typed = '';
         pageState.S.number = '';
         pageState.S.bday = { m: '', d: '', y: '' };
@@ -1802,7 +1802,7 @@ export interface StudentAppState {
     if (!out) return;
     var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      (pageState.S as unknown as Record<string, unknown>)[k] = (out as any).ui[k];
+      (pageState.S as unknown as Record<string, unknown>)[k] = out.ui[k];
     });
     if (act === 'text-size') keepSize();
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
@@ -1844,7 +1844,7 @@ export interface StudentAppState {
     var mine = pageState.S;
     StudentPage.loadDemoTemplates(function () {
       if (pageState.S !== mine || pageState.S.screen !== 'loading' || !pageState.S.back) return;
-      pageState.S.data = StudentPage.demoData((StudentPage as StudentPageFull).demoFormKind(id));
+      pageState.S.data = StudentPage.demoData((StudentPage as StudentPageFull).demoFormKind(id)) as StudentSlip;
       pageState.S.part = 0;
       pageState.S.answers = {};
       pageState.S.screen = 'part';
@@ -1979,7 +1979,7 @@ export interface StudentAppState {
      (`work`, `feedback`) are left to land: nothing here starts a new turn. */
   function openRealForm(act: string, id: string) {
     var state = pageState.S;
-    var student = pageState.S.page.student.id;
+    var student = pageState.S.page!.student.id;
     var route = 'form';
     var mine = ++pageState.formAsked;
     stopWatchingRows();
@@ -2221,7 +2221,7 @@ export interface StudentAppState {
         pageRefused({ ok: false, error: 'network' });
         return;
       }
-      pageState.S.reply = res;
+      pageState.S.reply = res as SvReplyPage;
       pageState.S.page = read;
       // What the student typed to get in is not kept once they are in.
       pageState.S.number = '';
@@ -2443,7 +2443,7 @@ export interface StudentAppState {
     setTitle();
     // Signed in to this sample before, and not logged out: back to the page, past the card's screens.
     if (hash && demoKept() === hash && !StudentData.demoPaused(localStorage)) {
-      pageState.S.data = demoCard();
+      pageState.S.data = demoCard() as StudentSlip;
       signedIn(demoVerify({}, false));
       return true;
     }

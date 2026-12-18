@@ -99,7 +99,7 @@ export const StudentPageWork = (function () {
   let noteAt: { key: string; n: number } = { key: '', n: 0 };
 
   // The way between the pages, on the page itself: a round arrow at each side, none past the first or last.
-  function arrowsHtml(i: number, n: any) {
+  function arrowsHtml(i: number, n: number) {
     if (n < 2) return '';
     let arrow = function (to: number, cls: string, label: string, off: boolean) {
       return (
@@ -162,7 +162,7 @@ export const StudentPageWork = (function () {
   /* A page of the work, whole, never cut: the photo with the marks the student was given over it, the arrows on
      it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
      (`inline`) the page's number holds the focus a turn of the page leaves on it. */
-  function workPageHtml(view: any, ui: any, pages: any, p: any, inline: boolean) {
+  function workPageHtml(view: SvView, ui: SvUi, pages: any, p: SvPiece, inline: boolean) {
     var n = pages.length;
     var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
     var page = pages[i];
@@ -195,7 +195,7 @@ export const StudentPageWork = (function () {
   }
 
   // A tap on a note's number, or on the page with a note open: the note opens, or shuts. The page's state stays.
-  function press(next: any, view: any, act: any, el: any) {
+  function press(next: any, view: SvView, act: string, el: any) {
     let p = view && next.work ? pieceIn(view.work, next.work) : null;
     if (!p || !p.marks) return null;
     let n = Number((el && el.getAttribute && el.getAttribute('data-note')) || 0) || 0;
@@ -213,7 +213,7 @@ export const StudentPageWork = (function () {
   }
 
   /* Your Work inside Your Feedback: the writing sent with it and the pages, as See Your Work draws them. */
-  function inlineHtml(view: any, ui: any, p: any) {
+  function inlineHtml(view: SvView, ui: any, p: SvPiece) {
     return '<div class="sp-work sp-work-inline">' + bodyHtml(view, ui, p, true) + '</div>';
   }
 

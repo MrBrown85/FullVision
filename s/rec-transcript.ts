@@ -274,7 +274,7 @@ export const RecTranscript = (function () {
   /** The default language: the class's own. */
   function classLang() {
     let c = S && S.page && S.page.course;
-    return X.langFor(c && c.name);
+    return X.langFor((c && c.name) as string);
   }
 
   /**

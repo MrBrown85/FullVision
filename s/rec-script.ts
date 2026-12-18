@@ -26,7 +26,7 @@ export const RecScript = (function () {
    * A send-shaped key for the writing already kept for this piece.
    **/
   function keyOf(S: StudentPageState, R: RecScreen) {
-    return { id: R.aid, student: S.page.student.id, real: !S.demo, revision: false };
+    return { id: R.aid, student: S.page!.student.id, real: !S.demo, revision: false };
   }
 
   /**

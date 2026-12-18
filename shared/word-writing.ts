@@ -72,7 +72,7 @@ interface WordParts {
 }
 
 /** A file that is not writing, and why. */
-interface WordFail {
+export interface WordFail {
   ok: false;
   reason: string;
   pictures?: number;
@@ -88,7 +88,7 @@ interface WordOkBase {
 }
 
 /** What convert answers for a Word file: the writing, its pictures and what did not come across. */
-interface WordOk extends WordOkBase {
+export interface WordOk extends WordOkBase {
   pictures: { bytes: Uint8Array<ArrayBuffer>; type: string }[];
   tracked: boolean;
   comments: boolean;

@@ -76,7 +76,7 @@
   /**
    * A change to the writing, from a press: the focus back on the button if it was there.
    **/
-  function act(el: any, fn: (sheet: any) => string) {
+  function act(el: HTMLElement, fn: (sheet: any) => string) {
     var sheet = sheetOf();
     if (!sheet) return;
     var fromKeys = document.activeElement === el;
@@ -136,7 +136,7 @@
 
   if (typeof document !== 'undefined') {
     /** The page's selection kept, for a press from the keyboard to put back. */
-    var keep = function (e: any) {
+    var keep = function (e: Event) {
       var sheet = sheetOf();
       if (!sheet) return;
       // A selectionchange is delivered after the keystrokes that made it, so the last one can still be on its

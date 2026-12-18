@@ -28,12 +28,13 @@
    s/send-ways-held.js. Loaded before s/send.js on the student page and in the teacher app, so both draw a piece
    through these same functions. */
 import { esc } from '../shared/html.ts';
+import type { StudentPageState } from './student.ts';
 
 export const SendWays = (function () {
   'use strict';
   var StudentPage = (window as any).StudentPage;
   var KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var SVG =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
   var LINK_ICON =
@@ -57,7 +58,7 @@ export const SendWays = (function () {
         : label === 'Write It Here'
           ? 'pencil'
           : '';
-    return n ? SVG + (ICONS as any)[n] + '</svg>' : '';
+    return n ? SVG + ICONS[n] + '</svg>' : '';
   }
 
   /** A way in's label with its icon before it, escaped.*/
@@ -99,7 +100,7 @@ export const SendWays = (function () {
   /**
    * Whether a send's piece takes kind `n`; yes when the piece is not on the page (nothing to go by).
    **/
-  function sendTakes(send: any, n: string) {
+  function sendTakes(send: StudentSendJob, n: string) {
     var p = pieceOf(send);
     return p ? takes(p, n) : true;
   }
@@ -138,7 +139,7 @@ export const SendWays = (function () {
   }
 
   /** Whether Use the Camera (and a Retake) is offered on this send.*/
-  function camera(send: any) {
+  function camera(send: StudentSendJob | null) {
     return !send || sendTakes(send, 'photos');
   }
 
@@ -267,7 +268,7 @@ export const SendWays = (function () {
         f.fvFrom = from;
       });
     },
-    share: function (state: any) {
+    share: function (state: StudentPageState) {
       S = state;
     },
   });

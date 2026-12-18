@@ -67,7 +67,7 @@ export const HomeScreenCard = (function () {
 
   /* Once a screen is drawn into `root`: the card goes in at the top of the
      card sign-in screens (a phone opening the page without a code too), and of the student's page after sign-in. */
-  function draw(root: any, state: any) {
+  function draw(root: HTMLElement, state: StudentPageState) {
     if (!root || !state || root.querySelector('.sp-a2hs')) return;
     var store: Storage | null = null;
     try {
@@ -101,7 +101,7 @@ export const HomeScreenCard = (function () {
     }
   }
 
-  function click(act: string, el: any) {
+  function click(act: string, el: HTMLElement) {
     if (act !== 'a2hs-no') return;
     try {
       window.localStorage.setItem(KEY, '1');

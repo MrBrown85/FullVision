@@ -13,13 +13,14 @@
    A caret is kept across a redraw as a line and an offset in it. A line
    is a paragraph, a heading, a list item or a table cell, in page order:
    the same before and after, since the page is drawn from the document. */
+import type { WritingDoc } from '../types/strict/L0-04';
 export const WritingEdit = (function () {
   'use strict';
   var M = window.WritingModel;
   var Rule = window.WritingRule;
   var LINES = 'p,h1,h2,li,td';
 
-  function linesOf(el: any) {
+  function linesOf(el: HTMLElement) {
     return Array.prototype.slice.call(el.querySelectorAll(LINES));
   }
 
@@ -106,7 +107,7 @@ export const WritingEdit = (function () {
   /**
    * The page as a document, by the rule.
    **/
-  function read(sheet: any): any {
+  function read(sheet: HTMLElement): any {
     return Rule.normalize(spaces(window.WritingPaste.fromDOM(sheet)));
   }
 
@@ -137,7 +138,7 @@ export const WritingEdit = (function () {
    * The page drawn from `doc`, the caret kept (or put at `at`).
    *
    */
-  function draw(sheet: any, doc: any, at?: any) {
+  function draw(sheet: any, doc: WritingDoc, at?: any) {
     var keep = at || caret(sheet);
     // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
     sheet.innerHTML = window.WritingHtml.toHTML(doc) || '<p><br></p>';
@@ -208,7 +209,7 @@ export const WritingEdit = (function () {
   }
 
   /** The kind of block the caret is in: p, h1, h2, ul, ol or table.*/
-  function kindAt(sheet: any) {
+  function kindAt(sheet: HTMLElement) {
     var at = caret(sheet);
     if (!at) return '';
     var doc = read(sheet);
@@ -277,7 +278,7 @@ export const WritingEdit = (function () {
 
   /** Tab and Shift-Tab: in a list, the item one level in or out; in a table, the next or last cell (a new row
       after the last). Null when the caret is in neither, and Tab is the browser's.*/
-  function tab(sheet: any, back: boolean) {
+  function tab(sheet: HTMLElement, back: boolean) {
     var at = caret(sheet);
     if (!at) return null;
     var doc = read(sheet);
@@ -322,7 +323,7 @@ export const WritingEdit = (function () {
   /**
    * The pasted document put in at the caret, then tidied.
    **/
-  function insert(sheet: any, doc: any) {
+  function insert(sheet: HTMLElement, doc: any) {
     var d = sheet.ownerDocument;
     var one = doc.blocks.length === 1 && doc.blocks[0].t === 'p';
     var html = one ? window.WritingHtml.toHTML(doc).replace(/^<p>|<\/p>$/g, '') : window.WritingHtml.toHTML(doc);
@@ -332,7 +333,7 @@ export const WritingEdit = (function () {
   }
 
   /** About how many characters the page holds, cheaply: its text and one per line.*/
-  function roughCount(sheet: any) {
+  function roughCount(sheet: HTMLElement) {
     return M.cpLength(sheet.textContent || '') + linesOf(sheet).length;
   }
 

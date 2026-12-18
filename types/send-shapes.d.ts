@@ -65,7 +65,48 @@ interface StudentSendJob {
   blurryKey?: string;
   /** Set by s/send-note.ts and s/send-word.ts. */
   about?: boolean;
-  word?: unknown;
+  /** A Word file read into writing, on Check Your Writing (s/send-word.ts). */
+  word?: StudentSendWord | null;
+  /** The Word file kept to go with the send. */
+  wordFile?: File | null;
+  /** A Word file that can not become writing: its name, why, and the file. */
+  wordCant?: { name: string; reason: string; file: File } | null;
+  /** The name of the file being read, while it is read. */
+  reading?: string;
+  /** Where the writing came from (a Google Doc, Word, Pages): the key s/send-word-from.ts reads. */
+  wordFrom?: string | null;
+  /** The question over a Word file that would replace saved writing. */
+  wordAsk?: { file: File; name: string; savedAt?: string } | null;
+  /** The message and request a kept (unsent) send holds (s/send-kept.ts). */
+  keptMessage?: string;
+  keptRequest?: string;
+  /** Pages the piece no longer takes, set aside (s/send-ways-held.ts), and the kinds it took when they were. */
+  held?: StudentSendPage[];
+  blocked?: string;
+  /** The writing editor for the piece has been asked for (s/send-writing.ts). */
+  writingAsked?: boolean;
+}
+
+/** A Word file read into writing, as s/send-word.ts keeps it while the student checks it. */
+interface StudentSendWord {
+  name: string;
+  file: File;
+  saving: boolean;
+  saved: boolean;
+  message: string;
+  doc: import('./strict/L0-04').WritingDoc;
+  chars: number;
+  words: number;
+  /** The pictures that go along, as pages. */
+  pages: StudentSendPage[];
+  /** Counts of what was left out or changed. */
+  left: number;
+  tracked: number;
+  comments: number;
+  highlight: number;
+  notes: number;
+  equations: number;
+  backAfter?: boolean;
 }
 
 /** What a page is made into by shared/photo-shrink.ts, before the send keeps it. */

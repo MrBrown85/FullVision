@@ -21,7 +21,7 @@ export const RecRecord = (function () {
   var BARS = 60;
 
   function keyOf(S: StudentPageState, R: RecScreen) {
-    return 'fvrec:' + S.page.student.id + ':' + R.aid;
+    return 'fvrec:' + S.page!.student.id + ':' + R.aid;
   }
 
   function el(id: string) {

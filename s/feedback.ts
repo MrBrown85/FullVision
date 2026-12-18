@@ -676,7 +676,7 @@ import { FbRubric } from './fb-rubric.ts';
         })
       );
       var had = !!ownGroups(state);
-      state.realGroups = on ? { student: student, reply: res } : null;
+      state.realGroups = on ? { student: student, reply: res as FbGroups } : null;
       if (on || had) repaint();
     });
   }
@@ -882,7 +882,7 @@ import { FbRubric } from './fb-rubric.ts';
       if (S !== state || !state.page || state.page.student.id !== student) return;
       var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res as FbReply));
       var had = !!ownFeedback(state);
-      state.realFeedback = on ? { student: student, reply: res } : null;
+      state.realFeedback = on ? { student: student, reply: res as FbReply } : null;
       if (on || had) repaint();
       // A function from before Batch C (bad_request), or no answer: nothing more is asked.
       if (!res || res.ok !== true) return;

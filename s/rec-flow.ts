@@ -92,7 +92,7 @@ export const RecFlow = (function () {
     return window.RecSafety || null;
   }
   function prefix(S: StudentPageState, R: { aid: string }) {
-    return 'fvrec:' + S.page.student.id + ':' + R.aid + ':';
+    return 'fvrec:' + S.page!.student.id + ':' + R.aid + ':';
   }
 
   function clear(live: RecLive) {

@@ -252,7 +252,7 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderConfirm(state: StudentPageState) {
-    var d: SqData = state.data;
+    var d: SqData = state.data!;
     var first = (d.student && d.student.first_name) || '';
     var parts: { title: string; count?: number }[] = slipParts(d);
     var n = parts.reduce(function (sum, p) {
@@ -600,7 +600,7 @@ import { esc } from '../shared/html.ts';
   /* The Goal Check-In in two cards: the course goal (from its goal status
      question) and the Core Competency goal (from its pick). */
   function goalSections(state: StudentPageState, part: SqPart) {
-    var course = state.data.course.name;
+    var course = state.data!.course.name;
     var groups = goalGroups(part);
     return groups
       .map(function (g) {
@@ -618,7 +618,7 @@ import { esc } from '../shared/html.ts';
         }
         if (g.lead === 'goal_status') {
           html += '<h2 class="sp-h2">' + esc('My ' + course + ' Goal') + '</h2>';
-          var goal = state.data.context && state.data.context.course_goal;
+          var goal = state.data!.context && state.data!.context.course_goal;
           if (goal && goal.text) {
             html +=
               '<div class="sp-earlier"><div class="sp-tag">' +
@@ -658,7 +658,7 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderPart(state: StudentPageState) {
-    var d: SqData = state.data;
+    var d: SqData = state.data!;
     var part: SqPart = d.parts[state.part];
     var course = d.course.name;
     var body = '';
@@ -703,7 +703,7 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderSent(state: StudentPageState) {
-    var d: SqData = state.data;
+    var d: SqData = state.data!;
     var first = (d.student && d.student.first_name) || '';
     var reflection = d.parts.some(function (p) {
       return p.kind === 'core_reflection';
@@ -926,8 +926,8 @@ import { esc } from '../shared/html.ts';
     S.sending = true;
     S.message = '';
     paint();
-    var body = { questionnaire_id: form.id, answers: answers };
-    return (StudentPage as StudentPageFull).askClass('answer', body, form.student).then(function (res) {
+    var body = { questionnaire_id: form!.id, answers: answers };
+    return (StudentPage as StudentPageFull).askClass('answer', body, form!.student).then(function (res) {
       if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
       S.sending = false;
       if ((res && res.ok === true) || (res && res.error === 'already_sent')) {
@@ -935,7 +935,7 @@ import { esc } from '../shared/html.ts';
         S.screen = 'sent';
         S.message = '';
         paint();
-        (StudentPage as StudentPageFull).formSent(form, res);
+        (StudentPage as StudentPageFull).formSent(form!, res);
         return;
       }
       if ((StudentPage as StudentPageFull).formSessionOver('answer', res))
@@ -989,7 +989,7 @@ import { esc } from '../shared/html.ts';
       paint();
       window.scrollTo(0, 0);
     } else if (act === 'next') {
-      S.part = Math.min(S.part + 1, S.data.parts.length - 1);
+      S.part = Math.min(S.part + 1, S.data!.parts.length - 1);
       S.message = '';
       saveDraft();
       paint();

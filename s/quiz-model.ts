@@ -32,8 +32,8 @@ export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline'; at: nu
 export type SaverEnv = {
   send: (qid: string, answer: any) => Promise<any>;
   onStatus?: (s: SaveStatus) => void;
-  onStop?: (code: string, res: any) => void;
-  onSessionOver?: (res: any) => void;
+  onStop?: (code: string, res: StudentRouteReply) => void;
+  onSessionOver?: (res: StudentRouteReply) => void;
   persist?: (pending: Record<string, any>) => void;
   set?: (fn: () => void, ms: number) => any;
   clear?: (id: number) => void;
@@ -41,6 +41,38 @@ export type SaverEnv = {
   pause?: number;
   pauseNow?: number;
 };
+
+/** One question of a quiz, as the page reads it from the `quiz` route. */
+export interface QzQuestion {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string;
+  points: number;
+  multiple: boolean;
+  choices: { id: string; text: string }[] | null;
+  body: any;
+  passage: { id: string; title: string; text: string } | null;
+  picture: string | null;
+}
+
+/** A quiz try as the page keeps it: the `quiz` route's answer, read key by key. */
+export interface QzModel {
+  tries: number;
+  triesLeft: number | null;
+  closed: boolean;
+  closesOn: string;
+  tryNumber: number;
+  sent: boolean;
+  sentAt: string;
+  startedAt: string;
+  reopened: boolean;
+  sentTries: number;
+  canAnswer: boolean;
+  canTryAgain: boolean;
+  questions: QzQuestion[];
+  answers: Record<string, any>;
+}
 
 export var StudentQuizModel = (function () {
   'use strict';
@@ -71,27 +103,16 @@ export var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  function questionFrom(raw: any): {
-    id: string;
-    number: number;
-    kind: string;
-    prompt: string;
-    points: number;
-    multiple: boolean;
-    choices: { id: string; text: string }[] | null;
-    body: any;
-    passage: { id: string; title: string; text: string } | null;
-    picture: string | null;
-  } | null {
+  function questionFrom(raw: any): QzQuestion | null {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
     if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
-        .filter(function (c: any) {
+        .filter(function (c: { id: string; text: string }) {
           return c && str(c.id) && typeof c.text === 'string';
         })
-        .map(function (c: any) {
+        .map(function (c: { id: string; text: string }) {
           return { id: String(c.id), text: String(c.text) };
         })
         .slice(0, CHOICES_MAX);
@@ -116,10 +137,10 @@ export var StudentQuizModel = (function () {
     };
   }
 
-  function answerKept(q: any, v: unknown) {
+  function answerKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c: any) {
+      var ids = (q.choices || []).map(function (c) {
         return c.id;
       });
       var keep = v.filter(function (x, i) {
@@ -137,7 +158,7 @@ export var StudentQuizModel = (function () {
    * The `quiz` route's answer, or null when it is not one this screen can draw (it says what the
    * contract says, with every question one the page knows how to draw).
    **/
-  function fromReply(res: any) {
+  function fromReply(res: StudentRouteReply): QzModel | null {
     if (!res || res.ok !== true || !Array.isArray(res.questions)) return null;
     var questions = [];
     for (var i = 0; i < res.questions.length; i++) {
@@ -146,7 +167,8 @@ export var StudentQuizModel = (function () {
       questions.push(q);
     }
     questions = quizKeepPassages(questions);
-    var quiz = res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
+    var quiz: Partial<NonNullable<StudentRouteReply['quiz']>> =
+      res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
     var t = res.try && typeof res.try === 'object' ? res.try : null;
     var given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
     var answers: Record<string, any> = {};
@@ -174,7 +196,7 @@ export var StudentQuizModel = (function () {
 
   /* ── What is answered, what is left ──────────────────────── */
 
-  function isAnswered(q: any, a: unknown) {
+  function isAnswered(q: QzQuestion, a: unknown) {
     return answerKept(q, a) !== undefined;
   }
 
@@ -232,7 +254,7 @@ export var StudentQuizModel = (function () {
   /**
    * The words for an answer that is shown, not drawn as a control.
    **/
-  function describe(q: any, a: unknown) {
+  function describe(q: QzQuestion, a: unknown) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
     if (BODIED()[q.kind] || q.kind === 'number') return (BODIED()[q.kind] || StudentQuizNumber).describe(q, a);
     var v = answerKept(q, a);
@@ -484,7 +506,7 @@ export var StudentQuizModel = (function () {
   function keyKept(q: any, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c: any) {
+      var ids = (q.choices || []).map(function (c: { id: string; text: string }) {
         return c.id;
       });
       var keep = v.filter(function (x, i) {
@@ -507,7 +529,7 @@ export var StudentQuizModel = (function () {
   }
 
   function resultFrom(
-    res: any,
+    res: StudentRouteReply,
   ): { shows: string; total: { earned: number; possible: number } | null; questions: any[]; wait: boolean } | null {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
     var shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';

@@ -16,6 +16,7 @@ import {
 } from '../shared/quiz-number.ts';
 import { esc } from '../shared/html.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
+import type { QzQuestion } from './quiz-model.ts';
 
 export const StudentQuizNumber = (function () {
   'use strict';
@@ -34,13 +35,13 @@ export const StudentQuizNumber = (function () {
 
   /** The answer this question can hold: a number, or with a body the text as typed when it reads as a number.
    **/
-  function kept(q: any, v: unknown) {
+  function kept(q: QzQuestion, v: unknown) {
     if (typeof v === 'number') return isFinite(v) ? v : undefined;
     return q.body && quizNumberRead(v, q.body) ? quizAnswerText(v) : undefined;
   }
 
   /** The words for an answer or the key's, shown rather than drawn ("2 1/4 cups", "2.25 cups").*/
-  function describe(q: any, a: unknown) {
+  function describe(q: QzQuestion, a: unknown) {
     return kept(q, a) === undefined ? '' : quizNumberWords(q, a);
   }
 
@@ -63,7 +64,7 @@ export const StudentQuizNumber = (function () {
   }
 
   /** The box typed in: the answer to keep (null clears it) and the read-back, whose look it sets.*/
-  function typed(q: any, el: Element): { q: any; value: string | null; hint: string } {
+  function typed(q: QzQuestion, el: Element): { q: QzQuestion; value: string | null; hint: string } {
     const raw = (el as HTMLInputElement).value;
     const hint = quizNumberReadBack(raw, q.body);
     const line = el.ownerDocument && el.ownerDocument.getElementById('q-' + q.id + '-hint');

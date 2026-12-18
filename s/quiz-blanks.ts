@@ -78,7 +78,7 @@ export const StudentQuizBlanks = (function () {
     const pid = 'q-' + q.id + '-p';
     let before = '';
     const sentence = q.body.parts
-      .map((p: any) => {
+      .map((p: SvPiece) => {
         if (typeof p === 'string') {
           before += p;
           return esc(p);
