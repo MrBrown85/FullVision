@@ -783,8 +783,8 @@ export const AssignBlankRubric = (function () {
           levels[l] = window.CompetencyWording ? CompetencyWording.levelWording(tag, l).text : '';
         });
         var row = Object.assign(_newBlankCriterion(d.criteria.length + 1), {
-          name: tag.label || tag.shortName || tag.code || 'Criterion',
-          tagIds: [tag.id],
+          name: tag!.label || tag!.shortName || tag!.code || 'Criterion',
+          tagIds: [tag!.id],
           levels: levels,
         });
         var first = d.criteria[0];

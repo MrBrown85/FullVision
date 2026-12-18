@@ -698,12 +698,12 @@ export const RubricLibrary = (function () {
           if (!list) return;
           var parts: string[] = [];
           targets.sameCourse.forEach(function (c) {
-            parts.push(row(c, planCopy(srcCid, rubric, c.id)));
+            parts.push(row(c, planCopy(srcCid, rubric!, c.id)));
           });
           if (targets.sameCourse.length && targets.other.length)
             parts.push('<div class="rubric-copy-group">Other Classes</div>');
           targets.other.forEach(function (c) {
-            parts.push(row(c, planCopy(srcCid, rubric, c.id)));
+            parts.push(row(c, planCopy(srcCid, rubric!, c.id)));
           });
           // html-safe: parts come from row(), which escapes class ids, names and summary lines
           list.innerHTML = parts.join('');
@@ -719,10 +719,10 @@ export const RubricLibrary = (function () {
           },
         );
         if (!ids.length) return false;
-        copyTo(srcCid, rubric, ids).then(function (done) {
+        copyTo(srcCid, rubric!, ids).then(function (done) {
           _toast(
             'Copied “' +
-              rubric.name +
+              rubric!.name +
               '” to ' +
               done
                 .map(function (d) {

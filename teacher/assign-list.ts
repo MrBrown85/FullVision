@@ -126,7 +126,7 @@ export const AssignList = (function () {
   function scoringLabel(cid: string, a: FvAssessment) {
     var kind = scoringOf(cid, a);
     if (kind === 'points') return G.formatPoints(G.pieceTotal(a) || Number(a.max_points) || 100) + ' Points';
-    if (kind === 'rubric') return G.getRubricById(cid, a.rubricId).name || 'Rubric';
+    if (kind === 'rubric') return G.getRubricById(cid, a.rubricId)!.name || 'Rubric';
     return SCORING.filter(function (s) {
       return s.value === kind;
     })[0].label;

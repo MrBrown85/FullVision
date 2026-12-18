@@ -207,7 +207,7 @@ export const WritingComments = (function () {
     var first = st ? displayNameFirst(st) : '';
     var out: { text: string; raw: string; label: string; n: number }[] = [];
     (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      var used = RubricComments.uses(on!.cid, rubric.id, c) || {};
+      var used = RubricComments.uses(on!.cid, rubric!.id, c) || {};
       RubricComments.all(c).forEach(function (x: { text: string; level: number }) {
         out.push({
           text: RubricComments.fill(x.text, first),

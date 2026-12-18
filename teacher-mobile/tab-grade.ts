@@ -1956,7 +1956,7 @@ export const MGrade = (function () {
         '"></span>' +
         MC.esc(info.label) +
         '</span><div class="m-crit-tools">' +
-        _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label) +
+        _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label!) +
         (more || '') +
         '</div></div>' +
         '<div class="m-score-btns" role="radiogroup" aria-label="Level for ' +
@@ -2063,7 +2063,7 @@ export const MGrade = (function () {
       if (rubric) {
         tagGroups = (rubric.criteria || [])
           .map(function (crit: PhoneCriterion) {
-            return _criterionGroupHtml(cid, st, assessment, rubric, crit);
+            return _criterionGroupHtml(cid, st, assessment, rubric!, crit);
           })
           .join('');
       }
@@ -2233,7 +2233,7 @@ export const MGrade = (function () {
             return c.id === critId;
           })
         : null;
-      return crit ? { assessment: a, rubric: rubric, crit: crit } : null;
+      return crit ? { assessment: a, rubric: rubric!, crit: crit } : null;
     }
 
     /* A criterion's level and ±. It is saved under one key

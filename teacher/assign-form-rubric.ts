@@ -71,7 +71,7 @@ export const AssignFormRubric = (function () {
     if (rubric) {
       var editingId = pageState._editingAssessId;
       var others = getAssessments(cid).filter(function (a: FvAssessment) {
-        return a.rubricId === rubric.id && a.id !== editingId;
+        return a.rubricId === rubric!.id && a.id !== editingId;
       }).length;
       var n = (rubric.criteria || []).length;
       view.innerHTML =

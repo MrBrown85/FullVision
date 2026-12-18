@@ -98,7 +98,7 @@ export interface L221RubricHandover {
   _copyLoad: () => void;
   _copySources: (cid: string) => { id: string }[];
   _copyUse: () => void;
-  _lastUsedRubric: (cid: string) => FvRubric | null;
+  _lastUsedRubric: (cid: string) => FvRubric | null | undefined;
   _newBlankDraft: () => import('./L1-12.js').RubricEditorDraft;
   _scrollIntoViewIfNeeded: (el: ScrollTarget | null, opts: ScrollIntoViewOptions, soon?: boolean) => void;
   _useRubricInForm: (rid: string, confirmed?: boolean) => void;

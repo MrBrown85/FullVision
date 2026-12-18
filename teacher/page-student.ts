@@ -1261,7 +1261,7 @@ export const PageStudent = (function () {
         row.nextElementSibling && row.nextElementSibling.classList.contains('stu-comp-now')
           ? row.nextElementSibling
           : null;
-      var html = _compNowHtml(cid, tag, getSectionProficiency(cid, state.studentId, sec.id));
+      var html = _compNowHtml(cid, tag!, getSectionProficiency(cid, state.studentId, sec.id));
       if (old) old.remove();
       // html-safe: _compNowHtml escapes the level word, descriptor and step
       if (html) row.insertAdjacentHTML('afterend', html);

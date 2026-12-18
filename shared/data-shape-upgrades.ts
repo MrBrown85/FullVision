@@ -121,11 +121,9 @@ export function _rubricLegacyKeyIndex(cid: string) {
     var rubricId = a && (a.rubricId || a.rubric_id);
     if (!rubricId || isPointsScored(a)) return;
     var rubric = getRubricById(cid, rubricId);
-    var criteria: import('../types/strict/L2-19').FeedingCriterion[] = ((rubric && rubric.criteria) || []).filter(
-      function (c: FvCriterion) {
-        return c && c.id && c.tagIds && c.tagIds.length;
-      },
-    );
+    var criteria = ((rubric && rubric.criteria) || []).filter(function (c: FvCriterion) {
+      return c && c.id && c.tagIds && c.tagIds.length;
+    }) as import('../types/strict/L2-19').FeedingCriterion[];
     if (!criteria.length) return;
     byAssessment[a.id] = criteria;
     var tags: import('../types/strict/L2-19').RowSet = {};

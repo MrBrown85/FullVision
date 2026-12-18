@@ -51,7 +51,7 @@ export const CritBank = (function () {
     var a = (getAssessments(ctx.cid) || []).find(function (x: FvAssessment) {
       return x && x.id === ctx.aid;
     });
-    return a && a.rubricId ? getRubricById(ctx.cid, a.rubricId) : null;
+    return a && a.rubricId ? getRubricById(ctx.cid, a.rubricId)! : null;
   }
   // The criterion is read again each time: Add to Bank replaces the cached rubric.
   function _bank(ctx: import('../types/strict/L1-15').BankCtx): import('../types/strict/L1-15').BankHeld {

@@ -56,7 +56,7 @@ export const MLevelSheet = (function () {
       W.CompetencyWording.loadBank().then(function (ok: boolean) {
         var box = document.querySelector('#m-sheet-container .m-level-sheet');
         // html-safe: _levelSheetHtml escapes the label, level word, descriptor, I Can statements and step (MC.esc)
-        if (ok && box) box.outerHTML = _levelSheetHtml(cid, tag, level);
+        if (ok && box) box.outerHTML = _levelSheetHtml(cid, tag!, level);
       });
   }
 

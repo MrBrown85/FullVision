@@ -100,7 +100,7 @@ export var QuizResults = (function () {
     });
     var all = getAllTags(cid) || [];
     var tags = tagIds.map(function (id: string) {
-      var t =
+      var t: Partial<FvTag> =
         all.find(function (x: FvTag) {
           return x.id === id;
         }) || {};

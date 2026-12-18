@@ -1944,8 +1944,8 @@ export const ReportQuestionnaire = (function () {
       upsertTermRating(pageState._activeCourse, st.id, termId, data);
       _facts(st, true);
     }
-    pageState._cal = noDate ? { month: _deadlineRange().min.slice(0, 7), basis: true } : null;
-    if (noDate) pageState._calDay = _deadlineRange().min;
+    pageState._cal = noDate ? { month: _deadlineRange().min!.slice(0, 7), basis: true } : null;
+    if (noDate) pageState._calDay = _deadlineRange().min!;
     rerender();
     if (redraft) tqGenerate();
     if (noDate) _focusAny(['#tq-cal .qn-cal-day:not([disabled])', '#tq-cal']);
@@ -2297,7 +2297,7 @@ export const ReportQuestionnaire = (function () {
   }
   /* The plain line for a deadline that cannot stand. */
   function _rangeLine() {
-    return 'Pick a deadline from today to ' + _longDay(_deadlineRange().max) + '.';
+    return 'Pick a deadline from today to ' + _longDay(_deadlineRange().max!) + '.';
   }
 
   function _calendarHtml(picked: string) {
@@ -2313,15 +2313,15 @@ export const ReportQuestionnaire = (function () {
     for (var d = 1; d <= days; d++) {
       var iso = _ymd(y, mo, d);
       var dow = new Date(y, mo - 1, d).getDay();
-      var out = iso < range.min || iso > range.max;
+      var out = iso < range.min! || iso > range.max!;
       var cls = 'qn-cal-day' + (iso === picked ? ' on' : '') + (dow === 0 || dow === 6 ? ' weekend' : '');
       cells += `<button type="button" class="${cls}" data-action="tqPickDeadline" data-date="${iso}"${out ? ' disabled' : ''} aria-label="${esc(_longDay(iso))}"${iso === picked ? ' aria-pressed="true"' : ''}>${d}</button>`;
     }
-    var prevOk = pageState._cal.month > range.min.slice(0, 7);
-    var nextOk = pageState._cal.month < range.max.slice(0, 7);
+    var prevOk = pageState._cal.month > range.min!.slice(0, 7);
+    var nextOk = pageState._cal.month < range.max!.slice(0, 7);
     // The note names the last day that can be picked: the school year's
     // last day, in every term (the plan: limited to the school year).
-    var note = `<span class="qn-cal-note">Pick a date on or before ${esc(_longDay(range.max))}.</span>`;
+    var note = `<span class="qn-cal-note">Pick a date on or before ${esc(_longDay(range.max!))}.</span>`;
     return `<div class="qn-cal" role="dialog" aria-label="Pick a deadline" id="tq-cal" tabindex="-1">
       <div class="qn-cal-top"><span class="qn-cal-title">${esc(title)}</span>
         <span class="qn-cal-nav"><button type="button" data-action="tqDeadlineMonth" data-dir="-1" aria-label="Previous month" title="Previous month"${prevOk ? '' : ' disabled'}>‹</button><button type="button" data-action="tqDeadlineMonth" data-dir="1" aria-label="Next month" title="Next month"${nextOk ? '' : ' disabled'}>›</button></span></div>
@@ -2339,14 +2339,14 @@ export const ReportQuestionnaire = (function () {
     var picked = _pickedDeadline(_facts(st));
     var range = _deadlineRange();
     var start = picked || range.min;
-    pageState._cal = { month: start.slice(0, 7) };
+    pageState._cal = { month: start!.slice(0, 7) };
     _syncRequired();
     // The focus stays in the calendar: the picked day, else the first that
     // can be picked, else the calendar itself.
     var on = (document.querySelector('#tq-cal .qn-cal-day.on') ||
       document.querySelector('#tq-cal .qn-cal-day:not([disabled])') ||
       document.getElementById('tq-cal')) as HTMLElement | null;
-    pageState._calDay = (on && on.dataset && on.dataset.date) || picked || range.min;
+    pageState._calDay = (on && on.dataset && on.dataset.date) || picked || range.min!;
     if (on) on.focus();
   }
   function tqCloseDeadline() {
@@ -2487,7 +2487,7 @@ export const ReportQuestionnaire = (function () {
     var st = _current();
     if (!st || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return;
     var range = _deadlineRange();
-    if (iso < range.min || iso > range.max) return;
+    if (iso < range.min! || iso > range.max!) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
     var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};

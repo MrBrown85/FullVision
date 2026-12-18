@@ -220,7 +220,7 @@ export const AssignFormChecks = (function () {
      one ticks exactly the competencies its criteria feed, read only while
      it's chosen. Picking None leaves the ticks to edit by hand. */
   // The competencies a rubric scores, its criteria's and the whole rubric's, each once.
-  function _rubricTagIds(rubric: FvRubric | null) {
+  function _rubricTagIds(rubric: FvRubric | null | undefined) {
     return rubricScoredTagIds(rubric);
   }
   // The rubric chosen on the form: one made for it, else a saved one.

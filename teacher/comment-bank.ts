@@ -3033,7 +3033,7 @@ export const CommentBank = (function () {
   function deadlineRange(cid: string, today: string) {
     today = today || _todayFor(cid);
     var yr = schoolYear(cid, today);
-    return { min: today > yr.start ? today : yr.start, max: yr.end };
+    return { min: today > yr.start! ? today : yr.start, max: yr.end };
   }
   /* Whether a saved deadline can stand: a real date from today to the last
      school day. One that has passed, or falls after the school year, is
@@ -3042,7 +3042,7 @@ export const CommentBank = (function () {
     var d = String(iso || '').slice(0, 10);
     if (!deadlineText(d)) return false;
     var r = deadlineRange(cid, today!);
-    return d >= r.min && d <= r.max;
+    return d >= r.min! && d <= r.max!;
   }
   /* The deadline the comment says, '' until a date is picked that can
      stand (deadlineOk, through the facts). */

@@ -2906,7 +2906,7 @@ export function rubricCompetencyRowKeys(cid: string, assessment: CalcAssessment)
           return c && c.id && !(c.tagIds || []).length;
         })
         .map(function (c: CalcRubric) {
-          return c.id;
+          return c.id!;
         }),
     );
 }
@@ -2919,7 +2919,7 @@ export function rubricRowScoreKeys(cid: string, assessment: CalcAssessment, key:
   var crits = rubricCriteriaForTag(cid, assessment, key);
   return crits.length
     ? crits.map(function (c: CalcRubric) {
-        return c.id;
+        return c.id!;
       })
     : [key];
 }
@@ -2932,7 +2932,7 @@ export function _columnScoreKeys(cid: string, assessment: CalcAssessment, ids: s
     var crits = rubricCriteriaForTag(cid, assessment, id);
     (crits.length
       ? crits.map(function (c: CalcRubric) {
-          return c.id;
+          return c.id!;
         })
       : [id]
     ).forEach(function (k: string) {
@@ -3285,7 +3285,7 @@ export function getFoldersCountAsOne(cid: string) {
    (competency_group.counts_as_one) is on. Both default on. */
 export function folderCountsAsOne(cid: string, groupOrId: FvCompetencyGroup | string) {
   if (!getFoldersCountAsOne(cid)) return false;
-  var group = groupOrId;
+  var group: FvCompetencyGroup | string | null = groupOrId;
   if (typeof groupOrId === 'string') {
     group = (typeof getCompetencyGroupById === 'function' && getCompetencyGroupById(cid, groupOrId)) || null;
   }
@@ -4426,7 +4426,7 @@ export function competencyMonthlyAverages(
 ) {
   var today = String(todayStr || (typeof getTodayStr === 'function' ? getTodayStr() : '')).slice(0, 10);
   var thisMonth = today.slice(0, 7);
-  var sections = [];
+  var sections: CalcSection[] = [];
   if (which && which.groupId) {
     var gi = getGroupedSections(cid).groups.find(function (g: CalcGroupedRow) {
       return g.group.id === which.groupId;
@@ -4931,7 +4931,7 @@ export function _gridRow(students: CalcStudent[], levelOf: (sid: string) => numb
 export function classRubricGrid(cid: string, students: CalcStudent[], assessment: CalcAssessment) {
   var rubric = _assessmentRubric(cid, assessment);
   if (!rubric || !(rubric.criteria || []).length) return null;
-  var criteria = rubric.criteria.slice().sort(function (x: CalcRubric, y: CalcRubric) {
+  var criteria = rubric.criteria!.slice().sort(function (x: CalcRubric, y: CalcRubric) {
     return (Number(x.displayOrder) || 0) - (Number(y.displayOrder) || 0);
   });
   return {

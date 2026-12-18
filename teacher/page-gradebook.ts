@@ -277,10 +277,7 @@ export const PageGradebook = (function () {
   // Every competency in a folder on, or all off when all are already on.
   function toggleFolderFilter(grpId: string) {
     _flushActiveScoreEditor();
-    var gi = getGroupedSections(state.activeCourse).groups.find(function (g: {
-      group: CalcSection;
-      sections: CalcSection[];
-    }) {
+    var gi = getGroupedSections(state.activeCourse).groups.find(function (g) {
       return g.group.id === grpId;
     });
     if (!gi) return;
@@ -1388,7 +1385,7 @@ export const PageGradebook = (function () {
       });
     if (!crit) return [key];
     var ids = (crit.tagIds || []).slice();
-    (rubric.tagIds || []).forEach(function (t: string) {
+    (rubric!.tagIds || []).forEach(function (t: string) {
       if (ids.indexOf(t) < 0) ids.push(t);
     });
     return ids.length ? ids : [key];
@@ -1473,9 +1470,9 @@ export const PageGradebook = (function () {
             rubricCriteria: rubricCriteria.length ? rubricCriteria : null,
             // A competency's short code, never its server id; a criterion's
             // name; '?' for one no longer in the learning map.
-            tagCode: key && key.tag ? _tagShortCode(key.tag) || key.label : key ? key.label : '?',
+            tagCode: key && key.tag ? _tagShortCode(key.tag) || key.label! : key ? key.label! : '?',
             sectionColor: cssColor(sec ? sec.color : 'var(--text-3)'),
-            tagText: key ? key.text || key.label : 'No longer in the learning map',
+            tagText: key ? key.text || key.label! : 'No longer in the learning map',
             groupName: sec ? sec.name || sec.shortName || '' : '',
             // A rubric criterion that feeds no competency keeps its own
             // column, headed by its name: written as named, not as a code.
@@ -4075,9 +4072,9 @@ export const PageGradebook = (function () {
       .map(function (id) {
         return getTagById(cid, id);
       })
-      .filter(function (t: FvTag) {
+      .filter(function (t) {
         return t && (t.i_can_statements || []).some(Boolean);
-      });
+      }) as FvTag[];
     var icans = tags
       .map(function (t: FvTag) {
         return (

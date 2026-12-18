@@ -129,7 +129,7 @@ export const MGradeWritingComments = (function () {
     var first = st ? displayNameFirst(st) : '';
     var out: { text: string; label: string; n: number }[] = [];
     (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      var used = RubricComments.uses(cid, rubric.id, c) || {};
+      var used = RubricComments.uses(cid, rubric!.id, c) || {};
       RubricComments.all(c).forEach(function (x) {
         out.push({
           text: RubricComments.fill(x.text, first),

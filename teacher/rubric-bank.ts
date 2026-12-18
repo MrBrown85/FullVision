@@ -1339,7 +1339,7 @@ export const RubricBank = (function () {
     // A linked rubric: offer the new name in its other classes, as saving
     // an edit does ("Update the other classes too?").
     var after = before ? getRubricById(cid, before.id) : null;
-    if (after && after.copyGroup && before.name !== after.name && window.RubricLibrary) {
+    if (after && after.copyGroup && before!.name !== after.name && window.RubricLibrary) {
       (RubricLibrary.offerLinkedEdit(cid, before, after) as Promise<string[] | null>).then(function (
         names: string[] | null,
       ) {

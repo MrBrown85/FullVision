@@ -615,7 +615,7 @@ export function saveRubrics(cid: string, arr: FvRubric[] | null | undefined): Pr
   _registerRubricRows(cid, nextArr);
   return _persistRubricsToCanonical(cid, prev, nextArr);
 }
-type FoundRubric = any; // any: 20+ teacher/ callers read it as always found, though find() can miss
+type FoundRubric = FvRubric | undefined;
 export function getRubricById(cid: string, rubricId: string | null | undefined): FoundRubric {
   return (getRubrics(cid) as FvRubric[]).find(r => r.id === rubricId);
 }

@@ -316,7 +316,7 @@ export const ReportFeedback = (function () {
     var out: string[] = [];
     if (ob.competencyId) {
       var tag = getTagById(cid, ob.competencyId);
-      if (tag && (tag.label || tag.name)) out.push(tag.label || tag.name);
+      if (tag && (tag.label || tag.name)) out.push(tag.label || tag.name!);
     }
     (ob.dims || []).forEach(function (d) {
       var label = resolveTag(d).label;

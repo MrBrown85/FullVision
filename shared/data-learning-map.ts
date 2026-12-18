@@ -719,7 +719,7 @@ export function saveCompetencyGroups(cid: string, groups: FvCompetencyGroup[]) {
   map.competencyGroups = groups;
   saveLearningMap(cid, map);
 }
-type FoundGroup = any; // any: callers read it as always found, though find() can miss
+type FoundGroup = FvCompetencyGroup | undefined;
 export function getCompetencyGroupById(cid: string, gid: string): FoundGroup {
   return (getCompetencyGroups(cid) as FvCompetencyGroup[]).find(g => g.id === gid);
 }
@@ -731,7 +731,10 @@ export function setSectionGroup(cid: string, sectionId: string, groupId: string 
   else delete sec.groupId;
   saveLearningMap(cid, map);
 }
-export function getGroupedSections(cid: string): { groups: SectionList; ungrouped: FvSection[] } {
+export function getGroupedSections(cid: string): {
+  groups: { group: FvCompetencyGroup; sections: FvSection[] }[];
+  ungrouped: FvSection[];
+} {
   var groups = (getCompetencyGroups(cid) as FvCompetencyGroup[])
     .slice()
     .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
@@ -798,7 +801,7 @@ export function removeSection(cid: string, sectionId: string) {
 }
 
 /* ── Helpers: get sections/tags for a course ─────────────────── */
-type SectionList = any; // any: 100+ callers type their sections their own way (find callbacks, casts)
+type SectionList = FvSection[];
 export function getSections(cid: string): SectionList {
   var map: FvLearningMap = getLearningMap(cid);
   if (map.sections && map.sections.length) return map.sections;
@@ -824,7 +827,7 @@ export function getSubjects(cid: string) {
 
 // Cached flat tag list — keyed by learning map object reference so any direct
 // write to _cache.learningMaps[cid] (including test setup) naturally busts the cache.
-export var _allTagsCache: Record<string, { mapRef: FvLearningMap; tags: SectionList }> = {}; // cid → { mapRef, tags }
+export var _allTagsCache: Record<string, { mapRef: FvLearningMap; tags: FvTag[] }> = {}; // cid → { mapRef, tags }
 export function getAllTags(cid: string) {
   const map: FvLearningMap = getLearningMap(cid);
   const c = _allTagsCache[cid];
@@ -836,7 +839,7 @@ export function getAllTags(cid: string) {
   _allTagsCache[cid] = { mapRef: map, tags };
   return tags;
 }
-type FoundTag = any; // any: 100+ callers read it as always found, though find() can miss
+type FoundTag = FvTag | undefined;
 export function getTagById(cid: string | null, tagId: string | null | undefined): FoundTag {
   return (getAllTags(cid as string) as FvTag[]).find(t => t.id === tagId);
 }

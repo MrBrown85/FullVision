@@ -109,7 +109,7 @@ export const AssignRubricEditor = (function () {
     if (!rubric) return;
     pageState._rubricBefore = structuredClone(rubric);
     pageState._rubricScored = RubricGuard.scoredStudentsByCriterion(pageState.activeCourse, rubric);
-    _openRubricModal(structuredClone(rubric), false, false);
+    _openRubricModal(structuredClone(rubric) as Draft, false, false);
   }
 
   function _openRubricModal(draft: Draft, isNew: boolean, touched: boolean) {

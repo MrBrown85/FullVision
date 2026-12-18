@@ -179,7 +179,7 @@ export const AssignCrud = (function () {
       online &&
       !(
         _isUuid(rid) &&
-        saved.criteria.every(function (c: FvCriterion) {
+        saved.criteria!.every(function (c: FvCriterion) {
           return _isUuid(c.id);
         })
       )
@@ -187,7 +187,7 @@ export const AssignCrud = (function () {
       return null;
     var maps: import('../types/strict/L2-21').L221ScoreMove = { aid: aid, rubricId: rid, criteria: {}, checks: {} };
     sent.forEach(function (c, i) {
-      var to = saved.criteria[i];
+      var to = saved!.criteria![i];
       var orig = copiedFrom.criteria[c.id];
       if (!to || !orig) return;
       maps.criteria[orig] = to.id;
