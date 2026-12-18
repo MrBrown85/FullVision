@@ -124,7 +124,7 @@ export const SendWays = (function () {
 
   /** Where a page came from, as the server reads it: a photo, a page of a PDF, or a page made in the Word flow;
       undefined when the device does not know (a page kept from before).*/
-  function from(pg: any) {
+  function from(pg: { from?: string } | null | undefined) {
     var f = pg && pg.from;
     if (!f) return undefined;
     return f === 'pdf' || f === 'word' ? f : 'photo';
@@ -134,7 +134,7 @@ export const SendWays = (function () {
       Word flow (Send a PDF, Choose a PDF Instead: s/send-word-view.js marks those choosers, and the change below
       marks each file as it is chosen, so the mark goes with the file however long it takes to read).
      */
-  function pageFrom(file: any, kind: string) {
+  function pageFrom(file: File | null | undefined, kind: string) {
     return file && file.fvFrom === 'word' ? 'word' : kind;
   }
 
@@ -262,10 +262,10 @@ export const SendWays = (function () {
   StudentPage.addScreens({
     file: 'send-ways',
     // Files chosen inside the Word flow (data-from="word") are marked so, each file, before s/send.js reads them.
-    change: function (el: any) {
+    change: function (el: HTMLInputElement | null | undefined) {
       var from = el && el.getAttribute ? el.getAttribute('data-from') : '';
-      Array.prototype.forEach.call((from && el.files) || [], function (f: any) {
-        f.fvFrom = from;
+      Array.prototype.forEach.call((from && el!.files) || [], function (f: File) {
+        f.fvFrom = from!;
       });
     },
     share: function (state: StudentPageState) {

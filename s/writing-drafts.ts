@@ -138,14 +138,14 @@ export const WritingDrafts = (function () {
     };
   }
 
-  function draftOf(send: StudentSendJob | StudentWriting) {
+  function draftOf(send: Pick<DraftKey, 'id' | 'student'>) {
     return send ? drafts[keyOf(send)] || null : null;
   }
 
   /**
    * The draft for a send, asked for when Check and Send opens, so its card shows.
    **/
-  function prefetch(S: AssignmentsUiState | null, send: StudentSendJob) {
+  function prefetch(S: AssignmentsUiState | null, send: DraftKey) {
     if (!send) return Promise.resolve(null);
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return fetch(S, w).then(function (got: Awaited<ReturnType<typeof fetch>>) {

@@ -381,7 +381,7 @@ export interface StudentSendState {
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view as any));
+    return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!));
   }
 
   function back() {
@@ -451,7 +451,7 @@ export interface StudentSendState {
         StudentPage.paint();
         return;
       }
-      return shrink(send, files, at, prepare as any);
+      return shrink(send, files, at, prepare);
     });
   }
 
@@ -690,7 +690,7 @@ export interface StudentSendState {
       : Promise.resolve({ ok: false, error: 'network' });
   }
 
-  function list(v: unknown): any[] {
+  function list<T>(v: T[] | null | undefined): T[] {
     return Array.isArray(v) ? v : [];
   }
 
@@ -736,7 +736,7 @@ export interface StudentSendState {
         !!(res && res.ok === true) &&
         list(res.assessments).some(function (a) {
           var sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
-          return !!sent && sent.on_paper !== true && sent.pages > 0;
+          return !!sent && sent.on_paper !== true && sent.pages! > 0;
         });
       var had = !!(pageState.S.realWork && pageState.S.realWork.student === student);
       pageState.S.realWork = on || pagesIn ? { student: student, reply: res } : null;
@@ -754,7 +754,7 @@ export interface StudentSendState {
     var w = state && state.realWork;
     if (!w || !state.page || w.student !== state.page.student.id) return null;
     return Object.assign({}, w.reply, {
-      assessments: list(w.reply.assessments).map(function (a: StudentPageAssessment & { sent?: StudentWorkSent }) {
+      assessments: list(w.reply.assessments).map(function (a) {
         if (!a || !a.sent || typeof a.sent !== 'object') return a;
         // A revision handed in (S11-W1): its pages are the ones s/feedback.js fetched for Before and After.
         var rev =
@@ -803,7 +803,7 @@ export interface StudentSendState {
     list(reply.assessments).forEach(function (a) {
       var sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
       var sub = sent && typeof sent.submission_id === 'string' ? sent.submission_id : '';
-      if (!sub || pageState.thumbsAsked[sub] || !(sent.pages > 0) || back[a.id]) return;
+      if (!sub || pageState.thumbsAsked[sub] || !(sent!.pages! > 0) || back[a.id]) return;
       pageState.thumbsAsked[sub] = true;
       askRoute('file-links', { assessment_id: a.id }).then(function (res) {
         var files = res && res.ok === true ? list(res.files) : null;
@@ -821,7 +821,7 @@ export interface StudentSendState {
         return StudentPage.whileCurrent(
           Promise.all(
             files.map(function (f) {
-              return picture(f.thumb_url);
+              return picture(f.thumb_url!);
             }),
           ),
         ).then(function (blobs) {
@@ -1538,7 +1538,7 @@ export interface StudentSendState {
         return x.id === id;
       })[0];
     var seg =
-      p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view as any);
+      p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!);
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
@@ -2064,13 +2064,13 @@ export interface StudentSendState {
     return pageState.S;
   };
   wordHost.prepare = function () {
-    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && (PhotoShrink.prepare as any));
+    return pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
   };
 
   /* ── Presses ─────────────────────────────────────────────────── */
 
   function onClick(act: string, el: Element | null | undefined) {
-    if (!pageState.S || window.SendNote.press(act, el, pageState.S)) return;
+    if (!pageState.S || window.SendNote.press(act, el as HTMLElement, pageState.S)) return;
     var attr = function (n: string) {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
     };
@@ -2136,7 +2136,7 @@ export interface StudentSendState {
 
   function onInput(el: HTMLInputElement | null | undefined) {
     if (!el || el.id !== 'sp-send-note' || !pageState.S || !pageState.S.send) return;
-    pageState.S.send.note = window.SendNote.input(el as any, NOTE_MAX);
+    pageState.S.send.note = window.SendNote.input(el as HTMLElement as HTMLTextAreaElement, NOTE_MAX);
   }
 
   function onChange(el: HTMLInputElement | null | undefined) {

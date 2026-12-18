@@ -127,7 +127,7 @@ interface StudentShrinkReply {
 }
 
 /** The shrinking a send uses: PhotoShrink.prepare, or a test's own. */
-type StudentPrepareFn = (file: File, opts: { maxPages: number; openPdf?: unknown }) => Promise<StudentShrinkReply>;
+type StudentPrepareFn = (file: File, opts?: PsOpts | null) => Promise<PsDone | PsRefusal>;
 
 /** One record the device keeps for a page of a real send (IndexedDB, through shared/photo-queue.ts's store). */
 interface StudentKeptRow {
@@ -163,7 +163,10 @@ interface StudentSendStore {
 
 /** One file link the `file-links` and `send-start` routes give. */
 interface StudentSendFileLink {
-  file_id?: string;
+  file_id: string;
+  url?: string;
+  mine?: boolean;
+  submission_id?: string;
   page?: number;
   version?: number;
   upload_url?: string;
@@ -187,7 +190,10 @@ interface StudentDemoSent {
   followedPlan: string | null;
   pages: Array<{ url: string; thumbUrl: string }>;
   teacherPages: number;
-  writing?: unknown;
+  /** The writing sent with it: the draft's doc and its length (SendWriting.demoTake). */
+  writing?: { doc: import('./strict/L0-04').WritingDoc; chars: number } | null;
+  /** A file kept as it is (Send Just the File): its kind, as s/send-kept.ts names it. */
+  kept?: string;
   teacherOnly?: boolean;
   grading?: boolean;
 }
@@ -267,4 +273,9 @@ interface StudentSendAsk {
   busy?: boolean;
   title?: string;
   text?: string;
+}
+
+/** A file chosen inside the Word flow is marked so (s/send-ways.ts), each file, as it is chosen. */
+interface File {
+  fvFrom?: string;
 }

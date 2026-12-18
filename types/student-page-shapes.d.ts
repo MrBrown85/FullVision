@@ -30,8 +30,8 @@ interface StudentRouteReply {
   session_token?: string | null;
   expires_at?: string | null;
   enrollment_id?: string;
-  assessments?: any[];
-  files?: any[];
+  assessments?: Array<StudentPageAssessment & { sent?: StudentWorkSent | null }>;
+  files?: StudentSendFileLink[];
   team?: TeamServerState;
   reflection?: any;
   url?: string;
@@ -40,7 +40,7 @@ interface StudentRouteReply {
   closed_on?: string;
   finish_by?: string;
   late?: boolean;
-  missing?: any[];
+  missing?: string[];
   opens_on?: string;
   reflect_on_feedback?: boolean;
   replayed?: boolean;

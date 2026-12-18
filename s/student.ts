@@ -142,6 +142,8 @@ export interface StudentPageState {
   demoWriting?: Record<string, { doc: import('../types/strict/L0-04').WritingDoc; rev: number; at?: string }>;
   workWriting?: StudentWorkWriting | null;
   demoContext?: SqData['context'];
+  /** Check and Send's draft and where the student was, while a handout opened from it is open (s/send-note.ts). */
+  handoutFrom?: { send: StudentSendJob; resource: string; y: number } | null;
   /** The recording screens' state (s/rec.ts), Listen to Your Work (s/rec-feedback-play.ts) and Fix and Send Again (s/rec-revise.ts). */
   rec?: import('./rec.ts').RecScreen | null;
   rch?: import('./rec-feedback-play.ts').RecHearState | null;

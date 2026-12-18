@@ -1070,7 +1070,7 @@ import { FbRubric } from './fb-rubric.ts';
         S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
         return FbRubric.paintWork(id);
       }
-      var want = pagesFrom(links, marks);
+      var want = pagesFrom(links as FbLinksReply, marks);
       return StudentPage.whileCurrent(picturesOf(want)).then(function (pages) {
         if (!current(id, student, mine)) return;
         // Every page's picture failed to come: Try Again, never an empty screen.

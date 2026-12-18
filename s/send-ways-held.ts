@@ -164,7 +164,7 @@ export const SendWaysHeld = (function () {
     var image = function (f: File) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
-    var word = function (f: any) {
+    var word = function (f: File) {
       return f.fvFrom === 'word';
     };
     var photosOff = files.filter(function (f) {

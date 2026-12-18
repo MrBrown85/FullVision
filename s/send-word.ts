@@ -21,7 +21,7 @@
 import type { WordFail, WordOk } from '../shared/word-writing.ts';
 
 /** What read answers: the file as writing with its pictures made pages, or why it is not writing. */
-type WordRead = WordFail | (WordOk & { pages?: any[]; left?: number });
+type WordRead = WordFail | (WordOk & { pages?: StudentSendPage[]; left?: number });
 
 export const SendWord = (function () {
   'use strict';
@@ -145,7 +145,7 @@ export const SendWord = (function () {
       var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
       var word = { name: name, file: file, saving: true, saved: false, message: '' } as StudentSendWord;
       keys.forEach(function (k) {
-        (word as any)[k] = res[k as keyof typeof res];
+        (word as StudentSendWord & Record<string, unknown>)[k] = res[k as keyof typeof res];
       });
       send.word = word;
       send.step = 'word';
@@ -199,10 +199,10 @@ export const SendWord = (function () {
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {
       if (!kept || !host.current(send) || send.word !== word) return;
-      settle(send, word);
+      settle(send, word!);
       if (then === 'edit') {
         StudentPage.paint();
-        return (window as any).Writing.open(send, host.pieceOf(send.id));
+        return window.Writing.open(send, host.pieceOf(send.id)!); // bug?: the piece is null when it has left the page, and Writing.open reads its title
       }
       StudentPage.paint('#sp-send-title');
       return host.go();
@@ -211,7 +211,7 @@ export const SendWord = (function () {
 
   /** The writing kept: its pictures join the pages, and the Word file goes with the send, to be kept for the
       teacher once the writing is in (handedIn).*/
-  function settle(send: StudentSendJob, word: any) {
+  function settle(send: StudentSendJob, word: StudentSendWord) {
     send.pages = send.pages.concat(word.pages);
     send.wordFile = word.file;
     send.word = null;
@@ -254,8 +254,8 @@ export const SendWord = (function () {
     if (act === 'word-paste') {
       send.wordFrom = null;
       send.wordCant = null;
-      var writing = (window as any).Writing;
-      writing.open(send, host.pieceOf(send.id));
+      var writing = window.Writing;
+      writing.open(send, host.pieceOf(send.id)!); // bug?: the piece is null when it has left the page, and Writing.open reads its title
       return true;
     }
     if (act === 'word-replace' || act === 'word-keep') return (answer(send, act === 'word-replace', host), true);
@@ -296,7 +296,7 @@ export const SendWord = (function () {
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
-    checkHtml: function (send: StudentSendJob | null, at: any) {
+    checkHtml: function (send: StudentSendJob | null, at: { late: boolean; head: Function; pick: Function }) {
       return V.checkHtml(send!, at, at.pick);
     },
     refusal: V.refusal,
