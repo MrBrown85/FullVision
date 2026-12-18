@@ -4844,8 +4844,8 @@ export function _studentWorkRekeyed(e: any) {
     var field = d.kind === 'assessment' ? 'aid' : 'sid';
     var moved = false;
     Object.keys(uploads).forEach(function (k) {
-      if (uploads[k] && uploads[k][field] === d.from) {
-        uploads[k][field] = d.to;
+      if (uploads[k] && uploads[k][field as 'aid' | 'sid'] === d.from) {
+        uploads[k][field as 'aid' | 'sid'] = d.to;
         moved = true;
       }
     });

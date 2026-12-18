@@ -1001,11 +1001,30 @@ export function _workChanged(cid: string) {
   delete _workViewMemo[cid];
 }
 
+/** One teacher upload on its way (_WORK_UPLOADS_KEY): what start_work_upload was asked, the photos' queue ids, and the server's answer once it has one. */
+export interface WorkUploadRecord {
+  key: string;
+  cid: string;
+  aid: string;
+  sid: string;
+  mode: string;
+  sub: string;
+  target: string | null | undefined;
+  batch: string;
+  ids: string[];
+  pages: { hash: string | null; bytes: number; thumb_bytes: number; width: number | null; height: number | null }[];
+  at: string;
+  server?: { submission_id: string; files: FvWorkFile[]; finish_by: string | null } | null;
+  restartKey?: string;
+  restarting?: boolean;
+  /** What the server answered when it refused after the screen said sent. */
+  held?: string;
+}
 export function _workUploads() {
   var all = _safeParseLS(_WORK_UPLOADS_KEY, null);
-  return _plainObject(all) ? all : {};
+  return (_plainObject(all) ? all : {}) as Record<string, WorkUploadRecord>;
 }
-export function _workUploadsSave(all: any) {
+export function _workUploadsSave(all: Record<string, WorkUploadRecord>) {
   if (!Object.keys(all).length) {
     try {
       localStorage.removeItem(_WORK_UPLOADS_KEY);
@@ -1015,7 +1034,7 @@ export function _workUploadsSave(all: any) {
   } else _safeLSSet(_WORK_UPLOADS_KEY, JSON.stringify(all));
   Object.keys(_workViewMemo).forEach(_workChanged);
 }
-export function _workUploadPut(rec: Record<string, any>) {
+export function _workUploadPut(rec: WorkUploadRecord) {
   var all = _workUploads();
   all[rec.key] = rec;
   _workUploadsSave(all);
@@ -1028,7 +1047,7 @@ export function _workUploadDrop(key: string) {
   _workUploadsSave(all);
   return rec;
 }
-export function _workUploadByBatch(batch: Record<string, any>) {
+export function _workUploadByBatch(batch: string) {
   var all = _workUploads();
   var key = Object.keys(all).find(function (k) {
     return all[k] && all[k].batch === batch;
@@ -1037,9 +1056,9 @@ export function _workUploadByBatch(batch: Record<string, any>) {
 }
 
 // The class's queued writes to `endpoint`, oldest first (this teacher's).
-export function _workQueued(endpoint: string, match: any) {
+export function _workQueued(endpoint: string, match: (payload: QueuePayload) => unknown) {
   var q = window.v2Queue;
-  var entries = [];
+  var entries: QueueEntry[] = [];
   try {
     entries = q && typeof q.queued === 'function' ? q.queued(endpoint) || [] : _queuedCardWrites(endpoint);
   } catch (e) {
@@ -1055,14 +1074,14 @@ export function _workQueued(endpoint: string, match: any) {
 export function _workQueuedReader(endpoints: string[]) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function' || typeof q.queuedEach !== 'function') return _workQueued;
-  var each: Record<string, any> = {};
+  var each: Record<string, QueueEntry[]> = {};
   try {
     each = q.queuedEach(endpoints) || {};
   } catch (e) {
     each = {};
   }
-  return function (endpoint: string, match: any) {
-    return (each[endpoint] || []).filter(function (e: any) {
+  return function (endpoint: string, match: (payload: QueuePayload) => unknown) {
+    return (each[endpoint] || []).filter(function (e: QueueEntry) {
       return e && e.payload && match(e.payload);
     });
   };
@@ -1089,9 +1108,9 @@ export function _workServerView(cid: string): FvStoredWork {
     'mark_handed_in_paper',
   ]);
   var course = Object.assign({ send_work: false }, _workCourseRow[cid] || {});
-  queuedTo('set_course_send_work', function (p: any) {
+  queuedTo('set_course_send_work', function (p: QueuePayload) {
     return p.p_course_id === cid;
-  }).forEach(function (e: any) {
+  }).forEach(function (e: QueueEntry) {
     if (_plainObject(e.payload.p_patch)) Object.assign(course, e.payload.p_patch);
   });
   if (_workCourseHere[cid]) Object.assign(course, _workCourseHere[cid].patch);
@@ -1100,7 +1119,7 @@ export function _workServerView(cid: string): FvStoredWork {
   ((srv && srv.assessments) || []).forEach(function (a: FvAssessment) {
     if (a && a.id) byId[a.id] = _studentWorkCopy(a);
   });
-  queuedTo('set_assessment_student_work', function (p: any) {
+  queuedTo('set_assessment_student_work', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id);
   }).forEach(function (e: any) {
     var aid = e.payload.p_assessment_id;
@@ -1112,7 +1131,7 @@ export function _workServerView(cid: string): FvStoredWork {
 
   var subs: FvWorkSubmission[] = _studentWorkCopy((srv && srv.submissions) || []);
   // Deleted here, not answered yet.
-  var deleted: Record<string, any> = {};
+  var deleted: Record<string, boolean> = {};
   queuedTo('delete_submission', function () {
     return true;
   }).forEach(function (e: any) {
@@ -1126,11 +1145,11 @@ export function _workServerView(cid: string): FvStoredWork {
       return s.state === 'sent' && s.enrollment_id === sid && s.assessment_id === aid;
     });
   };
-  var stamp = function (at: any) {
+  var stamp = function (at: string | undefined) {
     return at || new Date().toISOString();
   };
   // Handed In on Paper, not answered yet.
-  queuedTo('mark_handed_in_paper', function (p: any) {
+  queuedTo('mark_handed_in_paper', function (p: QueuePayload) {
     return _workAssessmentOfClass(cid, p.p_assessment_id);
   }).forEach(function (e: any) {
     var aid = e.payload.p_assessment_id;
@@ -1168,26 +1187,26 @@ export function _workServerView(cid: string): FvStoredWork {
     .forEach(function (u) {
       var now = sentFor(u.sid, u.aid);
       var files = function (first: number) {
-        return (u.ids || []).map(function (qid: string, i: number) {
-          var p = (u.pages || [])[i] || {};
+        return (u.ids || []).map(function (qid, i) {
+          var p: Partial<WorkUploadRecord['pages'][number]> = (u.pages || [])[i] || {};
           return {
             id: qid,
             page: first + i,
             path: 'photo-queue:' + qid,
             thumb_path: 'photo-queue:' + qid + ':thumb',
-            bytes: p.bytes || null,
-            thumb_bytes: p.thumb_bytes || null,
-            width: p.width || null,
-            height: p.height || null,
+            bytes: (p.bytes || null) as number, // null when unknown; readers test it for truth
+            thumb_bytes: (p.thumb_bytes || null) as number,
+            width: (p.width || null) as number,
+            height: (p.height || null) as number,
             rotation: 0,
-            sha256: p.hash || null,
+            sha256: (p.hash || null) as string,
             added_by: 'teacher',
           };
         });
       };
       if (u.mode === 'add') {
         if (!now) return;
-        var last = (now.files || []).reduce(function (n: any, f: FvWorkFile) {
+        var last = (now.files || []).reduce(function (n: number, f: FvWorkFile) {
           return Math.max(n, (f && f.page) || 0);
         }, 0);
         now.files = (now.files || []).concat(files(last + 1));
@@ -1613,9 +1632,9 @@ export function _workUploadFile(path: any, blob: any): Promise<{ error: unknown 
     });
 }
 
-export function _workPagesJson(rec: Record<string, any>) {
-  return (rec.pages || []).map(function (p: FvQueuedPage) {
-    var out: Record<string, any> = {};
+export function _workPagesJson(rec: WorkUploadRecord) {
+  return (rec.pages || []).map(function (p) {
+    var out: Record<string, number> = {};
     (['width', 'height', 'bytes', 'thumb_bytes'] as const).forEach(function (k) {
       var n = Number(p[k]);
       if (isFinite(n) && n >= 1 && Math.floor(n) === n) out[k] = n;
@@ -1624,7 +1643,7 @@ export function _workPagesJson(rec: Record<string, any>) {
   });
 }
 
-export function _workStart(rec: Record<string, any>) {
+export function _workStart(rec: WorkUploadRecord) {
   return _writeRpc('start_work_upload', {
     p_assessment_id: rec.aid,
     p_enrollment_id: rec.sid,
