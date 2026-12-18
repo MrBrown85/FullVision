@@ -77,13 +77,14 @@ type V2UpsertTagParams = {
 };
 // The Supabase client (shared/supabase.ts), with only the members the data
 // files call. A query is awaited for { data, error }.
-interface FvSupabaseQuery extends PromiseLike<{
-  data: Record<string, string | null>[] | null;
+// Row is what a row reads as; a select with a string made at run time can say its own (select<Row>).
+interface FvSupabaseQuery<Row = Record<string, string | null>> extends PromiseLike<{
+  data: Row[] | null;
   error: RpcError | null;
 }> {
-  select(columns: string): FvSupabaseQuery;
-  eq(column: string, value: unknown): FvSupabaseQuery;
-  in(column: string, values: unknown[]): FvSupabaseQuery;
+  select<R = Row>(columns: string): FvSupabaseQuery<R>;
+  eq(column: string, value: unknown): FvSupabaseQuery<Row>;
+  in(column: string, values: unknown[]): FvSupabaseQuery<Row>;
 }
 interface FvSupabase {
   from(table: string): FvSupabaseQuery;
