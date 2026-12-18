@@ -1588,14 +1588,14 @@ export function _forgetServerState(cid: string) {
    the saved copy as another tab may have left it; the group check starts
    from it too. The save guard still reads the saved copy. Forgotten with
    the baseline. In memory only. */
-export var _keptText: Record<string, any> = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
+export var _keptText: Record<string, string> = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
 /* 'gb-scores-<cid>' → true while this tab's memory of a class's scores may
    hold a change its kept text does not: a whole-list save has started, a
    group copy has changed memory before its save, a write to storage
    failed, or old rubric keys were moved. It goes when a text is next kept.
    While it is set the Draft and Returned rule compares the whole class with
    the saved copy (_gradeBefore). In memory only. */
-export var _scoresApart: Record<string, any> = {};
+export var _scoresApart: Record<string, boolean> = {};
 
 export function _keepText(key: string, text: string | null) {
   if (key.indexOf('gb-scores-') !== 0 && key.indexOf('gb-statuses-') !== 0) return;
@@ -1831,7 +1831,7 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
    the local id, and a write with a local id is never sent. Every score and
    status save moves them onto the server id first, so they are sent then;
    that also catches a click on a page rendered before the swap. */
-export var _idRekeys: Record<string, any> = {}; // cid → { localId: serverId }
+export var _idRekeys: Record<string, Record<string, string>> = {}; // cid → { localId: serverId }
 
 export function _applyIdRekeysToScores(cid: string, scores: Record<string, any>) {
   var map = _idRekeys[cid];
@@ -3521,7 +3521,7 @@ export async function _doInitData(cid: string) {
    This used to write an empty class over localStorage and the server
    baseline, so one failed request blanked the class and the next save
    diffed against "the server has nothing". */
-export var _loadError: Record<string, any> = {}; // cid → { at, message }
+export var _loadError: Record<string, { at: number; message: string }> = {}; // cid → { at, message }
 export function _courseLoadFailed(cid: string, error: any) {
   var message = (error && (error.message || error.details)) || String(error || 'unknown error');
   // A class deleted on another device is removed when the class list loads,
@@ -3929,7 +3929,7 @@ export var _rubricKeyedScores = new WeakMap();
 // Counts up each time a class's rubrics are set (cache, save, load, re-key),
 // so a scores object moved under one set of rubrics is looked at again under
 // the next, and never otherwise.
-export var _rubricsRev: Record<string, any> = {};
+export var _rubricsRev: Record<string, number> = {};
 export function _noteRubricsSet(cid: string) {
   _rubricsRev[cid] = (_rubricsRev[cid] || 0) + 1;
 }
@@ -4357,7 +4357,7 @@ export async function _callRpcWithAuthGuard(name: string, params: Record<string,
 /* A write RPC the server doesn't have means a migration never reached
    production, and every call to it is silently lost. Report it once per name
    so it shows up in Sentry instead of hiding. */
-export var _reportedMissingRpcs: Record<string, any> = {};
+export var _reportedMissingRpcs: Record<string, boolean> = {};
 export function _reportMissingRpc(name: string, error: any) {
   if (_reportedMissingRpcs[name]) return;
   _reportedMissingRpcs[name] = true;
