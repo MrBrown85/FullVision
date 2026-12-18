@@ -14,6 +14,16 @@ import type { RecScreen } from './rec.ts';
    A part that comes back from the server has an https address the engine can
    fetch. A part that is neither is left out and said so. */
 /** One part as the transcript engine is given it: its sound is a file or an address (neither when it is missing). */
+/** One report of how the run is going: the tools coming down (stage 'model') or the part being written (stage 'part'). */
+export interface RecTrProgress {
+  stage: string;
+  label?: string;
+  total?: number;
+  loaded?: number;
+  index?: number;
+  count?: number;
+}
+
 export interface RecTrPart {
   id: string;
   name: string;
@@ -68,7 +78,7 @@ export const RecTranscriptRun = (function () {
   /**
    * Starts a transcript. Rejects with the engine's error (its `code` and a plain sentence).
    **/
-  function go(parts: any[], lang: string, onProgress: (p: any) => void) {
+  function go(parts: RecTrPart[], lang: string, onProgress: (p: RecTrProgress) => void) {
     var T = window.Transcriber;
     if (!T || !T.supported()) {
       return Promise.reject(Object.assign(new Error(T ? T.message('unsupported') : ''), { code: 'unsupported' }));

@@ -3,6 +3,8 @@
    Transcript on the student page (docs/plans/audio-submissions-plan.md, slice
    A10; artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
    kept. The words of the screens are in s/rec-transcript-view.js. */
+import type { RecTrView } from './rec-transcript.ts';
+import type { RecTrPart, RecTrProgress } from './rec-transcript-run.ts';
 export const RecTranscriptModel = (function () {
   'use strict';
 
@@ -49,12 +51,12 @@ export const RecTranscriptModel = (function () {
   /**
    * The state of a run after one progress report from the engine.
    **/
-  function fold(st: any, p: any) {
+  function fold(st: RecTrView, p: RecTrProgress) {
     var out = Object.assign({}, st);
     if (p.stage === 'model') {
       out.total = p.total;
       out.loaded = p.loaded;
-      out.downloading = p.loaded < p.total;
+      out.downloading = p.loaded! < p.total!;
       out.fetched = true;
     } else {
       out.downloading = false;
@@ -68,20 +70,20 @@ export const RecTranscriptModel = (function () {
    * Words for the second row: "Writing Out Interview" over "Part 2 of 3".
    *@param parts parts the engine was given
    **/
-  function writing(st: any, parts: RecPart[], title: string) {
+  function writing(st: RecTrView, parts: RecTrPart[], title: string) {
     var part = parts[(st.index || 1) - 1];
     var name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return {
       what: 'Writing Out ' + (name || title || 'Your Recording'),
-      of: st.count > 1 ? 'Part ' + st.index + ' of ' + st.count : '',
+      of: st.count! > 1 ? 'Part ' + st.index + ' of ' + st.count : '',
     };
   }
 
   /** How full the bar is, 0 to 100: bytes while the tools come down, then the parts finished.*/
-  function percent(st: any) {
-    if (st.downloading && st.total) return Math.min(100, Math.trunc((st.loaded / st.total) * 100));
+  function percent(st: RecTrView) {
+    if (st.downloading && st.total) return Math.min(100, Math.trunc((st.loaded! / st.total) * 100));
     if (!st.count) return 0;
-    return Math.min(100, Math.trunc(((st.index - 1) / st.count) * 100));
+    return Math.min(100, Math.trunc(((st.index! - 1) / st.count) * 100));
   }
 
   /**

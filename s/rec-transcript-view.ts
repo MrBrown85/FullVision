@@ -8,7 +8,7 @@ import type { RecScreen } from './rec.ts';
    Everything typed, spoken or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
 import type { RecTrView } from './rec-transcript.ts';
-
+import type { RecTrPart } from './rec-transcript-run.ts';
 export const RecTranscriptView = (function () {
   'use strict';
   let U = window.RecUi;
@@ -58,7 +58,7 @@ export const RecTranscriptView = (function () {
    */
   function statusChip(kind: 'making' | 'ready' | 'failed', v: RecTrView | undefined | null) {
     if (kind === 'making') {
-      let pct = X.percent(v);
+      let pct = X.percent(v!);
       return (
         '<button type="button" class="sp-trh-chip sp-trh-chip-run" data-act="rec-tr-open" data-trh-chip aria-label="Writing Out Your Transcript, ' +
         pct +
@@ -91,7 +91,7 @@ export const RecTranscriptView = (function () {
   /**
    * Moves the chip's percent and bar without drawing it again.
    **/
-  function chipUpdate(root: ParentNode, v: any) {
+  function chipUpdate(root: ParentNode, v: RecTrView) {
     let pct = X.percent(v);
     let t = root.querySelector('[data-trh-pct]');
     if (t && t.textContent !== pct + '%') t.textContent = pct + '%';
@@ -102,10 +102,10 @@ export const RecTranscriptView = (function () {
   }
 
   /** The words of the first row's right side. @param v the run's state */
-  function readyNote(v: any) {
+  function readyNote(v: RecTrView) {
     if (v.downloading)
-      return (v.loaded ? X.mb(v.loaded).replace(' MB', '') : '0') + ' of ' + X.mb(v.total) + ' · First Time Only';
-    if (v.fetched) return X.mb(v.total) + ' · First Time Only';
+      return (v.loaded ? X.mb(v.loaded).replace(' MB', '') : '0') + ' of ' + X.mb(v.total!) + ' · First Time Only';
+    if (v.fetched) return X.mb(v.total!) + ' · First Time Only';
     return v.warm ? 'Already on This ' + device() : 'First Time Only';
   }
 
@@ -123,7 +123,7 @@ export const RecTranscriptView = (function () {
    * Making it (artboard 36).
    * @param v the run's state
    **/
-  function making(v: any, parts: RecPart[], title: string) {
+  function making(v: RecTrView, parts: RecTrPart[], title: string) {
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);
     return (
@@ -160,7 +160,7 @@ export const RecTranscriptView = (function () {
   /**
    * Puts the run's state on the making screen without drawing it again.
    **/
-  function update(root: ParentNode, v: any, parts: RecPart[], title: string) {
+  function update(root: ParentNode, v: RecTrView, parts: RecTrPart[], title: string) {
     let q = (s: string) => root.querySelector(s) as HTMLElement | null;
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);

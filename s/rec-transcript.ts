@@ -187,17 +187,17 @@ export const RecTranscript = (function () {
   /**
    * The run's state changed: the progress rows (or the chip) move without a redraw.
    **/
-  function moved(aid: string, v: any) {
+  function moved(aid: string, v: RecTrView) {
     let R = cur(aid);
     if (!R || R.trv !== v || !root) return;
-    if (S!.screen === 'rec-tr') V.update(root, v, v.parts, R.title);
+    if (S!.screen === 'rec-tr') V.update(root, v, v.parts!, R.title);
     else if (S!.screen === 'rec') V.chipUpdate(root, v);
   }
 
   /**
    * A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready.
    **/
-  function finished(aid: string, v: any, t: RecTranscript, lang: string, sig: string, prev: RecTrDone | null) {
+  function finished(aid: string, v: RecTrView, t: RecTranscript, lang: string, sig: string, prev: RecTrDone | null) {
     let k = slot(aid);
     if (k.v !== v) return;
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
@@ -213,7 +213,7 @@ export const RecTranscript = (function () {
     refreshHome(R!);
   }
 
-  function failedRun(aid: string, v: any, err: any) {
+  function failedRun(aid: string, v: RecTrView, err: any) {
     let k = slot(aid);
     if (k.v !== v) return;
     let R = cur(aid);
@@ -262,7 +262,7 @@ export const RecTranscript = (function () {
       moved(aid, v);
     });
     let sig = X.signature(R.rec.parts);
-    Run.go(heard, lang, function (p: RecPart) {
+    Run.go(heard, lang, function (p) {
       Object.assign(v, X.fold(v, p));
       moved(aid, v);
     }).then(
