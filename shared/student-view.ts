@@ -1532,8 +1532,8 @@ export const StudentView = (function () {
         if (s.value > 0) comps.push({ skill: s, id: s.id, level: s.value, scores: s.pieces, bankId: s.bankId });
       });
     });
-    var c = CommentBank.nextStepOf(comps as any); // any: it is typed for the teacher's CbComp; the student page hands it its own skill objects
-    var s = c && (c as CbComp & { skill?: (typeof comps)[number]['skill'] }).skill;
+    var c = CommentBank.nextStepOf(comps);
+    var s = c && c.skill;
     return s && s.next && !s.next.top && s.next.text ? { id: s.id, name: s.name, text: s.next.text } : null;
   }
 

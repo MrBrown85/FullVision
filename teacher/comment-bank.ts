@@ -1235,7 +1235,7 @@ export const CommentBank = (function () {
       sensitive: !!r[12],
     };
   }
-  function isSensitive(c: CbComp | null | undefined) {
+  function isSensitive(c: Pick<CbComp, 'bankId'> | null | undefined) {
     var e = c && c.bankId ? setEntry(c.bankId) : null;
     return !!(e && e.sensitive);
   }
@@ -3250,17 +3250,17 @@ export const CommentBank = (function () {
      half a proficiency step or more over the next competency (report D6).
      [] when none passes. */
   /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
-  function strongestOf(comps: CbComp[] | undefined): CbComp[] {
+  function strongestOf<C extends CbRanked>(comps: C[] | undefined): C[] {
     var xs = (comps || [])
-      .filter(function (c: CbComp) {
+      .filter(function (c: C) {
         return c.level > 0;
       })
-      .sort(function (a: CbComp, b: CbComp) {
+      .sort(function (a: C, b: C) {
         return b.level - a.level;
       });
     for (var k = 1; k <= 2 && xs.length > k; k++) {
       var top = xs.slice(0, k);
-      var enough = top.every(function (c: CbComp) {
+      var enough = top.every(function (c: C) {
         return (c.scores || []).length >= STRONGEST_PIECES;
       });
       if (enough && _atLeast(top[k - 1].level - xs[k].level, STRONGEST_GAP)) return top;
@@ -3274,10 +3274,10 @@ export const CommentBank = (function () {
      none has enough. The comment's next-step sentence and the At a Glance
      tag both read it. */
   /** @type {(comps: CbComp[] | undefined) => CbComp | null} */
-  function nextStepOf(comps: CbComp[] | undefined): CbComp | null {
+  function nextStepOf<C extends CbRanked>(comps: C[] | undefined): C | null {
     var strong = strongestOf(comps);
-    var low = null as CbComp | null;
-    (comps || []).forEach(function (c: CbComp) {
+    var low = null as C | null;
+    (comps || []).forEach(function (c: C) {
       if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
       // Never a sensitive set's competency (Colin, Nov 4): the next one.
       if (isSensitive(c)) return;

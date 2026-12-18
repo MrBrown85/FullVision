@@ -69,6 +69,13 @@ interface CbScore {
   title: string;
 }
 
+/** What strongestOf and nextStepOf read of a competency: the student page hands them its own skill objects too. */
+interface CbRanked {
+  bankId: string | null;
+  level: number;
+  scores: unknown[];
+}
+
 /** One scored competency in the facts (compsOf). */
 interface CbComp {
   id: string;
