@@ -192,7 +192,13 @@ export function quizLaterWaiting(cid: string, aid: string): string[] {
 }
 
 /** A student with a day still writing it (quizLaterWaiting).@param row their list_quiz_tries row @param allowed the quiz's tries (0: unlimited) */
-export function _qlStillWriting(cid: string, aid: string, sid: string, row: FvQuizTriesStudent | undefined, allowed: number) {
+export function _qlStillWriting(
+  cid: string,
+  aid: string,
+  sid: string,
+  row: FvQuizTriesStudent | undefined,
+  allowed: number,
+) {
   const r: Pick<FvQuizTriesStudent, 'tries' | 'reopened' | 'in_progress'> = row || { tries: [] };
   // A reopened try not sent: they can still answer, confirmed before or not.
   if (r.reopened) return true;
@@ -246,7 +252,12 @@ export function quizLaterItem(cid: string, aid: string, sid: string) {
  * A returned view as quiz_result gives it while the answers wait for a classmate (Preview as Student): wait, and each
  * question with the student's own answer alone. The view as it was otherwise.
  **/
-export function quizLaterHold<T extends { questions?: unknown } | null | undefined>(cid: string, aid: string, sid: string, out: T): T {
+export function quizLaterHold<T extends { questions?: unknown } | null | undefined>(
+  cid: string,
+  aid: string,
+  sid: string,
+  out: T,
+): T {
   if (!out || !out.questions || !quizLaterOn(cid) || !quizLaterWaiting(cid, aid).some(x => x !== sid)) return out;
   const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
   const questions = (out.questions as Record<string, unknown>[]).map(q => {

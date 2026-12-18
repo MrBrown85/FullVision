@@ -44,7 +44,10 @@ export function quizPassagesProblem(p: QuizPayload & AnyMap): string | null {
 
 /** The passage a question sits under, as the student's page is sent it ({ id, title, text }), or null.
  * @param reply the quiz as list_quiz answers it*/
-export function quizPassageOf(reply: Pick<QuizReply, 'passages'> | null, q: { passage_id?: string | null } | null | undefined) {
+export function quizPassageOf(
+  reply: Pick<QuizReply, 'passages'> | null,
+  q: { passage_id?: string | null } | null | undefined,
+) {
   const p = q && q.passage_id && reply ? (reply.passages || []).find(x => x && x.id === q.passage_id) : null;
   return p ? { id: p.id, title: p.title, text: p.text } : null;
 }

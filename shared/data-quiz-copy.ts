@@ -32,7 +32,13 @@ export function _quizCopies(cid: string, aid: string): Record<string, { quiz: Qu
 /* One student's quiz part on piece `aid`, `memo` keeping each piece's _quizCopies for the caller. While the tries are
    not read on this page, the quiz a draft keeps (its returned copy) stands in, so a copy worked out here does not drop
    it; the server's rows, read again after the save, settle the rest. */
-export function _quizPart(memo: Record<string, Record<string, { quiz: QuizCopyPart }> | null>, cid: string, aid: string, sid: string, row: { is_draft?: boolean; returned_copy?: { quiz?: QuizCopyPart } | null } | undefined) {
+export function _quizPart(
+  memo: Record<string, Record<string, { quiz: QuizCopyPart }> | null>,
+  cid: string,
+  aid: string,
+  sid: string,
+  row: { is_draft?: boolean; returned_copy?: { quiz?: QuizCopyPart } | null } | undefined,
+) {
   if (!(aid in memo)) memo[aid] = _quizCopies(cid, aid);
   if (memo[aid]) return memo[aid][sid];
   const kept = row && row.is_draft && row.returned_copy && row.returned_copy.quiz;

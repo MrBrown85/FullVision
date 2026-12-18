@@ -170,7 +170,12 @@ export function _qoAcceptedForm(q: QuizQuestion, answer: unknown): QuizKeyAnswer
    gb-quiz-extras-<cid> ({ question id: { for_everyone, accepted } }, read by shared/data-quizzes.js's Demo reply;
    kept apart from the questions so a save of the quiz keeps them, as save_quiz does). change gets the question and
    its key and returns false to refuse. */
-export function _qoChangeQuestion(cid: string, aid: string, questionId: string, change: (q: QuizQuestion, key: QuizKey) => boolean) {
+export function _qoChangeQuestion(
+  cid: string,
+  aid: string,
+  questionId: string,
+  change: (q: QuizQuestion, key: QuizKey) => boolean,
+) {
   const find = (quiz: QuizReply | null | undefined) =>
     ((quiz && quiz.questions) || []).find((x: QuizQuestion) => x.id === questionId) || null;
   if (!_quizOnDevice(cid)) {

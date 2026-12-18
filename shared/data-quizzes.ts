@@ -436,7 +436,12 @@ export function _quizDemoReply(cid: string, aid: string): QuizReply {
     });
   });
   const quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
-  return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [], passages: (one.passages || []) as QuizReply['passages'] };
+  return {
+    quiz: quiz,
+    questions: _qoExtras(cid, questions),
+    archived: [],
+    passages: (one.passages || []) as QuizReply['passages'],
+  };
 }
 
 /**
