@@ -29,6 +29,8 @@ interface AssignPageState {
   rubricViewStates: Record<string, boolean | undefined>;
   _showingNewForm: boolean;
   _editingAssessId: string | null;
+  /** The open form's Grade Individually ticks (teacher/assign-form-each.ts). */
+  _formEach?: import('../teacher/assign-form-each.ts').AssignEachState | null;
   collapsedModules: Record<string, boolean>;
   _filterClosedModules: Record<string, boolean>;
   _dragAssessId: string | null;
@@ -45,8 +47,8 @@ interface AssignPageState {
   collabGroups: string[][];
   collabGroupCount: number;
   _editingRubric: import('./strict/L1-12.js').RubricEditorDraft | null;
-  _pendingFormRubric: AssignHeldRubric | null;
-  _scoreMoveAfterSave: unknown;
+  _pendingFormRubric: (AssignHeldRubric & import('./strict/L2-21.js').L221HeldRubric) | null;
+  _scoreMoveAfterSave: import('./strict/L2-21.js').L221ScoreMove | null;
   _rubricDirty: boolean;
   _rubricBefore: FvRubric | null;
   _rubricScored: Record<string, number>;
@@ -61,11 +63,11 @@ interface AssignPageState {
   _afIcanSeq: number;
   _afHoverTimer: ReturnType<typeof setTimeout> | null;
   _keepingForm: boolean;
-  _formWork: unknown;
+  _formWork: Record<string, unknown> | null;
   _formSeedDue: string;
-  _formRes: { busy?: boolean; [field: string]: unknown } | null;
+  _formRes: AssignFormRes | null;
   _categoryTried: boolean;
-  _formStart: unknown;
+  _formStart: AssignFormStart | null;
   _startOpen: string | null;
   _choose: { query: string; selected: string | null; focusSearch?: boolean };
   _copy: { from: string | null; selected: string | null; focusFrom?: boolean };
