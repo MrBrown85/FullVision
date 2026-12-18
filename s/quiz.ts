@@ -59,6 +59,7 @@
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import type { QzModel, SaveStatus } from './quiz-model.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -68,6 +69,27 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
+
+/** The quiz open (or last open) on the page. */
+interface QzOpen {
+  aid: string;
+  student: string;
+  title: string;
+  course: string;
+  due: string;
+  mode: string;
+  m: QzModel | null;
+  answers: Record<string, any>;
+  status: SaveStatus;
+  message: string;
+  note: string;
+  busy: boolean;
+  noRetry: boolean;
+  saver: ReturnType<typeof StudentQuizModel.createSaver> | null;
+  scroll: number;
+  back: any;
+  [field: string]: any;
+}
 
 (function () {
   'use strict';
@@ -85,8 +107,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   var DEMO_KEY = 'gb-student-quiz-demo';
   var list: Record<string, any> | null = null; // quiz-list's answer for the student on screen: { student, items: { assessment id: item } }
 
-  var S: any = null; // the page's state (student.js)
-  var Q: any = null; // the quiz open (or last open); see open()
+  var S = null as AssignmentsUiState | null; // the page's state (student.js)
+  var Q = null as QzOpen | null; // the quiz open (or last open); see open()
   var savers: any[] = []; // every saver that may still hold an answer: a quiz left for Assignments keeps saving
   var known: Record<string, string> = {}; // aid -> 'part' or 'sent', as far as this tab has seen: the card's button words
   /* What came back (slice Q5b): `quiz-result`'s answer for each returned quiz piece of the class on screen, read by
@@ -883,7 +905,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     var dueWords = due ? 'Due ' + due : '';
     if (returned) dueWords = returnedWords(p);
     var old = Q;
-    var q = {
+    var q: QzOpen = {
       aid: aid,
       student: S.demo ? 'demo' : S.page && S.page.student ? S.page.student.id : '',
       title: p.title,

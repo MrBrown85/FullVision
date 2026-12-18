@@ -42,6 +42,38 @@ export type SaverEnv = {
   pauseNow?: number;
 };
 
+/** One question of a quiz, as the page reads it from the `quiz` route. */
+export interface QzQuestion {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string;
+  points: number;
+  multiple: boolean;
+  choices: { id: string; text: string }[] | null;
+  body: any;
+  passage: { id: string; title: string; text: string } | null;
+  picture: string | null;
+}
+
+/** A quiz try as the page keeps it: the `quiz` route's answer, read key by key. */
+export interface QzModel {
+  tries: number;
+  triesLeft: number | null;
+  closed: boolean;
+  closesOn: string;
+  tryNumber: number;
+  sent: boolean;
+  sentAt: string;
+  startedAt: string;
+  reopened: boolean;
+  sentTries: number;
+  canAnswer: boolean;
+  canTryAgain: boolean;
+  questions: QzQuestion[];
+  answers: Record<string, any>;
+}
+
 export var StudentQuizModel = (function () {
   'use strict';
 
@@ -71,18 +103,7 @@ export var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  function questionFrom(raw: any): {
-    id: string;
-    number: number;
-    kind: string;
-    prompt: string;
-    points: number;
-    multiple: boolean;
-    choices: { id: string; text: string }[] | null;
-    body: any;
-    passage: { id: string; title: string; text: string } | null;
-    picture: string | null;
-  } | null {
+  function questionFrom(raw: any): QzQuestion | null {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
@@ -116,7 +137,7 @@ export var StudentQuizModel = (function () {
     };
   }
 
-  function answerKept(q: any, v: unknown) {
+  function answerKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
       var ids = (q.choices || []).map(function (c: any) {
@@ -137,7 +158,7 @@ export var StudentQuizModel = (function () {
    * The `quiz` route's answer, or null when it is not one this screen can draw (it says what the
    * contract says, with every question one the page knows how to draw).
    **/
-  function fromReply(res: any) {
+  function fromReply(res: any): QzModel | null {
     if (!res || res.ok !== true || !Array.isArray(res.questions)) return null;
     var questions = [];
     for (var i = 0; i < res.questions.length; i++) {
@@ -174,7 +195,7 @@ export var StudentQuizModel = (function () {
 
   /* ── What is answered, what is left ──────────────────────── */
 
-  function isAnswered(q: any, a: unknown) {
+  function isAnswered(q: QzQuestion, a: unknown) {
     return answerKept(q, a) !== undefined;
   }
 
