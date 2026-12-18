@@ -17,23 +17,23 @@ import { QuizCardDraw } from './quiz-card-draw.ts';
 export var QuizCreator = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
+  let api: QzReaders = null!; // the builder's readers
   let wired: Document | null = null;
   let asked: WeakSet<object> = new WeakSet(); // the quizzes, as opened, whose tries were asked for
 
   function _on() {
-    let flags = (window as any).BuildFlags;
+    let flags = window.BuildFlags;
     return !!flags && flags.on('quizCreator2');
   }
   function _S() {
-    return api ? api.state() : null;
+    return (api ? api.state() : null)!;
   }
   /* The creator's state on the builder's model. */
-  function ui() {
+  function ui(): QzUi {
     let S = _S();
     if (!S) return { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
     if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
-    return S.ui;
+    return S.ui!;
   }
   function _q(k: string) {
     return _S().qs.find((x: any) => x.k === k) || null;
@@ -46,7 +46,7 @@ export var QuizCreator = (function () {
   }
   function _tries() {
     let S = _S();
-    let T = (window as any).QuizTries;
+    let T = window.QuizTries;
     return S && S.aid && T ? T.get(S.cid, S.aid) : null;
   }
 
@@ -65,7 +65,7 @@ export var QuizCreator = (function () {
     let U = ui();
     if (!S || !S.picked) return;
     if (!S.open) U.was = null;
-    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)) };
+    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)!) };
     let T = window.QuizTries;
     let answered = S.qs.some((x: any) => x.answered);
     if (answered && T && S.aid && !asked.has(S)) {
@@ -228,7 +228,7 @@ export var QuizCreator = (function () {
     if (c.kind === 'choice') {
       let map: Record<string, string> = {};
       c.choices.forEach((ch: any) => (ch.id = map[ch.id] = window.QuizData.newId()));
-      c.answer = c.answer.map((id: string) => map[id]);
+      c.answer = (c.answer as string[]).map((id: string) => map[id]);
     }
     S.qs.splice(_ix(k) + 1, 0, c);
     _keep('Question ' + (_ix(k) + 1) + ' copied.', prev, c.k);

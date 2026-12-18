@@ -12,9 +12,9 @@ import { quizAnswerText } from '../shared/quiz-try-rules.ts';
 export var QuizCreatorShort = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the board's icons
-  let P: any = null; // the drawing's shared pieces
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the board's icons
+  let P: QzPieces = null!; // the drawing's shared pieces
 
   const SPELLING = [
     ['ignore_caps', 'Ignore Capitals', 'Capitals'],
@@ -138,7 +138,7 @@ export var QuizCreatorShort = (function () {
 
   /* Typing in an accepted answer or in Test an Answer (the builder's input): Test an Answer's chip only, so the box
      keeps the focus. */
-  function typed(q: any, f: string, v: string) {
+  function typed(q: QzQuestion, f: string, v: string) {
     let U = QuizCreator.ui();
     if (f === 'test') U.test = { k: q.k, text: v };
     let out = document.getElementById('qz-try-' + q.k);

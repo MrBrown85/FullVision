@@ -12,9 +12,9 @@ import { esc } from '../shared/html.ts';
 export var QuizCreatorEdit = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the board's icons
-  let P: any = null; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the board's icons
+  let P: QzPieces = null!; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
 
   function bind(readers: any, icons: any, pieces: any) {
     api = readers;

@@ -16,8 +16,8 @@ import { esc } from '../shared/html.ts';
 export const QuizCreatorPicture = (() => {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the board's icons
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the board's icons
   const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
   const PIC = StudentQuizPicture.ICONS.picture;
   const X = StudentQuizPicture.ICONS.close;
@@ -43,7 +43,7 @@ export const QuizCreatorPicture = (() => {
   /**
    * The picture into p_quiz's question, beside the kind's own body.
    **/
-  function toSave(q: any, out: any) {
+  function toSave(q: any, out: QzOut) {
     if (q.picture) out.body = Object.assign({}, out.body || {}, { picture: q.picture });
   }
   /** What a change to the picture is compared by.*/
@@ -59,8 +59,8 @@ export const QuizCreatorPicture = (() => {
     }
   }
   /** Before the assessment's save: each picture's Description as it stands, for the save to send.*/
-  function beforeSave(S: any) {
-    S.qs.forEach((q: any) => {
+  function beforeSave(S: QzForm) {
+    S.qs.forEach(q => {
       if (q.picture && q.alt != null && window.QuizPictures) store().describe(S.cid, q.picture, q.alt);
     });
   }
@@ -69,15 +69,15 @@ export const QuizCreatorPicture = (() => {
    * still as it opened when it was before.
    *@param now what the form holds, as its Cancel compares it
    */
-  function read(S: any, draw: () => void, now: () => string) {
-    const missing = S.qs.some((q: any) => q.picture && q.alt == null);
+  function read(S: QzForm, draw: () => void, now: () => string) {
+    const missing = S.qs.some(q => q.picture && q.alt == null);
     if (!missing || !S.aid || !window.QuizPictures) return;
     store()
       .read(S.cid, S.aid)
       .then(() => {
         if (api.state() !== S) return;
         const clean = S.base === now();
-        S.qs.forEach((q: any) => {
+        S.qs.forEach(q => {
           if (q.picture && q.alt == null) q.alt = store().description(S.cid, q.picture);
         });
         if (clean) S.base = now();

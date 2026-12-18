@@ -30,10 +30,10 @@ import { esc, icon16 } from '../shared/html.ts';
 export var QuizCreatorDraw = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let old: any = null; // today's drawing, teacher/quiz-card-draw.js
-  let S: any = null; // the builder's model, as drawn
-  let U: any = null; // the creator's own state on it
+  let api: QzReaders = null!; // the builder's readers
+  let old: ReturnType<typeof QuizCardDraw.make> = null!; // today's drawing, teacher/quiz-card-draw.js
+  let S: QzForm = null!; // the builder's model, as drawn
+  let U: QzUi = null!; // the creator's own state on it
 
   function _on() {
     return QuizCreator.on();
@@ -379,7 +379,7 @@ export var QuizCreatorDraw = (function () {
       evidenceHtml: function () {
         return _on() ? _with(() => QuizCreatorSide.evidence(S, U)) : old.evidenceHtml();
       },
-      numberEditor: function (q: any) {
+      numberEditor: function (q: QzQuestion) {
         return _on() ? _with(() => QuizCreatorEdit.number(q)) : old.numberEditor(q);
       },
     };

@@ -18,9 +18,9 @@ export var QuizCreatorPassageDraw = (function () {
   const TEXT_MAX = 10000;
   const M = QuizCreatorPassage;
 
-  let api: any = null; // the builder's readers
-  let I: any = null; // the creator's icons
-  let P: any = null; // the creator's shared pieces
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = null!; // the creator's icons
+  let P: QzPieces = null!; // the creator's shared pieces
 
   // The passage's icons, as the student's page draws them (s/quiz-passage.js).
   const BOOK = StudentQuizPassage.ICONS.book;

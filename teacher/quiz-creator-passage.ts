@@ -16,7 +16,7 @@ export var QuizCreatorPassage = (function () {
 
   const MAX = 50;
 
-  let api: any = null; // the builder's readers
+  let api: QzReaders = null!; // the builder's readers
 
   function psBind(readers: any) {
     api = readers;
@@ -36,7 +36,7 @@ export var QuizCreatorPassage = (function () {
    * a passage's together, where the first of them is.
    *@param reply list_quiz's shape @param qs the card's questions @param rows the
    *   saved ones, in the same order*/
-  function fromReply(S: any, reply: any, qs: any[], rows: any[]): any[] {
+  function fromReply(S: QzForm, reply: any, qs: any[], rows: any[]): any[] {
     const ks: Record<string, string> = {};
     S.passages = ((reply && reply.passages) || []).map((p: any) => {
       S.seq += 1;
@@ -48,16 +48,16 @@ export var QuizCreatorPassage = (function () {
   }
 
   /** What Cancel and Save compare.*/
-  function psState(S: any) {
-    return (S.passages || []).map((p: any) => [p.k, p.id, p.title, p.text]);
+  function psState(S: QzForm) {
+    return (S.passages || []).map(p => [p.k, p.id, p.title, p.text]);
   }
 
   /**
    * save_quiz's passages, and each question's passage_id; none when the quiz has none.
    **/
-  function toPayload(S: any, out: any) {
+  function toPayload(S: QzForm, out: QzPayload) {
     if (!(S.passages || []).length) return out;
-    out.passages = S.passages.map((p: any) => ({
+    out.passages = S.passages.map(p => ({
       id: p.id,
       title: quizTrim(p.title),
       text: quizTrim(p.text),
@@ -78,8 +78,8 @@ export var QuizCreatorPassage = (function () {
     return out;
   }
   /** The sentence above the questions while a passage is not finished, or ''.*/
-  function psProblem(S: any) {
-    return (S.passages || []).some((p: any) => psProblems(S, p).length)
+  function psProblem(S: QzForm) {
+    return (S.passages || []).some(p => psProblems(S, p).length)
       ? 'Finish each passage: its title, the passage, and a question under it.'
       : '';
   }

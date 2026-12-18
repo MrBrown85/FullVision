@@ -34,7 +34,7 @@ export var QuizCardDraw = (function () {
   }
 
   function make(api: any) {
-    var S: any = null;
+    var S: QzForm = null!;
     /* When the quiz closes, as the setting shown says it. */
     function _closesText() {
       var s = S.settings;

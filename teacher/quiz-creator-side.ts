@@ -22,8 +22,8 @@ import { esc } from '../shared/html.ts';
 export var QuizCreatorSide = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the creator's icons
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the creator's icons
 
   const SEES = { grade: 'Grade', right: 'Grade, Right and Wrong', answers: 'Grade, Right and Wrong, Answers' };
   const BACKS = {

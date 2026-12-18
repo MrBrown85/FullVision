@@ -16,9 +16,9 @@ import { esc } from '../shared/html.ts';
 export const QuizCreatorLevel = (function () {
   'use strict';
 
-  let api: any = null; // the builder's readers
-  let I: any = {}; // the board's icons
-  let P: any = null; // the drawing's shared pieces
+  let api: QzReaders = null!; // the builder's readers
+  let I: QzIcons = {}; // the board's icons
+  let P: QzPieces = null!; // the drawing's shared pieces
   const MAX = 300;
   const NAMES = [1, 2, 3, 4].map(n => scoreLevelText(n, 0));
 

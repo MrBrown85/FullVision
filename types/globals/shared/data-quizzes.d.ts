@@ -28,9 +28,44 @@ declare var saveQuiz: typeof import('../../../shared/data-quizzes.ts').saveQuiz;
 declare var forgetQuiz: typeof import('../../../shared/data-quizzes.ts').forgetQuiz;
 declare var copyQuiz: typeof import('../../../shared/data-quizzes.ts').copyQuiz;
 
-declare var QuizData: any;
+/** What shared/data-quizzes.ts puts on window.QuizData for the quiz files to read. */
+interface QuizDataApi {
+  offered: typeof import('../../../shared/data-quizzes.ts').quizzesOffered;
+  onServer: typeof import('../../../shared/data-quizzes.ts')._quizOnServer;
+  probe: typeof import('../../../shared/data-quizzes.ts').probeQuizzes;
+  get: typeof import('../../../shared/data-quizzes.ts').getQuiz;
+  load: typeof import('../../../shared/data-quizzes.ts').loadQuiz;
+  save: typeof import('../../../shared/data-quizzes.ts').saveQuiz;
+  copy: typeof import('../../../shared/data-quizzes.ts').copyQuiz;
+  forget: typeof import('../../../shared/data-quizzes.ts').forgetQuiz;
+  factsKnown: typeof import('../../../shared/data-quizzes.ts').quizFactsKnown;
+  loadFacts: typeof import('../../../shared/data-quizzes.ts').quizLoadFacts;
+  unsent: typeof import('../../../shared/data-quizzes.ts').quizUnsent;
+  dropUnsent: typeof import('../../../shared/data-quizzes.ts').quizDropUnsent;
+  trim: typeof import('../../../shared/data-quizzes.ts').quizTrim;
+  defaults: typeof import('../../../shared/data-quizzes.ts').quizDefaults;
+  problem: typeof import('../../../shared/data-quizzes.ts').quizPayloadProblem;
+  refusalText: typeof import('../../../shared/data-quizzes.ts').quizRefusalText;
+  newId: typeof import('../../../shared/data-quizzes.ts').quizNewId;
+  STALE: typeof import('../../../shared/data-quizzes.ts').QUIZ_STALE;
+  NOT_SAVED_YET: string;
+  LIMITS: {
+    questions: number;
+    prompt: number;
+    choice: number;
+    choicesMin: number;
+    choicesMax: number;
+    why: number;
+    points: number;
+    number: number;
+    short: number;
+    shortAnswers: number;
+    blanks: number;
+  };
+}
+declare var QuizData: QuizDataApi;
 interface Window {
-  QuizData?: any;
+  QuizData?: QuizDataApi;
 }
 // The quiz types other files name, from the module's own typedefs (a typedef in a module is not global).
 type QuizKey = import('../../../shared/data-quizzes.ts').QuizKey;

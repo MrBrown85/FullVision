@@ -63,7 +63,7 @@ export var QuizBuilder = (function () {
     ].filter(k => more || ['choice', 'true_false', 'number', 'text'].indexOf(k.kind) >= 0);
   }
 
-  var S: any = null; // the open form's quiz: see _fresh
+  var S: QzForm = null!; // the open form's quiz: see _fresh
   var _redrawPage: (() => void) | null = null; // the page's redraw of its Student Work card
   var _pageTools: any = null; // the page's own drawing of "Can Students Send After …?" and its Until day
   var _switching = false; // this module is pressing a scoring button itself
@@ -109,7 +109,7 @@ export var QuizBuilder = (function () {
       loading: false,
       base: '',
       // A new quiz closes on the due date (the board); a saved one keeps its own.
-      settings: d ? Object.assign(d.defaults(), { after_due: 'stop' }) : {},
+      settings: (d ? Object.assign(d.defaults(), { after_due: 'stop' }) : {}) as QzSettings,
       qs: [],
       passages: [], // and psOpen, the one open: teacher/quiz-creator-passage.js
       open: null,
@@ -151,7 +151,7 @@ export var QuizBuilder = (function () {
   }
 
   /** The file a kind with its own editor is kept by (teacher/quiz-creator.js).*/
-  const _own = (q: any) => QuizCreator.own(q);
+  const _own = (q: QzQuestion) => QuizCreator.own(q);
 
   /* A question's fields made right for its kind; what still fits is kept. */
   function _shapeFor(q: any) {
@@ -262,13 +262,13 @@ export var QuizBuilder = (function () {
 
   // 'competencies', 'points', 'proficiency' (Rubric), 'complete' or 'dibels'.
   function _mode() {
-    if (S && S.firstPass) return S.startMode;
+    if (S && S.firstPass) return S.startMode!;
     var el = $('af-scoremode') as HTMLInputElement | null;
     return (el && el.value) || 'proficiency';
   }
   // The form's due date, 'YYYY-MM-DD' or ''.
   function _due() {
-    if (S && S.firstPass) return S.startDue;
+    if (S && S.firstPass) return S.startDue!;
     var el = $('af-due') as HTMLInputElement | null;
     return (el && el.value) || '';
   }
@@ -291,7 +291,7 @@ export var QuizBuilder = (function () {
     });
   }
   function _collab() {
-    if (S && S.firstPass) return S.startCollab;
+    if (S && S.firstPass) return S.startCollab!;
     var on = document.querySelector('.af-collab-btn.active');
     return (on && (on as HTMLElement).dataset.collab) || 'individual';
   }
@@ -301,7 +301,7 @@ export var QuizBuilder = (function () {
     // While the form is still a string, the piece's own competencies.
     var ids =
       S && S.firstPass
-        ? S.startTags
+        ? S.startTags!
         : Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
             return (cb as HTMLInputElement).value;
           });
@@ -323,7 +323,7 @@ export var QuizBuilder = (function () {
     var best: string | null = null;
     var n = Infinity;
     _tags().forEach(function (t) {
-      var k = S.qs.filter(function (q: any) {
+      var k = S.qs.filter(function (q) {
         return q.tag === t.id;
       }).length;
       if (k < n) {
@@ -337,7 +337,7 @@ export var QuizBuilder = (function () {
   function _scored() {
     if (!S || !S.aid || typeof getStudents !== 'function' || typeof hasScoreOrFeedback !== 'function') return false;
     return (getStudents(S.cid) || []).some(function (st: any) {
-      return hasScoreOrFeedback(S.cid, st.id, S.aid);
+      return hasScoreOrFeedback(S.cid, st.id, S.aid!);
     });
   }
   /* Any student's work sent for the piece, or added by the teacher. */
@@ -392,7 +392,7 @@ export var QuizBuilder = (function () {
     return QuizCreatorLevel.on(q) || /^\d+$/.test(String(q.points).trim()) ? n : NaN;
   }
   function _total() {
-    return S.qs.reduce(function (a: number, q: any) {
+    return S.qs.reduce(function (a: number, q) {
       var n = _pts(q);
       return a + (isFinite(n) ? n : 0);
     }, 0);
@@ -600,12 +600,12 @@ export var QuizBuilder = (function () {
   /* ── Acting on the card ────────────────────────────────────────────────── */
 
   function _q(k: string) {
-    return S.qs.find(function (q: any) {
+    return S.qs.find(function (q) {
       return q.k === k;
     });
   }
   function _ix(k: string) {
-    return S.qs.findIndex(function (q: any) {
+    return S.qs.findIndex(function (q) {
       return q.k === k;
     });
   }
@@ -801,7 +801,7 @@ export var QuizBuilder = (function () {
         if (!q || q.choices.length <= _data().LIMITS.choicesMin) return;
         var j = Number(el.dataset.j);
         var gone = q.choices.splice(j, 1)[0];
-        q.answer = q.answer.filter(function (id: string) {
+        q.answer = (q.answer as string[]).filter(function (id: string) {
           return id !== gone.id;
         });
         return _draw('.quiz-edit[data-k="' + k + '"] [data-j="' + Math.max(0, j - 1) + '"].quiz-choice-text');
@@ -809,7 +809,7 @@ export var QuizBuilder = (function () {
       case 'multiple':
         if (!q || q.answered) return;
         q.multiple = !q.multiple;
-        if (!q.multiple) q.answer = q.answer.slice(0, 1);
+        if (!q.multiple) q.answer = (q.answer as string[]).slice(0, 1);
         return _draw('.quiz-edit[data-k="' + k + '"] [data-quiz-act="multiple"]');
       case 'keepMine':
         return _askKeepMine(at);
@@ -848,7 +848,7 @@ export var QuizBuilder = (function () {
     var v = (t as HTMLInputElement).value;
     if (f === 'prompt' || f === 'why' || f === 'within' || f === 'points') q[f] = v;
     else if (f === 'answer' && q.kind === 'number') q.answer = v;
-    else if (f === 'accepted') q.answers[Number(t.dataset.j)] = v;
+    else if (f === 'accepted') q.answers![Number(t.dataset.j)] = v;
     else if (f === 'choice') {
       var c = q.choices[Number(t.dataset.j)];
       if (!c) return;
@@ -925,7 +925,7 @@ export var QuizBuilder = (function () {
     if (t.dataset.quizKey) {
       var id = t.dataset.quizKey;
       if (q.multiple) {
-        var others = q.answer.filter(function (x: string) {
+        var others = (q.answer as string[]).filter(function (x: string) {
           return x !== id;
         });
         q.answer = (t as HTMLInputElement).checked ? others.concat([id]) : others;
@@ -1094,7 +1094,7 @@ export var QuizBuilder = (function () {
    * the switch off the form is exactly as before.
    **/
   function mountHtml(cid: string, assess: FvAssessment | null, pageCard: boolean) {
-    S = null;
+    S = null!;
     var d = _data();
     if (!_on() || !d) return '';
     _wire();
@@ -1250,7 +1250,7 @@ export var QuizBuilder = (function () {
     }
     _syncPoints();
     S.tried = true;
-    var bad = S.qs.find(function (q: any) {
+    var bad = S.qs.find(function (q) {
       return _problems(q).length > 0;
     });
     var whole = _quizProblem();
@@ -1312,8 +1312,8 @@ export var QuizBuilder = (function () {
       add_total: !!s.add_total,
       after_due: s.after_due || 'keep',
       accept_until: s.after_due === 'until' ? s.accept_until || null : null,
-      corrections: ['none', 'half', 'all'].indexOf(s.corrections) >= 0 ? s.corrections : null,
-      questions: S.qs.map(function (q: any) {
+      corrections: ['none', 'half', 'all'].indexOf(s.corrections!) >= 0 ? s.corrections : null,
+      questions: S.qs.map(function (q) {
         return _questionOut(q, tags);
       }),
     });
@@ -1323,7 +1323,7 @@ export var QuizBuilder = (function () {
    * One question of p_quiz.
    **/
   function _questionOut(q: any, tags: string[]) {
-    var out: Record<string, any> = {
+    var out: QzOut = {
       kind: q.kind,
       prompt: _trim(q.prompt),
       multiple: q.kind === 'choice' && !!q.multiple,
@@ -1333,13 +1333,13 @@ export var QuizBuilder = (function () {
     };
     if (q.id) out.id = q.id;
     if (q.kind === 'choice') {
-      out.choices = q.choices.map(function (c: any) {
+      out.choices = q.choices.map(function (c: QzChoice) {
         return { id: c.id, text: _trim(c.text) };
       });
-      var ids = out.choices.map(function (c: any) {
+      var ids = out.choices!.map(function (c: QzChoice) {
         return c.id;
       });
-      out.key.answer = q.answer
+      out.key.answer = (q.answer as string[])
         .filter(function (id: string) {
           return ids.indexOf(id) >= 0;
         })

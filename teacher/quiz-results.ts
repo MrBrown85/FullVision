@@ -31,7 +31,7 @@ import { quizOrderWords } from '../shared/quiz-order.ts';
 export var QuizResults = (function () {
   'use strict';
 
-  var G = (typeof window !== 'undefined' ? window : globalThis) as any;
+  var G = typeof window !== 'undefined' ? window : globalThis;
   // Each level a click can step to, low to high: Emerging to Extending, with + and −.
   var STEPS = [
     [1, 0],
@@ -117,7 +117,7 @@ export var QuizResults = (function () {
     var scores = getScores(cid);
     var ch = changes || {};
     var written = G.QuizTries && G.QuizTries.written ? G.QuizTries.written(cid, aid) : {};
-    var students = sortStudents((getStudents(cid) || []).slice(), 'lastName', cid).map(function (st: any) {
+    var students = sortStudents((getStudents(cid) || []).slice(), 'lastName', cid).map(function (st) {
       var row = rows[st.id] || { sent: 0, tries: [], in_progress: false, reopened: false };
       var sug = quizSuggestions(questions, null, row.tries || [], settings, scale);
       var confirmed =
@@ -853,7 +853,7 @@ export var QuizResults = (function () {
       return;
     }
     if (!R.sel || !R.sel.sid) {
-      var first = m.students.find(function (s: any) {
+      var first = m.students.find(function (s) {
         return s.sug.tries.length;
       });
       R.sel = { sid: first ? first.sid : m.students[0] ? m.students[0].sid : '', tagId: '' };
