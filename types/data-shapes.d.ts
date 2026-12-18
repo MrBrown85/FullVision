@@ -201,6 +201,7 @@ interface FvQuizTriesStudent {
 
 /** One sent try in list_quiz_tries, with the teacher's confirmed marks when there are some. */
 interface FvQuizTriesTry extends CalcQuizTry {
+  reopened_at?: string | null;
   marked_at?: string | null;
   started_at?: string;
   marked?: {

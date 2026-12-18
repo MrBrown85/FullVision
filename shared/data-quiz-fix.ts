@@ -43,7 +43,7 @@ export function closeQuizFixes(cid: string, aid: string) {
   const params = { p_assessment_id: _resolveKnownId('assessment', aid), p_idempotency_key: key };
   const done = Promise.resolve()
     .then(() => _writeRpc('close_quiz_fixes', params, { entryId: key, key: 'id:' + aid }))
-    .then((res: any) => {
+    .then((res: RpcResult<'close_quiz_fixes'>) => {
       const data = _rpcObject(res && res.data);
       if (res && res.error) return { ok: false };
       // The server's own time, the same on every device.

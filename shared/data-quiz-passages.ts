@@ -44,7 +44,7 @@ export function quizPassagesProblem(p: QuizPayload & AnyMap): string | null {
 
 /** The passage a question sits under, as the student's page is sent it ({ id, title, text }), or null.
  * @param reply the quiz as list_quiz answers it*/
-export function quizPassageOf(reply: { passages?: any[] } | null, q: any) {
+export function quizPassageOf(reply: Pick<QuizReply, 'passages'> | null, q: { passage_id?: string | null } | null | undefined) {
   const p = q && q.passage_id && reply ? (reply.passages || []).find(x => x && x.id === q.passage_id) : null;
   return p ? { id: p.id, title: p.title, text: p.text } : null;
 }
@@ -64,7 +64,7 @@ export function quizPassagesKept(payload: QuizPayload) {
  * @param reply the source @param payload the copy, its questions in
  *   the source's order
  */
-export function quizPassagesCopied(reply: { passages?: any[]; questions: any[] }, payload: QuizPayload) {
+export function quizPassagesCopied(reply: Pick<QuizReply, 'passages' | 'questions'>, payload: QuizPayload) {
   const ids: Record<string, string> = {};
   if (!(reply.passages || []).length) return payload;
   payload.passages = (reply.passages || []).map(p => {
@@ -73,7 +73,7 @@ export function quizPassagesCopied(reply: { passages?: any[]; questions: any[] }
   });
   payload.questions.forEach((q, i: number) => {
     const from = reply.questions[i];
-    if (from && ids[(from as any).passage_id]) q.passage_id = ids[(from as any).passage_id];
+    if (from && ids[from.passage_id as string]) q.passage_id = ids[from.passage_id as string];
   });
   return payload;
 }

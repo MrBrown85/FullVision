@@ -11,7 +11,7 @@ import { OLDEST, firstSend, readPart, sendChange, writeWaits } from './server-co
 
 const PART = 'quiz-written';
 // one quiz's record
-export type Cells = Record<string, any>;
+export type Cells = Record<string, QuizWant>;
 
 function _all(cid: string): Record<string, Cells> {
   const all = ClassCopies.parsed(PART, cid, null);
