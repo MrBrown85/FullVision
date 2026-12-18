@@ -23,7 +23,7 @@ Board: https://claude.ai/artifact/WjKmyqrpsx794VAiHLJsHS (74 artboards). The lat
 - **Streaming decoders for MP3 and M4A**, so a phone never needs to decode a compressed file whole; playing a part over 30 minutes on an older phone or tablet.
 - **The grader's group layout** (artboard 57): Same and Redone marks on a recording sent again; Who Spoke rows that do something when clicked.
 - **Your Recording's "Was due" banner** (artboard 24).
-- **A group's length target** (`targetMs`) on artboard 55's layout. `lastChange` (who moved, renamed or unsent a part) set by the live half.
+- **A group's length target** (`targetMs`) on artboard 55's layout.
 - **More SQL:** an exact per-part New when a revision comes back, the last device, bars for a first sending's changed parts, a part count on Groups Asking.
 - **Copying shared work to every member** when a teacher says No to a student-made group (today each student keeps only what they added). Unsure: built since?
 - **The help article** (`help/articles/recordings.md`, slice A11), now that teachers see the feature.

@@ -8,7 +8,7 @@ Not built:
 - Streaming decoders for MP3 and M4A, so a phone never squeezes a compressed file; playing a part over 30 minutes on an older phone.
 - The grader's group layout: no Same or Redone marks on a recording sent again; Who Spoke rows do nothing when clicked.
 - Your Recording's own "Was due" banner (artboard 24).
-- A group's length target (`targetMs`) is not drawn. `lastChange` (who moved or renamed a part) is not set by the seam. Unsure: does the live `rec-part-update` route let any member set `speakers`?
+- A group's length target (`targetMs`) is not drawn. The "who moved a part" line was dropped (Colin, Dec 17). Unsure: does the live `rec-part-update` route let any member set `speakers`?
 - Needs more SQL: an exact per-part New when a revision comes back, the last device, bars for a first sending's changed parts, a part count on Groups Asking.
 - The help article for recordings.
 

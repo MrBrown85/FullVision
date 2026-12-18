@@ -113,14 +113,6 @@ describe('the words under a part', () => {
     const p = part('a', 'ah', ['ah', 'mc', 'na']);
     expect(G.whoOrder(rec([p]), p)).toEqual(['ah', 'na', 'mc', 'me', 'jk', 'sb', 'il']);
   });
-  it('the status line names who changed the recording last, only when the seam says', () => {
-    expect(G.changeWords(rec([]))).toBe('');
-    expect(G.changeWords(rec([], { lastChange: { by: 'sb', what: 'moved', part: 'Closing' } }))).toBe(
-      'Sam moved “Closing”',
-    );
-    expect(G.changeWords(rec([], { lastChange: { by: 'il', what: 'unsent' } }))).toBe('Ines unsent the recording');
-    expect(G.changeWords(rec([], { lastChange: { by: 'il', what: 'danced' } }))).toBe('');
-  });
 });
 
 describe('Your Recording for a group', () => {
