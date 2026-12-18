@@ -20,11 +20,12 @@
    Only due dates and Until days move: a date assigned never does, so no
    grade moves and GradeChange is not asked. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
-import type { Dates } from './assign-calendar-rules.ts';
+import type { Dates, SavedDates } from './assign-calendar-rules.ts';
+import type { CalendarSkip } from './assign-calendar-keep.ts';
 export const AssignCalendarDays = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _L() {
     return G.AssignCalendarLayout;
@@ -37,7 +38,7 @@ export const AssignCalendarDays = (function () {
   }
 
   /* The next school day after `n`: not a Saturday, a Sunday or a No School day. */
-  function nextSchoolDay(n: number, off: Record<string, any>) {
+  function nextSchoolDay(n: number, off: Record<string, CalendarSkip[]>) {
     var d = n + 1;
     while (_L().weekday(d) === 0 || _L().weekday(d) === 6 || off[String(d)]) d++;
     return d;
@@ -59,7 +60,7 @@ export const AssignCalendarDays = (function () {
   }
 
   // The same day for a piece: its due date and Late Work (a date assigned never moves here).
-  function _same(x: any, y: any) {
+  function _same(x: SavedDates, y: SavedDates) {
     return x.d === y.d && x.late === y.late && x.until === y.until;
   }
 
@@ -67,22 +68,22 @@ export const AssignCalendarDays = (function () {
     return G.AssignCalendar.pieces(cid, G.getAssessments(cid) || [], true);
   }
   /* A day's record, as kept: a list of { aid, from, to }, or [] for bad data. */
-  function _list(v: string) {
+  function _list(v: unknown): CalendarSkip[] {
     return Array.isArray(v)
-      ? v.filter(function (m) {
+      ? (v as CalendarSkip[]).filter(function (m) {
           return m && typeof m.aid === 'string' && m.from && m.to;
         })
       : [];
   }
   function _title(aid: string) {
-    return G.AssignCalendarAct ? G.AssignCalendarAct.title(G.AssignCalendar.state().cid, aid) : '';
+    return G.AssignCalendarAct ? G.AssignCalendarAct.title(G.AssignCalendar.state().cid!, aid) : '';
   }
 
   /* Marks day `n` No School and moves what was due or closed on it. */
   function markOff(cid: string, n: number) {
     var off = _K().noSchool(cid);
     var next = nextSchoolDay(n, off);
-    var moved: { aid: string; from: any; to: Dates }[] = [];
+    var moved: CalendarSkip[] = [];
     _all(cid).forEach(function (p: CalendarPiece) {
       var to = moveOf(p, n, next);
       if (to) moved.push({ aid: p.id, from: { a: p.noA ? null : p.a, d: p.d, late: p.late, until: p.until }, to: to });
@@ -98,7 +99,7 @@ export const AssignCalendarDays = (function () {
     return moved.length;
   }
 
-  function _entries(list: { aid: string; from: Dates; to: Dates }[], back: boolean) {
+  function _entries(list: CalendarSkip[], back: boolean) {
     return list.map(function (m) {
       return { aid: m.aid, title: _title(m.aid), from: back ? m.to : m.from, to: back ? m.from : m.to, keepA: true };
     });
@@ -108,13 +109,7 @@ export const AssignCalendarDays = (function () {
      No School day's that pushed it on from where `n` put it. Each later
      day's entry is taken out of that day's record (it only held it because
      of `n`). Returns the last entry and what was taken out. */
-  /** One piece's move across a No School day: its id and where it started and ended. */
-  interface CalendarSkip {
-    aid: string;
-    from: Dates;
-    to: Dates;
-  }
-  function _follow(all: Record<string, any>, skip: string, m: { aid: string; from: Dates; to: Dates }) {
+  function _follow(all: Record<string, CalendarSkip[]>, skip: string, m: CalendarSkip) {
     var last = m;
     var taken: { day: string; m: CalendarSkip }[] = [];
     for (var guard = 0; guard < 50; guard++) {
@@ -128,7 +123,7 @@ export const AssignCalendarDays = (function () {
       });
       if (!hop) break;
       taken.push(hop);
-      last = (hop as any).m;
+      last = (hop as { day: string; m: CalendarSkip }).m;
     }
     return { last: last, taken: taken };
   }
@@ -141,7 +136,7 @@ export const AssignCalendarDays = (function () {
     var all = K.noSchool(cid);
     var key = String(n);
     var kept = _list(all[key]);
-    var back: { aid: string; from: Dates; to: Dates }[] = [];
+    var back: CalendarSkip[] = [];
     var taken: { day: string; m: CalendarSkip }[] = [];
     kept.forEach(function (m) {
       var f = _follow(all, key, m);
@@ -168,7 +163,7 @@ export const AssignCalendarDays = (function () {
   }
 
   /* "3 Due Dates Moved Back", "1 Until Day Moved", "2 Dates Moved". */
-  function _count(moves: { from: Dates; to: Dates }[], verb: string) {
+  function _count(moves: CalendarSkip[], verb: string) {
     var due = moves.every(function (m) {
       return m.from.d !== m.to.d;
     });

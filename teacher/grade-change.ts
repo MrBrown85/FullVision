@@ -19,7 +19,7 @@
 export const GradeChange = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var TAIL = ' This changes students’ grades. You can undo it.';
   var TITLES = {
     factor: 'Change the Factor?',
@@ -30,7 +30,7 @@ export const GradeChange = (function () {
   // The fields each change writes, so Undo can put them back.
   var KEYS = { factor: ['weight'], category: ['categoryId', 'category_id'], date: ['date', 'dateAssigned'] };
 
-  function dateOf(a: FvAssessment) {
+  function dateOf(a: FvAssessment | null) {
     return String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
   }
   function categoryOf(a: FvAssessment) {
@@ -60,15 +60,15 @@ export const GradeChange = (function () {
   }
 
   /* Whether setting `field` to `value` on `a` moves grades. */
-  function moves(cid: string, a: FvAssessment, field: string, value: string) {
+  function moves(cid: string, a: FvAssessment, field: string, value: string | number) {
     if (!a || G.isDibelsScored(a)) return false;
     if (field === 'factor') return Number(value) !== G.getAssessmentWeight(a);
     if (field === 'category') {
       if ((value || '') === categoryOf(a)) return false;
       if (G.courseGradeMode(cid) !== 'proficiency') return true;
-      return G.countsTowardGrades(cid, a) !== G.countsTowardGrades(cid, { categoryId: value || '' });
+      return G.countsTowardGrades(cid, a) !== G.countsTowardGrades(cid, { categoryId: (value as string) || '' });
     }
-    if (field === 'date') return !!termCrossed(cid, dateOf(a), value);
+    if (field === 'date') return !!termCrossed(cid, dateOf(a), value as string);
     return false;
   }
 
@@ -86,7 +86,14 @@ export const GradeChange = (function () {
 
   /* What one change does, in a sentence. `one` is the piece when there is
      one, else null and `n` pieces; `after` is the piece as it will be. */
-  function _sentence(cid: string, one: FvAssessment, n: number, field: string, value: string, after?: FvAssessment) {
+  function _sentence(
+    cid: string,
+    one: FvAssessment | null,
+    n: number,
+    field: string,
+    value: string | number,
+    after?: FvAssessment,
+  ) {
     var name = one ? _quoted(one) : _assessmentCount(n);
     if (field === 'factor') {
       var msg = name + ' will count ' + G.formatFactor(value) + ' as much as work at Factor 1×.';
@@ -99,16 +106,16 @@ export const GradeChange = (function () {
       return msg;
     }
     if (field === 'category') {
-      var to = _catName(cid, value);
+      var to = _catName(cid, value as string);
       var msg2 = one
         ? name + ' moves from ' + _catName(cid, categoryOf(one)) + ' to ' + to + '.'
         : name + ' move to ' + to + '.';
-      if (!G.countsTowardGrades(cid, { categoryId: value || '' }))
+      if (!G.countsTowardGrades(cid, { categoryId: (value as string) || '' }))
         msg2 += ' ' + to + ' counts 0%, so ' + (one ? 'it' : 'they') + ' will count toward no grade.';
       else if (one && !G.countsTowardGrades(cid, one)) msg2 += ' It will start counting toward grades.';
       return msg2;
     }
-    var crossed = termCrossed(cid, dateOf(one), value);
+    var crossed = termCrossed(cid, dateOf(one), value as string);
     return (
       name +
       (crossed && crossed.out ? ' moves out of ' : ' moves into ') +
@@ -119,7 +126,7 @@ export const GradeChange = (function () {
 
   /* The question before setting one field on `pieces` (the List), or null
      when no grade moves. `bulk`: the ticked rows, asked about together. */
-  function question(cid: string, pieces: any[], field: string, value: string, bulk: boolean) {
+  function question(cid: string, pieces: FvAssessment[], field: string, value: string | number, bulk: boolean) {
     var hit = pieces.filter(function (a) {
       return moves(cid, a, field, value);
     });

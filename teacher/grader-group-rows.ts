@@ -17,7 +17,7 @@ import { esc } from '../shared/html.ts';
 
 export const GraderGroupRows = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   var MORE_ICON =
     '<svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.8" fill="currentColor"/><circle cx="8" cy="2" r="1.8" fill="currentColor"/><circle cx="14" cy="2" r="1.8" fill="currentColor"/></svg>';
@@ -69,7 +69,7 @@ export const GraderGroupRows = (function () {
     var a = _assessmentById(cid, g.aid);
     var view = a && _ps.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps.focusStudentId) : null;
     var split = view && _splitOf(cid, a);
-    return split ? { g: g, cid: cid, a: a, view: view, split: split } : null;
+    return split ? { g: g, cid: cid, a: a, view: view!, split: split } : null;
   }
 
   /* The member whose work the pane shows: on a split piece the member chosen (a line's name), else the lead; with

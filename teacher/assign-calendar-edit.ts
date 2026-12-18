@@ -15,7 +15,7 @@
    Undo. Undo steps back through every change made here, one at a time, and
    the line always names the change it will undo. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
-import type { Dates } from './assign-calendar-rules.ts';
+import type { SavedDates } from './assign-calendar-rules.ts';
 export const AssignCalendarEdit = (function () {
   'use strict';
 
@@ -85,7 +85,7 @@ export const AssignCalendarEdit = (function () {
   /* Saves `to` over `from` for one piece, with Undo; redraws once the save
      has settled too, so a write sent later (signed in) is shown, and the
      next change starts from what is stored then. */
-  function _save(cid: string, piece: CalendarPiece, from: any, to: Dates, keepA: boolean, text: string) {
+  function _save(cid: string, piece: CalendarPiece, from: SavedDates, to: SavedDates, keepA: boolean, text: string) {
     saveMany(cid, [{ aid: piece.id, title: piece.title, from: from, to: to, keepA: keepA }], text);
   }
 
@@ -98,7 +98,7 @@ export const AssignCalendarEdit = (function () {
   /* also(): what else Undo puts back (No School's records of a day). */
   function saveMany(
     cid: string,
-    entries: { aid: string; title: string; from: Dates; to: Dates; keepA: boolean }[],
+    entries: { aid: string; title: string; from: SavedDates; to: SavedDates; keepA: boolean }[],
     text: string,
     also?: () => void,
   ) {
@@ -163,7 +163,7 @@ export const AssignCalendarEdit = (function () {
   /* Late Work picked in the selection bar: its words and choices are
      shared/late-work.js's; it is saved with the piece's dates, as a drag
      is. Until with no day yet waits for one (its field shows). */
-  function setLate(cid: string, piece: CalendarPiece, value: string, until: string) {
+  function setLate(cid: string, piece: CalendarPiece, value: string, until?: string) {
     var dayN = value === 'until' ? (until ? _L().dayOf(until) : piece.late === 'until' ? piece.until : null) : null;
     if (value === 'until' && dayN == null) {
       _askUntil = true;

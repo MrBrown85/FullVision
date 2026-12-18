@@ -34,7 +34,7 @@
 export const AssignViews = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var ICONS = LINE_ICONS as Record<string, string>;
   var VIEWS = [
     { key: 'assess', label: 'Assess', icon: 'assess' },

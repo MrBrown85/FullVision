@@ -23,7 +23,7 @@
    server. */
 import { NoSchoolDays } from '../shared/data-no-school.ts';
 
-import type { CalendarView } from './assign-calendar-layout.ts';
+import type { CalendarPiece, CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendar = (function () {
   'use strict';
 
@@ -193,7 +193,7 @@ export const AssignCalendar = (function () {
           takes: late.takes,
         };
       })
-      .filter(function (p) {
+      .filter(function (p): p is CalendarPiece {
         return p.a != null;
       });
   }
@@ -306,7 +306,7 @@ export const AssignCalendar = (function () {
       '<div class="acal-page" data-hides-student-list>' +
       formHtml +
       _barHtml(G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS)) +
-      G.AssignCalendarDraw.gridHtml(shown, _view) +
+      G.AssignCalendarDraw.gridHtml(shown, _view!) +
       _footHtml(cid, shown) +
       '<span class="acal-pill" aria-hidden="true" hidden></span></div>'
     );

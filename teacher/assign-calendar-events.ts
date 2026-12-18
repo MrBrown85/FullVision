@@ -13,7 +13,7 @@
 export const AssignCalendarEvents = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _C() {
     return G.AssignCalendar;
@@ -49,7 +49,7 @@ export const AssignCalendarEvents = (function () {
     if (!_C().state().cid || !el.closest('.acal-page')) return;
     if (act === 'prev' || act === 'next' || act === 'today') _C().nav(act);
     else if (act === 'more') _C().toggleWeek(Number(el.dataset.acalWeek));
-    else if (act === 'mod') G.AssignCalendar.toggleModule(_C().state().cid, el.dataset.acalMod || '');
+    else if (act === 'mod') G.AssignCalendar.toggleModule(_C().state().cid!, el.dataset.acalMod || '');
     else if (act === 'bar') _E().select(el.dataset.aid || null);
     else if (act === 'undo') return _undo();
     else return;
@@ -77,7 +77,7 @@ export const AssignCalendarEvents = (function () {
     var pick = t.closest('[data-acal-late]') as HTMLElement | null;
     var piece = _piece();
     if (pick && piece) {
-      _E().setLate(_C().state().cid, piece, pick.dataset.acalLate || '');
+      _E().setLate(_C().state().cid!, piece, pick.dataset.acalLate || '');
       redraw(_E().askUntil() ? 'sel:u' : 'sel:late');
     } else if (!el && t.closest('.acal-week') && !t.closest('.acal-piece, .acal-more') && _E().sel()) {
       _E().select(null);

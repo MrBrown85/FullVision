@@ -129,7 +129,7 @@ export const AssignAudioModel = (function () {
    * @param hex #rrggbb
    * @param [keep] share of the colour kept
    */
-  function tint(hex: string, keep: number) {
+  function tint(hex: string, keep?: number) {
     var k = keep == null ? 0.28 : keep;
     var n = parseInt(String(hex).replace('#', ''), 16);
     var mix = function (c: number) {

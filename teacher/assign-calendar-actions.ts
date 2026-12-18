@@ -8,7 +8,7 @@ import type { CalendarPiece } from './assign-calendar-layout.ts';
 export const AssignCalendarActions = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
 
   function _M() {
     return G.AssignCalendarMenu;
@@ -112,7 +112,7 @@ export const AssignCalendarActions = (function () {
   /* The bar's menu, at (x, y). */
   // html-safe: built from the parts above and fixed words
   function barMenu(aid: string, x: number, y: number) {
-    var cid = _st().cid;
+    var cid = _st().cid!;
     var p = _piece(aid);
     var a = cid && _assessment(cid, aid);
     if (!p || !a) return;
@@ -154,7 +154,7 @@ export const AssignCalendarActions = (function () {
   /* A day's menu, at (x, y). */
   // html-safe: fixed words and dates
   function dayMenu(n: number, x: number, y: number) {
-    var cid = _st().cid;
+    var cid = _st().cid!;
     if (!cid) return;
     var off = !!G.AssignCalendarKeep.noSchool(cid)[String(n)];
     var M = _M();

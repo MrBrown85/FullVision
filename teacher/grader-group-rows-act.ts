@@ -11,7 +11,7 @@ export type RowCtx = import('../types/strict/L0-07').L007RowCtx;
 
 export const GraderRowActs = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
   /** The Assignments page's state, handed over by each draw.*/
   var _ps: any = null;
   /** The dialogs listened to: kept off the markup, which stays as it was. */
@@ -169,7 +169,7 @@ export const GraderRowActs = (function () {
     if (!box || !box.matches || !box.matches('textarea[data-gr-note]')) return;
     var c = _ctx();
     if (!c) return;
-    var sid = box.dataset.sid;
+    var sid = box.dataset.sid as string;
     var rowId = box.dataset.row as string;
     var kind = box.dataset.grNote || 'own';
     if (kind === 'own' && !_rubricCriterionById(c.cid, c.a, rowId)) kind = 'tag';
@@ -220,7 +220,7 @@ export const GraderRowActs = (function () {
     var sid = box.dataset.sid as string;
     var id = box.dataset.grTick as string;
     c.g.rowsNotice = '';
-    if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row, id, box.checked)) box.checked = !box.checked;
+    if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row as string, id, box.checked)) box.checked = !box.checked;
     _redraw('input[data-gr-tick="' + CSS.escape(id) + '"][data-sid="' + CSS.escape(sid) + '"]');
   }
   /* Escape closes a menu; ↓ and ↑ go through its items. True when the key was the menu's. */

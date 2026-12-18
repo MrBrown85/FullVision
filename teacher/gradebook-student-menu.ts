@@ -30,7 +30,7 @@ import { esc } from '../shared/html.ts';
 export const GradebookStudentMenu = (function () {
   'use strict';
 
-  var G = window as any; // the app's globals that have no types yet
+  var G = window; // the app's globals that have no types yet
 
   var MONTHS = [
     'January',
@@ -456,7 +456,7 @@ export const GradebookStudentMenu = (function () {
       // A tap on a line with a list opens it, and a second tap closes it.
       if (subOf(item)) return void openSub(item.classList.contains('is-open') ? null : subOf(item));
       h.dismiss(true);
-      if (ctx === 'openStudent') G.Router.navigate(name.dataset.href);
+      if (ctx === 'openStudent') G.Router.navigate(name.dataset.href as string);
       else if (ctx === 'showOnly') h.showOnly(only ? null : sid);
       else if (ctx === 'observe')
         G.ObsCapture.openDialog({

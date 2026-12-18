@@ -30,7 +30,7 @@
 export const AssignList = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var VIEW_KEY = 'fv-assign-view';
   var FACTOR_PICKS = [0.5, 1, 1.5, 2, 3];
   var SCORING = [
@@ -820,7 +820,7 @@ export const AssignList = (function () {
 
   /* Saves one field on `ids`. A change that moves grades asks first; it and
      every change to ticked rows (bulk) can be undone. */
-  function apply(cid: string, ids: string[], field: string, value: string, bulk: boolean) {
+  function apply(cid: string, ids: string[], field: string, value: string | number | null, bulk: boolean) {
     var list = G.getAssessments(cid);
     var pieces = ids
       .map(function (id) {
@@ -830,11 +830,14 @@ export const AssignList = (function () {
       })
       .filter(Boolean);
     if (!pieces.length) return;
-    var ask = field === 'send' ? null : G.GradeChange.question(cid, pieces, field, value, bulk);
+    var ask = field === 'send' ? null : G.GradeChange.question(cid, pieces, field, value!, bulk);
     var active = document.activeElement as HTMLElement | null;
     var focus = active && active.dataset ? active.dataset.alvF || null : null;
     function go() {
-      var before = field === 'send' ? G.AssignListWork.setSend(cid, ids, value) : setField(cid, ids, field, value);
+      var before =
+        field === 'send'
+          ? G.AssignListWork.setSend(cid, ids, value as string)
+          : setField(cid, ids, field, value as string);
       if (bulk)
         _keepUndo(cid, 'Set ' + FIELD_NAMES[field] + ' for ' + _assessmentCount(ids.length) + '.', before, field);
       else if (ask)

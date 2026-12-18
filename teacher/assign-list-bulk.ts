@@ -27,7 +27,7 @@
 export const AssignListBulk = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var ICONS = LINE_ICONS as Record<string, string>;
   var LATER = ICONS.later;
   var EARLIER = ICONS.earlier;

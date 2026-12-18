@@ -14,6 +14,9 @@
 
    Dates here are the calendar's days (assign-calendar-layout.js):
    { a, d, late, until }; a is null for a piece with no date assigned. */
+import type { AssessmentDates } from '../shared/data-assessment-dates.ts';
+/** A piece's calendar days; a is null for a piece with no date assigned. */
+type SavedDays = { a: number | null; d: number | null; late: string; until: number | null };
 export const AssignCalendarSave = (function () {
   'use strict';
 
@@ -42,8 +45,8 @@ export const AssignCalendarSave = (function () {
   /* The fields that go from `from` to `to`, as moveAssessmentDates takes
      them. keepA: leave the date assigned out (it was never stored and the
      teacher did not set it). */
-  function diff(from: any, to: any, keepA?: boolean) {
-    var f: Record<string, any> = {};
+  function diff(from: SavedDays, to: SavedDays, keepA?: boolean) {
+    var f: AssessmentDates = {};
     if (!keepA && to.a !== from.a) f.dateAssigned = _iso(to.a);
     if (to.d !== from.d) f.dueDate = to.d == null ? null : _iso(to.d);
     if (to.late !== from.late || to.until !== from.until) {
@@ -54,11 +57,11 @@ export const AssignCalendarSave = (function () {
   }
 
   /* Whether the piece still holds what `fields` set. */
-  function matches(cid: string, aid: string, fields: Record<string, any>) {
+  function matches(cid: string, aid: string, fields: AssessmentDates) {
     var s = stored(cid, aid);
     if (!s) return false;
     var now = diff({ a: null, d: null, late: '', until: null }, s);
-    return Object.keys(fields).every(function (k) {
+    return (Object.keys(fields) as (keyof AssessmentDates)[]).every(function (k) {
       return (now[k] == null ? null : now[k]) === (fields[k] == null || fields[k] === '' ? null : fields[k]);
     });
   }
@@ -66,13 +69,13 @@ export const AssignCalendarSave = (function () {
   /* What a piece holds after `to` is saved: an Until day before the due
      date becomes Yes, Marked Late, as the server's trigger (and
      moveAssessmentDates) make it, whether Late Work is shown or not. */
-  function after(to: { a: number | null; d: number | null; late: string; until: number | null }) {
+  function after<T extends SavedDays>(to: T): T | { a: T['a']; d: T['d']; late: string; until: null } {
     if (to.late === 'until' && to.d != null && to.until != null && to.until < to.d)
       return { a: to.a, d: to.d, late: 'keep', until: null };
     return to;
   }
 
-  function write(cid: string, aid: string, fields: Record<string, any>): Promise<boolean> {
+  function write(cid: string, aid: string, fields: AssessmentDates): Promise<boolean> {
     if (!Object.keys(fields).length) return Promise.resolve(true);
     return G.moveAssessmentDates(cid, aid, fields);
   }

@@ -12,7 +12,7 @@
    that does not stop (no due date, or late work taken with no last day)
    is dashed at the last day shown. */
 import type { CalendarPiece } from './assign-calendar-layout.ts';
-import type { Placed } from './assign-calendar-layout.ts';
+import type { Piece, Placed } from './assign-calendar-layout.ts';
 import type { CalendarView } from './assign-calendar-layout.ts';
 export const AssignCalendarDraw = (function () {
   'use strict';
@@ -131,11 +131,11 @@ export const AssignCalendarDraw = (function () {
   function dayHtml(
     n: number,
     v: {
-      grid: any;
+      grid: CalendarView['grid'];
       today: number | null;
       ends: Record<number, string>;
       target?: number[] | null;
-      off?: Record<string, any>;
+      off?: CalendarView['off'];
     },
   ) {
     var wd = _L().weekday(n);
@@ -164,7 +164,13 @@ export const AssignCalendarDraw = (function () {
   /* A day's number: on a school day a button that opens the day's menu
      (No School This Day, New Assessment on This Day; B3). */
   // html-safe: numbers and fixed words
-  function _numberHtml(n: number, v: any, date: number, school: boolean, off: boolean) {
+  function _numberHtml(
+    n: number,
+    v: { grid: CalendarView['grid']; today: number | null },
+    date: number,
+    school: boolean,
+    off: boolean,
+  ) {
     var words = date === 1 || n === v.grid.start ? short(n) : String(date);
     var long = (n === v.today ? 'Today, ' : '') + G.AssignCalendarEdit.day(n) + (off ? ', No School' : '');
     if (!school)
@@ -243,7 +249,7 @@ export const AssignCalendarDraw = (function () {
      its row in the week of its first late day, kept within the rows shown.
      Its Until handle is on the track's end unless the bar holds that day. */
   // html-safe: built by AssignCalendarBars.trackHtml
-  function _track(ws: number, pieces: any[], v: CalendarView, lay: { placed: Placed[]; rows: number }) {
+  function _track(ws: number, pieces: Piece[], v: CalendarView, lay: { placed: Placed[]; rows: number }) {
     var L = _L();
     var p = v.sel
       ? pieces.filter(function (x) {
@@ -253,11 +259,11 @@ export const AssignCalendarDraw = (function () {
     var tr = p ? L.track(p, ws, v.grid.end) : null;
     if (!tr) return '';
     var here = lay.placed.filter(function (at) {
-      return at.piece.id === p.id;
+      return at.piece.id === p!.id;
     })[0];
-    var lane = here ? here.lane : _laneAt(pieces, p, v);
-    var inBar = !!here && here.p <= p.close && p.close <= here.q;
-    return G.AssignCalendarBars.trackHtml(p, Math.min(lane, lay.rows - 1), tr, ws, v.grid.end, !inBar);
+    var lane = here ? here.lane : _laneAt(pieces, p!, v);
+    var inBar = !!here && here.p <= p!.close! && p!.close! <= here.q;
+    return G.AssignCalendarBars.trackHtml(p!, Math.min(lane, lay.rows - 1), tr, ws, v.grid.end, !inBar);
   }
   /* A piece's row in the week of its first late day (the rows kept while
      dragging, if any; never changed here). */
@@ -275,7 +281,7 @@ export const AssignCalendarDraw = (function () {
 
   /* Where the dragged piece was, in this week: its old days in its row. */
   // html-safe: built by AssignCalendarBars.html
-  function _ghost(drag: { from: any; memo: Record<string, number> }, ws: number, gridEnd: number) {
+  function _ghost(drag: { from: Piece; memo: Record<string, number> }, ws: number, gridEnd: number) {
     var f = drag.from;
     var lane = drag.memo[f.id + ':' + ws];
     var p = Math.max(_L().startOf(f), ws);
@@ -286,16 +292,7 @@ export const AssignCalendarDraw = (function () {
 
   /* The six weeks under their day names. */
   // html-safe: weeks build their own; day names are fixed words
-  function gridHtml(
-    pieces: any[],
-    v: {
-      grid: any;
-      today: number | null;
-      ends: Record<number, string>;
-      openWeeks: Record<number, boolean>;
-      icons: any;
-    },
-  ) {
+  function gridHtml(pieces: Piece[], v: CalendarView) {
     var out =
       '<div class="acal"><div class="acal-cols acal-head" aria-hidden="true">' +
       DAYS.map(function (d, i) {
@@ -308,7 +305,7 @@ export const AssignCalendarDraw = (function () {
   /* Each week's markup, in order: a drag draws again only the weeks that
      change. */
   // html-safe: weeks build their own
-  function weeksHtml(pieces: CalendarPiece[], v: any) {
+  function weeksHtml(pieces: Piece[], v: CalendarView) {
     var out = [];
     for (var w = 0; w < 6; w++) {
       var ws = v.grid.start + w * 7;

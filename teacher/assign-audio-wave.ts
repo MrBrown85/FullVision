@@ -5,7 +5,7 @@
    colour), marks where each part begins, and says where the playhead stands. */
 export const AssignAudioWave = (function () {
   'use strict';
-  var W = window as any;
+  var W = window;
 
   /** The wave's markup, drawn on a loose element so only AudioWave's public calls shape it.
       @param rec a Recording*/

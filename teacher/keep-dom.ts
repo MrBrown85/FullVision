@@ -163,7 +163,7 @@ export const KeepDom = (function () {
 
   /** Draws `html` into `root`, keeping the parts that did not change.
    * */
-  function patch(root: Element, html: string | DocumentFragment, opts: KeepOptions) {
+  function patch(root: Element, html: string | DocumentFragment, opts?: KeepOptions) {
     var content = html;
     if (typeof html === 'string') {
       var tpl = document.createElement('template');

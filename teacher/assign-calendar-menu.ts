@@ -28,7 +28,7 @@ export const AssignCalendarMenu = (function () {
   }
 
   // html-safe: attrs are built here from escaped ids and fixed words; the label is escaped by the caller
-  function item(attrs: string, icon: string, label: string, value: string, cls: string) {
+  function item(attrs: string, icon: string, label: string, value?: string, cls?: string) {
     return (
       '<button type="button" role="menuitem" class="assess-menu-item' +
       (cls ? ' ' + cls : '') +

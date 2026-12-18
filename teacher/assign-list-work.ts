@@ -24,7 +24,7 @@
 export const AssignListWork = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var SEND = [
     { value: 'nothing', label: 'Nothing' },
     { value: 'photos', label: 'Photos' },
@@ -303,7 +303,7 @@ export const AssignListWork = (function () {
     var id = _rowId(el);
     var a = _cid ? _piece(_cid, id) : null;
     var due = a ? String(a.dueDate || a.due_date || '').slice(0, 10) : '';
-    var s = a ? G.LateWork.setting(_cid, id) : null;
+    var s = a ? G.LateWork.setting(_cid!, id) : null;
     if (a && s && G.LateWork.validUntil(el.value, due) && !(s.after_due === 'until' && s.accept_until === el.value))
       return _save(_cid as string, id, 'until', el.value, focus);
     _doneEditing(el, focus === id + ':late');

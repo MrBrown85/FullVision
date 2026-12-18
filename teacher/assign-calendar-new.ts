@@ -14,7 +14,7 @@
 export const AssignCalendarNew = (function () {
   'use strict';
 
-  var G = window as any;
+  var G = window;
   var SLOP = 4;
   var _d: {
     x: number;
@@ -23,7 +23,7 @@ export const AssignCalendarNew = (function () {
     on: boolean;
     from: number | null;
     to: number | null;
-    cells: { day: number; l: number; r: number; t: number; b: number }[];
+    cells: { day: number | null; l: number; r: number; t: number; b: number }[];
   } | null = null;
   var _swallow = false;
 
@@ -68,7 +68,7 @@ export const AssignCalendarNew = (function () {
   }
 
   function _dayAt(x: number, y: number) {
-    var d = _d as any;
+    var d = _d!;
     for (var i = 0; i < d.cells.length; i++) {
       var c = d.cells[i];
       if (x >= c.l && x < c.r && y >= c.t && y < c.b) return c.day;

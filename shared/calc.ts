@@ -2988,7 +2988,7 @@ export function tagMarksByAssessment(cid: string, studentId: string, tagId: stri
 /* Whether an assessment counts toward a student's grades. Work in a 0%
    category counts toward nothing: not the course % and not competency
    proficiency. It still shows as evidence. */
-export function countsTowardGrades(cid: string, assessment: CalcAssessment) {
+export function countsTowardGrades(cid: string, assessment: Pick<CalcAssessment, 'categoryId' | 'category_id'>) {
   var categoryId = assessment && (assessment.categoryId || assessment.category_id);
   if (!categoryId) return true;
   var category = getCategoryById(cid, categoryId);
