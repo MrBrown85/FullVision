@@ -164,7 +164,7 @@ export const AssignListWork = (function () {
   }
 
   /* The Closed chip: while a piece is closed, or it is on. */
-  function closedChip(cid: string, on: boolean, all: any[]) {
+  function closedChip(cid: string, on: boolean, all: FvAssessment[]) {
     if (
       !offered(cid) ||
       !(
@@ -188,7 +188,7 @@ export const AssignListWork = (function () {
   /**
    *@param rows the rows shown while the filter is on, else none
    */
-  function reopenHtml(cid: string, rows: any[]) {
+  function reopenHtml(cid: string, rows: FvAssessment[]) {
     _closed = rows
       .filter(function (a) {
         return G.LateWork.closedNow(cid, a);

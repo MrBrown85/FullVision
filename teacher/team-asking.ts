@@ -135,7 +135,7 @@ export const TeamAsking = (function () {
         s.busy = false;
         return reload(s, '');
       },
-      function (err: any) {
+      function (err: (Error & { code?: string; teamId?: string }) | null) {
         s.busy = false;
         const changed = err && err.code === 'changed';
         return reload(s, changed ? err.teamId || id : '');

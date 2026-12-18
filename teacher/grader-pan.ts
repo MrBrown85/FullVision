@@ -47,9 +47,10 @@ export const GraderPan = (function () {
   var STEP_WAIT = 260; // a step's glide (GraderView's 240) before the fingers move the work again
   var _space = false;
   var _pencil = false; // an Apple Pencil has marked here: a finger is then the Hand
-  var _drag: any = null;
-  var _two: any = null; // two fingers down: { scroll, mid, dist, left, top, wait }
-  var _touches: any = {}; // the fingers on the work while the tools are down: id → { x, y }
+  var _drag: { scroll: PanScroll; id: number; x: number; y: number; left: number; top: number; moved: boolean } | null =
+    null;
+  var _two: PanTwo | null = null; // two fingers down: { scroll, mid, dist, left, top, wait }
+  var _touches: Record<string, { x: number; y: number }> = {}; // the fingers on the work while the tools are down: id → { x, y }
 
   function _scrollOf(t: HTMLElement | null): PanScroll | null {
     return t && t.closest ? t.closest('#grader-overlay .grader-dialog.has-work .grader-work-scroll') : null;
@@ -102,7 +103,7 @@ export const GraderPan = (function () {
     if (_drag) _endDrag();
     var first = Number(ids[0]);
     scroll.dispatchEvent(new PointerEvent('pointercancel', { pointerId: first, pointerType: 'touch', bubbles: true }));
-    _two = { scroll: scroll, wait: 0 };
+    _two = { scroll: scroll, wait: 0 } as PanTwo;
     _base(_two);
     return true;
   }
@@ -129,7 +130,7 @@ export const GraderPan = (function () {
   // Each finger's move is kept, and both are read once a frame: one finger's move landing before
   // the other's would otherwise look, for that moment, like a pinch.
   function _onTwoMove(e: PointerEvent) {
-    var two = _two;
+    var two = _two!;
     _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
     e.stopPropagation();
     e.preventDefault();
@@ -191,7 +192,7 @@ export const GraderPan = (function () {
 
   // Safari on a Mac: a trackpad pinch is a gesture, its scale from where it began. (An iPad's
   // fingers are pointers, handled above; its pinch with Mark Up away is Safari's own.)
-  var _gesture: any = null;
+  var _gesture: { base: number } | null = null;
   function _onGesture(e: Event & { scale?: number; clientX?: number; clientY?: number }) {
     var scroll = _scrollOf(e.target as HTMLElement);
     if (!scroll || (navigator.maxTouchPoints || 0) > 0) return;
@@ -229,7 +230,7 @@ export const GraderPan = (function () {
   }
 
   function _endDrag() {
-    var d = _drag;
+    var d = _drag!;
     _drag = null;
     d.scroll.classList.remove('is-panning');
     return d;

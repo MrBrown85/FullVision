@@ -144,7 +144,7 @@ export const GradeChange = (function () {
      different amounts (Bulk Edit's All Dates): `to` maps each piece's id to
      its new date, `ok` is the words of what the teacher chose. It names
      every piece that moves across a term's end, or null when none does. */
-  function datesQuestion(cid: string, pieces: any[], to: Record<string, string>, ok: string) {
+  function datesQuestion(cid: string, pieces: FvAssessment[], to: Record<string, string>, ok: string) {
     var hit = pieces.filter(function (a) {
       return moves(cid, a, 'date', to[a.id]);
     });

@@ -31,6 +31,8 @@
    (assign-toolbar.js) asks html() and newHtml(); AssignShow.syncReturn,
    which adds or takes away To Return without a draw, tells returned();
    AssignList.listen adds listen()'s listeners. */
+/** The Assess bar's Return button: whether it holds, how many wait and whether it is pressed. */
+type AssignReturnBar = { holds: boolean; total: number; pressed: boolean };
 export const AssignViews = (function () {
   'use strict';
 
@@ -48,7 +50,7 @@ export const AssignViews = (function () {
   var _kind = 'switch';
   // The page's class and To Return, from the toolbar's last draw or AssignShow.syncReturn since
   // (Show's options in Assess, for the fit worked out in Calendar and Bulk Edit).
-  var _last: { cid: string; toReturn: any } | null = null;
+  var _last: { cid: string; toReturn: AssignReturnBar } | null = null;
   var _watch: ResizeObserver | null = null;
   // What it watches: the toolbar's column and the toolbar, with the sizes last seen.
   var _col: Element | null = null;
@@ -147,7 +149,7 @@ export const AssignViews = (function () {
   }
 
   /** The control as it should be drawn now. @param s the toolbar's state */
-  function html(s: { cid: string; toReturn: any }) {
+  function html(s: { cid: string; toReturn: AssignReturnBar }) {
     _last = { cid: s.cid, toReturn: s.toReturn };
     return _controlHtml(_kind, current());
   }

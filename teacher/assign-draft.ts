@@ -46,7 +46,7 @@ export const AssignDraft = (function () {
   function hasWork(cid: string, aid: string) {
     var scores = (typeof G.getScores === 'function' && G.getScores(cid)) || {};
     var scored = Object.keys(scores).some(function (sid) {
-      return (scores[sid] || []).some(function (s: any) {
+      return (scores[sid] || []).some(function (s: FvScoreEntry) {
         return s && s.assessmentId === aid;
       });
     });
@@ -107,13 +107,13 @@ export const AssignDraft = (function () {
 
   /* The form's footer buttons, after its notes. */
   // html-safe: fixed labels; the id is ours
-  function footerHtml(isEdit: boolean, assess: any) {
+  function footerHtml(isEdit: boolean, assess: FvAssessment | null) {
     var cancel = '<button class="btn btn-ghost" data-action="cancelAssessForm">Cancel</button>';
     if (isEdit) {
-      var aid = 'data-aid="' + G.esc(assess.id) + '"';
+      var aid = 'data-aid="' + G.esc(assess!.id) + '"';
       return (
         cancel +
-        (isDraft(assess)
+        (isDraft(assess!)
           ? '<button class="btn btn-ghost" data-action="saveEditAssess" ' +
             aid +
             '>Save Changes</button>' +

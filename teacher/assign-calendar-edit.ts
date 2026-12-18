@@ -22,7 +22,8 @@ export const AssignCalendarEdit = (function () {
   var G = window;
 
   var _sel: string | null = null;
-  var _history: { text: string; undo: () => any; check?: () => boolean; title?: string; aid?: string }[] = [];
+  var _history: { text: string; undo: () => string[] | void; check?: () => boolean; title?: string; aid?: string }[] =
+    [];
   // The piece the last Undo put back ('' for a change to no one piece): focus goes to its bar.
   var _undone = '';
   // Said once, in place of the line, when an Undo was skipped.
@@ -76,7 +77,7 @@ export const AssignCalendarEdit = (function () {
 
   /* A change on the line, with its Undo. check(): whether the piece still
      holds what the change left (Undo is skipped, and says so, when not). */
-  function _push(text: string, undo: () => any, check?: () => boolean, title?: string) {
+  function _push(text: string, undo: () => string[] | void, check?: () => boolean, title?: string) {
     _note = '';
     _history.push({ text: text, undo: undo, check: check, title: title || '' });
     announce(text);
@@ -122,7 +123,7 @@ export const AssignCalendarEdit = (function () {
     });
     _history[_history.length - 1].aid = entries.length ? entries[0].aid : '';
   }
-  function _settled(p: Promise<any>) {
+  function _settled(p: Promise<boolean>) {
     Promise.resolve(p).then(function () {
       if (G.AssignCalendar.on() && document.querySelector('.acal-page') && !G.AssignCalendarDrag.dragging())
         G.AssignCalendarEvents.redraw('', true);
