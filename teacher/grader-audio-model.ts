@@ -63,7 +63,7 @@ export interface AudioSession {
   shown: Record<string, string | boolean>;
   player: AudioPlayerApi & { previewing?: { end: number; back: number; resume: boolean } | null };
   root: HTMLElement;
-  tr?: AudioTranscriptState;
+  tr: AudioTranscriptState;
   again?: AudioAgain | null;
   readOnly?: boolean;
   earlier?: string[];

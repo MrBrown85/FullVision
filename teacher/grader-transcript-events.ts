@@ -3,6 +3,7 @@
    set of listeners per panel; each does nothing unless that panel's recording is the one open. A line plays
    from its time; a pin goes to its comment's time; Comment on These Words moves the playhead to the line and
    opens A5's own comment there (GraderAudioEvents.act('comment')): there is no second comment flow. */
+import type { AudioSession } from './grader-audio-model.ts';
 export const GraderTranscriptEvents = (function () {
   'use strict';
   var G = window.GraderAudio;
@@ -16,7 +17,7 @@ export const GraderTranscriptEvents = (function () {
     return s && s.tr && s.tr.box === box ? s : null;
   }
 
-  function goTo(s: any, ms: number, play: boolean) {
+  function goTo(s: AudioSession, ms: number, play: boolean) {
     s.resumed = null;
     window.GraderAudioPlay.paintResumed(s);
     s.player.previewing = null;
@@ -25,7 +26,7 @@ export const GraderTranscriptEvents = (function () {
     window.GraderAudioPlay.paintTransport(s);
   }
 
-  function pickLine(s: any, i: number) {
+  function pickLine(s: AudioSession, i: number) {
     s.tr.picked = i;
     window.GraderTranscript.paintPicked(s);
   }
@@ -39,14 +40,14 @@ export const GraderTranscriptEvents = (function () {
     return line && box.contains(line) ? Number((line as HTMLElement).dataset.i) : -1;
   }
 
-  function onLine(s: any, el: HTMLElement) {
+  function onLine(s: AudioSession, el: HTMLElement) {
     var i = Number(el.dataset.i);
     pickLine(s, i);
-    if (selectedLine(s.tr.box) >= 0) return; // words were selected: the click only ends the drag
+    if (selectedLine(s.tr.box!) >= 0) return; // words were selected: the click only ends the drag
     goTo(s, Number(el.dataset.at), true);
   }
 
-  function commentWords(s: any) {
+  function commentWords(s: AudioSession) {
     var line = s.tr.flat[s.tr.picked];
     if (!line) return;
     goTo(s, line.at, false);

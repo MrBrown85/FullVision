@@ -31,7 +31,7 @@ export const GraderTranscript = (function () {
   }
 
   /** The teacher's transcript from Demo Mode's store, which keeps both.*/
-  function storedMine(s: any) {
+  function storedMine(s: AudioSession) {
     try {
       if (typeof _isDemoSession !== 'function' || !_isDemoSession()) return null;
       var v = JSON.parse(G.read('gb-student-recordings-' + s.cid) || 'null');
@@ -43,7 +43,7 @@ export const GraderTranscript = (function () {
   }
 
   /** Both transcripts as they stand.*/
-  function load(s: any) {
+  function load(s: AudioSession) {
     var any = window.RecordingData.transcript(s.cid, s.aid, s.sid);
     var students = (s.rec && s.rec.transcript) || (any && any.by === 'students' ? any : null);
     var mine = (any && any.by === 'teacher' ? any : null) || storedMine(s) || mineNow[baseKey(s)] || null;
@@ -68,11 +68,11 @@ export const GraderTranscript = (function () {
   /**
    * Who spoke a part: their names.
    **/
-  function whoOf(s: any, part: any) {
+  function whoOf(s: AudioSession, part: RecPart) {
     var ids = part.speakers && part.speakers.length ? part.speakers : [part.by];
     return ids
       .map((id: string) => {
-        var m = s.members.filter((x: any) => x.id === id)[0];
+        var m = s.members.filter((x: RecMember) => x.id === id)[0];
         return m ? m.name : '';
       })
       .filter(Boolean)
@@ -80,14 +80,14 @@ export const GraderTranscript = (function () {
   }
 
   /** What the panel shows, from the open recording.*/
-  function viewOf(s: any) {
+  function viewOf(s: AudioSession) {
     var tr = s.tr;
     var shows = M.whichShows(tr.students, tr.mine, tr.pick);
     var t = shows === 'students' ? tr.students : shows === 'mine' ? tr.mine : null;
     var lines = (t && t.lines) || [];
     tr.flat = M.flatten(s.parts, lines);
     var pinsBy = M.pinsAt(tr.flat, s.comments || []);
-    var secs = M.sections(s.parts, lines, RM.label, (p: any) => whoOf(s, p)).map(sec => {
+    var secs = M.sections(s.parts, lines, RM.label, (p: RecPart) => whoOf(s, p)).map(sec => {
       var c = RM.colour(s.members, sec.by, null);
       return Object.assign({}, sec, {
         soft: c.soft,
@@ -124,28 +124,28 @@ export const GraderTranscript = (function () {
     return v;
   }
 
-  function q(s: any, sel: string): HTMLElement | null {
+  function q(s: AudioSession, sel: string): HTMLElement | null {
     return (s.tr.box && s.tr.box.querySelector(sel)) as HTMLElement | null;
   }
 
   /** The panel, drawn from the view; the scroll and the focus stay where they were.*/
-  function draw(s: any) {
+  function draw(s: AudioSession) {
     var tr = s.tr;
     var box = tr.box;
     var lines = q(s, '[data-tr-lines]');
     var top = lines ? lines.scrollTop : 0;
     var active = document.activeElement as HTMLElement | null;
     var again =
-      active && box.contains(active) && active.dataset.tr ? active.dataset.tr + '|' + (active.dataset.i || '') : '';
+      active && box!.contains(active) && active.dataset.tr ? active.dataset.tr + '|' + (active.dataset.i || '') : '';
     var v = viewOf(s);
     tr.sig = signature(s, v);
     // html-safe: GraderTranscriptHtml escapes every word with esc; its icons and labels are fixed
-    box.innerHTML = H.panel(v);
+    box!.innerHTML = H.panel(v);
     var now = q(s, '[data-tr-lines]');
     if (now) now.scrollTop = top;
     if (again) {
       var parts = again.split('|');
-      var el = box.querySelector('[data-tr="' + parts[0] + '"]' + (parts[1] ? '[data-i="' + parts[1] + '"]' : ''));
+      var el = box!.querySelector('[data-tr="' + parts[0] + '"]' + (parts[1] ? '[data-i="' + parts[1] + '"]' : ''));
       if (el) (el as HTMLElement).focus({ preventScroll: true });
     }
     tr.lit = -1;
@@ -156,7 +156,7 @@ export const GraderTranscript = (function () {
   /**
    * What the markup was drawn from, to know when it must be drawn again.
    **/
-  function signature(s: any, v: any) {
+  function signature(s: AudioSession, v: any) {
     var tr = s.tr;
     return [
       v.open,
@@ -175,7 +175,7 @@ export const GraderTranscript = (function () {
    * The line being spoken is lit and, when it changes, brought into view inside the panel.
    *
    */
-  function paintLit(s: any, ms: number, follow?: boolean) {
+  function paintLit(s: AudioSession, ms: number, follow?: boolean) {
     var tr = s.tr;
     var lit = M.litAt(tr.flat, ms);
     if (lit === tr.lit) return;
@@ -199,7 +199,7 @@ export const GraderTranscript = (function () {
     box.scrollTop += r.top - b.top - (b.height - r.height) / 3;
   }
 
-  function paintPicked(s: any) {
+  function paintPicked(s: AudioSession) {
     var tr = s.tr;
     var box = q(s, '[data-tr-lines]');
     if (box) {
@@ -254,7 +254,7 @@ export const GraderTranscript = (function () {
     return s && s.tr && baseKey(s) === key ? s : null;
   }
 
-  function start(s: any) {
+  function start(s: AudioSession) {
     var tr = s.tr;
     if (making) return;
     var key = baseKey(s);
@@ -263,12 +263,12 @@ export const GraderTranscript = (function () {
       key: key,
       p: null,
       mb: 0,
-      names: s.parts.map((p: any, i: number) => RM.label(p, i + 1)),
+      names: s.parts.map((p: RecPart, i: number) => RM.label(p, i + 1)),
     };
     var run = making;
     var lang = tr.lang;
     draw(s);
-    R.make(s, lang, (p: any) => {
+    R.make(s, lang, (p: TranscribeProgress) => {
       run.p = p;
       var live = current(key);
       if (live) paintRun(live);
@@ -281,7 +281,7 @@ export const GraderTranscript = (function () {
   /**
    * The words came back: saved for the teacher, shown at once.
    **/
-  function finish(s: any, key: string, run: any, t: RecTranscript) {
+  function finish(s: AudioSession, key: string, run: any, t: RecTranscript) {
     var mine = Object.assign({}, t, { by: 'teacher' });
     mineNow[key] = mine;
     making = null;
@@ -319,7 +319,7 @@ export const GraderTranscript = (function () {
   }
 
   /** The numbers move; the rows are drawn again only when a step changes.*/
-  function paintRun(s: any) {
+  function paintRun(s: AudioSession) {
     var v = viewOf(s);
     if (signature(s, v) !== s.tr.sig) return draw(s);
     var fill = q(s, '[data-tr-fill]');
@@ -335,13 +335,13 @@ export const GraderTranscript = (function () {
     if (fresh) note.textContent = fresh.textContent;
   }
 
-  function setOpen(s: any) {
+  function setOpen(s: AudioSession) {
     s.tr.open = !s.tr.open;
     G.write(OPEN, s.tr.open ? '1' : '0');
     draw(s);
   }
 
-  function setLang(s: any, code: string) {
+  function setLang(s: AudioSession, code: string) {
     s.tr.lang = M.cleanLang(code);
     G.write(LANG + s.cid, s.tr.lang);
   }
