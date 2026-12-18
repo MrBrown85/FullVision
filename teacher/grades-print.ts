@@ -47,7 +47,7 @@ export const GradesPrint = (function () {
      three functions here that read a grade run inside
      ReportScores.withReportScores so nothing else can decide it. */
   var _inReportScores = function <F>(fn: F): F {
-    return (ReportScores as any).scoped('printGrades', fn);
+    return (ReportScores as ReportScoped).scoped('printGrades', fn);
   };
   var buildModel = _inReportScores(buildModelBare);
   var cellText = _inReportScores(cellTextBare);
@@ -1621,7 +1621,7 @@ export const GradesPrint = (function () {
       summary: '',
       print: 'Print',
     });
-    _state.unbind = (PrintBox as any).bind(overlay, _handlers);
+    _state.unbind = (PrintBox as PrintBoxBind).bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
     var first = overlay.querySelector('#pb-sheet [aria-checked="true"]') as HTMLElement | null;

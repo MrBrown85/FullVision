@@ -343,7 +343,7 @@ export const GraderTop = (function () {
      an item shuts the menu and goes on to the dialog's own handling; a
      click anywhere else shuts it. True when the click was only a menu's. */
   function onClick(e: MouseEvent) {
-    var t = e.target as any;
+    var t = e.target as any; // any: the click may land on a node with no `closest` (the code tests for it); typing it as an element makes that test an error
     var btn = t && t.closest ? t.closest('[data-grader-menu]') : null;
     if (btn) {
       var mine = _open && btn.parentElement && btn.parentElement.contains(_open);

@@ -516,3 +516,14 @@ interface GradesModel {
   pages: GradesPage[];
   marks: Array<{ key: string; label: string }>;
 }
+
+/** ReportFeedback as the grade report calls it: forStudent takes its arguments, and the card writers that teacher/report-feedback-cards.ts adds when it loads. */
+type ReportFeedbackCalls = typeof ReportFeedback & {
+  forStudent(cid: string, student: FvStudent, opts: { order?: string }): PrintFeedbackItem[];
+  cardHtml(item: PrintFeedbackItem, opts: { number?: string | number | null; continued?: boolean }): string;
+  observationsCardHtml(
+    list: { date?: string; text?: string; tags?: string[] }[],
+    opts: { number?: string | number | null; continued?: boolean },
+  ): string;
+  termCommentCardHtml(text: string, opts: { number?: string | number | null; continued?: boolean }): string;
+};
