@@ -289,16 +289,24 @@ export const HandoutFiles = (function () {
          unused:  [ picture names no page used ]
          noPage:  true when pictures were picked with no web page } */
   function prepare(files: ArrayLike<File> | null | undefined) {
-    var list = Array.prototype.slice.call(files || []);
+    var list: File[] = Array.prototype.slice.call(files || []);
     var out: {
-      ready: any[];
-      pdfs: any[];
+      ready: {
+        kind: string;
+        title: string;
+        name: string;
+        blob: Blob;
+        bytes: number;
+        missing: string[];
+        web: string[];
+      }[];
+      pdfs: File[];
       refused: { name: string; why: string }[];
       unused: string[];
       noPage: boolean;
     } = { ready: [], pdfs: [], refused: [], unused: [], noPage: false };
-    var pages: { kind: string; file: any }[] = [];
-    var pictureFiles: any[] = [];
+    var pages: { kind: string; file: File }[] = [];
+    var pictureFiles: File[] = [];
     list.forEach(function (f) {
       var k = kindOf(f);
       if (k === 'pdf') out.pdfs.push(f);

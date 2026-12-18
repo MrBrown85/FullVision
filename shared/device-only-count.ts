@@ -175,7 +175,7 @@ const SDK_LOOKS = 24; // two minutes
 
 /** Sentry's SDK has loaded and started (a client), not only sentry-init.js's stand-in, which holds a report until
  * the SDK arrives and drops it if the SDK never does (a content blocker, the network).*/
-function sdkStarted(sentry: any) {
+function sdkStarted(sentry: Window['Sentry']) {
   try {
     return !!(sentry && typeof sentry.getClient === 'function' && sentry.getClient());
   } catch (e) {

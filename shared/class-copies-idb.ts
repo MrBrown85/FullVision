@@ -25,7 +25,7 @@ export type ClassState = {
   dropped: boolean;
   downloading: boolean;
   queued: Set<string>;
-  timer: any;
+  timer: number | null;
   chain: Promise<unknown>;
 };
 
@@ -51,7 +51,7 @@ function closeForGood() {
   closedForGood = true;
   if (db) quiet(() => (db as IDBDatabase).close());
   db = dbP = null;
-  states.forEach(s => (s.queued.clear(), clearTimeout(s.timer)));
+  states.forEach(s => (s.queued.clear(), clearTimeout(s.timer!)));
 }
 
 function open(): Promise<IDBDatabase> {
@@ -122,7 +122,7 @@ function tx(d: IDBDatabase, names: string[], mode: IDBTransactionMode, work: (t:
     t.oncomplete = () => resolve();
     t.onabort = t.onerror = () => reject(t.error || new Error('The saved copies could not be used'));
     work(t);
-  }) as (ok: (v?: any) => void, no: (e: Error | DOMException) => void) => void);
+  }) as (ok: (v?: unknown) => void, no: (e: Error | DOMException) => void) => void);
 }
 
 function removeClass(t: IDBTransaction, cid: string) {
@@ -193,7 +193,7 @@ function drop(cid: string, theirs?: boolean) {
   s.dropped = true;
   s.stored = false;
   s.queued.clear();
-  clearTimeout(s.timer);
+  clearTimeout(s.timer!);
   if (closedForGood) return;
   quiet(() => told(cid));
   if (!theirs) deleteRecords(cid);
@@ -331,7 +331,7 @@ export const ClassCache = {
     const stamp: Stamp = (s.stamp = { owner: what.owner, version: what.version });
     s.stored = true;
     s.queued.clear();
-    clearTimeout(s.timer);
+    clearTimeout(s.timer!);
     let lost = false;
     chained(cid, () =>
       withDb(d =>
@@ -374,7 +374,7 @@ export const ClassCache = {
   /** The class's cache is gone for good (deleted, unlisted, unused 14 days): memory and records.*/
   forget(cid: string) {
     const s = states.get(cid);
-    if (s) clearTimeout(s.timer);
+    if (s) clearTimeout(s.timer!);
     states.delete(cid);
     if (!closedForGood && globalThis.indexedDB) deleteRecords(cid);
   },
@@ -382,7 +382,7 @@ export const ClassCache = {
   /** Every wipe: memory is dropped and the connection closed; the caller deletes the database. A job queued before it
    * never reopens the database. */
   reset() {
-    states.forEach(s => clearTimeout(s.timer));
+    states.forEach(s => clearTimeout(s.timer!));
     states.clear();
     if (db) quiet(() => (db as IDBDatabase).close());
     db = dbP = null;

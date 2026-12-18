@@ -9,9 +9,9 @@ interface Window {
     indexedDbStore: Function;
     release?: Function;
     // shared/supabase.ts reads these before Sign Out.
-    stats(): any;
-    pages(submission?: string): any[];
-    send(opts?: any): Promise<any>;
-    [k: string]: any;
+    stats(): PqStats;
+    pages(submission?: string): any[]; // any: data-bulletins-queue.ts and data-quiz-pictures-send.ts read FvQueuedPage fields (blob, thumb) PqPage lacks
+    send(opts?: PqSendOpts): Promise<PqOut>;
+    [k: string]: any; // any: data*.ts call a dozen more members (add, addHandout, blobs, retry, remove, rekey...) not listed here
   };
 }
