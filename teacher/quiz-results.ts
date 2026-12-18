@@ -86,7 +86,7 @@ export var QuizResults = (function () {
   function model(
     cid: string,
     aid: string,
-    changes: Record<string, QuizWant>,
+    changes?: Record<string, QuizWant>,
     swap?: QuizQuestion[],
   ): QzResultsModel | null {
     var a = _piece(cid, aid);
@@ -1139,7 +1139,7 @@ export var QuizResults = (function () {
    * Open the results of one quiz. opts.onClose runs when it closes.
    *
    */
-  function open(cid: string, aid: string, opts: { onClose?: () => void }) {
+  function open(cid: string, aid: string, opts?: { onClose?: () => void }) {
     if (!_on() || !_piece(cid, aid)) return false;
     close(true);
     var a = _piece(cid, aid);

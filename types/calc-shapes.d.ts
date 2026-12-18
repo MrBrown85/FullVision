@@ -127,7 +127,7 @@ interface CalcQuizQuestion {
   id: string;
   kind: string;
   points?: number | string | null;
-  body?: CalcQuizBody;
+  body?: CalcQuizBody | null;
   for_everyone?: string | null;
   tag_id?: string | null;
   archived_at?: string | null;
@@ -147,7 +147,7 @@ interface CalcQuizKey {
   answer?: any;
   accepted?: unknown[];
   tolerance?: number | string | null;
-  rules?: CalcQuizRules;
+  rules?: CalcQuizRules | null;
 }
 
 /** The marking switches on a key (Spelling, Unit Required, Others, Scoring). */
