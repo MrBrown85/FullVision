@@ -141,7 +141,7 @@ export const MBulletinsEdit = (function () {
    * The bulletin's files still kept. Pure.
    **/
   function keptFiles(b: Bulletin | null, removed?: string[]) {
-    return ((b && b.files) || []).filter((f) => (removed || []).indexOf(f.id) < 0);
+    return ((b && b.files) || []).filter(f => (removed || []).indexOf(f.id) < 0);
   }
 
   /** The bulletin's kept files, each with Remove (taken off at Save). html-safe: titles go through esc.
@@ -214,8 +214,8 @@ export const MBulletinsEdit = (function () {
    **/
   function problemOf(d: BulletinEditDraft, b: Bulletin) {
     const files = keptFiles(b, d.removed)
-      .map((f) => ({ pages: Number(f.page_count) || 1 }))
-      .concat(d.files.map((f) => ({ pages: f.pages.length })));
+      .map(f => ({ pages: Number(f.page_count) || 1 }))
+      .concat(d.files.map(f => ({ pages: f.pages.length })));
     return W.bulletinDraftProblem(Object.assign({}, host!.asDraft(d), { files: files }));
   }
 
@@ -262,7 +262,7 @@ export const MBulletinsEdit = (function () {
     d.busy = true;
     d.msg = '';
     host!.drawWrite();
-    const adds = d.files.map((f) => ({ kind: f.kind, title: f.title, pages: f.pages }));
+    const adds = d.files.map(f => ({ kind: f.kind, title: f.title, pages: f.pages }));
     return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then(out => {
       d.busy = false;
       if (out && out.ok) {

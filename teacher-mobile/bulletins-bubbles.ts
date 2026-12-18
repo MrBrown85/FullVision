@@ -20,6 +20,22 @@
    (Reduce Motion: fades). The feed opens at its newest, at the bottom, with
    Post a Photo and Write a Bulletin under it; a feed already scrolled is left
    where it is. A page of a file opens full size in a sheet. */
+/** A bulletin in the shape s/bulletins-view.ts draws, with the class's own bulletin kept as `src`. */
+interface BubbleItem extends SBulletin {
+  key: string;
+  waiting: boolean;
+  src: Bulletin;
+}
+
+/** What the feed is drawn from (tab-bulletins.ts _drawFeed). */
+interface BubbleDrawInput {
+  cid: string;
+  list: Bulletin[];
+  offered: boolean;
+  noteOf: (id: string) => string;
+  canTakeBack: (key: string) => boolean;
+}
+
 export const MBulletinBubbles = (function () {
   'use strict';
 
@@ -29,7 +45,7 @@ export const MBulletinBubbles = (function () {
   const MC = W.MComponents;
 
   let _cid = '';
-  let _items: any[] = []; // the bulletins as the view draws them, oldest first
+  let _items: BubbleItem[] = []; // the bulletins as the view draws them, oldest first
   let _urls: Record<string, string[]> = {}; // file id → its pages' addresses, as they come
   const _drawn: WeakMap<Element, { bubble: string; under: string }> = new WeakMap();
   let _pinHtml = ''; // the reminder's bar as drawn
@@ -48,7 +64,7 @@ export const MBulletinBubbles = (function () {
   }
 
   /** When a bulletin happened: when it was made, for one still on this phone.*/
-  function timeOf(b: any) {
+  function timeOf(b: Bulletin) {
     return String((b.waiting ? b.created_at : b.posted_at || b.created_at) || '');
   }
 
@@ -56,7 +72,7 @@ export const MBulletinBubbles = (function () {
    * The class's bulletins in the shape s/bulletins-view.js draws, oldest first.
    * Pure. @param list getBulletins' answer
    */
-  function viewList(list: any[]) {
+  function viewList(list: Bulletin[]) {
     return (list || [])
       .slice()
       .sort(function (a, b) {
@@ -79,17 +95,17 @@ export const MBulletinBubbles = (function () {
           posted_at: timeOf(b),
           edited_at: b.edited_at,
           files: (b.files || [])
-            .filter(function (f: any) {
+            .filter(function (f) {
               return b.waiting || f.status === 'ready' || (f.paths || []).length > 0;
             })
-            .map(function (f: any) {
-              return { id: String(f.id), kind: f.kind, title: f.title, page_count: f.page_count };
+            .map(function (f) {
+              return { id: String(f.id), kind: f.kind, title: f.title, page_count: f.page_count } as SBulletinFile;
             }),
           seen: true,
           fresh: false,
           reaction: null,
           src: b,
-        };
+        } as BubbleItem;
       });
   }
 
@@ -97,14 +113,14 @@ export const MBulletinBubbles = (function () {
    * The line under a bubble: html-safe, every word through esc.
    * @param b the class's bulletin @param note a refused delete's sentence, or ''
    **/
-  function underHtml(b: any, note: string, canTakeBack: boolean) {
+  function underHtml(b: Bulletin, note: string, canTakeBack: boolean) {
     const line = MM.seenLine(b);
     const allSeen = !line.waiting && !line.rest && /^Seen by All/.test(line.main);
     const seen = line.waiting
       ? '<span class="m-bulletin-seen is-waiting">Not Sent Yet</span>' +
         (canTakeBack
           ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="take-back" data-key="' +
-            esc(b.key) +
+            esc(b.key!) +
             '">Take It Back</button>'
           : '')
       : // "8 Not Seen" or "All Seen" is all it says; the full count is read out ("Seen by 19 of 27").
@@ -133,7 +149,7 @@ export const MBulletinBubbles = (function () {
   function fileOf(fid: string) {
     for (let i = 0; i < _items.length; i++) {
       const b = _items[i].src;
-      const f = (b.files || []).filter(function (x: any) {
+      const f = (b.files || []).filter(function (x) {
         return String(x.id) === fid;
       })[0];
       if (f) return { b: b, f: f };
@@ -180,13 +196,7 @@ export const MBulletinBubbles = (function () {
   /**
    * The feed, drawn again in place.
    **/
-  function draw(o: {
-    cid: string;
-    list: any[];
-    offered: boolean;
-    noteOf: (id: string) => string;
-    canTakeBack: (key: string) => boolean;
-  }) {
+  function draw(o: BubbleDrawInput) {
     const feed = document.getElementById('m-bulletin-feed');
     if (!feed) return;
     if (o.cid !== _cid) _urls = {};
@@ -213,9 +223,9 @@ export const MBulletinBubbles = (function () {
   /**
    * Each bulletin's bubble and line, in order; the ones new to the feed.
    **/
-  function drawItems(feed: HTMLElement, o: any) {
+  function drawItems(feed: HTMLElement, o: BubbleDrawInput) {
     const had: Record<string, HTMLElement> = {};
-    Array.prototype.forEach.call(feed.querySelectorAll(':scope > .m-bubble-item'), function (n: any) {
+    Array.prototype.forEach.call(feed.querySelectorAll(':scope > .m-bubble-item'), function (n: HTMLElement) {
       had[n.getAttribute('data-id') || ''] = n;
     });
     // No pictures in the drawing: the strips are given theirs (source.known), so a picture that came in
