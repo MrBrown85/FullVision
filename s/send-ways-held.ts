@@ -155,7 +155,7 @@ export const SendWaysHeld = (function () {
 
   /** The files chosen, without any the piece does not take; the line says which were left out and what to do
       instead. A PDF chosen inside the Word flow is the Word file's and goes with Text Editor.*/
-  function keep(send: any, files: any[]) {
+  function keep(send: StudentSendJob, files: any[]) {
     var p = W.piece(send);
     if (!p || !W.kinds(p)) return files;
     var pdf = function (f: any) {

@@ -180,7 +180,7 @@ export const SendWriting = (function () {
   /**
    * Demo Mode's Unsend: the writing sent back as the draft, unless there is a newer draft.
    **/
-  function demoUnsent(S: any, student: any, id: string, rec: any) {
+  function demoUnsent(S: any, student: string, id: string, rec: any) {
     if (!rec || !rec.writing) return;
     S.demoWriting = S.demoWriting || {};
     var key = student + ':' + id;

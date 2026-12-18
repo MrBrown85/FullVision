@@ -138,7 +138,7 @@ export const SendWays = (function () {
   }
 
   /** Whether Use the Camera (and a Retake) is offered on this send.*/
-  function camera(send: any) {
+  function camera(send: StudentSendJob | null) {
     return !send || sendTakes(send, 'photos');
   }
 

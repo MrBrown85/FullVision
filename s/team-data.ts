@@ -1,4 +1,4 @@
-// @ts-check
+import type { StudentPageState } from './student.ts'; // @ts-check
 /* team-data.js — Work Together on the student's page: the student's own group on one piece
    (docs/plans/audio-submissions-plan.md, "The teams seam"). Behind the build flag workTogether.
 
@@ -36,7 +36,7 @@
     'signed_out',
   ];
 
-  var S: any = null; // the page's state (s/student.js), when the page is loaded
+  var S: StudentPageState | null = null; // the page's state (s/student.js), when the page is loaded
 
   /* ── The calls ─────────────────────────────────────────────── */
 

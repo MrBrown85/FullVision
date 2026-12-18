@@ -171,7 +171,7 @@ export const SendWord = (function () {
   /**
    * The file read into writing and its pictures made pages.
    **/
-  function read(send: any, file: any, host: any) {
+  function read(send: any, file: any, host: StudentSendHost) {
     var w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
@@ -291,7 +291,7 @@ export const SendWord = (function () {
     extrasHtml: function (send: StudentSendJob, acceptAll: string, host: StudentSendHost) {
       return V.extrasHtml(send, acceptAll, host.pick);
     },
-    checkHtml: function (send: any, at: any) {
+    checkHtml: function (send: StudentSendJob | null, at: any) {
       return V.checkHtml(send, at, at.pick);
     },
     refusal: V.refusal,

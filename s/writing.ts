@@ -37,7 +37,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
   var SHOW_COUNT = V.SHOW_COUNT;
 
   var S: any = null;
-  var root: any = null;
+  var root: HTMLElement | null = null;
   var sheet: any = null; // the page, kept across paints
   var at: any = null; // the caret, as WritingEdit.caret gives it
   var timer = 0;

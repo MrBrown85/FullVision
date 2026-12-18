@@ -76,7 +76,7 @@ export const SendWordKeep = (function () {
 
   /** The writing kept as the piece's draft, against the draft's revision as it stands, once more if another
       device saved meanwhile. → Promise of true when kept.*/
-  function keep(S: any, send: any, host: any) {
+  function keep(S: StudentPageState, send: any, host: StudentSendHost) {
     var D = window.WritingDrafts;
     var word = send.word;
     var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
