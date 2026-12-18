@@ -10,8 +10,8 @@ describe('reporting-term-presets', () => {
   /**
    * Surrey and Campbell River secondary schools' reporting periods as presets
    * (shared/reporting-term-presets.ts; docs/DECISIONS.md "Reporting periods").
-   * Grandview Heights is the default: a new class starts with its terms, and
-   * the Class Settings editor fills rows from any listed school.
+   * No school is the default: a new class starts with no terms, and the Class
+   * Settings editor fills rows from any listed school.
    */
 
   const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
@@ -59,16 +59,15 @@ describe('reporting-term-presets', () => {
   });
 
   describe('the preset data', () => {
-    it('covers 2026-2027 with Grandview Heights first and as the default', () => {
+    it('covers 2026-2027, by district, with no school as the default', () => {
       expect(REPORTING_TERM_PRESETS.schoolYear).toBe('2026-2027');
-      expect(REPORTING_TERM_PRESETS.defaultSchool).toBe('grandviewheights');
+      expect(REPORTING_TERM_PRESETS.defaultSchool).toBeUndefined();
       const schools = reportingTermSchools();
-      expect(schools[0].id).toBe('grandviewheights');
       expect(schools.length).toBeGreaterThanOrEqual(5);
       // Grouped by district in the presets' order; by name inside each.
       expect([...new Set(schools.map(s => s.district))]).toEqual(['surrey', 'campbellriver']);
       REPORTING_TERM_PRESETS.districts.forEach(d => {
-        const names = schools.filter(s => s.district === d.id && s.id !== 'grandviewheights').map(s => s.name);
+        const names = schools.filter(s => s.district === d.id).map(s => s.name);
         expect(names, d.id).toEqual(names.slice().sort());
       });
     });
@@ -143,7 +142,7 @@ describe('reporting-term-presets', () => {
       expect(reportingSchoolYear('')).toBeNull();
       expect(reportingTermPreset('grandviewheights', '2027-09-01')).toBeNull();
       expect(reportingTermPreset('no-such-school', IN_YEAR)).toBeNull();
-      expect(reportingTermPreset(null, IN_YEAR)[0].label).toBe('Term 1');
+      expect(reportingTermPreset(null, IN_YEAR)).toBeNull();
     });
   });
 
@@ -196,6 +195,10 @@ describe('reporting-term-presets', () => {
     });
 
     it('fills the rows from the chosen school and saves them', async () => {
+      // Nothing is filled until a school is picked.
+      act('cmTermSchoolPreset');
+      expect(draft().rows).toEqual([]);
+      DashClassManager.handleChange({ dataset: { actionChange: 'cmTermSchool' }, value: 'grandviewheights' });
       act('cmTermSchoolPreset');
       expect(draft().rows.map(r => r.ends_on)).toEqual(['2026-11-27', '2027-01-26', '2027-04-23', '2027-06-24']);
       act('cmTermSave');
@@ -210,7 +213,7 @@ describe('reporting-term-presets', () => {
     });
   });
 
-  describe('a new class starts with the default school terms', () => {
+  describe('a new class starts with no school', () => {
     var originals;
     var calls;
 
@@ -240,7 +243,7 @@ describe('reporting-term-presets', () => {
       DashClassManager.resetState();
     });
 
-    it('gives a wizard-created class Grandview Heights terms for the current year', async () => {
+    it('gives a wizard-created class no terms, so no school’s name prints on its reports', async () => {
       saveCourses({});
       DashClassManager.resetState();
       DashClassManager.configure({ activeCourse: null, onRender() {}, onCourseChange() {} });
@@ -255,13 +258,8 @@ describe('reporting-term-presets', () => {
 
       const cid = Object.keys(COURSES).find(id => COURSES[id].name === 'Custom 8');
       expect(cid).toBeTruthy();
-      const expected = reportingTermPreset('grandviewheights', getTodayStr());
-      if (expected) {
-        expect(getReportingTerms(cid)).toEqual(expected);
-      } else {
-        // Outside 2026-27 the presets don't apply and the class starts with none.
-        expect(getReportingTerms(cid)).toEqual([]);
-      }
+      expect(getReportingTerms(cid)).toEqual([]);
+      expect(reportingTermsSchoolMatch(getReportingTerms(cid))).toBeNull();
       expect(calls).toEqual([]);
     });
   });

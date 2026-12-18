@@ -99,11 +99,12 @@ test('Name Your Class: the Letter description, Reporting Terms and Counts As for
     'A letter grade and % on the BC scale: A, B, C+, C and C–. Under 50% shows IE (Insufficient Evidence) until the course ends, then F.',
   );
   await expect(page.locator('.cw-set-row', { hasText: 'Reporting Terms' })).toContainText(
-    'Grandview Heights Secondary, 4 terms',
+    'None yet. Pick your school or add your own dates.',
   );
   // Change opens Class Settings' own Reporting Terms section (2026-11-27).
   await page.getByRole('button', { name: 'Change Reporting Terms' }).click();
-  await expect(page.locator('.cw-set-panel .cm-term-tile').first()).toContainText('Sep 8 – Nov 27');
+  await expect(page.locator('.cw-set-panel .cm-term-school-select')).toHaveValue('');
+  await expect(page.locator('.cw-set-panel').getByRole('button', { name: 'Create New' })).toBeVisible();
   await expect(page.locator('.cw-set-panel')).not.toContainText('once the class is made');
   await expect(page.locator('.cw-set-row', { hasText: 'Counts As' })).toContainText('BC Letter Bands');
 });

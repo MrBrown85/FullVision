@@ -30,9 +30,15 @@ async function toNameYourClass(page) {
 
 const termsRow = page => page.locator('.cw-set-row', { hasText: 'Reporting Terms' }).locator('.cw-set-value');
 const panel = page => page.locator('.cw-set-panel');
+const NONE = 'None yet. Pick your school or add your own dates.';
+// Takes a school's dates, as a teacher does: no class starts with a school.
+async function useSchool(page, id) {
+  await panel(page).locator('.cm-term-school-select').selectOption(id);
+  await expect(panel(page).locator('.cm-term-row')).not.toHaveCount(0);
+}
 const createBtn = page => page.locator('[data-action="cwFinishCreate"]');
 
-test('picks another school, edits a date, and Class Settings shows those dates once the class is made', async ({
+test('starts with no school; picks one, edits a date, and Class Settings shows those dates once the class is made', async ({
   page,
 }) => {
   test.setTimeout(process.env.FV_SLOW ? 90_000 : 30_000);
@@ -47,20 +53,20 @@ test('picks another school, edits a date, and Class Settings shows those dates o
   }, school[1].ends_on);
 
   await toNameYourClass(page);
-  await expect(termsRow(page)).toHaveText('Grandview Heights Secondary, 4 terms');
+  await expect(termsRow(page)).toHaveText(NONE);
+  await expect(createBtn(page)).toBeEnabled();
   await page.getByRole('button', { name: 'Change Reporting Terms' }).click();
-  // Class Settings' own section: Dates From, Create New, the tiles and Edit Dates.
+  // Class Settings' own section: Dates From, with no school picked, and Create New.
   const dates = panel(page).locator('.cm-term-school-select');
-  await expect(dates).toHaveValue('grandviewheights');
-  await expect(panel(page).locator('.cm-term-tile')).toHaveCount(4);
+  await expect(dates).toHaveValue('');
+  await expect(dates.locator('option:checked')).toHaveText('Choose a School or Class');
+  await expect(panel(page).locator('.cm-term-tile')).toHaveCount(0);
   await expect(panel(page).getByRole('button', { name: 'Create New' })).toBeVisible();
-  await expect(panel(page).getByRole('button', { name: 'Edit Dates' })).toBeVisible();
   // Step 2's This Class Runs is the only one.
   await expect(page.getByRole('radiogroup', { name: 'This Class Runs' })).toHaveCount(1);
 
+  // Nothing to replace, so the pick fills the dates with no second button.
   await dates.selectOption('earlmarriott');
-  await expect(panel(page).locator('.cm-term-school-preview')).toContainText('Earl Marriott Secondary:');
-  await panel(page).locator('[data-action="cmTermSchoolPreset"]').click();
   await expect(termsRow(page)).toHaveText('Earl Marriott Secondary, 4 terms');
   await expect(panel(page).getByRole('button', { name: 'Save Terms' })).toHaveCount(0);
 
@@ -99,15 +105,19 @@ test('picks another school, edits a date, and Class Settings shows those dates o
 test('This Class Runs cuts the school’s terms in place and keeps its focus', async ({ page }) => {
   test.setTimeout(process.env.FV_SLOW ? 90_000 : 30_000);
   await enterDemo(page);
-  test.skip(!(await page.evaluate(() => reportingTermPreset(null))), 'The Surrey presets cover this school year only.');
+  test.skip(
+    !(await page.evaluate(() => reportingTermPreset('grandviewheights'))),
+    'The Surrey presets cover this school year only.',
+  );
   await toNameYourClass(page);
   await page.getByRole('button', { name: 'Change Reporting Terms' }).click();
-  await expect(panel(page).locator('.cm-term-tile')).toHaveCount(4);
+  await useSchool(page, 'grandviewheights');
+  await expect(panel(page).locator('.cm-term-row')).toHaveCount(4);
   const s2 = page.getByRole('radiogroup', { name: 'This Class Runs' }).getByRole('radio', { name: 'Semester 2' });
   await s2.click();
   await expect(termsRow(page)).toHaveText('Grandview Heights Secondary, 2 terms');
-  await expect(panel(page).locator('.cm-term-tile')).toHaveCount(2);
-  await expect(panel(page).locator('.cm-term-view-foot')).toContainText('Report 3–4');
+  await expect(panel(page).locator('.cm-term-row')).toHaveCount(2);
+  await expect(panel(page)).toContainText('Report 3–4');
   await expect(s2).toBeFocused();
   await expect(page.locator('#cw-rail-sub')).toContainText('Semester 2');
 });
@@ -124,7 +134,7 @@ for (const wide of [false, true]) {
     if (wide) await page.addStyleTag({ content: WIDE_FONT });
     await toNameYourClass(page);
     await page.getByRole('button', { name: 'Change Reporting Terms' }).click();
-    await panel(page).getByRole('button', { name: 'Edit Dates' }).click();
+    await useSchool(page, 'grandviewheights');
     await expect(panel(page).locator('.cm-term-row')).not.toHaveCount(0);
     for (const width of [744, 820, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -141,3 +151,26 @@ for (const wide of [false, true]) {
     }
   });
 }
+
+test('a class made without picking a school has no terms, and no school’s name on its reports', async ({ page }) => {
+  test.setTimeout(process.env.FV_SLOW ? 90_000 : 30_000);
+  await enterDemo(page);
+  await toNameYourClass(page);
+  await page.locator('#cm-new-name').fill('Science 9 No School');
+  await createBtn(page).click();
+  await page.getByRole('tab', { name: /^Reporting Terms/ }).click();
+  await expect(page.locator('.cm-term-school-select')).toHaveValue('');
+  await expect(page.locator('.cm-term-tile')).toHaveCount(0);
+  const made = await page.evaluate(() => {
+    const cid = Object.keys(COURSES).find(id => COURSES[id].name === 'Science 9 No School');
+    return { terms: getReportingTerms(cid), school: reportingTermsSchoolMatch(getReportingTerms(cid)) };
+  });
+  expect(made).toEqual({ terms: [], school: null });
+
+  // This Class Runs is chosen first here too: the school picked next is cut to that semester.
+  await page.getByRole('radiogroup', { name: 'This Class Runs' }).getByRole('radio', { name: 'Semester 2' }).click();
+  await page.locator('.cm-term-school-select').selectOption('earlmarriott');
+  await page.locator('[data-action="cmTermSchoolPreset"]').click();
+  await page.locator('[data-action="cmTermSave"]').click();
+  await expect(page.locator('.cm-term-tile')).toHaveCount(2);
+});

@@ -37,6 +37,7 @@ interface CtOwnSet {
 interface CtDraft {
   key: string;
   active: () => boolean;
+  span: () => string;
   saved: () => CtTerm[];
   redraw: () => void;
   changed: () => void;
