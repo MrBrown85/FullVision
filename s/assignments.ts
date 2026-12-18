@@ -239,7 +239,7 @@
     test: {
       viewOf: viewOf,
       rowView: function (p: SvPiece) {
-        return StudentPageView.rowView(p, undefined!); // bug?: the second argument (the view) is left out; timeStatus reads it for a due piece that is not late
+        return (StudentPageView.rowView as (p: SvPiece) => unknown)(p); // bug?: the second argument (the view) is left out; timeStatus reads it for a due piece that is not late
       },
       counts: function (v: SvView) {
         return StudentPageView.counts(v);

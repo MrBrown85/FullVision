@@ -17,11 +17,11 @@ export const StudentPageReflections = (function () {
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  var DAY: Intl.DateTimeFormatOptions;
-  var NEXT_ARROW: string;
-  var SEP: string;
-  var fmtDate: (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) => string;
-  var pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
+  var DAY: Intl.DateTimeFormatOptions,
+    NEXT_ARROW: string,
+    SEP: string,
+    fmtDate: (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) => string,
+    pieceIn: <T extends { id?: unknown }>(pieces: T[], id: unknown) => T | null;
   function configure(h: Partial<ReflectionsDeps>) {
     if ('DAY' in h) DAY = h.DAY!;
     if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW!;

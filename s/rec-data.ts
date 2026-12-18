@@ -400,9 +400,8 @@ export const RecData = (function () {
   };
 
   var api: Record<string, any> = { demo: demo, presets: Object.keys(PRESETS) }; // any: the seam's calls are made by name from demoApi's keys; callers read each reply as the seam's own type (RecPart, Recording, RecListRow), and typing the map by key shows about fifteen mismatches in other files
-  var apiByName = api as Record<string, unknown>;
   Object.keys(demoApi).forEach(function (name) {
-    apiByName[name] = function () {
+    api[name] = function () {
       var args = arguments as ArrayLike<unknown> as unknown[];
       return new Promise(function (resolve, reject) {
         if (isDemo()) {

@@ -19,6 +19,9 @@
 /** A refusal on its way: an Error that may carry the server's code and when to try again. */
 type RecRefusal = Error & { code?: string; retryAfter?: number };
 
+/** The answer of a split: the two halves, and whether it was already done. */
+type RecSplit = { first: RecPart; second: RecPart; replayed?: boolean };
+
 export const RecShape = (function () {
   var REFUSALS = [
     'locked', // sent already: Unsend to change it
@@ -109,8 +112,8 @@ export const RecShape = (function () {
   }
 
   /** A Recording with every field the screens read.*/
-  function recording(raw: Partial<Recording> | null | undefined) {
-    var r: Partial<Recording> = raw || {};
+  function recording(r: Partial<Recording> | null | undefined) {
+    r = r || {};
     var status = ['draft', 'sent', 'returned', 'revise'].indexOf(r.status as string) >= 0 ? r.status : 'none';
     return Object.assign({}, r, {
       assessmentId: String(r.assessmentId || ''),
@@ -138,8 +141,8 @@ export const RecShape = (function () {
   }
 
   /** A list row with every field the screens read.*/
-  function listRow(raw: Partial<RecListRow> | null | undefined) {
-    var x: Partial<RecListRow> = raw || {};
+  function listRow(x: Partial<RecListRow> | null | undefined) {
+    x = x || {};
     var s: Partial<RecListRow['summary']> = x.summary || {};
     return Object.assign({}, x, {
       assessmentId: String(x.assessmentId || ''),
@@ -164,10 +167,14 @@ export const RecShape = (function () {
     if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink')
       return recording(v as Partial<Recording>);
     if (name === 'addPart' || name === 'updatePart') return v ? part(v as RecPart) : v;
-    if (name === 'splitPart') {
-      var sp = v as { first: RecPart; second: RecPart; replayed?: boolean } | null;
-      return sp ? { first: part(sp.first), second: part(sp.second), replayed: !!sp.replayed } : v;
-    }
+    if (name === 'splitPart')
+      return v
+        ? {
+            first: part((v as RecSplit).first),
+            second: part((v as RecSplit).second),
+            replayed: !!(v as RecSplit).replayed,
+          }
+        : v;
     return v;
   }
 

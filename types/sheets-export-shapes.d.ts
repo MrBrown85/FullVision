@@ -584,7 +584,7 @@ interface ExAnswerJson {
 interface ObListener {
   type: string;
   /** The handlers read different event kinds (click, input, key, a custom event), so each is typed by its own. */
-  handler: (e: any) => void;
+  handler(e: Event): void;
   options?: boolean | AddEventListenerOptions;
 }
 

@@ -16,7 +16,8 @@
    Demo Mode asks nothing: there is no teacher to change anything. */
 export const StudentPageReread = (function () {
   'use strict';
-  const SP = window.StudentPage;
+  const w = window;
+  const SP = w.StudentPage;
   const SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1, not_found: 1 };
   const TABS = { assignments: 1, learning: 1 };
 
@@ -77,11 +78,11 @@ export const StudentPageReread = (function () {
   function apply(res: StudentRouteReply) {
     let read: ReturnType<typeof StudentData.fromServer>;
     try {
-      read = StudentData.fromServer(res as SdSrvReply);
+      read = w.StudentData.fromServer(res as SdSrvReply);
     } catch (e) {
       return; // a reply the page cannot read: the page stays as it was
     }
-    StudentData.use(read);
+    w.StudentData.use(read);
     S.reply = res as SvReplyPage;
     S.page = read;
     readPage = read;

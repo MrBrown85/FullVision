@@ -89,21 +89,22 @@ export const StudentMotion = (function () {
     }
   }
 
-  function keyOf(st: MotionState | null) {
-    let s = (st || {}) as MotionState;
-    let screen = String(s.screen || '');
+  function keyOf(s: MotionState | null) {
+    let screen = String((s && s.screen) || '');
     let over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
             // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.js).
-            return !!s[k] && !(k === 'work' && s.work === s.feedback && window.FbRubric && FbRubric.drewTabs(s.work));
+            return (
+              !!s![k] && !(k === 'work' && s!.work === s!.feedback && window.FbRubric && FbRubric.drewTabs(s!.work))
+            );
           }).join('+')
         : '';
     return {
       screen: screen,
       layer: screen + (over ? ':' + over : ''),
-      tab: String(s.tab || ''),
-      segment: String(s.segment || ''),
+      tab: String(s!.tab || ''),
+      segment: String(s!.segment || ''),
       page: !STILL.test(screen),
     };
   }
@@ -270,22 +271,20 @@ export const StudentMotion = (function () {
   function follow(come: HTMLElement | null) {
     if (!come) return;
     let y0 = window.scrollY;
-    let cur = run!;
-    cur.onScroll = function () {
+    run!.onScroll = function () {
       come.style.top = y0 - window.scrollY + 'px';
     };
-    window.addEventListener('scroll', cur.onScroll, { passive: true });
+    window.addEventListener('scroll', run!.onScroll, { passive: true });
   }
 
   /** The new screen's real parts are unseen while the move plays (from the moment it is at).*/
   function hideParts(parts: Element[]) {
-    let cur = run!;
-    if (!cur.come) return;
-    let at = cur.lead && typeof cur.lead.currentTime === 'number' ? cur.lead.currentTime : 0;
+    if (!run!.come) return;
+    let at = run!.lead && typeof run!.lead.currentTime === 'number' ? run!.lead.currentTime : 0;
     parts.forEach(function (p) {
-      let a = p.animate(HIDE, cur.opts);
+      let a = p.animate(HIDE, run!.opts);
       a.currentTime = at;
-      cur.anims.push(a);
+      run!.anims.push(a);
     });
   }
 

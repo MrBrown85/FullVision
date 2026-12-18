@@ -32,7 +32,8 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 (function () {
   'use strict';
 
-  var SP = window.StudentPage;
+  var w = window;
+  var SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
   var S: StudentPageState | null = null; // the page's state (student.js)
@@ -69,7 +70,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /** The number on the icon, now.
    **/
   function sync(state: StudentPageState) {
-    var AB = window.AppBadge;
+    var AB = w.AppBadge;
     if (!AB) return;
     var on = kept();
     if (!AB.isOn(!!on)) {
@@ -83,7 +84,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /* What Settings draws (s/settings.js iconCountHtml), or null: not the
      installed app, or nobody signed in. */
   SP.iconCountView = function () {
-    var AB = window.AppBadge;
+    var AB = w.AppBadge;
     if (!AB || !AB.offered('student') || kept() === null) return null;
     return { on: AB.isOn(!!kept()), busy: busy, line: AB.line({}) };
   };
@@ -97,7 +98,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /* The switch tapped. On asks the permission now, inside the tap (iPhone
      asks only then), then counts; off takes the number away. */
   function flip() {
-    var AB = window.AppBadge;
+    var AB = w.AppBadge;
     if (!AB || busy || kept() === null) return;
     if (AB.isOn(!!kept())) {
       SP.iconCount(false);

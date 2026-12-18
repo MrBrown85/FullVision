@@ -24,8 +24,6 @@
    pressed marks change in place, without a paint. */
 import { BuildFlags } from '../shared/build-flags.ts';
 import type { StudentWriting } from './student.ts';
-import type { WritingPoint } from './writing-edit.ts';
-import type { WritingDoc } from '../types/strict/L0-04';
 
 (function () {
   'use strict';
@@ -42,7 +40,7 @@ import type { WritingDoc } from '../types/strict/L0-04';
   var S = null as AssignmentsUiState | null;
   var root: HTMLElement | null = null;
   var sheet: HTMLElement | null = null; // the page, kept across paints
-  var at: WritingPoint | null = null; // the caret, as WritingEdit.caret gives it
+  var at: import('./writing-edit.ts').WritingPoint | null = null; // the caret, as WritingEdit.caret gives it
   var timer = 0;
   var firstUnsaved = 0;
 
@@ -184,7 +182,10 @@ import type { WritingDoc } from '../types/strict/L0-04';
   /**
    * Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question.
    **/
-  function otherDevice(w: StudentWriting, draft: { body: WritingDoc; rev: number } | null | undefined) {
+  function otherDevice(
+    w: StudentWriting,
+    draft: { body: import('../types/strict/L0-04').WritingDoc; rev: number } | null | undefined,
+  ) {
     var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
@@ -192,7 +193,7 @@ import type { WritingDoc } from '../types/strict/L0-04';
     if (current(w)) StudentPage.paint('#sp-wr-ask-title');
   }
 
-  function useOther(w: StudentWriting, theirs: { doc: WritingDoc; rev: number }) {
+  function useOther(w: StudentWriting, theirs: { doc: import('../types/strict/L0-04').WritingDoc; rev: number }) {
     w.doc = theirs.doc;
     w.rev = theirs.rev;
     w.savedText = JSON.stringify(theirs.doc);

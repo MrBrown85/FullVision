@@ -19,23 +19,23 @@ interface StudentRouteReply {
   enrollment?: string;
   student?: { first_name?: string; enrollment_id?: string } | null;
   course?: { name?: string; block?: string } | null;
-  also_present?: any;
+  also_present?: unknown;
   retry_after?: number;
   /** What a route adds that this page reads by name (a page reply's assessments, a `seen` list, the lock, …). */
-  questionnaires?: any[];
+  questionnaires?: StudentFormRow[];
   submitted_at?: string;
   retry_after_s?: number;
-  parts?: any[];
-  context?: Record<string, any>;
+  parts?: SqPart[];
+  context?: Record<string, unknown>;
   session_token?: string | null;
   expires_at?: string | null;
   enrollment_id?: string;
   assessments?: Array<StudentPageAssessment & { sent?: StudentWorkSent | null }>;
   files?: StudentSendFileLink[];
   team?: TeamServerState;
-  reflection?: any;
+  reflection?: FbReflection;
   url?: string;
-  pages?: any[];
+  pages?: HoLink[];
   original?: boolean;
   closed_on?: string;
   finish_by?: string;
@@ -462,7 +462,7 @@ interface SvView {
   learning: SvLearning | null;
   reflectOn: boolean;
   /** The bulletins the server sent, when the class has them (s/bulletins.ts). */
-  bulletins?: any;
+  bulletins?: any; // any: the teacher's preview builds list rows without seen_at and reaction (teacher/preview-student.ts _bulletinsOf), which the student page's SBulletinsModel requires
 }
 
 /** One questionnaire in a view (shared/student-view.ts): when it opens, closes and was sent are days or ''. */
@@ -499,7 +499,7 @@ interface SvUi {
   waiting?: boolean;
   note?: string;
   course?: { name?: string; block?: string } | null;
-  iconCount?: any;
+  iconCount?: { on: boolean; busy: boolean; line: string } | null;
   quizWaiting?: number;
   /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.ts). */
   work?: string;

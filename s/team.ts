@@ -150,7 +150,7 @@ interface TeamScreen {
   /** A refusal: said in plain words where the student pressed.*/
   function refused(aid: string) {
     return function (err: unknown) {
-      var text = W.TeamModel.message(err);
+      var text = W.TeamModel.message(err as Error);
       if (S && S.team && S.team.aid === aid) {
         S.team.msg = text;
         S.team.busy = false;

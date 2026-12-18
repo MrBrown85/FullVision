@@ -413,7 +413,7 @@ interface StudentPageExtras {
   quizWaiting: () => number;
   bulletinsOf: (state: StudentPageState) => unknown;
   bulletinNews: (state: StudentPageState) => Record<string, number> | null;
-  iconCountView: (state: StudentPageState) => unknown;
+  iconCountView: (state: StudentPageState) => { on: boolean; busy: boolean; line: string } | null;
 }
 
 /** A page reply as the Assignments screen reads it: the pieces, each with the grade it may hold. */
