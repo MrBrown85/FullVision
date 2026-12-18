@@ -108,6 +108,15 @@ jobs:
       - name: Check that checked files stay checked
         run: npm run typecheck:ratchet
 
+      # The edge functions in supabase/functions/, under Deno's own types and
+      # the packages they import (supabase/deno-check.jsonc): a strict type
+      # check, then Deno's recommended lint. Either failing fails the job.
+      # tsconfig.json and eslint.config.mjs leave supabase/ out; their
+      # settings are the browser's. The script fetches Deno 2.9.9 itself,
+      # here only, so the other jobs' npm ci stays the size it was.
+      - name: Check and lint the edge functions
+        run: npm run check:edge
+
       # Fails when a count of the eight code-quality debts on the Board rose
       # (copied helpers, HTML from text, two spellings, strict type errors,
       # clearProfCache callers, typeof load checks, !important, var). Compared

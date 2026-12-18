@@ -1,0 +1,31 @@
+// The type check and lint for the edge functions (npm run check:edge; CI's checks job).
+//
+// Named deno-check.jsonc, not deno.json, so neither Deno nor the Supabase CLI ever finds it on its own:
+// a deploy bundles each function exactly as before. The app's tsconfig.json and eslint.config.mjs leave
+// supabase/ out, because their settings (DOM types, Node globals, the browser files' rules) don't fit Deno.
+{
+  // Nothing written next to the code. The two remote imports are pinned by version in the code itself
+  // (postgresjs v3.4.5 in _shared/db-login.ts, web-push 3.6.7 in badge-push/index.ts).
+  "lock": false,
+  "nodeModulesDir": "none",
+  "compilerOptions": {
+    "strict": true
+  },
+  "lint": {
+    "include": ["functions/"],
+    "rules": {
+      "tags": ["recommended"],
+      "exclude": [
+        // Imports name their source and version inline. Moving them into an import map would change how
+        // each function is bundled at deploy.
+        "no-import-prefix",
+        // The control-character patterns are deliberate: they strip or refuse control characters in
+        // names, links and file names (original-routes.ts, rec-shape.ts, writing-routes.ts).
+        "no-control-regex",
+        // Route runners and storage calls stay async with no await so that a check that throws becomes a
+        // rejected promise the caller handles, never a throw out of a call that looks like it returns one.
+        "require-await"
+      ]
+    }
+  }
+}

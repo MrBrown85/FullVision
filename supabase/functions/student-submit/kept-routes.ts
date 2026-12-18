@@ -99,7 +99,7 @@ function checkedPath(r: Json, submission: string, kind: KeptKind): string {
   return r.path as string;
 }
 
-export function makeKeptRoutes(opts: OriginalOptions) {
+export function makeKeptRoutes(opts: Omit<OriginalOptions, 'whoIs'>) {
   const { db, store, log } = opts;
   const { after } = opts.removal;
 
