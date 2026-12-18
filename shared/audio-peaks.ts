@@ -130,7 +130,7 @@ export const AudioPeaks = (function () {
   /** One context for decoding, made on first use. */
   function context() {
     if (ctx) return ctx;
-    var w = window as any;
+    var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
     var Ctx = w.AudioContext || w.webkitAudioContext;
     if (!Ctx) throw decodeError('This device cannot read recordings.');
     ctx = new Ctx() as AudioContext;

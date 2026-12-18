@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-trim.js — silence trimmed for you (artboard 42; docs/plans/audio-submissions-plan.md,
    slice A3). After a take, Listen Back takes off the quiet at its start and
    end that AudioPeaks reported (`lead`, `tail`), says how much in "Trimmed 0:04
@@ -12,30 +13,32 @@
    s/rec-flow.js calls `apply` once a part is up. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
+import type { RecTake, RecPending } from './rec-flow.ts';
 export const RecTrim = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   /** What would be trimmed from a take, or null: { keep, gone }.*/
-  function of(take: any) {
+  function of(take: RecTake | RecPending | null) {
     if (!take || take.pending || take.trimOff) return null;
     return window.RecEditMath.silence(take.ms || 0, take.lead || 0, take.tail || 0);
   }
 
   /** The kept ranges of a take as it will be played and saved.*/
-  function keepOf(take: any) {
+  function keepOf(take: RecTake) {
     var t = of(take);
     return t ? t.keep : [[0, take.ms]];
   }
 
   /** The length of a take as it will be kept.*/
-  function lengthOf(take: any) {
+  function lengthOf(take: RecTake) {
     var t = of(take);
     return t ? Math.max(0, take.ms - t.gone) : take.ms;
   }
 
   /** The notice under the voice note.*/
-  function html(R: any) {
+  function html(R: RecScreen) {
     var t = of(R.take);
     if (!t) return '';
     return (
@@ -53,7 +56,7 @@ export const RecTrim = (function () {
   /**
    * A part has just gone up: its trim is saved. Resolves with the part either way.
    **/
-  function apply(aid: string, take: any, part: any) {
+  function apply(aid: string, take: RecTake, part: RecPart) {
     var t = of(take);
     if (!t) return Promise.resolve(part);
     return window.RecData.updatePart(aid, part.id, { keep: t.keep }).then(
@@ -68,10 +71,10 @@ export const RecTrim = (function () {
       var R = S && S.screen === 'rec' && S.rec;
       if (act !== 'rec-trim-undo' || !R || !R.take) return;
       window.RecPlay.stop();
-      R.take.trimOff = true;
+      (R.take as RecTake).trimOff = true;
       window.RecStudent.paint('#sp-rec-title');
     },
-    share: function (state: any) {
+    share: function (state) {
       S = state;
     },
   });

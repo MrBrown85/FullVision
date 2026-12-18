@@ -14,7 +14,7 @@
 export const RecPlay = (function () {
   'use strict';
 
-  var cur: { key: string; player: any; total: number; off: Function; root: Element | null } | null = null;
+  var cur: { key: string; player: AudioPlayerApi; total: number; off: () => void; root: Element | null } | null = null;
   var host: Element | null = null;
   var rate = 1;
 
@@ -30,7 +30,7 @@ export const RecPlay = (function () {
     var total = cur ? cur.total : 0;
     var q =
       '[data-play="' + key + '"],[data-ptime="' + key + '"],[data-pbars="' + key + '"],[data-pwords="' + key + '"]';
-    host.querySelectorAll(q).forEach(function (el: any) {
+    host.querySelectorAll<HTMLElement>(q).forEach(function (el: HTMLElement) {
       if (el.dataset.play) el.classList.toggle('is-playing', playing);
       if (el.dataset.play) el.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + (el.dataset.name || ''));
       if (el.dataset.ptime) el.textContent = fmt(ms) + ' / ' + fmt(total);
@@ -56,10 +56,10 @@ export const RecPlay = (function () {
     show(c.key, 0, false);
   }
 
-  function oneSource(part: any, urls: Record<string, string>) {
+  function oneSource(part: RecPart, urls: Record<string, string>) {
     return {
       segments: window.RecordingModel.segments([part]),
-      urlOf: function (p: any) {
+      urlOf: function (p: RecPart) {
         return urls[p.id];
       },
     };
@@ -69,7 +69,11 @@ export const RecPlay = (function () {
    * Starts or pauses the source with this key. `source()` gives { segments, urlOf }, and is called only to start. `from` (ms) is where a new start begins.
    *
    */
-  function toggle(key: string, source: () => { segments: any[]; urlOf: (p: any) => string }, from?: number) {
+  function toggle(
+    key: string,
+    source: () => { segments: AudioSegment[]; urlOf: (p: RecPart) => string },
+    from?: number,
+  ) {
     if (cur && cur.key === key) {
       cur.player.toggle();
       show(key, cur.player.time(), cur.player.playing());
@@ -115,7 +119,11 @@ export const RecPlay = (function () {
   /**
    * Plays the source with this key from `ms` (the transcript's line pressed): started, or moved and kept playing.
    **/
-  function playFrom(key: string, source: () => { segments: any[]; urlOf: (p: any) => string }, ms: number) {
+  function playFrom(
+    key: string,
+    source: () => { segments: AudioSegment[]; urlOf: (p: RecPart) => string },
+    ms: number,
+  ) {
     if (!cur || cur.key !== key) return toggle(key, source, ms);
     cur.player.seek(ms);
     if (!cur.player.playing()) Promise.resolve(cur.player.play()).then(null, function () {});

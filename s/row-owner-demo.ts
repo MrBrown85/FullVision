@@ -25,7 +25,13 @@ export const RowOwnerDemo = (function () {
   }
 
   function criterion(id: string, name: string, words: string[]) {
-    var c: Record<string, any> = { id: id, name: name, weight: 1, tag_ids: ['demo-com'], checks: [] };
+    var c: Record<string, string | number | string[]> = {
+      id: id,
+      name: name,
+      weight: 1,
+      tag_ids: ['demo-com'],
+      checks: [],
+    };
     words.forEach(function (w, i) {
       c['level_' + (i + 1) + '_value'] = i + 1;
       c['level_' + (i + 1) + '_descriptor'] = w;
@@ -59,7 +65,7 @@ export const RowOwnerDemo = (function () {
    *  @param me the sample student's enrollment id */
   function piece(me: string) {
     var level = { value: 3, modifier: 0, comment: null, beyond: null };
-    var criteria: Record<string, any> = {};
+    var criteria: Record<string, typeof level> = {};
     criteria[NOTES] = level;
     criteria[SIMULATION] = level;
     // Cece and her partner, as the teacher's Pairs: the notes marked for each, the simulation for the pair.

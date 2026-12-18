@@ -7,6 +7,30 @@
    server does not hold. Every call resolves and never throws: without a store (a private window) nothing is kept and
    nothing is found, and sending does not depend on it. Callers that list AudioRecStore.keys() (AudioRecorder.pending)
    must skip keys that start with 'take|'. */
+/** One piece kept on the device. */
+interface DeviceRow {
+  key: string;
+  n: number;
+  blob: Blob;
+  mime: string;
+  ms: number;
+  at: number;
+}
+/** Where pieces are kept: AudioRecStore on a real device, a memory copy in specs. */
+export interface DeviceStore {
+  put(key: string, n: number, blob: Blob, mime: string, ms: number): Promise<boolean>;
+  pieces(key: string): Promise<DeviceRow[]>;
+  clear(key: string): Promise<void>;
+  keys(): Promise<string[]>;
+}
+/** A piece with the take it belongs to, as scan() gives it. */
+export interface DeviceTakeRow extends DeviceRow {
+  id: string;
+  aid: string;
+  student: string;
+  seq: number;
+}
+
 export const TakeSyncDevice = (function () {
   var PREFIX = 'take|';
 
@@ -79,12 +103,16 @@ export const TakeSyncDevice = (function () {
   /**
    * Runs one call on the store; `fallback` when there is none or it fails.
    **/
-  function dvUse(getStore: () => any, fn: (s: any) => any, fallback: any) {
+  function dvUse<T>(
+    getStore: () => DeviceStore | null | undefined,
+    fn: (s: DeviceStore) => T | Promise<T>,
+    fallback: T,
+  ): Promise<T> {
     try {
       var s = getStore();
       if (!s) return Promise.resolve(fallback);
       return Promise.resolve(fn(s)).then(
-        function (v: any) {
+        function (v: T) {
           return v;
         },
         function () {
@@ -99,42 +127,42 @@ export const TakeSyncDevice = (function () {
   /**
    * One row of a piece kept on the device, or null.
    **/
-  function dvRow(s: any, k: string) {
+  function dvRow(s: DeviceStore, k: string) {
     var id = parse(k);
     if (!id) return Promise.resolve(null);
-    return s.pieces(k).then(function (ps: any[]) {
+    return s.pieces(k).then(function (ps) {
       var p = ps[0];
       return p ? Object.assign({ key: k, blob: p.blob, mime: p.mime, ms: p.ms, at: p.at }, id) : null;
     });
   }
 
-  function dvScan(s: any) {
+  function dvScan(s: DeviceStore) {
     return s.keys().then(function (keys: string[]) {
       return Promise.all(
         keys.map(function (k) {
           return dvRow(s, k);
         }),
       ).then(function (rows) {
-        return rows.filter(Boolean);
+        return rows.filter(Boolean) as DeviceTakeRow[];
       });
     });
   }
 
   /** @param getStore the store, looked up each call (it may arrive after this file) */
-  function make(getStore: () => any) {
+  function make(getStore: () => DeviceStore | null | undefined) {
     // One store call at a time, in the order asked: a piece saved just before the server confirmed it must not be
     // written after it was forgotten.
     var tail = Promise.resolve();
-    var use = function (fn: (s: any) => any, fallback: any) {
+    var use = function <T>(fn: (s: DeviceStore) => T | Promise<T>, fallback: T) {
       var p = tail.then(() => dvUse(getStore, fn, fallback));
       tail = p.then(() => undefined);
       return p;
     };
     return {
-      save: function (take: any, seq: number, blob: Blob, ms: number) {
+      save: function (take: TakeSyncTake, seq: number, blob: Blob, ms: number) {
         return use(s => s.put(keyOf(take, seq), 0, blob, take.mime, ms), false);
       },
-      forget: function (take: any, seq: number) {
+      forget: function (take: TakeSyncTake, seq: number) {
         return use(s => s.clear(keyOf(take, seq)), undefined);
       },
       /** Every unsent piece on the device, of any student. */
@@ -146,7 +174,7 @@ export const TakeSyncDevice = (function () {
       },
       /** Every take key on this device (for a spec).*/
       keys: function (): Promise<string[]> {
-        return use(s => s.keys().then((ks: string[]) => ks.filter(k => k.indexOf(PREFIX) === 0)), []);
+        return use(s => s.keys().then(ks => ks.filter(k => k.indexOf(PREFIX) === 0)), []);
       },
     };
   }

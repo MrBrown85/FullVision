@@ -11,6 +11,9 @@
 import { FbRubricGrid } from './fb-rubric-grid.ts';
 import { esc } from '../shared/html.ts';
 
+/** A rubric row as the cards draw it: `six` says its levels are the Six-Point scale's. */
+export type FbRow = SvRow & { six?: boolean };
+
 export const FbRubric = (function () {
   'use strict';
 
@@ -66,13 +69,13 @@ export const FbRubric = (function () {
   }
 
   // The row's levels as drawn: highest first, a level with no words and no boxes left out unless it is theirs.
-  function levelsOf(row: any) {
+  function levelsOf(row: FbRow) {
     return (row.whole || []).slice().reverse();
   }
 
   /* Which levels stay open on a phone: theirs and the one above (the one below at the top), any with a box
      ticked, and the one the row was before it changed. With no level given every level folds. */
-  function openLevels(row: any) {
+  function openLevels(row: FbRow) {
     let all = levelsOf(row);
     let at = -1;
     all.forEach(function (l: import('../types/strict/L1-09').SvWhole, i: number) {
@@ -91,7 +94,7 @@ export const FbRubric = (function () {
     return open;
   }
 
-  function checksHtml(checks: any[]) {
+  function checksHtml(checks: SvCheck[]) {
     if (!checks || !checks.length) return '';
     return (
       '<span class="sp-fbr-checks">' +
@@ -115,7 +118,7 @@ export const FbRubric = (function () {
   }
 
   // The teacher's words on a row: the comment, and on pair or group work whose it is and a line for this student.
-  function saidHtml(row: any) {
+  function saidHtml(row: FbRow) {
     let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return whose ? '<div class="sp-fbr-said">' + whose + '</div>' : '';
     return (
@@ -128,7 +131,7 @@ export const FbRubric = (function () {
   }
 
   // A level's name as it heads its box: theirs with its plus or minus; the one they were with "Was".
-  function nameHtml(row: any, l: any) {
+  function nameHtml(row: FbRow, l: import('../types/strict/L1-09').SvWhole) {
     let four = !row.six;
     if (l.you) {
       return (
@@ -142,18 +145,18 @@ export const FbRubric = (function () {
       return (
         '<span class="sp-fbr-lvname">' +
         esc(l.name) +
-        dotHtml(signOf(row.was), true) +
+        dotHtml(signOf(row.was!), true) +
         '<span class="sp-fbr-wastag">Was</span></span>'
       );
     }
     return '<span class="sp-fbr-lvname">' + esc(l.name) + '</span>';
   }
 
-  function wordsHtml(row: any, l: any) {
+  function wordsHtml(row: FbRow, l: import('../types/strict/L1-09').SvWhole) {
     return (l.descriptor ? '<span class="sp-fbr-words">' + esc(l.descriptor) + '</span>' : '') + checksHtml(l.checks);
   }
 
-  function foldedHtml(pid: string, row: any, l: any, i: number) {
+  function foldedHtml(pid: string, row: FbRow, l: import('../types/strict/L1-09').SvWhole, i: number) {
     let key = pid + '|' + row.id + '|' + l.level + '|' + i;
     let open = !!opened[key];
     return (
@@ -172,7 +175,7 @@ export const FbRubric = (function () {
     );
   }
 
-  function levelsHtml(pid: string, row: any) {
+  function levelsHtml(pid: string, row: FbRow) {
     let open = openLevels(row);
     let said = saidHtml(row);
     let given = false;
@@ -199,7 +202,7 @@ export const FbRubric = (function () {
   }
 
   // The level given, in the header's corner; "Not Graded" when there is none; what it was, and Revise.
-  function cornerHtml(row: any, fix: boolean) {
+  function cornerHtml(row: FbRow, fix: boolean) {
     return (
       '<span class="sp-fbr-corner">' +
       (row.text
@@ -212,18 +215,18 @@ export const FbRubric = (function () {
   }
 
   // The criteria a revision was asked on, by name (shared/student-view.js, revisionView).
-  function fixing(p: any) {
+  function fixing(p: SvPiece) {
     let r = p && p.kind === 'revise' && p.revision;
     return r && Array.isArray(r.criteria) ? r.criteria : [];
   }
 
-  function cardsHtml(p: any) {
+  function cardsHtml(p: SvPiece) {
     let fix = fixing(p);
-    let six = window.RubricScale && p.rubric.rows.some(sixRow);
+    let six = window.RubricScale && p.rubric!.rows.some(sixRow);
     return (
       '<div class="sp-fbr-cards">' +
-      p.rubric.rows
-        .map(function (row: SvRow & { six?: boolean }) {
+      p
+        .rubric!.rows.map(function (row: FbRow) {
           row = Object.assign({}, row, { six: !!six && sixRow(row) });
           let mine = fix.indexOf(row.name) >= 0;
           return (
@@ -244,7 +247,7 @@ export const FbRubric = (function () {
   }
 
   // A Six-Point rubric's row has six levels (shared/rubric-scale.js).
-  function sixRow(row: any) {
+  function sixRow(row: SvRow) {
     return (row.whole || []).length !== 4;
   }
 

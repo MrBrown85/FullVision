@@ -1,12 +1,14 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-press.js — which press does what on the recording screens
    (s/rec.js hands every `rec-` press here once the screen is open). One table,
    act name to a small function; the work is in s/rec-flow.js (the microphone and
    the takes), s/rec-actions.js (changes to the recording) and s/rec-script.js. */
+import type { StudentPageState } from './student.ts';
 export const RecPress = (function () {
   'use strict';
 
-  function table(S: any, R: any, act: string, el: Element) {
+  function table(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     var F = window.RecFlow;
     var A = window.RecActions;
     var T: Record<string, () => any> = {
@@ -39,7 +41,7 @@ export const RecPress = (function () {
   /**
    * The presses on the list and a part's sheet.
    **/
-  function changes(S: any, R: any, act: string, el: Element) {
+  function changes(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     var A = window.RecActions;
     var id = el.getAttribute('data-part') || R.sheet || '';
     var T: Record<string, () => any> = {
@@ -71,7 +73,7 @@ export const RecPress = (function () {
     return T[act];
   }
 
-  function press(S: any, R: any, act: string, el: Element) {
+  function press(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     if (act.indexOf('rec-script') === 0) return window.RecScript.control(act, el, R);
     if (act.indexOf('rec-group') === 0 && window.RecGroup) return window.RecGroup.press(S, R, act, el);
     var fn = table(S, R, act, el) || changes(S, R, act, el);

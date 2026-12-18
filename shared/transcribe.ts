@@ -48,12 +48,12 @@ import { RecordingModel } from './recording-model.ts';
   var makeWorker: () => Worker = function (): Worker {
     return new Worker(WORKER);
   };
-  var current: any = null;
+  var current: TranscribeRun | null = null;
   var warm: Worker | null = null;
-  var idleTimer: any = null;
+  var idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   function fail(code: string, detail?: string) {
-    var err = new Error(CODES[code] || CODES.failed) as any;
+    var err = new Error(CODES[code] || CODES.failed) as Error & { code?: string; detail?: string };
     err.code = CODES[code] ? code : 'failed';
     if (detail) err.detail = detail;
     return err;
@@ -98,25 +98,25 @@ import { RecordingModel } from './recording-model.ts';
    * The words a screen shows for a progress report.
    *
    */
-  function label(p: any, title?: string) {
-    if (p.stage === 'model') return 'Getting Ready · ' + mb(p.total) + ' · First Time Only';
+  function label(p: { stage: string; total?: number; index?: number; count?: number }, title?: string) {
+    if (p.stage === 'model') return 'Getting Ready · ' + mb(p.total!) + ' · First Time Only';
     var what = 'Writing Out ' + (title || 'Your Recording');
-    return p.count > 1 ? what + ' · Part ' + p.index + ' of ' + p.count : what;
+    return p.count! > 1 ? what + ' · Part ' + p.index + ' of ' + p.count : what;
   }
 
   /** The pieces of sound to write out, in play order: one per kept range, with where it sits on the timeline.*/
-  function jobs(parts: any[]) {
+  function jobs(parts: RecTrPart[]) {
     var list = (parts || []).filter(function (p) {
       return p && (p.url || p.blob);
     });
     var count = list.length;
-    var out: Array<{ part: unknown; from: number; to: number; offset: number; index: number; count: number }> = [];
+    var out: Array<{ part: RecTrPart; from: number; to: number; offset: number; index: number; count: number }> = [];
     var offset = 0;
     list.forEach(function (part, i) {
-      RecordingModel.segments([part]).forEach(function (seg) {
+      RecordingModel.segments([part as RecPart]).forEach(function (seg) {
         out.push({ part: part, from: seg.from, to: seg.to, offset: offset + seg.offset, index: i + 1, count: count });
       });
-      offset += RecordingModel.partMs(part);
+      offset += RecordingModel.partMs(part as RecPart);
     });
     return out;
   }
@@ -124,7 +124,7 @@ import { RecordingModel } from './recording-model.ts';
   /**
    * Lines on the whole recording's timeline from one job's chunks (s, e in seconds into the job).
    **/
-  function toLines(job: any, chunks: any[]) {
+  function toLines(job: TrJob, chunks: { text?: string; s?: number; e?: number }[]) {
     var span = job.to - job.from;
     return (chunks || [])
       .map(function (c) {
@@ -175,9 +175,9 @@ import { RecordingModel } from './recording-model.ts';
   }
 
   /** A part's sound as 16 kHz mono samples.*/
-  async function decode(part: any) {
+  async function decode(part: RecTrPart) {
     try {
-      var bytes = part.blob ? await part.blob.arrayBuffer() : await (await fetch(part.url)).arrayBuffer();
+      var bytes = part.blob ? await part.blob.arrayBuffer() : await (await fetch(part.url!)).arrayBuffer();
       return monoAt16k(await decodeBytes(bytes));
     } catch (e) {
       throw fail('audio', String(e));
@@ -187,7 +187,7 @@ import { RecordingModel } from './recording-model.ts';
   /**
    * The kept range of one job, cut from its part's samples.
    **/
-  function cut(samples: Float32Array, job: any) {
+  function cut(samples: Float32Array, job: TrJob) {
     var a = Math.min(samples.length, Math.floor((job.from / 1000) * RATE));
     var b = Math.min(samples.length, Math.ceil((job.to / 1000) * RATE));
     return samples.slice(a, b);
@@ -205,7 +205,7 @@ import { RecordingModel } from './recording-model.ts';
     if (!res.ok) throw fail('not-available');
     var m = await res.json();
     return {
-      files: m.files.map(function (f: any) {
+      files: m.files.map(function (f: { path: string; bytes: number; sha256: string }) {
         return { url: BASE + f.path, bytes: f.bytes, sha256: f.sha256 };
       }),
       wasm: { url: '/' + m.runtime.path, bytes: m.runtime.bytes, sha256: m.runtime.sha256 },
@@ -213,11 +213,11 @@ import { RecordingModel } from './recording-model.ts';
   }
 
   /** Room for the download, when the browser says how much it has.*/
-  async function checkRoom(list: any) {
+  async function checkRoom(list: TrList) {
     var est =
       navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
     if (!est || !est.quota) return;
-    var need = list.files.concat([list.wasm]).reduce(function (s: number, f: any) {
+    var need = list.files.concat([list.wasm]).reduce(function (s: number, f: { bytes: number }) {
       return s + f.bytes;
     }, 0);
     if (est.quota - (est.usage || 0) < need * 1.1) throw fail('space');
@@ -239,7 +239,7 @@ import { RecordingModel } from './recording-model.ts';
     });
   }
 
-  function onMessage(run: any, e: MessageEvent) {
+  function onMessage(run: TranscribeRun, e: MessageEvent) {
     var msg = e.data || {};
     if (msg.type === 'model') {
       if (msg.loaded < msg.total || run.downloading) {
@@ -258,7 +258,7 @@ import { RecordingModel } from './recording-model.ts';
 
   /** A worker, warm from the last run when there is one.*/
   function takeWorker(run: import('../types/strict/L1-09').TranscribeRun) {
-    clearTimeout(idleTimer);
+    clearTimeout(idleTimer!);
     var worker = warm || makeWorker();
     var wasWarm = !!warm;
     warm = null;
@@ -283,7 +283,7 @@ import { RecordingModel } from './recording-model.ts';
     }, IDLE_MS);
   }
 
-  async function prepare(run: any) {
+  async function prepare(run: TranscribeRun) {
     var list = await filesToFetch();
     if (!(await ready())) await checkRoom(list);
     await talk(run, { type: 'prepare', cacheName: CACHE, version: VERSION, files: list.files, wasm: list.wasm });
@@ -294,10 +294,10 @@ import { RecordingModel } from './recording-model.ts';
   /**
    * Writes out each job in turn.
    **/
-  async function writeOut(run: any, list: any[], lang: string) {
+  async function writeOut(run: TranscribeRun, list: TrJob[], lang: string) {
     var lines: Array<{ at: number; part: unknown; text: string }> = [];
     var samples = new Float32Array(0);
-    var samplesOf: any = null;
+    var samplesOf: RecTrPart | null = null;
     for (var i = 0; i < list.length; i++) {
       var job = list[i];
       var p = { stage: 'part', index: job.index, count: job.count };
@@ -310,18 +310,21 @@ import { RecordingModel } from './recording-model.ts';
       var audio = cut(samples, job);
       if (audio.length < RATE / 4) continue;
       var reply = await talk(run, { type: 'segment', id: i, audio: audio, lang: lang }, [audio.buffer]);
-      lines = lines.concat(toLines(job, reply.chunks));
+      lines = lines.concat(toLines(job, reply.chunks as Parameters<typeof toLines>[1]));
     }
     return lines;
   }
 
-  async function run(parts: any[], opts: any) {
+  async function run(
+    parts: RecTrPart[],
+    opts?: { lang?: string; by?: string; title?: string; onProgress?: (p: Record<string, unknown>) => void },
+  ) {
     var o = opts || {};
     if (!supported()) throw fail('unsupported');
     if (current) throw fail('busy');
     var list = jobs(parts);
-    var me: any = {
-      worker: null,
+    var me: TranscribeRun = {
+      worker: null!,
       wait: null,
       cancelled: false,
       downloading: false,
@@ -333,7 +336,7 @@ import { RecordingModel } from './recording-model.ts';
       var wasWarm = takeWorker(me);
       if (!wasWarm) await prepare(me);
       var lines = await writeOut(me, list, o.lang || 'en');
-      if (current === me) keepWarm(me.worker as any);
+      if (current === me) keepWarm(me.worker);
       return { by: o.by === 'teacher' ? 'teacher' : 'students', lang: o.lang || 'en', lines: lines };
     } catch (err) {
       if (me.worker && current === me) me.worker.terminate();
@@ -378,3 +381,22 @@ import { RecordingModel } from './recording-model.ts';
 
   module_exports();
 })();
+
+// Types the module uses; below the module so that no `;` is left where a type was taken out ahead of its first line.
+type TranscribeRun = import('../types/strict/L1-09').TranscribeRun;
+/** One part as the engine is given it: a file or an address for its sound. */
+type RecTrPart = import('../s/rec-transcript-run.ts').RecTrPart;
+/** One piece of sound to write out: a kept range of a part, and where it sits on the whole timeline. */
+interface TrJob {
+  part: RecTrPart;
+  from: number;
+  to: number;
+  offset: number;
+  index: number;
+  count: number;
+}
+/** The files the engine needs, from the site's manifest. */
+interface TrList {
+  files: { url: string; bytes: number; sha256: string }[];
+  wasm: { url: string; bytes: number; sha256: string };
+}

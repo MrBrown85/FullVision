@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-script.js — "Show My Script" while recording (artboards 28 and 11): the
    student's own Write It Here writing for this piece, read from the writing
    already on the device (s/writing-drafts.js), drawn as lines in a card with
@@ -9,7 +10,9 @@
    The script's words are the student's, so they go in through esc; the
    scrolling and the band are changed in place, never by drawing again. */
 import { esc } from '../shared/html.ts';
+import type { RecLive } from './rec-flow.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecScript = (function () {
   'use strict';
   var U = window.RecUi;
@@ -22,14 +25,14 @@ export const RecScript = (function () {
   /**
    * A send-shaped key for the writing already kept for this piece.
    **/
-  function keyOf(S: any, R: any) {
+  function keyOf(S: StudentPageState, R: RecScreen) {
     return { id: R.aid, student: S.page.student.id, real: !S.demo, revision: false };
   }
 
   /**
    * The script's lines, or null when this piece has no writing.
    **/
-  function linesOf(S: any, R: any) {
+  function linesOf(S: StudentPageState, R: RecScreen) {
     var W = (window as any).Writing;
     var M = window.WritingModel;
     var d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
@@ -44,7 +47,7 @@ export const RecScript = (function () {
   /**
    * Asks for the writing, then calls back with its lines once (or null).
    **/
-  function prefetch(S: any, R: any, done: (lines: string[] | null) => void) {
+  function prefetch(S: StudentPageState, R: RecScreen, done: (lines: string[] | null) => void) {
     var W = (window as any).Writing;
     if (!W || !W.on()) return done(null);
     Promise.resolve(W.prefetch(keyOf(S, R))).then(
@@ -60,7 +63,7 @@ export const RecScript = (function () {
   /**
    * The script card and its controls.
    **/
-  function html(live: any, lines: string[]) {
+  function html(live: RecLive, lines: string[]) {
     var sc = live.script;
     var speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
     return (
@@ -120,7 +123,7 @@ export const RecScript = (function () {
   /**
    * Starts moving the script while `moving()` says the recording is running.
    **/
-  function run(live: any, moving: () => boolean) {
+  function run(live: RecLive, moving: () => boolean) {
     stop();
     var found = document.getElementById('sp-rec-script');
     if (!found) return;
@@ -152,7 +155,7 @@ export const RecScript = (function () {
   /**
    * A press on the script's own controls, changed in place so the script keeps its place.
    **/
-  function control(act: string, el: Element, R: any) {
+  function control(act: string, el: Element, R: RecScreen) {
     var live = R.live;
     if (!live || !live.script) return;
     var sc = live.script;

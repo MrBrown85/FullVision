@@ -14,7 +14,7 @@ export const RecordingOver = (function () {
   'use strict';
   var W = window;
 
-  function limit(cid: string, aid: string, rec: any) {
+  function limit(cid: string, aid: string, rec: Recording) {
     var D = W.RecordingData;
     if (!cid || !aid || !D || typeof D.settings !== 'function') return null;
     var s = D.settings(cid, aid);
@@ -31,7 +31,7 @@ export const RecordingOver = (function () {
     return over > 0 ? t + ' (' + M.fmt(over) + ' over)' : t;
   }
 
-  function length(cid: string, aid: string, rec: any) {
+  function length(cid: string, aid: string, rec: Recording) {
     var ms = W.RecordingModel.total((rec && rec.parts) || []);
     return words(ms, limit(cid, aid, rec));
   }

@@ -22,6 +22,44 @@
    - urls: each part's file is fetched once through its 60-second link and played from an object URL (the page's
      media policy takes only its own and blob: addresses), with the file remembered for the player's fallback
      (AudioPlayer.remember); a link that has run out is asked for again once. */
+/** The piece's recording settings and dates, as the server sends them. */
+interface RecServerSettings {
+  takes_recording?: boolean;
+  minutes?: number | null;
+  per?: string;
+  takes_link?: boolean;
+  self_groups?: string;
+  self_group_max?: number | null;
+  open?: boolean;
+  late_now?: boolean;
+  closes_on?: string;
+}
+/** One recording as the 'rec' route sends it. */
+interface RecServerRecording {
+  assessment_id: string;
+  parts?: RecPart[];
+  members?: RecMember[];
+  me: string;
+  status?: Recording['status'];
+  sent_at?: string | null;
+  sent_by?: string | null;
+  link?: { url: string; at: string } | null;
+  transcript?: RecTranscript | null;
+  target_ms?: number | null;
+  target_per?: string;
+  can_unsend?: boolean;
+  settings?: RecServerSettings;
+  revise?: { revise_by?: string; what_to_fix?: string } | null;
+}
+/** What every route answers with besides its own fields. */
+interface RecServerReply {
+  ok: boolean;
+  error?: string;
+  retry_after_s?: number;
+}
+/** An Error from a route: the server's code is the message. */
+type RecServerError = Error & { retryAfter?: number };
+
 export const RecDataLive = (function () {
   var TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
   TYPES.push('audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac');
@@ -61,12 +99,12 @@ export const RecDataLive = (function () {
   /**
    * One route; a good answer, or a rejection with the server's code.
    **/
-  function ask(route: string, body: any) {
+  function ask<T = object>(route: string, body: object): Promise<T> {
     var page = (window as any).StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('not_ready'));
-    return Promise.resolve(page.askClass(route, body || {})).then(function (r: any) {
+    return Promise.resolve(page.askClass(route, body || {})).then(function (r: T & RecServerReply) {
       if (r && r.ok === true) return r;
-      var e = new Error((r && r.error) || 'network') as any;
+      var e: RecServerError = new Error((r && r.error) || 'network');
       if (r && r.retry_after_s) e.retryAfter = r.retry_after_s;
       throw e;
     });
@@ -75,7 +113,7 @@ export const RecDataLive = (function () {
   /**
    *@param [after] parts by someone else made after this are new
    **/
-  function part(p: any, after?: string, me?: string): RecPart {
+  function part(p: RecPart, after?: string, me?: string): RecPart {
     return {
       id: p.id,
       name: p.name || '',
@@ -94,11 +132,11 @@ export const RecDataLive = (function () {
   /**
    * When this student last made a part: '' when they have made none.
    **/
-  function lastMine(parts: any[], me: string) {
-    return (parts || []).reduce((m: string, p: any) => (p.by === me && p.at > m ? p.at : m), '');
+  function lastMine(parts: RecPart[] | undefined, me: string) {
+    return (parts || []).reduce((m: string, p: RecPart) => (p.by === me && p.at > m ? p.at : m), '');
   }
 
-  function settings(s: any) {
+  function settings(s: RecServerSettings | undefined) {
     s = s || {};
     return {
       takesRecording: s.takes_recording === true,
@@ -113,20 +151,20 @@ export const RecDataLive = (function () {
   /**
    * How the piece's dates stand.
    **/
-  function windowOf(s: any): 'open' | 'late' | 'closed' {
+  function windowOf(s: RecServerSettings | undefined): 'open' | 'late' | 'closed' {
     if (!s || !s.open) return 'closed';
     return s.late_now ? 'late' : 'open';
   }
 
-  function recording(r: any): Recording {
+  function recording(r: RecServerRecording): Recording {
     var after = r.status === 'draft' ? lastMine(r.parts, r.me) : undefined;
     var w = windowOf(r.settings);
     var rv = r.status === 'revise' && r.revise ? r.revise : null;
     return {
       assessmentId: r.assessment_id,
       title: '',
-      parts: (r.parts || []).map((p: any) => part(p, after, r.me)),
-      members: (r.members || []).map((m: any) => ({
+      parts: (r.parts || []).map((p: RecPart) => part(p, after, r.me)),
+      members: (r.members || []).map((m: RecMember) => ({
         id: m.id,
         name: m.name || '',
         initials: m.initials || '',
@@ -155,7 +193,7 @@ export const RecDataLive = (function () {
 
   /* The file to its upload link: PUT with its type; progress when the browser reports it. Resolves when the
      server has it (a file already there is an earlier try that landed). */
-  function put(url: string, blob: Blob, type: string, onProgress: any) {
+  function put(url: string, blob: Blob, type: string, onProgress?: (p: number) => void) {
     return new Promise(function (resolve, reject) {
       if (!/^https:\/\//.test(url)) return reject(new Error('network'));
       var x = new XMLHttpRequest();
@@ -182,12 +220,12 @@ export const RecDataLive = (function () {
 
   /** rec-part-finish, asked again once if the file is not there yet.*/
   function finish(id: string) {
-    return ask('rec-part-finish', { part_id: id }).then(null, function (e: any) {
+    return ask<{ part: RecPart }>('rec-part-finish', { part_id: id }).then(null, function (e: Error) {
       if (!e || e.message !== 'missing') throw e;
       return new Promise(function (resolve) {
         setTimeout(resolve, 1500);
       }).then(function () {
-        return ask('rec-part-finish', { part_id: id });
+        return ask<{ part: RecPart }>('rec-part-finish', { part_id: id });
       });
     });
   }
@@ -220,17 +258,16 @@ export const RecDataLive = (function () {
       if (AP && AP.forget) AP.forget(mine[id]);
       delete mine[id];
     });
-    var again = null as Promise<any> | null;
+    var again = null as Promise<Record<string, string>> | null;
     var fresh = function () {
-      return (again = again || ask('rec-links', { assessment_id: aid }).then((r: any) => r.links || {}));
+      return (again =
+        again || ask<{ links?: Record<string, string> }>('rec-links', { assessment_id: aid }).then(r => r.links || {}));
     };
     return Promise.all(
       ids.map(function (id) {
         if (mine[id]) return null;
         return fetchOne(links[id])
-          .catch((e: any) =>
-            e && e.message === 'expired' ? fresh().then((l: any) => fetchOne(l[id])) : Promise.reject(e),
-          )
+          .catch((e: Error) => (e && e.message === 'expired' ? fresh().then(l => fetchOne(l[id])) : Promise.reject(e)))
           .then(
             (u: string) => (mine[id] = u),
             () => null,
@@ -245,8 +282,14 @@ export const RecDataLive = (function () {
 
   var api = {
     list: function () {
-      return ask('rec-list', {}).then(function (r: any) {
-        return (r.recordings || []).map(function (x: any) {
+      return ask<{
+        recordings?: {
+          assessment_id: string;
+          settings?: RecServerSettings;
+          summary?: { status?: string; parts?: number; ms?: number; last_at?: string; new_from_partner?: number };
+        }[];
+      }>('rec-list', {}).then(function (r) {
+        return (r.recordings || []).map(function (x) {
           var s = x.summary || {};
           return {
             assessmentId: x.assessment_id,
@@ -265,9 +308,13 @@ export const RecDataLive = (function () {
       });
     },
     load: function (aid: string) {
-      return ask('rec', { assessment_id: aid }).then(recording);
+      return ask<RecServerRecording>('rec', { assessment_id: aid }).then(recording);
     },
-    addPart: function (aid: string, file: any, onProgress: any) {
+    addPart: function (
+      aid: string,
+      file: { blob: Blob; mime: string; ms: number; peaks: number[]; name?: string },
+      onProgress?: (p: number) => void,
+    ) {
       var type = baseType(file && file.mime);
       if (!type || !file.blob) return Promise.reject(new Error('not_audio'));
       var body = {
@@ -279,18 +326,18 @@ export const RecDataLive = (function () {
         bytes: file.blob.size,
         request_id: uuid(),
       };
-      return ask('rec-part-start', body)
-        .then(function (r: any) {
+      return ask<{ upload_url: string; part_id: string }>('rec-part-start', body)
+        .then(function (r) {
           return put(r.upload_url, file.blob, type, onProgress).then(function () {
             return finish(r.part_id);
           });
         })
-        .then(function (r: any) {
+        .then(function (r: { part: RecPart }) {
           return part(r.part);
         });
     },
-    updatePart: function (aid: string, id: string, patch: any) {
-      return ask('rec-part-update', { part_id: id, patch: patch }).then(function (r: any) {
+    updatePart: function (aid: string, id: string, patch: Partial<RecPart>) {
+      return ask<{ part: RecPart }>('rec-part-update', { part_id: id, patch: patch }).then(function (r) {
         return part(r.part);
       });
     },
@@ -299,7 +346,11 @@ export const RecDataLive = (function () {
     },
     /** Split Here: the server makes the second half, on the same stored file. The same key again answers the same halves. */
     splitPart: function (aid: string, id: string, at: number, key: string) {
-      return ask('rec-part-split', { part_id: id, at: at, request_id: key || uuid() }).then((r: any) => ({
+      return ask<{ part: RecPart; second: RecPart; replayed?: boolean }>('rec-part-split', {
+        part_id: id,
+        at: at,
+        request_id: key || uuid(),
+      }).then(r => ({
         first: part(r.part),
         second: part(r.second),
         replayed: r.replayed === true,
@@ -310,11 +361,11 @@ export const RecDataLive = (function () {
     },
     /** Each part's file as an object URL, by part id (see the top). */
     urls: function (aid: string) {
-      return ask('rec-links', { assessment_id: aid }).then(function (r: any) {
+      return ask<{ links?: Record<string, string> }>('rec-links', { assessment_id: aid }).then(function (r) {
         return files(aid, r.links || {});
       });
     },
-    send: function (aid: string, opts: any) {
+    send: function (aid: string, opts?: { transcript?: RecTranscript }) {
       var t = opts && opts.transcript ? { lang: opts.transcript.lang, lines: opts.transcript.lines } : null;
       return ask('rec-send', { assessment_id: aid, transcript: t, request_id: uuid() }).then(function () {
         return api.load(aid);
@@ -331,24 +382,26 @@ export const RecDataLive = (function () {
       });
     },
     feedback: function (aid: string) {
-      return ask('rec-feedback', { assessment_id: aid }).then(function (r: any) {
-        return {
-          comments: (r.comments || []).map((c: any) => ({
-            id: c.id,
-            at: c.at,
-            crit: c.crit || null,
-            text: c.text || '',
-            // A level the teacher clicked at that moment: shown as the criterion's moment, not an empty comment.
-            mark: c.mark === true,
-          })),
-          criteria: (r.criteria || []).map((c: any) => ({
-            id: c.id,
-            name: c.name,
-            level: c.level,
-            modifier: c.modifier,
-          })),
-        };
-      });
+      return ask<{ comments?: RecComment[]; criteria?: RecCriterion[] }>('rec-feedback', { assessment_id: aid }).then(
+        function (r) {
+          return {
+            comments: (r.comments || []).map(c => ({
+              id: c.id,
+              at: c.at,
+              crit: c.crit || null,
+              text: c.text || '',
+              // A level the teacher clicked at that moment: shown as the criterion's moment, not an empty comment.
+              mark: c.mark === true,
+            })),
+            criteria: (r.criteria || []).map(c => ({
+              id: c.id,
+              name: c.name,
+              level: c.level,
+              modifier: c.modifier,
+            })),
+          };
+        },
+      );
     },
     _baseType: baseType,
     /** The routes this module asks, for the page's allow-list (s/app.js, CLASS_ROUTES). */

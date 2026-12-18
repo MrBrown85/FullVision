@@ -31,7 +31,7 @@ export const RecWords = (function () {
 
   /** The sentence for a refusal; `fallback` (else the network one) for a lost connection or anything unknown.
    */
-  function say(err: any, fallback?: string) {
+  function say(err: { code?: string; message?: string } | null | undefined, fallback?: string) {
     var code = String((err && (err.code || err.message)) || '');
     return (code !== 'network' && WORDS[code]) || fallback || WORDS.network;
   }

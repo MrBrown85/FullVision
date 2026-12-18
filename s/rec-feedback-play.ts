@@ -8,22 +8,42 @@
    playhead, the time, the lit comment, is changed in place, never by drawing the screen again. A teacher's
    level-click mark is not shown here as a comment (RecCardModel.split); it is that criterion's ▶ moment.
    Back goes to Your Feedback, which is still open under it. */
+/** Listen to Your Work: a returned piece's recording with the teacher's comments (S.rch). */
+export interface RecHearState {
+  aid: string;
+  rec: Recording;
+  urls: Record<string, string>;
+  criteria: RecCriterion[];
+  comments: RecComment[];
+  marks: RecComment[];
+  wave: { peaks: number[]; spans: { n: number; by: string }[] };
+  total: number;
+  rate: number;
+  player: AudioPlayerApi | null;
+  piece: SvPiece | null | undefined;
+  /** The element the screen is drawn in, and the listeners to take off when it is left. */
+  root?: HTMLElement;
+  offs?: (() => void)[];
+  msg?: string;
+}
+
+import type { StudentPageState } from './student.ts';
 export const RecHear = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var RATES = [1, 1.5, 2];
 
   const on = window.RecUi.on;
 
-  function dom(H: any) {
+  function dom(H: RecHearState) {
     var root = H.root || document.body;
-    return { root: root, wave: root.querySelector('[data-rcl-wave]') };
+    return { root: root, wave: root.querySelector<HTMLElement>('[data-rcl-wave]') };
   }
 
   /**
    * Changes what moves with the playhead, in place.
    **/
-  function tick(H: any, ms: number) {
+  function tick(H: RecHearState, ms: number) {
     var d = dom(H);
     var total = H.total || 1;
     var playing = !!(H.player && H.player.playing());
@@ -47,12 +67,12 @@ export const RecHear = (function () {
   }
 
   /** The player, made the first time it is needed.*/
-  function player(H: any) {
+  function player(H: RecHearState) {
     if (H.player) return H.player;
     var M = window.RecordingModel;
     var p = window.AudioPlayer.create({
       segments: M.segments(H.rec.parts),
-      urlOf: (x: any) => H.urls[x.id],
+      urlOf: (x: RecPart) => H.urls[x.id],
     });
     H.total = p.duration() || M.total(H.rec.parts);
     H.offs = [
@@ -69,7 +89,7 @@ export const RecHear = (function () {
   }
 
   /** Lets the player go.*/
-  function release(H: any) {
+  function release(H: RecHearState | null | undefined) {
     if (!H || !H.player) return;
     (H.offs || []).forEach((f: () => void) => f());
     try {
@@ -83,7 +103,7 @@ export const RecHear = (function () {
   /**
    * Plays from a moment.
    **/
-  function playFrom(H: any, ms: number) {
+  function playFrom(H: RecHearState, ms: number) {
     window.RecPlay.stop();
     var p = player(H);
     p.seek(ms);
@@ -91,14 +111,14 @@ export const RecHear = (function () {
     tick(H, ms);
   }
 
-  function toggle(H: any) {
+  function toggle(H: RecHearState) {
     window.RecPlay.stop();
     var p = player(H);
     Promise.resolve(p.toggle()).then(null, () => tick(H, p.time()));
     tick(H, p.time());
   }
 
-  function speed(H: any) {
+  function speed(H: RecHearState) {
     H.rate = (H.rate + 1) % RATES.length;
     if (H.player) H.player.rate(RATES[H.rate]);
     var b = dom(H).root.querySelector('[data-rcl-speed]');
@@ -106,34 +126,34 @@ export const RecHear = (function () {
   }
 
   /** The waveform's bars take each person's colour, and its pins sit at the comments.*/
-  function drawn(H: any) {
+  function drawn(H: RecHearState) {
     var d = dom(H);
     if (!d.wave) return;
     var M = window.RecordingModel;
     var total = Math.max(1, M.total(H.rec.parts));
     var at = 0;
-    H.wave.spans.forEach(function (s: any) {
+    H.wave.spans.forEach(function (s) {
       var c = M.colour(H.rec.members, s.by, H.rec.me).solid;
-      d.wave.querySelectorAll('.aw-bars').forEach(function (layer: any) {
+      d.wave!.querySelectorAll<HTMLElement>('.aw-bars').forEach(function (layer) {
         for (var i = at; i < at + s.n && i < layer.children.length; i++) {
-          layer.children[i].style.setProperty('--aw-played-c', c);
-          layer.children[i].style.setProperty('--aw-ahead-c', window.RecCardModel.lighten(c));
+          (layer.children[i] as HTMLElement).style.setProperty('--aw-played-c', c);
+          (layer.children[i] as HTMLElement).style.setProperty('--aw-ahead-c', window.RecCardModel.lighten(c));
         }
       });
       at += s.n;
     });
     window.AudioWave.paint(d.wave, {
-      pins: H.comments.map((c: any) => {
-        var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
+      pins: H.comments.map((c: RecComment) => {
+        var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
         var t = M.fmt(c.at);
         return { id: c.id, at: c.at / total, label: t, name: 'Comment at ' + t + (crit ? ', ' + crit.name : '') };
       }),
     });
-    d.wave.onclick = function (e: MouseEvent) {
+    d.wave!.onclick = function (e: MouseEvent) {
       var pin = (e.target as Element).closest('.aw-pin');
       var pid = pin ? pin.getAttribute('data-pin-id') : '';
-      var c = pid ? H.comments.filter((x: any) => x.id === pid)[0] : null;
-      playFrom(H, c ? c.at : window.AudioWave.at(d.wave, e.clientX) * total);
+      var c = pid ? H.comments.filter((x: RecComment) => x.id === pid)[0] : null;
+      playFrom(H, c ? c.at : window.AudioWave.at(d.wave!, e.clientX) * total);
     };
     tick(H, H.player ? H.player.time() : 0);
   }
@@ -146,10 +166,10 @@ export const RecHear = (function () {
     if (!S || !rec || !on()) return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
     var piece = view && view.work.filter(x => x.id === aid)[0];
-    Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got: any[]) {
+    Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got) {
       var s = window.RecCardModel.split(got[1].comments);
       window.RecPlay.stop();
-      S.rch = {
+      S!.rch = {
         aid: aid,
         rec: rec,
         urls: got[0],
@@ -162,18 +182,18 @@ export const RecHear = (function () {
         player: null,
         piece: piece,
       };
-      S.screen = 'rec-listen';
+      S!.screen = 'rec-listen';
       StudentPage.paint('#sp-rcl-title');
       if (window.scrollTo) window.scrollTo(0, 0);
-      if (at !== null) playFrom(S.rch, at);
+      if (at !== null) playFrom(S!.rch, at);
     });
   }
 
   /** Back to Your Feedback, which is still open. */
   function back() {
     release(S && S.rch);
-    S.rch = null;
-    S.screen = 'assignments';
+    S!.rch = null;
+    S!.screen = 'assignments';
     StudentPage.paint('.sp-fb-back');
   }
 
@@ -185,8 +205,8 @@ export const RecHear = (function () {
   }
 
   /** Does the page offer Reflect on Feedback on this piece?*/
-  function canReflect(H: any) {
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
+  function canReflect(H: RecHearState) {
+    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
     var p = H.piece;
     return !!(view && view.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }

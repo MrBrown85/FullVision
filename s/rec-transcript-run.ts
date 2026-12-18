@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-transcript-run.js — writing out a recording on this device only
    (slice A10; shared/transcribe.js is the engine). Nothing here calls a
    server: the engine reads the sound already on this device and the words
@@ -12,6 +13,26 @@
    an object URL the page already holds (Demo Mode's sample parts too).
    A part that comes back from the server has an https address the engine can
    fetch. A part that is neither is left out and said so. */
+/** One part as the transcript engine is given it: its sound is a file or an address (neither when it is missing). */
+/** One report of how the run is going: the tools coming down (stage 'model') or the part being written (stage 'part'). */
+export interface RecTrProgress {
+  stage: string;
+  label?: string;
+  total?: number;
+  loaded?: number;
+  index?: number;
+  count?: number;
+}
+
+export interface RecTrPart {
+  id: string;
+  name: string;
+  keep: number[][];
+  ms: number;
+  blob?: Blob;
+  url?: string;
+}
+
 export const RecTranscriptRun = (function () {
   'use strict';
   var blobs: Record<string, Blob> = {};
@@ -24,7 +45,7 @@ export const RecTranscriptRun = (function () {
     d.addPart = function (aid: string, file: any) {
       var out = add.apply(d, arguments);
       Promise.resolve(out).then(
-        function (part: any) {
+        function (part: RecPart) {
           if (part && part.id && file && file.blob) blobs[part.id] = file.blob;
         },
         function () {
@@ -37,8 +58,8 @@ export const RecTranscriptRun = (function () {
   }
 
   /** The parts, each with the sound the engine can read: the Blob, or an address it may fetch.*/
-  function partsFor(R: any) {
-    return R.rec.parts.map(function (p: any) {
+  function partsFor(R: RecScreen) {
+    return R.rec.parts.map(function (p) {
       var url = (R.urls && R.urls[p.id]) || '';
       var out = { id: p.id, name: p.name || '', keep: p.keep, ms: p.ms };
       var O = window.AudioOutput;
@@ -57,7 +78,7 @@ export const RecTranscriptRun = (function () {
   /**
    * Starts a transcript. Rejects with the engine's error (its `code` and a plain sentence).
    **/
-  function go(parts: any[], lang: string, onProgress: (p: any) => void) {
+  function go(parts: RecTrPart[], lang: string, onProgress: (p: RecTrProgress) => void) {
     var T = window.Transcriber;
     if (!T || !T.supported()) {
       return Promise.reject(Object.assign(new Error(T ? T.message('unsupported') : ''), { code: 'unsupported' }));

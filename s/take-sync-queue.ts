@@ -10,22 +10,49 @@
    - take_gone: the server no longer has the take (another device began a newer one); this take's pieces are dropped.
    - anything else (network, session_ended, ...): wait (1 s, 2 s, 4 s ... at most 30 s) and try again.
    Every function takes the queue `q` ({ env, states }) and, where it works on one take, its state `st`. */
+import type { TakeSyncDevice } from './take-sync-device.ts';
+/** One take's place in the queue: its unsent pieces, what the server has, and the timers that retry. */
+export interface TqState {
+  take: TakeSyncTake;
+  pending: Record<number, { blob: Blob; ms: number }>;
+  links: Record<number, string>;
+  /** Bytes of each piece the server has, by number. */
+  done: Record<number, number>;
+  refused: { seq: number; code: string }[];
+  started: boolean;
+  dropping: boolean;
+  active: boolean;
+  again: boolean;
+  running: Promise<void> | null;
+  timer: ReturnType<typeof setTimeout> | null;
+  failures: number;
+  expiredOnce: boolean;
+  /** The piece being sent now, or -1. */
+  at: number;
+  sent: number;
+}
+/** The queue: where it sends and keeps pieces, and the state of each take it holds. */
+export interface TqQueue {
+  env: { half: () => TakeSyncHalf; device: ReturnType<typeof TakeSyncDevice.make> };
+  states: Record<string, TqState>;
+}
+
 export const TakeSyncQueue = (function () {
   var BATCH = 60;
   var BACKOFF_MS = 1000;
   var BACKOFF_MAX_MS = 30000;
   var PIECE_CODES: Record<string, boolean> = { piece_too_big: true, piece_conflict: true, too_many_pieces: true };
 
-  function codeOf(e: any) {
+  function codeOf(e: Error | undefined) {
     return String((e && e.message) || 'network');
   }
 
-  function tqStopTimer(st: any) {
+  function tqStopTimer(st: TqState) {
     if (st.timer) clearTimeout(st.timer);
     st.timer = null;
   }
 
-  function tqRemove(q: any, st: any, wipe: boolean) {
+  function tqRemove(q: TqQueue, st: TqState, wipe: boolean) {
     tqStopTimer(st);
     st.dropping = false;
     if (wipe) tqWipePending(q, st);
@@ -35,14 +62,14 @@ export const TakeSyncQueue = (function () {
   /**
    * Forgets every unsent piece of a take, here and on the device.
    **/
-  function tqWipePending(q: any, st: any) {
+  function tqWipePending(q: TqQueue, st: TqState) {
     Object.keys(st.pending).forEach(function (s) {
       q.env.device.forget(st.take, Number(s));
     });
     st.pending = {};
   }
 
-  function tqAdd(q: any, take: any) {
+  function tqAdd(q: TqQueue, take: TakeSyncTake) {
     Object.keys(q.states).forEach(function (id) {
       var o = q.states[id];
       if (o.take.aid === take.aid && o.take.student === take.student) tqRemove(q, o, true);
@@ -53,23 +80,23 @@ export const TakeSyncQueue = (function () {
   /**
    * A take's state, held by the queue; no other take is touched.
    **/
-  function tqState(q: any, take: any) {
+  function tqState(q: TqQueue, take: TakeSyncTake) {
     var st = {
       take: take,
       pending: {} as Record<number, { blob: Blob; ms: number }>,
       links: {},
       done: {},
-      refused: [],
+      refused: [] as TqState['refused'],
       started: false,
       dropping: false,
-    };
+    } as TqState;
     Object.assign(st, { active: false, again: false, running: null, timer: null, failures: 0, expiredOnce: false });
     Object.assign(st, { at: -1, sent: 0 });
     q.states[take.id] = st;
     return st;
   }
 
-  function tqLowest(st: any) {
+  function tqLowest(st: TqState) {
     var seqs = Object.keys(st.pending).map(Number);
     return seqs.length ? Math.min.apply(null, seqs) : -1;
   }
@@ -77,7 +104,7 @@ export const TakeSyncQueue = (function () {
   /**
    * A piece is on the server: forget it here and on the device.
    **/
-  function tqLanded(q: any, st: any, seq: number) {
+  function tqLanded(q: TqQueue, st: TqState, seq: number) {
     var p = st.pending[seq];
     if (!p) return;
     delete st.pending[seq];
@@ -86,13 +113,13 @@ export const TakeSyncQueue = (function () {
     q.env.device.forget(st.take, seq);
   }
 
-  function tqRefuse(q: any, st: any, seq: number, code: string) {
+  function tqRefuse(q: TqQueue, st: TqState, seq: number, code: string) {
     st.refused.push({ seq: seq, code: code });
     delete st.pending[seq];
     q.env.device.forget(st.take, seq);
   }
 
-  function tqBackoff(q: any, st: any) {
+  function tqBackoff(q: TqQueue, st: TqState) {
     st.failures++;
     tqStopTimer(st);
     st.timer = setTimeout(
@@ -107,7 +134,7 @@ export const TakeSyncQueue = (function () {
   /**
    * What to do after a half refused a call: true = carry on now, false = stop (a retry is set where it should be).
    **/
-  function tqRecover(q: any, st: any, e: any) {
+  function tqRecover(q: TqQueue, st: TqState, e: Error) {
     var code = codeOf(e);
     if (code === 'take_gone') {
       // A carried take that lost to a newer one keeps its unsent pieces on the device (the 24-hour rule wipes them).
@@ -131,7 +158,7 @@ export const TakeSyncQueue = (function () {
   /**
    * Asks for the next batch of links, from `seq`. Returns true when `seq` turned out to be on the server already.
    **/
-  async function tqGetLinks(q: any, st: any, h: any, seq: number) {
+  async function tqGetLinks(q: TqQueue, st: TqState, h: TakeSyncHalf, seq: number) {
     st.at = seq;
     var r = await h.links(st.take, seq, BATCH);
     (r.links || []).forEach(function (url: string, i: number) {
@@ -149,7 +176,7 @@ export const TakeSyncQueue = (function () {
   /**
    * One step of the loop; true when it made progress and there may be more.
    **/
-  async function tqStep(q: any, st: any) {
+  async function tqStep(q: TqQueue, st: TqState) {
     var h = q.env.half();
     if (!h) return false;
     if (st.dropping) {
@@ -174,7 +201,7 @@ export const TakeSyncQueue = (function () {
     return true;
   }
 
-  async function tqLoop(q: any, st: any) {
+  async function tqLoop(q: TqQueue, st: TqState) {
     st.active = true;
     try {
       for (;;) {
@@ -183,7 +210,7 @@ export const TakeSyncQueue = (function () {
           if (!st.again) break;
           st.again = false;
         } catch (e) {
-          if (!tqRecover(q, st, e)) break;
+          if (!tqRecover(q, st, e as Error)) break;
         }
       }
     } finally {
@@ -191,16 +218,16 @@ export const TakeSyncQueue = (function () {
     }
   }
 
-  function tqPump(q: any, st: any): Promise<void> {
+  function tqPump(q: TqQueue, st: TqState): Promise<void> {
     if (st.active) {
       st.again = true;
-      return st.running;
+      return st.running!;
     }
     st.running = tqLoop(q, st);
     return st.running;
   }
 
-  function tqPush(q: any, take: any, seq: number, blob: Blob, ms: number) {
+  function tqPush(q: TqQueue, take: TakeSyncTake, seq: number, blob: Blob, ms: number) {
     var st = q.states[take.id];
     if (!st || st.dropping) return;
     if (st.done[seq] === blob.size && !st.pending[seq]) return;
@@ -212,7 +239,7 @@ export const TakeSyncQueue = (function () {
   /**
    * Sends what is queued now, with the browser's keepalive, without waiting for anything.
    **/
-  function tqClosing(q: any, take: any) {
+  function tqClosing(q: TqQueue, take: TakeSyncTake) {
     var st = q.states[take.id];
     var h = q.env.half();
     if (!st || !h || !st.started || st.dropping) return;
@@ -231,7 +258,7 @@ export const TakeSyncQueue = (function () {
   /**
    * Tries now, ignoring a wait; resolves with how many pieces are still unsent.
    **/
-  async function tqFlush(q: any, take: any) {
+  async function tqFlush(q: TqQueue, take: TakeSyncTake) {
     var st = q.states[take.id];
     if (!st) return 0;
     tqStopTimer(st);
@@ -244,7 +271,7 @@ export const TakeSyncQueue = (function () {
   /**
    * The take's server copy and unsent pieces are to be deleted (kept or dropped).
    **/
-  function tqDrop(q: any, take: any) {
+  function tqDrop(q: TqQueue, take: TakeSyncTake) {
     if (!take || !take.id) return;
     var st = q.states[take.id];
     if (!st) {
@@ -264,10 +291,10 @@ export const TakeSyncQueue = (function () {
   /**
    * Forgets every row the device keeps of a take (its unsent pieces from an earlier page load).
    **/
-  function tqForgetRows(q: any, take: any) {
+  function tqForgetRows(q: TqQueue, take: TakeSyncTake) {
     try {
       Promise.resolve(q.env.device.scan())
-        .then(function (rows: any[]) {
+        .then(function (rows) {
           (rows || []).forEach(r => r && r.id === take.id && q.env.device.forgetRow(r));
         })
         .catch(function () {});
@@ -279,7 +306,7 @@ export const TakeSyncQueue = (function () {
   /**
    * Takes over a previous session's take and its unsent pieces.
    **/
-  function tqAdopt(q: any, take: any, rows: { seq: number; blob: Blob; ms: number }[]) {
+  function tqAdopt(q: TqQueue, take: TakeSyncTake, rows: { seq: number; blob: Blob; ms: number }[]) {
     var st = tqAdd(q, take);
     rows.forEach(function (r) {
       st.pending[r.seq] = { blob: r.blob, ms: r.ms };
@@ -287,7 +314,7 @@ export const TakeSyncQueue = (function () {
     tqPump(q, st);
   }
 
-  function tqKickAll(q: any) {
+  function tqKickAll(q: TqQueue) {
     Object.keys(q.states).forEach(function (id) {
       var st = q.states[id];
       tqStopTimer(st);
@@ -296,7 +323,7 @@ export const TakeSyncQueue = (function () {
     });
   }
 
-  function tqStatus(q: any, take: any) {
+  function tqStatus(q: TqQueue, take: TakeSyncTake) {
     var st = q.states[take.id];
     if (!st) return { queued: 0, sent: 0, refused: [], started: false, waiting: false };
     return {
@@ -308,21 +335,21 @@ export const TakeSyncQueue = (function () {
     };
   }
 
-  function create(env: { half: () => any; device: any }) {
-    var q = { env: env, states: {} as Record<string, any> };
+  function create(env: TqQueue['env']) {
+    var q: TqQueue = { env: env, states: {} };
     return {
-      add: (take: any) => tqAdd(q, take),
-      push: (t: any, seq: number, b: Blob, ms: number) => tqPush(q, t, seq, b, ms),
-      closing: (take: any) => tqClosing(q, take),
-      flush: (take: any) => tqFlush(q, take),
-      drop: (take: any) => tqDrop(q, take),
-      adopt: (take: any, rows: any[]) => tqAdopt(q, take, rows),
+      add: (take: TakeSyncTake) => tqAdd(q, take),
+      push: (t: TakeSyncTake, seq: number, b: Blob, ms: number) => tqPush(q, t, seq, b, ms),
+      closing: (take: TakeSyncTake) => tqClosing(q, take),
+      flush: (take: TakeSyncTake) => tqFlush(q, take),
+      drop: (take: TakeSyncTake) => tqDrop(q, take),
+      adopt: (take: TakeSyncTake, rows: { seq: number; blob: Blob; ms: number }[]) => tqAdopt(q, take, rows),
       kickAll: () => tqKickAll(q),
       stopAll: () =>
         Object.keys(q.states).forEach(function (id) {
           tqRemove(q, q.states[id], false);
         }),
-      status: (take: any) => tqStatus(q, take),
+      status: (take: TakeSyncTake) => tqStatus(q, take),
       has: (id: string) => !!q.states[id],
       hasAid: (aid: string, student: string) =>
         Object.keys(q.states).some(id => q.states[id].take.aid === aid && q.states[id].take.student === student),

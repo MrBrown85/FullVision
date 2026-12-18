@@ -18,17 +18,46 @@
    'late' | 'closed', how the piece's own dates stand), a Recording `closesOn`
    and `revise` ({ sendBy, fix, returnedAt } while it is returned for revision),
    and RecData.demo returns the piece's id. */
+/** One made-up part: name, who recorded it, who speaks, seconds, and whether it is new from someone else. */
+type DemoPartRow = [string, string, string[], number, boolean?];
+/** A preset: its parts, its members, its status and what else it sets. */
+type DemoPreset = [DemoPartRow[], RecMember[], Recording['status'], DemoExtras];
+interface DemoExtras {
+  sent?: boolean;
+  feedback?: boolean;
+  window?: 'open' | 'late' | 'closed';
+  group?: boolean;
+}
+/** The made-up recording and what goes with it. */
+export interface DemoDb {
+  settings: RecSettings;
+  rec: Recording;
+  feedback: { comments: RecComment[]; criteria: RecCriterion[] };
+  urls: Record<string, string>;
+  /** Split requests already served, by key, to the second half's id (s/rec-data-split.ts). */
+  splits?: Record<string, string>;
+  /** How many splits have been made, for the second halves' ids. */
+  n?: number;
+}
+
 export const RecData = (function () {
   'use strict';
   var M = window.RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
   var F = window.RecDataFiles;
-  var SETTINGS = { takesRecording: true, minutes: 8, per: 'all', takesLink: true, selfGroups: 'no', groupMax: null };
+  var SETTINGS: RecSettings = {
+    takesRecording: true,
+    minutes: 8,
+    per: 'all',
+    takesLink: true,
+    selfGroups: 'no',
+    groupMax: null,
+  };
   var AID = 'demo-rec-1';
   var TITLE = 'The Conscription Crisis';
   var ME = 'st1';
-  var PAIR = [mem(ME, 'You', 'You'), mem('st10', 'Jordan Kim', 'JK')];
-  var GROUP = [
+  var PAIR: RecMember[] = [mem(ME, 'You', 'You'), mem('st10', 'Jordan Kim', 'JK')];
+  var GROUP: RecMember[] = [
     PAIR[0],
     PAIR[1],
     mem('st3', 'Sam Blackwood', 'SB'),
@@ -38,14 +67,14 @@ export const RecData = (function () {
     mem('st5', 'Mateo Castro', 'MC'),
     mem('st8', 'Fatima Haddad', 'FH'),
   ];
-  var THREE = [
+  var THREE: DemoPartRow[] = [
     ['Part 1', ME, [ME], 220],
     ['Part 2', 'st10', ['st10'], 245],
     ['Part 3', ME, [ME], 72],
   ];
   var ALI3 = ['dm-ali', 'st2', 'st5'];
   // [name, recorded by, speakers, seconds, new from someone else since you looked]
-  var GROUP_PARTS = [
+  var GROUP_PARTS: DemoPartRow[] = [
     ['Opening', ME, [ME, 'st10'], 110],
     ['Mackenzie King', 'st3', ['st3'], 125, true],
     ['Quebec Responds', 'dm-ines', ['dm-ines'], 100, true],
@@ -65,7 +94,7 @@ export const RecData = (function () {
     mem('dm-ta', 'Tariq Mansour', 'TM'),
     mem('dm-mi', 'Mikayla Thunderbird', 'MT'),
   ]);
-  var CROWD_PARTS = Array.from({ length: 30 }, function (_, i) {
+  var CROWD_PARTS = Array.from({ length: 30 }, function (_, i): DemoPartRow {
     var by = CROWD[i % 12].id;
     var also = i % 5 === 0 ? [CROWD[(i + 1) % 12].id, CROWD[(i + 2) % 12].id] : [];
     var name = i === 3 ? 'Reactions Across the Prairies' : 'Part ' + (i + 1);
@@ -83,7 +112,7 @@ export const RecData = (function () {
   var MARK = { id: 'mk-dc-3', at: 412000, crit: 'communicating', text: '', mark: true };
   var WHAT_TO_FIX = 'Say more about why the vote split the country, in the closing part.';
   // preset → [parts, members, status, extras]
-  var PRESETS = {
+  var PRESETS: Record<string, DemoPreset> = {
     none: [[], PAIR, 'none', {}],
     draft: [
       [
@@ -94,7 +123,7 @@ export const RecData = (function () {
       'draft',
       {},
     ],
-    partner: [[THREE[0], Object.assign(THREE[1].slice(), { 4: true })], PAIR, 'draft', {}],
+    partner: [[THREE[0], Object.assign(THREE[1].slice(), { 4: true }) as DemoPartRow], PAIR, 'draft', {}],
     sent: [THREE, PAIR, 'sent', { sent: true }],
     returned: [THREE, PAIR, 'returned', { sent: true, feedback: true }],
     revise: [THREE, PAIR, 'revise', { sent: true, feedback: true }],
@@ -109,9 +138,9 @@ export const RecData = (function () {
   }
 
   var live = { on: false, n: 0 };
-  var db: any = null;
+  var db: DemoDb | null = null;
 
-  function partFrom(row: any[], i: number) {
+  function partFrom(row: DemoPartRow, i: number) {
     var ms = row[3] * 1000;
     var part: RecPart = {
       id: 'dp-' + (i + 1),
@@ -140,8 +169,8 @@ export const RecData = (function () {
   }
 
   function build(preset: string) {
-    var def = (PRESETS as any)[preset] || PRESETS.none;
-    var parts = def[0].map(function (row: any, i: number) {
+    var def: DemoPreset = PRESETS[preset] || PRESETS.none;
+    var parts = def[0].map(function (row, i) {
       return partFrom(row, i);
     });
     var x = def[3];
@@ -150,7 +179,7 @@ export const RecData = (function () {
       title: TITLE,
       window: x.window || 'open',
       parts: parts,
-      members: def[1].map(function (m: any) {
+      members: def[1].map(function (m) {
         return Object.assign({}, m);
       }),
       me: ME,
@@ -160,14 +189,18 @@ export const RecData = (function () {
       link: null,
       transcript: null,
       targetMs: 480000,
-      targetPer: 'all',
+      targetPer: 'all' as const,
       canUnsend: def[2] === 'sent',
-      lastDevice: parts.length ? 'phone' : null,
+      lastDevice: parts.length ? ('phone' as const) : null,
       closesOn: x.window === 'closed' ? new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10) : null,
       // Returned for revision and not yet sent again (Sent Again): the revision's last day and what to fix.
       revise: def[2] === 'revise' ? reviseOf() : null,
     };
-    var settings = Object.assign({}, SETTINGS, x.group ? { selfGroups: 'yes' } : { selfGroups: 'ok' });
+    var settings = Object.assign(
+      {},
+      SETTINGS,
+      x.group ? { selfGroups: 'yes' as const } : { selfGroups: 'ok' as const },
+    );
     return {
       settings: settings,
       rec: rec,
@@ -196,7 +229,7 @@ export const RecData = (function () {
 
   function state() {
     if (!db) demo('none');
-    return db;
+    return db!;
   }
 
   function need(aid: string) {
@@ -205,9 +238,9 @@ export const RecData = (function () {
     return s;
   }
 
-  function summary(s: any) {
+  function summary(s: DemoDb) {
     var r = s.rec;
-    var last = r.parts.reduce(function (m: string, p: any) {
+    var last = r.parts.reduce(function (m: string, p: RecPart) {
       return p.at > m ? p.at : m;
     }, '');
     return {
@@ -215,20 +248,20 @@ export const RecData = (function () {
       parts: r.parts.length,
       ms: M.total(r.parts),
       lastAt: r.sentAt || last || null,
-      newFromPartner: r.parts.filter(function (p: any) {
+      newFromPartner: r.parts.filter(function (p: RecPart) {
         return p.isNew && p.by !== r.me;
       }).length,
     };
   }
 
-  const copy = (window as any).RecDataSplit.copy;
+  const copy = window.RecDataSplit.copy;
 
-  function editable(rec: any) {
+  function editable(rec: Recording) {
     if (rec.status === 'sent' || rec.status === 'returned') throw new Error('locked');
   }
 
-  function partOf(rec: any, id: string) {
-    var p = rec.parts.filter(function (x: any) {
+  function partOf(rec: Recording, id: string) {
+    var p = rec.parts.filter(function (x) {
       return x.id === id;
     })[0];
     if (!p) throw new Error('not_found');
@@ -244,12 +277,16 @@ export const RecData = (function () {
     load: function (aid: string) {
       return copy(need(aid).rec);
     },
-    addPart: function (aid: string, file: any, onProgress: any) {
+    addPart: function (
+      aid: string,
+      file: { blob?: Blob; mime?: string; ms?: number; peaks?: number[]; name?: string },
+      onProgress?: (p: number) => void,
+    ) {
       var s = need(aid);
       editable(s.rec);
       live.n += 1;
       var ms = Math.max(0, Math.round(file.ms || 0));
-      var part = {
+      var part: RecPart = {
         id: 'rp-' + live.n,
         name: String(file.name || '').slice(0, 30),
         by: s.rec.me,
@@ -267,7 +304,7 @@ export const RecData = (function () {
       if (typeof onProgress === 'function') onProgress(1);
       return copy(part);
     },
-    updatePart: function (aid: string, id: string, patch: any) {
+    updatePart: function (aid: string, id: string, patch: Partial<RecPart>) {
       var s = need(aid);
       editable(s.rec);
       var p = partOf(s.rec, id);
@@ -282,10 +319,10 @@ export const RecData = (function () {
       var s = need(aid);
       editable(s.rec);
       var p = partOf(s.rec, id);
-      var rest = s.rec.parts.filter(function (x: any) {
+      var rest = s.rec.parts.filter(function (x) {
         return x !== p;
       });
-      var at = beforeId ? rest.findIndex((x: any) => x.id === beforeId) : -1;
+      var at = beforeId ? rest.findIndex(x => x.id === beforeId) : -1;
       rest.splice(at < 0 ? rest.length : at, 0, p);
       s.rec.parts = rest;
     },
@@ -294,7 +331,7 @@ export const RecData = (function () {
       editable(s.rec);
       if (partOf(s.rec, id).by !== s.rec.me) throw new Error('not_yours');
       window.RecDataSplit.release(s, id); // a split's other half may still play the file
-      s.rec.parts = s.rec.parts.filter((x: any) => x.id !== id);
+      s.rec.parts = s.rec.parts.filter(x => x.id !== id);
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
     },
     /**
@@ -308,15 +345,15 @@ export const RecData = (function () {
     urls: function (aid: string) {
       var parts = need(aid).rec.parts;
       var urls = need(aid).urls;
-      return Promise.all(parts.map((p: any) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(function (
+      return Promise.all(parts.map((p: RecPart) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(function (
         list: string[],
       ) {
         var out: Record<string, string> = {};
-        parts.forEach((p: any, i: number) => (out[p.id] = list[i]));
+        parts.forEach((p: RecPart, i: number) => (out[p.id] = list[i]));
         return out;
       });
     },
-    send: function (aid: string, opts: any) {
+    send: function (aid: string, opts?: { transcript?: RecTranscript }) {
       var s = need(aid);
       editable(s.rec);
       if (!s.rec.parts.length) throw new Error('nothing_to_send');
@@ -326,7 +363,7 @@ export const RecData = (function () {
       s.rec.canUnsend = true;
       // Sent again: the revision is in.
       s.rec.revise = null;
-      s.rec.parts.forEach((p: any) => delete p.isNew);
+      s.rec.parts.forEach((p: RecPart) => delete p.isNew);
       var t = opts && opts.transcript;
       s.rec.transcript = t ? Object.assign({ by: 'students', lang: 'en', lines: [] }, copy(t)) : null;
       return copy(s.rec);
@@ -355,7 +392,7 @@ export const RecData = (function () {
       var s = need(aid);
       return s.rec.status === 'returned' || s.rec.status === 'revise'
         ? {
-            comments: copy(s.feedback.comments).map((c: any) => Object.assign({ mark: false }, c)),
+            comments: copy(s.feedback.comments).map((c: RecComment) => Object.assign({ mark: false }, c)),
             criteria: copy(s.feedback.criteria),
           }
         : { comments: [], criteria: [] };
@@ -378,8 +415,8 @@ export const RecData = (function () {
         if (/Part$/.test(name) && name !== 'addPart' && /~/.test(String(args[1])))
           return reject(Shape.refusal('not_found'));
         Promise.resolve(liveApi[name].apply(liveApi, args)).then(
-          (v: any) => resolve(Shape.answer(name, v)),
-          (e: any) => reject(Shape.refusal(e)),
+          (v: unknown) => resolve(Shape.answer(name, v)),
+          (e: Error) => reject(Shape.refusal(e)),
         );
       });
     };

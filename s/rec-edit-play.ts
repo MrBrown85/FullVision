@@ -1,4 +1,6 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
+import type { RecEditState } from './rec-edit.ts';
 /* rec-edit-play.js — playing on Edit a Part: the part's kept ranges only, so
    what is heard is what Done will keep (shared/audio-player.js plays the
    ranges as one timeline). The playhead is a place in the file; the player
@@ -7,11 +9,11 @@
    Play builds the player again from the edited ranges. */
 export const RecEditPlay = (function () {
   'use strict';
-  var E0: any = null; // the edit that has a player
-  var player: any = null;
-  var offs: Function[] = [];
+  var E0: RecEditState | null = null; // the edit that has a player
+  var player: AudioPlayerApi | null = null;
+  var offs: (() => void)[] = [];
 
-  function stop(E: any) {
+  function stop(E: RecEditState | undefined | null) {
     if (!E) return;
     E.playing = false;
     if (!player || E0 !== E) return;
@@ -33,8 +35,8 @@ export const RecEditPlay = (function () {
   /**
    * The player for this edit's kept ranges.
    **/
-  function build(R: any, E: any, sync: () => void, tick: () => void) {
-    var part = { id: E.id, ms: E.part.ms, keep: E.keep } as any;
+  function build(R: RecScreen, E: RecEditState, sync: () => void, tick: () => void) {
+    var part = { id: E.id, ms: E.part.ms, keep: E.keep } as RecPart;
     var p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments([part]),
       urlOf: () => R.urls[E.id],
@@ -67,7 +69,7 @@ export const RecEditPlay = (function () {
   /**
    * Play or pause. `sync` puts everything where the state is, `tick` only the playhead.
    **/
-  function toggle(R: any, E: any, sync: () => void, tick: () => void) {
+  function toggle(R: RecScreen, E: RecEditState, sync: () => void, tick: () => void) {
     if (E.playing && player && E0 === E) {
       player.pause();
       E.playing = false;
@@ -77,17 +79,17 @@ export const RecEditPlay = (function () {
     build(R, E, sync, tick);
     var sp = window.RecEditMath.span(E.keep);
     if (E.at >= sp[1] - 100) E.at = sp[0];
-    player.seek(window.RecEditMath.toKept(E.keep, E.at));
+    player!.seek(window.RecEditMath.toKept(E.keep, E.at));
     E.playing = true;
     sync();
-    Promise.resolve(player.play()).then(null, function () {
+    Promise.resolve(player!.play()).then(null, function () {
       E.playing = false;
       sync();
     });
   }
 
   /** The playhead was moved by hand: a player that has been built follows.*/
-  function seek(E: any) {
+  function seek(E: RecEditState) {
     if (player && E0 === E) player.seek(window.RecEditMath.toKept(E.keep, E.at));
   }
 

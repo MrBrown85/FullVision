@@ -1,10 +1,12 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-listen.js — the screens after a take: Listen Back (artboard 12, a voice
    note with 1× and 1.5×, Keep This Part, Record It Again), and what is shown
    when the recording did not finish: Recording Stopped (artboard 7) and Your
    Microphone Is Blocked (artboard 6). Pure drawing. */
 import { esc } from '../shared/html.ts';
 
+import type { RecTake } from './rec-flow.ts';
 export const RecListen = (function () {
   'use strict';
   var U = window.RecUi;
@@ -13,7 +15,7 @@ export const RecListen = (function () {
   /**
    * The play button, the bars and the time of a take, on the artboard's voice note.
    **/
-  function bubble(take: any, key: string, name: string) {
+  function bubble(take: RecTake, key: string, name: string) {
     var one = window.RecPlay.rate() === 1;
     return (
       '<div class="sp-rec-voice"><button type="button" class="sp-rec-play sp-rec-play-white" data-act="rec-play" data-play="' +
@@ -48,7 +50,7 @@ export const RecListen = (function () {
   }
 
   /** Listen Back.*/
-  function listen(R: any) {
+  function listen(R: RecScreen) {
     var take = R.take || { pending: true, ms: 0 };
     var n = window.RecRecord.numberOf(R);
     return (
@@ -66,8 +68,8 @@ export const RecListen = (function () {
   }
 
   /** Recording Stopped: what was saved, and three things to do.*/
-  function stopped(R: any) {
-    var s = R.saved;
+  function stopped(R: RecScreen) {
+    var s = R.saved!;
     var n = window.RecRecord.numberOf(R);
     return (
       U.nav({ title: 'Part ' + n, sub: R.title, center: true }) +
@@ -110,7 +112,7 @@ export const RecListen = (function () {
   }
 
   /** Your Microphone Is Blocked, and its two quieter cousins.*/
-  function mic(R: any) {
+  function mic(R: RecScreen) {
     var why = R.micErr || 'blocked';
     var title =
       why === 'none'

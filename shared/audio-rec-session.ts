@@ -64,7 +64,7 @@ export const AudioRecSession = (function () {
       this.cfg = cfg;
       // The level meter's context is made now, inside the tap that started
       // the recording: iOS lets audio start only from a tap.
-      var w = window as any;
+      var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
       var Ctx = w.AudioContext || w.webkitAudioContext;
       /** @type {AudioContext | null} */
       this.ctx = null;

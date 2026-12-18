@@ -1,4 +1,6 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
+import type { RecEditState } from './rec-edit.ts';
 /* rec-edit-split.js — saving Edit a Part with Done (s/rec-edit.js): the part's
    new kept ranges through RecData.updatePart, and when a Split was asked for,
    the split itself through RecData.splitPart.
@@ -34,14 +36,14 @@ export const RecEditSplit = (function () {
   /**
    * Saves what the edit changed.
    **/
-  function save(R: any, E: any): Promise<any> {
+  function save(R: RecScreen, E: RecEditState): Promise<void> {
     var D = window.RecData;
     if (E.splitKey) return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey); // asked before: that split alone, again
     var kept = D.updatePart(R.aid, E.id, { keep: E.keep });
     if (E.split == null) return kept;
     return kept.then(function () {
       E.splitKey = newKey();
-      E.splitAt = E.split;
+      E.splitAt = E.split!;
       return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey);
     });
   }

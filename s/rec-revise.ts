@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-revise.js — Returned for Revision on the student's page (artboard 22; docs/plans/audio-submissions-plan.md,
    slice A4), behind the build flag `recordings`. Opened from the card on Assignments (RecCard, rc-revise).
 
@@ -6,9 +7,25 @@
    the take takes its place; leaving them comes back here. Edit opens Edit a Part (RecEdit, slice A3) once that
    exists. Send Again sends the recording as it stands and goes back to Assignments, where the card says
    Sent. A partner's part is theirs to redo. */
+/** Fix and Send Again: a piece returned for revision, with the teacher's comments (S.rcr). */
+export interface RecReviseState {
+  aid: string;
+  title: string;
+  rec: Recording;
+  urls: Record<string, string>;
+  criteria: RecCriterion[];
+  comments: RecComment[];
+  sendBy: string;
+  now: number;
+  zone: string;
+  msg: string;
+  sheet?: string;
+}
+
+import type { StudentPageState } from './student.ts';
 export const RecRevise = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
 
   const on = window.RecUi.on;
 
@@ -16,15 +33,15 @@ export const RecRevise = (function () {
   function open(aid: string) {
     if (!S || !on()) return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var piece = view && view.work.filter((x: any) => x.id === aid)[0];
+    var piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (
-      got: any[],
+      got: [Recording, Record<string, string>, { comments: RecComment[]; criteria: RecCriterion[] }],
     ) {
       var rec = got[0];
       var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
       var s = window.RecCardModel.split(got[2].comments);
       window.RecPlay.stop();
-      S.rcr = {
+      S!.rcr = {
         aid: aid,
         title: (piece && piece.title) || rec.title || 'Your Recording',
         rec: rec,
@@ -36,7 +53,7 @@ export const RecRevise = (function () {
         zone: window.RecCard.zone(),
         msg: '',
       };
-      S.screen = 'rec-revise';
+      S!.screen = 'rec-revise';
       StudentPage.paint('#sp-rcr-title');
       if (window.scrollTo) window.scrollTo(0, 0);
     });
@@ -45,20 +62,20 @@ export const RecRevise = (function () {
   /** Back to Assignments, and the card is read again. */
   function leave() {
     window.RecPlay.stop();
-    S.rcr = null;
-    S.screen = 'assignments';
+    S!.rcr = null;
+    S!.screen = 'assignments';
     window.RecCard.refresh();
     StudentPage.paint('.sp-segment-on');
   }
 
   /** Send Again.*/
-  function send(H: any) {
+  function send(H: RecReviseState) {
     window.RecPlay.stop();
     if (window.RecordingModel.uploading(H.rec.parts)) {
       H.msg = window.RecWords.say({ code: 'uploading' });
       return StudentPage.paint('#sp-rcr-title');
     }
-    window.RecData.send(H.aid, {}).then(leave, function (err: any) {
+    window.RecData.send(H.aid, {}).then(leave, function (err: Error) {
       H.msg = window.RecWords.say(err, 'It did not send. Check your connection and try again.');
       StudentPage.paint('#sp-rcr-title');
     });
@@ -67,19 +84,19 @@ export const RecRevise = (function () {
   /**
    * Record It Again on a part, in the recording screens.
    **/
-  function again(H: any, id: string) {
-    window.RecStudent.enter(H.aid, 'revise', function (R: any) {
-      window.RecFlow.begin(S, Object.assign(R, { replacing: id }), false);
+  function again(H: RecReviseState, id: string) {
+    window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
+      window.RecFlow.begin(S!, Object.assign(R, { replacing: id }), false);
     });
   }
 
   /**
    * Edit a Part, in A3's screens.
    **/
-  function edit(H: any, id: string) {
-    var E = (window as any).RecEdit;
+  function edit(H: RecReviseState, id: string) {
+    var E = window.RecEdit;
     if (!E) return;
-    window.RecStudent.enter(H.aid, 'revise', function (R: any) {
+    window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
       R.step = 'home';
       R.sheet = id;
       E.open({ aid: H.aid, partId: id });
@@ -87,9 +104,9 @@ export const RecRevise = (function () {
   }
 
   function play(key: string) {
-    var H = S.rcr;
-    var part = H.rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
-    if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H.urls));
+    var H = S!.rcr;
+    var part = H!.rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
+    if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H!.urls));
   }
 
   function click(act: string, el: Element) {
@@ -120,7 +137,7 @@ export const RecRevise = (function () {
 
   StudentPage.addScreens({
     file: 'rec-revise',
-    render: { 'rec-revise': (state: any) => (state.rcr ? window.RecReviseView.html(state.rcr) : '') },
+    render: { 'rec-revise': (state: StudentPageState) => (state.rcr ? window.RecReviseView.html(state.rcr) : '') },
     click: click,
     drawn: function (root: Element, state) {
       if (state.screen === 'rec-revise') window.RecPlay.apply(root);

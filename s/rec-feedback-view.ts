@@ -7,6 +7,7 @@
    player's job), never by drawing again. */
 import { esc } from '../shared/html.ts';
 
+import type { RecHearState } from './rec-feedback-play.ts';
 export const RecHearView = (function () {
   'use strict';
   var BARS = 64;
@@ -30,10 +31,10 @@ export const RecHearView = (function () {
   }
 
   /** The whole recording's bars, a share for each part by its length: { peaks, spans:[{ n, by }] }.*/
-  function peaksOf(rec: any) {
+  function peaksOf(rec: Recording) {
     var total = Math.max(1, M().total(rec.parts));
     var peaks: number[] = [];
-    var spans = rec.parts.map(function (p: any) {
+    var spans = rec.parts.map(function (p: RecPart) {
       var n = Math.max(2, Math.round((BARS * M().partMs(p)) / total));
       peaks = peaks.concat(resample(p.peaks, n));
       return { n: n, by: p.by };
@@ -44,17 +45,17 @@ export const RecHearView = (function () {
   /**
    * Who a part is by, short: You, Partner, or a first name.
    **/
-  function byWord(rec: any, id: string) {
+  function byWord(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     return rec.members.length === 2 ? 'Partner' : U.who(rec, id);
   }
 
   /** The parts, named by person, one coloured label each, as wide as the part is long.*/
-  function strip(rec: any) {
+  function strip(rec: Recording) {
     return (
       '<div class="sp-rcl-strip">' +
       rec.parts
-        .map(function (p: any, i: number) {
+        .map(function (p: RecPart, i: number) {
           var c = M().colour(rec.members, p.by, rec.me);
           var name = M().label(p, i + 1) + ' · ' + byWord(rec, p.by);
           return (
@@ -77,7 +78,7 @@ export const RecHearView = (function () {
   }
 
   /** The play button, the time and the speed.*/
-  function controls(H: any) {
+  function controls(H: RecHearState) {
     return (
       '<div class="sp-rcl-controls"><button type="button" class="sp-rcl-play" data-act="rcl-toggle" data-rcl-play aria-label="Play">' +
       '<span class="sp-rec-play-on">' +
@@ -93,8 +94,8 @@ export const RecHearView = (function () {
   /**
    * One comment: its time, its criterion, the teacher's words.
    **/
-  function comment(H: any, c: any) {
-    var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
+  function comment(H: RecHearState, c: RecComment) {
+    var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
     return (
       '<button type="button" class="sp-rcl-comment" data-act="rcl-comment" data-id="' +
       esc(c.id) +
@@ -113,7 +114,7 @@ export const RecHearView = (function () {
   /**
    * The screen.
    **/
-  function html(H: any, reflect: boolean): string {
+  function html(H: RecHearState, reflect: boolean): string {
     return (
       '<main class="sp-main sp-rec sp-rcl"><button type="button" class="sp-rcl-back" data-act="rcl-back">' +
       U.icon('back', 20, 2.2) +
@@ -126,7 +127,7 @@ export const RecHearView = (function () {
       controls(H) +
       '</section>' +
       (H.comments.length
-        ? '<div class="sp-rcl-list" role="list">' + H.comments.map((c: any) => comment(H, c)).join('') + '</div>'
+        ? '<div class="sp-rcl-list" role="list">' + H.comments.map((c: RecComment) => comment(H, c)).join('') + '</div>'
         : '') +
       (reflect
         ? '<button type="button" class="sp-btn sp-btn-tint sp-rcl-reflect" data-act="rcl-reflect">' +

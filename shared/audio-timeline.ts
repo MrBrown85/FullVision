@@ -7,13 +7,13 @@
    it: `part` is the part (or its id), `from`/`to` the kept range inside that
    part's file in ms, `offset` where the segment starts on the whole
    timeline in ms. Segments are in play order and do not overlap. */
-export type AudioSegment = { part: any; from: number; to: number; offset: number };
+export type AudioSegment = { part: RecPart; from: number; to: number; offset: number };
 
 export const AudioTimeline = (function () {
   var CATCH = 1.25; // the clock's pace while it catches up with the sound
 
   /** The id of a segment's part: the part's id, or the part itself when it is a string.*/
-  function partId(part: any) {
+  function partId(part: RecPart) {
     return part && typeof part === 'object' ? String(part.id) : String(part);
   }
 

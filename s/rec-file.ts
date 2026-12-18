@@ -1,4 +1,6 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
+import type { RecTake } from './rec-flow.ts';
 /* rec-file.js — Choose an Audio File (docs/plans/audio-submissions-plan.md,
    slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
@@ -15,9 +17,10 @@
    Send Your Work; all three end in `take`. */
 import { esc } from '../shared/html.ts';
 
+import type { StudentPageState } from './student.ts';
 export const RecFile = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var seq = 0;
 
   /**
@@ -54,12 +57,12 @@ export const RecFile = (function () {
   }
 
   /** What a piece that takes a recording adds to its file chooser, so audio can be picked there too.*/
-  function accept(p: any) {
+  function accept(p: SvPiece) {
     return window.RecStudent && p && window.RecStudent.takesPiece(p) ? ',audio/*' : '';
   }
 
   /** The refusal, in the card of a warning.*/
-  function noticeHtml(R: any) {
+  function noticeHtml(R: RecScreen) {
     var n = R && R.fileNote;
     if (!n) return '';
     var w = window.RecFileKind.words(n.kind, n.size);
@@ -81,7 +84,7 @@ export const RecFile = (function () {
     );
   }
 
-  function refuse(R: any, kind: string, file: File) {
+  function refuse(R: RecScreen, kind: string, file: File) {
     R.fileNote = { kind: kind, size: file.size };
     window.RecStudent.paint('.sp-rec-file-note');
   }
@@ -89,7 +92,7 @@ export const RecFile = (function () {
   /**
    * Reads the file, then sends it up as the next part.
    **/
-  function take(R: any, file: File) {
+  function take(R: RecScreen, file: File) {
     var K = window.RecFileKind;
     var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);
@@ -103,7 +106,7 @@ export const RecFile = (function () {
       id: 'fu' + Date.now().toString(36) + seq++,
       n: window.RecRecord.numberOf(R),
       progress: 0,
-      take: null as any,
+      take: null as RecTake | null,
       replaces: null,
       failed: false,
       what: 'Checking ' + file.name,
@@ -124,10 +127,10 @@ export const RecFile = (function () {
           ready: Promise.resolve(),
         };
         window.RecStudent.paint();
-        return window.RecFlow.upload(S, R, up);
+        return window.RecFlow.upload(S!, R, up);
       },
-      function (err: any) {
-        R.uploads = (R.uploads || []).filter((u: any) => u !== up);
+      function (err: Error) {
+        R.uploads = (R.uploads || []).filter(u => u !== up);
         var why = String((err && err.message) || '');
         refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
       },
@@ -146,7 +149,7 @@ export const RecFile = (function () {
       }
       return take(R, file);
     }
-    window.RecStudent.enter(aid, 'send', function (made: any) {
+    window.RecStudent.enter(aid, 'send', function (made) {
       made.step = 'home';
       window.RecStudent.paint('#sp-rec-title');
       take(made, file);
@@ -156,7 +159,7 @@ export const RecFile = (function () {
   /**
    * The Choose a File button of Send Your Work: audio goes to the recording, and true says it was taken.
    **/
-  function fromSend(send: any, files: File[]) {
+  function fromSend(send: StudentSendJob, files: File[]) {
     var audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');
     var p = window.SendWays ? window.SendWays.piece(send) : null; // the tick, where the read carries it
     if (
@@ -177,7 +180,7 @@ export const RecFile = (function () {
       R.fileNote = null;
       window.RecStudent.paint();
     },
-    change: function (el: any) {
+    change: function (el: HTMLInputElement) {
       if (!el || !el.hasAttribute || !el.hasAttribute('data-rec-file') || !S) return;
       var file = el.files && el.files[0];
       var aid = el.getAttribute('data-aid') || '';

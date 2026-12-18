@@ -62,7 +62,7 @@
   };
 
   var baseStart = RS.demoStart;
-  RS.demoStart = function (state: any, kind: string) {
+  RS.demoStart = function (state, kind: string) {
     var ok = baseStart(state, kind);
     var m = /^rec(?:-([a-z]+))?$/.exec(kind || '');
     preset = ok && m ? m[1] || 'none' : '';
@@ -78,12 +78,12 @@
   };
 
   /** The preset's dates, moved to now.*/
-  function redate(rec: any) {
+  function redate(rec: Recording) {
     var now = Date.now();
     var back = rec.status === 'returned' || rec.status === 'revise';
-    var dp = rec.parts.filter((p: any) => /^dp-/.test(p.id));
+    var dp = rec.parts.filter((p: RecPart) => /^dp-/.test(p.id));
     var end = back ? now - 74 * H : rec.status === 'sent' ? now - 22 * H : now - H;
-    dp.forEach(function (p: any, i: number) {
+    dp.forEach(function (p: RecPart, i: number) {
       p.at = new Date(end - (dp.length - 1 - i) * 3 * H).toISOString();
     });
     if (rec.status === 'sent' || back) rec.sentAt = new Date(back ? now - 72 * H : now - 20 * H).toISOString();
@@ -100,17 +100,17 @@
 
   var baseLoad = RD.load;
   RD.load = function () {
-    return baseLoad.apply(RD, arguments).then((rec: any) => (demoOn() ? redate(rec) : rec));
+    return baseLoad.apply(RD, arguments).then((rec: Recording) => (demoOn() ? redate(rec) : rec));
   };
 
   var baseFeedback = RD.feedback;
   RD.feedback = function () {
-    return baseFeedback.apply(RD, arguments).then(function (fb: any) {
+    return baseFeedback.apply(RD, arguments).then(function (fb: { comments: RecComment[]; criteria: RecCriterion[] }) {
       if (!demoOn() || !fb.criteria.length) return fb;
-      var crit = fb.criteria.map((c: any) =>
+      var crit = fb.criteria.map(c =>
         c.id === 'creative' ? { id: 'creative', name: 'Questioning and Predicting', level: 2 } : c,
       );
-      var marks = fb.comments.map((c: any) => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
+      var marks = fb.comments.map(c => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
       return { criteria: crit, comments: fb.comments.concat(marks) };
     });
   };

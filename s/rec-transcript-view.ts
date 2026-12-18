@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-transcript-view.js — the screens of Check With a Transcript on the
    student page (docs/plans/audio-submissions-plan.md, slice A10; artboards
    35 Check With a Transcript, 36 Making It, 37 Your Transcript). Pure
@@ -6,7 +7,9 @@
    progress rows of the making screen (update) and the lit line (lit).
    Everything typed, spoken or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
-
+import type { RecTrView, RecTrDone } from './rec-transcript.ts';
+import type { RecTrSection } from './rec-transcript-model.ts';
+import type { RecTrPart } from './rec-transcript-run.ts';
 export const RecTranscriptView = (function () {
   'use strict';
   let U = window.RecUi;
@@ -54,9 +57,9 @@ export const RecTranscriptView = (function () {
    * What a run says on Your Recording while the student is elsewhere.
    *@param v the run's state
    */
-  function statusChip(kind: 'making' | 'ready' | 'failed', v: any) {
+  function statusChip(kind: 'making' | 'ready' | 'failed', v: RecTrView | undefined | null) {
     if (kind === 'making') {
-      let pct = X.percent(v);
+      let pct = X.percent(v!);
       return (
         '<button type="button" class="sp-trh-chip sp-trh-chip-run" data-act="rec-tr-open" data-trh-chip aria-label="Writing Out Your Transcript, ' +
         pct +
@@ -89,7 +92,7 @@ export const RecTranscriptView = (function () {
   /**
    * Moves the chip's percent and bar without drawing it again.
    **/
-  function chipUpdate(root: ParentNode, v: any) {
+  function chipUpdate(root: ParentNode, v: RecTrView) {
     let pct = X.percent(v);
     let t = root.querySelector('[data-trh-pct]');
     if (t && t.textContent !== pct + '%') t.textContent = pct + '%';
@@ -100,10 +103,10 @@ export const RecTranscriptView = (function () {
   }
 
   /** The words of the first row's right side. @param v the run's state */
-  function readyNote(v: any) {
+  function readyNote(v: RecTrView) {
     if (v.downloading)
-      return (v.loaded ? X.mb(v.loaded).replace(' MB', '') : '0') + ' of ' + X.mb(v.total) + ' · First Time Only';
-    if (v.fetched) return X.mb(v.total) + ' · First Time Only';
+      return (v.loaded ? X.mb(v.loaded).replace(' MB', '') : '0') + ' of ' + X.mb(v.total!) + ' · First Time Only';
+    if (v.fetched) return X.mb(v.total!) + ' · First Time Only';
     return v.warm ? 'Already on This ' + device() : 'First Time Only';
   }
 
@@ -121,7 +124,7 @@ export const RecTranscriptView = (function () {
    * Making it (artboard 36).
    * @param v the run's state
    **/
-  function making(v: any, parts: any[], title: string) {
+  function making(v: RecTrView, parts: RecTrPart[], title: string) {
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);
     return (
@@ -158,7 +161,7 @@ export const RecTranscriptView = (function () {
   /**
    * Puts the run's state on the making screen without drawing it again.
    **/
-  function update(root: ParentNode, v: any, parts: any[], title: string) {
+  function update(root: ParentNode, v: RecTrView, parts: RecTrPart[], title: string) {
     let q = (s: string) => root.querySelector(s) as HTMLElement | null;
     let ready = !!(v.warm || v.fetched) && !v.downloading;
     let w = X.writing(v, parts, title);
@@ -200,7 +203,7 @@ export const RecTranscriptView = (function () {
   /**
    * One line of the transcript, a button that plays from there.
    **/
-  function lineButton(l: any, i: number) {
+  function lineButton(l: RecTranscript['lines'][number], i: number) {
     return (
       '<button type="button" class="sp-trs-line" data-act="rec-tr-line" data-i="' +
       i +
@@ -217,11 +220,11 @@ export const RecTranscriptView = (function () {
    *@param s a section
    * @param count runs through the lines
    */
-  function section(rec: any, s: any, count: { n: number }) {
+  function section(rec: Recording, s: RecTrSection, count: { n: number }) {
     let M = window.RecordingModel;
     let c = M.colour(rec.members, s.part.by, rec.me);
     let lines = s.lines.length
-      ? s.lines.map((l: any) => lineButton(l, count.n++)).join('')
+      ? s.lines.map(l => lineButton(l, count.n++)).join('')
       : '<p class="sp-trs-none">No words were found in this part.</p>';
     return (
       '<section class="sp-rec-card sp-trs-card"><div class="sp-trs-head"><span class="sp-trs-chip" style="color:' +
@@ -255,7 +258,7 @@ export const RecTranscriptView = (function () {
    * Your Transcript (artboard 37).
    *@param tr the kept transcript { transcript, lang, send }
    */
-  function transcript(R: any, tr: any) {
+  function transcript(R: RecScreen, tr: RecTrDone) {
     let count = { n: 0 };
     let chip = '<span class="sp-trs-only">' + glyph('lock', 13) + esc('This ' + device() + ' Only') + '</span>';
     return (
@@ -263,7 +266,7 @@ export const RecTranscriptView = (function () {
       '<div class="sp-rec-body sp-trs-body">' +
       langRow(tr.lang) +
       X.sections(R.rec, tr.transcript, window.RecordingModel)
-        .map((s: any) => section(R.rec, s, count))
+        .map(s => section(R.rec, s, count))
         .join('') +
       '</div><div class="sp-rec-foot"><div class="sp-trs-send"><label for="sp-trs-sw">' +
       U.icon('send', 20, 2) +
@@ -279,8 +282,8 @@ export const RecTranscriptView = (function () {
    * Lights the line at index `i` (-1 for none) on the drawn screen, and scrolls it into view when it moves.
    **/
   function lit(root: ParentNode, i: number, follow: boolean) {
-    root.querySelectorAll('.sp-trs-line').forEach(function (el: any) {
-      let on = +el.dataset.i === i;
+    root.querySelectorAll<HTMLElement>('.sp-trs-line').forEach(function (el) {
+      let on = +el.dataset.i! === i;
       if (on === el.classList.contains('is-lit')) return;
       el.classList.toggle('is-lit', on);
       if (on) el.setAttribute('aria-current', 'true');

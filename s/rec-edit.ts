@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-edit.js — Edit a Part on the student page (docs/plans/audio-submissions-plan.md,
    slice A3; artboard 31). Opened from a part's sheet by the person who recorded
    the part, and only by them. An edit is only ever a change to the part's kept
@@ -10,18 +11,41 @@
    playing playhead never redraws the waveform. The pointers and keys are
    s/rec-edit-wave.js, playing is s/rec-edit-play.js, a split is saved by
    s/rec-edit-split.js. */
+/** Edit a Part's working state: what the part keeps now, what it kept at first, and the undo steps. */
+export interface RecEditState {
+  id: string;
+  n: number;
+  part: { id: string; name: string; ms: number; peaks: number[]; mime: string };
+  keep: number[][];
+  orig: number[][];
+  hist: { keep: number[][]; sel: number[] | null; split: number | null }[];
+  /** The playhead, ms. */
+  at: number;
+  /** The selection to cut [from, to], or null. */
+  sel: number[] | null;
+  /** Where Split Here was pressed, or null. */
+  split: number | null;
+  busy: boolean;
+  msg: string;
+  playing: boolean;
+  /** Once Done asked for the split: its key and place, so only the split is asked again (s/rec-edit-split.ts). */
+  splitKey?: string;
+  splitAt?: number;
+}
+
+import type { StudentPageState } from './student.ts';
 export const RecEdit = (function () {
   'use strict';
-  var S: any = null;
+  var S: StudentPageState | null = null;
   var root: Element | null = null;
   var MAX_STEPS = 60;
 
-  function cur(): any {
+  function cur(): (RecScreen & { edit: RecEditState }) | null {
     var R = S && S.screen === 'rec' && S.rec;
-    return R && R.step === 'edit' && R.edit ? R : null;
+    return R && R.step === 'edit' && R.edit ? (R as RecScreen & { edit: RecEditState }) : null;
   }
 
-  function snapshot(E: any) {
+  function snapshot(E: RecEditState) {
     return { keep: E.keep.map((r: number[]) => r.slice()), sel: E.sel && E.sel.slice(), split: E.split };
   }
 
@@ -29,7 +53,7 @@ export const RecEdit = (function () {
    * Remembers how things were, so Undo can bring them back.
    *
    */
-  function remember(E: any, snap: any) {
+  function remember(E: RecEditState, snap?: RecEditState['hist'][number]) {
     E.hist.push(snap || snapshot(E));
     if (E.hist.length > MAX_STEPS) E.hist.shift();
   }
@@ -50,7 +74,7 @@ export const RecEdit = (function () {
   function open(o: { aid: string; partId: string }) {
     var R = S && S.rec;
     if (!R || !R.rec || R.aid !== o.aid) return;
-    var i = R.rec.parts.findIndex((p: any) => p.id === o.partId);
+    var i = R.rec.parts.findIndex((p: RecPart) => p.id === o.partId);
     var p = R.rec.parts[i];
     if (!p || p.by !== R.rec.me) return;
     window.RecPlay.stop();
@@ -77,12 +101,12 @@ export const RecEdit = (function () {
   }
 
   /** The screen.*/
-  function html(R: any) {
-    return window.RecEditView.html(R.edit);
+  function html(R: RecScreen) {
+    return window.RecEditView.html(R.edit!);
   }
 
   /** Leaves Edit a Part for Your Recording.*/
-  function leave(R: any) {
+  function leave(R: RecScreen) {
     window.RecEditPlay.stop(R.edit);
     R.edit = null;
     R.step = 'home';
@@ -106,7 +130,7 @@ export const RecEdit = (function () {
     return window.RecEditMath;
   };
 
-  function placeEnd(E: any, start: boolean) {
+  function placeEnd(E: RecEditState, start: boolean) {
     var sp = Mth().span(E.keep);
     if (start ? E.at > sp[1] - Mth().MIN : E.at < sp[0] + Mth().MIN)
       return start
@@ -116,7 +140,7 @@ export const RecEdit = (function () {
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
   }
 
-  function cutSelection(E: any) {
+  function cutSelection(E: RecEditState) {
     if (!E.sel || E.sel[1] - E.sel[0] < 100)
       return 'Drag across the waveform to select what to cut, then press Cut Selection.';
     var next = Mth().cutOut(E.keep, E.part.ms, E.sel[0], E.sel[1]);
@@ -126,13 +150,13 @@ export const RecEdit = (function () {
     if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
   }
 
-  function splitHere(E: any) {
+  function splitHere(E: RecEditState) {
     if (!Mth().splittable(E.keep, E.at))
       return 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.';
     E.split = E.at;
   }
 
-  function select(E: any, from: boolean) {
+  function select(E: RecEditState, from: boolean) {
     var s = E.sel;
     E.sel = from ? [E.at, s && s[1] > E.at ? s[1] : E.at] : [s && s[0] < E.at ? s[0] : E.at, E.at];
   }
@@ -144,9 +168,9 @@ export const RecEdit = (function () {
     var E = R.edit;
     window.RecEditPlay.stop(E);
     var was = E.hist.pop();
-    E.keep = was.keep;
-    E.sel = was.sel;
-    E.split = was.split;
+    E.keep = was!.keep;
+    E.sel = was!.sel;
+    E.split = was!.split;
     E.msg = '';
     sync();
   }
@@ -154,7 +178,7 @@ export const RecEdit = (function () {
   /**
    * Moves the playhead, to `ms` in the file.
    **/
-  function seek(E: any, ms: number) {
+  function seek(E: RecEditState, ms: number) {
     E.at = Math.max(0, Math.min(E.part.ms, Math.round(ms)));
     window.RecEditPlay.seek(E);
     if (root) window.RecEditView.syncTime(root, E);
@@ -174,8 +198,8 @@ export const RecEdit = (function () {
     else if (b && !on) (b as HTMLElement).focus();
   }
 
-  function done(R: any) {
-    var E = R.edit;
+  function done(R: RecScreen) {
+    var E = R.edit!;
     if (E.busy) return;
     var changed = !Mth().same(E.keep, E.orig) || E.split != null;
     if (!changed) return leave(R);
@@ -189,7 +213,7 @@ export const RecEdit = (function () {
         R.step = 'home';
         window.RecStudent.reload(R);
       },
-      function (err: any) {
+      function (err: Error) {
         E.busy = false;
         E.msg = window.RecWords.say(err, 'That did not save. Check your connection and press Done again.');
         sync();
@@ -197,7 +221,7 @@ export const RecEdit = (function () {
     );
   }
 
-  var ACTS: Record<string, (R: any, E: any) => any> = {
+  var ACTS: Record<string, (R: RecScreen, E: RecEditState) => any> = {
     'rec-ed-cancel': R => leave(R),
     'rec-ed-done': R => done(R),
     'rec-ed-menu': () =>

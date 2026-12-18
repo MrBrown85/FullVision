@@ -9,6 +9,16 @@
    ends every link handed out; lostDevice(sync) loses a device's memory and unsent pieces while the server's copy stays;
    secondDevice(student) is another device of the same student with its own empty store; reset() empties the server;
    `server` reads it back (pieces, puts, linkCalls, takes). */
+/** A take as the pretend server holds it: its pieces by number, and the device that sent the last one. */
+interface DemoTake {
+  id: string;
+  student: string;
+  aid: string;
+  mime: string;
+  pieces: Record<string, { blob: Blob; ms: number; bytes: number; at: number }>;
+  lastDevice?: string;
+}
+
 export const TakeSyncDemo = (function () {
   var MAX_PIECE = 262144;
   var MAX_PIECES = 1100;
@@ -16,11 +26,11 @@ export const TakeSyncDemo = (function () {
   var ELSEWHERE_MS = 60000;
 
   var db: {
-    takes: Record<string, any>;
+    takes: Record<string, DemoTake>;
     gone: Record<string, boolean>;
     epoch: number;
     online: boolean;
-    puts: any[];
+    puts: { seq: number; keepalive: boolean; takeId: string }[];
     linkCalls: number;
   } = { takes: {}, gone: {}, epoch: 0, online: true, puts: [], linkCalls: 0 };
 
@@ -48,7 +58,7 @@ export const TakeSyncDemo = (function () {
   }
 
   /** @param t the unbroken run from piece 0 */
-  function demoRun(t: any) {
+  function demoRun(t: DemoTake) {
     var out = { n: 0, ms: 0 };
     while (t.pieces[out.n]) {
       out.ms += t.pieces[out.n].ms;
@@ -57,20 +67,20 @@ export const TakeSyncDemo = (function () {
     return out;
   }
 
-  function demoNeed(take: any) {
+  function demoNeed(take: TakeSyncTake) {
     var t = db.takes[take.id];
     if (!t) throw new Error('take_gone');
     return t;
   }
 
-  function checkLink(link: string, take: any, seq: number) {
+  function checkLink(link: string, take: TakeSyncTake, seq: number) {
     var m = /^demo-link:(.+):(\d+):(\d+):(\d+)$/.exec(String(link));
     var ok = m && m[1] === take.id && Number(m[2]) === seq && Number(m[3]) === db.epoch;
     if (!ok || Date.now() - Number(m && m[4]) > LINK_MS) throw new Error('link_expired');
   }
 
   var half = {
-    start: async function (take: any) {
+    start: async function (take: TakeSyncTake) {
       demoDown();
       var old = demoTakeOf(take.student || 'demo', take.aid);
       // A take replaced or deleted never comes back; a carried take never replaces a newer one (as the server).
@@ -89,12 +99,12 @@ export const TakeSyncDemo = (function () {
         };
       return { takeId: take.id };
     },
-    links: async function (take: any, from: number, count: number) {
+    links: async function (take: TakeSyncTake, from: number, count: number) {
       demoDown();
       db.linkCalls++;
       var t = demoNeed(take);
       if (from >= MAX_PIECES) throw new Error('too_many_pieces');
-      var links = [];
+      var links: string[] = [];
       for (var i = 0; i < Math.min(count, MAX_PIECES - from); i++)
         links.push('demo-link:' + take.id + ':' + (from + i) + ':' + db.epoch + ':' + Date.now());
       var landed = Object.keys(t.pieces).map(function (s) {
@@ -102,7 +112,14 @@ export const TakeSyncDemo = (function () {
       });
       return { links: links, landed: landed, expiresAt: new Date(Date.now() + LINK_MS).toISOString() };
     },
-    put: async function (take: any, seq: number, link: string, blob: Blob, ms: number, opts: { keepalive?: boolean }) {
+    put: async function (
+      take: TakeSyncTake,
+      seq: number,
+      link: string,
+      blob: Blob,
+      ms: number,
+      opts?: { keepalive?: boolean },
+    ) {
       demoDown();
       db.puts.push({ seq: seq, keepalive: !!(opts && opts.keepalive), takeId: take.id });
       checkLink(link, take, seq);
@@ -117,7 +134,7 @@ export const TakeSyncDemo = (function () {
       t.pieces[seq] = { blob: blob, ms: ms, bytes: blob.size, at: Date.now() };
       t.lastDevice = take.device || '';
     },
-    drop: async function (take: any) {
+    drop: async function (take: TakeSyncTake) {
       demoDown();
       // Only the student's own take, as the server: a drop for another's changes nothing.
       var mine = db.takes[take.id];
@@ -137,7 +154,7 @@ export const TakeSyncDemo = (function () {
       var last = Math.max.apply(
         null,
         Object.keys(t.pieces).map(function (s) {
-          return t.pieces[s].at;
+          return t!.pieces[s].at;
         }),
       );
       return {
@@ -154,7 +171,7 @@ export const TakeSyncDemo = (function () {
       var t = demoTakeOf(student || 'demo', aid);
       var r = t && demoRun(t);
       if (!t || !r || !r.n) return null;
-      var pieces = [];
+      var pieces: Blob[] = [];
       for (var i = 0; i < r.n; i++) pieces.push(t.pieces[i].blob);
       return { mime: t.mime, ms: r.ms, pieces: pieces };
     },
@@ -169,7 +186,7 @@ export const TakeSyncDemo = (function () {
       db.epoch++;
     },
     /** @param sync a TakeSync */
-    lostDevice: function (sync: any) {
+    lostDevice: function (sync: TakeSyncApi) {
       return sync.lose();
     },
     secondDevice: function (student: string) {

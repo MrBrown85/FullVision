@@ -5,6 +5,7 @@
    slice A4): `H` is s/rec-revise.js's state { aid, rec, comments, criteria, sendBy, now, zone, msg }. */
 import { esc } from '../shared/html.ts';
 
+import type { RecReviseState } from './rec-revise.ts';
 export const RecReviseView = (function () {
   'use strict';
   var U = window.RecUi;
@@ -14,7 +15,7 @@ export const RecReviseView = (function () {
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
 
   /** The notice under the title.*/
-  function notice(H: any) {
+  function notice(H: RecReviseState) {
     var by = H.sendBy ? 'Send it again by ' + X().dayWords(H.sendBy) : '';
     var fix = H.rec.revise && H.rec.revise.fix;
     return (
@@ -30,8 +31,8 @@ export const RecReviseView = (function () {
   /**
    * One comment on a part.
    **/
-  function comment(H: any, c: any) {
-    var crit = H.criteria.filter((x: any) => x.id === c.crit)[0];
+  function comment(H: RecReviseState, c: RecComment) {
+    var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
     return (
       '<div class="sp-rcr-comment"><span class="sp-rcl-head"><span class="sp-rcl-t">' +
       esc(M().fmt(c.at)) +
@@ -46,7 +47,7 @@ export const RecReviseView = (function () {
   /**
    * "Redone Today" on a part recorded since it came back.
    **/
-  function redoneTag(H: any, p: any) {
+  function redoneTag(H: RecReviseState, p: RecPart) {
     var ret = H.rec.revise && H.rec.revise.returnedAt;
     if (!X().redone(p, ret)) return '';
     var day = X().dayIn(p.at, H.zone) === X().dayIn(H.now, H.zone) ? 'Today' : X().shortDay(X().dayIn(p.at, H.zone));
@@ -56,7 +57,7 @@ export const RecReviseView = (function () {
   /**
    * What the student can do to a part that has comments.
    **/
-  function actions(H: any, p: any) {
+  function actions(H: RecReviseState, p: RecPart) {
     var rec = H.rec;
     if (p.by !== rec.me) {
       var who = rec.members.length === 2 ? 'Your partner' : U.who(rec, p.by);
@@ -74,7 +75,7 @@ export const RecReviseView = (function () {
   /**
    * One part.
    **/
-  function part(H: any, p: any, i: number) {
+  function part(H: RecReviseState, p: RecPart, i: number) {
     var rec = H.rec;
     var mine = X().onPart(H.comments, rec.parts, p.id);
     var name = M().label(p, i + 1);
@@ -94,7 +95,7 @@ export const RecReviseView = (function () {
       '">' +
       esc(X().countWords(mine.length)) +
       '</span></div>' +
-      mine.map((c: any) => comment(H, c)).join('') +
+      mine.map((c: RecComment) => comment(H, c)).join('') +
       (mine.length ? actions(H, p) : '') +
       '</li>'
     );
@@ -103,7 +104,7 @@ export const RecReviseView = (function () {
   /**
    * The screen.
    **/
-  function html(H: any): string {
+  function html(H: RecReviseState): string {
     return (
       '<main class="sp-main sp-rec sp-rcr"><button type="button" class="sp-rcl-back" data-act="rcr-back">' +
       U.icon('back', 20, 2.2) +
@@ -112,7 +113,7 @@ export const RecReviseView = (function () {
       '</h1>' +
       notice(H) +
       '<ol class="sp-rcr-parts">' +
-      H.rec.parts.map((p: any, i: number) => part(H, p, i)).join('') +
+      H.rec.parts.map((p: RecPart, i: number) => part(H, p, i)).join('') +
       '</ol><div class="sp-rec-foot-plain">' +
       (H.msg ? '<p class="sp-msg" role="alert">' + esc(H.msg) + '</p>' : '') +
       U.btn('primary', 'rcr-send', 'send', 'Send Again') +

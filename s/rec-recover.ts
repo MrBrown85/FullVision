@@ -1,4 +1,5 @@
 // @ts-check
+import type { RecScreen } from './rec.ts';
 /* rec-recover.js — a take found again, and who it belongs to (docs/plans/audio-submissions-plan.md, "A take is saved
    to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md). The other half of
    s/rec-safety.js, behind the `recordings` flag; nothing here is ever shown beyond the existing Recording Stopped
@@ -10,6 +11,7 @@
    seen(S)        each draw: a student signed in is told to TakeSync, and carry() runs once per sign-in.
    signOut(S)     the page's state is replaced (a sign-out): see s/rec-safety.js. Resolves once its pieces are handed
                   over; s/rec.js then wipes AudioRecorder's own copies, which the server has or TakeSync keeps. */
+import type { StudentPageState } from './student.ts';
 export const RecRecover = (function () {
   'use strict';
   var Safe = window.RecSafety;
@@ -17,8 +19,8 @@ export const RecRecover = (function () {
   /**
    *@param from the unbroken run of rows from piece `from`
    */
-  function runFrom(rows: any[], from: number) {
-    var out = [];
+  function runFrom(rows: DeviceTakeRow[], from: number) {
+    var out: DeviceTakeRow[] = [];
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].seq < from) continue;
       if (rows[i].seq !== from + out.length) break;
@@ -27,17 +29,17 @@ export const RecRecover = (function () {
     return out;
   }
 
-  function msOf(rows: any[]) {
+  function msOf(rows: DeviceTakeRow[]) {
     return rows.reduce((n, r) => n + (Number(r.ms) || 0), 0);
   }
 
   /**
    * This student's newest take of the piece among TakeSync's unsent pieces on the device: { id, rows } or null.
    **/
-  function deviceTake(t: any, student: string, aid: string) {
+  function deviceTake(t: TakeSyncApi, student: string, aid: string) {
     return Promise.resolve(Safe.calm(() => t.device.scan()) || []).then(
-      function (all: any[]) {
-        var by: Record<string, any[]> = {};
+      function (all) {
+        var by: Record<string, DeviceTakeRow[]> = {};
         (all || []).forEach(function (r) {
           if (r.student === student && r.aid === aid) (by[r.id] = by[r.id] || []).push(r);
         });
@@ -58,7 +60,7 @@ export const RecRecover = (function () {
   /**
    * The server's unbroken run of this student's take: { id, n, blob, mime, ms } (n -1: its count is unsure) or null. A take going on another device now is not offered.
    **/
-  function serverTake(t: any, aid: string) {
+  function serverTake(t: TakeSyncApi, aid: string) {
     var ask = Promise.resolve(t.unfinished(aid)).then(function (u) {
       if (!u || u.elsewhere || !u.pieces) return null;
       return Promise.resolve(t.recover(aid)).then(function (r) {
@@ -78,7 +80,7 @@ export const RecRecover = (function () {
   /**
    * Which take comes back, joined: { id, blob, mime, ms } or null.
    **/
-  function choose(dev: any, srv: any) {
+  function choose(dev: RvDevice | null, srv: RvServer | null) {
     if (dev && srv && dev.id === srv.id && srv.n >= 0) {
       var tail = runFrom(dev.rows, srv.n);
       var blobs = [srv.blob].concat(tail.map(r => r.blob));
@@ -88,7 +90,7 @@ export const RecRecover = (function () {
     if (own.length) {
       var mime = own[0].mime;
       return {
-        id: dev.id,
+        id: dev!.id,
         blob: new Blob(
           own.map(r => r.blob),
           { type: mime },
@@ -103,13 +105,13 @@ export const RecRecover = (function () {
   /**
    *@returns the take's key on the device, or ''
    */
-  function restore(S: any, R: any): Promise<string> {
+  function restore(S: StudentPageState, R: Pick<RecScreen, 'aid'>): Promise<string> {
     var t = Safe.T();
     var student = S && S.page && S.page.student ? String(S.page.student.id) : '';
     if (!t || !student) return Promise.resolve('');
     var aid = String(R.aid);
     return deviceTake(t, student, aid)
-      .then(dev => serverTake(t, aid).then(srv => choose(dev, srv)))
+      .then(dev => serverTake(t!, aid).then(srv => choose(dev, srv)))
       .then(function (got) {
         if (!got || !got.ms || !got.blob.size) return '';
         var key = Safe.prefixOf(student, aid) + got.id;
@@ -123,9 +125,10 @@ export const RecRecover = (function () {
     var t = Safe.T();
     if (!t) return Promise.resolve();
     var cut = Date.now() - Safe.DAY_MS;
-    return Promise.resolve(Safe.calm(() => t.device.scan()) || [])
-      .then(function (rows: any[]) {
-        return Promise.all((rows || []).filter(r => !(r.at >= cut)).map(r => t.device.forgetRow(r)));
+    return Promise.resolve(Safe.calm(() => t!.device.scan()) || [])
+
+      .then(function (rows) {
+        return Promise.all((rows || []).filter(r => !(r.at >= cut)).map(r => t!.device.forgetRow(r)));
       })
       .then(
         () => undefined,
@@ -134,7 +137,7 @@ export const RecRecover = (function () {
   }
 
   /** After each draw: who is signed in, told to TakeSync once.*/
-  function seen(S: any) {
+  function seen(S: StudentPageState) {
     var t = Safe.T();
     var who = Safe.who;
     if (!t || !S || !S.page || !S.page.student) return;
@@ -149,14 +152,14 @@ export const RecRecover = (function () {
     who.turn++;
     who.student = id;
     Safe.calm(function () {
-      t.useDemo(!!S.demo);
-      t.as(id);
-      if (!same) t.carry();
+      t!.useDemo(!!S.demo);
+      t!.as(id);
+      if (!same) t!.carry();
     });
   }
 
   /** The page's state is being replaced: a recording going stops and its pieces are handed over.*/
-  function signOut(old: any) {
+  function signOut(old: Pick<StudentPageState, 'rec'>) {
     var t = Safe.T();
     var who = Safe.who;
     var turn = ++who.turn;
@@ -167,14 +170,14 @@ export const RecRecover = (function () {
     var stopped = Promise.resolve();
     if (live && live.handle)
       stopped = Promise.resolve(live.handle.stop()).then(
-        () => Safe.end(live),
-        () => Safe.end(live),
+        () => Safe.end(live!),
+        () => Safe.end(live!),
       );
     Safe.open()
-      .filter((l: any) => l !== live)
-      .forEach((l: any) => Safe.send(l));
+      .filter(l => l !== live)
+      .forEach(l => Safe.send(l));
     return stopped.then(function () {
-      if (t && who.turn === turn) Safe.calm(() => t.signedOut());
+      if (t && who.turn === turn) Safe.calm(() => t!.signedOut());
       return sweep();
     });
   }
@@ -183,3 +186,18 @@ export const RecRecover = (function () {
 })();
 
 window.RecRecover = RecRecover; // bridge until the classic files that read it import it
+
+import type { DeviceTakeRow } from './take-sync-device.ts';
+/** A take TakeSync kept on this device: its id and its unsent pieces in order. */
+interface RvDevice {
+  id: string;
+  rows: DeviceTakeRow[];
+}
+/** A take the server holds, joined: how many pieces it has (-1 when that is unsure), its sound and length. */
+interface RvServer {
+  id: string;
+  n: number;
+  blob: Blob;
+  mime: string;
+  ms: number;
+}
