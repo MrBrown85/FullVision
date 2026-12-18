@@ -172,7 +172,7 @@ export const AppBadgeTeacher = (function () {
   function connect() {
     if (!on() || !live()) return Promise.resolve();
     return w.AppBadge.pushSubscription(true)
-      .then(function (sub: any) {
+      .then(function (sub: PushSubscription | null) {
         var s = w.AppBadge.subscriptionOf(sub);
         var mark = s ? s.endpoint + ' ' + s.p256dh + ' ' + s.auth : '';
         if (!s || sent() === mark) return;
@@ -181,7 +181,7 @@ export const AppBadgeTeacher = (function () {
           { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth },
           { key: 'app-badge-push' },
         ).then(function (res: { data?: unknown; error?: unknown } | null | undefined) {
-          var d = (res && res.data) as any;
+          var d = (res && res.data) as { ok?: boolean } | null | undefined;
           if (res && !res.error && d && d.ok === true) remember(SENT_KEY, mark);
         });
       })
@@ -194,7 +194,7 @@ export const AppBadgeTeacher = (function () {
   function disconnect() {
     remember(SENT_KEY, null);
     return w.AppBadge.pushUnsubscribe()
-      .then(function (sub: any) {
+      .then(function (sub: PushSubscription | null) {
         var s = w.AppBadge.subscriptionOf(sub);
         if (!s || !live()) return;
         return _rpcOrNoop('delete_push_subscription', { p_endpoint: s.endpoint }, { key: 'app-badge-push' });
@@ -239,7 +239,7 @@ export const AppBadgeTeacher = (function () {
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('change', function (e) {
-      var t = e.target as any;
+      var t = e.target as HTMLInputElement | null;
       if (t && t.getAttribute && t.getAttribute('data-app-badge') === 'teacher') flipped(t);
     });
     // The teacher's own changes: a grade given, returned or cleared.
