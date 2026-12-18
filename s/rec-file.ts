@@ -128,7 +128,7 @@ export const RecFile = (function () {
         window.RecStudent.paint();
         return window.RecFlow.upload(S!, R, up);
       },
-      function (err: any) {
+      function (err: Error) {
         R.uploads = (R.uploads || []).filter(u => u !== up);
         var why = String((err && err.message) || '');
         refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
@@ -179,7 +179,7 @@ export const RecFile = (function () {
       R.fileNote = null;
       window.RecStudent.paint();
     },
-    change: function (el: any) {
+    change: function (el: HTMLInputElement) {
       if (!el || !el.hasAttribute || !el.hasAttribute('data-rec-file') || !S) return;
       var file = el.files && el.files[0];
       var aid = el.getAttribute('data-aid') || '';

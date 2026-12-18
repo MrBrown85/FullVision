@@ -34,7 +34,7 @@ export const RecLink = (function () {
     if (!asked[aid]) {
       asked[aid] = true;
       window.RecData.list().then(
-        function (rows: any[]) {
+        function (rows: RecListRow[]) {
           (rows || []).forEach(r => (known[r.assessmentId] = !!(r.settings && r.settings.takesLink)));
           var R = S && S.screen === 'rec' && S.rec;
           if ((R && R.step === 'home') || (S && S.screen === 'send')) window.RecStudent.paint('');
@@ -150,7 +150,7 @@ export const RecLink = (function () {
         R.step = 'linkdone';
         window.RecStudent.paint('#sp-rec-title');
       },
-      function (err: any) {
+      function (err: Error) {
         R.linkErr = (WORDS as any)[err && err.message] || 'That did not send. Check your connection and try again.';
         window.RecStudent.paint('#sp-rec-link');
       },
@@ -171,7 +171,7 @@ export const RecLink = (function () {
       else if (act === 'rec-link-back') back(R);
       else if (act === 'rec-link-send') send(R);
     },
-    input: function (el: any) {
+    input: function (el: HTMLInputElement) {
       var R = S && S.screen === 'rec' && S.rec;
       if (!R || R.step !== 'link' || el.id !== 'sp-rec-link') return;
       R.linkText = el.value;

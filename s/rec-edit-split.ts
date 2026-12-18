@@ -35,7 +35,7 @@ export const RecEditSplit = (function () {
   /**
    * Saves what the edit changed.
    **/
-  function save(R: RecScreen, E: any): Promise<any> {
+  function save(R: RecScreen, E: any): Promise<void> {
     var D = window.RecData;
     if (E.splitKey) return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey); // asked before: that split alone, again
     var kept = D.updatePart(R.aid, E.id, { keep: E.keep });

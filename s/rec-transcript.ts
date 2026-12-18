@@ -316,7 +316,7 @@ export const RecTranscript = (function () {
   }
 
   /** The language menu changed: write it out again in that language.*/
-  function change(el: any) {
+  function change(el: HTMLInputElement) {
     let R = S && S.rec;
     if (!R || !el || !el.dataset || el.dataset.trs !== 'lang') return;
     if (mine(R) && mine(R)!.lang === el.value) return;

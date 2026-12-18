@@ -88,7 +88,7 @@ export const RecStudent = (function () {
     if (asking) return;
     asking = true;
     window.RecData.list().then(
-      function (rows: any[]) {
+      function (rows: RecListRow[]) {
         cache = rows || [];
         asking = false;
         failed = false;
@@ -164,7 +164,7 @@ export const RecStudent = (function () {
   /** Reads the recording again, then draws.*/
   function reload(R: RecScreen) {
     return Promise.all([window.RecData.load(R.aid), window.RecData.urls(R.aid)]).then(
-      function (got: any[]) {
+      function (got) {
         R.rec = got[0];
         R.urls = got[1];
         if (S && S.rec === R && S.screen === 'rec') paint();

@@ -213,7 +213,7 @@ export const RecEdit = (function () {
         R.step = 'home';
         window.RecStudent.reload(R);
       },
-      function (err: any) {
+      function (err: Error) {
         E.busy = false;
         E.msg = window.RecWords.say(err, 'That did not save. Check your connection and press Done again.');
         sync();

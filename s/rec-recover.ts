@@ -174,8 +174,8 @@ export const RecRecover = (function () {
         () => Safe.end(live),
       );
     Safe.open()
-      .filter((l: any) => l !== live)
-      .forEach((l: any) => Safe.send(l));
+      .filter(l => l !== live)
+      .forEach(l => Safe.send(l));
     return stopped.then(function () {
       if (t && who.turn === turn) Safe.calm(() => t!.signedOut());
       return sweep();

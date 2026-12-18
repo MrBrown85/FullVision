@@ -75,7 +75,7 @@ export const RecRevise = (function () {
       H.msg = window.RecWords.say({ code: 'uploading' });
       return StudentPage.paint('#sp-rcr-title');
     }
-    window.RecData.send(H.aid, {}).then(leave, function (err: any) {
+    window.RecData.send(H.aid, {}).then(leave, function (err: Error) {
       H.msg = window.RecWords.say(err, 'It did not send. Check your connection and try again.');
       StudentPage.paint('#sp-rcr-title');
     });
@@ -105,7 +105,7 @@ export const RecRevise = (function () {
 
   function play(key: string) {
     var H = S!.rcr;
-    var part = H!.rec.parts.filter((x: any) => 'part:' + x.id === key)[0];
+    var part = H!.rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
     if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H!.urls));
   }
 

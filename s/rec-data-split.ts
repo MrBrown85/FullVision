@@ -31,7 +31,7 @@ export const RecDataSplit = (function () {
   function demo(s: any, p: RecPart, at: number, key: string) {
     s.splits = s.splits || {};
     var done = key ? s.splits[key] : null;
-    var again = done && s.rec.parts.filter((x: any) => x.id === done)[0];
+    var again = done && s.rec.parts.filter((x: RecPart) => x.id === done)[0];
     if (again) return { first: copy(p), second: copy(again), replayed: true };
     if (p.by !== s.rec.me) throw new Error('not_yours');
     var cut = halves(p.keep, at);

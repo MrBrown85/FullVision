@@ -97,7 +97,7 @@ export const RecTranscriptModel = (function () {
         part: part,
         n: i + 1,
         start: Math.max(0, M.offsetOf(rec.parts, part.id)),
-        lines: lines.filter((l: any) => l.part === part.id),
+        lines: lines.filter(l => l.part === part.id),
       };
     });
   }

@@ -166,7 +166,7 @@ export const RecHear = (function () {
     if (!S || !rec || !on()) return;
     var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
     var piece = view && view.work.filter(x => x.id === aid)[0];
-    Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got: any[]) {
+    Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got) {
       var s = window.RecCardModel.split(got[1].comments);
       window.RecPlay.stop();
       S!.rch = {

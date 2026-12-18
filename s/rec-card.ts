@@ -136,14 +136,14 @@ export const RecCard = (function () {
   /**
    * Asks the data module to change something, then reads again.
    **/
-  function change(aid: string, act: () => Promise<any>, failed: string) {
+  function change(aid: string, act: () => Promise<void>, failed: string) {
     store.msg[aid] = '';
     window.RecPlay.stop();
     return act().then(
       function () {
         refresh();
       },
-      function (err: any) {
+      function (err: Error) {
         say(aid, window.RecWords.say(err, failed));
       },
     );

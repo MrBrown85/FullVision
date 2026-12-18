@@ -21,7 +21,7 @@ export const RecActions = (function () {
   /**
    * Runs a data call, then draws again from the server's side.
    **/
-  function run(R: RecScreen, call: () => Promise<any>) {
+  function run(R: RecScreen, call: () => Promise<void>) {
     R.msg = '';
     return call().then(
       () => window.RecStudent.reload(R),

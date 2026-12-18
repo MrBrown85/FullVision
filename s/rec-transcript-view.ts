@@ -265,7 +265,7 @@ export const RecTranscriptView = (function () {
       '<div class="sp-rec-body sp-trs-body">' +
       langRow(tr.lang) +
       X.sections(R.rec, tr.transcript, window.RecordingModel)
-        .map((s: any) => section(R.rec, s, count))
+        .map(s => section(R.rec, s, count))
         .join('') +
       '</div><div class="sp-rec-foot"><div class="sp-trs-send"><label for="sp-trs-sw">' +
       U.icon('send', 20, 2) +
