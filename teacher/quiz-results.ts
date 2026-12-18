@@ -711,7 +711,7 @@ export var QuizResults = (function () {
               if (q.kind === 'text' && a) texts.push({ s: s, raw: raw, a: a, many: s.row.tries.length > 1 });
               if (raw.attempt_id === t.attempt_id && a && q.kind === 'choice' && r.result !== 'right')
                 (a.answer || []).forEach(function (id: string) {
-                  if (((q.key || {}).answer || []).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
+                  if ((((q.key || {}).answer || []) as string[]).indexOf(id) < 0) picks[id] = (picks[id] || 0) + 1;
                 });
             });
           });
@@ -1021,7 +1021,7 @@ export var QuizResults = (function () {
     el.setCustomValidity('');
     var at = { attempt: el.getAttribute('data-attempt'), q: el.getAttribute('data-q') };
     var mine = R;
-    G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, given, null).then(function () {
+    G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, given, null).then(function () {
       if (R !== mine) return;
       _draw();
       _focus('.quiz-assess-num[data-attempt="' + at.attempt + '"][data-q="' + at.q + '"]');
@@ -1097,7 +1097,7 @@ export var QuizResults = (function () {
         p: el.getAttribute('data-points'),
       };
       var mine = R;
-      G.QuizTries.mark(R.cid, R.aid, at.attempt, at.q, points, null).then(function () {
+      G.QuizTries.mark(R.cid!, R.aid!, at.attempt!, at.q!, points, null).then(function () {
         if (R !== mine) return;
         _draw();
         _focus(

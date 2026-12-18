@@ -148,7 +148,7 @@ export function _onlyOwnReturnSettings(name: string, params: import('../types/st
 
 // A promise that is already settled, with its answer on it as `now`.
 export function _settledNow(answer: unknown) {
-  var p = Promise.resolve(answer) as Promise<any> & { now?: any };
+  var p = Promise.resolve(answer) as Promise<unknown> & { now?: unknown };
   p.now = answer;
   return p;
 }

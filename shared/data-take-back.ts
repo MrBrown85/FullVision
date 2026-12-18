@@ -161,9 +161,14 @@ function _takeBackLanded(cid: string, aid: string, sid: string) {
 
 /** The outbox this file listens to: a refused Take Back is put right from the outbox's own event, in every tab and
  * after a reload. Checked at each send, since the outbox can be made again.*/
+/** An outbox event as the Take Back listener reads it: a dead letter names its endpoint and payload. */
+type TakeBackEvent = {
+  kind?: string;
+  meta?: { endpoint?: string; payload?: { p_assessment_id: string; p_enrollment_ids?: string[] } };
+};
 let _listening: unknown = null;
 function _listen() {
-  const q = window.v2Queue as { subscribe?: (fn: (evt: any) => void) => unknown } | undefined;
+  const q = window.v2Queue as { subscribe?: (fn: (evt: TakeBackEvent) => void) => unknown } | undefined;
   if (!q || _listening === q || typeof q.subscribe !== 'function') return;
   _listening = q;
   q.subscribe(_onTakeBackEvent);
@@ -171,10 +176,10 @@ function _listen() {
 
 /** The outbox refused a Take Back for good (a dead letter: the server said not_holding, or no such piece): the row
  * goes back to Returned and the class is read again.*/
-export function _onTakeBackEvent(evt: { kind?: string; meta?: any }) {
+export function _onTakeBackEvent(evt: TakeBackEvent) {
   const meta = evt && evt.meta;
   if (!meta || evt.kind !== 'flush:dead-letter' || meta.endpoint !== 'take_back_return') return;
-  const p = meta.payload || {};
+  const p = (meta.payload || {}) as NonNullable<NonNullable<TakeBackEvent['meta']>['payload']>;
   const cid = _classOfAssessment(p.p_assessment_id);
   if (!cid) return;
   let back = false;

@@ -241,38 +241,42 @@ export function withEachStudentRows(srcCid: string, a: FvAssessment, dstCid: str
    local one out and _rekeyGroupRows sends it once it lands. shared/data.js walks a save_collab with this
    (_mapIdParams), so a save naming a student whose create is still waiting waits on it in the outbox and is re-keyed
    there when it lands, and _rekeyGroupRows re-keys the piece the same way. */
-export function _collabStudentIds(obj: any, each: (kind: string, id: string) => any) {
+export function _collabStudentIds<T>(obj: T, each: (kind: string, id: string) => unknown): T {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
   var changed = false;
   var one = function (v: string) {
-    var out = each('student', v);
+    var out = each('student', v) as string;
     if (out !== v) changed = true;
     return out;
   };
-  var list = function (l: any) {
+  var list = function (l: unknown) {
     return Array.isArray(l) ? l.map(one) : l;
   };
   // A key that becomes one already there keeps the one already there.
-  var keyed = function (o: any) {
+  var keyed = function (o: unknown) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
-    var out: Record<string, any> = {};
+    var out: Record<string, unknown> = {};
     Object.keys(o).forEach(function (sid) {
       var to = one(sid);
-      out[to] = to !== sid && o[to] !== undefined ? o[to] : o[sid];
+      out[to] =
+        to !== sid && (o as Record<string, unknown>)[to] !== undefined
+          ? (o as Record<string, unknown>)[to]
+          : (o as Record<string, unknown>)[sid];
     });
     return out;
   };
-  var next = Object.assign({}, obj);
+  var next: Record<string, unknown> = Object.assign({}, obj as Record<string, unknown>);
   ['pairs', 'groups'].forEach(function (k) {
-    if (Array.isArray(obj[k])) next[k] = obj[k].map(list);
+    if (Array.isArray((obj as Record<string, unknown>)[k]))
+      next[k] = ((obj as Record<string, unknown>)[k] as unknown[]).map(list);
   });
   ['excludedStudents', 'gradedSeparately'].forEach(function (k) {
-    if (Array.isArray(obj[k])) next[k] = list(obj[k]);
+    if (Array.isArray((obj as Record<string, unknown>)[k])) next[k] = list((obj as Record<string, unknown>)[k]);
   });
   ['groupGradeAside', 'apart'].forEach(function (k) {
-    if (obj[k]) next[k] = keyed(obj[k]);
+    if ((obj as Record<string, unknown>)[k]) next[k] = keyed((obj as Record<string, unknown>)[k]);
   });
-  return changed ? next : obj;
+  return changed ? (next as T) : obj;
 }
 
 /* The students inside an RPC's jsonb, for shared/data.js's id walk (_mapIdParams): save_collab's p_config, and
@@ -280,8 +284,8 @@ export function _collabStudentIds(obj: any, each: (kind: string, id: string) => 
 export function _collabParamIds(
   endpoint: string,
   name: string,
-  value: any,
-  each: (kind: string, id: unknown) => unknown,
+  value: unknown,
+  each: (kind: string, id: string) => unknown,
 ) {
   if (endpoint === 'save_collab' && name === 'p_config') return _collabStudentIds(value, each);
   if (endpoint !== 'change_groups' || name !== 'p_groups' || !Array.isArray(value)) return value;
@@ -301,7 +305,7 @@ export function _sendableStudent(sid: string) {
 export function _groupRowsSendable(config: import('../types/strict/L3-25').CollabConfig | null | undefined) {
   if (!config) return config;
   var out = Object.assign({}, config);
-  var members = function (l: any) {
+  var members = function (l: unknown) {
     return Array.isArray(l) ? l.filter(_sendableStudent) : l;
   };
   ['pairs', 'groups'].forEach(function (k) {
@@ -313,9 +317,9 @@ export function _groupRowsSendable(config: import('../types/strict/L3-25').Colla
       (out as Loose<B20CollabConfig>)[k] = members((config as Loose<B20CollabConfig>)[k]);
   });
   if (config.groupGradeAside && typeof config.groupGradeAside === 'object') {
-    var aside: Record<string, any> = {};
+    var aside: GroupGradeAside = {};
     Object.keys(config.groupGradeAside).forEach(function (sid) {
-      if (_sendableStudent(sid)) aside[sid] = (config.groupGradeAside as Record<string, unknown>)[sid]; // checked above
+      if (_sendableStudent(sid)) aside[sid] = (config.groupGradeAside as GroupGradeAside)[sid]; // checked above
     });
     if (Object.keys(aside).length) out.groupGradeAside = aside;
     else delete out.groupGradeAside;
@@ -345,7 +349,7 @@ export function _rekeyGroupRows(cid: string, kind: string, localId: string, serv
     return v === localId ? serverId : v;
   };
   if (kind === 'student') {
-    _rekeyField('assessments', cid, function (rows: any[]) {
+    _rekeyField('assessments', cid, function (rows: FvAssessment[]) {
       var hit = false;
       (Array.isArray(rows) ? rows : []).forEach(function (a) {
         var next = _collabStudentIds(a, (_k, v) => swap(v));
@@ -356,9 +360,9 @@ export function _rekeyGroupRows(cid: string, kind: string, localId: string, serv
     return;
   }
   if (kind !== 'criterion' && kind !== 'tag') return;
-  var rowsSwapped = function (list: any[]) {
+  var rowsSwapped = function (list: Loose<FvAssessment>[]) {
     var hit = false;
-    (Array.isArray(list) ? list : []).forEach(function (a: any) {
+    (Array.isArray(list) ? list : []).forEach(function (a) {
       if (!a || !(a.eachStudent || a.apart)) return;
       var before = JSON.stringify([a.eachStudent, a.apart]);
       if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(swap);

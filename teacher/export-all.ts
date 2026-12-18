@@ -465,7 +465,7 @@ export const ExportAll = (function () {
               text(key.why),
             ]);
           });
-          var byEnrol: Record<string, { enrollment_id: string; tries?: ExQuizTry[] }> = {};
+          var byEnrol: Record<string, FvQuizTriesStudent> = {};
           ((got.tries && got.tries.students) || []).forEach(function (t) {
             byEnrol[t.enrollment_id] = t;
           });

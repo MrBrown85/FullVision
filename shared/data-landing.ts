@@ -297,7 +297,7 @@ export function _takeBootstrap(
   _cache.config = (kept && kept.config) || _configFromTeacher(teacher, kept && kept.saves);
   var open = kept && kept.open;
   if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open))
-    (_cache.config as Record<string, any>).activeCourse = open; // set just above
+    (_cache.config as Record<string, unknown>).activeCourse = open; // set just above
   _safeLSSet('gb-config', JSON.stringify(_cache.config));
   _purgeUnlistedCourseData(_cache.courses);
   _purgeStaleSavedCopies();
@@ -327,7 +327,7 @@ export function _takeBootstrap(
    leaves for Sign In (shared/supabase.js); its promise never resolves, so
    none of this ever lifts. One that cannot reach the server stands aside
    after its retries, as it always has. */
-export var _signInWait: Promise<any> | null = null; // the re-check's promise until it has answered
+export var _signInWait: Promise<unknown> | null = null; // the re-check's promise until it has answered
 
 /* The class list this device saved for this teacher, or null: none saved,
    someone else's, offline (start-up is then as it always was), or saved
@@ -374,7 +374,10 @@ export async function _serverClassListAfterDraw(
 ) {
   const drawn = JSON.stringify(drawnConfig);
   const saves = _notePrefSaves(); // the answer may not hold these: they are laid back over it
-  var asked: Promise<{ data?: any; error?: any }> = Promise.all([_bootstrapWithRetry(sb), saves.loaded]).then(
+  var asked: Promise<{ data?: import('../types/strict/L3-25').BootstrapData; error?: unknown }> = Promise.all([
+    _bootstrapWithRetry(sb),
+    saves.loaded,
+  ]).then(
     function (both) {
       return { data: both[0] };
     },
@@ -394,7 +397,7 @@ export async function _serverClassListAfterDraw(
   };
   var before = showing();
   var open = getActiveCourse();
-  _takeBootstrap(got.data, {
+  _takeBootstrap(got.data!, {
     open: open,
     config: JSON.stringify(_cache.config) !== drawn ? _cache.config : null,
     saves: saves.saves(),
@@ -492,7 +495,7 @@ export async function initAllCourses(
   }
 
   // Ensure COURSES global is set
-  COURSES = _cache.courses as Record<string, any>; // filled just above when it was empty
+  COURSES = _cache.courses as Record<string, FvCourse>; // filled just above when it was empty
   if (!ClassCopies.get('courses') && !_useSupabase) saveCourses(COURSES);
 
   // v2: the legacy gb-retry-queue (targeted dropped public-schema tables) is

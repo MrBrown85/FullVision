@@ -176,6 +176,7 @@ interface CalcQuizAnswer {
   answer?: CalcQuizValue;
   given_points?: number | null;
   given_level?: number | null;
+  note?: string | null;
 }
 
 /** The teacher's review of one answer (Doesn't Count, Change Points, Count As Right). */
@@ -183,6 +184,9 @@ interface CalcQuizReview {
   question_id: string;
   reason?: string | null;
   points?: number | null;
+  note?: string | null;
+  note_only_me?: boolean;
+  updated_at?: string | null;
 }
 
 /** A fix a student sent for an answer after the quiz came back. */

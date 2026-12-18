@@ -53,7 +53,7 @@ export function _listSaveState(field: string, cid: string) {
  * before it has landed or failed, as `queues[cid]` always was.
  **/
 export function _runListSave<T>(
-  queues: Record<string, Promise<any>>,
+  queues: Record<string, Promise<unknown>>,
   cid: string,
   save: () => T | Promise<T>,
 ): Promise<T> {

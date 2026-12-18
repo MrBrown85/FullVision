@@ -185,15 +185,25 @@ interface FvAssessmentRow extends FvAssessment {
   collabConfig?: B20CollabConfig | null;
 }
 
+/** list_quiz_tries' answer, as the page holds and hands it out. */
+interface QuizTriesReply {
+  students: FvQuizTriesStudent[];
+}
+
 /** One student's row in list_quiz_tries: their tries and whether the teacher opened one more. */
 interface FvQuizTriesStudent {
-  enrollment_id?: string;
+  enrollment_id: string;
+  sent?: number;
+  in_progress?: boolean;
   reopened?: boolean;
   tries?: FvQuizTriesTry[];
 }
 
 /** One sent try in list_quiz_tries, with the teacher's confirmed marks when there are some. */
 interface FvQuizTriesTry extends CalcQuizTry {
+  reopened_at?: string | null;
+  marked_at?: string | null;
+  started_at?: string;
   marked?: {
     earned?: number;
     possible?: number;
@@ -310,6 +320,8 @@ interface FvQueuedPage {
   hash?: string;
   /** The path the server named for the page, once placed. */
   path?: string;
+  /** Where the page stands in the queue (failed, …). */
+  state?: string;
   blob: Blob;
   thumb: Blob;
   width?: number;
@@ -425,7 +437,7 @@ interface FvLearningMap {
   outcomes?: FvTag[];
   _customized?: boolean;
   _version?: number;
-  _flatVersion?: any;
+  _flatVersion?: number;
   _sectionToTagMap?: Record<string, string>;
   competency_groups?: FvCompetencyGroup[];
 }

@@ -23,7 +23,7 @@ function _keepSheet(key: string, st: CpState) {
     /* the device copy is a convenience; the server row is the record */
   }
 }
-function _sendOffer(termId: string, sid: string, offer: { name: string; items: any[] }, madeAt?: string) {
+function _sendOffer(termId: string, sid: string, offer: { name: string; items: CpSuggestion[] }, madeAt?: string) {
   if (!_isSendableId(sid)) return;
   const params = { p_enrollment_id: sid, p_term_key: termId, p_student_name: offer.name, p_items: offer.items };
   sendChange('set_bank_offer', params, 'bank:' + sid + ':' + termId, madeAt!);
@@ -55,7 +55,7 @@ export const BankReview = {
   },
   /** A comment was approved: its sentences, offered.
    **/
-  noteOffer(cid: string, termId: string, sid: string, name: string, items: any[]) {
+  noteOffer(cid: string, termId: string, sid: string, name: string, items: CpSuggestion[]) {
     const st = BankReview.sheetState(cid, termId);
     st.by[sid] = { name, items };
     _keepSheet(_key(cid, termId), st);
@@ -95,7 +95,7 @@ export const BankReview = {
       if (st.done && !server.done) _sendStatus(cid, termId, 'done', OLDEST);
       if (st.status === 'later' && !server.status) _sendStatus(cid, termId, 'later', OLDEST);
     }
-    const _ofThisSheet = (p: Record<string, any>) =>
+    const _ofThisSheet = (p: Record<string, unknown>) =>
       p.p_course_id === cid || (p.p_term_key === termId && !!p.p_enrollment_id);
     if (writeWaits(WRITES, _ofThisSheet)) return;
     Object.keys(st.by).forEach(sid => _isUuid(sid) || (server.by[sid] = st.by[sid]));
@@ -130,7 +130,7 @@ export function _bankReviewRekeyed(e: Event) {
     const name = localStorage.key(i) || '';
     if (!name.startsWith(start)) continue;
     const st = BankReview.sheetState(d.cid, name.slice(start.length));
-    const _rekeyIn = (map: Record<string, any>, from: string, to: string) => {
+    const _rekeyIn = <T>(map: Record<string, T>, from: string, to: string) => {
       if (from in map) ((map[to] = map[from]), delete map[from]);
     };
     _rekeyIn(st.by, d.from, d.to);

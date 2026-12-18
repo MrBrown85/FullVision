@@ -626,7 +626,7 @@ export const MSweep = (function () {
       duration: UNDO_MS,
       onUndo: (saved
         ? function () {
-            undo(cid, sid, saved.id);
+            undo(cid, sid, saved!.id);
           }
         : null) as any,
     });

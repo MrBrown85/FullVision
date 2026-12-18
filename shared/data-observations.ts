@@ -52,18 +52,70 @@ export function _observationAssessmentTitles(cid: string) {
   return titles;
 }
 
+/** One observation as get_class_bundle and get_observations send it (the page's own names are read too). */
+export interface ObservationServerRow {
+  id: string;
+  body?: string | null;
+  text?: string;
+  dims?: unknown;
+  sentiment?: string | null;
+  context_type?: string | null;
+  context?: string | null;
+  created_at?: string;
+  created?: string;
+  observed_at?: string;
+  enrollment_ids?: string[];
+  enrollmentIds?: string[];
+  tag_ids?: string[];
+  tagIds?: string[];
+  level?: unknown;
+  assessment_id?: string | null;
+}
+/** One follow-up row, as the same two functions send it (an observation row with follow_up_of set). */
+export interface ObservationFollowUpRow {
+  id: string;
+  follow_up_of?: string | null;
+  kind?: string | null;
+  body?: string | null;
+  created_at?: string;
+}
+/** { observations, follow_ups } as those two send them. */
+export interface ObservationsPayload {
+  observations?: ObservationServerRow[];
+  follow_ups?: ObservationFollowUpRow[];
+  has_more?: boolean;
+}
+/** What a sentence starter is built from: a saved one, or a part of one. */
+export interface ObsTemplateInput {
+  id?: string;
+  text?: string;
+  sentiment?: string | null;
+  context?: string | null;
+  dims?: string[] | null;
+  uses?: number | string;
+}
+/** A sentence starter's row as the server sends it (observation_template). */
+export interface ObsTemplateServerRow {
+  id: string;
+  body?: string;
+  default_sentiment?: string | null;
+  default_context_type?: string | null;
+  default_dims?: string[] | null;
+  use_count?: number;
+}
+
 /* payload: { observations, follow_ups } as get_class_bundle and
    get_observations answer (2026111703). Each follow-up goes under its
    observation, in every student's copy of it, oldest first; it is never an
    observation of its own. */
-export function _observationsPayloadToBlob(payload: Record<string, any>, cid: string) {
-  payload = _rpcObject(payload) || payload || {};
+export function _observationsPayloadToBlob(payload: ObservationsPayload, cid: string) {
+  payload = (_rpcObject(payload) || payload || {}) as ObservationsPayload;
   var blob: Record<string, FvObservation[]> = {};
   var titles: { [s: string]: string } | null = null;
   var followUps = _followUpsByParent(payload.follow_ups);
   // A withdrawn student's observations stay on the server, out of the class.
-  var withdrawn: Record<string, any> = cid ? _withdrawnIds(cid) : {};
-  (payload.observations || []).forEach(function (ob: Record<string, any>) {
+  var withdrawn: Record<string, boolean> = cid ? _withdrawnIds(cid) : {};
+  (payload.observations || []).forEach(function (ob: ObservationServerRow) {
     var enrollmentIds = ob.enrollment_ids || ob.enrollmentIds || [];
     enrollmentIds.forEach(function (sid: string) {
       if (!sid || withdrawn[sid]) return;
@@ -96,13 +148,15 @@ export function _observationsPayloadToBlob(payload: Record<string, any>, cid: st
    whether more follow. Asking for a bigger page still gets 200. */
 export var _OBSERVATION_PAGE = 200;
 export async function _fetchObservationPages(cid: string, firstPage: number) {
-  var rows: any[] = [];
-  var followUps: any[] = [];
-  var v2 = (window as any).v2;
+  var rows: ObservationServerRow[] = [];
+  var followUps: ObservationFollowUpRow[] = [];
+  var v2 = window.v2;
   for (var page = firstPage; page < firstPage + 500; page++) {
-    var res = await v2.getObservations(cid, { filters: {}, page: page, pageSize: _OBSERVATION_PAGE });
+    var res = await (
+      v2.getObservations as (courseId: string, opts: B20ObservationOpts) => Promise<RpcResult<'get_observations'>>
+    )(cid, { filters: {}, page: page, pageSize: _OBSERVATION_PAGE });
     if (res && res.error) throw res.error;
-    var data = _rpcObject(res && res.data !== undefined ? res.data : res) || {};
+    var data = (_rpcObject(res && res.data !== undefined ? res.data : res) || {}) as ObservationsPayload;
     rows = rows.concat(data.observations || []);
     followUps = followUps.concat(data.follow_ups || []);
     if (!data.has_more) break;
@@ -172,9 +226,9 @@ export function saveQuickObs(cid: string, obj: Record<string, FvObservation[]>) 
 /* The student's list itself, newest first. It is sorted in place, so it is
    sorted once: a list already in order is handed back as it is. */
 /**
- *@returns The student's list itself. any[] because teacher-mobile/sweep.js reads its .find as always found.
+ *@returns The student's list itself.
  */
-export function getStudentQuickObs(cid: string, sid: string): any[] {
+export function getStudentQuickObs(cid: string, sid: string): FvObservation[] {
   const list = getQuickObs(cid)[sid] || [];
   for (let i = 1; i < list.length; i++) {
     if ((list[i].created || '').localeCompare(list[i - 1].created || '') > 0) {
@@ -296,7 +350,7 @@ export function deleteAssessmentObservations(cid: string, aid: string) {
 
 export function updateQuickOb(
   cid: string,
-  sid: any,
+  sid: string | null,
   obId: string | null,
   updates: {
     text?: string;
@@ -308,8 +362,8 @@ export function updateQuickOb(
   },
 ) {
   const all = getQuickObs(cid);
-  if (!all[sid]) return false;
-  const ob = all[sid].find(o => o.id === obId);
+  if (!all[sid as string]) return false;
+  const ob = all[sid as string].find(o => o.id === obId);
   if (!ob) return false;
   if (updates.text !== undefined) ob.text = updates.text.trim();
   if (updates.dims !== undefined) ob.dims = updates.dims;
@@ -360,7 +414,7 @@ export function _persistObservationCreate(cid: string, sid: string, entry: FvObs
   // p_dims (observation.dims). The linked competency is a learning-map tag
   // and goes in p_tag_ids (observation_tag).
   var tagIds = _observationTagIds(entry.competencyId);
-  var params: Record<string, any> = {
+  var params: RpcArgs<'create_observation'> = {
     p_course_id: cid,
     p_body: entry.text || '',
     p_sentiment: entry.sentiment || null,
@@ -380,7 +434,7 @@ export function _persistObservationCreate(cid: string, sid: string, entry: FvObs
     _writeRpc('create_observation', params, {
       retryKey: 'create_observation:' + entry.id,
       entryId: rec ? rec.entryId : undefined,
-    }).then(function (res: Record<string, any>) {
+    }).then(function (res: RpcResult<'create_observation'>) {
       if (res.error) {
         if (res.error.handledSessionExpired || res.error.cancelled) return;
         console.warn('create_observation failed:', res.error);
@@ -398,10 +452,10 @@ export function _persistObservationCreate(cid: string, sid: string, entry: FvObs
    the patch, so removing the last tag clears them on the server too. The
    competency (p_tag_ids) is sent only when it changed, so a learning-map
    link made elsewhere is left alone otherwise. */
-export function _persistObservationUpdate(cid: string, ob: FvObservation, opts: Record<string, any>) {
+export function _persistObservationUpdate(cid: string, ob: FvObservation, opts: { competencyChanged?: boolean }) {
   if (!_isSendableId(ob.id)) return;
   var tagIds = _observationTagIds(ob.competencyId);
-  var patch: Record<string, any> = {
+  var patch: Record<string, string | number | string[] | null> = {
     body: ob.text || '',
     sentiment: ob.sentiment || null,
     context_type: ob.context || null,
@@ -424,7 +478,7 @@ export function _persistObservationUpdate(cid: string, ob: FvObservation, opts: 
       {
         retryKey: 'update_observation:' + ob.id,
       },
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<'update_observation'>) {
       if (res.error && !res.error.handledSessionExpired) console.warn('update_observation failed:', res.error);
     }),
   );
@@ -437,7 +491,7 @@ export function _persistObservationDelete(cid: string, obId: string) {
   var sb = getSupabase();
   if (!sb) return;
   _trackPendingSync(
-    _writeRpc('delete_observation', { p_id: obId }).then(function (res: Record<string, any>) {
+    _writeRpc('delete_observation', { p_id: obId }).then(function (res: RpcResult<'delete_observation'>) {
       if (res.error) console.warn('delete_observation failed:', res.error);
     }),
   );
@@ -471,8 +525,8 @@ export function _sortFollowUps(list: FvFollowUp[]) {
   });
 }
 /* follow_ups rows from the server → { parentId: [follow-up] }. */
-export function _followUpsByParent(rows: any[]) {
-  var out: { [s: string]: any[] } = {};
+export function _followUpsByParent(rows: ObservationFollowUpRow[] | undefined) {
+  var out: { [s: string]: FvFollowUp[] } = {};
   (Array.isArray(rows) ? rows : []).forEach(function (f) {
     if (!f || !f.id || !f.follow_up_of) return;
     (out[f.follow_up_of] = out[f.follow_up_of] || []).push({
@@ -607,7 +661,7 @@ export function updateObservationFollowUp(
         'update_observation_follow_up',
         { p_id: fuId, p_body: text, p_kind: kind },
         { retryKey: 'update_observation_follow_up:' + fuId },
-      ).then(function (res: Record<string, any>) {
+      ).then(function (res: RpcResult<'update_observation_follow_up'>) {
         if (res.error && !res.error.handledSessionExpired)
           console.warn('update_observation_follow_up failed:', res.error);
       }),
@@ -644,7 +698,7 @@ export function _persistFollowUpCreate(cid: string, parentId: string, entry: FvF
       // p_created_at: when it was saved here, so one sent later keeps its day.
       { p_follow_up_of: parentId, p_body: entry.text || '', p_kind: entry.kind || null, p_created_at: entry.created },
       { retryKey: 'create_observation_follow_up:' + entry.id, entryId: rec ? rec.entryId : undefined },
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<'create_observation_follow_up'>) {
       if (res.error) {
         if (res.error.handledSessionExpired || res.error.cancelled) return;
         console.warn('create_observation_follow_up failed:', res.error);
@@ -692,7 +746,7 @@ export const createObservationRich: (params: {
           'create_observation:' +
           ((params.localId || params.body || '') + ':' + (params.enrollmentIds || []).join(',')),
       },
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<'create_observation'>) {
       if (res.error && !res.error.handledSessionExpired) console.warn('create_observation failed:', res.error);
       return res;
     }),
@@ -723,7 +777,7 @@ export const updateObservationRich: (
       {
         retryKey: 'update_observation:' + obId,
       },
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<'update_observation'>) {
       if (res.error && !res.error.handledSessionExpired) console.warn('update_observation failed:', res.error);
       return res;
     }),
@@ -744,16 +798,16 @@ export const updateObservationRich: (
 export var _TEMPLATE_SENTIMENTS: Record<string, boolean> = { strength: true, growth: true, concern: true, note: true };
 export var _STARTER_SCOPE = 'teacher';
 
-export function _cleanObservationTemplate(row: Record<string, any>) {
+export function _cleanObservationTemplate(row: ObsTemplateInput): FvObsTemplate {
   row = row || {};
   var dims: string[] = [];
   (Array.isArray(row.dims) ? row.dims : []).forEach(function (k) {
     if (k && typeof k === 'string' && dims.indexOf(k) < 0) dims.push(k);
   });
   return {
-    id: row.id,
+    id: row.id as string,
     text: String(row.text || '').trim(),
-    sentiment: _TEMPLATE_SENTIMENTS[row.sentiment] ? row.sentiment : null,
+    sentiment: _TEMPLATE_SENTIMENTS[row.sentiment as string] ? (row.sentiment as string) : null,
     context: row.context || null,
     dims: dims,
     uses: Math.max(0, Number(row.uses) || 0),
@@ -768,7 +822,7 @@ export function _starterDims(dims: string[] | null | undefined) {
   });
 }
 
-export function _observationTemplatesFromServer(rows: any[]) {
+export function _observationTemplatesFromServer(rows: ObsTemplateServerRow[]) {
   return (rows || [])
     .filter(function (r) {
       return r && r.id;
@@ -795,7 +849,7 @@ export function _foldClassStarters() {
   try {
     ClassCopies.classes('obs-templates').forEach(function (cid) {
       if (cid === _STARTER_SCOPE) return;
-      (_readCopy('obs-templates', cid, []) || []).forEach(function (t: Record<string, any>) {
+      (_readCopy('obs-templates', cid, []) || []).forEach(function (t: FvObsTemplate) {
         var norm = String((t && t.text) || '')
           .trim()
           .toLowerCase();
@@ -874,7 +928,7 @@ export function getObservationTemplatesByUse() {
     });
 }
 
-export var _templateSaveQueue: Record<string, Promise<any>> = {};
+export var _templateSaveQueue: Record<string, Promise<unknown>> = {};
 
 export function _observationTemplateChanged(
   before: FvObsTemplate,
@@ -903,7 +957,7 @@ export function _persistObservationTemplatesToCanonical(cid: string, prev: FvObs
       if (t && t.id) prevIdx[_resolveKnownId('observationTemplate', t.id)] = i;
     });
     var kept: Record<string, boolean> = {};
-    var ops: Promise<any>[] = [];
+    var ops: Promise<unknown>[] = [];
     arr.forEach(function (t, idx) {
       if (!t || !t.id) return;
       var id = _resolveKnownId('observationTemplate', t.id);
@@ -916,7 +970,7 @@ export function _persistObservationTemplatesToCanonical(cid: string, prev: FvObs
       var landedOrQueued = !rec || rec.queued;
       // Against a confirmed baseline, an unchanged starter needs no write.
       if (hasBaseline && p && landedOrQueued && !_observationTemplateChanged(p, t, pi, idx)) return;
-      var payload = {
+      var payload: Parameters<typeof upsertObservationTemplate>[1] = {
         id: id,
         body: t.text,
         defaultSentiment: t.sentiment,
@@ -971,7 +1025,7 @@ export function _newObservationTemplateId() {
 
 /* Add starters at the end of the class's list. rows: [{ text, sentiment,
    context, dims }]. Returns the new rows, or null when storage refused. */
-export function addObservationTemplates(cid: string | null | undefined, rows: Record<string, any>[]) {
+export function addObservationTemplates(cid: string | null | undefined, rows: ObsTemplateInput[]) {
   var added = (rows || [])
     .map(function (r) {
       return _cleanObservationTemplate(Object.assign({}, r, { id: _newObservationTemplateId() }));
@@ -987,7 +1041,7 @@ export function addObservationTemplates(cid: string | null | undefined, rows: Re
   return ok === false ? null : added;
 }
 
-export function addObservationTemplate(cid: string | null | undefined, row: Record<string, any>) {
+export function addObservationTemplate(cid: string | null | undefined, row: ObsTemplateInput) {
   var added = addObservationTemplates(cid, [row]);
   return added && added.length ? added[0] : null;
 }
@@ -1005,7 +1059,7 @@ export function _templateIndex(list: FvObsTemplate[], cid: string | null | undef
   return -1;
 }
 
-export function updateObservationTemplate(cid: string | null | undefined, id: string, patch: Record<string, any>) {
+export function updateObservationTemplate(cid: string | null | undefined, id: string, patch: ObsTemplateInput) {
   var list = (getObservationTemplates as (cid?: string | null) => ReturnType<typeof getObservationTemplates>)(
     cid,
   ).slice();
@@ -1056,7 +1110,7 @@ export const upsertObservationTemplate: (
     displayOrder?: number | string | null;
     defaultDims?: string[] | null;
   },
-  options?: any,
+  options?: { entryId?: string },
 ) => Promise<RpcResult<'upsert_observation_template'> | undefined> = function (
   cid,
   payload,
@@ -1077,7 +1131,7 @@ export const upsertObservationTemplate: (
       p_default_dims: Array.isArray(payload.defaultDims) ? payload.defaultDims.slice() : null,
     }),
     options,
-  ).then(function (res: Record<string, any>) {
+  ).then(function (res: RpcResult<'upsert_observation_template'>) {
     if (res && res.error && !res.error.handledSessionExpired)
       console.warn('upsert_observation_template failed:', res.error);
     return res;
@@ -1092,7 +1146,9 @@ export const deleteObservationTemplate: (
   var sb = getSupabase();
   if (!sb) return Promise.resolve() as Promise<undefined>;
   if (!_isSendableId(tplId)) return Promise.resolve() as Promise<undefined>;
-  return _writeRpc('delete_observation_template', { p_id: tplId }).then(function (res: Record<string, any>) {
+  return _writeRpc('delete_observation_template', { p_id: tplId }).then(function (
+    res: RpcResult<'delete_observation_template'>,
+  ) {
     if (res && res.error && !res.error.handledSessionExpired)
       console.warn('delete_observation_template failed:', res.error);
     return res;
@@ -1109,7 +1165,7 @@ export const createCustomTag: (cid: string, label: string) => Promise<RpcResult<
     return _writeRpc(
       'create_custom_tag',
       _stampIdempotencyKey('create_custom_tag', { p_course_id: cid, p_label: label || '' }),
-    ).then(function (res: Record<string, any>) {
+    ).then(function (res: RpcResult<'create_custom_tag'>) {
       if (res.error) console.warn('create_custom_tag failed:', res.error);
       var id = res && res.data;
       if (id && label) {
@@ -1144,7 +1200,7 @@ export function getCustomTags(cid: string): string[] {
     return [];
   }
 }
-export var _customTagSaveQueue: Record<string, Promise<any>> = {};
+export var _customTagSaveQueue: Record<string, Promise<unknown>> = {};
 /* Per-course label→uuid cache, populated from create_custom_tag responses.
    Lets removeCustomTag dispatch a delete_custom_tag(p_id) for tags created
    in the current session. Tags that pre-existed (loaded from server) won't
@@ -1175,13 +1231,13 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
     (arr || []).forEach(function (l) {
       nextSet[l] = true;
     });
-    var ops: Promise<any>[] = [];
+    var ops: Promise<unknown>[] = [];
     // Adds — labels in next that weren't in prev.
     (arr || []).forEach(function (label) {
       if (!label || prevSet[label]) return;
       ops.push(
         _writeRpc('create_custom_tag', _stampIdempotencyKey('create_custom_tag', { p_course_id: cid, p_label: label }))
-          .then(function (res: Record<string, any>) {
+          .then(function (res: RpcResult<'create_custom_tag'>) {
             if (res.error) {
               console.warn('create_custom_tag failed:', res.error);
               return;
@@ -1206,7 +1262,7 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
       if (knownId && _isUuid(knownId)) {
         ops.push(
           _writeRpc('delete_custom_tag', { p_id: knownId })
-            .then(function (res: Record<string, any>) {
+            .then(function (res: RpcResult<'delete_custom_tag'>) {
               if (res.error) console.warn('delete_custom_tag failed:', res.error);
               else if (_customTagIds[cid]) delete _customTagIds[cid][label];
             })
@@ -1219,7 +1275,7 @@ export function _persistCustomTagsToCanonical(cid: string, prev: string[], arr: 
         // fallback so the canonical row is still removed.
         ops.push(
           _writeRpc('delete_custom_tag_by_label', { p_course_id: cid, p_label: label })
-            .then(function (res: Record<string, any>) {
+            .then(function (res: RpcResult<'delete_custom_tag'>) {
               if (res.error) console.warn('delete_custom_tag_by_label failed:', res.error);
             })
             .catch(function (err: unknown) {

@@ -49,7 +49,8 @@ export var _CARD_FIELDS = [
   'needs_new',
 ];
 
-export function _cardsAnswer(data: any, error?: ScError | null) {
+type CardsReply = any; // any: ScCard (batch24) and StudentCardRow (student-cards-shapes) are two shapes of one card; teacher/student-cards.ts reads the second
+export function _cardsAnswer(data: CardsReply, error?: ScError | null) {
   return Promise.resolve({ data: data == null ? null : data, error: error || null });
 }
 /* A card with only the fields above: whatever else a reply or an older

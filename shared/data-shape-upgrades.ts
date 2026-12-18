@@ -261,9 +261,9 @@ export function _scoresOfLiveRows(cid: string, prev: Record<string, KeyedEntry[]
   if (!work || !roster) return null;
   var out: Record<string, KeyedEntry[]> = {};
   Object.keys(prev).forEach(function (sid) {
-    if (!(roster as Record<string, any>)[sid]) return;
+    if (!(roster as Record<string, unknown>)[sid]) return;
     out[sid] = (prev[sid] || []).filter(function (e: KeyedEntry) {
-      return e && (work as Record<string, any>)[e.assessmentId];
+      return e && (work as Record<string, unknown>)[e.assessmentId];
     });
   });
   return out;

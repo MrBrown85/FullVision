@@ -163,8 +163,10 @@ export const RecentlyDeleted = {
     _held.delete(_key(cid, aid));
     _setCount(cid, _countOf(cid) - 1);
     if (!_writesEnabled() || !_isSendableId(aid)) return Promise.resolve({ restored: !!snap });
-    return Promise.resolve(_writeRpc('restore_assessment', { p_id: aid })).then(function (res: any) {
-      const data = (res && res.data) || {};
+    return Promise.resolve(_writeRpc('restore_assessment', { p_id: aid })).then(function (
+      res: RpcResult<'restore_assessment'>,
+    ) {
+      const data = ((res && res.data) || {}) as { gone?: boolean };
       if (data.gone) return { restored: false, gone: true };
       return { restored: !(res && res.error) };
     });
@@ -181,8 +183,10 @@ export const RecentlyDeleted = {
       return Promise.resolve({ deleted: true });
     }
     return Promise.resolve(_writeRpc('delete_assessment_forever', { p_id: row.id, p_deleted_at: row.deletedAt })).then(
-      function (res: any) {
-        return { deleted: !(res && res.error) && !(res && res.data && res.data.deleted === false) };
+      function (res: RpcResult<'delete_assessment_forever'>) {
+        return {
+          deleted: !(res && res.error) && !(res && res.data && (res.data as { deleted?: boolean }).deleted === false),
+        };
       },
     );
   },
@@ -205,7 +209,12 @@ export const RecentlyDeleted = {
     }
     const res = await sb.rpc('list_deleted_assessments', { p_course_id: cid });
     if (!res || res.error) return { rows: [], offline: true };
-    const rows = (Array.isArray(res.data) ? res.data : []).map(function (r: any) {
+    const rows = (Array.isArray(res.data) ? res.data : []).map(function (r: {
+      id: string;
+      title?: string;
+      deleted_at: string;
+      gone_after: string;
+    }) {
       return { id: r.id, title: r.title || '', deletedAt: r.deleted_at, goneAfter: r.gone_after };
     });
     _setCount(cid, rows.length);
@@ -223,7 +232,7 @@ export const RecentlyDeleted = {
    * delete (the download was made before the delete reached the server), its marks with it, from the class and the
    * baseline. True when one was taken out: the load is then not the server's version.
    **/
-  loaded(cid: string, bundle: { recently_deleted?: unknown; [field: string]: any }) {
+  loaded(cid: string, bundle: B20Bundle & { recently_deleted?: unknown }) {
     const n = bundle && bundle.recently_deleted;
     if (typeof n === 'number' && isFinite(n)) _setCount(cid, n);
     const q = window.v2Queue;
@@ -231,7 +240,7 @@ export const RecentlyDeleted = {
     const waiting = q.queuedEach(['delete_assessment', 'restore_assessment']);
     const last: Record<string, { at: string; deleted: boolean }> = {};
     Object.keys(waiting).forEach(function (endpoint) {
-      (waiting[endpoint] || []).forEach(function (e: any) {
+      (waiting[endpoint] || []).forEach(function (e: { payload?: Record<string, string>; created_at: string }) {
         const id = e.payload && e.payload.p_id;
         if (id && !(last[id] && last[id].at > e.created_at))
           last[id] = { at: e.created_at, deleted: endpoint === 'delete_assessment' };

@@ -99,7 +99,12 @@ export function _takeStudentRecords(cid: string, sid: string) {
    from the server) wins over the saved copy. The server has these rows,
    so the baselines get them too; not those of a student it never had
    (neverSent), or the saves that follow would find nothing to send. */
-export function _putStudentRecords(cid: string, sid: string, records: Record<string, any>, neverSent: boolean) {
+export function _putStudentRecords(
+  cid: string,
+  sid: string,
+  records: Loose<NonNullable<import('../types/strict/L1-15').WithdrawnEntry['records']>>,
+  neverSent: boolean,
+) {
   records = records || {};
   var fields = _withdrawnRecordFields();
   Object.keys(fields).forEach(function (field) {
@@ -112,7 +117,7 @@ export function _putStudentRecords(cid: string, sid: string, records: Record<str
   if (records.statuses) {
     var statuses = getAssignmentStatuses(cid) || {};
     Object.keys(records.statuses).forEach(function (key) {
-      if (statuses[key] === undefined) statuses[key] = records.statuses[key];
+      if (statuses[key] === undefined) statuses[key] = records.statuses![key];
     });
     _saveCourseField('statuses', cid, statuses);
   }
@@ -128,7 +133,7 @@ export function _putStudentRecords(cid: string, sid: string, records: Record<str
   var baseStatuses = _serverStateOr('statuses', cid, null);
   if (baseStatuses && records.statuses) {
     Object.keys(records.statuses).forEach(function (key) {
-      if (baseStatuses[key] === undefined) baseStatuses[key] = records.statuses[key];
+      if (baseStatuses[key] === undefined) baseStatuses[key] = records.statuses![key];
     });
   }
 }

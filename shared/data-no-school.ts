@@ -49,7 +49,7 @@ export const NoSchoolDays = {
       Object.keys(mine).forEach(day => server[iso(day)] || NoSchoolDays.saveDay(cid, Number(day), mine[day], OLDEST));
     }
     if (writeWaits(['set_no_school_day'], p => p.p_course_id === cid)) return;
-    const next: Record<string, any> = {};
+    const next: Record<string, unknown> = {};
     Object.keys(server).forEach(date => (next[String(Date.parse(date) / 86400000)] = server[date]));
     const text = JSON.stringify(next);
     if (text === JSON.stringify(mine)) return;

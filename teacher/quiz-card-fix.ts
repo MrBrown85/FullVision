@@ -41,7 +41,7 @@ export const QuizCardFix = (function () {
   function chip(m: QzResultsModel, x: any) {
     if (!x.fix || !x.fixed) return '';
     const no = x.fixed === 'not_right';
-    const word = no ? 'Fix Not Right' : BACK[m.quiz.corrections] || BACK.none;
+    const word = no ? 'Fix Not Right' : BACK[m.quiz.corrections as string] || BACK.none;
     return '<span class="quiz-grade-fixchip' + (no ? ' is-no' : '') + '">' + esc(word) + '</span>';
   }
 
