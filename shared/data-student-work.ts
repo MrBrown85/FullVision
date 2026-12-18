@@ -942,13 +942,29 @@ export var _WORK_START_WAIT_MS = 8000; // how long Add Work waits for start_work
 export var _WORK_UPLOADS_KEY = 'gb-work-uploads'; // the teacher's uploads on their way, by start key
 export var _WORK_DROPPED_KEY = 'gb-work-dropped'; // { at }: photos refused after the screen said sent
 export var _WORK_DROPPED_MS = 24 * 60 * 60 * 1000; // how long the sync dot says so, unless clicked
+/** list_course_submissions' answer, as held in _workServer. */
+export interface WorkServerCopy {
+  course?: Record<string, any>;
+  assessments?: FvAssessment[];
+  submissions?: FvWorkSubmission[];
+  bucket?: string;
+  [field: string]: any;
+}
+/** One class's read of the server's work: whether one is running, when it last answered, the writes seen. */
+export interface WorkReadState {
+  running?: Promise<{ changed?: boolean; skipped?: boolean; error?: any }> | null;
+  again?: boolean;
+  at?: number;
+  writes?: number;
+  [field: string]: any;
+}
 export var _workAwaited: Record<string, boolean> = {}; // start key → true while Add Work's screen still waits for the answer
-export var _workServer: Record<string, any> = {}; // cid → list_course_submissions' answer, as last read
-export var _workVersion: Record<string, any> = {}; // cid → that answer's version, until something here changes the copy
+export var _workServer: Record<string, WorkServerCopy> = {}; // cid → list_course_submissions' answer, as last read
+export var _workVersion: Record<string, string | null> = {}; // cid → that answer's version, until something here changes the copy
 export var _workCourseRow: Record<string, any> = {}; // cid → { send_work }, as the server last said
 export var _workCourseHere: Record<string, any> = {}; // cid → a change of Send Work on its way: { patch, at }
 export var _workAssessHere: Record<string, any> = {}; // aid → a change of an assessment's settings on its way
-export var _workRead: Record<string, any> = {}; // cid → { running, at, writes }
+export var _workRead: Record<string, WorkReadState> = {}; // cid → { running, at, writes }
 export var _workWrites: Record<string, number> = {}; // cid → how many of this device's work writes have landed
 export var _workViewMemo: Record<string, any> = {}; // cid → this turn's view (cleared at the end of the turn)
 export var _workViewClearing = false;
@@ -1281,7 +1297,7 @@ export async function _fetchStudentWork(cid: string) {
     res = { error: e };
   }
   var data = res && !res.error ? _rpcObject(res.data) : null;
-  var same = !!data && data.unchanged === true && !!held && data.version === held;
+  var same = !!data && data.unchanged === true && !!held! && data.version === held!;
   if (!same && (!data || !Array.isArray(data.submissions))) {
     // A read that failed changes nothing: the next one tries again.
     if (res && res.error && !res.error.handledSessionExpired)
@@ -1293,7 +1309,7 @@ export async function _fetchStudentWork(cid: string) {
   if ((_workWrites[cid] || 0) !== writes) return { skipped: true };
   if (same) {
     // The copy was changed here while the read was out: it is no longer that version. Read it whole.
-    if (_workVersion[cid] !== held) return { skipped: true };
+    if (_workVersion[cid] !== held!) return { skipped: true };
     (_workRead[cid] || (_workRead[cid] = {})).at = Date.now();
     return { changed: false };
   }
@@ -1485,7 +1501,7 @@ export function _openServerWorkPage(cid: string, name: string) {
    (a screen drawing its pictures) are signed together in one request when
    the client can (createSignedUrls), instead of one request each. */
 export var _workSigning: { bucket: string; sb: any; names: Record<string, Function[]> } | null = null; // { bucket, sb, names: { path: [resolve] } } for this turn
-export function _workSignLink(sb: FvSupabase, bucket: any, name: string) {
+export function _workSignLink(sb: FvSupabase, bucket: string, name: string) {
   return new Promise<string | null>(function (resolve) {
     if (!_workSigning || _workSigning.bucket !== bucket || _workSigning.sb !== sb) {
       var batch = (_workSigning = { bucket: bucket, sb: sb, names: {} });
