@@ -41,7 +41,7 @@ export const StudentQuizNumber = (function () {
   }
 
   /** The words for an answer or the key's, shown rather than drawn ("2 1/4 cups", "2.25 cups").*/
-  function describe(q: any, a: unknown) {
+  function describe(q: QzQuestion, a: unknown) {
     return kept(q, a) === undefined ? '' : quizNumberWords(q, a);
   }
 
@@ -64,7 +64,7 @@ export const StudentQuizNumber = (function () {
   }
 
   /** The box typed in: the answer to keep (null clears it) and the read-back, whose look it sets.*/
-  function typed(q: any, el: Element): { q: any; value: string | null; hint: string } {
+  function typed(q: QzQuestion, el: Element): { q: QzQuestion; value: string | null; hint: string } {
     const raw = (el as HTMLInputElement).value;
     const hint = quizNumberReadBack(raw, q.body);
     const line = el.ownerDocument && el.ownerDocument.getElementById('q-' + q.id + '-hint');

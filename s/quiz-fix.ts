@@ -117,7 +117,7 @@ export const StudentQuizFix = (function () {
               ['true', 'True', v === true],
               ['false', 'False', v === false],
             ]
-          : (q.choices || []).map((c: any) => [c.id, c.text, Array.isArray(v) && v.indexOf(c.id) >= 0]);
+          : (q.choices || []).map((c: { id: string; text: string }) => [c.id, c.text, Array.isArray(v) && v.indexOf(c.id) >= 0]);
       return (
         '<div class="sp-rq-list" role="' +
         (single ? 'radiogroup' : 'group') +
@@ -275,7 +275,7 @@ export const StudentQuizFix = (function () {
     if (!q || !v) return;
     const d = draft(q);
     if (q.kind === 'true_false') d.answer = v === 'true';
-    else if ((q.choices || []).some((c: any) => c.id === v)) d.answer = w.StudentQuizModel.choiceNext(q, d.answer, v);
+    else if ((q.choices || []).some((c: { id: string; text: string }) => c.id === v)) d.answer = w.StudentQuizModel.choiceNext(q, d.answer, v);
     const box = document.querySelector('[data-fix-box="' + String(q.id).replace(/["\\]/g, '') + '"]');
     (box ? Array.from(box.querySelectorAll('[data-act="quiz-fix-pick"]')) : []).forEach(x => {
       const id = x.getAttribute('data-value');
@@ -384,12 +384,12 @@ export const StudentQuizFix = (function () {
         if (act === 'quiz-fix-pick') pick(at.b, el);
         else send(at);
       },
-      input: function (el: any) {
+      input: function (el: HTMLElement) {
         const at =
           el && el.getAttribute && (el.getAttribute('data-fix-q') || el.getAttribute('data-fix-why')) ? open() : null;
         if (at) typed(at.b, el);
       },
-      share: function (state: any) {
+      share: function (state: AssignmentsUiState) {
         S = state;
       },
       test: {},

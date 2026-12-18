@@ -32,7 +32,7 @@ export const StudentQuizOrder = (function () {
   /**
    * The order on screen: the student's, or before their first move the try's.
    **/
-  const shown = (q: any, v: unknown) => kept(q, v) || (q.choices || []).map((c: any) => String(c.id));
+  const shown = (q: any, v: unknown) => kept(q, v) || (q.choices || []).map((c: { id: string; text: string }) => String(c.id));
 
   /* One item: the grip, its words, and its two buttons, each named by the item ("Move Arrest up"). One at an end is
      aria-disabled rather than disabled, so the focus stays on it when the item lands there. */

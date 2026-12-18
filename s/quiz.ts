@@ -537,7 +537,7 @@ interface QzOpen {
     var v = view();
     return (
       (v &&
-        v.work.filter(function (p: any) {
+        v.work.filter(function (p: SvPiece) {
           return p.id === aid;
         })[0]) ||
       null
@@ -623,12 +623,12 @@ interface QzOpen {
   };
 
   /* The cards' quiz buttons, from the list (assignments.js hands the view over). */
-  SP.quizMarks = function (v: any, state: any) {
+  SP.quizMarks = function (v: any, state: AssignmentsUiState) {
     if (!on() || !v || !Array.isArray(v.work) || !list || !list.items) return;
     if (!state || !state.page || !state.page.student || list.student !== state.page.student.id) return;
     var items = list.items;
     var student = list.student;
-    v.work.forEach(function (p: any) {
+    v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
         // A returned quiz: See Your Quiz, only once `quiz-result` has said it is back.
@@ -1175,7 +1175,7 @@ interface QzOpen {
     render: { quiz: renderQuiz },
     click: onClick,
     input: onInput,
-    share: function (state: any) {
+    share: function (state: AssignmentsUiState) {
       // A new state is a sign-out (StudentPage.reset): the last student's answers go with it.
       if (S && state !== S) {
         savers.forEach(function (s) {

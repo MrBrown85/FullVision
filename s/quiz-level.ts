@@ -33,7 +33,7 @@ export const StudentQuizLevel = (function () {
     if (b.long !== false && !levels) return null;
     return { long: b.long !== false, levels: levels };
   }
-  const byLevel = (q: any) => !!(q && q.kind === 'text' && q.body && q.body.levels);
+  const byLevel = (q: QzQuestion) => !!(q && q.kind === 'text' && q.body && q.body.levels);
 
   /**
    * The level a returned answer was given, 1 to 4, or 0.

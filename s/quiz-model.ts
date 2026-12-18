@@ -109,10 +109,10 @@ export var StudentQuizModel = (function () {
     var choices = null;
     if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
-        .filter(function (c: any) {
+        .filter(function (c: { id: string; text: string }) {
           return c && str(c.id) && typeof c.text === 'string';
         })
-        .map(function (c: any) {
+        .map(function (c: { id: string; text: string }) {
           return { id: String(c.id), text: String(c.text) };
         })
         .slice(0, CHOICES_MAX);
@@ -253,7 +253,7 @@ export var StudentQuizModel = (function () {
   /**
    * The words for an answer that is shown, not drawn as a control.
    **/
-  function describe(q: any, a: unknown) {
+  function describe(q: QzQuestion, a: unknown) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
     if (BODIED()[q.kind] || q.kind === 'number') return (BODIED()[q.kind] || StudentQuizNumber).describe(q, a);
     var v = answerKept(q, a);
@@ -505,7 +505,7 @@ export var StudentQuizModel = (function () {
   function keyKept(q: any, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c: any) {
+      var ids = (q.choices || []).map(function (c: { id: string; text: string }) {
         return c.id;
       });
       var keep = v.filter(function (x, i) {

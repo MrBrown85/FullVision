@@ -176,7 +176,7 @@ export var StudentQuizView = (function () {
   }
 
   /** What a try may do after Send, in a sentence.*/
-  function triesNote(m: any) {
+  function triesNote(m: QzModel) {
     if (m.tries === 1) return 'You get one try. After you send, your teacher can reopen it if you need to finish.';
     if (m.tries === 0) return 'You can try this quiz again after you send.';
     var left = m.triesLeft == null ? 0 : m.triesLeft;
@@ -240,7 +240,7 @@ export var StudentQuizView = (function () {
   /**
    * Your answers, read only: for a try that is sent or closed.
    **/
-  function mineHtml(m: any, answers: Record<string, any>) {
+  function mineHtml(m: QzModel, answers: Record<string, any>) {
     if (!m.questions.length) return '';
     return (
       '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2">Your Answers</h2><ol class="sp-quiz-answers">' +
@@ -580,7 +580,7 @@ export var StudentQuizView = (function () {
     if (!q || !v) return null;
     if (q.kind === 'true_false') return v === 'true' || v === 'false' ? { q: q, value: v === 'true' } : null;
     if (q.kind !== 'choice') return null;
-    var ok = (q.choices || []).some(function (c: any) {
+    var ok = (q.choices || []).some(function (c: { id: string; text: string }) {
       return c.id === v;
     });
     return ok ? { q: q, value: M.choiceNext(q, answers[q.id], v) } : null;
