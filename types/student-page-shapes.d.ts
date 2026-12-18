@@ -489,16 +489,16 @@ interface SvUi {
   logout?: boolean;
   settings?: boolean;
   textSize?: string;
-  classes?: StudentClassEntry[];
+  classes?: StudentClassEntry[] | null;
   classOn?: string;
-  classNews?: Record<string, number>;
+  classNews?: Record<string, number> | null;
   classHold?: string;
   form?: string;
   noResults?: boolean;
   sending?: boolean;
   waiting?: boolean;
   note?: string;
-  course?: { name?: string; block?: string };
+  course?: { name?: string; block?: string } | null;
   iconCount?: any;
   quizWaiting?: number;
   /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.ts). */

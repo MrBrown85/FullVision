@@ -54,9 +54,6 @@ export type StudentDataPage = {
 export var StudentData = (function () {
   'use strict';
 
-  // The page the edge function sends, as fromServer reshapes it. Fields typed `any` hold lists and maps whose
-  // items fromServer builds field by field (groups, subjects, sections, categories, tags, assessments, rubrics,
-  // grades, classes): not typed item by item yet.
   var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
   var page: StudentDataPage | null = null;
   var byStudent: Record<string, SdScoreEntry[]> | null = null; // { student id: [score entries] }, as getScores gives the teacher's apps

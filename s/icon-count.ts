@@ -32,8 +32,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 (function () {
   'use strict';
 
-  var w: any = window;
-  var SP = w.StudentPage;
+  var SP = window.StudentPage;
   if (!SP || !SP.addScreens) return;
 
   var S: StudentPageState | null = null; // the page's state (student.js)
@@ -54,15 +53,15 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     var page = state && state.page;
     if (!page) return null;
     var n = 0;
-    (Array.isArray(page.classes) ? page.classes : []).forEach(function (c: any) {
-      if (c && c.toDo > 0) n += c.toDo;
+    (Array.isArray(page.classes) ? page.classes : []).forEach(function (c) {
+      if (c && c.toDo! > 0) n += c.toDo!;
     });
-    (Array.isArray(page.assessments) ? page.assessments : []).forEach(function (a: any) {
+    (Array.isArray(page.assessments) ? page.assessments : []).forEach(function (a) {
       if (a && a.unseen) n++;
     });
     var news = typeof SP.bulletinNews === 'function' ? SP.bulletinNews(state) : null;
     Object.keys(news || {}).forEach(function (k) {
-      if (news[k] > 0) n += news[k];
+      if (news![k] > 0) n += news![k];
     });
     return n;
   }
@@ -70,7 +69,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /** The number on the icon, now.
    **/
   function sync(state: StudentPageState) {
-    var AB = w.AppBadge;
+    var AB = window.AppBadge;
     if (!AB) return;
     var on = kept();
     if (!AB.isOn(!!on)) {
@@ -84,7 +83,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /* What Settings draws (s/settings.js iconCountHtml), or null: not the
      installed app, or nobody signed in. */
   SP.iconCountView = function () {
-    var AB = w.AppBadge;
+    var AB = window.AppBadge;
     if (!AB || !AB.offered('student') || kept() === null) return null;
     return { on: AB.isOn(!!kept()), busy: busy, line: AB.line({}) };
   };
@@ -98,16 +97,16 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /* The switch tapped. On asks the permission now, inside the tap (iPhone
      asks only then), then counts; off takes the number away. */
   function flip() {
-    var AB = w.AppBadge;
+    var AB = window.AppBadge;
     if (!AB || busy || kept() === null) return;
     if (AB.isOn(!!kept())) {
       SP.iconCount(false);
-      AB.turnOff('student');
+      (AB.turnOff as (app: string) => void)('student'); // bug?: turnOff() takes no argument; 'student' is ignored (shared/app-badge.ts)
       redraw();
       return;
     }
     busy = true;
-    var asked = AB.turnOn('student');
+    var asked = (AB.turnOn as (app: string) => ReturnType<typeof AB.turnOn>)('student'); // bug?: turnOn() takes no argument; 'student' is ignored
     redraw();
     asked.then(
       function (said: string) {
