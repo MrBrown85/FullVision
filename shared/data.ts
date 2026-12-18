@@ -728,7 +728,11 @@ export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
 export let _courseSyncChannel = null;
 export let _courseSyncCourseId: string | null = null;
-export let _courseSyncState: Record<string, any> = {};
+export interface CourseSyncState {
+  gradebookUpdatedAt?: string | null;
+  studentRecordsUpdatedAt?: string | null;
+}
+export let _courseSyncState: Record<string, CourseSyncState> = {};
 
 export function _isGradebookField(field: string) {
   return ['students', 'categories', 'assessments', 'scores', 'withdrawn', 'gradeReturns'].indexOf(field) >= 0;
@@ -750,7 +754,15 @@ export function _isStudentRecordField(field: string) {
   );
 }
 
-export var _refreshState: Record<string, any> = {}; // cid → { kind, running, snapshot, skipped }
+/** One class's server-change refresh: what changed, whether a pass runs, and what it saw while it ran. */
+export interface RefreshState {
+  kind?: string | null;
+  running?: Promise<void> | null;
+  snapshot?: Record<string, number> | null;
+  skipped?: boolean;
+  records?: boolean;
+}
+export var _refreshState: Record<string, RefreshState> = {}; // cid → { kind, running, snapshot, skipped }
 
 /* A course changed on the server (another device, another tab, or our own
    writes landing). Refresh it once it's safe: see _localWrites above. */
@@ -762,7 +774,7 @@ export function _handleExternalCourseUpdate(cid: string, kind: string) {
   return st.running;
 }
 
-export async function _runCourseRefresh(cid: string, st: any) {
+export async function _runCourseRefresh(cid: string, st: RefreshState) {
   try {
     // Runs until a pass applies everything. A field skipped because of a
     // newer local edit is fetched again, after the next pause: each pass
@@ -1488,7 +1500,7 @@ export function _keepOrDefaultField(cid: string, field: string, fallback: any) {
    this one. Not the storage as it is at the time of the save: another tab
    writes its own changes there, and this page's older values would look
    like changes. Good only while the cache still holds that same object. */
-export var _settingsRead: Record<string, any> = {}; // cid → { of, copy }
+export var _settingsRead: Record<string, { of: Record<string, unknown>; copy: Record<string, unknown> }> = {}; // cid → { of, copy }
 export function _noteSettingsRead(cid: string) {
   var value = _cache.courseConfigs[cid];
   if (_plainObject(value)) _settingsRead[cid] = { of: value, copy: _cloneValue(value) };
@@ -1677,7 +1689,7 @@ export function _dismissOverriddenScoreWrites(cid: string, baseline: any, next: 
    rejected, then taken off again), the save sends nothing for it, and that
    retry would put the mark back. A save that leaves such a cell as the
    server has it dismisses the rejected write. */
-export var _rejectedStatusWrites: Record<string, any> = {}; // dead-letter entry id → { cid, row: its payload }
+export var _rejectedStatusWrites: Record<string, { cid: string; row: Record<string, unknown> }> = {}; // dead-letter entry id → { cid, row: its payload }
 
 export function _dismissOverriddenStatusWrites(cid: string, baseline: any, next: Record<string, string>) {
   var q = window.v2Queue;
