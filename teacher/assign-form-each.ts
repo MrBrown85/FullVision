@@ -319,10 +319,10 @@ export const AssignFormEach = (function () {
   var G = window;
   if (G.AssignFormEach && G.AssignFormEach.off) G.AssignFormEach.off();
   function onClick(e: Event) {
-    var t = e.target as any;
-    var btn = t && t.closest ? t.closest('.af-each[data-each-row]') : null;
-    if (btn && _ps) press(_ps, btn.dataset.eachRow);
-    var dflt = t && t.closest ? t.closest('.af-each[data-each-default]') : null;
+    var t = e.target as HTMLElement;
+    var btn = t && t.closest ? t.closest<HTMLElement>('.af-each[data-each-row]') : null;
+    if (btn && _ps) press(_ps, btn.dataset.eachRow!);
+    var dflt = t && t.closest ? t.closest<HTMLElement>('.af-each[data-each-default]') : null;
     if (dflt) pressDefault(dflt);
   }
   document.addEventListener('click', onClick);

@@ -127,13 +127,13 @@ export const GraderAudioLink = (function () {
   }
 
   function onClick(e: Event) {
-    var t = e.target as any;
-    var b = t && t.closest && t.closest('[data-gra-link], [data-gra="delete"]');
+    var t = e.target as HTMLElement;
+    var b = t && t.closest && t.closest<HTMLElement>('[data-gra-link], [data-gra="delete"]');
     if (!L || !L.root.isConnected || !b) return;
     if (b.dataset.graLink === 'add') add();
     else if (b.dataset.graLink === 'ask') ask();
     else if (b.dataset.gra === 'delete') {
-      L.comments = M.remove(L.comments, b.dataset.comment);
+      L.comments = M.remove(L.comments, b.dataset.comment!);
       window.GraderAudioComments.schedule(L);
       paintList();
     }

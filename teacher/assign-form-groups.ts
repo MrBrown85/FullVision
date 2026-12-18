@@ -147,10 +147,10 @@ export const AssignFormGroups = (function () {
     win.AssignFormWork._setFormWork('own_' + field, value, FOCUS[field]);
   });
   document.addEventListener('click', function (e) {
-    var t = e.target as any;
-    var btn = t && t.closest ? t.closest('[data-own-step]') : null;
+    var t = e.target as HTMLElement;
+    var btn = t && t.closest ? t.closest<HTMLInputElement>('[data-own-step]') : null;
     if (!btn || btn.disabled || !win.AssignFormWork) return;
-    var dir = btn.dataset.ownStep;
+    var dir = btn.dataset.ownStep!;
     win.AssignFormWork._setFormWork('own_step', dir, '[data-own-step="' + dir + '"]');
   });
 
