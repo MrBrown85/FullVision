@@ -28,6 +28,15 @@
    fingerprint of the device; every take and every call to a half carries it, so `elsewhere` (a piece landed in the
    last 60 seconds) is said only to ANOTHER device: the same phone reopening after the app dropped gets its own take
    back at once (Colin, Dec 1 2026). */
+import type { DeviceStore, DeviceTakeRow } from './take-sync-device.ts';
+
+/** What the half's read gives: the pieces of a take, in order. */
+interface TsRead {
+  mime: string;
+  ms: number;
+  pieces: Blob[];
+}
+
 /** What one TakeSync keeps: who is signed in, the queue and the device it works through. */
 interface TsCtx {
   student: string;
@@ -62,7 +71,7 @@ interface TsCtx {
   }
 
   /** This device's id: given (specs), or made once and kept in localStorage; in memory when that fails.*/
-  function tsDeviceId(o: any) {
+  function tsDeviceId(o: { deviceId?: string }) {
     if (o.deviceId) return String(o.deviceId);
     try {
       var kept = localStorage.getItem(DEVICE_KEY);
@@ -75,7 +84,7 @@ interface TsCtx {
     }
   }
 
-  function refusal(e: any) {
+  function refusal(e: Error | undefined) {
     var code = e && CODES.indexOf(e.message) >= 0 ? e.message : 'network';
     return new Error(code);
   }
@@ -97,7 +106,7 @@ interface TsCtx {
   }
 
   /** Runs a recorder-facing call so nothing it does can throw.*/
-  function quiet(fn: () => any) {
+  function quiet<T>(fn: () => T): T | undefined {
     try {
       return fn();
     } catch (e) {
@@ -128,7 +137,9 @@ interface TsCtx {
   /**
    * Waits for a carry in progress, asks the half, and turns a failure into one of the seam's codes.
    **/
-  function tsAsk(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => any) {
+  function tsAsk<T>(c: TsCtx, aid: string, call: 'list', shape: (r: TakeSyncUnfinished | null) => T): Promise<T | null>;
+  function tsAsk<T>(c: TsCtx, aid: string, call: 'read', shape: (r: TsRead | null) => T): Promise<T | null>;
+  function tsAsk(c: TsCtx, aid: string, call: 'list' | 'read', shape: (r: any) => unknown) {
     return (c.carrying || Promise.resolve()).then(function () {
       var h = tsHalf(c);
       if (!h) return null;
@@ -136,7 +147,7 @@ interface TsCtx {
     });
   }
 
-  function tsJoined(r: any) {
+  function tsJoined(r: TsRead | null) {
     return r && r.pieces && r.pieces.length
       ? { blob: new Blob(r.pieces, { type: r.mime }), mime: r.mime, ms: r.ms }
       : null;
@@ -147,7 +158,7 @@ interface TsCtx {
     var rows = await c.device.scan();
     var cut = Date.now() - DAY_MS;
     var out = { queued: 0, wiped: 0 };
-    var groups: Record<string, any[]> = {};
+    var groups: Record<string, DeviceTakeRow[]> = {};
     for (var r of rows) {
       if (c.engine.has(r.id)) continue;
       if (r.student !== c.student || r.at < cut || c.engine.hasAid(r.aid, c.student)) {
@@ -166,7 +177,7 @@ interface TsCtx {
         student: c.student,
         startedAt: Math.min.apply(
           null,
-          g.map((r: any) => r.at || Date.now()),
+          g.map(r => r.at || Date.now()),
         ),
         device: c.deviceId,
         carried: true,
@@ -193,10 +204,10 @@ interface TsCtx {
 
   function tsLose(c: TsCtx) {
     c.engine.stopAll();
-    return c.device.scan().then((rows: any[]) => Promise.all(rows.map(r => c.device.forgetRow(r))));
+    return c.device.scan().then(rows => Promise.all(rows.map(r => c.device.forgetRow(r))));
   }
 
-  function make(opts?: { store?: any; student?: string; demo?: boolean | null; deviceId?: string }) {
+  function make(opts?: { store?: DeviceStore; student?: string; demo?: boolean | null; deviceId?: string }) {
     var o = opts || {};
     var c = {
       student: String(o.student || ''),
@@ -211,7 +222,7 @@ interface TsCtx {
     var kept = (take: TakeSyncTake) => quiet(() => c.engine.drop(take));
     return {
       as: (id: string) => tsAs(c, id),
-      begin: (aid: string, opt: any) => tsBegin(c, aid, opt),
+      begin: (aid: string, opt: { mime?: string }) => tsBegin(c, aid, opt),
       push: (t: TakeSyncTake, seq: number, b: Blob, ms: number) => tsPush(c, t, seq, b, ms),
       flush: (take: TakeSyncTake) =>
         Promise.resolve(quiet(() => c.engine.flush(take))).then(

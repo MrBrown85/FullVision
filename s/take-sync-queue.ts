@@ -43,7 +43,7 @@ export const TakeSyncQueue = (function () {
   var BACKOFF_MAX_MS = 30000;
   var PIECE_CODES: Record<string, boolean> = { piece_too_big: true, piece_conflict: true, too_many_pieces: true };
 
-  function codeOf(e: any) {
+  function codeOf(e: Error | undefined) {
     return String((e && e.message) || 'network');
   }
 
@@ -134,7 +134,7 @@ export const TakeSyncQueue = (function () {
   /**
    * What to do after a half refused a call: true = carry on now, false = stop (a retry is set where it should be).
    **/
-  function tqRecover(q: TqQueue, st: TqState, e: any) {
+  function tqRecover(q: TqQueue, st: TqState, e: Error) {
     var code = codeOf(e);
     if (code === 'take_gone') {
       // A carried take that lost to a newer one keeps its unsent pieces on the device (the 24-hour rule wipes them).
@@ -210,7 +210,7 @@ export const TakeSyncQueue = (function () {
           if (!st.again) break;
           st.again = false;
         } catch (e) {
-          if (!tqRecover(q, st, e)) break;
+          if (!tqRecover(q, st, e as Error)) break;
         }
       }
     } finally {
@@ -294,7 +294,7 @@ export const TakeSyncQueue = (function () {
   function tqForgetRows(q: TqQueue, take: TakeSyncTake) {
     try {
       Promise.resolve(q.env.device.scan())
-        .then(function (rows: any[]) {
+        .then(function (rows) {
           (rows || []).forEach(r => r && r.id === take.id && q.env.device.forgetRow(r));
         })
         .catch(function () {});
@@ -343,7 +343,7 @@ export const TakeSyncQueue = (function () {
       closing: (take: TakeSyncTake) => tqClosing(q, take),
       flush: (take: TakeSyncTake) => tqFlush(q, take),
       drop: (take: TakeSyncTake) => tqDrop(q, take),
-      adopt: (take: TakeSyncTake, rows: any[]) => tqAdopt(q, take, rows),
+      adopt: (take: TakeSyncTake, rows: { seq: number; blob: Blob; ms: number }[]) => tqAdopt(q, take, rows),
       kickAll: () => tqKickAll(q),
       stopAll: () =>
         Object.keys(q.states).forEach(function (id) {

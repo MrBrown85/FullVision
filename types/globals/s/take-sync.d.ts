@@ -76,5 +76,5 @@ interface TakeSyncHalf {
 }
 interface Window {
   TakeSync: TakeSyncApi;
-  TakeSyncMake(opts?: { store?: any; student?: string; demo?: boolean | null; deviceId?: string }): TakeSyncApi;
+  TakeSyncMake(opts?: { store?: import('../../../s/take-sync-device.ts').DeviceStore; student?: string; demo?: boolean | null; deviceId?: string }): TakeSyncApi;
 }
