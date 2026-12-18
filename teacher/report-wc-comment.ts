@@ -120,7 +120,7 @@ export const ReportWcComment = (function () {
     return window.CommentBank;
   };
   var CR = function () {
-    return (window as any).CommentRealiser;
+    return window.CommentRealiser;
   };
   function _cap(t: string | undefined) {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';

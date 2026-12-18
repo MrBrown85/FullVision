@@ -419,7 +419,7 @@ interface B20Bundle {
 
 /** A queued update_course write, as the outbox copy gives it. */
 interface B20QueuedEntry {
-  payload?: { p_course_id?: string; p_patch?: any; [field: string]: any }; // the patch is an open map of columns
+  payload?: { p_course_id?: string; p_patch?: any }; // the patch is an open map of columns
 }
 
 // ── data-server-rows ──

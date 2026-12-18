@@ -51,7 +51,7 @@ export const RecTranscript = (function () {
   }
 
   function engine(): any {
-    return (window as any).Transcriber;
+    return window.Transcriber;
   }
 
   function on() {

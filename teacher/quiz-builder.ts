@@ -73,7 +73,7 @@ export var QuizBuilder = (function () {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
   function _data() {
-    return (window as any).QuizData || null;
+    return window.QuizData || null;
   }
   function _offered(cid: string) {
     var d = _data();

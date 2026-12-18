@@ -63,7 +63,7 @@ interface AssignGraderQueueHandover {
     cid: string,
     aid: string,
     sid: string,
-    opts: { show?: string; overPage?: boolean; onClose?: (lastSid: string | null) => void; [field: string]: any },
+    opts: { show?: string; overPage?: boolean; onClose?: (lastSid: string | null) => void },
   ) => void;
   pageState: AssignPageState;
   render: () => void;

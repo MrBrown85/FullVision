@@ -42,7 +42,7 @@ export const CritComment = (function () {
   }
   // The Comment Bank (teacher/crit-bank.js), loaded before this file.
   function _CB(): any {
-    return (window as any).CritBank;
+    return window.CritBank;
   }
   var _critCommentState: CritCommentState | null = null; // { cid, sid, aid, critId, draft, reuse, own } while a field is open
 

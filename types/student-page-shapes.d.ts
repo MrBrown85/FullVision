@@ -334,7 +334,7 @@ interface SvPiece {
   category: { name: string; percent: number | null } | null;
   description: string;
   resources: SvResource[];
-  coreCompetencies: Array<{ id: string; name: string; [field: string]: any }>;
+  coreCompetencies: Array<{ id: string; name: string }>;
   send: SvSend | null;
   updatedAt?: string;
   /** Set by s/quiz.ts on a piece that is a quiz the student answers on the page. */
@@ -353,7 +353,7 @@ interface SvSkill {
   text: string;
   code: string;
   iCan: string[];
-  pieces: Array<{ id: string; title: string; date: string; [field: string]: any }>;
+  pieces: Array<{ id: string; title: string; date: string }>;
   next: { top: boolean; text: string } | null;
 }
 
@@ -421,7 +421,7 @@ interface SvUi {
   work?: string;
   workPage?: number;
   marksOff?: boolean;
-  workPages?: { id: string; [field: string]: any } | null;
+  workPages?: { id: string; state: string; pages: Array<{ url: string }>; asked: string | number } | null;
   /** A bulletin's file open full size (s/bulletins-view.ts). */
   bulletinFile?: string;
   bulletinPage?: number;

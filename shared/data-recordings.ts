@@ -31,7 +31,7 @@ export const RecordingData = (function () {
   }
   var wrapped = { src: null as any, api: null as any };
   function live() {
-    var L = (window as any).RecordingDataLive || null;
+    var L = window.RecordingDataLive || null;
     var Shape = window.RecordingShape;
     if (!L || !Shape) return L;
     if (wrapped.src !== L) wrapped = { src: L, api: Shape.wrap(L) };
@@ -41,7 +41,7 @@ export const RecordingData = (function () {
   var reads: Record<string, { at: number; running: Promise<any> | null }> = {};
 
   function sync(cid: string, opts: { force?: boolean }) {
-    var BF = (window as any).BuildFlags;
+    var BF = window.BuildFlags;
     if (demo() || !cid || !(BF && BF.on('recordings')) || !live() || !live().refresh) return Promise.resolve();
     var st = reads[cid] || (reads[cid] = { at: 0, running: null });
     if (st.running) return st.running;

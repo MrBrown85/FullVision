@@ -142,7 +142,7 @@ export const AudioPlayer = (function () {
         try {
           fn(...args);
         } catch (e) {
-          var S = (window as any).Sentry;
+          var S = window.Sentry;
           if (S && S.captureException) S.captureException(e);
         }
       });

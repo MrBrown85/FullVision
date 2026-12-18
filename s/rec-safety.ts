@@ -62,7 +62,7 @@ export const RecSafety = (function () {
    **/
   function begin(R: any, live: any) {
     var t = T();
-    var A = (window as any).AudioRecorder;
+    var A = window.AudioRecorder;
     live.batch = { blobs: [], bytes: 0 };
     live.sentMs = 0;
     live.seq = 0;
