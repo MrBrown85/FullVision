@@ -1193,7 +1193,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     );
   });
 }
-export function _afterPress(fn: (...args: any[]) => any) {
+export function _afterPress(fn: () => unknown) {
   if (!_pointerPressed) return fn();
   var done = false;
   var run = function () {
@@ -1323,7 +1323,7 @@ export function _revalidateActiveClass() {
    load per class, so a class picked while it is preloading waits for that
    same load. In Demo Mode and local-only use every class is already on this
    device. */
-export var _classLoads: Record<string, any> = {}; // cid → promise while loading, true once loaded
+export var _classLoads: Record<string, Promise<void> | true> = {}; // cid → promise while loading, true once loaded
 
 export function isClassLoaded(cid: string) {
   if (!cid || !_useSupabase) return true;
@@ -1332,7 +1332,7 @@ export function isClassLoaded(cid: string) {
 
 export function loadClass(cid: string) {
   if (isClassLoaded(cid)) return Promise.resolve();
-  if (_classLoads[cid]) return _classLoads[cid];
+  if (_classLoads[cid]) return _classLoads[cid] as Promise<void>;
   var p = Promise.resolve()
     .then(function () {
       return initData(cid);
@@ -1486,7 +1486,7 @@ export function _hasLocalCopy(cid: string) {
  * T-UI-03 default 'America/Vancouver'). Callers pass the course id; we
  * look up the timezone, fall back to the course default, fall back again
  * to UTC. Intl.DateTimeFormat is used because it handles DST correctly. */
-export function courseDayOf(cid: string, when: string | Date) {
+export function courseDayOf(cid: string | null | undefined, when: string | Date) {
   var at = when instanceof Date ? when : new Date(when);
   if (isNaN(at.getTime())) return '';
   var tz = 'America/Vancouver';
@@ -1521,13 +1521,13 @@ export function courseDayOf(cid: string, when: string | Date) {
 }
 
 /* Today, in the course's timezone. */
-export function courseToday(cid: any) {
+export function courseToday(cid: string | null | undefined) {
   return courseDayOf(cid, new Date());
 }
 
 /* Fill a course field from this device's saved copy, or a default, without
    writing localStorage or the server baseline. */
-export function _keepOrDefaultField(cid: string, field: string, fallback: any) {
+export function _keepOrDefaultField(cid: string, field: string, fallback: unknown) {
   if ((_cache as CacheByField)[field][cid] !== undefined) return;
   var key = _DATA_KEYS[field];
   (_cache as CacheByField)[field][cid] = key ? _readCopy(key, cid, fallback) : fallback;
@@ -1548,7 +1548,7 @@ export function _noteSettingsRead(cid: string) {
   else delete _settingsRead[cid];
 }
 
-export function _persistLoadedField(cid: string, field: string, value: any) {
+export function _persistLoadedField(cid: string, field: string, value: unknown) {
   if (_refreshMustSkip(cid, field)) return;
   if (_GRADE_FIELDS.has(field)) bumpGradeData();
   (_cache as CacheByField)[field][cid] = value;
@@ -1904,7 +1904,13 @@ export function _revertBaselineRow(
    refused (it happens synchronously, inside the save). */
 export var _writeRefusals = 0;
 
-export function _onWriteRefused(name: string, params: any, undo: any, reason: any, entryId: any) {
+export function _onWriteRefused(
+  name: string,
+  params: BaselineParams | null | undefined,
+  undo: BaselineUndo | null | undefined,
+  reason: string,
+  entryId: string | undefined,
+) {
   _writeRefusals++;
   _warnWriteRefused(name, reason);
   // A refused create is forgotten, and its row leaves the baseline, so the
@@ -1936,7 +1942,7 @@ export function _onWriteRefused(name: string, params: any, undo: any, reason: an
    that also catches a click on a page rendered before the swap. */
 export var _idRekeys: Record<string, Record<string, string>> = {}; // cid → { localId: serverId }
 
-export function _applyIdRekeysToScores(cid: string, scores: Record<string, any>) {
+export function _applyIdRekeysToScores(cid: string, scores: Record<string, FvScoreEntry[]> | null | undefined) {
   var map = _idRekeys[cid];
   if (!map || !scores) return false;
   var changed = false;
@@ -1958,7 +1964,7 @@ export function _applyIdRekeysToScores(cid: string, scores: Record<string, any>)
   return changed;
 }
 
-export function _applyIdRekeysToStatuses(cid: string, statuses: Record<string, any>) {
+export function _applyIdRekeysToStatuses(cid: string, statuses: Record<string, string> | null | undefined) {
   var map = _idRekeys[cid];
   if (!map || !statuses) return false;
   var changed = false;
@@ -2346,7 +2352,7 @@ export function _rekeyField(field: string, cid: string, transform: (value: Rekey
   var kept = dataKey && !wrote && _keptValue(_keptText['gb-' + dataKey + '-' + cid], null);
   // Set directly: this text is the kept one re-keyed, not memory just read or saved (_scoresApart stays).
   if (kept && transform(kept as RekeyValue)) _keptText['gb-' + dataKey + '-' + cid] = JSON.stringify(kept);
-  if (field === 'statuses' || (_withdrawnRecordFields() as Record<string, any>)[field])
+  if (field === 'statuses' || (_withdrawnRecordFields() as Record<string, unknown>)[field])
     _rekeyWithdrawnRecords(field, cid, transform);
 }
 
@@ -2562,7 +2568,7 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
   }
 
   if (kind === 'student') {
-    var patch: Record<string, any> = { rosterPosition: extra.rosterPosition };
+    var patch: Record<string, unknown> = { rosterPosition: extra.rosterPosition };
     if (_isUuid(extra.personId)) patch.personId = extra.personId;
     if (patch.rosterPosition === undefined) delete patch.rosterPosition;
     _rekeyField('students', cid, function (rows) {
@@ -2733,7 +2739,7 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
 
 /* ── Landing a create ───────────────────────────────────────────────────── */
 
-export function _serverIdFrom(rec: Record<string, any>, data: Record<string, any>) {
+export function _serverIdFrom(rec: PendingCreate, data: Record<string, any>) {
   if (data == null) return null;
   if (rec.endpoint === 'create_student_and_enroll') return (data && data.enrollment_id) || null;
   if (rec.index != null && Array.isArray(data)) return data[rec.index] || null;
@@ -2749,7 +2755,7 @@ export function _onCreateLanded(entryId: string | null | undefined, data: any, s
   delete _sentDirect[entryId as string];
   var recs = _pendingCreatesByEntry(entryId);
   if (!recs.length) return;
-  var rubricIds: Record<string, any> = {};
+  var rubricIds: Record<string, string> = {};
   recs.forEach(function (rec) {
     if (rec.kind === 'criterion' || rec.kind === 'check') return; // resolved once its rubric is known
     if (rec.kind === 'person') {
@@ -2790,7 +2796,7 @@ export function _onCreateLanded(entryId: string | null | undefined, data: any, s
   return criteria.length ? _resolveRubricCriteria(entryId as string, criteria, sent) : undefined;
 }
 /* What an upsert_rubric sent straight to the server (no outbox) sent, for the read-back of its new rows. */
-export var _sentDirect: Record<string, any> = {};
+export var _sentDirect: Record<string, unknown> = {};
 
 // _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
 
