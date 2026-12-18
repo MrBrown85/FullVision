@@ -115,7 +115,7 @@ export const RecFlow = (function () {
       // The player is told which file this is, so a device that cannot play Opus can decode it (AudioPlayer.remember).
       url: window.AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
       key: key,
-      ready: null as any,
+      ready: null!,
     };
     take.ready = window.AudioPeaks.fromBlob(saved.blob, 240).then(
       function (p) {
@@ -193,7 +193,7 @@ export const RecFlow = (function () {
   /**
    * The microphone opened (and the student has said yes to it): the Get Ready screen, nothing recording yet.
    **/
-  function started(S: StudentPageState, R: RecScreen, live: RecLive, handle: any) {
+  function started(S: StudentPageState, R: RecScreen, live: RecLive, handle: NonNullable<RecLive['handle']>) {
     if (R.live !== live) {
       handle.stop();
       return;
@@ -206,7 +206,7 @@ export const RecFlow = (function () {
   /**
    * The microphone would not open: the screen that says why.
    **/
-  function refused(R: RecScreen, live: RecLive, err: any) {
+  function refused(R: RecScreen, live: RecLive, err: { code?: string; message?: string; retryAfter?: number }) {
     if (Safe()) Safe().cancel(live);
     clear(live);
     R.live = null;
@@ -253,7 +253,7 @@ export const RecFlow = (function () {
       })
       .then(
         handle => started(S, R, live, handle),
-        (err: any) => refused(R, live, err),
+        (err: { code?: string; message?: string; retryAfter?: number }) => refused(R, live, err),
       );
   }
 
@@ -341,7 +341,7 @@ export const RecFlow = (function () {
     return begin(S, R, true);
   }
 
-  function meter(R: RecScreen, up: any) {
+  function meter(R: RecScreen, up: RecUpload) {
     var pct = Math.trunc((up.progress || 0) * 100);
     var bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) (bar as HTMLElement).style.width = pct + '%';
@@ -354,12 +354,12 @@ export const RecFlow = (function () {
   /**
    * Puts one take up as a part. A part recorded again takes the old one's place.
    **/
-  function upload(S: StudentPageState, R: RecScreen, up: any) {
+  function upload(S: StudentPageState, R: RecScreen, up: RecUpload) {
     up.failed = false;
     up.progress = 0;
-    var take = up.take;
-    return Promise.resolve(take.ready)
-      .then(() => window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up))
+    var take = up.take!;
+    return Promise.resolve<unknown>(take.ready)
+      .then(() => (window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up)) as Promise<void>)
       .then(() =>
         window.RecData.addPart(
           R.aid,

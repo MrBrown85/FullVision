@@ -155,8 +155,8 @@ export const RecTranscript = (function () {
     let playing = P.playingKey() === 'all';
     let ms = P.time();
     let flat = X.sections(R.rec, tr.transcript, window.RecordingModel).reduce(
-      (all: any[], s: any) => all.concat(s.lines),
-      [],
+      (all, s) => all.concat(s.lines),
+      [] as RecTranscript['lines'],
     );
     V.lit(root, ms > 0 || playing ? X.litIndex(flat, ms) : -1, playing);
   }
@@ -208,12 +208,12 @@ export const RecTranscript = (function () {
       R.tr = k.tr;
       R.trv = k.v;
     }
-    if (here) return showMade(R as any);
+    if (here) return showMade(R!);
     k.unseen = true;
     refreshHome(R!);
   }
 
-  function failedRun(aid: string, v: RecTrView, err: any) {
+  function failedRun(aid: string, v: RecTrView, err: { code?: string; message?: string; retryAfter?: number }) {
     let k = slot(aid);
     if (k.v !== v) return;
     let R = cur(aid);
@@ -226,7 +226,7 @@ export const RecTranscript = (function () {
     }
     v.phase = 'failed';
     v.err = (err && err.message) || engine().message('failed');
-    v.again = RETRY.indexOf(err && err.code) >= 0;
+    v.again = RETRY.indexOf(err && err.code!) >= 0;
     v.away = !here;
     if (here) window.RecStudent.paint('#sp-rec-title');
     else refreshHome(R!);
@@ -241,7 +241,7 @@ export const RecTranscript = (function () {
     let aid = R.aid;
     let prev = mine(R);
     let parts = Run.partsFor(R);
-    let heard = parts.filter((p: any) => p.blob || p.url);
+    let heard = parts.filter((p: RecTrPart) => p.blob || p.url);
     let v = {
       phase: 'making',
       parts: heard,
@@ -267,7 +267,7 @@ export const RecTranscript = (function () {
       moved(aid, v);
     }).then(
       t => finished(aid, v, t, lang, sig, prev),
-      (err: any) => failedRun(aid, v, err),
+      (err: { code?: string; message?: string; retryAfter?: number }) => failedRun(aid, v, err),
     );
   }
 

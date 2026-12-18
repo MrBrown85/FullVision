@@ -13,7 +13,7 @@ export const RecActions = (function () {
   /**
    * A refusal in plain words (s/rec-words.js).
    **/
-  function said(R: RecScreen, err: any) {
+  function said(R: RecScreen, err: { code?: string; message?: string; retryAfter?: number }) {
     R.msg = window.RecWords.say(err, 'That did not work. Try again.');
     window.RecStudent.paint();
   }
@@ -25,7 +25,7 @@ export const RecActions = (function () {
     R.msg = '';
     return call().then(
       () => window.RecStudent.reload(R),
-      (err: any) => said(R, err),
+      (err: { code?: string; message?: string; retryAfter?: number }) => said(R, err),
     );
   }
 
@@ -37,7 +37,7 @@ export const RecActions = (function () {
     var M = window.RecordingModel;
     var P = window.RecPlay;
     if (key === 'all') {
-      return { segments: M.segments(M.ready(R.rec.parts)), urlOf: (p: any) => R.urls[p.id] };
+      return { segments: M.segments(M.ready(R.rec.parts)), urlOf: (p: RecPart) => R.urls[p.id] };
     }
     if (key.indexOf('part:') === 0) {
       var p = R.rec.parts[partIndex(R, key.slice(5))];
@@ -134,7 +134,7 @@ export const RecActions = (function () {
         R.step = 'done';
         window.RecStudent.paint('#sp-rec-title');
       },
-      (err: any) => said(R, err),
+      (err: { code?: string; message?: string; retryAfter?: number }) => said(R, err),
     );
   }
 
@@ -145,7 +145,7 @@ export const RecActions = (function () {
         R.step = 'home';
         return window.RecStudent.reload(R);
       },
-      (err: any) => said(R, err),
+      (err: { code?: string; message?: string; retryAfter?: number }) => said(R, err),
     );
   }
 
